@@ -8,7 +8,7 @@ const previousWindow = globalThis.window;
 const previousCustomEvent = globalThis.CustomEvent;
 let dom: JSDOM;
 beforeAll(() => {
-  dom = new JSDOM("", { url: "https://codecast.sh" });
+  dom = new JSDOM("", { url: "https://swarm.littlebird.ai" });
   globalThis.window = dom.window as unknown as Window & typeof globalThis;
   globalThis.CustomEvent = dom.window.CustomEvent as typeof CustomEvent;
 });

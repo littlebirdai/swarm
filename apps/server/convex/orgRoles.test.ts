@@ -145,7 +145,7 @@ describe("orgRoles.create", () => {
     });
     // Every role gets a face; the default is stable per handle.
     const { defaultAvatarFor, isAvatarKey } =
-      await import("@codecast/org/orgAvatars");
+      await import("@swarm/org/orgAvatars");
     expect(program.avatar).toBe(defaultAvatarFor("push"));
     // A chosen avatar sticks; a standing tenure passes through; a bad key is refused.
     const chosen = await performCreateRole(ctx, ME as any, {
@@ -613,7 +613,7 @@ describe("orgRoles.reparentSession + retire", () => {
     expect(filed.reports_to).toMatchObject({ kind: "role", name: "Growth" });
     expect(filed.told).toEqual({ sessions: 1, roles: 0 });
 
-    // `cast own`: Mate is added, keeps Me as an owner, and the chart follows Mate.
+    // `swarm own`: Mate is added, keeps Me as an owner, and the chart follows Mate.
     const res = await performReparentSession(ctx, ME as any, {
       session_id: "sess1",
       target: { kind: "user", owners: ["mate@x.ai"], mode: "add" },
@@ -638,7 +638,7 @@ describe("orgRoles.reparentSession + retire", () => {
     const pending = db._tables.pending_messages;
     expect(pending).toHaveLength(2);
     expect(pending[0].content).toBe(
-      `<session-message from="unknown" name="Me">\nYou now report to Growth (@growth): what you need from a person goes to it first, and \`cast send @growth\` reaches it.\n</session-message>`,
+      `<session-message from="unknown" name="Me">\nYou now report to Growth (@growth): what you need from a person goes to it first, and \`swarm send @growth\` reaches it.\n</session-message>`,
     );
     expect(pending[1].content).toBe(
       `<session-message from="unknown" name="Me">\nYou now report to Mate: your questions and decisions go to them. Note handed to Mate with this session: "Take it from here."\n</session-message>`,
@@ -752,7 +752,7 @@ describe("orgRoles.reparentSession + retire", () => {
     );
     // Not resurrected, not bumped. The stash comes off: the new owner has
     // never seen the session and it must appear in their inbox. A kill stays
-    // (cast restore is the gesture for that).
+    // (swarm restore is the gesture for that).
     const c = db._tables.conversations[0];
     expect(c.inbox_killed_at).toBe(stale);
     expect(c.inbox_stashed_at).toBeUndefined();

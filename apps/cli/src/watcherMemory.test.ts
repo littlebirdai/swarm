@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "./test-helpers/codecastDir.js";
+} from "./test-helpers/swarmDir.js";
 import {
   admissionBudget,
   coldReservationBytes,
@@ -105,7 +105,7 @@ describe("the reservation a new watcher makes", () => {
 
   test("the ceiling follows tsc's heap cap, raised when the asker raised it either way", () => {
     expect(watcherCeilingBytes({})).toBe(10 * GB);
-    expect(watcherCeilingBytes({ CAST_CHECK_HEAP_MB: "16384" })).toBe(20 * GB);
+    expect(watcherCeilingBytes({ SWARM_CHECK_HEAP_MB: "16384" })).toBe(20 * GB);
     expect(
       watcherCeilingBytes({ NODE_OPTIONS: "--max-old-space-size=12288" }),
     ).toBe(15 * GB);
@@ -199,8 +199,10 @@ describe("the budget", () => {
     expect(reserveBytes(128 * GB, {})).toBe(Math.round(128 * GB * 0.2));
     expect(budgetBytes(128 * GB, {})).toBe(Math.round(128 * GB * 0.8));
     expect(reserveBytes(16 * GB, {})).toBe(8 * GB);
-    expect(budgetBytes(64 * GB, { CAST_CHECK_RESERVE_GB: "40" })).toBe(24 * GB);
-    expect(budgetBytes(16 * GB, { CAST_CHECK_RESERVE_GB: "20" })).toBe(0);
+    expect(budgetBytes(64 * GB, { SWARM_CHECK_RESERVE_GB: "40" })).toBe(
+      24 * GB,
+    );
+    expect(budgetBytes(16 * GB, { SWARM_CHECK_RESERVE_GB: "20" })).toBe(0);
     fs.writeFileSync(
       `${iso.dir}/config.json`,
       JSON.stringify({ check: { reserve_gb: 48 } }),

@@ -16,11 +16,11 @@ test("matching keeps list order and caps the count", () => {
   const skills = [
     { name: "compact", description: "" },
     { name: "review", description: "" },
-    { name: "cast-review", description: "" },
+    { name: "swarm-review", description: "" },
   ];
   expect(matchSlashSkills(skills, "rev").map((s) => s.name)).toEqual([
     "review",
-    "cast-review",
+    "swarm-review",
   ]);
   expect(matchSlashSkills(skills, "", 2)).toHaveLength(2);
 });

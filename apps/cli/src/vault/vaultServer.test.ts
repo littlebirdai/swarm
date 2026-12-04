@@ -10,19 +10,19 @@ import {
   afterAll,
   beforeEach,
 } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
 import type { AddressInfo } from "net";
 import { WebSocket } from "ws";
-import { VAULT_MAX_SERVE_BYTES } from "@codecast/vault/vaultProtocol";
+import { VAULT_MAX_SERVE_BYTES } from "@swarm/vault/vaultProtocol";
 import type {
   VaultScanResponse,
   VaultWriteResponse,
   VaultWsEvent,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 import { attachTerminalServer } from "../terminal/terminalServer.js";
 import { addVault } from "./vaultRegistry.js";
 import { clearRepoScopeCache } from "./vaultScope.js";
@@ -91,7 +91,7 @@ async function waitFor(
 
 beforeAll(async () => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "vault-server-"));
-  configDir = path.join(base, ".codecast");
+  configDir = path.join(base, ".swarm");
   root = path.join(base, "vault");
   fs.mkdirSync(path.join(root, "notes"), { recursive: true });
   vaultId = addVault(configDir, root, "Test Vault").id;

@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 
-// The Modern style's conversation: one row anatomy for tool, `cast` and system
+// The Modern style's conversation: one row anatomy for tool, `swarm` and system
 // rows (a 16px icon, a verb, the object, the result at the right, a chevron
 // from aria-expanded), the header as one line, and whole images. Classic and
 // Minimal draw the same markup as before, which the classic cases pin.
@@ -55,7 +55,7 @@ const { ApiErrorCard } = await import("../sessionChrome");
 const { PermissionStackView } = await import("../../permission-card");
 const { ModernDecisionDock } = await import("../ModernDecisionDock");
 const { DELIVERY_FAILED_SUBTYPE, formatDeliveryFailedNotice } =
-  await import("@codecast/sessions/deliveryFailed");
+  await import("@swarm/sessions/deliveryFailed");
 const { imageBoxStyle, knownImageDims, rememberImageDims } =
   await import("../../../lib/imageDims");
 
@@ -181,10 +181,10 @@ describe("Modern rows", () => {
     expect(text(bashRow.querySelector("[data-cc-row-verb]"))).toBe("Bash");
   });
 
-  test("a cast command and a system notice wear the same parts", () => {
+  test("a swarm command and a system notice wear the same parts", () => {
     const ls = tool(
       "Bash",
-      { command: "cast task ls" },
+      { command: "swarm task ls" },
       { content: "ct-1 one\nct-2 two\nct-3 three" },
     );
     const cast = draw(

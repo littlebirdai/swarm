@@ -15,8 +15,8 @@ export const SESSION_ENV_KEYS = [
   "CLAUDE_CODE_SESSION_ID",
   "CODEX_THREAD_ID",
   "CODEX_SESSION_ID",
-  "CODECAST_SESSION_ID",
-  "CODECAST_MANAGED_SESSION",
+  "SWARM_SESSION_ID",
+  "SWARM_MANAGED_SESSION",
 ];
 /** Env credentials Claude bills ahead of its credential store, so an inherited
  *  one (a dotfile, a unit's EnvironmentFile, tmux) survives every switch. */

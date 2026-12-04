@@ -32,7 +32,7 @@ import {
 import { SHOT_TEMP_KIND } from "./shotFile.js";
 import { freePort } from "./instance.js";
 import { agentTempPath } from "../tempFiles.js";
-import { hostScreenUrl } from "@codecast/cloud-hosts/cloudHostReport";
+import { hostScreenUrl } from "@swarm/cloud-hosts/cloudHostReport";
 
 /**
  * How long a VNC or view tunnel outlives its last viewer. The tunnel is an
@@ -151,7 +151,7 @@ export async function ensureHostTunnel(
     timeout: 5_000,
   });
   throw new Error(
-    `the ${kind} tunnel opened but nothing answered — re-run \`cast hosts provision\` to install the ${kind} service`,
+    `the ${kind} tunnel opened but nothing answered — re-run \`swarm hosts provision\` to install the ${kind} service`,
   );
 }
 

@@ -16,7 +16,7 @@ import type { Id } from "./_generated/dataModel";
 import { claimNextDeliveryInDb } from "./executionBindings";
 import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
 import { recordOwnerDeviceMove } from "./lib/edge/device-move-entry.state";
-import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { MOVE_FILES_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
 import {
   MOVED_PROJECT_PATH,

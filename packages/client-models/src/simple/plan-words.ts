@@ -7,7 +7,7 @@ import {
   TYPICAL_REQUEST_USD,
   routineFloor,
   type PlanSpec,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import { cadenceLabel } from "../cadence";
 
 export function plural(n: number, one: string, many = `${one}s`): string {

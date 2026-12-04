@@ -2,14 +2,14 @@ import {
   describeWorkerHealth,
   readDegradedWorkers,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 import { useMemo } from "react";
 import { View as RNView, StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 
 /**
  * Device awareness for the phone. A session runs on exactly one device; these
@@ -91,7 +91,7 @@ export function DevicesSection({
         {sorted.length === 0 ? (
           <RNView style={styles.setting}>
             <RNText style={styles.empty}>
-              No devices yet. Run the codecast daemon on a machine.
+              No devices yet. Run the swarm daemon on a machine.
             </RNText>
           </RNView>
         ) : (

@@ -99,7 +99,7 @@ async function renderMarkdownBody(md: string): Promise<string> {
   return createMarked().parse(md, { async: true });
 }
 
-// The palette of codecast's Modern style: neutral surfaces, a near-black ink
+// The palette of swarm's Modern style: neutral surfaces, a near-black ink
 // with a green cast, and the verdigris accent. The page (--md-page) is the
 // app's background and the document sits on it as an outlined sheet (--md-bg).
 // Syntax colours stay the web app's. Written once per scheme and emitted twice
@@ -249,8 +249,8 @@ export const MD_THEME_CSS = `
 .md .hljs-tag .hljs-name { color: var(--md-f); }
 `;
 
-// Theme choice. The embedding codecast window wins (it passes ?theme= for the
-// first paint and posts "codecast:theme" when its setting changes), then the
+// Theme choice. The embedding swarm window wins (it passes ?theme= for the
+// first paint and posts "swarm:theme" when its setting changes), then the
 // reader's own toggle, then the OS. Runs in <head> so the first paint already
 // wears the right palette. The artifact origin is opaque, so storage throws:
 // the reader's choice also rides the address (?theme=) to survive a reload.
@@ -320,7 +320,7 @@ const MD_SCRIPT = `<script>(function(){
   if(os&&os.addEventListener) os.addEventListener("change",label);
   window.addEventListener("message",function(e){
     var m=e.data;
-    if(e.source!==window.parent||!m||m.type!=="codecast:theme"||(m.theme!=="dark"&&m.theme!=="light")) return;
+    if(e.source!==window.parent||!m||m.type!=="swarm:theme"||(m.theme!=="dark"&&m.theme!=="light")) return;
     d.setAttribute("data-theme-host","");
     setTheme(m.theme,null);
   });
@@ -378,7 +378,7 @@ ${MD_THEME_BOOT}
     :root:not([data-theme]) .md-theme .sun { opacity: 1; transform: none; color: #b58900; }
     :root:not([data-theme]) .md-theme .moon { opacity: 0; transform: rotate(90deg) scale(.5); }
   }
-  /* A codecast window framing the page owns its theme. */
+  /* A swarm window framing the page owns its theme. */
   :root[data-theme-host] .md-theme { display: none; }
   @media (prefers-reduced-motion: reduce) { main { animation: none; } .md-theme svg { transition: none; } }
   @media (max-width: 640px) {

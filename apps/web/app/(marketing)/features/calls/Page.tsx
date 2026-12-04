@@ -199,10 +199,10 @@ export default function CallsPage() {
                 className="cc-rise max-w-xl text-[17px] leading-[1.65]"
                 style={{ color: SOL.base01, "--d": "0.18s" } as CSSProperties}
               >
-                Codecast huddles transcribe while they run, with the
-                speaker&apos;s name on every line. When the huddle ends it gets
-                a title, a summary and action items. Your agents can read it,
-                cite the exact words, and turn what was agreed into tasks.
+                Swarm huddles transcribe while they run, with the speaker&apos;s
+                name on every line. When the huddle ends it gets a title, a
+                summary and action items. Your agents can read it, cite the
+                exact words, and turn what was agreed into tasks.
               </p>
             </div>
             <div
@@ -258,7 +258,7 @@ export default function CallsPage() {
           <>
             <p>
               Most meeting tools record one mixed stream and guess the speakers
-              afterwards. In Codecast the scribe, one client in the room, holds
+              afterwards. In Swarm the scribe, one client in the room, holds
               each person&apos;s audio track separately and streams it to speech
               recognition on its own connection.
             </p>
@@ -422,10 +422,11 @@ export default function CallsPage() {
               there is relayed in.
             </p>
             <p>
-              On codecast.sh the agent also gets a face: a video participant
-              that says its replies out loud and is marked as an agent on every
-              surface, so nobody takes it for a person. A deployment without a
-              face provider configured keeps agents in the chat.
+              On swarm.littlebird.ai the agent also gets a face: a video
+              participant that says its replies out loud and is marked as an
+              agent on every surface, so nobody takes it for a person. A
+              deployment without a face provider configured keeps agents in the
+              chat.
             </p>
             <p>
               Delivery acts as the person who added the route, stamped by the
@@ -705,7 +706,7 @@ export default function CallsPage() {
                 className="mt-3 text-[16px] leading-[1.65]"
                 style={{ color: SOL.base01 }}
               >
-                Install codecast, then have a team admin switch on <b>Calls</b>{" "}
+                Install swarm, then have a team admin switch on <b>Calls</b>{" "}
                 under Settings, Team, Features. The agents on every
                 member&apos;s computer learn to read the team&apos;s calls.
               </p>

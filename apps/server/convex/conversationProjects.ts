@@ -3,12 +3,12 @@ import { v } from "convex/values";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import { PATCHABLE_CONVERSATION_FIELDS } from "@codecast/sessions/conversationFields";
-import { normalizeCharacterFields } from "@codecast/org/sessionCharacter";
+import { PATCHABLE_CONVERSATION_FIELDS } from "@swarm/sessions/conversationFields";
+import { normalizeCharacterFields } from "@swarm/org/sessionCharacter";
 import { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { pinCapExceeded, PIN_CAP_ERROR } from "./inboxProjection";
-import { normalizePaneUrl } from "@codecast/browser/browserPaneOffer";
+import { normalizePaneUrl } from "@swarm/browser/browserPaneOffer";
 import { canOwnerOrTeamAccess } from "./privacy";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 
@@ -103,7 +103,7 @@ export const getProjectInfo = query({
     const conv = await ctx.db.get(args.conversation_id);
     if (!conv) return null;
     if (!(await canOwnerOrTeamAccess(ctx, userId, conv))) return null;
-    // A session started from codecast has no repo recorded until its agent
+    // A session started from swarm has no repo recorded until its agent
     // reports one, but the machine starting it needs the repo to find or clone
     // its checkout. The owner's earlier sessions in the same folder name it.
     const repo = conv.git_remote_url
@@ -315,7 +315,7 @@ export const patchConversation = mutation({
 
 // ── the browser pane an agent offers ────────────────────────────────────────
 //
-// `cast browser pane <url>` stamps ONE offer on the session; the viewer grows a
+// `swarm browser pane <url>` stamps ONE offer on the session; the viewer grows a
 // chip beside the title and the reader opens it beside the conversation. The
 // agent never opens anything: the web app refuses machine-initiated moves of
 // what a reader is looking at (web store/viewNav.ts), and a pane that opened

@@ -6,7 +6,7 @@ import {
   type PasskeyErrorText,
   type PasskeysUnconfigured,
 } from "@platform/auth/native";
-import type { PresenceAction, PresenceGrant } from "@codecast/secrets/secrets";
+import type { PresenceAction, PresenceGrant } from "@swarm/secrets/secrets";
 
 export type Begun = PasskeyBegun<PresenceGrant>;
 export type NativePasskeyDeps = PasskeyAdapter<PresenceAction, PresenceGrant>;
@@ -15,8 +15,8 @@ export { PASSKEYS_UNCONFIGURED as UNCONFIGURED } from "@platform/auth/native";
 
 const ERROR_TEXT: PasskeyErrorText = {
   byCode: {
-    NoCredentials: "No Codecast passkey on this phone",
-    CredentialAlreadyExists: "This phone already has a Codecast passkey",
+    NoCredentials: "No Swarm passkey on this phone",
+    CredentialAlreadyExists: "This phone already has a Swarm passkey",
     TimedOut: "Touch ID timed out",
   },
   fallback: "Touch ID did not finish",

@@ -238,7 +238,7 @@ describe("opaque secret assignments (name-guarded, digit+length guarded)", () =>
   });
 });
 
-describe("cast browser bridge token", () => {
+describe("swarm browser bridge token", () => {
   const hex = "9f".repeat(32);
 
   test("`token  <hex>` as `extension setup --show-token` prints it", () => {

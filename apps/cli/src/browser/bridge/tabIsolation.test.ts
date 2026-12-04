@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -15,7 +15,7 @@ import { targetIdOfTab } from "./protocol.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../../test-helpers/codecastDir.js";
+} from "../../test-helpers/swarmDir.js";
 
 // Every write below lands under browserHome(); keep it out of the human's ~/.codecast.
 let codecastDir: IsolatedCodecastDir;
@@ -322,7 +322,7 @@ test("tab switch can explicitly share an agent tab as a session's first command"
 import { registerEngineCommands } from ${JSON.stringify(module)};
 const program = new Command();
 registerEngineCommands(program.command("browser"), { detectCurrentSessionId: () => null });
-const args = process.env.CAST_TEST_SHARE_FLOW === "1"
+const args = process.env.SWARM_TEST_SHARE_FLOW === "1"
   ? ["do", "tab switch ${targetId}", "--no-shot", "--no-capture"]
   : ["tab", "switch", ${JSON.stringify(targetId)}, "--no-shot", "--no-capture"];
 await program.parseAsync(["node", "fixture", "browser", ...args]);
@@ -334,8 +334,8 @@ await program.parseAsync(["node", "fixture", "browser", ...args]);
       env: {
         ...process.env,
         CLAUDE_CODE_SESSION_ID: recipient,
-        CAST_BROWSER_ENGINE: binary,
-        CAST_TEST_SHARE_FLOW: flow ? "1" : "0",
+        SWARM_BROWSER_ENGINE: binary,
+        SWARM_TEST_SHARE_FLOW: flow ? "1" : "0",
       },
       stdout: "pipe",
       stderr: "pipe",

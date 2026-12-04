@@ -1,8 +1,8 @@
-// The live series a goal's or a project's numbers read (@codecast/goals/initiative
+// The live series a goal's or a project's numbers read (@swarm/goals/initiative
 // InitiativeMetric.series): metric watches named by short id, held to the
 // row's own workspace. One validator for the stored metric shape (initiatives
 // and projects share it), one check a write passes, and one lookup every
-// reader (the role card, `cast brief`, the org scope view) builds its
+// reader (the role card, `swarm brief`, the org scope view) builds its
 // readings from, so a role and the page read the same value.
 import { v } from "convex/values";
 import {
@@ -10,7 +10,7 @@ import {
   metricKeyOf,
   type InitiativeMetric,
   type MetricSeries,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   definitionOf,
   metricDenominatorRef,
@@ -23,7 +23,7 @@ import {
   windowPlan,
   windowSamples,
   windowSlotTimes,
-} from "@codecast/goals/metricStanding";
+} from "@swarm/goals/metricStanding";
 
 export const metricValidator = v.object({
   key: v.string(),
@@ -61,7 +61,7 @@ export function cleanMetrics(raw: MetricArg[]): InitiativeMetric[] {
   const metrics: InitiativeMetric[] = [];
   for (const m of raw) {
     const name = clean(String(m.name ?? ""), 80);
-    // A dated trajectory reads whole (@codecast/goals/metricStanding parseMetricTarget); any other target keeps the short cap.
+    // A dated trajectory reads whole (@swarm/goals/metricStanding parseMetricTarget); any other target keeps the short cap.
     const target = clean(
       String(m.target ?? ""),
       parseMetricTarget(String(m.target ?? ""))?.kind === "trajectory"
@@ -124,7 +124,7 @@ export async function requireSeries(
     for (const ref of seriesRefs(m))
       if (!(await watchIn(ctx, workspace, ref)))
         throw new Error(
-          `No metric watch ${ref} in this workspace (cast metrics ls lists them)`,
+          `No metric watch ${ref} in this workspace (swarm metrics ls lists them)`,
         );
   }
 }

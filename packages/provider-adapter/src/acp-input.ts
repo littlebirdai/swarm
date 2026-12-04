@@ -1,6 +1,6 @@
-import { parsePromptAnswer } from "@codecast/edge-contract";
-import type { EdgeJson, PromptOpened } from "@codecast/edge-contract";
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
+import { parsePromptAnswer } from "@swarm/edge-contract";
+import type { EdgeJson, PromptOpened } from "@swarm/edge-contract";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
 import type { Permission } from "./acp-schema";
 
 function displayText(text: string | null | undefined, limit: number) {

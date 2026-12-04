@@ -1,7 +1,7 @@
 import type { InboxStoreState } from "../inbox-store";
 import { sync, action } from "../mutative-middleware";
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
-import { isConvexId } from "@codecast/entities";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
+import { isConvexId } from "@swarm/entities";
 import { appendOptimisticMessage } from "./messages-slice";
 
 export type DraftsAndQueueDraft = Pick<

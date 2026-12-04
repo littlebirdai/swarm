@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { useInboxStore } from "./inboxStore";
 
 // FileChange and its text-free twin FileChangeRef are defined once in the
-// shared extractor (@codecast/convex) so the server materializer and the
+// shared extractor (@swarm/convex) so the server materializer and the
 // client viewer can't drift. Re-exported here to preserve the many
 // `import type { FileChange } from '../store/diffViewerStore'` sites.
 import type {
@@ -10,7 +10,7 @@ import type {
   FileChangeBody,
   FileChangeRef,
 } from "../lib/fileChangeExtractor";
-import type { DiffBase } from "@codecast/diff";
+import type { DiffBase } from "@swarm/diff";
 export type { FileChange, FileChangeBody, FileChangeRef };
 
 /** What the timeline holds: the server's references (sizes, no text) merged

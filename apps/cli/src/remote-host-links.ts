@@ -123,7 +123,7 @@ export async function hostReports(): Promise<
 export const HOST_REPORT_INTERVAL_MS = 15 * 60_000;
 let hostReadinessReporter: import("./cloud/hostReadiness.js").HostReadinessReporter;
 export async function hostReadinessNext(): Promise<
-  import("@codecast/cloud-hosts/cloudHostReport").HostReadiness | undefined
+  import("@swarm/cloud-hosts/cloudHostReport").HostReadiness | undefined
 > {
   try {
     if (!hostReadinessReporter)
@@ -241,14 +241,14 @@ export async function maintainAgentBridges(): Promise<void> {
 }
 
 // Reached folders (cloud/reach.ts): for every folder the human approved for a
-// host with `cast hosts reach`, hold ONE ssh connection that serves it to the
+// host with `swarm hosts reach`, hold ONE ssh connection that serves it to the
 // host's sshfs from a sandboxed sftp-server here, so the host reads and edits
 // this laptop's files in place. Same rules as the bridge: the host is probed,
 // never woken; a refusal (no sshfs, a mountpoint holding files) waits for the
 // human to act; other exits back off. The connection key carries everything
 // whose change must remount (the approval's time, read-only, the watchdog
 // version a provision bumps), so re-approving or provisioning retries at once.
-// State lands in reach-status.json for `cast hosts reach`.
+// State lands in reach-status.json for `swarm hosts reach`.
 const REACH_CLOSE_GRACE_MS = 3_000;
 export const reaches = new HeldConnections({
   tag: "[REACH]",

@@ -13,8 +13,8 @@ const GiB = 1024 ** 3;
 
 function repo(host: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "repo-need-"));
-  fs.mkdirSync(path.join(dir, ".codecast"));
-  fs.writeFileSync(path.join(dir, ".codecast", "workspace.toml"), host);
+  fs.mkdirSync(path.join(dir, ".swarm"));
+  fs.writeFileSync(path.join(dir, ".swarm", "workspace.toml"), host);
   return dir;
 }
 
@@ -40,7 +40,7 @@ test("the kernel's OOM counter is read from /proc/vmstat", () => {
   expect(oomKillCount("pgfault 12\n")).toBeUndefined();
 });
 
-// jx72f3a: `cast check web` on a t3.medium reported only that its watcher went away.
+// jx72f3a: `swarm check web` on a t3.medium reported only that its watcher went away.
 test("a SIGKILL while the OOM counter moved is named a memory kill, with the machine's numbers", () => {
   const root = repo("[host]\nmemory_gb = 12\n");
   const line = memoryDeath({
@@ -55,7 +55,7 @@ test("a SIGKILL while the OOM counter moved is named a memory kill, with the mac
   expect(line).toStartWith(
     "the web typecheck (tsc) was killed by the kernel's out-of-memory killer: this machine has 3.7 GB of memory, 0.2 GB free now, and this repo needs more",
   );
-  expect(line).toContain("cast spawn --subagent");
+  expect(line).toContain("swarm spawn --subagent");
 });
 
 test("anything else is not called memory", () => {

@@ -12,7 +12,7 @@ import {
   findModelOption,
   type AgentClientId,
   localAgentClient,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { appendModelEffortFlags } from "./launchCommand.js";
 
 import { CLAUDE_UUID_RE } from "./syncScope.js";
@@ -282,7 +282,7 @@ export function buildNonClaudeResumeCommand(
 }
 
 // A path the shell fragment below can carry unquoted: daemon-generated, under
-// ~/.codecast, no whitespace or shell metacharacters.
+// ~/.swarm, no whitespace or shell metacharacters.
 const STABLE_RULES_PATH_RE = /^[A-Za-z0-9_./-]+$/;
 
 /**
@@ -328,7 +328,7 @@ export function resolveResumeAgentType(
 }
 
 /**
- * The agents `cast resume --as` and `cast fork --resume --as` can target. Both
+ * The agents `swarm resume --as` and `swarm fork --resume --as` can target. Both
  * reconstitute a conversation into a fresh LOCAL session, and only Claude and Codex
  * have transcript generators (generateClaudeCodeJsonl / generateCodexJsonl) for
  * that. Any other value would silently fall through to a fabricated Claude JSONL +
@@ -398,7 +398,7 @@ export function upgradedLegacyResumeTmuxName(
 /**
  * The tmux session name the daemon resumes an agent into. Lives here, beside
  * the prefix table, because two sides now depend on the rule: the daemon BUILDS
- * the name, and `cast restart --tmux` MATCHES it to attach the caller to the
+ * the name, and `swarm restart --tmux` MATCHES it to attach the caller to the
  * pane the resume created.
  *
  * The title slug is decoration for a human reading `tmux ls` — it comes from
@@ -418,7 +418,7 @@ export function resumeTmuxName(
 }
 
 /**
- * Every tmux-name prefix a codecast-managed pane can carry, as `startsWith`
+ * Every tmux-name prefix a swarm-managed pane can carry, as `startsWith`
  * fragments: one per client from the registry (`cc-`, `cx-`, `cu-`, `gm-`,
  * `oc-`, `pi-`) plus `ct-`, the task-scheduler's pane prefix (taskScheduler.ts),
  * which belongs to no client. The daemon's tmux-name filters — warm-restart
@@ -433,7 +433,7 @@ export const MANAGED_TMUX_PREFIXES: string[] = [
   "ct-",
 ];
 
-/** True when a tmux session name is a codecast-managed pane (any known prefix). */
+/** True when a tmux session name is a swarm-managed pane (any known prefix). */
 export function isManagedTmuxName(name: string): boolean {
   return MANAGED_TMUX_PREFIXES.some((p) => name.startsWith(p));
 }
@@ -449,6 +449,7 @@ export function isCodecastCreatedTmuxName(name: string): boolean {
   return (
     isManagedTmuxName(name) ||
     name.startsWith("wf-") ||
+    name.startsWith("swarm-") ||
     name.startsWith("codecast-")
   );
 }

@@ -1,10 +1,10 @@
 // Fencing foreign text before an agent reads it. The implementation lives in
 // @platform/fence, shared with the hosted assistant's harness
 // (@platform/agent's `untrusted`), so every agent is taught one delimiter and
-// every fence has the same defenses. Writers here: `cast cap show`
+// every fence has the same defenses. Writers here: `swarm cap show`
 // (publisher-controlled capability descriptions printed into a terminal an
 // agent is reading), the task prompt a spawned run receives, and
-// `cast task context`.
+// `swarm task context`.
 export {
   FOREIGN_TEXT_CAPS,
   FOREIGN_TEXT_TRUNCATION_MARKER,

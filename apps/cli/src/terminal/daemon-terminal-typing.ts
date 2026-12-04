@@ -1,6 +1,6 @@
 import { ConvexClient, ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
-import { recoveringWebSocket } from "@codecast/network";
+import { recoveringWebSocket } from "@swarm/network";
 import { deviceId } from "../remote/device.js";
 import {
   startTerminalTyping,

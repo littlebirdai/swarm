@@ -1,6 +1,6 @@
 # Pull requests in sync with GitHub
 
-A pull request lives on GitHub. Codecast holds a copy of it, keeps the copy
+A pull request lives on GitHub. Swarm holds a copy of it, keeps the copy
 current from GitHub's webhooks, and sends every action a person takes here back
 to GitHub. The page, the CLI and an agent all act through one server layer, so
 nothing one of them can do is missing from another.
@@ -10,19 +10,19 @@ nothing one of them can do is missing from another.
 `pull_requests` is one row per pull request per team. `team_id` is routing,
 never access: a member of the team reads it, nobody else does. The row carries
 what GitHub knows (state, draft, head and base, files, commits, checks, labels,
-assignees, requested reviewers, mergeability) and what codecast adds (the
+assignees, requested reviewers, mergeability) and what swarm adds (the
 shepherd session, linked sessions, tasks the pull request closes).
 
 Comments on the pull request are `review_comments` rows: a line comment, a
 conversation comment, or a reply (`parent_id`). A row written on GitHub has
 `author_kind: "github"` and the GitHub ids; a row written here has
-`codecast_origin: true` and gains the GitHub ids when it is mirrored.
+`swarm_origin: true` and gains the GitHub ids when it is mirrored.
 
 Reviews are `reviews` rows: one per GitHub review, with the verdict, the summary,
 and `github_review_id`. A line comment submitted inside a review carries the
 same `github_review_id`, which is how the timeline nests it under the review.
 
-## S2. Inbound: GitHub to codecast
+## S2. Inbound: GitHub to swarm
 
 Every delivery lands in `github_webhook_events` and is processed by the handler
 for its kind (`githubWebhooks.ts`): opened, synchronized, closed, reopened,
@@ -33,10 +33,10 @@ suites, workflow runs and commit statuses; pushes.
 
 Two rules keep the inbound side honest:
 
-- A comment codecast posted comes back as a webhook. It is recognised by its
+- A comment swarm posted comes back as a webhook. It is recognised by its
   GitHub id, recorded at mirror time, and skipped. A note submitted inside a
   review may echo back before its id is recorded; the same words on the same
-  line of the same pull request from an unmirrored codecast row is that note, and
+  line of the same pull request from an unmirrored swarm row is that note, and
   the row is adopted rather than inserted twice.
 - A dismissed review stays in the history as `dismissed` and counts for nothing
   in the review decision. The decision is the newest verdict of each reviewer;
@@ -61,7 +61,7 @@ preserved. The PR detail subscription observes commit and check contents, so
 updates with unchanged counts still repaint. Commit reads paginate up to
 GitHub's 250-commit PR endpoint limit; a larger known count is retained.
 
-## S3. Outbound: codecast to GitHub
+## S3. Outbound: swarm to GitHub
 
 Every change made here reaches GitHub, through the App's installation token
 unless the act needs a person's name on it:
@@ -84,7 +84,7 @@ keeps the two sides from disagreeing.
 
 ## S4. The review is a batch
 
-![A review submitted in codecast reaches the owning session as one message; everything GitHub reports arrives as a webhook and wakes the session through its standing pr_shepherd trigger](../diagrams/pr-shepherd-wake.svg)
+![A review submitted in swarm reaches the owning session as one message; everything GitHub reports arrives as a webhook and wakes the session through its standing pr_shepherd trigger](../diagrams/pr-shepherd-wake.svg)
 
 A note written with the review switch on is a `review_comments` row with
 `pending_review: true`. It is the author's alone: every read path hides other
@@ -92,7 +92,7 @@ people's pending notes, nothing announces it, nothing mirrors it. The notes
 leave together, one of two ways:
 
 - **To GitHub**, as one review with a verdict and a summary
-  (`reviews.submitPending` from the page, `cast pr review` from the terminal).
+  (`reviews.submitPending` from the page, `swarm pr review` from the terminal).
   GitHub's comment ids come back and stamp the rows. When a session owns the
   pull request (`shepherd_conversation_id`), the same submission then hands the
   whole review to that session as one message: the verdict, the summary and
@@ -101,7 +101,7 @@ leave together, one of two ways:
   message never fails a review GitHub already holds. The delivery stamps the
   `reviews` row with `session_delivered_at`. GitHub's webhook for the same
   review can land before that stamp, so when the review's author holds a
-  codecast account the webhook schedules its wake 20 seconds out
+  swarm account the webhook schedules its wake 20 seconds out
   (`prShepherd.wake` with `unless_delivered_review`) and the wake stands down
   when it finds the stamp. The session hears such a review once. A review by
   anyone else wakes the session at once, as before.
@@ -110,21 +110,21 @@ leave together, one of two ways:
   can still go to GitHub after the agent has acted.
 
 Both messages come from one builder, `buildReviewBatchPrompt` in
-`@codecast/comments`, which `cast review send` also uses. A verdict
+`@swarm/comments`, which `swarm review send` also uses. A verdict
 changes the opening line and what the agent is asked to do; the notes render the
 same way on every path.
 
-`cast pr comment --hold` adds a note from the terminal, `cast pr notes` lists
-them, `cast pr review` sends them.
+`swarm pr comment --hold` adds a note from the terminal, `swarm pr notes` lists
+them, `swarm pr review` sends them.
 
-`cast pr shepherd on` (`prCli.shepherd`, then `prShepherd.bindShepherd`) binds
+`swarm pr shepherd on` (`prCli.shepherd`, then `prShepherd.bindShepherd`) binds
 the owning session and creates its standing trigger, an `agent_tasks` row with
 the `pr_shepherd` event filter. `wakeShepherd` sets that trigger's `run_at`
 with a prompt rebuilt from the current row; a merge or close retires it.
 
 ## S5. One action layer
 
-`prCli.ts` is the server behind `cast pr` and behind the pull request page.
+`prCli.ts` is the server behind `swarm pr` and behind the pull request page.
 Every verb resolves the caller from a CLI token or a signed in session, resolves
 the pull request from whatever the caller named (a number, `owner/repo#n`, a
 URL, a session, a branch), picks a token, makes one GitHub call, and answers

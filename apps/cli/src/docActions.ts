@@ -1,6 +1,6 @@
 // Doc-level actions every doc shares: rename, the public share link, archive,
-// its project, permanent delete. `cast doc` and the live artifact groups
-// (`cast board|sheet|data`, liveArtifactCommand.ts) both call these, so a doc
+// its project, permanent delete. `swarm doc` and the live artifact groups
+// (`swarm board|sheet|data`, liveArtifactCommand.ts) both call these, so a doc
 // and a board change the same way.
 import { exitIfPolicyBlocks } from "./config/managedPolicy.js";
 import { DEFAULT_WEB_URL } from "./config/readLocalConfig.js";

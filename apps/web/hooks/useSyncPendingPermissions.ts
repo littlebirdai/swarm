@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-pending-permissions";
+export * from "@swarm/client-hooks/use-sync-pending-permissions";

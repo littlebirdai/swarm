@@ -4,8 +4,8 @@ import {
   parseStartedDeliveryPermit,
   type ReadyBinding,
   type RuntimeTransport,
-} from "@codecast/agent-clients/executionBinding";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/executionBinding";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
 import type {
   ClaimStartRequest,
   ExecutionControlPlane,
@@ -14,7 +14,7 @@ import type {
 import { CrashLoopHoldCoordinator } from "./crash-loop-hold-coordinator.js";
 import { isTerminalOwnedFailure } from "./codex-pilot-settings.js";
 import { processExecutionItems } from "./fenced-handoff.js";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import type { ExecutionWorkItem } from "./work-feed-parser.js";
 import type { RuntimeDriver } from "./driver.js";
 import { InMemoryExecutionOperationJournal } from "./local-journal.js";
@@ -160,7 +160,7 @@ function bindingRequest(
       epoch: 1,
       requestedAgent: "codex",
       transport: "app-server",
-      projectPath: "/tmp/codecast-project",
+      projectPath: "/tmp/swarm-project",
       ...overrides,
     },
     configuration: { revision: 1, model: "gpt-5" },

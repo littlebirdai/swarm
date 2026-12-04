@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/slices/buckets-and-reads-slice";
+export * from "@swarm/client-store/slices/buckets-and-reads-slice";

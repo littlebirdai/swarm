@@ -12,7 +12,7 @@ async function verifyTemplateSections() {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh", pretendToBeVisual: true },
+    { url: "https://local.swarm.littlebird.ai", pretendToBeVisual: true },
   );
   for (const key of [
     "window",
@@ -176,7 +176,7 @@ async function verifyTemplateSections() {
     ],
     template: {
       name: "CMO",
-      workspace: "codecast",
+      workspace: "swarm",
       latest_stable: "2.1.0",
       changelog: "## 2.1.0\nThe search-console guide names the owning account.",
     },
@@ -278,7 +278,7 @@ async function verifyTemplateSections() {
     text,
     /Waiting on you: Verify the domain \(unlocks seo-weekly\)/,
   );
-  assert.match(text, /Allowed outside codecast: write \(Ship pages\)/);
+  assert.match(text, /Allowed outside swarm: write \(Ship pages\)/);
   assert.doesNotMatch(text, /Expired/);
   // An answer the hire left blank is asked for on the step that needs it; Save sends it as the person's answer.
   const answerForm = document.querySelector<HTMLFormElement>(
@@ -375,10 +375,10 @@ async function verifyTemplateSections() {
     ].map((el) => el.textContent),
     ["gads", "ads-daily"],
   );
-  assert.match(text, /From Codecast's library/);
+  assert.match(text, /From Swarm's library/);
   assert.match(text, /Update available: 2\.1\.0/);
   // The learning switch (H12) says in one sentence what leaves and what comes back; off until a person turns it on.
-  assert.match(text, /Let Codecast learn from this workspace's template roles/);
+  assert.match(text, /Let Swarm learn from this workspace's template roles/);
   assert.match(text, /never transcripts, quotes, names, customer data or code/);
   const learning = () =>
     document.querySelector<HTMLElement>(
@@ -470,7 +470,7 @@ async function verifyTemplateSections() {
   );
   assert.match(
     guide("measurement")!.textContent!,
-    /Ask @acme-growth-cmo for it, or run there: cast org template instructions acme-growth setup:measurement/,
+    /Ask @acme-growth-cmo for it, or run there: swarm org template instructions acme-growth setup:measurement/,
   );
   await act(async () =>
     document
@@ -513,7 +513,7 @@ async function verifyTemplateSections() {
   // The terminal form stays, folded: the page never leads with a command.
   assert.match(
     document.querySelector("details")!.textContent!,
-    /cast org template bind acme-growth --secret accounts\.ads=<path>/,
+    /swarm org template bind acme-growth --secret accounts\.ads=<path>/,
   );
   const type = async (selector: string, value: string) => {
     const el = document.querySelector<HTMLTextAreaElement>(selector)!;
@@ -622,7 +622,7 @@ async function verifyTemplateSections() {
   assert.match(
     document.querySelector('[data-host-purpose="update"] details')!
       .textContent!,
-    /cast org template bind acme-growth --to 2\.1\.0/,
+    /swarm org template bind acme-growth --to 2\.1\.0/,
   );
   body = await rerender({
     phase: "awaiting_host",
@@ -668,10 +668,10 @@ async function verifyTemplateSections() {
     bind_host: {
       device: null,
       dir: null,
-      reason: "No machine has run codecast for this workspace's host recently.",
+      reason: "No machine has run swarm for this workspace's host recently.",
     },
   });
-  assert.match(body, /No machine has run codecast/);
+  assert.match(body, /No machine has run swarm/);
   assert.equal(document.querySelector("[data-host-run]"), null);
   body = await rerender({
     phase: "awaiting_host",

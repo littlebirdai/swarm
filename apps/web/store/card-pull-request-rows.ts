@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/card-pull-request-rows";
+export * from "@swarm/client-store/card-pull-request-rows";

@@ -1,6 +1,6 @@
 import { RELEASES_2026_AUG_SEP } from "./releases2026AugSep";
 
-// Codecast changelog — what we shipped, month by month.
+// Swarm changelog — what we shipped, month by month.
 //
 // This is the editorial layer. It is *grounded in* the git history (see
 // `scripts/changelog-mine.mjs`, which surfaces each month's release boundaries
@@ -131,7 +131,7 @@ export const RELEASES: Release[] = [
     desktop: "Desktop v1.1.88",
     headline: "Triggers, more agents, and published pages",
     summary:
-      "This month codecast grew beyond a single agent. OpenCode and pi joined Claude Code, Codex, Cursor, and Gemini as first-class clients, with resume and forking to match. Triggers run follow-up work on a timer or a GitHub event and live in the inbox like sessions do. And `cast publish` turns any HTML file into a public page with a stable link.",
+      "This month swarm grew beyond a single agent. OpenCode and pi joined Claude Code, Codex, Cursor, and Gemini as first-class clients, with resume and forking to match. Triggers run follow-up work on a timer or a GitHub event and live in the inbox like sessions do. And `cast publish` turns any HTML file into a public page with a stable link.",
     sections: [
       {
         title: "Triggers: work that runs later",
@@ -174,7 +174,7 @@ export const RELEASES: Release[] = [
           "Sessions now have owners separate from who started them. An agent-run session lands in a human's inbox, and a session can belong to several owners at once.",
           "One header control assigns owners and the machine together, and `cast spawn --device` starts work on a specific machine.",
           "A session moved between machines carries its uncommitted work along and posts a note about the checkout it woke up on.",
-          "Store a provider API key once and codecast injects it at launch on any of your devices, encrypted in transit and at rest.",
+          "Store a provider API key once and swarm injects it at launch on any of your devices, encrypted in transit and at rest.",
         ],
       },
       {
@@ -301,7 +301,7 @@ export const RELEASES: Release[] = [
     desktop: "Desktop v1.1.76",
     headline: "Run sessions on any machine",
     summary:
-      "This month codecast started working across machines. Register a laptop, a cloud VM, or a throwaway sandbox, then send a session to whichever one has the code. You can move a running session between machines without losing context. We also spent the month hardening sync: catching stuck conversations, recovering wedged terminals, and making sure messages land.",
+      "This month swarm started working across machines. Register a laptop, a cloud VM, or a throwaway sandbox, then send a session to whichever one has the code. You can move a running session between machines without losing context. We also spent the month hardening sync: catching stuck conversations, recovering wedged terminals, and making sure messages land.",
     sections: [
       {
         title: "Devices and remote sessions",
@@ -494,7 +494,7 @@ export const RELEASES: Release[] = [
     desktop: "First desktop build · Mobile v1.0 (App Store)",
     headline: "Mobile, the inbox, and forking",
     summary:
-      "This month we put codecast on more screens. The iOS app caught up to the web for reading and steering sessions, and the first desktop build went out. We added the inbox, one place that gathers every session waiting on you. Conversations can now branch, so you can try a different path without losing the original.",
+      "This month we put swarm on more screens. The iOS app caught up to the web for reading and steering sessions, and the first desktop build went out. We added the inbox, one place that gathers every session waiting on you. Conversations can now branch, so you can try a different path without losing the original.",
     sections: [
       {
         title: "The inbox",

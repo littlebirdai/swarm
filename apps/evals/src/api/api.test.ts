@@ -26,7 +26,7 @@ import {
   type EvalsBridgeResponse,
   type EvalsRouteKey,
   type RunRow,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 import { harnessExit, harnessTookMs, thenFiles, unitDirs } from "../layout";
 import { REPO_ROOT } from "../paths";
@@ -258,7 +258,7 @@ function writeRep(r: Rep): string {
                 type: "tool_use",
                 id: "t1",
                 name: "Bash",
-                input: { command: "cast brief" },
+                input: { command: "swarm brief" },
               },
             ],
           },
@@ -339,7 +339,7 @@ function seedWorld(): void {
     "// v2: the prompt changed\n",
   );
   process.env.T_DATE = new Date(now - 1.5 * DAY).toISOString();
-  git("commit", "-qam", "echo: change the prompt\n\nCodecast-Session: jx7test");
+  git("commit", "-qam", "echo: change the prompt\n\nSwarm-Session: jx7test");
   sha.c2 = git("rev-parse", "HEAD");
 
   // Two batches: a passes on c1, b fails on c2 with another rendered prompt.
@@ -647,12 +647,12 @@ beforeAll(async () => {
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH}`,
-      CODECAST_EVALS_HOME: home,
-      CODECAST_EVALS_REPO_ROOT: repo,
-      CODECAST_EVALS_TEST: "1",
-      CODECAST_SIM_HOME: simHome,
-      CODECAST_EVALS_API_TOOL: join(bin, "tool.ts"),
-      CODECAST_DIR: mkdtempSync(join(tmpdir(), "evals-api-nocast-")),
+      SWARM_EVALS_HOME: home,
+      SWARM_EVALS_REPO_ROOT: repo,
+      SWARM_EVALS_TEST: "1",
+      SWARM_SIM_HOME: simHome,
+      SWARM_EVALS_API_TOOL: join(bin, "tool.ts"),
+      SWARM_DIR: mkdtempSync(join(tmpdir(), "evals-api-nocast-")),
       NO_COLOR: "1",
     },
   });
@@ -1576,8 +1576,8 @@ describe("the Multiplayer sim", () => {
   }, 60_000);
 
   test("a cell whose newest session passed still links to its last failure", () => {
-    const was = process.env.CODECAST_SIM_HOME;
-    process.env.CODECAST_SIM_HOME = simHome;
+    const was = process.env.SWARM_SIM_HOME;
+    process.env.SWARM_SIM_HOME = simHome;
     try {
       const older = simSessions().find((s) => s.session.id === SIM_SESSION)!;
       const later = {
@@ -1620,8 +1620,8 @@ describe("the Multiplayer sim", () => {
         invariant: "INV-followers",
       });
     } finally {
-      if (was === undefined) delete process.env.CODECAST_SIM_HOME;
-      else process.env.CODECAST_SIM_HOME = was;
+      if (was === undefined) delete process.env.SWARM_SIM_HOME;
+      else process.env.SWARM_SIM_HOME = was;
     }
   });
 

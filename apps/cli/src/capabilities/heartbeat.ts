@@ -72,7 +72,7 @@ function attachMissingBodiesSync(items: InventoryItem[]): void {
   }
 }
 
-/** Scan now, synchronously. Exported for tests and `cast doctor`. */
+/** Scan now, synchronously. Exported for tests and `swarm doctor`. */
 export function collectCapabilityInventory(
   home = os.homedir(),
   projectPath?: string,

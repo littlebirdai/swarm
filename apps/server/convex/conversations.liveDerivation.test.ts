@@ -27,9 +27,9 @@ import {
   computeBucketStale,
   placeProjectableRow,
   type InboxBucket,
-} from "@codecast/inbox/inboxProjection";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
-import { rollupParentIdOf } from "@codecast/inbox/inboxMembership";
+} from "@swarm/inbox/inboxProjection";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
+import { rollupParentIdOf } from "@swarm/inbox/inboxMembership";
 import { makeFakeDb } from "./testDb";
 
 // The server half of sync-convergence (docs/architecture/sync-convergence.md):

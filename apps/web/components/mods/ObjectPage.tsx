@@ -1,12 +1,12 @@
 // /o/<prefix>-<n>: one mod object. The declaring mod draws the top of the page
-// when it hooks ui.render { object: prefix }; codecast draws the rest from the
+// when it hooks ui.render { object: prefix }; swarm draws the rest from the
 // kind's declaration: title, status, typed fields, body. Every edit is a store
 // action, so it shows at once and syncs behind. An external object is read-only:
 // the mod's page when it draws one, else its resolved status, fields and body.
 
 import { useMemo, useState } from "react";
 import { DynamicIcon } from "./ModIcon";
-import { objectStatusIsDone, type ModSurface } from "@codecast/mods/mods";
+import { objectStatusIsDone, type ModSurface } from "@swarm/mods/mods";
 import { useInboxStore } from "../../store/inboxStore";
 import { formatRelativeTime } from "../../lib/conversationFormat";
 import { modHost, modNavigate } from "../../lib/mods/host";
@@ -268,7 +268,7 @@ export function ObjectPage({ id }: { id: string }) {
       <div className="mt-8 flex items-center gap-3 border-t border-sol-border pt-3 text-[12px] text-sol-text-dim">
         <CommandDisclosure
           label="For scripts"
-          text={`cast obj show ${row.short_id}`}
+          text={`swarm obj show ${row.short_id}`}
         />
         <button
           onClick={() => {

@@ -1,5 +1,5 @@
 // A workflow run's own log (isRunLog) is never a row in a list a person
-// browses: the team feed, the personal list, title search, `cast search`, the
+// browses: the team feed, the personal list, title search, `swarm search`, the
 // killed shelf. A person's own session that hosts a run stays in every one.
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
@@ -187,7 +187,7 @@ describe("run logs leave every session list", () => {
     expect(next.conversations.map((c: any) => String(c._id))).toEqual([host]);
   });
 
-  test("title search and cast search: logs out, the hosting session in", async () => {
+  test("title search and swarm search: logs out, the hosting session in", async () => {
     const { t, viewer, log, rekeyed, host } = await seed();
     const web = await as(t, viewer).query(
       anyApi.sessionSearch.searchConversationTitles,

@@ -15,7 +15,7 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
-import { parseCodeThreadRootKey } from "@codecast/comments";
+import { parseCodeThreadRootKey } from "@swarm/comments";
 import type {
   ThreadInboxRow,
   ThreadKind,
@@ -368,7 +368,7 @@ export function sessionCards(sessions: InboxSession[]): ThreadCardModel[] {
   }));
 }
 
-/** Pending decisions (cast decide / AskUserQuestion) as cards. Answered and
+/** Pending decisions (swarm decide / AskUserQuestion) as cards. Answered and
  *  dismissed rows drop off — their history stays on the Questions page. The
  *  status IS the read mark, so a pending card always shows as unread. */
 export function questionCards(

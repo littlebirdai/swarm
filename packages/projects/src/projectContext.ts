@@ -9,7 +9,7 @@ import {
   inlineForeignText,
   capForeignText,
   fenceNonce,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 
 export type ProjectMemoryItem = { id: string; title: string; gist: string };
 
@@ -83,7 +83,7 @@ export function projectContextLines(p: ProjectContext): string[] {
       out.push(`  - ${inlineForeignText(m)}`);
     if (p.success_metrics.length > METRICS_SHOWN)
       out.push(
-        `  +${p.success_metrics.length - METRICS_SHOWN} more: cast project show ${id}`,
+        `  +${p.success_metrics.length - METRICS_SHOWN} more: swarm project show ${id}`,
       );
   } else out.push("Success is checked by: not set");
   const main = p.main_session;
@@ -121,7 +121,7 @@ export function projectContextBlock(
     );
     const shown =
       utf8Bytes(text) > room
-        ? `${capForeignTextBytes(text, room)}\nThe rest: cast project show ${id}`
+        ? `${capForeignTextBytes(text, room)}\nThe rest: swarm project show ${id}`
         : text;
     lines.push(
       "",
@@ -136,28 +136,28 @@ export function projectContextBlock(
   lines.push("");
   if (total) {
     lines.push(
-      `Project memory (${total} pinned doc${total === 1 ? "" : "s"}; cast doc show <id> opens one):`,
+      `Project memory (${total} pinned doc${total === 1 ? "" : "s"}; swarm doc show <id> opens one):`,
     );
     for (const m of p.memory)
       lines.push(
         `  - ${m.id} ${inlineForeignText(m.title)}${m.gist ? `: ${m.gist}` : ""}`,
       );
     if (p.memory_more)
-      lines.push(`  +${p.memory_more} more: cast project memory ${id}`);
+      lines.push(`  +${p.memory_more} more: swarm project memory ${id}`);
   } else lines.push("Project memory: empty.");
 
   lines.push(
     "",
-    `The project memory is shared by every session in this project. When you learn something every session here should know (a decision, a constraint, a fact about the work that is not in the code), record it once with cast project remember "<fact>"; cast project forget <doc> takes out one that no longer holds.`,
+    `The project memory is shared by every session in this project. When you learn something every session here should know (a decision, a constraint, a fact about the work that is not in the code), record it once with swarm project remember "<fact>"; swarm project forget <doc> takes out one that no longer holds.`,
     p.is_main
       ? "This is the project's main session: findings that change the project's direction come here, and the goal, instructions and memory are yours to keep current."
       : p.main_session?.short_id
-        ? `A finding that changes the whole project's direction goes to its main session (cast send ${p.main_session.short_id}), not only into your own work.`
+        ? `A finding that changes the whole project's direction goes to its main session (swarm send ${p.main_session.short_id}), not only into your own work.`
         : "A finding that changes the whole project's direction goes to the person, and into the project memory.",
   );
   if (!p.goal && p.is_main) {
     lines.push(
-      `The project's goal and how success will be checked are not set. Before building, work them out with the person, interviewing them where it helps, and record them with cast project update ${id} --goal and --metric.`,
+      `The project's goal and how success will be checked are not set. Before building, work them out with the person, interviewing them where it helps, and record them with swarm project update ${id} --goal and --metric.`,
     );
   }
   lines.push(`</project-context-${nonce}>`);

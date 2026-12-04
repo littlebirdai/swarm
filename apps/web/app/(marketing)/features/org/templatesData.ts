@@ -219,7 +219,7 @@ export const HIRES: Hire[] = [
     setup: 4,
     setupAll: 6,
     steps: [
-      "Install the codecast GitHub app on the repository",
+      "Install the swarm GitHub app on the repository",
       "Import the issue tracker with automatic starts off",
       "Optional: protect the default branch",
     ],

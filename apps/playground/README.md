@@ -26,7 +26,7 @@ deployment serves the bundled SDK from `convex/lib/sdk.generated.ts`.
 Checks:
 
 ```bash
-cast check playground     # one typecheck for the shell, convex/, runtime/, scripts/ and worker/
+swarm check playground     # one typecheck for the shell, convex/, runtime/, scripts/ and worker/
 bun test <file>           # unit tests sit next to the code they cover
 bun scripts/e2e.ts        # two visitors, real builds, end to end against dev
 PLAYGROUND_CONVEX_URL=https://giant-clam-714.convex.cloud bun scripts/e2e.ts   # the same against prod
@@ -44,13 +44,13 @@ bun run deploy
 ```
 
 `scripts/deploy.ts` checks the SDK bundle is fresh, deploys `convex/` to the
-production deployment of the `codecast-playground` Convex project
+production deployment of the `swarm-playground` Convex project
 (`giant-clam-714`), builds the shell against it (`.env.production`), and
 uploads it to the `clayground` Cloudflare Worker (`wrangler.jsonc`). Convex
 goes first so the public shell never calls functions prod lacks.
 
 This package is its own Convex project. `apps/server/deploy.sh` and the
-codecast prod deployment have nothing to do with it.
+swarm prod deployment have nothing to do with it.
 
 Production environment (set once, `npx convex env set --prod NAME`):
 

@@ -2,9 +2,9 @@ import {
   readDegradedWorkers,
   workerHealthFields,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 import { useMemo, useSyncExternalStore } from "react";
-import { PRESENCE_BUCKET_MS } from "@codecast/convex/convex/presenceState";
+import { PRESENCE_BUCKET_MS } from "@swarm/convex/convex/presenceState";
 import { useInboxStore } from "../store/inboxStore";
 
 const ONE_MIN_MS = 60 * 1000;
@@ -216,7 +216,7 @@ export interface DaemonDeviceRow extends WorkerHealthFields {
   pending_sync_messages?: number | null;
   pending_sync_conversations?: number | null;
   sync_no_progress_ms?: number | null;
-  // A cloud host (`cast browser --remote`, a remote Mac) rather than a machine
+  // A cloud host (`swarm browser --remote`, a remote Mac) rather than a machine
   // the user sits at.
   is_remote?: boolean | null;
 }

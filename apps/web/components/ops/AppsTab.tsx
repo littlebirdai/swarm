@@ -1,8 +1,8 @@
-// The Apps tab (X8): each source codecast may act through, as a board. The
+// The Apps tab (X8): each source swarm may act through, as a board. The
 // head answers whether the connection is healthy; under it sit what agents
 // may do (a switch per action, the only place a grant is made: an agent's CLI
 // cannot), what is watched, the call audit folded into groups with what still
-// fails first, and what codecast can read. Every row is a name and its state;
+// fails first, and what swarm can read. Every row is a name and its state;
 // the manifest's own description, the route, the arguments and the full error
 // open under the row that names them (appsModel.ts works all of it out).
 import { useMemo, useState, type ReactNode } from "react";
@@ -22,7 +22,7 @@ import {
   sourceHasGrants,
   type AppManifest,
   type GrantableAction,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import {
   useOpsApp,

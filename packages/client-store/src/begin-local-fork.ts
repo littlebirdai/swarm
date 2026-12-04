@@ -10,7 +10,7 @@
 // real id when the mutation lands, and useConversationMessages freezes the
 // server message sync while fork_status === "copying" so the half-copied
 // server window can never clobber the seeded one.
-import { agentSupportsFork } from "@codecast/agent-clients/agentClients";
+import { agentSupportsFork } from "@swarm/agent-clients/agentClients";
 import { useInboxStore, type InboxSession } from "./inbox-store";
 import { type BucketItem } from "./slices/buckets-and-reads-slice";
 import { convBucketMap } from "./inbox/state/bucket-lookup";

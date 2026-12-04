@@ -3,7 +3,7 @@ import {
   makeHandlerPool,
   type BusMessage,
   type HandlerPool,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";

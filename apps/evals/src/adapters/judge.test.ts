@@ -51,7 +51,7 @@ describe("judge prompt", () => {
   });
 
   test("a stored prompt gives back the reply it graded, under either generation of headers", () => {
-    const reply = ["First paragraph.", "", '`cast anchor say --dm mara "x"`'];
+    const reply = ["First paragraph.", "", '`swarm anchor say --dm mara "x"`'];
     expect(
       storedReply(
         judgeText("n", ["USER: hi", "## The reply", "not this"], reply, "c"),

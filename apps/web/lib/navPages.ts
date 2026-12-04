@@ -1,6 +1,6 @@
 // The palette's Pages rows, and which of them a viewer sees. Kept out of the
 // palette so the rule (team features) is testable without mounting it.
-import type { TeamFeatureKey } from "@codecast/policy/teamFeatures";
+import type { TeamFeatureKey } from "@swarm/policy/teamFeatures";
 import { localDay } from "./changesDay";
 import type { ShortcutAction } from "../shortcuts/registry";
 import type { NavIconName } from "./navRegistry";
@@ -65,7 +65,7 @@ export const NAV_PAGES: ReadonlyArray<{
     label: "Community",
     path: "/community",
     icon: "message",
-    keywords: "public rooms codecast users support questions",
+    keywords: "public rooms swarm users support questions",
   },
   {
     label: "Tasks",
@@ -206,7 +206,7 @@ export const NAV_PAGES: ReadonlyArray<{
     path: "/agent-features",
     icon: "grid",
     keywords:
-      "agent features snippets cast install memory messaging tasks triggers browser computer skills stable context teach",
+      "agent features snippets swarm install memory messaging tasks triggers browser computer skills stable context teach",
   },
   {
     label: "Capabilities",
@@ -218,7 +218,7 @@ export const NAV_PAGES: ReadonlyArray<{
     label: "Pages",
     path: "/pages",
     icon: "file",
-    keywords: "published html artifacts share cast publish gallery",
+    keywords: "published html artifacts share swarm publish gallery",
   },
   {
     label: "Mods",

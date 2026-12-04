@@ -12,14 +12,14 @@ import { Text as RNText } from "@/components/Themed";
 import { CHROME_FONT_CAP, useTheme } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
 import { CodeRuns } from "@/components/CodeRuns";
-import { useWorkflowRun } from "@codecast/client-hooks/use-sync-workflows";
+import { useWorkflowRun } from "@swarm/client-hooks/use-sync-workflows";
 import {
   useNamedFlow,
   useRunFlow,
   type FlowLibraryState,
-} from "@codecast/client-hooks/use-flow-object";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type AppFlow } from "@codecast/client-models/line/flow-pool";
+} from "@swarm/client-hooks/use-flow-object";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type AppFlow } from "@swarm/client-models/line/flow-pool";
 import {
   flowDiagram,
   routeTail,
@@ -28,12 +28,12 @@ import {
   type DiagramStep,
   type SideRoute,
   type StepState,
-} from "@codecast/client-models/line/flow-diagram";
+} from "@swarm/client-models/line/flow-diagram";
 import {
   flowRunState,
   type FlowRunTone,
-} from "@codecast/client-models/line/flow-fence";
-import { takesSessionChange } from "@codecast/flows/flowPool";
+} from "@swarm/client-models/line/flow-fence";
+import { takesSessionChange } from "@swarm/flows/flowPool";
 import {
   gateWaitWords,
   holdWords,
@@ -46,8 +46,8 @@ import {
   type JourneyStage,
   type JourneyWait,
   type StageState,
-} from "@codecast/ship/journey";
-import type { FlowEdit } from "@codecast/flows/flowEdit";
+} from "@swarm/ship/journey";
+import type { FlowEdit } from "@swarm/flows/flowEdit";
 import {
   asGitDiff,
   editDrawing,
@@ -55,24 +55,24 @@ import {
   editRun,
   liveDeploy,
   type EditMark,
-} from "@codecast/client-models/line/flow-edit-card";
+} from "@swarm/client-models/line/flow-edit-card";
 import { CastDiff } from "@/components/CastDiff";
-import { useSessionFlowRuns } from "@codecast/client-hooks/use-sync-workflows";
-import { MessageIdentity } from "@codecast/client-hooks/conversation-block-contexts";
-import { runShip } from "@codecast/client-models/ship/session-ship";
+import { useSessionFlowRuns } from "@swarm/client-hooks/use-sync-workflows";
+import { MessageIdentity } from "@swarm/client-hooks/conversation-block-contexts";
+import { runShip } from "@swarm/client-models/ship/session-ship";
 import {
   usePipelineModels,
   usePipelineWorkspace,
-} from "@codecast/client-hooks/use-pipelines";
-import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
+} from "@swarm/client-hooks/use-pipelines";
+import { useActiveWorkspaceKey } from "@swarm/client-hooks/use-workspace-collection";
 import {
   repoName,
   spanWords,
   type PipelineLane,
-} from "@codecast/client-models/line/pipeline-model";
-import { useJourneyViewer } from "@codecast/client-hooks/use-journey-viewer";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { ageShort } from "@codecast/client-models/line-flow";
+} from "@swarm/client-models/line/pipeline-model";
+import { useJourneyViewer } from "@swarm/client-hooks/use-journey-viewer";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { ageShort } from "@swarm/client-models/line-flow";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 type RunRow = Parameters<typeof stepStates>[1] & {

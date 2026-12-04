@@ -1,4 +1,4 @@
-// Color themes on the page: codecast's own (builtinThemes.ts) and the ones the
+// Color themes on the page: swarm's own (builtinThemes.ts) and the ones the
 // viewer's mods offer, and putting the chosen one's variables on the root.
 // Inline on <html>, like the bubble hue, so a theme outranks every stylesheet
 // rule (light, dark, Minimal) without a specificity contest. index.html
@@ -6,7 +6,7 @@
 // flashes another palette; with nothing cached it paints the default theme
 // (plugins/colorThemeBoot.ts).
 
-import { themeKey, type ModTheme, type ThemeMode } from "@codecast/mods/theme";
+import { themeKey, type ModTheme, type ThemeMode } from "@swarm/mods/theme";
 import type { ModRow } from "../mods/host";
 import { modIsActive } from "../mods/active";
 export { themeVarsByMode } from "./themeVars";
@@ -17,11 +17,11 @@ import {
 } from "./builtinThemes";
 
 /** localStorage: `{ light: vars, dark: vars }` of the chosen theme, read by index.html. */
-export const COLOR_THEME_CACHE_KEY = "codecast-color-theme";
+export const COLOR_THEME_CACHE_KEY = "swarm-color-theme";
 /** The names of the variables last put on the root, so the next theme clears them. */
 const APPLIED_ATTR = "data-theme-vars";
 
-/** `modTitle` is the mod that declares the theme; codecast's own have none. */
+/** `modTitle` is the mod that declares the theme; swarm's own have none. */
 export type ThemeChoice = { key: string; modTitle?: string; theme: ModTheme };
 
 export const DEFAULT_COLOR_THEME = themeKey(
@@ -30,7 +30,7 @@ export const DEFAULT_COLOR_THEME = themeKey(
 );
 export const ORIGINAL_COLOR_THEME = themeKey(BUILTIN_THEME_SOURCE, "original");
 
-/** Themes codecast no longer ships, and the one closest to each. */
+/** Themes swarm no longer ships, and the one closest to each. */
 const RETIRED_THEMES: Record<string, string> = {
   [themeKey(BUILTIN_THEME_SOURCE, "kiln")]: themeKey(
     BUILTIN_THEME_SOURCE,
@@ -51,7 +51,7 @@ const BUILTIN_CHOICES: ThemeChoice[] = BUILTIN_THEMES.map((theme) => ({
   theme,
 }));
 
-/** Codecast's themes, then every theme the viewer's active mods declare, in mod order. */
+/** Swarm's themes, then every theme the viewer's active mods declare, in mod order. */
 export function availableThemes(
   rows: readonly ModRow[],
   installed: readonly string[],

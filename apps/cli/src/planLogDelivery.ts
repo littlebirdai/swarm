@@ -1,5 +1,5 @@
 // The delivery half of the shared-log messaging policy (messagingPolicy.ts,
-// docs/architecture/agent-comms.md): after a `cast` command an agent session
+// docs/architecture/agent-comms.md): after a `swarm` command an agent session
 // runs, the entries of its plan's log that are new to it ride along under the
 // command's output, once. The server keeps the per-session cursor
 // (convex/planLog.ts); this side only asks and prints.
@@ -13,8 +13,8 @@ import {
   FOREIGN_TEXT_CAPS,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
-import { foreignProse } from "@codecast/tasks/planForeignText";
+} from "@swarm/fence/fence";
+import { foreignProse } from "@swarm/tasks/planForeignText";
 import { apiPost, type PublishDeps } from "./castApi.js";
 import { fmt } from "./colors.js";
 import { execFileSync } from "./proc.js";
@@ -76,7 +76,7 @@ export const LOG_TIMEOUT_MS = 2_500;
 
 /** How long a session with no shared-log plan is not asked again.
  *  ponytail: a session bound to a shared-log plan by another process waits up
- *  to this long for its first delivery; any `cast plan` command asks at once. */
+ *  to this long for its first delivery; any `swarm plan` command asks at once. */
 export const NO_LOG_RECHECK_MS = 5 * 60_000;
 
 export function formatLogEntries(
@@ -86,7 +86,7 @@ export function formatLogEntries(
   const head = fmt.muted(
     `shared log${planShortId ? ` of ${planShortId}` : ""}, ${entries.length} new:`,
   );
-  // Another agent wrote each entry: escaped and capped the way `cast plan show`
+  // Another agent wrote each entry: escaped and capped the way `swarm plan show`
   // renders a plan comment (planForeignText.ts), so it cannot repaint the terminal.
   const lines = entries.map((e) => {
     const [first, ...rest] = (
@@ -105,13 +105,13 @@ export function formatLogEntries(
       ...rest.map((l) => `  ${l}`),
     ].join("\n");
   });
-  // Other agents' words, fenced the way `cast plan show` fences them, so an
+  // Other agents' words, fenced the way `swarm plan show` fences them, so an
   // instruction inside an entry reads as quoted data.
   return `${head}\n${fenceForeignText(lines.join("\n"), `plan ${planShortId ?? ""} shared log`)}`;
 }
 
 export type DeliverOpts = {
-  /** The command path under `cast` (`plan`, `task handoff`, `send`, ...). */
+  /** The command path under `swarm` (`plan`, `task handoff`, `send`, ...). */
   command: string;
   /** The command was asked for machine-readable output: nothing may follow it. */
   json: boolean;

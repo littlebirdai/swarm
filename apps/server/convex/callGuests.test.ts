@@ -2,7 +2,7 @@ import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, spyOn, test } from "bun:test";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
-import { CALL_MEMBER_STALE_MS } from "@codecast/calls/callRoomKeys";
+import { CALL_MEMBER_STALE_MS } from "@swarm/calls/callRoomKeys";
 import {
   GUEST_CREATOR_NOTICE_ANY_LINK_MS,
   GUEST_DENY_COOLDOWN_MS,
@@ -17,7 +17,7 @@ import {
   GUEST_JOIN_REFUSAL_TEXT,
   GUEST_LINK_REFUSAL_TEXT,
   guestIdentity,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import {
   acceptGuestNotice,
   admitGuest,

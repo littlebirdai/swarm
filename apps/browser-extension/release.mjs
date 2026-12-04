@@ -98,7 +98,7 @@ export function storeManifest(manifest, version) {
 /** Stage the shipped files with the store manifest and zip them. Returns the zip path. */
 export function buildZip(version, outDir) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
-  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-extension-"));
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-extension-"));
   for (const name of SHIPPED) {
     const src = path.join(extDir, name);
     if (!fs.existsSync(src)) throw new Error(`shipped file missing: ${name}`);
@@ -109,7 +109,7 @@ export function buildZip(version, outDir) {
     JSON.stringify(storeManifest(manifest, version), null, 2) + "\n",
   );
   fs.mkdirSync(outDir, { recursive: true });
-  const zipPath = path.join(outDir, `codecast-extension-${version}.zip`);
+  const zipPath = path.join(outDir, `swarm-extension-${version}.zip`);
   fs.rmSync(zipPath, { force: true });
   // -X drops the extra file attributes; -D drops directory entries; both keep the archive reproducible across hosts.
   execFileSync("zip", ["-q", "-r", "-X", "-D", zipPath, "."], {
@@ -235,7 +235,7 @@ async function main() {
   const zipPath = buildZip(version, path.join(extDir, "dist"));
   const bytes = fs.readFileSync(zipPath);
   const sha = crypto.createHash("sha256").update(bytes).digest("hex");
-  console.log(`codecast extension ${manifest.version} → ${version}`);
+  console.log(`swarm extension ${manifest.version} → ${version}`);
   console.log(`zip: ${zipPath} (${bytes.length} bytes, sha256 ${sha})`);
   execFileSync("unzip", ["-l", zipPath], { stdio: "inherit" });
   if (o.dryRun) {

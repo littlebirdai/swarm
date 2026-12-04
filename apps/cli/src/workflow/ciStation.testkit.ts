@@ -1,7 +1,7 @@
 // The CI station's test fixtures: job logs recorded from GitHub, trimmed, how a test reads failures, and a fake gh.
 import type { Gh } from "./ciStation.js";
 
-// Recorded from a codecast test-cli job log (GitHub's job-logs API), trimmed.
+// Recorded from a swarm test-cli job log (GitHub's job-logs API), trimmed.
 export const BUN_LOG = `2026-11-20T16:32:42.5694615Z ##[group]src/bench/bootGraph.guard.test.ts:
 2026-11-20T16:32:42.5695355Z (pass) command groups stay off the boot graph > every listed group resolves to a module that exists [0.39ms]
 2026-11-20T16:32:42.5698230Z
@@ -120,7 +120,7 @@ export function fakeGh(o: {
   mainEarlier?: Array<Record<string, any>>;
   jobs?: Record<number, any[]>;
   workflows?: Record<string, string>;
-  /** Other repository files by path, as GitHub's contents API serves them (the base's .codecast/line.toml). */
+  /** Other repository files by path, as GitHub's contents API serves them (the base's .swarm/line.toml). */
   repoFiles?: Record<string, string>;
   /** GitHub's compare status by `base...head` (ahead, behind, diverged); absent, the compare fails as for an unknown sha. */
   compare?: Record<string, string>;

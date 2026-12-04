@@ -1,5 +1,5 @@
-import { unreachableTerminalHoldReason } from "@codecast/sessions/deliveryHold";
-import { formatDuration } from "@codecast/time";
+import { unreachableTerminalHoldReason } from "@swarm/sessions/deliveryHold";
+import { formatDuration } from "@swarm/time";
 
 // A live agent whose terminal has no way for the daemon to type into it (any
 // terminal outside daemon.ts INJECTABLE_TERMINALS, such as a plain Alacritty

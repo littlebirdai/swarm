@@ -16,20 +16,20 @@
 // the screen locked.
 
 import { AppState, Platform } from "react-native";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { ConvexReactClient } from "convex/react";
-import { CALL_HEARTBEAT_MS, recRoomKey } from "@codecast/calls/callRoomKeys";
+import { CALL_HEARTBEAT_MS, recRoomKey } from "@swarm/calls/callRoomKeys";
 import {
   MAX_RECORDING_MS,
   meterLevelFromDb,
   RECORDING_BIT_RATE,
   RECORDING_CHANNELS,
   RECORDING_SAMPLE_RATE,
-} from "@codecast/calls/recordingAudio";
+} from "@swarm/calls/recordingAudio";
 import { startAsrCapture, type AsrCapture } from "./asrCapture";
 import { getCallSnapshot } from "./calls/callManager";
-import { isCallSessionActive } from "@codecast/calls/call-session-controller";
+import { isCallSessionActive } from "@swarm/calls/call-session-controller";
 import { uploadUriToStorage } from "./uploadToStorage";
 import {
   nativeLoadError,
@@ -173,7 +173,7 @@ function beatNow(
     .catch(() => {});
 }
 
-/** What the file is. See @codecast/calls/recordingAudio for why it is speech
+/** What the file is. See @swarm/calls/recordingAudio for why it is speech
  *  quality rather than the platform's HIGH_QUALITY preset: the transcriber
  *  refuses a file over 25 MB and an m4a cannot be cut up afterwards, so the
  *  encoding is what buys a meeting room to run long in. */
@@ -252,8 +252,7 @@ export async function startRecording(convex: ConvexReactClient): Promise<void> {
     if (!granted) {
       set({
         phase: "error",
-        error:
-          "Codecast needs the microphone to record. Turn it on in Settings.",
+        error: "Swarm needs the microphone to record. Turn it on in Settings.",
       });
       return;
     }

@@ -6,11 +6,11 @@ What the agent sees comes back to the conversation. Screenshots appear inline, a
 
 ## Turn it on
 
-You need desktop Chrome and codecast running on the same computer as your agents ([Getting started](/documentation#getting-started) covers connecting a computer).
+You need desktop Chrome and swarm running on the same computer as your agents ([Getting started](/documentation#getting-started) covers connecting a computer).
 
 1. Open **Settings** and choose **Agent Features** under _Machines_. The page shows one computer at a time; pick the one your agents run on.
 2. Find **Browser** under _Hands on the machine_, switch it on, and confirm with **Turn on Browser**.
-3. The card lists the two steps left. **Add to Chrome** installs Codecast from the Chrome Web Store, in the Chrome profile you want agents to use. **Pair** opens the extension in Chrome, where you click **Pair** once more.
+3. The card lists the two steps left. **Add to Chrome** installs Swarm from the Chrome Web Store, in the Chrome profile you want agents to use. **Pair** opens the extension in Chrome, where you click **Pair** once more.
 4. The card's footer turns green and reads _Chrome connected_.
 
 ![The Hands on the machine section of Agent features, with Browser switched on and Chrome connected](/documentation/browser/agent-features.webp "Browser and Computer live under Hands on the machine, one computer at a time.")
@@ -42,11 +42,11 @@ Your tabs stay where you left them. Each agent session works in one background t
 ```
 
 - **One tab per session, in the background.** Agent tabs open inside a red tab group called **Cast**. They never take focus, and a tab you open yourself is moved out of the group so agents never touch it.
-- **You can tell when a tab is being driven.** The page wears a thin frame, a pointer follows the agent's clicks, and Chrome shows its own notice that Codecast is debugging the browser. The frame and pointer are hidden from the agent's screenshots.
+- **You can tell when a tab is being driven.** The page wears a thin frame, a pointer follows the agent's clicks, and Chrome shows its own notice that Swarm is debugging the browser. The frame and pointer are hidden from the agent's screenshots.
 - **Agents only touch their own tabs.** A session cannot read, close or navigate your tabs or another session's.
 - **Tabs are cleaned up.** An agent closes its tab when it is done, and a tab left behind by a finished session is closed for it.
 
-## What you see in codecast
+## What you see in swarm
 
 Every browser step lands in the conversation as a small row above the agent's reply:
 
@@ -74,12 +74,12 @@ An agent can also offer you a page: a chip appears next to the session title, an
 | What you notice                                       | What to do                                                                                 |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | The card says Chrome is not connected                 | Click **Pair again** on the Browser card. If Chrome is closed, pairing opens it            |
-| The agent says the extension is asleep                | Reload Codecast at `chrome://extensions`, then tell the agent to continue                  |
-| Agents open tabs in the wrong Chrome profile          | Pair from the profile you want. Keep Codecast enabled in only one profile                  |
+| The agent says the extension is asleep                | Reload Swarm at `chrome://extensions`, then tell the agent to continue                     |
+| Agents open tabs in the wrong Chrome profile          | Pair from the profile you want. Keep Swarm enabled in only one profile                     |
 | A session on another computer can't reach your Chrome | Chrome must run on the same computer as the session. Turn Browser on for that computer too |
 
 For anything inside a native Mac app rather than a web page, such as a file picker, System Settings or Slack, see [Computer use](/documentation/computer).
 
 ## For agents and scripts
 
-Agents drive the tab with `cast browser` (open, snapshot, click, type, shot). You never need to type it; `cast guide browser` prints the reference agents read.
+Agents drive the tab with `swarm browser` (open, snapshot, click, type, shot). You never need to type it; `swarm guide browser` prints the reference agents read.

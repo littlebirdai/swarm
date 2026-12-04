@@ -42,7 +42,7 @@ mock.module("../../hooks/useQueryNoThrow", () => ({
   },
 }));
 const identity = await import("../../hooks/useLiveIdentityRow");
-mock.module("@codecast/client-hooks/use-live-identity-row", () => ({
+mock.module("@swarm/client-hooks/use-live-identity-row", () => ({
   ...identity,
   useConversationSpeaker: () => ({ name: "Claude", row: null }),
 }));
@@ -53,15 +53,15 @@ mock.module("./CommentMarkdown", () => ({
   CommentMarkdown: ({ content }: { content: string }) => <p>{content}</p>,
 }));
 
-const { api } = await import("@codecast/convex/convex/_generated/api");
+const { api } = await import("@swarm/convex/convex/_generated/api");
 const { getFunctionName } = await import("convex/server");
 const named = (ref: unknown) => getFunctionName(ref as any);
-const { makeFakeDb } = await import("@codecast/convex/convex/testDb");
-const comments = await import("@codecast/convex/convex/comments");
+const { makeFakeDb } = await import("@swarm/convex/convex/testDb");
+const comments = await import("@swarm/convex/convex/comments");
 const { conversationComments } =
-  await import("@codecast/convex/convex/commentTwins");
+  await import("@swarm/convex/convex/commentTwins");
 const { listConversationComments } =
-  await import("@codecast/convex/convex/commentStore");
+  await import("@swarm/convex/convex/commentStore");
 const { CommentThread } = await import("./CommentThread");
 const { groupComments } = await import("../../lib/commentThread");
 const { useConversationCommentSummary } =

@@ -22,11 +22,11 @@
 //
 // Pure module: no React, no store. The role tracker in lib/desktop is the
 // model for the snapshot and its watchers.
-import { isDesktopApp } from "@codecast/desktop-contract/app-windows";
+import { isDesktopApp } from "@swarm/desktop-contract/app-windows";
 import type { DesktopApp } from "./desktopApps";
 
-const CHANNEL = "codecast-app-windows";
-const LOCK_PREFIX = "codecast-app-window:";
+const CHANNEL = "swarm-app-windows";
+const LOCK_PREFIX = "swarm-app-window:";
 
 type Message =
   | { type: "hello"; app: DesktopApp }

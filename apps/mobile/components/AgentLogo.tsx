@@ -6,19 +6,19 @@ import {
   ANTIGRAVITY_MARK_PATH,
   MOBILE_AGENT_LOGO_BG,
   MUSE_MARK_PATH,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import {
-  CODECAST_MARK_ARROW_PATH,
-  CODECAST_MARK_C_PATH,
-  CODECAST_MARK_VIEWBOX,
-} from "@codecast/render/codecastMark";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+  SWARM_MARK_ARROW_PATH,
+  SWARM_MARK_C_PATH,
+  SWARM_MARK_VIEWBOX,
+} from "@swarm/render/codecastMark";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 
 export function agentLogoBg(agentType?: string): string {
   const bg = agentType ? MOBILE_AGENT_LOGO_BG[agentType] : undefined;
   if (bg) return bg;
   if (agentType === "grok") return Theme.text;
-  // The hosted Cast agent wears codecast's cyan, as on the web.
+  // The hosted Cast agent wears swarm's cyan, as on the web.
   if (isHostedAgentType(agentType)) return Theme.cyan;
   return "#cb4b16";
 }
@@ -155,7 +155,7 @@ export function AgentLogoSvg({
     );
   }
   if (isHostedAgentType(agentType)) {
-    // The codecast mark, tight-cropped, in white on the assistant's cyan.
+    // The swarm mark, tight-cropped, in white on the assistant's cyan.
     return (
       <RNView
         style={{
@@ -170,10 +170,10 @@ export function AgentLogoSvg({
         <Svg
           width={size * 0.72}
           height={size * 0.72}
-          viewBox={CODECAST_MARK_VIEWBOX}
+          viewBox={SWARM_MARK_VIEWBOX}
         >
-          <Path d={CODECAST_MARK_C_PATH} fill="white" />
-          <Path d={CODECAST_MARK_ARROW_PATH} fill="white" />
+          <Path d={SWARM_MARK_C_PATH} fill="white" />
+          <Path d={SWARM_MARK_ARROW_PATH} fill="white" />
         </Svg>
       </RNView>
     );
@@ -377,7 +377,7 @@ export function AgentGlyph({
     );
   }
   if (isHostedAgentType(agentType)) {
-    // Web's AssistantMark: the codecast mark knocked out of an ink disc.
+    // Web's AssistantMark: the swarm mark knocked out of an ink disc.
     return (
       <RNView
         style={{
@@ -392,10 +392,10 @@ export function AgentGlyph({
         <Svg
           width={size * 0.64}
           height={size * 0.64}
-          viewBox={CODECAST_MARK_VIEWBOX}
+          viewBox={SWARM_MARK_VIEWBOX}
         >
-          <Path d={CODECAST_MARK_C_PATH} fill={Theme.bg} />
-          <Path d={CODECAST_MARK_ARROW_PATH} fill={Theme.bg} />
+          <Path d={SWARM_MARK_C_PATH} fill={Theme.bg} />
+          <Path d={SWARM_MARK_ARROW_PATH} fill={Theme.bg} />
         </Svg>
       </RNView>
     );

@@ -10,7 +10,7 @@ import {
   wordCount,
   type AltOption,
   type TrimLevel,
-} from "@codecast/docs";
+} from "@swarm/docs";
 import { KeyCap } from "../../KeyboardShortcutsHelp";
 import { isMac } from "../../../shortcuts";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
@@ -652,7 +652,7 @@ export function OverflowPanel({ d }: { d: Drafting }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  // Follow the stored text (another tab, `cast doc overflow`) while the writer
+  // Follow the stored text (another tab, `swarm doc overflow`) while the writer
   // is not typing here; their keystrokes win while the field has focus.
   useWatchEffect(() => {
     if (!focused.current) setLocal(d.overflow);

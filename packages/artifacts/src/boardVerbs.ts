@@ -1,11 +1,11 @@
-// `cast board <verb>` (ct-91884): the layout helpers an agent needs to lay a
+// `swarm board <verb>` (ct-91884): the layout helpers an agent needs to lay a
 // board out cleanly without computing coordinates itself. Each verb is pure:
 // the board as it stands plus arguments in, ops out. The CLI writes them and
 // moves the agent's cursor to what it wrote.
 import type { ArtifactElement, ArtifactOp, Json } from "./core";
 import type { ArtifactVerb, ArtifactView, VerbResult } from "./spec";
 import { newElementKey } from "./spec";
-import { parsePublishedPageUrl } from "@codecast/entities";
+import { parsePublishedPageUrl } from "@swarm/entities";
 import {
   BOARD_COLORS,
   BOARD_DEFAULT_SIZE,
@@ -106,7 +106,7 @@ function requireKeys(
 ): ArtifactElement[] {
   if (keys.length < min)
     throw new Error(
-      `name at least ${min} element key${min === 1 ? "" : "s"} (see \`cast board read\`)`,
+      `name at least ${min} element key${min === 1 ? "" : "s"} (see \`swarm board read\`)`,
     );
   return keys.map((k) => {
     const el = view.get(k);
@@ -215,7 +215,7 @@ const add: ArtifactVerb = {
     let item = parseItem(pos.join(" "));
     if (!item)
       throw new Error(
-        "say what to add, e.g. `cast board add <doc> sticky:pink Launch party`",
+        "say what to add, e.g. `swarm board add <doc> sticky:pink Launch party`",
       );
     if (flags.w !== undefined || flags.h !== undefined)
       item = resizeItem(
@@ -661,7 +661,7 @@ const group: ArtifactVerb = {
 
 const card: ArtifactVerb = {
   summary:
-    "Place a live codecast object (task, plan, session, PR, doc) as a card, or turn an element into one",
+    "Place a live swarm object (task, plan, session, PR, doc) as a card, or turn an element into one",
   usage:
     "card <doc> <ref> [--at x,y] [--replace <key>]   ref: ct-123, pl-9, jx7abcd, doc:<id>, #42",
   run(view, args) {
@@ -742,7 +742,7 @@ export function besideSpot(
 
 const page: ArtifactVerb = {
   summary:
-    "Place a published page (`cast publish`) live on the board, or turn an element into one",
+    "Place a published page (`swarm publish`) live on the board, or turn an element into one",
   usage:
     'page <doc> <url|slug> [--at x,y | --near <key>] [--w 640 --h 480] [--caption "..."] [--replace <key>]',
   run(view, args) {
@@ -750,7 +750,7 @@ const page: ArtifactVerb = {
     const slug = pageSlugOf(pos[0] ?? "");
     if (!slug)
       throw new Error(
-        "name a published page: its https://codecast.sh/a/<slug> address or the slug",
+        "name a published page: its https://swarm.littlebird.ai/a/<slug> address or the slug",
       );
     const d = BOARD_DEFAULT_SIZE.page;
     const size = {

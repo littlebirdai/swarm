@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The codecast computer helper for Linux: X11 plus AT-SPI.
+"""The swarm computer helper for Linux: X11 plus AT-SPI.
 
 It answers the same newline JSON protocol as the macOS helper
 (native/computer-use-macos), so the CLI's client, formatter, tree filters and
@@ -7,7 +7,7 @@ diffs work unchanged. Trees come from AT-SPI; windows, focus, pointer and keyboa
 input and screenshots from the X server (python-xlib and XTEST), and the
 clipboard from xclip.
 
-The CLI embeds this file and writes it to ~/.codecast/computer/linux/. The
+The CLI embeds this file and writes it to ~/.swarm/computer/linux/. The
 pure parts (the renderer, chords, PNG encoding) import nothing beyond the
 standard library, so `--self-test` runs them on any machine.
 """
@@ -28,7 +28,7 @@ import uuid
 import zlib
 
 PROTOCOL_VERSION = 1
-PROVIDER = "codecast-computer-linux"
+PROVIDER = "swarm-computer-linux"
 
 MAX_NODES = 1200
 MAX_DEPTH = 64
@@ -61,10 +61,10 @@ BLOCKED_APPS = {
 
 class Phases:
     """Where one request's time goes, written to stderr per request when
-    CODECAST_COMPUTER_TIMING is set (computer-linux-bench.py reads it)."""
+    SWARM_COMPUTER_TIMING is set (computer-linux-bench.py reads it)."""
 
     def __init__(self):
-        self.enabled = bool(os.environ.get("CODECAST_COMPUTER_TIMING"))
+        self.enabled = bool(os.environ.get("SWARM_COMPUTER_TIMING"))
         self.spent = {}
 
     def __call__(self, name):
@@ -588,7 +588,7 @@ SCREENSHOT_SUFFIX = "-screenshot.png"
 
 
 def default_screenshot_dir():
-    return os.path.join(os.environ.get("TMPDIR") or "/tmp", "codecast-computer")
+    return os.path.join(os.environ.get("TMPDIR") or "/tmp", "swarm-computer")
 
 
 def screenshot_file_name(snapshot_id):
@@ -2314,7 +2314,7 @@ def parent_pid(pid):
 
 
 def daemon_pid():
-    for root in (os.environ.get("CODECAST_DIR"), os.path.expanduser("~/.codecast")):
+    for root in (os.environ.get("SWARM_DIR"), os.path.expanduser("~/.swarm")):
         if not root:
             continue
         try:
@@ -2590,7 +2590,7 @@ def self_test():
 
 def main(argv):
     if not argv:
-        sys.stderr.write("the codecast computer helper is launched by `cast computer`, not by hand\n")
+        sys.stderr.write("the swarm computer helper is launched by `swarm computer`, not by hand\n")
         return 13
     if argv[0] == "--self-test":
         self_test()
@@ -2610,13 +2610,13 @@ def main(argv):
         if "--provider-version" in argv:
             version = argv[argv.index("--provider-version") + 1]
         if not token:
-            sys.stderr.write("codecast-computer --agent requires a non-empty --token-file\n")
+            sys.stderr.write("swarm-computer --agent requires a non-empty --token-file\n")
             return 2
         prepare_environment()
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
         Server(argv[1], token, Provider(version)).serve()
         return 0
-    sys.stderr.write("usage: codecast-computer --agent <socket> --token-file <path> [--provider-version <v>]\n")
+    sys.stderr.write("usage: swarm-computer --agent <socket> --token-file <path> [--provider-version <v>]\n")
     return 2
 
 

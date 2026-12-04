@@ -7,7 +7,7 @@ import { heartbeatOf } from "./lib/sessionHeartbeat";
 // Speaker attribution is structural (track identity = participant), never
 // inferred. This module stores the segments, mints short-lived ASR credentials,
 // and delivers accumulated words to the transcript's routes: an agent session
-// (the same rails as `cast send`, so the agent answers in its own thread), a
+// (the same rails as `swarm send`, so the agent answers in its own thread), a
 // doc (content append), or a linked Slack channel. Route mode "live" delivers
 // on the silence gaps the scribe detects via server VAD — the natural beat for
 // an agent to reply; "after" delivers once at stop.
@@ -15,7 +15,7 @@ import { heartbeatOf } from "./lib/sessionHeartbeat";
 // A RECORDING (`rec:<uuid>`, see callRooms) is the same machinery with one
 // track and no room: somebody presses record, their microphone becomes the
 // only scribe, and everything after capture — segments, flush beats, the
-// summary and action items, the calls page, `cast calls` — happens unchanged.
+// summary and action items, the calls page, `swarm calls` — happens unchanged.
 // Only three things differ, and each is marked where it lives: the paths a
 // recording may walk pass `{ rec: true }` to authorizeRoom; `canReadCall`
 // answers a recording with its creator and nobody else; and the row carries
@@ -53,44 +53,44 @@ import {
   liveFeedChunkHeader,
   needsFullBrief,
   ownRoomChunkHeader,
-} from "@codecast/calls/transcriptChunk";
+} from "@swarm/calls/transcriptChunk";
 import {
   formatHuddleDigest,
   formatHuddleSummaryTag,
-} from "@codecast/calls/huddleDigest";
+} from "@swarm/calls/huddleDigest";
 import {
   FALLBACK_TRANSCRIBE_MODEL,
   LIVE_TRANSCRIBE_MODEL,
   asrTranscriptionSession,
   unionTranscribeLanguages,
-} from "@codecast/calls/transcribeLanguage";
-import { REC_LEASE_STALE_MS } from "@codecast/calls/recordingAudio";
-import { RECORDING_SUMMARY_PUSH_TYPE } from "@codecast/calls/callPush";
+} from "@swarm/calls/transcribeLanguage";
+import { REC_LEASE_STALE_MS } from "@swarm/calls/recordingAudio";
+import { RECORDING_SUMMARY_PUSH_TYPE } from "@swarm/calls/callPush";
 import {
   callParticipantKind,
   callSpeakerName,
   guestIdFromIdentity,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import {
   coveredSpans,
   isRecordingActive,
   lineSaidAt,
   videoStretches,
   shareIncludesVideo,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   isMeetRoomKey,
   isRecRoomKey,
   isRoomlessKey,
   parseRoomKey,
   sessionRoomConversationId,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 import {
   HEARTBEAT_ALIVE_MS,
   MID_TURN_AGENT_STATUSES,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
-import { characterOf } from "@codecast/org/sessionCharacter";
+} from "@swarm/sessions/agentStatus";
+import { characterOf } from "@swarm/org/sessionCharacter";
 import {
   canAccessConversation,
   canAccessDoc,
@@ -1060,7 +1060,7 @@ export async function fedSessionPacing(
   };
 }
 
-/** `cast call hold <duration>` from a fed session: the live words wait on
+/** `swarm call hold <duration>` from a fed session: the live words wait on
  *  this session's route until the hold ends (or `off` lifts it), except a
  *  line that names the agent, which comes through at once. The hold's end
  *  schedules the catch up delivery, so nothing waits past it. */
@@ -2481,7 +2481,7 @@ const MOMENT_LINE_LOOKBACK = 8;
 
 /**
  * The line a moment of a call is captioned with (the shared lineSaidAt, the
- * rule `cast call snap` names a frame's line by), found without reading the
+ * rule `swarm call snap` names a frame's line by), found without reading the
  * whole transcript: seq order is time order (every surface reads it so), so
  * a binary search over seq finds the last line begun by the moment in a
  * dozen point reads, and the few lines before it settle which one was being
@@ -2797,7 +2797,7 @@ export const cliListCalls = query({
       auth.userId,
       Math.min(args.limit ?? 30, 200),
     );
-    // Which calls have video, so `cast calls` can mark the ones `cast call
+    // Which calls have video, so `swarm calls` can mark the ones `swarm call
     // snap` can show. Here and not in listCallsCore: the web list is a live
     // subscription, and reading every call's recordings there would re-run
     // it for each write the recording reconciler makes.
@@ -3056,7 +3056,7 @@ export const authForAsr = internalQuery({
 // ── Route delivery ────────────────────────────────────────────────────────
 
 // Chunk formatting is shared with the web's "send to agent" actions:
-// @codecast/calls/transcriptChunk formatTranscriptChunk.
+// @swarm/calls/transcriptChunk formatTranscriptChunk.
 export { formatChunk };
 
 export const readUnsent = internalQuery({

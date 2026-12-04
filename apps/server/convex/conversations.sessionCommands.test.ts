@@ -307,7 +307,7 @@ describe("getConversationLifecycle", () => {
 
 // A persistent anchor going dormant keeps BOTH the schedules and the queue the
 // human left for it. The two kill surfaces must agree about that: applyHideTransition
-// (cast kill / the web inbox gesture) and the killSession mutation (the panel and
+// (swarm kill / the web inbox gesture) and the killSession mutation (the panel and
 // /sessions buttons) hit the same session, so a guard on only one of them leaves
 // the anchor in a different state depending on which button was pressed.
 describe("killSession vs applyHideTransition: one anchor, one answer", () => {
@@ -386,7 +386,7 @@ describe("killSession vs applyHideTransition: one anchor, one answer", () => {
   });
 });
 
-// `cast kill` tells the user "cast undismiss <id> to resurface" — undismiss has
+// `swarm kill` tells the user "swarm undismiss <id> to resurface" — undismiss has
 // to actually deliver that. shouldShowInInbox hides a row on inbox_killed_at
 // ALONE, so clearing only the two hide stamps left the card invisible.
 describe("undismiss un-kills", () => {
@@ -413,7 +413,7 @@ describe("undismiss un-kills", () => {
     session_owners: [],
   });
 
-  test("cast undismiss clears the kill stamp, so the card comes back", async () => {
+  test("swarm undismiss clears the kill stamp, so the card comes back", async () => {
     const tables = killedTables();
     const db = makeFakeDb(tables);
     // Pre-check: the killed row is invisible to the inbox on the kill stamp alone.

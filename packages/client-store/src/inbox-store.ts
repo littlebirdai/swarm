@@ -112,13 +112,13 @@ import * as deferredCache from "./deferred-cache-policy";
 import { createSteerComposerSlice } from "./steer-composer-state";
 import { resetDetailInvalidations } from "./doc-detail-cache";
 import { resetRelayTokenDeltas } from "./relay-token-deltas-store";
-import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
-import type { RewindStagedMark } from "@codecast/daemon/rewindFiles";
-import type { RoleIcon } from "@codecast/org/roleIcon";
-import { crawlWatermarkScope } from "@codecast/inbox/sync-meta-keys";
-import type { SharedObjectKind } from "@codecast/entities";
+import type { CloudPlacementProgress } from "@swarm/cloud-hosts/cloudPlacementProgress";
+import type { RewindStagedMark } from "@swarm/daemon/rewindFiles";
+import type { RoleIcon } from "@swarm/org/roleIcon";
+import { crawlWatermarkScope } from "@swarm/inbox/sync-meta-keys";
+import type { SharedObjectKind } from "@swarm/entities";
 
-import { carryNodeSessions } from "@codecast/flows/workflow-run";
+import { carryNodeSessions } from "@swarm/flows/workflow-run";
 import {
   bindInboxBootLifecycle,
   bootInboxPersistence,
@@ -133,7 +133,7 @@ export {
   isSessionDismissed,
   isSessionKilled,
   isSessionStashed,
-} from "@codecast/sessions/session-retirement";
+} from "@swarm/sessions/session-retirement";
 import { create } from "zustand";
 import { useSyncExternalStore, useRef } from "react";
 import {
@@ -153,8 +153,8 @@ import {
   collectionInitialState,
   type RegisteredCollectionSlots,
 } from "./client-sync-registry";
-import { type UserRest } from "@codecast/inbox/inboxProjection";
-import { type AgentStatus } from "@codecast/sessions/agentStatus";
+import { type UserRest } from "@swarm/inbox/inboxProjection";
+import { type AgentStatus } from "@swarm/sessions/agentStatus";
 
 // The declared overlays — the ONLY sanctioned local deviations from the shared
 // projection (sync-convergence C5). Bounds live with the enumeration.
@@ -183,19 +183,19 @@ export {
 export { monotonicNow } from "./sync-activity";
 import { type ChildPromptInfo } from "./child-prompt";
 
-import type { SessionActivity } from "@codecast/inbox/inboxProjection";
+import type { SessionActivity } from "@swarm/inbox/inboxProjection";
 import type {
   MergeBackStatus,
   SubagentCaps,
   SubagentSlot,
-} from "@codecast/agent-clients/subagentFleet";
-import type { LocalMirror } from "@codecast/cloud-hosts/localMirror";
-import type { OpenTaskReport } from "@codecast/sessions/openTasks";
-import type { BrowserPaneOffer } from "@codecast/browser/browserPaneOffer";
+} from "@swarm/agent-clients/subagentFleet";
+import type { LocalMirror } from "@swarm/cloud-hosts/localMirror";
+import type { OpenTaskReport } from "@swarm/sessions/openTasks";
+import type { BrowserPaneOffer } from "@swarm/browser/browserPaneOffer";
 
 export type { PendingEntry } from "./sync-protocol";
 
-// Convex-id check lives in @codecast/entities (the entity-routing source of truth).
+// Convex-id check lives in @swarm/entities (the entity-routing source of truth).
 // What the sidebar-hosted create modal is showing. One name, three spellings
 // collapsed (the field, the opener's parameter, and the action).
 export type CreateModalKind = "task" | "plan" | "doc" | "chat" | "huddle";
@@ -212,7 +212,7 @@ export type TriggerEdit = {
   schedule_type?: "once" | "recurring" | "event";
   interval_ms?: number;
   run_at?: number;
-  event_filter?: import("@codecast/triggers/triggerEvents").TriggerScopeFilter;
+  event_filter?: import("@swarm/triggers/triggerEvents").TriggerScopeFilter;
 };
 export type TriggerStripRequest = {
   convId: string;
@@ -223,10 +223,10 @@ export type TriggerStripRequest = {
 
 // Imported for internal use AND re-exported so the many call sites that import
 // `isConvexId` from the store keep working.
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import { bridgeUserId, myUserId } from "./inbox/utils/viewer-id";
 
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 
 /** The stub key of the project a stub's first send starts (the composer's new
  *  project switch), read before or after createSession files the stub into
@@ -419,7 +419,7 @@ import type { ThreadsCursor } from "./thread-types";
 import {
   resetDetailPins,
   type PullRequestDetailRow,
-} from "@codecast/inbox/detail-rows";
+} from "@swarm/inbox/detail-rows";
 
 import { rejectCreateStubInDraft } from "./create-stub-rejection";
 import {
@@ -536,7 +536,7 @@ export type InboxSession = {
   stable_exclude?: string[];
   message_count: number;
   idle_summary?: string;
-  // The agent's pinned "where this thread stands" line (`cast state`), with the
+  // The agent's pinned "where this thread stands" line (`swarm state`), with the
   // clock and message_count from when it was written. The card renders its
   // headline in place of idle_summary and dims it as the gap grows — see
   // packages/sessions/src/threadState.
@@ -641,7 +641,7 @@ export type InboxSession = {
   // isStashHidden. Every stash write sets it, true or null.
   inbox_stash_hidden?: boolean | null;
   // The RETIRED marker — the user tore this session down. Set by every kill
-  // surface (`cast kill`, the web killSession command, applyHideTransition's
+  // surface (`swarm kill`, the web killSession command, applyHideTransition's
   // kill branch) and outranks every other state signal: a killed row is never
   // "working" and never "waiting for input", however stale its has_pending /
   // agent_status still are. Cleared only by a sanctioned revival (an explicit
@@ -698,7 +698,7 @@ export type InboxSession = {
   // The project a person put this session in; workers derive theirs
   // (store/workProjects, packages/sessions/src/sessionProject).
   project_id?: string | null;
-  // The handoff pair (`cast handoff --to`, handoff.start): where a child came
+  // The handoff pair (`swarm handoff --to`, handoff.start): where a child came
   // from and where a source continued. Links only; neither marks the row a
   // subagent.
   handed_off_from_conversation_id?: string | null;
@@ -768,7 +768,7 @@ export type InboxSession = {
   is_workflow_primary?: boolean;
   workflow_run_status?: string | null;
   // "workflow": a Workflow-tool run, inside this session's own agent process (a
-  // codecast flow run has station sessions of its own and reports back).
+  // swarm flow run has station sessions of its own and reports back).
   workflow_run_kind?: string | null;
   workflow_run_name?: string | null;
   workflow_run_agents_done?: number | null;
@@ -794,7 +794,7 @@ export type InboxSession = {
   subagent_slot_device?: string | null;
   subagent_caps?: SubagentCaps | null;
   merge_back?: MergeBackStatus | null;
-  // The page an agent offered as a pane (`cast browser pane <url>`). The card
+  // The page an agent offered as a pane (`swarm browser pane <url>`). The card
   // wears a small glyph while the offer is unhandled; opening or dismissing it
   // stamps opened_at. See lib/browserPaneOffer.
   browser_pane_offer?: BrowserPaneOffer | null;
@@ -1405,7 +1405,7 @@ export interface InboxStoreState
   // Crosstalk graph snapshot (sessionThreads.listSessionThreads).
   sessionThreads: { links: any[]; nodes: any[] } | null;
   // The hosted assistant's wallet (wallet.mine); null until it first syncs.
-  wallet: import("@codecast/convex/convex/lib/wallet").WalletSummary | null;
+  wallet: import("@swarm/convex/convex/lib/wallet").WalletSummary | null;
   // Aggregate fleet CPU/memory samples over the last 2h.
   sessionMetricsAggregate: Array<{
     collected_at: number;
@@ -2401,7 +2401,7 @@ function createInboxStore() {
 const hotSwapCapable =
   process.env.NODE_ENV !== "production" && typeof document !== "undefined";
 const survivingInboxStore: ReturnType<typeof createInboxStore> | undefined =
-  hotSwapCapable ? (globalThis as any).__codecastInboxStore : undefined;
+  hotSwapCapable ? (globalThis as any).__swarmInboxStore : undefined;
 
 export const useInboxStore = survivingInboxStore ?? createInboxStore();
 
@@ -2420,7 +2420,7 @@ bindUndoStore({
 if (survivingInboxStore) {
   (survivingInboxStore.getState() as any)._hotReplaceConfig?.(inboxStoreConfig);
 } else if (hotSwapCapable) {
-  (globalThis as any).__codecastInboxStore = useInboxStore;
+  (globalThis as any).__swarmInboxStore = useInboxStore;
 }
 
 function cloneInitialValue<T>(value: T): T {
@@ -2517,7 +2517,7 @@ export const store = new Proxy({} as StoreProxy, {
 // navigation via __inboxStore.getState().requestNavigate(id, { scrollToMessageId })
 // — raw setState writes to the view fields are reverted by the middleware's
 // view guard; see viewNav.ts and __navLog()). Prod is where agents verify
-// (`cast app` reads this handle on codecast.sh) and where live incidents get
+// (`swarm app` reads this handle on swarm.littlebird.ai) and where live incidents get
 // debugged; hiding it protected nothing, since devtools reach the store
 // through React internals anyway. The window check is the only gate: this
 // module is shared with the Expo app.

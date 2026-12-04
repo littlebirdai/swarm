@@ -12,8 +12,8 @@ import * as tokenConnectorsModule from "../tokenConnectors";
 import * as ingestModule from "../ingest";
 import * as sentry from "./sentry";
 import { sentryWebhook, setEventGroupStatus } from "../lib/sentryHttp";
-import { fromRrweb } from "@codecast/replay/rrweb";
-import { replayIssues } from "@codecast/replay/issues";
+import { fromRrweb } from "@swarm/replay/rrweb";
+import { replayIssues } from "@swarm/replay/issues";
 import {
   SENTRY_POLL,
   SENTRY_REPLAY,
@@ -1505,7 +1505,7 @@ describe("public surface", () => {
           connection_id: "ai_1",
           target: TARGET,
           grants,
-          grant_url: "https://codecast.sh/ops/apps?app=src-1",
+          grant_url: "https://swarm.littlebird.ai/ops/apps?app=src-1",
         };
       },
       runMutation: async (_fn: any, args: any) => (
@@ -1660,7 +1660,9 @@ describe("public surface", () => {
       );
       expect(out).toMatchObject({ ok: false, denied: true });
       expect(out.error).toContain(`${action} is not granted`);
-      expect(out.error).toContain("https://codecast.sh/ops/apps?app=src-1");
+      expect(out.error).toContain(
+        "https://swarm.littlebird.ai/ops/apps?app=src-1",
+      );
       expect(mutations).toEqual([
         expect.objectContaining({ kind: "do", name: action, status: "denied" }),
       ]);

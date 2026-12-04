@@ -1,7 +1,7 @@
 // The Vault's pure rules, shared by the CLI, the server and the web: a
 // secret's name and its env var, which names carry credentials, how short or
 // long a value the daemon redacts, and .env parsing. No imports, so a caller
-// on every cast command (the workspace manifest, transcript redaction) does
+// on every swarm command (the workspace manifest, transcript redaction) does
 // not load the Vault contract with them. secrets.ts re-exports all of it.
 
 /** A secret's name: what agents type, so a lowercase slug (`stripe-test`). */
@@ -22,7 +22,7 @@ export function secretNameProblem(name: string): string | null {
 // Env vars that make a shell, a loader, an interpreter or a build tool run
 // code, read its config, trust a certificate or route its traffic from
 // wherever the value points. A team secret fills its teammates' process env
-// (`vault run`, `vault env`, `cast dev`), so it never names one. This is a
+// (`vault run`, `vault env`, `swarm dev`), so it never names one. This is a
 // blocklist of the known names and naming families: a tool's variable that
 // matches none of them gets through, so add it here when one turns up.
 const LOADER_ENV = new Set([

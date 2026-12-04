@@ -148,23 +148,25 @@ describe("toMarkdown entity round-trip", () => {
       attrs: {
         form: "link",
         label: "session",
-        href: "https://codecast.sh/conversation/jx7c6zk",
+        href: "https://swarm.littlebird.ai/conversation/jx7c6zk",
         refId: null,
       },
     });
     expect(toMarkdown(labeled).trim()).toBe(
-      "[session](https://codecast.sh/conversation/jx7c6zk)",
+      "[session](https://swarm.littlebird.ai/conversation/jx7c6zk)",
     );
     const bare = para({
       type: "entityRef",
       attrs: {
         form: "link",
-        label: "https://codecast.sh/tasks/ct-1",
-        href: "https://codecast.sh/tasks/ct-1",
+        label: "https://swarm.littlebird.ai/tasks/ct-1",
+        href: "https://swarm.littlebird.ai/tasks/ct-1",
         refId: null,
       },
     });
-    expect(toMarkdown(bare).trim()).toBe("https://codecast.sh/tasks/ct-1");
+    expect(toMarkdown(bare).trim()).toBe(
+      "https://swarm.littlebird.ai/tasks/ct-1",
+    );
   });
 
   test("entityRef mention form writes @[label id]", () => {

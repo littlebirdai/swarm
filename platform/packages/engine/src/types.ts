@@ -293,7 +293,7 @@ export type UndoSpec = {
   /**
    * Store keys the config's `ignoreKeys` hides that this spec captures all
    * the same: a gesture whose whole change lives in one field of an ignored
-   * key (codecast's inbox order, in the synced UI bag).
+   * key (swarm's inbox order, in the synced UI bag).
    */
   captureKeys?: readonly string[];
   /** Restore view fields if the view has not moved since. */
@@ -415,7 +415,7 @@ export type UndoEntry = {
 
 export type UndoConfig = {
   specs: Record<string, UndoSpec>;
-  replayAction: string; // codecast: "applyUndoPatches"
+  replayAction: string; // swarm: "applyUndoPatches"
   writers?: Record<string, UndoWriter>; // store keys off the patch rail
   stampFields?: ReadonlySet<string>; // "updated_at": restamped Date.now(), never compared
   // Fields the server assigns when it creates a row ("created_at"): the echo

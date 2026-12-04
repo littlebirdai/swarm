@@ -1,5 +1,5 @@
-// `cast loop`: a session's goal loop (convex sessionGoals.ts, packages/messages/src/sessionGoal.ts).
-// `cast goal` is the company's goals (initiatives), so the session's own goal
+// `swarm loop`: a session's goal loop (convex sessionGoals.ts, packages/messages/src/sessionGoal.ts).
+// `swarm goal` is the company's goals (initiatives), so the session's own goal
 // lives under the loop it drives. The composer's /goal and the goal bar above
 // it write the same row.
 import type { Command } from "commander";
@@ -14,7 +14,7 @@ import {
   GOAL_MAX_STALLS,
   goalObjectiveProblem,
   type SessionGoal,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 
 const STATE_WORD: Record<SessionGoal["status"], string> = {
   active: "running",
@@ -31,7 +31,7 @@ const STATE_COLOR: Record<SessionGoal["status"], string> = {
   cleared: c.dim,
 };
 
-/** The goal as `cast loop show` prints it. */
+/** The goal as `swarm loop show` prints it. */
 export function goalLines(shortId: string, goal: SessionGoal | null): string[] {
   if (!goal || goal.status === "cleared")
     return [fmt.muted(`${shortId} has no goal`)];
@@ -60,7 +60,7 @@ async function confirmAtTerminal(
 ): Promise<void> {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     console.error(
-      `cast loop ${what} starts agent turns with no person in each round, so it runs only in a person's terminal. Ask the person to set it with /goal in the session's composer; cast loop show reads it.`,
+      `swarm loop ${what} starts agent turns with no person in each round, so it runs only in a person's terminal. Ask the person to set it with /goal in the session's composer; swarm loop show reads it.`,
     );
     process.exit(1);
   }
@@ -69,7 +69,7 @@ async function confirmAtTerminal(
   );
   console.log(
     fmt.muted(
-      `  Up to ${GOAL_MAX_ROUNDS} rounds, pauses after ${GOAL_MAX_STALLS} without progress or ${Math.round(GOAL_IDLE_LIMIT_MS / 60_000)} minutes idle. cast loop pause stops it.`,
+      `  Up to ${GOAL_MAX_ROUNDS} rounds, pauses after ${GOAL_MAX_STALLS} without progress or ${Math.round(GOAL_IDLE_LIMIT_MS / 60_000)} minutes idle. swarm loop pause stops it.`,
     ),
   );
   const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -91,7 +91,7 @@ export function registerLoopCommand(program: Command, deps: PublishDeps): void {
     const session = opts.for || deps.detectCurrentSessionId();
     if (!session) {
       console.error(
-        "No session given and none detected: pass one with --for (cast loop show --for jx7c6zk)",
+        "No session given and none detected: pass one with --for (swarm loop show --for jx7c6zk)",
       );
       process.exit(1);
     }

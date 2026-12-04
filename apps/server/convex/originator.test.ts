@@ -14,7 +14,7 @@ import schema from "./schema";
 import { hashToken } from "./apiTokens";
 import { allModules } from "./testModules.testkit";
 import { enqueuePendingMessage } from "./pendingMessages";
-import { formatDecisionDiscussion } from "@codecast/messages/machineMessages";
+import { formatDecisionDiscussion } from "@swarm/messages/machineMessages";
 import {
   walkOriginatorChain,
   type ChainConversation,
@@ -269,7 +269,7 @@ describe("message provenance by path", () => {
 
   test("a terminal line reads typed only in a session the daemon saw a person run: not the Agent SDK's, -p's or an unknown one's", async () => {
     const { conv, echo, originator } = await seed();
-    // An Agent SDK session (sdk-ts / sdk-py) started outside codecast carries no mark, and neither does an unknown entrypoint.
+    // An Agent SDK session (sdk-ts / sdk-py) started outside swarm carries no mark, and neither does an unknown entrypoint.
     for (const cli_flags of [
       undefined,
       "--print",
@@ -424,7 +424,7 @@ describe("message provenance by path", () => {
   test("an echo the queue never matched reads as program when a queue row from around it holds its words", async () => {
     const { t, ana, conv, echo, originator, now } = await seed();
     const c = await conv();
-    // A cast send delivered hours earlier, whose echo matching missed (ct-52622): the row is settled, the echo carries no client id.
+    // A swarm send delivered hours earlier, whose echo matching missed (ct-52622): the row is settled, the echo carries no client id.
     await t.run((ctx: any) =>
       ctx.db.insert("pending_messages", {
         conversation_id: c,
@@ -588,7 +588,7 @@ describe("message provenance by path", () => {
     );
   });
 
-  test("(d) cast send, with and without a sender session, reads program", async () => {
+  test("(d) swarm send, with and without a sender session, reads program", async () => {
     const { t, conv, echo, originator, pending } = await seed();
     const target = await conv();
     const sender = await conv();
@@ -677,7 +677,7 @@ describe("message provenance by path", () => {
     expect((await originator(c)).typed).toEqual([]);
   });
 
-  test("each typed line carries the line cast read shows for it", async () => {
+  test("each typed line carries the line swarm read shows for it", async () => {
     const { conv, echo, originator, post } = await seed();
     const c = await conv();
     await echo(c, "first, explore");

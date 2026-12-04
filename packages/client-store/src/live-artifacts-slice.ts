@@ -14,7 +14,7 @@ import {
   fromElement,
   type ArtifactOp,
   type ElementState,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 
 export type LiveLayer = "main" | "draft" | "comments";
 

@@ -27,7 +27,7 @@ import {
 import {
   fromConvexAgentType,
   toConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { scheduleLiveActivityRefresh } from "./liveActivityRefresh";
 import { resolveTeamForPath } from "../privacy";
 import { requestOwnedResume } from "./fenced-session-resume.state";
@@ -388,7 +388,7 @@ export async function killConversation(
     // Both sweeps are RETIREMENT effects, so a persistent anchor is exempt
     // from both — killing an anchor is dormancy, not death. Same guard as
     // applyHideTransition: the two kill surfaces must agree about anchors, or
-    // the web button and `cast kill` leave the same session in different
+    // the web button and `swarm kill` leave the same session in different
     // states (its queue survives one and not the other).
     if (!conv.persistent) {
       canceledSchedules = await cancelTasksBoundToConversation(

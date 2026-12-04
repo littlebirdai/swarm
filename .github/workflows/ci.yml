@@ -207,7 +207,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         # lts/* moves on its own, so the Node.js version is part of the cache key.
-        run: BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@codecast/web
+        run: BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@swarm/web
 
       - name: Load the scripts that follow the web bundle
         if: matrix.target == 'other'
@@ -216,7 +216,7 @@ jobs:
 
       - name: Build everything else
         if: matrix.target == 'other'
-        run: bun run build --filter='!@codecast/web'
+        run: bun run build --filter='!@swarm/web'
 
   typecheck:
     needs: [code_paths]
@@ -239,7 +239,7 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
-      # The programs .codecast/check.toml points `cast check` at, except
+      # The programs .swarm/check.toml points `swarm check` at, except
       # mobile, with the native TypeScript compiler. The programs of one runner
       # run at the same time, each with one checker: more checkers repeat most
       # of each other's work.
@@ -596,7 +596,7 @@ jobs:
         working-directory: apps/cli
         run: bun test ./src/daemon-pool-worker-host-trace.test.ts ./src/workers/probe-parent-exit.test.ts ./src/workers/host.test.ts ./src/workers/protocol.test.ts ./src/workerEntries.test.ts
 
-  # `cast computer` needs a Mac, a Swift toolchain and a real signed bundle, so
+  # `swarm computer` needs a Mac, a Swift toolchain and a real signed bundle, so
   # none of it can run on the ubuntu lanes above. ADVISORY on purpose: it is
   # outside `verify`, and `continue-on-error` keeps a red here from failing the
   # run. It becomes a gate after ten green runs in a row (design 16, ct-49523).
@@ -609,7 +609,7 @@ jobs:
   # It also runs the cli test files whose cases skip anywhere but darwin, which
   # the ubuntu test-cli job therefore runs as empty shells.
   computer-macos:
-    name: cast computer + macOS-only cli tests (macOS, advisory)
+    name: swarm computer + macOS-only cli tests (macOS, advisory)
     needs: [code_paths]
     if: needs.code_paths.outputs.run_test_cli == 'true'
     continue-on-error: true
@@ -656,20 +656,20 @@ jobs:
         # an ad-hoc signature, so ct-49662 — which failed every release build
         # and no from-source one — was invisible from here and had to be found
         # on a Mac holding the certificate. Anything in that class still needs
-        # `bun scripts/computer-verify.ts build` run with CODECAST_SIGN_IDENTITY
+        # `bun scripts/computer-verify.ts build` run with SWARM_SIGN_IDENTITY
         # set, by hand, before a release.
         env:
-          CODECAST_SKIP_SIGN: "1"
+          SWARM_SKIP_SIGN: "1"
         run: bun scripts/computer-verify.ts build --out "$RUNNER_TEMP/helper.tar"
 
-      - name: Unit and e2e tests (cast computer, ungranted half)
+      - name: Unit and e2e tests (swarm computer, ungranted half)
         if: matrix.shard == 1 && needs.code_paths.outputs.run_test_computer == 'true'
         working-directory: apps/cli
         # Both variables point at the same build: the e2e suites take a bundle,
         # the materialization tests take the payload it came from.
         env:
-          CODECAST_COMPUTER_HELPER_TAR: ${{ runner.temp }}/helper.tar
-          CODECAST_COMPUTER_HELPER_APP: ${{ runner.temp }}/unpacked/codecast computer.app
+          SWARM_COMPUTER_HELPER_TAR: ${{ runner.temp }}/helper.tar
+          SWARM_COMPUTER_HELPER_APP: ${{ runner.temp }}/unpacked/swarm computer.app
         run: bun run test:computer
 
       # The terminal liveness case needs a tmux server as well as darwin.
@@ -681,7 +681,7 @@ jobs:
         run: brew install tmux
 
       - name: Unit and e2e tests (cli files that only run on darwin)
-        # Its own verdict whatever the cast computer steps above did.
+        # Its own verdict whatever the swarm computer steps above did.
         if: ${{ !cancelled() }}
         working-directory: apps/cli
         # Every cli test file with a case that skips anywhere but darwin, outside

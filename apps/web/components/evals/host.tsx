@@ -1,8 +1,8 @@
-// Codecast's host for the shared Evals views (@platform/evals/react): how a
+// Swarm's host for the shared Evals views (@platform/evals/react): how a
 // link moves the pane, how a key is bound and drawn, what a tooltip, a sheet
 // or a before and after pair is, how a time reads, what the area shows while
-// the daemon is out of reach, and codecast's own parts of a page (the run
-// anatomy, the analyzer grade, the Multiplayer sim, the routes only codecast
+// the daemon is out of reach, and swarm's own parts of a page (the run
+// anatomy, the analyzer grade, the Multiplayer sim, the routes only swarm
 // serves). The contract these slots fill is platform's (react/host.ts).
 //
 // `CodecastEvalsProvider` is the area's mount: platform's provider over the
@@ -18,7 +18,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FolderOpen, RotateCcw } from "lucide-react";
-import type { RunResponse } from "@codecast/evals-api/evalsApi";
+import type { RunResponse } from "@swarm/evals-api/evalsApi";
 import { runCommands } from "@platform/evals/client";
 import {
   EvalsProvider,
@@ -29,7 +29,7 @@ import {
   type ExamplePairExample,
 } from "@platform/evals/react";
 import { toast } from "sonner";
-import { SESSION_TRAILER_KEY, splitSessionTrailer } from "@codecast/blame";
+import { SESSION_TRAILER_KEY, splitSessionTrailer } from "@swarm/blame";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { landOn } from "../../hooks/useDiffAddress";
 import { useTabActive, useTabVisible } from "../../hooks/usePagePresence";
@@ -181,9 +181,9 @@ function AnalyzerGrade({ run }: { run: RunResponse }) {
 }
 
 /**
- * A codecast component as the slot types it. The shared views hand a slot the
- * neutral answer type; what reaches it is codecast's handler's answer, which
- * carries codecast's own fields (a run's `extra`, the overview's `sim`).
+ * A swarm component as the slot types it. The shared views hand a slot the
+ * neutral answer type; what reaches it is swarm's handler's answer, which
+ * carries swarm's own fields (a run's `extra`, the overview's `sim`).
  */
 type Slot<C> =
   C extends ComponentType<infer P>
@@ -262,7 +262,7 @@ export const codecastEvalsHost = {
     DiffView,
     SessionPill: ({ id }) => <EntityIdPill type="session" id={id} compact />,
   },
-  // Codecast's runs live in run folders under EVALS_HOME, its public freezes under apps/evals.
+  // Swarm's runs live in run folders under EVALS_HOME, its public freezes under apps/evals.
   words: {
     wallLinks: "links to every surface, bisect and Multiplayer sim run",
     emptyWall:

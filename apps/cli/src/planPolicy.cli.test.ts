@@ -1,5 +1,5 @@
 /**
- * `cast plan create/update --policy` sends the plan's messaging policy, against
+ * `swarm plan create/update --policy` sends the plan's messaging policy, against
  * a stub backend. The wire field is plans.messaging_policy (convex/plans.ts).
  */
 import { afterEach, expect, test } from "bun:test";
@@ -22,11 +22,11 @@ async function withStub(args: string[]): Promise<{
   stderr: string;
   bodies: Record<string, any[]>;
 }> {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-plan-policy-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-plan-policy-"));
   scratchHomes.push(home);
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({ lastCheck: new Date().toISOString() }),
   );
   const bodies: Record<string, any[]> = {};
@@ -52,7 +52,7 @@ async function withStub(args: string[]): Promise<{
     if (!address || typeof address === "string")
       throw new Error("missing test server address");
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({
         auth_token: "test-token",
         convex_url: `http://127.0.0.1:${address.port}`,
@@ -66,7 +66,7 @@ async function withStub(args: string[]): Promise<{
       const env: NodeJS.ProcessEnv = {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
         NO_COLOR: "1",
       };
       delete env.CLAUDE_CODE_SESSION_ID;

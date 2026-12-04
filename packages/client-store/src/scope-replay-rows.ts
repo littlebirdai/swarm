@@ -1,4 +1,4 @@
-import { derivedHomeScope } from "@codecast/convex/convex/lib/home-scope.derivation";
+import { derivedHomeScope } from "@swarm/convex/convex/lib/home-scope.derivation";
 
 export type ScopeCollection =
   | "projects"

@@ -1,10 +1,10 @@
-// A `cast send` wire tag carries only the sender's 7-char short id (the prefix
+// A `swarm send` wire tag carries only the sender's 7-char short id (the prefix
 // of its conversation's Convex id). Resolve it to the session's title from the
 // shared store when that session is synced; fall back to the short id. Lives
 // beside messageNavigator.ts (which must stay store-free) so web and mobile
 // inject the same resolver.
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { LRUCache } from "@codecast/render/lru-cache";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { LRUCache } from "@swarm/render/lru-cache";
 
 const titlesByCollection = new WeakMap<
   object,

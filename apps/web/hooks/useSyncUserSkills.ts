@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-user-skills";
+export * from "@swarm/client-hooks/use-sync-user-skills";

@@ -1,6 +1,6 @@
 import { insertOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 // A task has one owning session (lib/taskOwner.ts), under convex-test:
-// `cast task start` from a second session is refused while the owner is still
+// `swarm task start` from a second session is refused while the owner is still
 // working, --take moves the binding and says so, a quiet owner is released
 // without asking, and a start moves a session's own focus off its old task.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -12,7 +12,7 @@ import { TASK_LEASE_MS } from "./lib/claims";
 import {
   formatTaskCommentMessage,
   parseTaskCommentMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 const TOKEN = "o".repeat(64);
 const HOUR = 3_600_000;
@@ -121,7 +121,7 @@ describe("one owning session per task", () => {
   test("a second session is refused while the owner is still working, and nothing moves", async () => {
     const { ownerId, otherId, get, start } = await setup(60_000);
     await expect(start("sess-other")).rejects.toThrow(
-      /owned by session jx7aaaa[\s\S]*cast send jx7aaaa[\s\S]*--take/,
+      /owned by session jx7aaaa[\s\S]*swarm send jx7aaaa[\s\S]*--take/,
     );
     expect(String((await get(ownerId)).active_task_id)).not.toBe("undefined");
     expect((await get(otherId)).active_task_id).toBeUndefined();

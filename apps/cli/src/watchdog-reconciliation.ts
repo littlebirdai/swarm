@@ -23,8 +23,8 @@ import {
   type SyncRecord,
 } from "./syncLedger.js";
 import { SyncService } from "./syncService.js";
-import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
-import { type RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { TranscriptWatcherHandoffHost } from "@swarm/transcript-ingest";
+import { type RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import {
   isTranscriptFileInSyncScope,
   performReconciliation,
@@ -94,7 +94,7 @@ export interface WatchdogDependencies extends TranscriptSyncDeps {
   syncStaleCursorTranscript: (filePath: string) => Promise<void>;
 }
 
-// Out-of-band updater for the Codecast desktop app: Squirrel.Mac's in-app
+// Out-of-band updater for the Swarm desktop app: Squirrel.Mac's in-app
 // auto-update is wedged on macOS 26 (launchd never runs its ShipIt helper), so
 // the daemon — which updates over a Squirrel-independent channel — finishes the
 // job. Gated on config (opt-out) and guarded against disrupting a running app.
@@ -257,7 +257,7 @@ const WARM_POOL_RECENCY_WINDOW_MS = 15 * 60 * 1000;
  */
 /**
  * The statusline script's per-session stamps (statuslineHook.ts). They used to
- * live in $TMPDIR, where the system swept them; under ~/.codecast nothing does,
+ * live in $TMPDIR, where the system swept them; under ~/.swarm nothing does,
  * and a machine that runs agents all day would otherwise keep one tiny file per
  * session forever. Dropping a live session's stamp costs it one re-render, so
  * the same one-hour cutoff as the status files above is safe.

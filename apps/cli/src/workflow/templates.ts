@@ -1,8 +1,8 @@
 // Workflow templates the CLI ships. A compiled binary carries no source tree,
 // so each template is a text import (bun inlines it, dev and compiled alike;
-// see bundledSkills.ts for the same pattern). `cast workflow run <name>` and
-// `cast workflow list` resolve these by name; a path on disk still wins.
-import lineCast from "./templates/line.cast" with { type: "text" };
+// see bundledSkills.ts for the same pattern). `swarm workflow run <name>` and
+// `swarm workflow list` resolve these by name; a path on disk still wins.
+import lineCast from "./templates/line.swarm" with { type: "text" };
 import lineGround from "./templates/line/ground.md" with { type: "text" };
 import linePlan from "./templates/line/plan.md" with { type: "text" };
 import lineAnalyze from "./templates/line/analyze.md" with { type: "text" };
@@ -20,23 +20,23 @@ import lineShip from "./templates/line/ship.sh" with { type: "text" };
 import lineDissolve from "./templates/line/dissolve.sh" with { type: "text" };
 import lineRebase from "./templates/line/rebase.sh" with { type: "text" };
 import lineDiagnose from "./templates/line/diagnose.md" with { type: "text" };
-import judgeReviewCast from "./templates/judge-review.cast" with { type: "text" };
-import lineDeployCast from "./templates/line-deploy.cast" with { type: "text" };
+import judgeReviewCast from "./templates/judge-review.swarm" with { type: "text" };
+import lineDeployCast from "./templates/line-deploy.swarm" with { type: "text" };
 import lineUnproven from "./templates/line/unproven.sh" with { type: "text" };
-import checkCast from "./templates/check.cast" with { type: "text" };
-import reviewCast from "./templates/review.cast" with { type: "text" };
-import evalCast from "./templates/eval.cast" with { type: "text" };
-import decideCast from "./templates/decide.cast" with { type: "text" };
-import shipCast from "./templates/ship.cast" with { type: "text" };
-import deployCast from "./templates/deploy.cast" with { type: "text" };
-import proveImplementCast from "./templates/prove-implement.cast" with { type: "text" };
-import changeCast from "./templates/change.cast" with { type: "text" };
-import quickChangeCast from "./templates/quick-change.cast" with { type: "text" };
-import judgeCast from "./templates/judge.cast" with { type: "text" };
+import checkCast from "./templates/check.swarm" with { type: "text" };
+import reviewCast from "./templates/review.swarm" with { type: "text" };
+import evalCast from "./templates/eval.swarm" with { type: "text" };
+import decideCast from "./templates/decide.swarm" with { type: "text" };
+import shipCast from "./templates/ship.swarm" with { type: "text" };
+import deployCast from "./templates/deploy.swarm" with { type: "text" };
+import proveImplementCast from "./templates/prove-implement.swarm" with { type: "text" };
+import changeCast from "./templates/change.swarm" with { type: "text" };
+import quickChangeCast from "./templates/quick-change.swarm" with { type: "text" };
+import judgeCast from "./templates/judge.swarm" with { type: "text" };
 import judgeRisk from "./templates/judge/risk.md" with { type: "text" };
-import intentCast from "./templates/intent.cast" with { type: "text" };
+import intentCast from "./templates/intent.swarm" with { type: "text" };
 import intentAsker from "./templates/intent/asker.md" with { type: "text" };
-import climbCast from "./templates/climb.cast" with { type: "text" };
+import climbCast from "./templates/climb.swarm" with { type: "text" };
 import climbFrame from "./templates/climb/frame.md" with { type: "text" };
 import climbPropose from "./templates/climb/propose.md" with { type: "text" };
 import climbReview from "./templates/climb/review.md" with { type: "text" };
@@ -50,10 +50,10 @@ import changeReview from "./templates/change/review.md" with { type: "text" };
 import changeBrief from "./templates/change/brief.md" with { type: "text" };
 import changeConflict from "./templates/change/conflict.md" with { type: "text" };
 import changeCiConflict from "./templates/change/ci_conflict.md" with { type: "text" };
-import featureCast from "../../workflows/feature/workflow.cast" with { type: "text" };
-import planAutopilotCast from "../../workflows/plan-autopilot/workflow.cast" with { type: "text" };
-import { JUDGE_REVIEW_GRAPH } from "@codecast/judges/judgeReview";
-import { LINE_DEPLOY_GRAPH } from "@codecast/deploys/lineDeploy";
+import featureCast from "../../workflows/feature/workflow.swarm" with { type: "text" };
+import planAutopilotCast from "../../workflows/plan-autopilot/workflow.swarm" with { type: "text" };
+import { JUDGE_REVIEW_GRAPH } from "@swarm/judges/judgeReview";
+import { LINE_DEPLOY_GRAPH } from "@swarm/deploys/lineDeploy";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -80,7 +80,7 @@ export const LINE_TEMPLATE_FILES: Readonly<Record<string, string>> = {
   "line/dissolve.sh": lineDissolve,
   "line/rebase.sh": lineRebase,
   // The diagnosis of a wrong finding, which the line runs beside its causes
-  // (judge-review.cast, learning-loop.md LL11).
+  // (judge-review.swarm, learning-loop.md LL11).
   "line/diagnose.md": lineDiagnose,
   "line/unproven.sh": lineUnproven,
   // What the change flows send back to the session a change came from (flows.md FL4).
@@ -95,7 +95,7 @@ export const LINE_TEMPLATE_FILES: Readonly<Record<string, string>> = {
   "judge/risk.md": judgeRisk,
   // What the intent segment's model reads (intent.cast).
   "intent/asker.md": intentAsker,
-  // The climb's stations (climb.cast, flows.md FL10).
+  // The climb's stations (climb.swarm, flows.md FL10).
   "climb/frame.md": climbFrame,
   "climb/propose.md": climbPropose,
   "climb/review.md": climbReview,
@@ -171,8 +171,8 @@ export interface ResolvedWorkflowSource {
 }
 
 /**
- * `line`, `line.cast`, `./flow.cast`, `workflows/x/workflow.cast`: an existing
- * file resolves as a file; otherwise the bare name (with or without `.cast`)
+ * `line`, `line.swarm`, `./flow.swarm`, `workflows/x/workflow.swarm`: an existing
+ * file resolves as a file; otherwise the bare name (with or without `.swarm`)
  * resolves to a builtin. Returns null when neither matches.
  */
 export function resolveWorkflowSource(
@@ -187,7 +187,7 @@ export function resolveWorkflowSource(
       label: filePath,
     };
   }
-  const name = path.basename(fileOrName).replace(/\.cast$/, "");
+  const name = path.basename(fileOrName).replace(/\.swarm$/, "");
   if (
     !fileOrName.includes("/") &&
     Object.prototype.hasOwnProperty.call(BUILTIN_WORKFLOW_TEMPLATES, name)

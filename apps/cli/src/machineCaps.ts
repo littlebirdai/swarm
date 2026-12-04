@@ -1,7 +1,7 @@
 /**
  * The machine-wide caps this CLI enforces itself, one way to read each:
  * the environment variable wins (one shell), then `<key>.per_machine` in
- * config.json (`cast config <key>.per_machine <n>`, this machine), then the
+ * config.json (`swarm config <key>.per_machine <n>`, this machine), then the
  * default. Subagent workers are capped too, but by the server
  * (packages/agent-clients/src/subagentFleet.ts), from the same config shape.
  */
@@ -17,12 +17,12 @@ export const CHECK_WATCHERS_BACKSTOP = 16;
 
 export const MACHINE_CAPS = {
   check: {
-    env: "CAST_CHECK_MAX_WATCHERS",
+    env: "SWARM_CHECK_MAX_WATCHERS",
     fallback: CHECK_WATCHERS_BACKSTOP,
     what: "typecheck watchers",
   },
   interactive_jobs: {
-    env: "CAST_INTERACTIVE_JOBS_MAX",
+    env: "SWARM_INTERACTIVE_JOBS_MAX",
     fallback: 8,
     what: "commands run as Interactive jobs",
   },

@@ -1,4 +1,4 @@
-// Resend transport: codecast's deliver logic over Resend's HTTP API, with the
+// Resend transport: swarm's deliver logic over Resend's HTTP API, with the
 // API key and fetch injected. No SDK dependency; the request body matches
 // what the resend package sends.
 
@@ -8,7 +8,7 @@ import type { EmailMessage, FetchLike, SendOptions, Transport } from "./types";
 export interface ResendTransportConfig {
   /** RESEND_API_KEY. When absent, sends warn and skip instead of throwing. */
   apiKey: string | undefined;
-  /** From header, e.g. `Codecast <support@codecast.sh>`; see senderAddress(). */
+  /** From header, e.g. `Swarm <support@swarm.littlebird.ai>`; see senderAddress(). */
   from: string;
   /** Reply-To address. Optional. */
   replyTo?: string;
@@ -53,7 +53,7 @@ export function createResendTransport(config: ResendTransportConfig): Transport 
   };
 }
 
-/** Codecast's default wiring: From and Reply-To both from the brand. */
+/** Swarm's default wiring: From and Reply-To both from the brand. */
 export function resendTransportForBrand(
   brand: Pick<Brand, "name" | "supportEmail">,
   apiKey: string | undefined,

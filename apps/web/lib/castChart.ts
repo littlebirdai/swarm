@@ -1,6 +1,6 @@
 // Declarative charts for cast-canvas. The agent emits
 //   <div class="cast-chart" data-spec='{ "marks": [...], "x": {...}, ... }'></div>
-// and codecast renders it with Observable Plot — never agent JS. We bake in a
+// and swarm renders it with Observable Plot — never agent JS. We bake in a
 // solarized + JetBrains-Mono default theme so a bare spec "just works" and follows
 // light/dark automatically (colors are passed as var(--sol-*) strings, which the
 // shadow DOM resolves live).
@@ -8,7 +8,7 @@
 import type * as PlotNS from "@observablehq/plot";
 import { isSafeCanvasLink, sanitizeCanvasElement } from "./canvasSanitize";
 import { isTrustedAbsoluteImageSrc } from "./trustedImageOrigins";
-import { sanitizeCanvasCss } from "@codecast/render/canvasCss";
+import { sanitizeCanvasCss } from "@swarm/render/canvasCss";
 
 const safeRender: PlotNS.RenderFunction = (
   index,
@@ -179,7 +179,7 @@ function resolveColor(v: unknown): unknown {
 // TRANSFORMS: functions that wrap a mark's options. JSON can't carry a function,
 // so a mark may instead NAME one declaratively:
 //   { "type":"rectY", "x":"v", "transform": { "kind":"binX", "out": {"y":"count"} } }
-// codecast (never agent code) calls Plot[kind] from this allowlist and folds the
+// swarm (never agent code) calls Plot[kind] from this allowlist and folds the
 // mark's own channels into the transform's options. The allowlist keeps a spec
 // from invoking arbitrary Plot exports.
 const TRANSFORM_KINDS = new Set([

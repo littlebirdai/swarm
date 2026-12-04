@@ -371,7 +371,7 @@ test("account purge finishes with another IndexedDB connection open", async () =
     c1.enqueueDispatch(outboxEntry("o1", "userA")),
   );
   const holder = await new Promise<IDBDatabase>((resolve) => {
-    const request = origin!.idb.open("codecast-durable-v1");
+    const request = origin!.idb.open("swarm-durable-v1");
     request.onsuccess = () => resolve(request.result);
   });
   holder.onversionchange = () => {};

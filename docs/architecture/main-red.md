@@ -1,13 +1,13 @@
 # Red main
 
-When CI on a repository's default branch goes red, codecast names the commit that broke it, raises one event for that culprit, and briefs the session that wrote it. When the branch is green again it raises a second event. Code: `apps/server/convex/mainRed.ts` (the judging), `packages/line/src/mainRed.ts` (the pure rules, the payload, the brief).
+When CI on a repository's default branch goes red, swarm names the commit that broke it, raises one event for that culprit, and briefs the session that wrote it. When the branch is green again it raises a second event. Code: `apps/server/convex/mainRed.ts` (the judging), `packages/line/src/mainRed.ts` (the pure rules, the payload, the brief).
 
 ## What is judged
 
 Every finished run of CI on a push to the default branch, under four gates:
 
 - **The repository is listed** in the convex environment variable `MAIN_RED_REPOS` (`owner/name`, comma-separated; empty by default, so nothing is judged until a repository is named). Rerunning a red run's failed jobs reruns the jobs that need them as well, so a push-only deploy job that `needs:` the tests would send an old sha out again; list a repository only once its CI has no such job.
-- **The repository declares deploy targets** (`.codecast/deploy.toml`). A rerun spends the team's Actions minutes, and the wakes are for teams that ship through codecast, so a repository without targets is never judged.
+- **The repository declares deploy targets** (`.swarm/deploy.toml`). A rerun spends the team's Actions minutes, and the wakes are for teams that ship through swarm, so a repository without targets is never judged.
 - **The workflow is CI**: one that also runs on pull requests (`ci_workflows`, marked by a finished pull request run from the repository itself; a fork's pull request can add a trigger to any workflow, so it marks nothing). A push-only workflow (a release, a publish) is never rerun. A run of a deploy target's own workflow is a deploy, and is skipped too.
 - **The workspace is pinned.** A workflow's first judgment pins the workspace of the oldest deploy target declaring the repository on its `ci_workflows` row (access), with that target's team (routing). It stays pinned until that workspace no longer declares a target, whatever team a webhook routes to, so one repository's runs never split between workspaces.
 
@@ -17,13 +17,13 @@ The workflow_run webhook claims the run (`main_ci_runs`, one row per run). A fai
 
 A culprit is keyed by the jobs that failed, as GitHub's jobs API names them, which is complete. It is never keyed by the tests a log prints: a crash names no test, a log can be unreadable, and only some failures are kept, so a test list blames a partial fix for the failures its culprit left. Parsed failures (`packages/line/src/ciFailures.ts`, the CI station's parser, so the same `{job, test, assertion, file, line, excerpt}` shape as `ci.json`) are only the brief's content.
 
-A failed job that needs another job that failed in the same run is an aggregate (codecast's `verify` needs every test job): it fails whenever they do, so it never joins, holds or names a culprit. Its `needs:` come from the workflow file at the run's commit. A run's job name is matched to its workflow job with its run-time suffixes taken off (a reusable workflow's `caller / callee` is `caller`, a matrix job's `name (a, b)` is `name`), or by the literal part of a `name:` template; a name that matches nothing is a job of its own, never an aggregate. When the file cannot be read, or a failed job matches no declared job, timing decides: a failed job that started only once every other job of the run had finished, passing or failing, is the aggregate.
+A failed job that needs another job that failed in the same run is an aggregate (swarm's `verify` needs every test job): it fails whenever they do, so it never joins, holds or names a culprit. Its `needs:` come from the workflow file at the run's commit. A run's job name is matched to its workflow job with its run-time suffixes taken off (a reusable workflow's `caller / callee` is `caller`, a matrix job's `name (a, b)` is `name`), or by the literal part of a `name:` template; a name that matches nothing is a job of its own, never an aggregate. When the file cannot be read, or a failed job matches no declared job, timing decides: a failed job that started only once every other job of the run had finished, passing or failing, is the aggregate.
 
 A culprit owns its jobs while they stay red. A second break in a job a culprit already owns stays with that culprit until the job passes: a job's log can show a different test failing for many reasons (a crash names none, a truncated list shows the rest), and only the job's own verdict is complete. A re-break after the job passed is a new culprit.
 
 ## The rules
 
-1. A run red on its first attempt has its failed jobs rerun once. If the rerun is green, it was a flake: no event fires, and each failure is recorded as a `ci_flake` row (`cast events ls`) for the quarantine list (`QUARANTINE.md`).
+1. A run red on its first attempt has its failed jobs rerun once. If the rerun is green, it was a flake: no event fires, and each failure is recorded as a `ci_flake` row (`swarm events ls`) for the quarantine list (`QUARANTINE.md`).
 2. If the installation has not granted `actions: write`, or GitHub refuses the rerun, the red is unproven: it names nobody alone. The next run of the workflow that runs its failed jobs decides it: jobs failed again make it a red, placed in order with `reran: false` and the refusal in the event's summary and the brief; jobs passed mean it recovered: a flake and a fix the next commit made look the same, so it is recorded as unproven and recovered, never as a flake, and never reaches the quarantine list. An unproven run no later run decides within a week is let go.
 3. Reds are placed in the branch's order. A red waits while any commit before it since the last green may still get a verdict: its run here is judging, rerunning or unproven, or it has no run here yet and was pushed under 45 minutes ago. For those, GitHub is asked once whether the commit has a run of the workflow queued or going (`actions/runs?head_sha=`); if GitHub cannot be asked, each such commit counts as still going.
 4. A red waits at most 45 minutes from its own verdict, then is placed with what has settled. A placement made at the deadline is never revised: if the earlier commit's run then lands red failing the same job, it only joins, and the culprit stays the later commit, inexact, with the earlier one among its candidates. The deadline keeps a lost webhook from holding a red forever.
@@ -40,7 +40,7 @@ A run whose verdict never comes is read back from GitHub 45 minutes after it was
 
 ## Events
 
-`main_red` and `main_green` are trigger events (`cast trigger add --on main_red --repo owner/name`). Each also writes an `external_events` row in the pinned workspace, readable through `cast events ls`; `--json` carries the payload as `data.main_red`. The row's title holds no words a committer wrote (it reaches a trigger's run as its prompt); the subject is in the payload.
+`main_red` and `main_green` are trigger events (`swarm trigger add --on main_red --repo owner/name`). Each also writes an `external_events` row in the pinned workspace, readable through `swarm events ls`; `--json` carries the payload as `data.main_red`. The row's title holds no words a committer wrote (it reaches a trigger's run as its prompt); the subject is in the payload.
 
 ```
 { repo, branch, culprit_sha, culprit_exact, candidates[],
@@ -48,14 +48,14 @@ A run whose verdict never comes is read back from GitHub 45 minutes after it was
   red_shas[], first_red_at, ci_run_url, reran, failing[] }
 ```
 
-- `culprit_session` is the commit's `Codecast-Session` trailer, when the trailer names a session the workspace may link, as the 7-character session id `cast read` and `cast send` take.
-- `culprit_run` is the change run whose merge recorded the commit (`workflow_runs.merge.sha`), as its full run id. Runs have no short id, and the full id is the only form `cast workflow show` takes that names this exact run (a task's ct-N shows its current run, which may be a later one).
+- `culprit_session` is the commit's `Swarm-Session` trailer, when the trailer names a session the workspace may link, as the 7-character session id `swarm read` and `swarm send` take.
+- `culprit_run` is the change run whose merge recorded the commit (`workflow_runs.merge.sha`), as its full run id. Runs have no short id, and the full id is the only form `swarm workflow show` takes that names this exact run (a task's ct-N shows its current run, which may be a later one).
 - `culprit_task` is that run's task, else the first task the commit names, as its ct-N.
 - `failing` holds the failures of the culprit's own jobs, never an aggregate's.
 - `red_shas` grows on the culprit's row (`main_reds`) as later reds join it; the event carries it as it stood when it fired.
 - Every sha is the full 40 characters.
 
-The Release Captain acts on these events. Codecast never reverts a commit itself.
+The Release Captain acts on these events. Swarm never reverts a commit itself.
 
 ## Who is told
 

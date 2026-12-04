@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import {
@@ -7,8 +7,8 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { metricReading, metricTrend } from "@codecast/goals/initiative";
-import { targetDayStamp, formatShortDate } from "@codecast/time";
+import { metricReading, metricTrend } from "@swarm/goals/initiative";
+import { targetDayStamp, formatShortDate } from "@swarm/time";
 import { stampRoster } from "../../lib/activeTeam";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { pending } from "../../test-helpers/testConvex";

@@ -1,6 +1,6 @@
-import { isGuestParticipant } from "@codecast/calls/callGuests";
-import type { LiveRoomGuest } from "@codecast/client-store/call-room-types";
-import { firstName } from "@codecast/calls/speakers";
+import { isGuestParticipant } from "@swarm/calls/callGuests";
+import type { LiveRoomGuest } from "@swarm/client-store/call-room-types";
+import { firstName } from "@swarm/calls/speakers";
 
 export type GuestMedia = { identity: string; muted: boolean };
 
@@ -141,8 +141,6 @@ export function meetingTitle(
 ): string {
   return (
     title?.trim() ||
-    (inviter?.name
-      ? `A call with ${firstName(inviter.name)}`
-      : "A codecast call")
+    (inviter?.name ? `A call with ${firstName(inviter.name)}` : "A swarm call")
   );
 }

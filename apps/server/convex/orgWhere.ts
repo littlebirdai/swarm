@@ -1,5 +1,5 @@
 // org.where: where one session sits in the organization, for the session
-// itself to read (`cast org where`, and the org context injected at session
+// itself to read (`swarm org where`, and the org context injected at session
 // start). The work it is bound to, the role that answers for that work by the
 // ownership rule (org-staffing.md S26, S35) with the card a role's wake
 // carries and the chain above it to a person, the session that spawned it,
@@ -11,12 +11,12 @@
 import { v } from "convex/values";
 import { query } from "./functions";
 import type { Id } from "./_generated/dataModel";
-import { isWholeWorkspaceRole, ownerOf } from "@codecast/org/orgLead";
+import { isWholeWorkspaceRole, ownerOf } from "@swarm/org/orgLead";
 import type {
   OrgChatRoom,
   OrgSeatHow,
   OrgWhere,
-} from "@codecast/messages/orgWhere";
+} from "@swarm/messages/orgWhere";
 import { getAuthenticatedUserId } from "./pendingMessages";
 import { computeOrgRoles, requireWorkspaceCaller } from "./org";
 import { roleCardOf } from "./agentTasks";
@@ -238,7 +238,7 @@ async function chatRoomsFor(
       own: c.kind === "dm",
       why: w,
       slack:
-        !!link && link.kind !== "dm" && link.direction !== "slack_to_codecast",
+        !!link && link.kind !== "dm" && link.direction !== "slack_to_swarm",
     });
     if (rooms.length >= CHAT_ROOMS_MAX) break;
   }

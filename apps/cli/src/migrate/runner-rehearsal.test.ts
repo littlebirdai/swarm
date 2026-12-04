@@ -74,7 +74,7 @@ describe("migrateRow — the checks before a move to the cloud", () => {
     expect(w.kinds()).toEqual(["begin", "fail"]);
   });
 
-  test("a host whose cast cannot be brought to this laptop's version is refused before the session is stopped", async () => {
+  test("a host whose swarm cannot be brought to this laptop's version is refused before the session is stopped", async () => {
     const w = world({
       statuses: ["idle"],
       hostCastGap:
@@ -117,6 +117,6 @@ describe("migrateRow — the checks before a move to the cloud", () => {
       "heads match. This host is too small",
     );
     expect(finish.verification).toContain("3.7 GB of memory");
-    expect(finish.verification).toContain("cast check");
+    expect(finish.verification).toContain("swarm check");
   });
 });

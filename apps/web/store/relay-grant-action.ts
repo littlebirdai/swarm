@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/relay-grant-action";
+export * from "@swarm/client-store/relay-grant-action";

@@ -1,5 +1,5 @@
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
@@ -107,7 +107,7 @@ test("killing an owned conversation during a device move queues its source workt
         owner_user_id: f.owner,
         owner_device_id: machine,
         conversation_id: f.conversation,
-        worktree_path: "/fixture/.codecast/worktrees/move-source",
+        worktree_path: "/fixture/.swarm/worktrees/move-source",
         epoch: 1,
       }),
     ]);

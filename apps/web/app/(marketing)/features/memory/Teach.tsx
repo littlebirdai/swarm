@@ -179,7 +179,7 @@ export function TeachLayer() {
             The section is a command reference with one instruction: search past
             conversations liberally, when starting a task, when debugging, and
             when the user refers to earlier work. Nothing runs on its own; the
-            agent decides when to call it. When codecast updates and the
+            agent decides when to call it. When swarm updates and the
             section&apos;s text changed, it is rewritten in place.
           </p>
         </>

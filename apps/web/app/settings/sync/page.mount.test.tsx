@@ -1,9 +1,9 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { act } from "react";
-import { testFaker } from "@codecast/test-helpers/faker";
+import { testFaker } from "@swarm/test-helpers/faker";
 import type { LocalFolder } from "../../../lib/fsBrowse";
 import { flushSyncPublishes } from "../../../store/syncTransaction";
 import { webBuilders } from "../../../test-helpers/builders";
@@ -175,7 +175,7 @@ function fixtures() {
           ]
         : [],
       setup(backend, store) {
-        localStorage.setItem("CAST_TERM_ENDPOINT", "42871:test-daemon");
+        localStorage.setItem("SWARM_TERM_ENDPOINT", "42871:test-daemon");
         syncViewer(store);
         backend.set(api.accountSwitch.listAccountProfiles, { devices: [] });
         backend.set(api.devices.listDevices, []);

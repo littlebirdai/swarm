@@ -23,8 +23,8 @@ import { mutation } from "./functions";
 import { v } from "convex/values";
 import { verifyApiToken } from "./apiTokens";
 import { isTeamMember } from "./privacy";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { escalationTargetIds } from "@codecast/decisions/decisionEscalation";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { escalationTargetIds } from "@swarm/decisions/decisionEscalation";
 import type { Doc, Id } from "./_generated/dataModel";
 import { emitNotification } from "./notificationRouter";
 import { userCanAccessRole } from "./lib/orgAccess";
@@ -339,7 +339,7 @@ export async function unassignCore(
   return { unassigned: true };
 }
 
-// ── CLI: `cast decide pass <sd-N> --to <person> --note` and `cast decide escalate <sd-N> --note` ──
+// ── CLI: `swarm decide pass <sd-N> --to <person> --note` and `swarm decide escalate <sd-N> --note` ──
 
 export const passForCli = mutation({
   args: {

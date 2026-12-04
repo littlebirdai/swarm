@@ -3,7 +3,7 @@ import { commentIdValidator } from "./lib/conversationCommentRows";
 import { action, internalAction } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { belongsToSearchRepository, scopedRepoSearch } from "./lib/repoSearch";
-import { extractSessionTrailer } from "@codecast/blame";
+import { extractSessionTrailer } from "@swarm/blame";
 
 const GITHUB_API_BASE = "https://api.github.com";
 
@@ -1430,7 +1430,7 @@ export const getBlame = internalAction({
         end_line: range.endingLine as number,
         sha: range.commit?.oid as string,
         message: ((range.commit?.message ?? "") as string).split("\n")[0],
-        // The Codecast-Session trailer rides the full message, which the range drops.
+        // The Swarm-Session trailer rides the full message, which the range drops.
         session: extractSessionTrailer(range.commit?.message) ?? undefined,
         author_name: range.commit?.author?.name as string | undefined,
         author_login: range.commit?.author?.user?.login as string | undefined,
@@ -1815,7 +1815,7 @@ export const searchCode = internalAction({
 
 /**
  * A page of pull requests. Counts only: reviews and checks are a call per pull
- * request, which is what makes GitHub's own list slow, and the codecast row
+ * request, which is what makes GitHub's own list slow, and the swarm row
  * already carries that state for the ones we shepherd.
  */
 export const listPulls = internalAction({
@@ -1842,7 +1842,7 @@ export const listPulls = internalAction({
   },
 });
 
-/** The fields codecast keeps from one pull request object, list or single. */
+/** The fields swarm keeps from one pull request object, list or single. */
 export function mapPull(pull: any) {
   return {
     id: pull.id as number,

@@ -541,15 +541,15 @@ export default function CloudPage() {
             className="font-mono font-bold text-[28px] sm:text-[38px] leading-[1.12] tracking-[-0.03em]"
             style={{ color: SOL.base2 }}
           >
-            Install codecast, then add a host
+            Install swarm, then add a host
           </h2>
           <p
             className="mt-4 text-[17px] leading-8"
             style={{ color: SOL.base1 }}
           >
-            Codecast runs on your laptop first. When you are ready for a host,
-            open Settings, Devices, Add a cloud machine. It builds the one
-            command that sets the host up, and you run it on your laptop.
+            Swarm runs on your laptop first. When you are ready for a host, open
+            Settings, Devices, Add a cloud machine. It builds the one command
+            that sets the host up, and you run it on your laptop.
           </p>
           <div
             className="mt-8 font-mono text-[12px] mb-2"

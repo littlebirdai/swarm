@@ -182,7 +182,7 @@ function startLoopFreezeProbe(): NodeJS.Timeout {
   setSlowSyncSink((message) => log(message));
   // A hang the PREVIOUS daemon measured outlives the process that suffered it:
   // consume the marker here, at the one place that understands it, and park it
-  // in the state file so `cast health` and `cast doctor` can report the stall
+  // in the state file so `swarm health` and `swarm doctor` can report the stall
   // even when the daemon that hung was killed and never spoke again.
   try {
     const priorHang = consumeHangMarker(CONFIG_DIR);

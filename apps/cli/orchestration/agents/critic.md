@@ -19,7 +19,7 @@ The conductor passes you:
 ### 1. Understand the plan
 
 ```bash
-cast plan context <plan_id>
+swarm plan context <plan_id>
 ```
 
 Read the goal, acceptance criteria, and all task summaries to understand the full scope of what was built.

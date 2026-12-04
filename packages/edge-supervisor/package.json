@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/edge-supervisor",
+  "name": "@swarm/edge-supervisor",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -14,11 +14,11 @@
     "./worker-pool-types": "./src/worker-pool-types.ts"
   },
   "dependencies": {
-    "@codecast/edge-client": "workspace:*",
-    "@codecast/edge-contract": "workspace:*",
-    "@codecast/effect-kit": "workspace:*",
-    "@codecast/machines": "workspace:*",
-    "@codecast/sessions": "workspace:*",
+    "@swarm/edge-client": "workspace:*",
+    "@swarm/edge-contract": "workspace:*",
+    "@swarm/effect-kit": "workspace:*",
+    "@swarm/machines": "workspace:*",
+    "@swarm/sessions": "workspace:*",
     "effect": "catalog:"
   }
 }

@@ -5,9 +5,9 @@
 // either collection, which each card reads its own entry of through its one
 // store subscription (SessionCard), as a signature string.
 import { useMemo } from "react";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import { activeTeamIdOf } from "@codecast/team/active-team";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
+import { activeTeamIdOf } from "@swarm/team/active-team";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./use-sync-collection";
 import { useSyncTeamDeployRecords } from "./use-sync-deploy-targets";
 import { workspaceRows } from "./use-workspace-collection";
@@ -16,9 +16,9 @@ import {
   landedShas,
   sessionShips,
   type SessionShip,
-} from "@codecast/client-models/ship/session-ship";
-import type { TeamDeployRow } from "@codecast/client-models/deploys/targets";
-import { cachedAt, pinDetailRows } from "@codecast/inbox/detail-rows";
+} from "@swarm/client-models/ship/session-ship";
+import type { TeamDeployRow } from "@swarm/client-models/deploys/targets";
+import { cachedAt, pinDetailRows } from "@swarm/inbox/detail-rows";
 import { useWatchEffect } from "./use-watch-effect";
 import type { DeployReachRow } from "./use-deploy-reach";
 

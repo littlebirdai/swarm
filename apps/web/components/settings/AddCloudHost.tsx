@@ -4,7 +4,7 @@
  * Launch another cloud host like an existing one: same AWS region, network,
  * key and account, a size picked in the review. Spends money from the first
  * minute, so the press opens the shared review (consequential), never the
- * launch itself. The managing laptop runs `cast hosts create linux --like`,
+ * launch itself. The managing laptop runs `swarm hosts create linux --like`,
  * which registers and provisions the new host; it joins the machine list
  * when its daemon comes online, and placements spread onto it from then.
  */
@@ -13,7 +13,7 @@ import { useState } from "react";
 import {
   CLOUD_HOST_SIZES,
   type CloudHostSize,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import { useInboxStore } from "../../store/inboxStore";
 import {
   SwitchReview,

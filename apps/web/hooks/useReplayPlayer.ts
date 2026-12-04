@@ -1,7 +1,7 @@
-// The replay player's link and channel, as codecast embeds it (docs/architecture/external-data.md
+// The replay player's link and channel, as swarm embeds it (docs/architecture/external-data.md
 // X5, "Playing a replay"; packages/replay/src/replayPlayer.ts). A recording's page
 // capture is a customer's DOM, so it never renders on this origin: the player
-// is a page on its own origin (replay.codecast.sh), loaded here in an iframe
+// is a page on its own origin (replay.swarm.littlebird.ai), loaded here in an iframe
 // through a capability Convex mints for one replay and one viewer, fresh each
 // time the player opens (it lasts ten minutes; the page reads its events once,
 // at load, so a capability that lapses later costs nothing).
@@ -15,7 +15,7 @@
 // components/ops/ReplayPlayerFrame.tsx.
 import { useCallback, useRef, useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   REPLAY_HOST_SOURCE,
   REPLAY_PLAYER_ORIGIN,
@@ -23,7 +23,7 @@ import {
   type ReplayHostMessage,
   type ReplayPlayerLink,
   type ReplayPlayerMessage,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { useWatchEffect } from "./useWatchEffect";
 
 export type ReplayPlayerLinkState =

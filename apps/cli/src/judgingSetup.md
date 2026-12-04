@@ -4,8 +4,8 @@
 
 ## Why this matters
 
-Codecast's learning loop turns what happens in a product into problems it can
-fix (https://github.com/codecast-sh/codecast/blob/main/docs/architecture/learning-loop.md).
+Swarm's learning loop turns what happens in a product into problems it can
+fix (https://github.com/littlebirdai/swarm/blob/main/docs/architecture/learning-loop.md).
 Its senses are judges. A judge reads one thing that happened and says which of
 the project's expectations it broke. It can only be as right as the
 expectations it grades against and the facts it is shown: a missing
@@ -26,24 +26,24 @@ decides the work:
 
 - **It brings findings.** The product already judges itself: judge prompts
   and the code that groups their findings live in its repository, and their
-  findings reach codecast as problems. Then the work is reviewing those
+  findings reach swarm as problems. Then the work is reviewing those
   judges against the expectations and proposing changes to them as ordinary
   changes to the product, made the way its repository says changes are made.
 - **It brings moments.** Nothing judges the product yet, or a judge is moving
-  to codecast. Then the work is drafting the events, extractors and judges
-  codecast runs.
+  to swarm. Then the work is drafting the events, extractors and judges
+  swarm runs.
 
 Learn it from the record, not the names: the repository's
-`.codecast/line.toml` and docs, `cast flow profile`, `cast sources ls`,
-`cast flow moments ls`, `.codecast/judges/` and `.codecast/moments/`, and the
+`.swarm/line.toml` and docs, `swarm flow profile`, `swarm sources ls`,
+`swarm flow moments ls`, `.swarm/judges/` and `.swarm/moments/`, and the
 product's own judging code if it has any.
 
 ## Expectations first
 
-A judge grades only against written expectations (`cast expectations show
+A judge grades only against written expectations (`swarm expectations show
 --project {{project.ref}}`). Where a behavior the team clearly cares about has
 no line, or a line is too vague for a judge to tell a miss from a pass,
-propose the change through the expectations path: `cast expectations routine
+propose the change through the expectations path: `swarm expectations routine
 --project {{project.ref}}` prints how sources are read, quoted and proposed.
 Every line carries the words of the person who said it. Propose; never apply.
 
@@ -55,16 +55,16 @@ Every line carries the words of the person who said it. Propose; never apply.
   can break an expectation. For each, find the place in the product's code
   where it happens and draft the one-line event it would post, without
   shipping it.
-- **One extractor per kind** (`.codecast/moments/<kind>.ts`; `cast flow
+- **One extractor per kind** (`.swarm/moments/<kind>.ts`; `swarm flow
   judges try --help` shows both file shapes). It reads the product's read-only
   data and prints everything a judge needs to decide and nothing it does not:
   what each side said, when, through which channel, whether it was delivered,
   and the facts an expectation turns on (what was promised, what was due). A
   fact a judge must infer is a fact it will get wrong.
-- **One judge per kind** (`.codecast/judges/<name>.md`: a header naming the
+- **One judge per kind** (`.swarm/judges/<name>.md`: a header naming the
   moment kind and projects, then the prompt). The prompt says what good looks
   like for this kind of moment and what a person on the other side would feel
-  as a miss. Codecast already gives every judge the clock, the expectations
+  as a miss. Swarm already gives every judge the clock, the expectations
   with their ids and the output format, so the prompt does not repeat them.
   Leave the mode at shadow.
 
@@ -81,8 +81,8 @@ repository.
 
 Run what you drafted on a sample of recent real cases, enough to see both
 what it catches and how often it is wrong, with ordinary cases that went well
-among them. Run an extractor with `bun` on an event on stdin. `cast flow
-judges try <judge> <moment.json>...` runs a judge exactly as codecast will,
+among them. Run an extractor with `bun` on an event on stdin. `swarm flow
+judges try <judge> <moment.json>...` runs a judge exactly as swarm will,
 on the team's model budget; when the budget is off it says so and names the
 most one call can cost. For a product that judges itself, use its own way of
 replaying a judge. Read every finding you get and say which you believe.
@@ -99,7 +99,7 @@ reference), which of those you doubt and why, what they would still miss, and
 what judging costs per day (cases per day, read from the product's data,
 times the cost of one case, with how you measured both).
 
-Then bring one card (`cast decide`, the report as its context): Turn on
+Then bring one card (`swarm decide`, the report as its context): Turn on
 judging for {{project.name}}. Say exactly what turning on does here. For
 moments: publish the drafts in shadow, where judges record what they find and
 file nothing, and the monthly model budget that needs, which a team admin

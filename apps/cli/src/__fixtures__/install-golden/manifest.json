@@ -52,7 +52,7 @@
     "stdout": "* Tasks & Plans — installed in ~/.claude/CLAUDE.md\n",
     "wroteClaudeMd": true,
     "otherFiles": {
-      ".claude/hooks/task-context.sh": "c867cd205665d424",
+      ".claude/hooks/task-context.sh": "01bdb2f0c092813c",
       ".claude/settings.json": "94ffa3aac59be407"
     }
   },
@@ -100,7 +100,7 @@
     "stdout": "* Thread State — installed in ~/.claude/CLAUDE.md\n",
     "wroteClaudeMd": true,
     "otherFiles": {
-      ".claude/hooks/thread-state.sh": "dcdc1ed7ad870295",
+      ".claude/hooks/thread-state.sh": "78ca1d1bd4e78f99",
       ".claude/settings.json": "6d57b0e7e2769331"
     }
   },
@@ -193,13 +193,13 @@
     "stdout": "* Orchestration — updated in ~/.claude/skills/, ~/.claude/agents/, and ~/.claude/settings.json (hooks)\n",
     "wroteClaudeMd": false,
     "otherFiles": {
-      ".claude/agents/critic.md": "bd99e7786ce5b525",
-      ".claude/agents/implementer.md": "952adc7a9e5ec50d",
-      ".claude/agents/reviewer.md": "ed6462a9e2f2f8d9",
-      ".claude/settings.json": "d3b7568f317c3f0f",
-      ".claude/skills/codecast-orchestrate/SKILL.md": "33ac1f8703ef8d69",
-      ".codecast/orchestration/scripts/agent-complete.sh": "02834fb294e9cb68",
-      ".codecast/orchestration/scripts/reground.sh": "0032a90b8d285b09"
+      ".claude/agents/critic.md": "cd5141a35230fbdd",
+      ".claude/agents/implementer.md": "7730520606fd6e61",
+      ".claude/agents/reviewer.md": "0d98cf880d78b50a",
+      ".claude/settings.json": "90fbac9434371b28",
+      ".claude/skills/swarm-orchestrate/SKILL.md": "c3e937036638dd00",
+      ".swarm/orchestration/scripts/agent-complete.sh": "734b10fea879a87c",
+      ".swarm/orchestration/scripts/reground.sh": "e6f12a08ed349ec8"
     }
   },
   "skills": {
@@ -210,34 +210,34 @@
     "stdout": "* Skills — installed in ~/.claude/skills/cast-*/SKILL.md\n",
     "wroteClaudeMd": false,
     "otherFiles": {
-      ".claude/skills/cast-ask-team/SKILL.md": "3eb017d168f57a2e",
-      ".claude/skills/cast-bakeoff/SKILL.md": "239dea95d76a77ba",
-      ".claude/skills/cast-conflicts/SKILL.md": "4a63a90a825ac77c",
-      ".claude/skills/cast-dashboard/SKILL.md": "d773eac32b2c7fd5",
-      ".claude/skills/cast-deploy/SKILL.md": "990d10363a58fd8a",
-      ".claude/skills/cast-eod/SKILL.md": "6af05f0d09b5b709",
-      ".claude/skills/cast-from-call/SKILL.md": "c6a14a0dad51e599",
-      ".claude/skills/cast-handoff/SKILL.md": "88b146158c6bff9b",
-      ".claude/skills/cast-learn/SKILL.md": "fad1dd5e32cec40e",
-      ".claude/skills/cast-lessons/SKILL.md": "1202ae57094580fc",
-      ".claude/skills/cast-loop/SKILL.md": "114f522e3c81dd5c",
-      ".claude/skills/cast-mod/SKILL.md": "d186c690ed9d1169",
-      ".claude/skills/cast-morning/SKILL.md": "90faab6e129bae46",
-      ".claude/skills/cast-motion/SKILL.md": "91c1c51a1439554f",
-      ".claude/skills/cast-org/SKILL.md": "7b61ebffcc66bf51",
-      ".claude/skills/cast-pass/SKILL.md": "92740ffb8af09b37",
-      ".claude/skills/cast-pickup/SKILL.md": "2d52de61a84e9eda",
-      ".claude/skills/cast-plan/SKILL.md": "76010f0efab8ed03",
-      ".claude/skills/cast-research/SKILL.md": "d2e0b79a7994edb4",
-      ".claude/skills/cast-rethink/SKILL.md": "4a911ffb2d682a85",
-      ".claude/skills/cast-review/SKILL.md": "cd57a6e1b6ccde85",
-      ".claude/skills/cast-second-opinion/SKILL.md": "6712e76233059c8f",
-      ".claude/skills/cast-ship/SKILL.md": "f37c5f8151f3f669",
-      ".claude/skills/cast-standup/SKILL.md": "63b9d144fe22eb8f",
-      ".claude/skills/cast-triage/SKILL.md": "438818c9e0682bf9",
-      ".claude/skills/cast-verify/SKILL.md": "e03ca536c88c7af9",
-      ".claude/skills/cast-why/SKILL.md": "1eed9db337c5e209",
-      ".claude/skills/cast-worktree/SKILL.md": "c5afe246fdf91699"
+      ".claude/skills/swarm-ask-team/SKILL.md": "e9bef7b644c77cfa",
+      ".claude/skills/swarm-bakeoff/SKILL.md": "84a60d6faba4c48e",
+      ".claude/skills/swarm-conflicts/SKILL.md": "0cda6b8eb09668b9",
+      ".claude/skills/swarm-dashboard/SKILL.md": "3013daf41ce820c9",
+      ".claude/skills/swarm-deploy/SKILL.md": "9f20002222d5924a",
+      ".claude/skills/swarm-eod/SKILL.md": "88e53f63352c3676",
+      ".claude/skills/swarm-from-call/SKILL.md": "4fd8a3a734721d6d",
+      ".claude/skills/swarm-handoff/SKILL.md": "470746c3592d1453",
+      ".claude/skills/swarm-learn/SKILL.md": "e39f614b312d417c",
+      ".claude/skills/swarm-lessons/SKILL.md": "3708516940ab3bf0",
+      ".claude/skills/swarm-loop/SKILL.md": "3747f5c50ecd9920",
+      ".claude/skills/swarm-mod/SKILL.md": "4369823bec5a1a13",
+      ".claude/skills/swarm-morning/SKILL.md": "90b9e55effe52c68",
+      ".claude/skills/swarm-motion/SKILL.md": "a24dcaa3c45ceb75",
+      ".claude/skills/swarm-org/SKILL.md": "255c07f24c47d913",
+      ".claude/skills/swarm-pass/SKILL.md": "aedb0ac6ed652fdf",
+      ".claude/skills/swarm-pickup/SKILL.md": "d3af3c78025c950d",
+      ".claude/skills/swarm-plan/SKILL.md": "5bad19b131ad2380",
+      ".claude/skills/swarm-research/SKILL.md": "66a864094c60c25f",
+      ".claude/skills/swarm-rethink/SKILL.md": "1052b82b9c7cf5ab",
+      ".claude/skills/swarm-review/SKILL.md": "798fa33a26c068b2",
+      ".claude/skills/swarm-second-opinion/SKILL.md": "b968a66b0d646dca",
+      ".claude/skills/swarm-ship/SKILL.md": "45386f39abdd18e1",
+      ".claude/skills/swarm-standup/SKILL.md": "9c9cd368d8c13d58",
+      ".claude/skills/swarm-triage/SKILL.md": "d8dfe5e9d757d617",
+      ".claude/skills/swarm-verify/SKILL.md": "1d6dec1a9adf2a6a",
+      ".claude/skills/swarm-why/SKILL.md": "6d41a7636d51a9f6",
+      ".claude/skills/swarm-worktree/SKILL.md": "b57cc24f8e16b041"
     }
   }
 }

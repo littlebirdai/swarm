@@ -18,7 +18,7 @@ import { projectCountsFor } from "./lib/projectTaskCounts";
 import {
   PROJECT_INSTRUCTIONS_MAX,
   utf8Bytes,
-} from "@codecast/projects/projectContext";
+} from "@swarm/projects/projectContext";
 import { syncProjectTriggers } from "./lib/agentTaskRows";
 import {
   canAccessProject,
@@ -62,7 +62,7 @@ export const list = query({
   args: {
     api_token: v.string(),
     status: v.optional(v.string()),
-    // `cast project ls --team <name>|personal` narrows to one workspace.
+    // `swarm project ls --team <name>|personal` narrows to one workspace.
     workspace: v.optional(v.union(v.literal("personal"), v.literal("team"))),
     team_id: v.optional(v.id("teams")),
   },
@@ -127,7 +127,7 @@ export const get = query({
 
     // A project can hold thousands of tasks (a review files one per problem),
     // so the whole set overruns the 16 MiB read and return limits. Return a
-    // bounded page, open work first, as the rows `cast project show` prints.
+    // bounded page, open work first, as the rows `swarm project show` prints.
     const tasks: Array<Record<string, unknown>> = [];
     let truncated = false;
     for (const status of PROJECT_TASK_ORDER) {

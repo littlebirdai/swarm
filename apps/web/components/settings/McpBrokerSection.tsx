@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { Hand, Plus, Server } from "lucide-react";
 import { useInboxStore } from "../../store/inboxStore";

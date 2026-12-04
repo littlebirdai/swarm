@@ -1,6 +1,6 @@
 # The line: the model
 
-How the line fits the rest of codecast, in one place. The other line docs
+How the line fits the rest of swarm, in one place. The other line docs
 (`the-line.md`, `the-line-end-to-end.md`, `line-profile.md`) specify parts;
 this one says what the parts are and how they relate. Sections are LM1 onward.
 
@@ -137,15 +137,15 @@ with that quote (`followsFromQuote`). The shared words are a floor: they stop
 an invented line from riding in on an unrelated real quote, and they cannot
 tell a faithful line from one that reuses the quote's words to say something
 else, so every version records how it applied (`how: "auto"`, `"person"`, or
-`"stand_in"` when an agent session applied it with `cast expectations apply`)
+`"stand_in"` when an agent session applied it with `swarm expectations apply`)
 and a person can retire any line of it. Any other change is applied by a
-session with `cast expectations apply`, or the session that proposed it asks
+session with `swarm expectations apply`, or the session that proposed it asks
 the project's person: one decision
-(`cast decide --proposal xp-N`) written under the presenting brief, with the
-cases the change settles judged under both wordings (`cast line judges try
+(`swarm decide --proposal xp-N`) written under the presenting brief, with the
+cases the change settles judged under both wordings (`swarm line judges try
 --proposal`). An answer opening with Apply lands it, one opening with Keep
 closes it, and any other course leaves it open for that session
-(`lib/expectationsApply`). `cast expectations show|propose|apply|drop`
+(`lib/expectationsApply`). `swarm expectations show|propose|apply|drop`
 is the CLI; `/cli/expectations/brief` is what a judge reads (the active lines
 with ids under the version to cite). The line template's
 `expectations-daily` routine is the proposer; its cursor is the newest window
@@ -159,7 +159,7 @@ Shapes and the parser: `packages/line/src/expectations.ts`.
 ## LM6. Changing the line
 
 The line's definition is its profile, its graph and its station prompts. It
-lives in the project's repo (`.codecast/line.toml` and `.codecast/line/*`),
+lives in the project's repo (`.swarm/line.toml` and `.swarm/line/*`),
 versioned with the code, and is mirrored to the app so anyone can read it on
 the project's line map (line-map.md LX5). Editing a value on the map writes the
 change to the repo through the machine that published it, which checks it and
@@ -227,7 +227,7 @@ findings or the clusters that group them.
   `{"dissolved": "no_repro"}`); the runner keeps a station script's output
   head on its node (`result_preview`), so that line is the run's
   machine-readable record. For Union, `collect.py line` in the judge evals
-  directory (`~/.local/share/codecast/flowfactory/judge-evals`, hand-run) reads
+  directory (`~/.local/share/swarm/flowfactory/judge-evals`, hand-run) reads
   every `judge-defects.json` under the repo's `cast-line` run directories,
   fetches the logged judge call behind each finding (read-only), and adds each
   as a miss moment to `moments.json`, once. The prove prompt (`line/prove.md`)

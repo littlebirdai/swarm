@@ -1,11 +1,11 @@
 // The text timeline of a replay (docs/architecture/external-data.md X5): what
-// `cast replay show` prints and what the replays row caches as timeline_md.
+// `swarm replay show` prints and what the replays row caches as timeline_md.
 // One line per moment, times relative to the start, a burst of scrolling or
 // typing folded into one line, failures in bold, and page outlines cut to a
 // glance. It must fit REPLAY_LIMITS.timeline_md_max_chars, and when it does
 // not, the lines kept are the ones around the failure an agent is there for.
 import { REPLAY_LIMITS, type ReplayEvent } from "./replay";
-import { clip } from "@codecast/changes/headline";
+import { clip } from "@swarm/changes/headline";
 import {
   formatReplayTime,
   isFailedRequest,

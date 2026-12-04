@@ -62,13 +62,13 @@ describe("buildLaunchdKickstartCommand", () => {
   // exact shape is load-bearing.
   test("targets the daemon job in the user's gui domain with kill-before-start", () => {
     expect(buildLaunchdKickstartCommand(501)).toBe(
-      "sleep 1; launchctl kickstart -k gui/501/sh.codecast.daemon",
+      "sleep 1; launchctl kickstart -k gui/501/ai.littlebird.swarm.daemon",
     );
   });
 
   test("interpolates the real uid", () => {
     expect(buildLaunchdKickstartCommand(0)).toContain(
-      "gui/0/sh.codecast.daemon",
+      "gui/0/ai.littlebird.swarm.daemon",
     );
     expect(buildLaunchdKickstartCommand(1234)).toContain("gui/1234/");
   });
@@ -83,10 +83,10 @@ describe("buildLaunchdPlistReloadCommand", () => {
     expect(
       buildLaunchdPlistReloadCommand(
         501,
-        "/Users/x/Library/LaunchAgents/sh.codecast.daemon.plist",
+        "/Users/x/Library/LaunchAgents/ai.littlebird.swarm.daemon.plist",
       ),
     ).toBe(
-      "sleep 1; launchctl bootout gui/501/sh.codecast.daemon; sleep 1; launchctl bootstrap gui/501 '/Users/x/Library/LaunchAgents/sh.codecast.daemon.plist'",
+      "sleep 1; launchctl bootout gui/501/ai.littlebird.swarm.daemon; sleep 1; launchctl bootstrap gui/501 '/Users/x/Library/LaunchAgents/ai.littlebird.swarm.daemon.plist'",
     );
   });
 });
@@ -98,9 +98,9 @@ describe("parseLaunchdPrintPid", () => {
   // kickstart -k — a command that cannot kill a non-job process — leaving a rogue
   // daemon running while the watchdog storm-kickstarted doomed duplicates.
   const RUNNING_JOB = [
-    "gui/501/sh.codecast.daemon = {",
+    "gui/501/ai.littlebird.swarm.daemon = {",
     "\tactive count = 1",
-    "\tpath = /Users/ashot/Library/LaunchAgents/sh.codecast.daemon.plist",
+    "\tpath = /Users/ashot/Library/LaunchAgents/ai.littlebird.swarm.daemon.plist",
     "\tstate = running",
     "\tprogram = /Users/ashot/.bun/bin/bun",
     "\tpid = 72975",

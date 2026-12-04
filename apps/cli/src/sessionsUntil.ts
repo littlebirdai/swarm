@@ -1,15 +1,15 @@
-// `cast sessions <ids> --until [states]`: block until every watched session
+// `swarm sessions <ids> --until [states]`: block until every watched session
 // rests in one of the states, instead of a hand-rolled sleep loop. With -w the
 // change stream runs as usual and exits at the same point. A plain -w never
 // exits, so an agent that waits on it in a background shell is never woken by
 // the shell ending: a session sat "waiting" on an open task for days after
 // every worker it watched had finished.
 
-import { threadStateHeadline } from "@codecast/sessions/threadState";
+import { threadStateHeadline } from "@swarm/sessions/threadState";
 import {
   normalizeWorkStateFilter,
   WORK_STATES,
-} from "@codecast/sessions/workState";
+} from "@swarm/sessions/workState";
 
 // Everything but "working": the session's turn is over, whoever acts next.
 export const SETTLED_STATES: readonly string[] = WORK_STATES.filter(

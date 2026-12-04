@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import {
   AGENT_MODEL_CONFIG,
   modelAgentKey,
-} from "@codecast/agent-clients/agentClients";
-import { cloudAgentProviderForLaunch } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/agentClients";
+import { cloudAgentProviderForLaunch } from "@swarm/agent-clients/cloudAgents";
 import { useInboxStore } from "../store/inboxStore";
 import { withoutUndo } from "../store/undoStack";
 import { liveSessionMetaOf } from "../hooks/useLiveSessionMeta";
@@ -16,7 +16,7 @@ import { commitModelChange } from "./modelSwitchWeb";
 // Claude Code's picker). Both rails share this: a blank session relaunches
 // with the new flag, a live one gets one `/effort` message.
 
-/** The levels a session can step through, lowest first; empty where codecast
+/** The levels a session can step through, lowest first; empty where swarm
  *  sets no effort (a client without levels, a cloud agent). */
 export function effortLevelsFor(
   agentType: string | undefined,

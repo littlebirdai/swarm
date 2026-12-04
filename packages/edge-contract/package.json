@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/edge-contract",
+  "name": "@swarm/edge-contract",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -13,7 +13,7 @@
     "./sha256": "./src/sha256.ts"
   },
   "dependencies": {
-    "@codecast/relay-contract": "workspace:*"
+    "@swarm/relay-contract": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

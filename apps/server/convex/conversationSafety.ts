@@ -1,4 +1,4 @@
-import { classifyApiErrorBanner } from "@codecast/agent-clients/apiErrorBanner";
+import { classifyApiErrorBanner } from "@swarm/agent-clients/apiErrorBanner";
 
 export type ConversationSafetyState = {
   pending_api_error_kind?: string | null;

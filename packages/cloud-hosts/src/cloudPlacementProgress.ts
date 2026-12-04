@@ -1,6 +1,6 @@
 /**
  * Where a cloud placement stands, written onto the conversation by the
- * laptop's `cast cloud start` child while it runs (cloud.reportPlacementProgress)
+ * laptop's `swarm cloud start` child while it runs (cloud.reportPlacementProgress)
  * and read by the session's placement strip. Without it a placement is a
  * spinner for up to twenty minutes and then, at best, one error line naming a
  * step nobody saw start. Pure data; no runtime imports.
@@ -43,7 +43,7 @@ export interface CloudPlacementProgress {
   token: string;
   /** The registry id of the host being prepared (an EC2 instance id). */
   host_id: string;
-  /** Its codecast device, once known: the name and load the strip shows. */
+  /** Its swarm device, once known: the name and load the strip shows. */
   host_device_id?: string;
   /** The host the park asked for, when the placement went elsewhere, and why. */
   moved_from?: { host_id: string; host_device_id?: string; why: string };

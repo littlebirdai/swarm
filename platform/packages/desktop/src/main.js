@@ -1,4 +1,4 @@
-// Main process composition. `createDesktopApp(config)` is codecast's main.js
+// Main process composition. `createDesktopApp(config)` is swarm's main.js
 // with names, ids, URLs, paths and menus lifted into config. Call it once, at
 // the top of the app's main entry, before `app.whenReady()` resolves — it takes
 // the single instance lock, claims the protocol and registers every handler,
@@ -1200,7 +1200,7 @@ function createDesktopApp(userConfig, electron = require("electron")) {
 
   // The server pinned floor (the kill switch). A consumer supplies
   // update.minVersion: an async function that reads it from wherever the
-  // fleet's minimum lives (codecast: systemConfig.min_desktop_version). Never
+  // fleet's minimum lives (swarm: systemConfig.min_desktop_version). Never
   // throws; a failed read means "no floor".
   async function readMinVersion() {
     if (!cfg.update.minVersion) return null;

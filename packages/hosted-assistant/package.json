@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/hosted-assistant",
+  "name": "@swarm/hosted-assistant",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -17,8 +17,8 @@
     "./hosted-receipt": "./src/hosted-receipt.ts"
   },
   "dependencies": {
-    "@codecast/agent-clients": "workspace:*",
-    "@codecast/decisions": "workspace:*",
+    "@swarm/agent-clients": "workspace:*",
+    "@swarm/decisions": "workspace:*",
     "@platform/assistant": "file:../../platform/packages/assistant"
   },
   "devDependencies": {

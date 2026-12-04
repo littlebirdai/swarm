@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/replay",
+  "name": "@swarm/replay",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -28,8 +28,8 @@
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
-    "@codecast/calls": "workspace:*",
-    "@codecast/changes": "workspace:*",
-    "@codecast/signals": "workspace:*"
+    "@swarm/calls": "workspace:*",
+    "@swarm/changes": "workspace:*",
+    "@swarm/signals": "workspace:*"
   }
 }

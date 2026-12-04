@@ -5,7 +5,7 @@
 // feeder brings back.
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useOpsCiRun, useSyncOpsCiRun } from "../../hooks/useSyncOps";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import type { OpsCiRun } from "./opsTypes";

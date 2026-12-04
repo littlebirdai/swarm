@@ -14,11 +14,11 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { useDeployTargets } from "@swarm/client-hooks/use-sync-deploy-targets";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   deploysOf,
   rebuiltOnly,
@@ -28,16 +28,16 @@ import {
   targetNow,
   teamRowOfView,
   type TeamDeployRow,
-} from "@codecast/client-models/deploys/targets";
-import { fmtClock, fmtDuration } from "@codecast/triggers/trigger-cadence";
-import { compactAge } from "@codecast/sessions/thread-state-view";
+} from "@swarm/client-models/deploys/targets";
+import { fmtClock, fmtDuration } from "@swarm/triggers/trigger-cadence";
+import { compactAge } from "@swarm/sessions/thread-state-view";
 import {
   changeGroups,
   hasChangeNames,
   originWords,
   shownNames,
   type ChangeGroup,
-} from "@codecast/line/deploy-record";
+} from "@swarm/line/deploy-record";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,
@@ -63,8 +63,8 @@ import {
   pressLedger,
   rollBackHere,
   sendPress,
-} from "@codecast/client-models/deploys/press";
-import { ledgerLines } from "@codecast/team/role-online";
+} from "@swarm/client-models/deploys/press";
+import { ledgerLines } from "@swarm/team/role-online";
 
 const api = _api as any;
 

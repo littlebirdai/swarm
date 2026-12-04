@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/start-hosted-conversation";
+export * from "@swarm/client-store/start-hosted-conversation";

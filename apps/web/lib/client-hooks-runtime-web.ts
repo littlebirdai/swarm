@@ -2,7 +2,7 @@ import {
   configureClientHooksRuntime,
   DEFAULT_CLIENT_RUNTIME,
   type ClientRuntime,
-} from "@codecast/client-hooks/runtime";
+} from "@swarm/client-hooks/runtime";
 import { getPlatform } from "./analytics";
 import { removeVerifiedArchivedBody } from "./archive-detail-fallback";
 import { useWebDeferredCache } from "./deferred-cache-web";

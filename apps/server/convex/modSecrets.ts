@@ -3,7 +3,7 @@ import { action, internalMutation, internalQuery, query } from "./functions";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { MOD_SECRET_NAME_RE, type ModManifest } from "@codecast/mods/mods";
+import { MOD_SECRET_NAME_RE, type ModManifest } from "@swarm/mods/mods";
 import { decryptRefreshToken, encryptRefreshToken } from "./googleOAuth";
 import { connectionKey } from "./tokenConnectors";
 import { tokenUser } from "./modLocal";
@@ -17,7 +17,7 @@ import { tokenUser } from "./modLocal";
  * mod row's `secrets_set` says which are set and when, for the Mods page.
  */
 
-const MOD_SECRET_HKDF_INFO = "codecast-mod-secret-v1";
+const MOD_SECRET_HKDF_INFO = "swarm-mod-secret-v1";
 const MAX_SECRET = 8_000;
 
 const deploymentKey = () => connectionKey("Mod secrets");
@@ -46,7 +46,7 @@ export const ownedSecretTarget = internalQuery({
     if (!mod || String(mod.user_id) !== String(args.user_id))
       return {
         error: args.name
-          ? `no mod named "${args.name}" of yours (cast mod ls lists them)`
+          ? `no mod named "${args.name}" of yours (swarm mod ls lists them)`
           : "only the mod's author sets its secrets",
       };
     const declared = ((mod.manifest as ModManifest)?.secrets ?? []).map(
@@ -198,7 +198,7 @@ export const tokenUserOf = internalQuery({
   handler: async (ctx, args) => await tokenUser(ctx, args.api_token),
 });
 
-/** `cast mod secret ls`: each declared secret, whether it is set and when. Never a value. */
+/** `swarm mod secret ls`: each declared secret, whether it is set and when. Never a value. */
 export const cliList = query({
   args: { api_token: v.string(), name: v.string() },
   handler: async (ctx, args) => {
@@ -212,7 +212,7 @@ export const cliList = query({
       .first();
     if (!mod)
       return {
-        error: `no mod named "${args.name}" of yours (cast mod ls lists them)`,
+        error: `no mod named "${args.name}" of yours (swarm mod ls lists them)`,
       };
     const set = new Map(
       ((mod.secrets_set ?? []) as { name: string; at: number }[]).map((s) => [

@@ -21,7 +21,7 @@ bun test src/daemonPid.test.ts src/daemonPid.cli.test.ts
 bun scripts/stamp-daemon-build-id.ts --check
 
 # Resolve the signing identity BEFORE anything is signed, and export it. Two
-# things get signed in this script — the CLI binaries below and the cast computer
+# things get signed in this script — the CLI binaries below and the swarm computer
 # helper embedded in them — and macOS keys a TCC grant to the signing identity,
 # so they must use the same one. Left unexported, build-with-native.ts sees no
 # identity and falls back to an ad-hoc signature, which resets every user's
@@ -30,26 +30,26 @@ bun scripts/stamp-daemon-build-id.ts --check
 # second rather than after five compiles. (ct-49524)
 SIGNING=false
 if [[ "$(uname)" == "Darwin" ]]; then
-  export CODECAST_SIGN_IDENTITY="${CODECAST_SIGN_IDENTITY:-Developer ID Application: Ashot Petrosian (WRG9THCK9Q)}"
-  if [[ "${CODECAST_SKIP_SIGN:-}" == "1" ]]; then
-    echo "WARNING: skipping macOS code signing (CODECAST_SKIP_SIGN=1) — ad-hoc binaries reset TCC grants on every update"
-  elif ! security find-identity -v -p codesigning | grep -qF "$CODECAST_SIGN_IDENTITY"; then
-    echo "ABORT: signing identity not found in keychain: $CODECAST_SIGN_IDENTITY" >&2
-    echo "Install the Developer ID cert, set CODECAST_SIGN_IDENTITY, or set CODECAST_SKIP_SIGN=1 (ships ad-hoc binaries that re-prompt TCC on every update)." >&2
+  export SWARM_SIGN_IDENTITY="${SWARM_SIGN_IDENTITY:-Developer ID Application: Ashot Petrosian (WRG9THCK9Q)}"
+  if [[ "${SWARM_SKIP_SIGN:-}" == "1" ]]; then
+    echo "WARNING: skipping macOS code signing (SWARM_SKIP_SIGN=1) — ad-hoc binaries reset TCC grants on every update"
+  elif ! security find-identity -v -p codesigning | grep -qF "$SWARM_SIGN_IDENTITY"; then
+    echo "ABORT: signing identity not found in keychain: $SWARM_SIGN_IDENTITY" >&2
+    echo "Install the Developer ID cert, set SWARM_SIGN_IDENTITY, or set SWARM_SKIP_SIGN=1 (ships ad-hoc binaries that re-prompt TCC on every update)." >&2
     exit 1
   else
     SIGNING=true
   fi
 fi
 
-# The cast computer helper is a signed `codecast computer.app` that rides inside
+# The swarm computer helper is a signed `swarm computer.app` that rides inside
 # the darwin binaries as a tar. Build and sign it ONCE, here, and point every
 # compile target at the same bytes: a tar records mtimes, so a per-target build
 # would give darwin-arm64 and darwin-x64 different helpers and the release would
 # have no single hash to record as the helper's identity. (ct-49524)
-if [[ "$(uname)" == "Darwin" && "${CODECAST_SKIP_COMPUTER_HELPER:-}" != "1" ]]; then
+if [[ "$(uname)" == "Darwin" && "${SWARM_SKIP_COMPUTER_HELPER:-}" != "1" ]]; then
   bun scripts/computer-helper-release.ts build "$(cd "$OUTPUT_DIR" && pwd)/computer-helper.tar"
-  export CODECAST_COMPUTER_HELPER_TAR="$(cd "$OUTPUT_DIR" && pwd)/computer-helper.tar"
+  export SWARM_COMPUTER_HELPER_TAR="$(cd "$OUTPUT_DIR" && pwd)/computer-helper.tar"
 else
   rm -f "$OUTPUT_DIR/computer-helper.tar" "$OUTPUT_DIR/computer-helper.json"
 fi
@@ -71,9 +71,9 @@ for target in "${targets[@]}"; do
   echo "Building for $target..."
 
   if [[ "$target" == "windows-x64" ]]; then
-    outfile="$OUTPUT_DIR/codecast-$target.exe"
+    outfile="$OUTPUT_DIR/swarm-$target.exe"
   else
-    outfile="$OUTPUT_DIR/codecast-$target"
+    outfile="$OUTPUT_DIR/swarm-$target"
   fi
 
   bun scripts/build-with-native.ts src/main.ts --compile --target="bun-$target" --minify --sourcemap --outfile="$outfile"
@@ -93,8 +93,8 @@ if [[ "$SIGNING" == "true" ]]; then
   echo ""
   echo "Signing macOS binaries..."
   for target in darwin-arm64 darwin-x64; do
-    codesign --force --sign "$CODECAST_SIGN_IDENTITY" --identifier sh.codecast.cli --timestamp "$OUTPUT_DIR/codecast-$target"
-    echo "  signed codecast-$target"
+    codesign --force --sign "$SWARM_SIGN_IDENTITY" --identifier ai.littlebird.swarm.cli --timestamp "$OUTPUT_DIR/swarm-$target"
+    echo "  signed swarm-$target"
   done
 fi
 
@@ -103,19 +103,19 @@ fi
 # still read the asset back after `bun build --compile`, and prove the linux and
 # windows ones carry no macOS helper at all. Writes computer-helper.json, which
 # the release manifest reads. (ct-49524)
-if [[ -n "${CODECAST_COMPUTER_HELPER_TAR:-}" ]]; then
+if [[ -n "${SWARM_COMPUTER_HELPER_TAR:-}" ]]; then
   echo ""
-  echo "Verifying the embedded cast computer helper..."
+  echo "Verifying the embedded swarm computer helper..."
   helper_args=(--version "$(jq -r '.version' package.json)")
   if [[ "$SIGNING" == "true" ]]; then
-    helper_args+=(--identity "$CODECAST_SIGN_IDENTITY")
+    helper_args+=(--identity "$SWARM_SIGN_IDENTITY")
   else
     helper_args+=(--allow-adhoc)
   fi
   bun scripts/computer-helper-release.ts verify "$OUTPUT_DIR" "${helper_args[@]}"
 elif [[ "$(uname)" == "Darwin" ]]; then
   # No helper in this build, but the split check still has to run: it is what
-  # keeps `cast --help` from parsing every lazy command group, and a build that
+  # keeps `swarm --help` from parsing every lazy command group, and a build that
   # skips the helper is exactly where a lost --splitting would go unnoticed
   # until a release. (ct-49751)
   echo ""

@@ -1,12 +1,12 @@
 /**
- * Agent sessions that run in a vendor's cloud and sync into codecast through
+ * Agent sessions that run in a vendor's cloud and sync into swarm through
  * the daemon (Claude Code on claude.ai/code, Cursor Cloud Agents, Codex
  * Cloud, OpenAI Agents API sessions). Each is an account setting: a boolean
  * on the user row, sent to every daemon on its heartbeat, which starts or
  * stops that source's mirror. Unset means the source's `defaultOn`: Codex
  * Cloud reads a private API with the person's Codex login, and an OpenAI API
  * key's project holds whatever other apps ran on it, so both wait until they
- * turn it on (sessions codecast starts sync either way). One table so the
+ * turn it on (sessions swarm starts sync either way). One table so the
  * settings page, the mutation, the heartbeat and the daemon all walk the
  * same list.
  */

@@ -1,7 +1,7 @@
 // Who an installation binds to, over the REAL install callback.
 //
 // The callback is a public GET that GitHub sends to whoever finishes an
-// install. It used to read the Codecast user and team out of the `state`, which
+// install. It used to read the Swarm user and team out of the `state`, which
 // was base64 JSON anyone could write: a forged state bound an installation to
 // any workspace whose ids the writer knew, and — the sharper half — a caller
 // could name THEIR OWN workspace while handing the callback an installation_id
@@ -15,7 +15,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { makeFakeDb } from "./testDb";
-import { newGithubAppInstallNonce } from "@codecast/connectors/githubAppInstallState";
+import { newGithubAppInstallNonce } from "@swarm/connectors/githubAppInstallState";
 import { sha256Hex } from "./lib/hash";
 import { installCallbackHandler } from "./lib/githubInstallCallback";
 import {

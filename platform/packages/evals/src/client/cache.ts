@@ -2,7 +2,7 @@
 // product's real conversations), so the cache lives in memory only: the
 // interface has no way to persist, hydrate or export, and the memory cache
 // touches no storage. A reload reads the handler again. A product may back
-// the interface with its own store (codecast: evalsStore), which holds the
+// the interface with its own store (swarm: evalsStore), which holds the
 // same line in its own guard test.
 
 /** One cached answer, keyed by its request (evalsRequestKey). */

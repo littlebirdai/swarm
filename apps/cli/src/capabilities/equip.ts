@@ -1,4 +1,4 @@
-// `cast cap on|off <slug> [--project|--session <id>]` — the CLI equip control.
+// `swarm cap on|off <slug> [--project|--session <id>]` — the CLI equip control.
 //
 // The same three plain choices the web offers: everywhere (user scope), this
 // project (the repo the command runs in, keyed by git origin), this session.
@@ -11,8 +11,8 @@
 
 import type { Command } from "commander";
 import { execSync } from "child_process";
-import { buildProjectScopeKey } from "@codecast/capabilities/capabilityScopes";
-import { requiresExplicitConsent } from "@codecast/capabilities/capabilities";
+import { buildProjectScopeKey } from "@swarm/capabilities/capabilityScopes";
+import { requiresExplicitConsent } from "@swarm/capabilities/capabilities";
 import { apiPost, type PublishDeps } from "../castApi.js";
 import { deviceId } from "../remote/device.js";
 
@@ -211,7 +211,7 @@ export function registerCapEquip(cap: Command, deps: PublishDeps): void {
       }
       if (rows.length === 0) {
         console.log(
-          "No bindings yet. `cast cap on <slug>` turns something on everywhere; add --project for just this repo.",
+          "No bindings yet. `swarm cap on <slug>` turns something on everywhere; add --project for just this repo.",
         );
         return;
       }

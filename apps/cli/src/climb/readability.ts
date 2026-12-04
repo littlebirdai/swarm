@@ -1,20 +1,20 @@
 // Whether production can read one change on a goal metric (flows.md FL10),
 // from the reading every surface shows: metricReadings over the goal's live
 // series, its window's level and 4-week MDE (cohort periods, pooling and the
-// observed spread included). `cast climb experiment` sizes a test with it, and
+// observed spread included). `swarm climb experiment` sizes a test with it, and
 // Gauge reads the card's plausible lift against it before the climb spends,
 // so a climb whose top level cannot confirm one change says so on its card
 // instead of proposing a read nobody can make.
 import {
   CLIMB_EXPERIMENT_MAX_WEEKS,
   experimentWeeks,
-} from "@codecast/goals/climb";
+} from "@swarm/goals/climb";
 import {
   formatSeriesValue,
   metricReadings,
   type MetricReading,
-} from "@codecast/goals/initiative";
-import { MDE_WEEKS, mdeWords } from "@codecast/goals/metricStanding";
+} from "@swarm/goals/initiative";
+import { MDE_WEEKS, mdeWords } from "@swarm/goals/metricStanding";
 import { liveSeries } from "../initiativeCommand.js";
 
 export type Readability = {
@@ -50,7 +50,7 @@ export function readMetric(
   const b = r.band;
   if (!b)
     throw new MetricUnread(
-      `${key} is read without a window and a noise model, so no test can be sized from it (cast goal set --metric "... window 4w noise poisson")`,
+      `${key} is read without a window and a noise model, so no test can be sized from it (swarm goal set --metric "... window 4w noise poisson")`,
     );
   if (b.mde === null)
     throw new MetricUnread(
@@ -69,7 +69,7 @@ const levelWords = (
   return `${level} (${b.pooling === "pooled" ? "pooled" : "mean"} over ${b.periods} ${b.cohort ? "cohort " : ""}${b.period}s, ${b.spread ?? "model"} spread)`;
 };
 
-/** How long a production test needs to read `lift` on a metric, in words (`cast climb experiment`). */
+/** How long a production test needs to read `lift` on a metric, in words (`swarm climb experiment`). */
 export function experimentWords(goal: any, key: string, lift: number): string {
   const r = readMetric(goal, key);
   const pct = `${(lift * 100).toFixed(0)}%`;
@@ -94,6 +94,6 @@ export function readability(goal: any, key: string, lift: number): Readability {
     readable,
     evidence: readable
       ? `a ${weeks}-week holdout read on ${r.key}`
-      : `the held split's result, and the predictions read back over many climbs (cast goal show ${goal?.short_id ?? "<in-N>"}, Predictions): no production read can confirm one change of +${(lift * 100).toFixed(0)}% on ${r.key}, which detects ${mdeWords(r.band.mde)} in ${MDE_WEEKS} weeks`,
+      : `the held split's result, and the predictions read back over many climbs (swarm goal show ${goal?.short_id ?? "<in-N>"}, Predictions): no production read can confirm one change of +${(lift * 100).toFixed(0)}% on ${r.key}, which detects ${mdeWords(r.band.mde)} in ${MDE_WEEKS} weeks`,
   };
 }

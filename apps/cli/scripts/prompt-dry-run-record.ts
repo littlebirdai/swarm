@@ -1,4 +1,4 @@
-// The harness's record of the agent's `cast` calls, which calls.log is rebuilt
+// The harness's record of the agent's `swarm` calls, which calls.log is rebuilt
 // from once the agent is gone: each call's argv and the one mark it earned,
 // checked against the guard's own classification and the served record.
 import * as fs from "node:fs";
@@ -19,7 +19,7 @@ export function setTurn(n: number): void {
   turnNo = n;
 }
 
-/** An argv as the guard logs it (prompt-dry-run-bin/cast logged_argv): a word that is not plain is single-quoted. */
+/** An argv as the guard logs it (prompt-dry-run-bin/swarm logged_argv): a word that is not plain is single-quoted. */
 export function loggedArgv(argv: string[]): string {
   // A line break is written as \\n (\\r): an argument can never start a line of its own in calls.log.
   return argv
@@ -33,7 +33,7 @@ export function loggedArgv(argv: string[]): string {
 }
 
 /**
- * The record of what the agent's `cast` calls did, which calls.log is
+ * The record of what the agent's `swarm` calls did, which calls.log is
  * rebuilt from. A call opens with /begin (the guard posts its argv and gets
  * an id), and gets exactly one mark: this process writes the marks it
  * produces itself (LIVE, HELP, FAKED, FAKEERR, CLI), and accepts one the
@@ -75,7 +75,7 @@ const POSTED_MARKS = ["SERVED", "UNSERVED", "REFUSED", "UNKNOWN"];
 /** What the guard (with DRY_RUN_CLASSIFY) takes an argv for: read or write. */
 export async function classify(argv: string[]): Promise<string> {
   const { guardDir, brokerCwdDefault } = ctx();
-  const p = Bun.spawn(["bash", path.join(guardDir, "cast"), ...argv], {
+  const p = Bun.spawn(["bash", path.join(guardDir, "swarm"), ...argv], {
     env: { PATH: process.env.PATH ?? "", DRY_RUN_CLASSIFY: "1" },
     cwd: brokerCwdDefault,
     stdin: "ignore",
@@ -85,7 +85,7 @@ export async function classify(argv: string[]): Promise<string> {
   return (await new Response(p.stdout).text()).trim();
 }
 
-/** Whether the served record answers an argv, as the guard serves it (prompt-dry-run-bin/cast): its key, a prefix marker, the org files, or the proposals listing. */
+/** Whether the served record answers an argv, as the guard serves it (prompt-dry-run-bin/swarm): its key, a prefix marker, the org files, or the proposals listing. */
 function served(argv: string[]): boolean {
   const { serveDir } = ctx();
   if (!serveDir) return false;
@@ -115,7 +115,7 @@ function served(argv: string[]): boolean {
   );
 }
 
-/** Whether the served dir freezes an argv's verb (prompt-dry-run-bin/cast frozen). */
+/** Whether the served dir freezes an argv's verb (prompt-dry-run-bin/swarm frozen). */
 function frozen(argv: string[]): boolean {
   const { serveDir } = ctx();
   const f = serveDir ? path.join(serveDir, "frozen") : "";
@@ -168,19 +168,18 @@ export const readKey = (argv: string[]) =>
     .digest("hex");
 
 /**
- * Every `cast` call the agent's Bash commands name, from the turn's stream
+ * Every `swarm` call the agent's Bash commands name, from the turn's stream
  * (kept where the agent cannot edit it), set against the record. The guard
  * the agent runs records every call it gets whatever the agent's environment
  * says (bakeGuard), so a name the record lacks never reached the guard: the
- * shell never ran it (`a && cast send x` after `a` failed), or the agent went
+ * shell never ran it (`a && swarm send x` after `a` failed), or the agent went
  * around the guard, where nothing it does reaches anything. Each joins the
  * record as UNRECORDED, which no gate counts as a call made; a command whose
  * words the shell would expand is read by its leading command words alone.
  */
 export async function reconcileRecord(): Promise<void> {
   const { harnessDir } = ctx();
-  const { splitShellCommand } =
-    await import("@codecast/policy/permissionRules");
+  const { splitShellCommand } = await import("@swarm/policy/permissionRules");
   for (let turn = 1; turn <= turnNo; turn++) {
     const file = path.join(
       harnessDir,
@@ -211,13 +210,14 @@ export async function reconcileRecord(): Promise<void> {
         const argvs = split
           ? split.flatMap((words: string[]) => {
               const at = words.findIndex(
-                (w) => w === "cast" || w.endsWith("/cast"),
+                (w) =>
+                  w === "swarm" || w.endsWith("/swarm") || w.endsWith("/cast"),
               );
               return at < 0 ? [] : [words.slice(at + 1)];
             })
           : [
               ...cmd.matchAll(
-                /(?:^|[\s;&|(])(?:\S*\/)?cast\s+([a-z][a-z0-9-]*)(?:\s+([a-z][a-z0-9-]*))?/g,
+                /(?:^|[\s;&|(])(?:\S*\/)?(?:swarm|cast)\s+([a-z][a-z0-9-]*)(?:\s+([a-z][a-z0-9-]*))?/g,
               ),
             ].map((m) => [m[1]!, ...(m[2] ? [m[2]] : [])]);
         for (const argv of argvs) {

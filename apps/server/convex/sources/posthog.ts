@@ -1,10 +1,10 @@
 // The PostHog adapter (docs/architecture/external-data.md X7). PostHog stays
-// the analytics product: codecast keeps watched metrics, not events. This
+// the analytics product: swarm keeps watched metrics, not events. This
 // module is the PostHog side of three things:
 //
 //   - a watch's value: a HogQL query (POST /query/) or a saved insight, read
 //     to one number for metrics.ts, which folds it into a metric group;
-//   - `cast metrics query "<hogql>"`: a passthrough that returns rows to the
+//   - `swarm metrics query "<hogql>"`: a passthrough that returns rows to the
 //     caller, capped at PASSTHROUGH_MAX_BYTES, and stores nothing;
 //   - recordings: listed from the API, and one imported the first time it is
 //     read (snapshots -> rrweb events, then vendorReplay.importVendorRecording:
@@ -51,9 +51,9 @@ import {
   PASSTHROUGH_MAX_BYTES,
   POSTHOG_PROJECT_ID,
   validWatchQuery,
-} from "@codecast/ingest/ingest";
-import type { RrwebEvent } from "@codecast/replay/rrweb";
-import { cleanUrl } from "@codecast/replay/replay";
+} from "@swarm/ingest/ingest";
+import type { RrwebEvent } from "@swarm/replay/rrweb";
+import { cleanUrl } from "@swarm/replay/replay";
 
 const FETCH_TIMEOUT_MS = 30_000;
 /** What a query answer may be before trimming to PASSTHROUGH_MAX_BYTES; past it the caller is told to add a LIMIT. */
@@ -972,7 +972,7 @@ export async function runHogql(
   return capRows(parsed.body);
 }
 
-/** `cast metrics query "<hogql>"`: rows back to the caller, nothing stored. */
+/** `swarm metrics query "<hogql>"`: rows back to the caller, nothing stored. */
 export const query = action({
   args: { ...scopeArgs, source: v.string(), query: v.string() },
   handler: async (ctx, args): Promise<HogqlRows> => {
@@ -1037,7 +1037,7 @@ export const listInsights = action({
   },
 });
 
-/** `cast replay ls --source <posthog>`: recordings from the API, each named by its replay short id once imported. */
+/** `swarm replay ls --source <posthog>`: recordings from the API, each named by its replay short id once imported. */
 export const listRecordings = action({
   args: {
     ...scopeArgs,
@@ -1166,7 +1166,7 @@ export async function importFor(
 }
 
 /**
- * `cast replay show` on a PostHog recording: imported the first time it is
+ * `swarm replay show` on a PostHog recording: imported the first time it is
  * read, then served from our own copy. Answers the replay to read.
  */
 export const importRecording = action({

@@ -7,7 +7,7 @@
 // the log, the proposal and the undo preview say one thing in one way.
 //
 // The Convex writer (convex/lib/orgChangeLog.ts), the queries and the undo
-// (convex/orgChanges.ts), the web History tab and `cast org log` all read
+// (convex/orgChanges.ts), the web History tab and `swarm org log` all read
 // this one file. Ids are strings here: the shared package knows no Convex.
 
 import { autonomyChangeWords, autonomyOn } from "./roleAutonomy";
@@ -17,7 +17,7 @@ import {
   type InitiativeMilestone,
   type InitiativeQuestion,
   type IntentSource,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   andList,
   changeLine,
@@ -114,7 +114,7 @@ export type OrgLogFields = {
   scope?: OrgScopeIds;
   caps?: OrgProposalCaps;
   trust?: string;
-  /** What the role may do outside codecast (org-hire.md H4); the list as stored. */
+  /** What the role may do outside swarm (org-hire.md H4); the list as stored. */
   authority?: unknown;
   /** A hire from a template (org-hire.md): the instance the role now runs on one project. Null before. */
   instance?: {
@@ -1099,7 +1099,7 @@ function logOnlySentence(row: OrgLogRow): string {
 }
 
 /** The one sentence a row reads as: the History tab, a role's Scope view,
- *  the undo preview and `cast org log` all print this. Total, like changeLine. */
+ *  the undo preview and `swarm org log` all print this. Total, like changeLine. */
 export function orgLogLine(row: OrgLogRow): string {
   const change = orgLogRowChange(row);
   // The switch (org-staffing.md S23.1): history says what the person did.

@@ -19,7 +19,7 @@ export const accountTables = {
     // writes "admin"). It grants nothing outside that team; platform-wide
     // operator access is `staff`.
     role: v.optional(v.union(v.literal("member"), v.literal("admin"))),
-    // Codecast operator: reads every user's daemon logs, sends daemon
+    // Swarm operator: reads every user's daemon logs, sends daemon
     // commands, sets system config. Granted only by migrations:setStaff.
     staff: v.optional(v.boolean()),
     // Agent (non-human) account. Two flavors: a synthetic anchor identity (no
@@ -33,7 +33,7 @@ export const accountTables = {
     // sessions on humans).
     is_bot: v.optional(v.boolean()),
     // "anchor" is an anchor's synthetic identity. "slack" is the bridge identity
-    // a Slack workspace speaks through when a Slack person has no codecast
+    // a Slack workspace speaks through when a Slack person has no swarm
     // account (slackSync): one per installation, named after the workspace, and
     // every line it authors carries an `external_author` snapshot of the real
     // Slack person so the UI renders them, not the bridge.
@@ -58,14 +58,14 @@ export const accountTables = {
     // service has no VoIP channel). Cleared when APNs reports it unregistered.
     voip_push_token: v.optional(v.string()),
     notifications_enabled: v.optional(v.boolean()),
-    // Opt-in: widen push presence from "active in Codecast" to "active anywhere
+    // Opt-in: widen push presence from "active in Swarm" to "active anywhere
     // on this Mac". Off, only the web/Electron client reports presence, so
-    // working in an editor with no Codecast window reads as away and the phone
+    // working in an editor with no Swarm window reads as away and the phone
     // buzzes. On, the daemon's machine-wide input idle also counts as present
     // (devices.last_input_at), so pushes hold until you leave the computer.
     // Read in pushRouter.readPresence.
     machine_wide_presence: v.optional(v.boolean()),
-    // Codecast-owned default model per agent client (client id → shared-contract
+    // Swarm-owned default model per agent client (client id → shared-contract
     // option key, e.g. { claude: "fable" }). enqueueStartSession applies it when
     // a launch carries no explicit per-session model, so every managed session
     // launches with an explicit model flag and the agent's own saved default —
@@ -280,7 +280,7 @@ export const accountAuthTables = {
     .index("by_user_id", ["user_id"])
     .index("by_token_hash", ["token_hash"]),
 
-  // Server-relayed `cast auth` handoffs for CLIs the browser can't reach over
+  // Server-relayed `swarm auth` handoffs for CLIs the browser can't reach over
   // 127.0.0.1 (SSH / remote machines). The web page deposits the minted token
   // keyed by a hash of the CLI's one-time nonce; the CLI polls /cli/claim-auth
   // and the row is deleted on first claim. Rows are transient: claimed within
@@ -295,7 +295,7 @@ export const accountAuthTables = {
     .index("by_nonce_hash", ["nonce_hash"])
     .index("by_created_at", ["created_at"]),
 
-  // `cast auth` requests the CLI registered before opening the browser
+  // `swarm auth` requests the CLI registered before opening the browser
   // (POST /cli/auth-request). The Authorize page shows these server-recorded
   // facts instead of URL text, a deposit for a registered nonce is accepted
   // once and only while fresh, and the relay hands the token only to a claim

@@ -865,7 +865,7 @@ describe("processDeclaredSessionId / judgeProcessIdentity", () => {
 describe("headlessAgentOfCommand", () => {
   test("a -p inside grok's --rules text is not a headless run (jx7c12d, 2026-11-18)", () => {
     const rules =
-      "<org-context> Use: cast read jx70dwp <range> cast feed -p 2 # next page </org-context>";
+      "<org-context> Use: swarm read jx70dwp <range> swarm feed -p 2 # next page </org-context>";
     expect(
       headlessAgentOfCommand(
         `grok --resume 3800b3f5-fca1-48da-94bb-d0e08ad2f634 --permission-mode bypassPermissions --rules ${rules}`,
@@ -904,7 +904,7 @@ describe("agentBinaryFromPsRow", () => {
     expect(
       agentBinaryFromPsRow(
         "/Users/ashot/.co",
-        "/Users/ashot/.codecast/bin/claude --permission-mode bypassPermissions --session-id e14247b2-23f2-4d66-b2c0-f6013b29334c",
+        "/Users/ashot/.swarm/bin/claude --permission-mode bypassPermissions --session-id e14247b2-23f2-4d66-b2c0-f6013b29334c",
       ),
     ).toBe("claude");
   });

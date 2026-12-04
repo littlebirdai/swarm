@@ -25,7 +25,7 @@ test("the card offers the sending message as a visible link", () => {
 });
 
 // Both shapes of sender resolve: a teammate id or subagent name arrives already
-// resolved to a conversation, a `cast send` names its sender by short id.
+// resolved to a conversation, a `swarm send` names its sender by short id.
 test("the link is offered for every sender the server can resolve", () => {
   expect(card().replace(/\s+/g, " ")).toContain(
     'const senderRef = linkToConversationId ?? (!namedSender && from && from !== "unknown" ? from : undefined);',

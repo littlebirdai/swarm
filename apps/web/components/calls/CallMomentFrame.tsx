@@ -9,8 +9,8 @@ import {
   offsetIntoRecording,
   recordingSubject,
   type CallMomentMiss,
-} from "@codecast/calls/callRecordings";
-import { formatCallTime, parseCallRef } from "@codecast/entities";
+} from "@swarm/calls/callRecordings";
+import { formatCallTime, parseCallRef } from "@swarm/entities";
 import { toVideoFile, useCallRecordings } from "../../hooks/useRoomRecording";
 import { useNearViewport } from "../../hooks/useNearViewport";
 import { useStableMediaSrcs } from "../../hooks/useStableMediaSrcs";
@@ -30,7 +30,7 @@ import {
 
 // A moment of a call, written in a message as `cl-42@12:34` on a line of its
 // own: the call as it looked then, a frame of its video, linking to the call
-// page waiting at that second. What an agent quotes after `cast call snap`,
+// page waiting at that second. What an agent quotes after `swarm call snap`,
 // and what the call page's player copies as the moment's reference. Its
 // caption is the line being said at that moment, by the rule the CLI prints
 // beside the same frame (lineSaidAt), so a reader and an agent see the same
@@ -143,7 +143,7 @@ export function CallMomentFrame({
 
 /** The line a moment's card is captioned with (webGetCallRef's `line`, the
  *  shared lineSaidAt), and whether it ended long enough before the moment
- *  that the card says when it was said, the way `cast call snap` does. */
+ *  that the card says when it was said, the way `swarm call snap` does. */
 function momentCaption(
   entity: any,
   atMs: number,
@@ -197,7 +197,7 @@ export function CallMomentPicture({
   const located = useMemo(() => {
     if (!recs) return null;
     const files = recs.recordings.map(toVideoFile);
-    // The view `cast call snap` takes for the same citation (the shared
+    // The view `swarm call snap` takes for the same citation (the shared
     // screen when one was recorded), so the frame an agent read and cited is
     // the frame its readers see.
     const hit = videoAt(files, recs.call_started_at, atMs, CALL_FRAME_PREFER);

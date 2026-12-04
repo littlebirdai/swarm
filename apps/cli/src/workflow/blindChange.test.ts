@@ -10,7 +10,7 @@ import {
   expect,
   test,
 } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -26,7 +26,7 @@ import {
 import { parseWorkflowSource } from "./parser";
 import { lineRunDir, runWorkflow, type RunOptions } from "./runner";
 import { writeFrozenChange } from "./flowChangeFile";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-blind-judge-");
 
 const MAIN = path.resolve(import.meta.dir, "../main.ts");
@@ -87,7 +87,7 @@ function makeRepo(): string {
       "commit",
       "-q",
       "-m",
-      `feat: double writes\n\nCodecast-Session: ${SESSION}\nCo-Authored-By: Claude <noreply@anthropic.com>`,
+      `feat: double writes\n\nSwarm-Session: ${SESSION}\nCo-Authored-By: Claude <noreply@anthropic.com>`,
     ],
     {
       GIT_AUTHOR_NAME: AUTHOR,
@@ -107,7 +107,7 @@ const AUTHOR_SIGNS = [
   SESSION,
   BRANCH,
   "Co-Authored-By",
-  "Codecast-Session",
+  "Swarm-Session",
   "double writes",
   "noreply@anthropic.com",
 ];
@@ -205,10 +205,10 @@ describe("the judge segment in a run", () => {
 
   beforeAll(() => {
     repo = makeRepo();
-    // `cast` in the segment's scripts is this tree's CLI.
+    // `swarm` in the segment's scripts is this tree's CLI.
     shim = fs.mkdtempSync(path.join(os.tmpdir(), "blind-shim-"));
     fs.writeFileSync(
-      path.join(shim, "cast"),
+      path.join(shim, "swarm"),
       `#!/bin/sh\nexec bun ${JSON.stringify(MAIN)} "$@"\n`,
       { mode: 0o755 },
     );
@@ -347,7 +347,7 @@ describe("the judge segment in a run", () => {
     );
     const alone = parseWorkflowSource(
       fs.readFileSync(
-        path.join(import.meta.dir, "templates", "judge.cast"),
+        path.join(import.meta.dir, "templates", "judge.swarm"),
         "utf-8",
       ),
       path.join(import.meta.dir, "templates"),

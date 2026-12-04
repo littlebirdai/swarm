@@ -118,9 +118,9 @@ read as "simple, fast, fun, and real software", in that order.
 ### Packages and reuse
 
 - `apps/playground`: Vite + React 19 app (the shell) and `convex/` (its own
-  Convex deployment, project `codecast-playground`, dev deployment in
+  Convex deployment, project `swarm-playground`, dev deployment in
   `.env.local`). It is a workspace member and imports:
-  - `@codecast/org/orgAvatars` and `sessionCharacter` for
+  - `@swarm/org/orgAvatars` and `sessionCharacter` for
     characters,
   - the avatar art (`apps/web/components/org/avatars/*.webp`) and the
     `RoleAvatar` component / `lib/orgAvatars.ts` pattern (import or a thin
@@ -278,7 +278,7 @@ allow-popups allow-downloads` and no `allow-same-origin`, so an app is an
 - Two browsers on the same app see each other's messages, presence and new
   versions within a second.
 - Works on a phone.
-- Typecheck green (`cast check playground`), unit tests for the backend's
+- Typecheck green (`swarm check playground`), unit tests for the backend's
   pure logic (versions, queue, validation, triage parsing, identity), and an
   end-to-end script that drives two visitors through create → change →
   live in the other → timeline view → restore → fork.

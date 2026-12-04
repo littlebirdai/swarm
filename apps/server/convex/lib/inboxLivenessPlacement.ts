@@ -6,15 +6,12 @@ import {
   type InboxBucket,
   type InboxPlacement,
   type SessionActivity,
-} from "@codecast/inbox/inboxProjection";
-import {
-  rollupParentIdOf,
-  isStackedAsk,
-} from "@codecast/inbox/inboxMembership";
-import { BLOCKED_BANNER_KINDS } from "@codecast/agent-clients/apiErrorBanner";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+} from "@swarm/inbox/inboxProjection";
+import { rollupParentIdOf, isStackedAsk } from "@swarm/inbox/inboxMembership";
+import { BLOCKED_BANNER_KINDS } from "@swarm/agent-clients/apiErrorBanner";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { Id } from "../_generated/dataModel";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   trustedAgentStatus,
   subagentIsProducing,
@@ -129,7 +126,7 @@ export type InboxOverlayRow = LivenessFields &
 // every incoming sessions row before its merge. The list itself lives in the
 // shared module (sync-convergence C1) so the client's strip list is the same
 // constant; re-exported for existing importers.
-export { INBOX_PROJECTION_FIELDS } from "@codecast/inbox/inboxFields";
+export { INBOX_PROJECTION_FIELDS } from "@swarm/inbox/inboxFields";
 
 // Convex env kill switch for the digest compare (sync-convergence C8): with
 // `npx convex env set INBOX_DIGEST_DISABLED 1` every overlay payload carries
@@ -286,7 +283,7 @@ export function deriveProducingParents(
 // child of a parent outside the window still parks that parent).
 // The candidate pool the child rollups read: the scan's rows, every LIVE
 // conversation (a producing child parks its settled parent), and every row
-// holding a pending `cast decide` (a spawned worker's decision lifts its
+// holding a pending `swarm decide` (a spawned worker's decision lifts its
 // parent whether or not the worker is still live).
 export async function hydrateLivePool(
   ctx: any,
@@ -334,7 +331,7 @@ export function isOpenAskUserQuestion(msg: any): boolean {
   );
 }
 
-// Pending `cast decide` questions for the user that lift a session into
+// Pending `swarm decide` questions for the user that lift a session into
 // QUESTIONS (isStackedAsk: blocking, or filed into a named stack). Same people set as
 // listForUserCore: decision_inbox (assignment), then the legacy owner index
 // for rows minted before asked_user_ids existed. session_decisions.user_id
@@ -406,7 +403,7 @@ export function _resetChildAuqProbeCacheForTests(): void {
 //
 // Read discipline (pinned by the overlay read-budget test): set membership is
 // checked BEFORE a probe is enqueued — a parent already asking through a
-// pending `cast decide` (alreadyAsking) or a sibling's permission block never
+// pending `swarm decide` (alreadyAsking) or a sibling's permission block never
 // spends a message read — and cache hits answer without one.
 //
 // A child's ask rests on its trusted status, which decays with time alone (a
@@ -488,7 +485,7 @@ export async function buildAskingParents(
     for (const c of children) {
       const cid = c._id.toString();
       if (c.inbox_killed_at || isClosedSession(c)) continue;
-      // A child's own pending `cast decide` (a spawned subagent worker posts
+      // A child's own pending `swarm decide` (a spawned subagent worker posts
       // on ITS session) lifts the parent exactly as its open prompt does.
       if (alreadyAsking?.has(cid)) {
         asking.add(pid);

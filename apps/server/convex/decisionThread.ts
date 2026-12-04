@@ -1,7 +1,7 @@
 // A decision's team thread (ct-74449): comments on a session decision are
 // review_comments rows anchored by `decision_id`, with parent_id replies.
 //
-// Who writes: people (web, phone, `cast decide comment`), the sessions they
+// Who writes: people (web, phone, `swarm decide comment`), the sessions they
 // ask, and the hand-offs (a pass or an escalation leaves an entry naming who
 // it went to, with its note).
 //
@@ -47,12 +47,12 @@ import {
 import { touchThread } from "./threadReads";
 import { UNREAD_CAP } from "./chatText";
 import { resolveActor } from "./lib/actor";
-import { lineFenceHint } from "@codecast/line/lineChat";
+import { lineFenceHint } from "@swarm/line/lineChat";
 import {
   formatDecisionDiscussion,
   isToolResultCarrier,
   parseDecisionDiscussion,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 type Ctx = { db: any; scheduler?: any };
 type DecisionRow = Doc<"session_decisions">;
@@ -352,7 +352,7 @@ export type CommentArgs = {
   client_id: string;
   /** The comment this one answers; replies hang under the thread's root. */
   parent_id?: string;
-  /** The session writing it (`cast decide comment` inside a session): when it
+  /** The session writing it (`swarm decide comment` inside a session): when it
    *  was asked here, or is the decision's own, the comment is the session's. */
   session_id?: string;
 };
@@ -943,7 +943,7 @@ export const myThreads = query({
   },
 });
 
-// ── CLI: `cast decide comment <sd-N> "..."` ──────────────────────────────────
+// ── CLI: `swarm decide comment <sd-N> "..."` ──────────────────────────────────
 
 export const commentForCli = mutation({
   args: {

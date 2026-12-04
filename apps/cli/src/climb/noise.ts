@@ -4,8 +4,8 @@
 // a paired level's floor rests on the share of cases one change moves and
 // the change a moved case makes. This module reads those from the card and
 // from the level's earlier climbs filed in the registry.
-import type { EnvCase } from "@codecast/goals/envs";
-import type { ClimbCardLevel } from "@codecast/goals/climb";
+import type { EnvCase } from "@swarm/goals/envs";
+import type { ClimbCardLevel } from "@swarm/goals/climb";
 
 type Post = (
   urlPath: string,

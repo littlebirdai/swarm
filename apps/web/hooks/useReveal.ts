@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   NOT_CONFIRMED,
   type LoginPayload,
   type SecretPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { useEventListener } from "./useEventListener";
 import { useWatchEffect } from "./useWatchEffect";
 import { usePresence, withPresence } from "../lib/passkeyPresence";

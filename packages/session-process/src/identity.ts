@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 import type {
   HookClaimEntry,
   HookClaimFileEntry,

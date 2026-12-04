@@ -184,13 +184,15 @@ test("ask brief carries the request, the artifact and the CLI", () => {
       title: "Pre-orders",
       doc_type: "sheet",
     },
-    url: "https://codecast.sh/docs/k17abcdefghijklmnopqrstuv",
+    url: "https://swarm.littlebird.ai/docs/k17abcdefghijklmnopqrstuv",
     selected: [{ key: "c:Sheet1!B2", kind: "cell", rev: 1, input: "21000" }],
     draft: true,
   });
   expect(brief).toStartWith("Draft a forecast");
-  expect(brief).toContain("cast sheet read k17abcdefghijklmnopqrstuv");
+  expect(brief).toContain("swarm sheet read k17abcdefghijklmnopqrstuv");
   expect(brief).toContain("--draft");
   expect(brief).toContain("c:Sheet1!B2 cell");
-  expect(brief).toContain("https://codecast.sh/docs/k17abcdefghijklmnopqrstuv");
+  expect(brief).toContain(
+    "https://swarm.littlebird.ai/docs/k17abcdefghijklmnopqrstuv",
+  );
 });

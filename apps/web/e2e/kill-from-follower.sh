@@ -27,7 +27,7 @@
 #   usage: kill-from-follower.sh <A-host tab> <A-follower tab> <B-host tab> <conversation id>
 set -euo pipefail
 A_HOST=$1; A_W1=$2; B_HOST=$3; ID=$4
-W=${CODECAST_WORKTREE:-$(cd "$(dirname "$0")/../../.." && pwd)}
+W=${SWARM_WORKTREE:-$(cd "$(dirname "$0")/../../.." && pwd)}
 CB="bun $W/apps/cli/src/index.ts browser"
 cd "$W/apps/cli"
 

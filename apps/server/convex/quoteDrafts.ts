@@ -6,7 +6,7 @@
 // also has a twin here, keyed by its id (`client_id`), so once the message goes
 // the quote has a record: when it was sent, in which message, and whether the
 // agent's reply answered it (lib/reviewAnswered, through the same `sent_*` /
-// `answered_*` stamps a `cast review` note carries).
+// `answered_*` stamps a `swarm review` note carries).
 //
 // The rows are their author's alone (codeComments.canAccessComment), and every
 // other reader of review_comments skips them (lib/quoteRows). A send stamps
@@ -25,7 +25,7 @@ import {
   deliveredOutcome,
   PROSE_ANCHOR_MAX_CHARS,
   type SendOutcome,
-} from "@codecast/comments";
+} from "@swarm/comments";
 
 /** Most quotes one save or send carries; a batch is a handful. */
 export const MAX_QUOTES_PER_CALL = 100;

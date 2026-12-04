@@ -10,7 +10,10 @@ import { closeDomWindow } from "../../../../test-helpers/domGlobals";
 
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
-  { url: "https://local.codecast.sh/line/pr-1", pretendToBeVisual: true },
+  {
+    url: "https://local.swarm.littlebird.ai/line/pr-1",
+    pretendToBeVisual: true,
+  },
 );
 const matchMedia = (q: string) => ({
   matches: false,
@@ -40,7 +43,7 @@ afterAll(() => {
 
 let search = "";
 const moves: string[] = [];
-mock.module("@codecast/client-hooks/use-sync-collection", () => ({
+mock.module("@swarm/client-hooks/use-sync-collection", () => ({
   useSyncCollection: () => ({ ready: true }),
   useFeederError: () => {},
   entityIdArgs: () => "skip",
@@ -59,7 +62,7 @@ mock.module("next/navigation", () => ({
   usePathname: () => "/line/pr-1",
   useSearchParams: () => new URLSearchParams(search),
 }));
-mock.module("@codecast/client-hooks/use-query-no-throw", () => ({
+mock.module("@swarm/client-hooks/use-query-no-throw", () => ({
   useQueryNoThrow: () => ({ data: null }),
 }));
 
@@ -73,7 +76,7 @@ const DAY = 86_400_000;
 const project = {
   _id: "p1",
   short_id: "pr-1",
-  title: "Codecast",
+  title: "Swarm",
   workspace: WS,
   line_profile: {
     finders: [],

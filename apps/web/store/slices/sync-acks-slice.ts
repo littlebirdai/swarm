@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/slices/sync-acks-slice";
+export * from "@swarm/client-store/slices/sync-acks-slice";

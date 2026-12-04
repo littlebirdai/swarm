@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   createMcpBroker,
   type BrokerWorkerResult,
-} from "@codecast/connectors/mcp-broker";
+} from "@swarm/connectors/mcp-broker";
 import type { BrokerCallStatus, BrokerClient } from "./broker-client.js";
 import {
   createBrokerProxy,

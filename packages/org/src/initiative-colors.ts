@@ -1,4 +1,4 @@
-import { type InitiativeHealth } from "@codecast/goals/initiative";
+import { type InitiativeHealth } from "@swarm/goals/initiative";
 
 export const INITIATIVE_ACCENT = "var(--sol-magenta)";
 

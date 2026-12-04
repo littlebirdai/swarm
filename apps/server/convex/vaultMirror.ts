@@ -28,7 +28,7 @@ import {
   VAULT_MIRROR_MAX_LINKS,
   VAULT_MIRROR_MAX_STAMP_BATCH,
   VAULT_MIRROR_MAX_TAGS,
-} from "@codecast/vault/vaultMirror";
+} from "@swarm/vault/vaultMirror";
 
 // One push carries at most this many notes. The daemon already chunks by
 // serialized bytes (the syncService lesson: a multi-MB mutation can't commit
@@ -281,7 +281,7 @@ async function findMirror(
 
 /**
  * Announce a vault before pushing its notes, and carry its opt-in state. The
- * user turned mirroring on with `cast files mirror <dir> --on`; turning it off
+ * user turned mirroring on with `swarm files mirror <dir> --on`; turning it off
  * calls this with enabled:false, which deletes the mirror row AND every note it
  * projected. Off means gone, not stale — a user who revokes consent should not
  * find the notes still readable from another device.

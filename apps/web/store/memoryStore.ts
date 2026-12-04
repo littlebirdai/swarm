@@ -6,7 +6,7 @@
 
 import { create } from "zustand";
 import type { ConvexReactClient } from "convex/react";
-import type { MemoryProject, MemoryProjectSummary } from "@codecast/memory";
+import type { MemoryProject, MemoryProjectSummary } from "@swarm/memory";
 import {
   MEMORY_INDEX_FILE,
   appendIndexLine,
@@ -14,7 +14,7 @@ import {
   memoryIndexLine,
   readMemoryFields,
   removeIndexLinesFor,
-} from "@codecast/memory";
+} from "@swarm/memory";
 import {
   lastDiscoveryFailure,
   loopbackFailureReason,
@@ -84,7 +84,7 @@ interface MemoryState {
   remove: (file: string, opts: { unindex: boolean }) => Promise<string>;
 }
 
-const LAST_PROJECT_KEY = "codecast:memory:lastProject";
+const LAST_PROJECT_KEY = "swarm:memory:lastProject";
 
 function failure(
   e: unknown,

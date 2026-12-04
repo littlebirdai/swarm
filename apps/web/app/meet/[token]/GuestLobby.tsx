@@ -4,7 +4,7 @@ import {
   GUEST_NAME_MAX,
   noticeNews,
   type GuestNotice,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import { AvatarImg } from "../../../lib/avatarCache";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
@@ -91,7 +91,7 @@ export function GuestLobby({
    *  they read a notice that changed or answer the browser's prompt): until
    *  when. */
   heldUntil: number | null;
-  /** This browser holds a codecast sign-in: probably a teammate testing
+  /** This browser holds a swarm sign-in: probably a teammate testing
    *  their own link, who should join as themselves. */
   signedIn: boolean;
   name: string;
@@ -370,13 +370,13 @@ export function GuestLobby({
                 room is instead. */}
             {signedIn && (
               <p className="rounded-lg bg-white/[0.035] px-3 py-2 text-meta leading-snug text-sol-text-muted ring-1 ring-white/[0.06]">
-                You're signed in to codecast in this browser. On the team? Join
-                as yourself, not as a guest:{" "}
+                You're signed in to swarm in this browser. On the team? Join as
+                yourself, not as a guest:{" "}
                 <a
                   href="/inbox"
                   className="text-sol-cyan underline-offset-2 hover:underline"
                 >
-                  open codecast
+                  open swarm
                 </a>{" "}
                 and join from Live now in the sidebar.
               </p>

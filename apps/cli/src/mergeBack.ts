@@ -1,7 +1,7 @@
 /**
  * Bring an isolated worker's changes into its parent's checkout.
  *
- * The worker's own change is what `cast land` calls a tree's work: the diff
+ * The worker's own change is what `swarm land` calls a tree's work: the diff
  * from the commit its worktree was cut at to its working state, untracked
  * files included (land/scan.ts worktreeBase, withWorkingIndex). Each changed
  * file is then judged against the PARENT's working copy rather than main:
@@ -284,9 +284,9 @@ export async function mergeBack(
   // Record the tree just merged, so the next merge starts from here.
   const ident = {
     GIT_AUTHOR_NAME: "codecast",
-    GIT_AUTHOR_EMAIL: "merge-back@codecast.sh",
+    GIT_AUTHOR_EMAIL: "merge-back@swarm.littlebird.ai",
     GIT_COMMITTER_NAME: "codecast",
-    GIT_COMMITTER_EMAIL: "merge-back@codecast.sh",
+    GIT_COMMITTER_EMAIL: "merge-back@swarm.littlebird.ai",
   };
   const commit = await git(
     worktree,

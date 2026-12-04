@@ -4,7 +4,7 @@
 // segments flows are built from as a shelf. A variant names its base with
 // `extends="<file>.cast"` in its graph (a file-pushed variant) or the row's
 // `variant_of` (a flow saved from a session). Pure: no store, no React.
-import { flowGraphAttr, segmentTopOf } from "@codecast/flows/flowPool";
+import { flowGraphAttr, segmentTopOf } from "@swarm/flows/flowPool";
 import { pushedFlow, type AppFlow, type PushedFlowRow } from "./flow-pool";
 
 /** A workflows row as the library reads it: the pool's fields, and what a variant's changes are read from. */
@@ -44,13 +44,13 @@ export type LibraryEntry = {
 
 export type FlowLibrary = { lines: LibraryEntry[]; segments: AppFlow[] };
 
-/** The flow a row extends, by slug: its `variant_of`, else its graph's `extends` file without its folder or `.cast`. */
+/** The flow a row extends, by slug: its `variant_of`, else its graph's `extends` file without its folder or `.swarm`. */
 export function flowBaseOf(
   row: Pick<LibraryRow, "source"> & { variant_of?: string | null },
 ): string | null {
   if (row.variant_of) return row.variant_of;
   const ext = flowGraphAttr(row.source, "extends");
-  return ext ? ext.replace(/^.*\//, "").replace(/\.cast$/, "") : null;
+  return ext ? ext.replace(/^.*\//, "").replace(/\.swarm$/, "") : null;
 }
 
 /** A station's fields that say what it does; its id, name and drawing are not a change. */

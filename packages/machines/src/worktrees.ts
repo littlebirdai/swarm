@@ -21,9 +21,9 @@ export interface WorktreeEntry {
   head_sha: string;
   /** The repository's main checkout, which every other worktree hangs off. */
   main?: boolean;
-  /** `cast ws`, Claude Code's own agent worktrees, or a plain `git worktree add`. */
+  /** `swarm ws`, Claude Code's own agent worktrees, or a plain `git worktree add`. */
   manager: WorktreeManager;
-  /** What `cast ws` recorded, for the worktrees it manages. */
+  /** What `swarm ws` recorded, for the worktrees it manages. */
   state?: WorktreeState;
   ports?: Record<string, number>;
   locked?: boolean;
@@ -47,7 +47,7 @@ export interface WorktreesPayload {
   default_branch: string;
   truncated: boolean;
   /**
-   * Whether the publisher looked for running sessions. The daemon does; `cast
+   * Whether the publisher looked for running sessions. The daemon does; `swarm
    * ws` cannot, so a publish without them keeps what the row already held.
    */
   sessions_live: boolean;
@@ -57,7 +57,7 @@ export interface WorktreesPayload {
 
 /**
  * What the server stores for a publish, given what it held before. A publish
- * that did not look for sessions names only the ones `cast ws` recorded, so a
+ * that did not look for sessions names only the ones `swarm ws` recorded, so a
  * worktree it names none for keeps the sessions of the last publish that looked.
  */
 export function mergeWorktreesPayload(
@@ -78,15 +78,15 @@ export function mergeWorktreesPayload(
 }
 
 /**
- * `…/.codecast/worktrees/<name>` and the other places a managed worktree
+ * `…/.swarm/worktrees/<name>` and the other places a managed worktree
  * lives. Greedy on the left so a worktree made inside another names the inner
- * one, and the root may be empty: agents write `.codecast/worktrees/x` as
+ * one, and the root may be empty: agents write `.swarm/worktrees/x` as
  * often as the absolute path.
  */
 const WORKTREE_PATH_RE =
-  /^((.*?)\/?\.(?:codecast\/worktrees|claude\/worktrees|conductor)\/([^/]+))(?:\/.*)?$/;
+  /^((.*?)\/?\.(?:(?:swarm|codecast)\/worktrees|claude\/worktrees|conductor)\/([^/]+))(?:\/.*)?$/;
 const WORKTREE_PATH_DEEPEST_RE =
-  /^((.*)\/\.(?:codecast\/worktrees|claude\/worktrees|conductor)\/([^/]+))(?:\/.*)?$/;
+  /^((.*)\/\.(?:(?:swarm|codecast)\/worktrees|claude\/worktrees|conductor)\/([^/]+))(?:\/.*)?$/;
 
 /**
  * The worktree a path is in: its folder, its name, and the repository root it

@@ -3,11 +3,11 @@ import {
   registerFixtureBoot,
 } from "../test-helpers/execution-boot.testkit";
 import { expect, jest, test } from "bun:test";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import {
   parsePermitsNextResponse,
   STEER_BATON_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import type { NewRow } from "../test-helpers/rows.testkit";
 import {

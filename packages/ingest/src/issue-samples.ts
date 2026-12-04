@@ -3,7 +3,7 @@
 import {
   failureMessageKey,
   parseStackFrame,
-} from "@codecast/signals/signalFingerprint";
+} from "@swarm/signals/signalFingerprint";
 import type { OpsSample } from "./ops-types";
 import { FAILURE_KEY } from "./issue-fold";
 

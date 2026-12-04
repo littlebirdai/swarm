@@ -15,8 +15,8 @@ import {
   isLineRun,
   lineRunOutcome,
   type AnsweredGate,
-} from "@codecast/line/changeCard";
-import { isExpectationId } from "@codecast/line/expectations";
+} from "@swarm/line/changeCard";
+import { isExpectationId } from "@swarm/line/expectations";
 import {
   DAY,
   quietWatchEnd,

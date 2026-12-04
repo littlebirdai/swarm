@@ -139,8 +139,8 @@ decryptRefreshToken(enc: string, secret: string, info: string = REFRESH_TOKEN_HK
 
 - HKDF-SHA256 derives an AES-GCM key; the output format is `${version}.${iv}.${ct}` and decrypt returns null on a wrong key.
 - `info` separates key domains, so each family uses its own string:
-  - token connectors: `"codecast-token-connection-v1"` (`tokenConnectors.ts:46`)
-  - mod secrets: `"codecast-mod-secret-v1"` (`modSecrets.ts:20`)
+  - token connectors: `"swarm-token-connection-v1"` (`tokenConnectors.ts:46`)
+  - mod secrets: `"swarm-mod-secret-v1"` (`modSecrets.ts:20`)
   - whisk: `whisk.ts:123`
 
 **The `CONNECTION_SECRETS_KEY` env var**
@@ -157,7 +157,7 @@ decryptRefreshToken(enc: string, secret: string, info: string = REFRESH_TOKEN_HK
 
 **Device sealing (ECDH), web side**
 
-- `web/lib/providerKeyCrypto.ts:36-63`: `encryptProviderKey(devicePublicKeyB64, provider, apiKey)` makes an ephemeral P-256 key, derives an AES-256-GCM key with HKDF, and returns `{provider, epk, iv, ct}`. Parameters are shared via `@codecast/provider-keys/providerKeyCrypto` (`PROVIDER_KEY_HKDF_INFO`).
+- `web/lib/providerKeyCrypto.ts:36-63`: `encryptProviderKey(devicePublicKeyB64, provider, apiKey)` makes an ephemeral P-256 key, derives an AES-256-GCM key with HKDF, and returns `{provider, epk, iv, ct}`. Parameters are shared via `@swarm/provider-keys/providerKeyCrypto` (`PROVIDER_KEY_HKDF_INFO`).
 - Callers:
   - `web/lib/useProviderKeyCommand.ts:46-59`: `setKey` seals, then calls store `setProviderKey`.
   - `web/hooks/useTemplateHire.ts:75-78`: `sealSecret` for template secret inputs.
@@ -167,18 +167,18 @@ decryptRefreshToken(enc: string, secret: string, info: string = REFRESH_TOKEN_HK
 **Device sealing, daemon side**
 
 - `cli/src/providerKeyCrypto.ts`:
-  - `loadOrCreateEcdh` at :24 keeps the private key in `~/.codecast/.provider-key-ecdh` (0600).
+  - `loadOrCreateEcdh` at :24 keeps the private key in `~/.swarm/.provider-key-ecdh` (0600).
   - `getProviderKeyPublicKey` at :48 is published in the heartbeat (`cli/src/daemon.ts:5365`).
   - `decryptProviderKeyPayload` at :61.
   - `applyProviderKeyCommand(configDir, argsJson, verify?)` at :111-146 decrypts, verifies, then stores.
 - The `set_provider_key` command case is at `cli/src/daemon.ts:8893-8906`. It applies the key, pushes it to remote hosts and sends a heartbeat. The neighbouring `org_template_bind` case is at :8907-8920.
-- Disk storage: `cli/src/providerKeyStore.ts`. The file is `~/.codecast/provider-keys.json` (`PROVIDER_KEY_STORE_FILE` at :17), written 0600 by `writeProviderKeyStore` at :78-89. Use `managedProviderKey(id, configDir)` at :29 to read a key.
+- Disk storage: `cli/src/providerKeyStore.ts`. The file is `~/.swarm/provider-keys.json` (`PROVIDER_KEY_STORE_FILE` at :17), written 0600 by `writeProviderKeyStore` at :78-89. Use `managedProviderKey(id, configDir)` at :29 to read a key.
 
 ## 5. CLI
 
-**Registering a `cast <noun>` command**
+**Registering a `swarm <noun>` command**
 
-- Commands are lazy groups in `cli/src/commandGroups.ts`. The header at :1-37 explains why (keep `cast --help` fast); the type is `CommandGroup` at :51-65.
+- Commands are lazy groups in `cli/src/commandGroups.ts`. The header at :1-37 explains why (keep `swarm --help` fast); the type is `CommandGroup` at :51-65.
 - One entry per group in `COMMAND_GROUPS`, e.g. `connector` at :463-471:
   ```ts
   { token: "connector", description: `App connector: ...\n\n  cast connector ls | ...`,
@@ -188,7 +188,7 @@ decryptRefreshToken(enc: string, secret: string, info: string = REFRESH_TOKEN_HK
 - The module exports `registerXCommand(program, deps: PublishDeps)`, which starts with `program.command("<noun>").description(commandGroup("<noun>").description)` (`connectorCommand.ts:140`, `modCommand.ts:126-127`).
 - `index.ts` never imports a group directly: stubs are registered at `index.ts:2902` and deps built by `groupDeps()` at :2907-2909. `commandGroups.guard.test.ts` and `bench/bootGraph.guard.test.ts` enforce this.
 
-**`cast mod secret`:** `cli/src/modCommand.ts:435-460`. It has `set <name> <secret>` (value from stdin or a hidden prompt), `rm` and `ls`, and all of them call `apiPost(deps, "/cli/mods/secret-set" | "/cli/mods/secrets", ...)`. Note that it has its own `readSecretValue` (:56-74) rather than using `hiddenSecret.ts`.
+**`swarm mod secret`:** `cli/src/modCommand.ts:435-460`. It has `set <name> <secret>` (value from stdin or a hidden prompt), `rm` and `ls`, and all of them call `apiPost(deps, "/cli/mods/secret-set" | "/cli/mods/secrets", ...)`. Note that it has its own `readSecretValue` (:56-74) rather than using `hiddenSecret.ts`.
 
 **How the CLI reaches Convex** (two paths)
 
@@ -229,20 +229,20 @@ File: `cli/src/known-value-redaction.ts`.
 
 - `CREDENTIAL_FILES` at :208-216 holds paths relative to HOME.
 - `KnownValueStore.files()` at :346-360 adds `configDir/config.json`, `configDir/provider-keys.json` and the `.env*` files of tracked session directories and their git roots.
-- `collect()` at :362-382 merges env, `src.codecastSecrets()` and the per-file results, caching parsed values by mtime and size.
+- `collect()` at :362-382 merges env, `src.swarmSecrets()` and the per-file results, caching parsed values by mtime and size.
 
 **Lifecycle**
 
 - `start()` rebuilds every 60s and `fs.watchFile`s each file (rebuilding 250ms after a change).
-- `startKnownValueRedaction(src: KnownValueSources)` at :440-446 is idempotent. The `KnownValueSources` type at :290-299 has `home`, `configDir`, `env`, `cwds`, `codecastSecrets` and `log`.
+- `startKnownValueRedaction(src: KnownValueSources)` at :440-446 is idempotent. The `KnownValueSources` type at :290-299 has `home`, `configDir`, `env`, `cwds`, `swarmSecrets` and `log`.
 - `trackKnownValueCwd` is at :449.
 
-**Daemon call:** `cli/src/daemon.ts:29539-29550`. It passes `{home, configDir: CONFIG_DIR, env: () => process.env, cwds: () => [...transcriptProjectPathCache, ...sessionCwdCache], codecastSecrets: () => [token, secretFromStored(token)], log}`. Applied via `redactKnownValues()` from `secretRedaction.ts:156`.
+**Daemon call:** `cli/src/daemon.ts:29539-29550`. It passes `{home, configDir: CONFIG_DIR, env: () => process.env, cwds: () => [...transcriptProjectPathCache, ...sessionCwdCache], swarmSecrets: () => [token, secretFromStored(token)], log}`. Applied via `redactKnownValues()` from `secretRedaction.ts:156`.
 
 **Adding a source of values** (no new mechanism needed):
 
 - **File on disk:** add a `{file, collect}` entry in `files()` next to `provider-keys.json` (:350), or a HOME-relative entry in `CREDENTIAL_FILES`. Watching and refresh come for free.
-- **In-memory values:** add a callback to `KnownValueSources` like `codecastSecrets` (:296) and consume it in `collect()`.
+- **In-memory values:** add a callback to `KnownValueSources` like `swarmSecrets` (:296) and consume it in `collect()`.
 
 ## 7. Browser login carrying
 
@@ -264,18 +264,18 @@ File: `cli/src/browser/credentials.ts` (rationale in the header at :1-39).
 
 **Cloud host path:** `cli/src/cloud/browserSync.ts` (header at :1-23).
 
-- On the host, `cast browser sync <site>` only sends a request (a `cloud_browser_sync` daemon command via `cloud.requestBrowserSync`).
+- On the host, `swarm browser sync <site>` only sends a request (a `cloud_browser_sync` daemon command via `cloud.requestBrowserSync`).
 - The laptop daemon runs `handleBrowserSyncCommand` at :300, then `carryLoginsToHost` at :208. That opens an SSH forward to the host's CDP port (`withCdpTunnel`) and calls the same `provisionLocalLogins`.
 - Only ids, a port and an origin go through Convex; only counts come back. `--all` is refused while a site policy is active (`checkUrl` and `loadMachinePolicy` imports at :28).
 
-**Site policy:** `cli/src/browser/policy.ts` (rules in the header at :1-40). It is an opt-in allowlist built from the union of `[browser] allow` in `.codecast/workspace.toml` and `browser_allow` in `~/.codecast/config.json`. A broken source fails closed. Functions: `loadSitePolicy` at :180, `loadMachinePolicy` at :213, `checkUrl` at :243, `denyNavigation` at :276.
+**Site policy:** `cli/src/browser/policy.ts` (rules in the header at :1-40). It is an opt-in allowlist built from the union of `[browser] allow` in `.swarm/workspace.toml` and `browser_allow` in `~/.swarm/config.json`. A broken source fails closed. Functions: `loadSitePolicy` at :180, `loadMachinePolicy` at :213, `checkUrl` at :243, `denyNavigation` at :276.
 
-**`cast browser` verbs**
+**`swarm browser` verbs**
 
 - Entry point: `cli/src/browser/cli.ts:252` `registerBrowserCommand`, with `br = program.command("browser").alias("br")` at :286-289.
 - When the agent-browser engine is available (`shouldUseEngine()` at :222) it hands off to `registerEngineCommands` (`browser/cliEngine.ts:1228`):
   - Pass-through verbs come from the `PASSTHROUGH` table at :228 (open, snapshot, read, click, type, fill, ...), looped at about :1255.
-  - Codecast's own verbs are `targetFlags(br.command("..."))` calls, e.g. `login [url]` at :1401 and `sync [url]` at :1408.
+  - Swarm's own verbs are `targetFlags(br.command("..."))` calls, e.g. `login [url]` at :1401 and `sync [url]` at :1408.
 - The legacy driver's verbs follow at `cli.ts:317-1393`, e.g. `sync` at :383.
 
 ## 8. Snippets (agent guidance sections)
@@ -291,7 +291,7 @@ File: `cli/src/browser/credentials.ts` (rationale in the header at :1-39).
 
 - `packages/policy/src/teamFeatures.ts:36-50`: `TEAM_FEATURES[].snippets`, e.g. chat gates `["chat"]`.
 - Server: `convex/convex/lib/teamFeatureGuard.ts:109` `gatedSnippetAvailability()`, sent in the heartbeat response (`users.ts:812`).
-- Daemon: `cli/src/gatedSnippets.ts` `planGatedSnippets(prev, avail, config)` is pure. `daemon.ts:5561-5575` `reconcileGatedSnippets` runs `cast install` or `--disable` only when availability changes.
+- Daemon: `cli/src/gatedSnippets.ts` `planGatedSnippets(prev, avail, config)` is pure. `daemon.ts:5561-5575` `reconcileGatedSnippets` runs `swarm install` or `--disable` only when availability changes.
 
 **Versions:** `cli/src/snippetVersions.ts`. They are display labels and compatibility shadows, not the rewrite key (header at :1-11). Pattern: `const BROWSER_VERSION = "17"; // why`, plus `getBrowserVersion()`.
 
@@ -313,7 +313,7 @@ File: `cli/src/browser/credentials.ts` (rationale in the header at :1-39).
 - **Web:** `web/components/org/TemplateSections.tsx:164` shows set or missing per secret; :170 shows the `HostStep`. Sealing: `web/hooks/useTemplateHire.ts:75` `sealSecret`.
 - **Daemon:** `cli/src/orgTemplateBindCommand.ts`.
   - `parseBindArgs` at :22.
-  - `runOrgTemplateBind` decrypts each secret with `decryptProviderKeyPayload` into 0600 files under `ORG_TEMPLATE_SECRETS_DIR/<instance>` (a 0700 directory), then runs `cast org template bind --secret key=path`.
+  - `runOrgTemplateBind` decrypts each secret with `decryptProviderKeyPayload` into 0600 files under `ORG_TEMPLATE_SECRETS_DIR/<instance>` (a 0700 directory), then runs `swarm org template bind --secret key=path`.
 - **CLI:** `cli/src/orgTemplate.ts:42` defines `--secret <key=path>`; the path is recorded by hash only. `cli/src/orgTemplateRun.ts:34` holds `bindings: Record<key, {host, path_hash, bound_at}>`, and :85 refuses a secret given as text.
 - The task id `ct-52532` does not appear anywhere in the repo.
 
@@ -321,18 +321,18 @@ File: `cli/src/browser/credentials.ts` (rationale in the header at :1-39).
 
 One dynamic route, `mobile/app/settings/[section].tsx`, renders `SETTINGS_PAGES[section]`, a `Record<string, {title, Page}>` at `mobile/components/settings/SettingsPages.tsx:550`. The Settings tab is `mobile/app/(tabs)/settings.tsx`, and `SettingsGroup` and friends are in `mobile/components/settings/SettingsUI.tsx`.
 
-## 11. Render gallery and `cast` command cards
+## 11. Render gallery and `swarm` command cards
 
 - **Parsing:** `web/components/castCommand.ts:611` `parseCastCommandString` returns `{category, subcommand, args}`. Aliases are in `CAST_CATEGORY_ALIASES` at :338-344, read via `normalizeCastCategory`. Mutation prose comes from `extractCastBodyParts` (:399) using `CAST_BODY_SUBCOMMANDS` (:376) and `CAST_BODY_FLAGS` (:365).
 - **Web card:** `web/components/conversation/blocks/castBlocks.tsx:592` `CastCommandBlock`. Its `getCategoryConfig()` switch at :659-707 gives `{color, accent, icon}` per category: task, plan, doc, search, feed, trigger, browser, and one shared case for diff/summary/handoff/context/ask. Anything else falls to `default`.
 - **Mobile card:** `mobile/components/session/CastCommandBlock.tsx:33-40` has a parallel `CATEGORY: Record<string, {icon, tone}>` table.
 - **Gallery:** `web/lib/renderGallery.ts`. The "cast commands" section at :352-376 adds rows with `sh('<cast cmd>', '<output>')`; the header (:1-11) says to add the row along with the renderer.
 - **Test:** `web/lib/__tests__/renderGallery.test.ts:113-124` reads the `case "x":` labels from `getCategoryConfig` and fails if any category has no gallery row.
-- **So a new card for a new `cast <noun>` needs:** a `case` in `castBlocks.tsx` `getCategoryConfig`, a matching entry in the mobile `CATEGORY` table, an `sh(...)` row in `renderGallery.ts`, and optionally a body-prose rule in `extractCastBodyParts`.
+- **So a new card for a new `swarm <noun>` needs:** a `case` in `castBlocks.tsx` `getCategoryConfig`, a matching entry in the mobile `CATEGORY` table, an `sh(...)` row in `renderGallery.ts`, and optionally a body-prose rule in `extractCastBodyParts`.
 
 ## Constraints added after the first waves (2026-10-22)
 
-- Import Vault contracts from `@codecast/secrets/secrets` in the code that uses them.
+- Import Vault contracts from `@swarm/secrets/secrets` in the code that uses them.
   Keep that module off the CLI and daemon startup graphs.
 - `formatVaultReady` takes `vars: string[]` (the caller passes
   `envFor(row).map((b) => b.var)`); machineMessages imports no runtime code

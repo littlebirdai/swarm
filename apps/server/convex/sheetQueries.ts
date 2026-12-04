@@ -1,5 +1,5 @@
 import { conversationTeamTier } from "./lib/conversation-access.rules";
-// Live query tabs: a sheet tab whose cells are a query over codecast data
+// Live query tabs: a sheet tab whose cells are a query over swarm data
 // (tasks, sessions, pull requests or metric watches), refreshed on demand.
 //
 // The cells a refresh writes are readable by everyone who can read the sheet,
@@ -25,12 +25,12 @@ import {
   queryTabOps,
   tabByName,
   type TabQuery,
-} from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/sheets";
 import {
   DEFAULT_TASK_STATUS_NAMES,
   TASK_STATUS_CATEGORIES,
   isTaskStatusCategory,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 
 const THROTTLE_MS = 20_000;
 const DEFAULT_LIMIT = 300;
@@ -350,7 +350,7 @@ export const refresh = mutation({
   },
 });
 
-/** The CLI's refresh (an agent's `cast sheet query` or `refresh`): runs as the session's user, a tab named or by id. */
+/** The CLI's refresh (an agent's `swarm sheet query` or `refresh`): runs as the session's user, a tab named or by id. */
 export const refreshAs = internalMutation({
   args: { user_id: v.id("users"), doc_id: v.id("docs"), tab: v.string() },
   handler: async (ctx, args) => {

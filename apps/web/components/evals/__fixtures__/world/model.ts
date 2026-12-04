@@ -14,7 +14,7 @@ import type {
   SimRunResponse,
   SimSessionSummary,
   StalenessWord,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { makeVerdict, statusPassRule } from "@platform/evals/analysis";
 import { NotFound, type HandlerPolicy } from "@platform/evals/query";
 
@@ -269,7 +269,7 @@ export const SURFACE_DEFS: SurfaceDef[] = [
     model: OPUS_MODEL,
     every: 5,
     seeds: 1,
-    freezeNames: ["union-base8", "codecast-base3"],
+    freezeNames: ["union-base8", "swarm-base3"],
     privateFrom: 0,
     epochsAt: [3],
     story: "steady",
@@ -326,7 +326,7 @@ export const SUBJECTS = [
   "call summary: owners from the speaker",
   "org: hide killed rows in the scan",
   "settle: fold error states into working",
-  "cli: cast check watcher QoS",
+  "cli: swarm check watcher QoS",
   "role wake: read since checked_at",
   "changes: story lede rules",
   "opening brief: who to talk to first",

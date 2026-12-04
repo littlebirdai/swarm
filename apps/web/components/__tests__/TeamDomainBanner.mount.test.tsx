@@ -150,7 +150,7 @@ test("a proven coworker sees the team and asks to join", async () => {
     teams: [{ _id: "t1", name: "Acme", member_count: 5, request: "none" }],
   };
   await render(<TeamDomainBanner />);
-  expect(text()).toContain("Acme is on codecast (5 people from @acme.dev)");
+  expect(text()).toContain("Acme is on swarm (5 people from @acme.dev)");
   await click("Ask to join");
   expect(calls).toEqual([["teamDiscovery:requestToJoin", { team_id: "t1" }]]);
 });

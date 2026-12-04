@@ -8,7 +8,7 @@
 // network, no clock, no randomness.
 //
 // It lives in the shared contracts because THREE runtimes render this grid — the
-// daemon for `cast cap status`, the browser for `/capabilities`, and Convex for
+// daemon for `swarm cap status`, the browser for `/capabilities`, and Convex for
 // the stored summary — and a diff that disagrees with itself per machine is
 // worse than no diff. While it lived in the CLI package the other two could only
 // reimplement it, and they did, with different vocabularies and different
@@ -109,7 +109,7 @@ export interface FleetDevice {
    * Display facts about the column that the diff itself never branches on: when
    * this machine last reported, why its last scan failed, and how many entries
    * it sent. Folded here rather than at each call site because the server, the
-   * browser and `cast cap status` all render the same column and would
+   * browser and `swarm cap status` all render the same column and would
    * otherwise each invent their own rule for a machine that reported twice.
    * Newest report wins for the time and the error; entry counts add up.
    */
@@ -353,7 +353,7 @@ export function capabilityIdentity(
   name: string,
   // `unknown` values for the same reason the kind is wide: this reads a parsed
   // JSON report, and `text()` already coerces safely. Demanding `string` here
-  // only pushed a cast onto every caller.
+  // only pushed a swarm onto every caller.
   meta?: Record<string, unknown>,
 ): string | undefined {
   const base = text(name);

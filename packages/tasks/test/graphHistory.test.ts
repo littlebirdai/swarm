@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { graphChange, graphChangeText } from "../src/index";
 
-// `cast task show`'s History reads a graph change in the timeline's words
+// `swarm task show`'s History reads a graph change in the timeline's words
 // (task-graph.md TG11), never "field: old to new" with an empty side.
 describe("a graph change as a history line", () => {
   const line = (field: string, old_value: string, new_value: string) =>

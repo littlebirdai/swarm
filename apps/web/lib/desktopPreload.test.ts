@@ -14,7 +14,7 @@ let dom: JSDOM;
 
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><html><head></head><body></body></html>", {
-    url: "https://codecast.sh/conversation/session",
+    url: "https://swarm.littlebird.ai/conversation/session",
     pretendToBeVisual: true,
     virtualConsole: new VirtualConsole(),
   });
@@ -57,20 +57,20 @@ describe("conversation preloads", () => {
     "/conversation/session",
     "/conversation/session/diff",
   ])("warms %s without duplicate shared modules", (path) => {
-    dom.reconfigure({ url: `https://codecast.sh${path}` });
+    dom.reconfigure({ url: `https://swarm.littlebird.ai${path}` });
     expect(preload()).toEqual(["/boot.js", "/shared.js", "/conversation.js"]);
   });
 
   test.each(["/", "/org", "/chat", "/inbox-example"])(
     "does not warm the conversation on %s",
     (path) => {
-      dom.reconfigure({ url: `https://codecast.sh${path}` });
+      dom.reconfigure({ url: `https://swarm.littlebird.ai${path}` });
       expect(preload()).toEqual(["/boot.js", "/shared.js"]);
     },
   );
 
   test("keeps share pages on their standalone graph", () => {
-    dom.reconfigure({ url: "https://codecast.sh/share/message/token" });
+    dom.reconfigure({ url: "https://swarm.littlebird.ai/share/message/token" });
     expect(preload()).toEqual(["/share.js"]);
   });
 

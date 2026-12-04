@@ -7,10 +7,10 @@
 // (jx72xn9, 2026-11-04).
 
 const PREFIX = "runs in ";
-const SUFFIX = ", which Codecast can't type into";
+const SUFFIX = ", which Swarm can't type into";
 
 // A hint, when the daemon knows why the terminal is out of reach and what
-// clears it, follows after ": " (macOS refused Codecast's Automation request
+// clears it, follows after ": " (macOS refused Swarm's Automation request
 // for Ghostty on that Mac, 2026-11-08), so the sender is told what to fix.
 const HINT_SEPARATOR = ": ";
 

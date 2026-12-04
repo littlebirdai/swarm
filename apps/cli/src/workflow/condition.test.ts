@@ -47,7 +47,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
     ["context.ready_tasks = 0", { ready_tasks: "2" }, false],
     ["context.ready_tasks > 0", {}, false],
     ["context.ready_tasks = 0", {}, false],
-    // line.cast (the-line-end-to-end.md LE5 to LE11): routing on the ground
+    // line.swarm (the-line-end-to-end.md LE5 to LE11): routing on the ground
     // fields and node JSON; templates.test.ts walks each station's table.
     [
       "readiness != ready or goal_ref = none or not goal_ref",
@@ -79,7 +79,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
       { readiness: "needs_context", goal_ref: "in-3:x", risk: "low" },
       false,
     ],
-    // judge.cast's high-risk exit, with $above at its default of 50.
+    // judge.swarm's high-risk exit, with $above at its default of 50.
     [
       "outcome = success and judge.json.risk >= 50",
       { outcome: "success", "judge.json": '{"risk":70}' },
@@ -510,7 +510,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
       { outcome: "failure", "ship.exit_code": "3" },
       false,
     ],
-    // line.cast: exit 7 is CI red, back to the builder for three rounds a run (ship.sh counts them in its JSON).
+    // line.swarm: exit 7 is CI red, back to the builder for three rounds a run (ship.sh counts them in its JSON).
     [
       "outcome = failure and ship.exit_code = 7 and ship.json.ci_red_rounds <= 3 and category != line",
       {
@@ -579,7 +579,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
       { outcome: "failure", "ship.exit_code": "7" },
       false,
     ],
-    // line.cast: once Decide was answered Ship, an approved fix round goes to rebase; before it (or after a Revise), to the card.
+    // line.swarm: once Decide was answered Ship, an approved fix round goes to rebase; before it (or after a Revise), to the card.
     [
       "review_verdict = approve and human.gate.selected = S",
       { review_verdict: "approve", "human.gate.selected": "S" },
@@ -620,7 +620,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
       { review_verdict: "reject" },
       false,
     ],
-    // check.cast: exit 2 from verify means the check could not judge, not that it failed.
+    // check.swarm: exit 2 from verify means the check could not judge, not that it failed.
     [
       "outcome = failure and verify.exit_code != 2",
       { outcome: "failure", "verify.exit_code": "1" },
@@ -996,7 +996,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
       { outcome: "failure", "onto_main.exit_code": "1" },
       false,
     ],
-    // intent.cast (flows.md FL4): only a read that ships, in scope, citing a session, a line and a quote, goes on to Verify.
+    // intent.swarm (flows.md FL4): only a read that ships, in scope, citing a session, a line and a quote, goes on to Verify.
     ...[INTENT_CLEAR].flatMap(
       (cond): Array<[string, Record<string, string>, boolean]> => {
         const read = "read.json";
@@ -1024,7 +1024,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
         ];
       },
     ),
-    // intent.cast: a read the model answered no to says its why on the task; any other answer that cannot clear is unusable.
+    // intent.swarm: a read the model answered no to says its why on the task; any other answer that cannot clear is unusable.
     ...[INTENT_DECLINED].flatMap(
       (cond): Array<[string, Record<string, string>, boolean]> => {
         const read = "read.json";
@@ -1049,7 +1049,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
         ];
       },
     ),
-    // intent.cast: an answer citing a card goes to Verify card; one with no card does not.
+    // intent.swarm: an answer citing a card goes to Verify card; one with no card does not.
     ...[INTENT_CLEAR_CARD].flatMap(
       (cond): Array<[string, Record<string, string>, boolean]> => {
         const read = "read.json";
@@ -1095,7 +1095,7 @@ describe("evalCondition: every condition the shipped workflows use", () => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         const p = path.join(d, e.name);
         if (e.isDirectory()) walk(p);
-        else if (p.endsWith(".cast")) files.push(p);
+        else if (p.endsWith(".swarm")) files.push(p);
       }
     };
     dirs.forEach(walk);
@@ -1372,8 +1372,8 @@ describe("$node.json.<path>", () => {
     expect(expandScriptVars(`echo "$title" $title '$title'`, ctx)).toBe(
       `echo "it's \\"\\$x\\"" 'it'\\''s "$x"' 'it'\\''s "$x"'`,
     );
-    expect(expandScriptVars(`cd "$(cast ws path $worktree)"`, ctx)).toBe(
-      `cd "$(cast ws path 'line-ct-1')"`,
+    expect(expandScriptVars(`cd "$(swarm ws path $worktree)"`, ctx)).toBe(
+      `cd "$(swarm ws path 'line-ct-1')"`,
     );
     expect(
       expandScriptVars(`# the branch's $worktree\necho $worktree`, ctx),

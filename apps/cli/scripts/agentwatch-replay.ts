@@ -18,7 +18,7 @@
 // nothing the contact was sent inside the window goes unjudged.
 // --open-windows posts the openers missing for contacts already replayed;
 // their first comms moments then need judging again with the earlier start
-// (cast line moments retry --again), which it lists.
+// (swarm line moments retry --again), which it lists.
 //
 // It writes nothing to Union. What it sent lands in --dir, which the
 // clustering and agreement checks join on:
@@ -58,7 +58,7 @@
 //   bun apps/cli/scripts/agentwatch-replay.ts --source <trial source> --contacts 20 \
 //     [--dir <state dir>] [--since 14d] [--until <iso>] [--per-contact <n>] \
 //     [--judges comms,match,call] [--kinds comms=contact-conversation,match=match,call=call] \
-//     [--key <ingest key> | --key-file <file> | $CODECAST_INGEST_KEY] [--batch 200] [--union ~/src/union-mobile] [--dry]
+//     [--key <ingest key> | --key-file <file> | $SWARM_INGEST_KEY] [--batch 200] [--union ~/src/union-mobile] [--dry]
 //   bun apps/cli/scripts/agentwatch-replay.ts --source <trial source> --calls all|<n> [--clean 0.5] [--key …] [--dry]
 //   bun apps/cli/scripts/agentwatch-replay.ts --source <trial source> --open-windows [--key …] [--dry]
 
@@ -67,11 +67,8 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { spawnSync } from "node:child_process";
-import {
-  DEFAULT_QUIET_MS,
-  parseExtractorHeader,
-} from "@codecast/ingest/moments";
-import { INGEST_LIMITS } from "@codecast/ingest/ingest";
+import { DEFAULT_QUIET_MS, parseExtractorHeader } from "@swarm/ingest/moments";
+import { INGEST_LIMITS } from "@swarm/ingest/ingest";
 import { resolveSiteUrl } from "../src/config/types.ts";
 
 const { values: a } = parseArgs({
@@ -163,9 +160,9 @@ for (const j of judges)
 // ── The trial's source and its key ──
 
 const cast = (args: string[]) => {
-  const r = spawnSync("cast", args, { encoding: "utf8", cwd: a.union });
+  const r = spawnSync("swarm", args, { encoding: "utf8", cwd: a.union });
   if (r.status !== 0)
-    fail(`cast ${args.join(" ")}: ${(r.stderr || r.stdout).trim()}`);
+    fail(`swarm ${args.join(" ")}: ${(r.stderr || r.stdout).trim()}`);
   return JSON.parse(r.stdout);
 };
 // A dry run reads Union and prints what it would send, so it needs no source yet.
@@ -179,7 +176,7 @@ const keyFromFile = (p: string): string => {
 const key = (
   a.key ??
   (a["key-file"] ? keyFromFile(a["key-file"]) : undefined) ??
-  process.env.CODECAST_INGEST_KEY ??
+  process.env.SWARM_INGEST_KEY ??
   ""
 ).trim();
 if (!a.dry) {
@@ -190,7 +187,7 @@ if (!a.dry) {
     );
   if (!key)
     fail(
-      `Pass the trial source's ingest key: --key, --key-file, or $CODECAST_INGEST_KEY (it starts ${source.key_prefix ?? "cc_ing_"})`,
+      `Pass the trial source's ingest key: --key, --key-file, or $SWARM_INGEST_KEY (it starts ${source.key_prefix ?? "cc_ing_"})`,
     );
   if (source.key_prefix && !key.startsWith(source.key_prefix))
     fail(`That key is not ${a.source}'s (its key starts ${source.key_prefix})`);
@@ -198,13 +195,13 @@ if (!a.dry) {
     fail(`${a.source} is paused: the door would drop every event`);
 }
 const config = JSON.parse(
-  fs.readFileSync(path.join(os.homedir(), ".codecast/config.json"), "utf8"),
+  fs.readFileSync(path.join(os.homedir(), ".swarm/config.json"), "utf8"),
 );
 const site = (a.site ?? resolveSiteUrl(config)).replace(/\/$/, "");
 
 /** Each kind's quiet window, from its extractor's header in Union's checkout, the way publish reads it. */
 const quietOf = (kind: string): number => {
-  const file = path.join(a.union!, ".codecast/moments", `${kind}.ts`);
+  const file = path.join(a.union!, ".swarm/moments", `${kind}.ts`);
   return fs.existsSync(file)
     ? parseExtractorHeader(fs.readFileSync(file, "utf8")).quiet_ms
     : DEFAULT_QUIET_MS;

@@ -1,5 +1,5 @@
 /**
- * Shared-fate ownership: `cast browser stop` must not take the browser out
+ * Shared-fate ownership: `swarm browser stop` must not take the browser out
  * from under other agents.
  *
  * The holder set is the tab-ownership map itself (tabsBySession), stamped
@@ -200,15 +200,15 @@ describe("planStop", () => {
 
 describe("register on use / release", () => {
   let dir: string;
-  const savedDir = process.env.CODECAST_DIR;
+  const savedDir = process.env.SWARM_DIR;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-refcount-"));
-    process.env.CODECAST_DIR = dir;
+    process.env.SWARM_DIR = dir;
     writeState(state({}));
   });
   afterEach(() => {
-    if (savedDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = savedDir;
+    if (savedDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = savedDir;
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

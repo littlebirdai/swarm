@@ -1,6 +1,6 @@
 # Session characters
 
-A session in codecast can wear a character: one of the 24 painted animal
+A session in swarm can wear a character: one of the 24 painted animal
 faces from the role avatar set (org-staffing.md S13) and a short name. A list
 of sessions then reads like a room of people rather than a column of titles,
 and a face the eye has learned once finds the same thread again in the inbox,
@@ -8,7 +8,7 @@ the tab strip, a mention in chat, the org chart and a decision card.
 
 ## S1. What a character is
 
-A character is a pair: `avatar` (a key from `@codecast/org/orgAvatars`)
+A character is a pair: `avatar` (a key from `@swarm/org/orgAvatars`)
 and `name` (up to 24 characters, one line). Both live on the conversation:
 
 ```

@@ -1,4 +1,4 @@
-// Browsing a repository from codecast.
+// Browsing a repository from swarm.
 //
 // The source, history and blame pages read from one cache (repo_cache) that is
 // filled from two directions. A team member's daemon fills it from their local
@@ -73,12 +73,12 @@ import {
   BLAME_ALGORITHM_VERSION,
   contentLinesToMatch,
   overlapLinesBySha,
-} from "@codecast/blame";
+} from "@swarm/blame";
 import {
   WORKTREES_KIND,
   mergeWorktreesPayload,
   type WorktreesPayload,
-} from "@codecast/machines/worktrees";
+} from "@swarm/machines/worktrees";
 import { localCommitFiles } from "./lib/localCommitFiles";
 import { markCommitDirty } from "./lib/changesDirty";
 import { teamRepositories } from "./lib/teamRepositories";
@@ -516,7 +516,7 @@ const LOCAL_KINDS = new Set([
 ]);
 
 /**
- * A checkout's worktrees row (@codecast/machines/worktrees). Every
+ * A checkout's worktrees row (@swarm/machines/worktrees). Every
  * other kind is a fact about the repository, so checkouts agree and share one
  * row. This one is a fact about a machine, so the server keys it: `ref` is the
  * publisher and `path` the checkout root, and two checkouts never overwrite
@@ -1007,7 +1007,7 @@ export type LocalCommitFields = {
  * the activity tailer both land here, so a commit reported twice (or by a
  * webhook first) stays one row.
  *
- * The session comes from the commit's own Codecast-Session trailer first: the
+ * The session comes from the commit's own Swarm-Session trailer first: the
  * session wrote it at commit time, so it replaces an earlier guess on the row
  * when conversationFromSessionTrailer allows (the caller may link it, and the
  * row's current session is the same person's). Without one, a session claimed by the daemon is written only
@@ -1486,7 +1486,7 @@ export const repoVisibility = internalQuery({
  * A cache row read with no identity at all.
  *
  * Deliberately joins nothing. Every viewer-facing query below enriches its
- * answer with what codecast knows — sessions, tasks, pull requests — and none
+ * answer with what swarm knows — sessions, tasks, pull requests — and none
  * of that may leave through a route that never asked who is reading.
  */
 export const publicRead = internalQuery({
@@ -1654,7 +1654,7 @@ export const ensureCommitFiles = action({
 
 /**
  * The plain read for a kind: same key rules as its ensure, one line each.
- * Only the two kinds that join codecast's own rows are written out below.
+ * Only the two kinds that join swarm's own rows are written out below.
  */
 function readAction(kind: string) {
   return query({
@@ -1742,7 +1742,7 @@ export async function blameSessionsFor(
     { sha: string; summary?: string; author_time?: number; session?: string }
   >();
   for (const r of ranges) {
-    // The commit's own Codecast-Session trailer (the blame reader keeps it on the
+    // The commit's own Swarm-Session trailer (the blame reader keeps it on the
     // range; the message is only a subject), when it has one, outranks every guess.
     if (!bySha.has(r.sha))
       bySha.set(r.sha, {
@@ -1860,7 +1860,7 @@ export const getCompare = readAction("compare");
 export const getSearch = readAction("search");
 
 /**
- * A page of history, with each commit already joined to what codecast knows
+ * A page of history, with each commit already joined to what swarm knows
  * about it: the session that wrote it, the tasks it names, the pull request it
  * belongs to. The page renders links straight from this, with no second pass.
  */
@@ -1933,12 +1933,12 @@ export const getLog = query({
 });
 
 /**
- * A page of pull requests, each joined to what codecast knows about it.
+ * A page of pull requests, each joined to what swarm knows about it.
  *
- * GitHub's own list answers the pull request; the codecast row answers what is
+ * GitHub's own list answers the pull request; the swarm row answers what is
  * happening to it here — which session is shepherding it, what the folded
  * review and checks state is. Both come back in one read, so the page needs no
- * second pass, and a pull request codecast has never seen simply carries none
+ * second pass, and a pull request swarm has never seen simply carries none
  * of it.
  */
 export const getPulls = query({

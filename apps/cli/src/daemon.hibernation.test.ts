@@ -2,7 +2,7 @@
 // applies, and what it hands to the teardown. The verdict itself is tested in
 // hibernation.test.ts; this is about the gates too expensive to run fleet-wide,
 // about the pass never parking a session the policy did not pick, and about
-// `cast hibernate` refusing for exactly the same reasons the pass does.
+// `swarm hibernate` refusing for exactly the same reasons the pass does.
 //
 // Every dependency comes through the injected io (the TmuxSubmitVerifyIO
 // pattern from daemon.inject-submit-verify.test.ts), so no tmux, no Convex and
@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import {
   clearHibernationPark,
   flushHibernationStamps,
@@ -262,7 +262,7 @@ describe("runHibernationPass", () => {
   });
 });
 
-describe("cast hibernate", () => {
+describe("swarm hibernate", () => {
   test("parks the session it names, whatever the fleet size", async () => {
     // No cap and no idle bar: the pass would park nobody, and the command still
     // parks the one session a person asked for.
@@ -307,7 +307,7 @@ describe("cast hibernate", () => {
 
 // The founder's standing question about this unit is whether it can ever kill a
 // live running agent. Every rule that answers "no" gets a row here, and each row
-// is asserted against BOTH paths: the policy pass and the explicit `cast
+// is asserted against BOTH paths: the policy pass and the explicit `swarm
 // hibernate`. A rule that only one path applies is the shape of the defect.
 describe("a live session is refused by both the pass and the command", () => {
   type Rule = {
@@ -425,7 +425,7 @@ describe("a live session is refused by both the pass and the command", () => {
       expect(f.parked).not.toContain(target);
     });
 
-    test(`cast hibernate refuses: ${rule.name}`, async () => {
+    test(`swarm hibernate refuses: ${rule.name}`, async () => {
       const f = fixture({ ...base, ...rule.opts });
       expect(await f.hibernate(target)).toEqual({
         result: `skipped_${rule.reason}`,

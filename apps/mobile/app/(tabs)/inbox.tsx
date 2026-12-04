@@ -9,7 +9,7 @@ import {
 import { probeRender, PERF_PROBE } from "@/lib/perfProbe";
 import { TextInput, Text as RNText } from "@/components/Themed";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   Component,
   type ReactNode,
@@ -38,36 +38,36 @@ import {
 import {
   useInboxStore,
   type InboxSession,
-} from "@codecast/client-store/inbox-store";
-import { type BucketItem } from "@codecast/client-store/slices/buckets-and-reads-slice";
-import { chipMatchesSession } from "@codecast/client-store/inbox/view/inbox-chips";
-import { getProjectName } from "@codecast/client-store/inbox/utils/project-paths";
-import { flatViewSessions } from "@codecast/client-store/inbox/view/inbox-visual-order";
-import { convBucketMap } from "@codecast/client-store/inbox/state/bucket-lookup";
+} from "@swarm/client-store/inbox-store";
+import { type BucketItem } from "@swarm/client-store/slices/buckets-and-reads-slice";
+import { chipMatchesSession } from "@swarm/client-store/inbox/view/inbox-chips";
+import { getProjectName } from "@swarm/client-store/inbox/utils/project-paths";
+import { flatViewSessions } from "@swarm/client-store/inbox/view/inbox-visual-order";
+import { convBucketMap } from "@swarm/client-store/inbox/state/bucket-lookup";
 import {
   groupSessionsForLabelView,
   groupSessionsByPlan,
-} from "@codecast/client-store/inbox/view/inbox-grouping";
-import { sortLabels } from "@codecast/client-store/inbox/utils/manual-ordering";
+} from "@swarm/client-store/inbox/view/inbox-grouping";
+import { sortLabels } from "@swarm/client-store/inbox/utils/manual-ordering";
 import {
   sessionUnreadMap,
   sessionUnreadWakeSig,
-} from "@codecast/client-store/inbox/state/session-reads";
-import { sectionHeaderCount } from "@codecast/client-store/inbox/view/placement-model";
+} from "@swarm/client-store/inbox/state/session-reads";
+import { sectionHeaderCount } from "@swarm/client-store/inbox/view/placement-model";
 import {
   resolveInboxViewMode,
   resolveShowSubagents,
-} from "@codecast/client-store/slices/client-state-slice";
+} from "@swarm/client-store/slices/client-state-slice";
 import {
   hiddenBucketTree,
   killAllIds,
-} from "@codecast/client-store/hidden-bucket-tree";
+} from "@swarm/client-store/hidden-bucket-tree";
 import {
   partitionTriggerInbox,
   type TaskRow,
-} from "@codecast/client-models/trigger-tasks";
+} from "@swarm/client-models/trigger-tasks";
 import { DecisionsBadge } from "@/components/decisions/DecisionsBadge";
-import { useTriggers } from "@codecast/client-hooks/use-sync-triggers";
+import { useTriggers } from "@swarm/client-hooks/use-sync-triggers";
 import { SearchResults } from "@/components/search/SearchResults";
 import { labelHexColor } from "@/lib/labelColors";
 import { SessionListSkeleton } from "@/components/SkeletonLoader";
@@ -753,7 +753,7 @@ export function InboxView({
               <FontAwesome name="inbox" size={32} color={Theme.textMuted0} />
               <RNText style={styles.emptyText}>No sessions yet</RNText>
               <RNText style={styles.emptySubtext}>
-                Sessions you run with the codecast CLI will appear here
+                Sessions you run with the swarm CLI will appear here
               </RNText>
             </RNView>
           ),

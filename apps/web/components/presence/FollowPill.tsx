@@ -3,8 +3,8 @@
 import { Eye, EyeOff, UserRound, X } from "lucide-react";
 import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -183,7 +183,7 @@ describe("normalizeLinearIssue", () => {
     const issue = normalizeLinearIssue(
       linearIssueNode({
         assignee: { id: "user_1", name: "Ada", email: "ada@acme.dev" },
-        delegate: { id: "app_1", name: "Codecast" },
+        delegate: { id: "app_1", name: "Swarm" },
       }),
       { now: T0 },
     );
@@ -515,7 +515,7 @@ describe("diffAgainstTask: unassign (S2)", () => {
   });
 
   test("nobody on the provider and nobody recorded before is not an unassign", () => {
-    // A codecast-only assignment (a user with no Linear account, an assignee
+    // A swarm-only assignment (a user with no Linear account, an assignee
     // set locally) must survive every provider event that shows no assignee.
     const task = {
       title: "Fix",

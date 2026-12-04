@@ -4,11 +4,11 @@
 // the iOS session screen, so it must stay free of DOM and React imports. The
 // session title lookup is injected because each platform has its own store.
 
-import { isTurnInterruptionNotice } from "@codecast/messages/machineMessages";
+import { isTurnInterruptionNotice } from "@swarm/messages/machineMessages";
 import {
   isCommandMessage,
   cleanContent,
-} from "@codecast/render/conversation-processor";
+} from "@swarm/render/conversation-processor";
 import {
   isStickyEligible,
   stickyPromptContent,
@@ -19,20 +19,20 @@ import {
   parseMachineDeliveredMessage,
   isBareNudge,
   type MachineDeliveredKind,
-} from "@codecast/render/session-message";
+} from "@swarm/render/session-message";
 import {
   NAV_ROW_SNIPPET_CHARS,
   stripContextTags,
   filterUserMessages,
   type FilterableMessage,
-} from "@codecast/convex/convex/userMessagesFilter";
+} from "@swarm/convex/convex/userMessagesFilter";
 import type { PromptImage } from "./message-preview";
-import { formatShortDate } from "@codecast/time";
+import { formatShortDate } from "@swarm/time";
 import { directUserOf } from "./conversation/classify";
 import {
   resolveMessageSender,
   type SenderContext,
-} from "@codecast/messages/message-sender";
+} from "@swarm/messages/message-sender";
 
 export { isStickyEligible, stickyPromptContent, stickyEligibleIds };
 
@@ -288,11 +288,11 @@ export function formatTimeAgo(ts: number, now: number = Date.now()): string {
 }
 
 // Build the navigator rows from the complete user-message list. Machine-delivered
-// messages (cast send, teammate broadcasts, schedule triggers) list as compact
+// messages (swarm send, teammate broadcasts, schedule triggers) list as compact
 // subdued rows rather than being dropped; human rows keep their numbering
 // regardless. Bare "continue" nudges bucket with the machine rows: unnumbered,
 // hidden until the chip reveals them. The kind label carries the word, so the
-// body would be pure repetition — it is dropped. A `cast send` wire tag carries
+// body would be pure repetition — it is dropped. A `swarm send` wire tag carries
 // only the sender's short id; `resolveSessionTitle` maps it to a title when the
 // platform's store knows the session. A slash command's body (the batch that
 // follows its invocation) is not a prompt of its own: the invocation's row

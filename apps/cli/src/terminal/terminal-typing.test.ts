@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   PANE_HEARTBEAT_MS,
   PANE_INPUT_POLL_MS,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import {
   startTerminalTyping,
   type TerminalTypingTransport,

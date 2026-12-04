@@ -9,7 +9,7 @@ import type { Doc } from "./_generated/dataModel";
 import {
   blockedKindsForAgent,
   UNREVIVABLE_BANNER_KINDS,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import {
   fallbackProfiles,
   isUsageExhausted,
@@ -26,10 +26,10 @@ import {
   type UsageStanding,
   type RecoveryMode,
   type CcUsage,
-} from "@codecast/usage/usageLimits";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/usage/usageLimits";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
 
-// The usage snapshot type and its predicates live in @codecast/usage/usageLimits
+// The usage snapshot type and its predicates live in @swarm/usage/usageLimits
 // (the CLI reads them too); re-exported here so existing web/convex imports keep
 // one path.
 export {
@@ -114,7 +114,7 @@ export const ccAccountsValidator = v.object({
   // a limit park stamped before it belongs to the previous login.
   active_since: v.optional(v.number()),
   // When the active login's access token runs out (Codex: its exp claim).
-  // Codecast only reads that login, so past this the machine cannot drive
+  // Swarm only reads that login, so past this the machine cannot drive
   // Codex Cloud until someone signs in again (signInExpired).
   active_expires_at: v.optional(v.number()),
   // The saved profile this machine's sessions LAUNCH on when it differs from
@@ -154,7 +154,7 @@ export const ccAccountsValidator = v.object({
       // (invalid_grant): dead until the account signs in again. Never a
       // switch target (fallbackProfiles); the UI says "login expired".
       login_expired_at: v.optional(v.number()),
-      // Kept on this machine for one job (`cast accounts reserve <name> --for
+      // Kept on this machine for one job (`swarm accounts reserve <name> --for
       // reviews`): auto-switch never moves the machine's sessions onto it
       // (fallbackProfiles), so the job keeps the account's windows.
       reserved_for: v.optional(v.string()),
@@ -901,7 +901,7 @@ export function splitAuthParks<
 export const AUTO_CONTINUE_WINDOW_MS = 6 * 60 * 60 * 1000;
 
 /** Auto-continue — resume limit-parked sessions on the SAME account once its
- * window resets, no switch — runs only when the user turned it on. Codecast
+ * window resets, no switch — runs only when the user turned it on. Swarm
  * types into a person's session only after they chose a recovery mode that
  * does (recoveryModeOf). */
 export function isAutoContinueEnabled(device: {
@@ -910,7 +910,7 @@ export function isAutoContinueEnabled(device: {
   return device.cc_auto_continue === true;
 }
 
-/** Whether codecast may send a "continue" on the person's behalf at all: a
+/** Whether swarm may send a "continue" on the person's behalf at all: a
  * limit resume, an account switch, an error retry, a crash revive. Any mode
  * but "off" on the primary device row (see loadPrimaryForToggle); no primary
  * online means no one chose, so nothing is sent. */

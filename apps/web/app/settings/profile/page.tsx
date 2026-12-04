@@ -13,7 +13,7 @@ import {
   User,
   Volume2,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
 import { Textarea } from "../../../components/ui/textarea";
@@ -224,7 +224,7 @@ function AppearanceSection() {
     <SettingsSection
       title="Appearance"
       icon={Palette}
-      description="Choose the visual language for every Codecast surface."
+      description="Choose the visual language for every Swarm surface."
     >
       <SettingsRow
         label={<label htmlFor="dark-mode">Dark mode</label>}
@@ -273,7 +273,7 @@ function ModernFocusedField() {
   );
 }
 
-/** The color theme, over either style: codecast's own, then any a mod adds. */
+/** The color theme, over either style: swarm's own, then any a mod adds. */
 function ColorThemeField() {
   return (
     <SettingsField label="Color theme">
@@ -489,7 +489,7 @@ const INTERFACE_TOGGLES: Array<{
   {
     prefKey: "auto_open_browser_panes",
     label: "Open agent pane offers",
-    desc: "When an agent offers a page (cast browser pane), open it beside the conversation you are reading instead of waiting for a click",
+    desc: "When an agent offers a page (swarm browser pane), open it beside the conversation you are reading instead of waiting for a click",
   },
   {
     prefKey: "composer_suggestions",

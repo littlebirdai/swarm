@@ -15,8 +15,8 @@ import { markCommitDirty } from "./lib/changesDirty";
 import {
   extractRepoFromRemoteUrl,
   normalizeRepository,
-} from "@codecast/pull-requests/prRefs";
-import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
+} from "@swarm/pull-requests/prRefs";
+import { commitCarriesDiffs } from "@swarm/pull-requests/commitDiffs";
 
 export const addCommit = mutation({
   args: {
@@ -237,7 +237,7 @@ export const getCommitBySha = query({
 
 /**
  * One commit for a reference surface (an inline pill, a shared-object card,
- * `cast link`): by Convex id, or by sha — full or abbreviated — with the
+ * `swarm link`): by Convex id, or by sha — full or abbreviated — with the
  * repository as a tie-breaker, the two halves of the `owner/repo@1a2b3c4`
  * reference. An abbreviated sha is a prefix walk over the by_sha index. Null,
  * never a throw, when nothing matches or the caller may not read it.

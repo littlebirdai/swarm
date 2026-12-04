@@ -5,7 +5,7 @@ import { signPlayerManifest } from "./lib/replayChunks";
 import { upsertReplayManifest } from "./lib/replayWrites";
 import { handleReplaySign, validateReplaySign } from "./replaysHttp";
 import { h, teamSource, world } from "./replays.testkit";
-import { REPLAY_STYLE_LIMITS } from "@codecast/replay/replayPlayer";
+import { REPLAY_STYLE_LIMITS } from "@swarm/replay/replayPlayer";
 
 // Stylesheets a DOM capture names by href (packages/replay/src/replayPlayer
 // REPLAY_STYLE_LIMITS) and the reasons an SDK kept a recording.
@@ -128,7 +128,7 @@ describe("a stylesheet the capture names", () => {
   test("the player manifest signs each sheet beside the chunks", async () => {
     const bucket = {
       endpoint: "https://acct.r2.cloudflarestorage.com",
-      bucket: "codecast-replays",
+      bucket: "swarm-replays",
       accessKeyId: "rk",
       secretAccessKey: "rs",
     } as any;

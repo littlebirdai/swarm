@@ -20,7 +20,7 @@ import {
 } from "../externalEvents";
 
 describe("externalEventRowToExternalEvent", () => {
-  it("carries the codecast objects an event belongs to into refs", () => {
+  it("carries the swarm objects an event belongs to into refs", () => {
     const event = externalEventRowToExternalEvent({
       _id: "g1",
       repository: "codecast-sh/codecast",
@@ -128,10 +128,10 @@ describe("externalEventRowToExternalEvent", () => {
     expect(
       externalEventRowToExternalEvent({
         _id: "g8",
-        source: "codecast",
+        source: "swarm",
         created_at: 1,
       }).source,
-    ).toBe("codecast");
+    ).toBe("swarm");
   });
 
   it("builds no repository refs when the row has no repository", () => {

@@ -60,7 +60,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 600_000,
           timeout_ms: 30_000,
@@ -180,7 +180,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -243,7 +243,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 300_000,
           timeout_ms: 30_000,
@@ -336,7 +336,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -516,7 +516,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -627,7 +627,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -711,7 +711,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -769,7 +769,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: extractor,
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -788,7 +788,7 @@ describe("moments", () => {
       '{"deviations": [{"expectation": "ex-aq-1", "severity": 7, "what_happened": "A broker waited two days for a reply.", "quote": "Can we talk Tuesday?", "markers": []}]}';
     s.state.vectors.push(vec(12));
     await complete(c.moment, "t_1");
-    // The CLI adds a source's pages up (cast line moments ls --freshness), and so does this.
+    // The CLI adds a source's pages up (swarm line moments ls --freshness), and so does this.
     const freshness = async () => {
       const sum = {
         source: "app",
@@ -893,7 +893,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: "b".repeat(40),
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -1043,7 +1043,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1148,7 +1148,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1288,7 +1288,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1347,7 +1347,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1394,7 +1394,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1500,7 +1500,7 @@ describe("moments", () => {
     expect(ids.source).toBeTruthy();
   }, 120_000);
 
-  test("codecast storage is the source's setting when the moment is read, and never falls back to the host", async () => {
+  test("swarm storage is the source's setting when the moment is read, and never falls back to the host", async () => {
     const { t, ids, scope, post, due, claim, complete } = await setup();
     const prev = {
       a: process.env.REPLAYS_R2_ACCESS_KEY_ID,
@@ -1516,7 +1516,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: "b".repeat(40),
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -1530,11 +1530,11 @@ describe("moments", () => {
       await t.mutation(api.ingest.updateSource, {
         ...scope,
         source: "app",
-        config: { moment_storage: "codecast" },
+        config: { moment_storage: "swarm" },
       });
       await due();
       const [c] = await claim();
-      expect(c.storage).toBe("codecast");
+      expect(c.storage).toBe("swarm");
       // Without storage configured the moment waits for it rather than being kept anywhere else.
       expect(await complete(c.moment, "t_1")).toMatchObject({
         status: "waiting",
@@ -1543,11 +1543,11 @@ describe("moments", () => {
       const row = await t.run(
         async (ctx) => (await ctx.db.query("moments").collect())[0],
       );
-      expect(row).toMatchObject({ status: "waiting", storage: "codecast" });
+      expect(row).toMatchObject({ status: "waiting", storage: "swarm" });
       expect(row.body_key).toBeUndefined();
       // Naming one setting keeps the others.
       const source = await t.run((ctx) => ctx.db.get(ids.source));
-      expect(source?.config).toEqual({ moment_storage: "codecast" });
+      expect(source?.config).toEqual({ moment_storage: "swarm" });
     } finally {
       if (prev.a !== undefined) process.env.REPLAYS_R2_ACCESS_KEY_ID = prev.a;
       if (prev.e !== undefined) process.env.R2_ENDPOINT = prev.e;
@@ -1587,7 +1587,7 @@ describe("moments", () => {
       const [c] = await claim();
       expect(await complete(c.moment, subject)).toMatchObject({
         status: "ready",
-        storage: "codecast",
+        storage: "swarm",
       });
       return row(subject);
     };
@@ -1600,7 +1600,7 @@ describe("moments", () => {
         extractors: [
           {
             kind: "conversation",
-            path: ".codecast/moments/conversation.ts",
+            path: ".swarm/moments/conversation.ts",
             version: "b".repeat(40),
             quiet_ms: 0,
             timeout_ms: 30_000,
@@ -1611,7 +1611,7 @@ describe("moments", () => {
       await t.mutation(api.ingest.updateSource, {
         ...scope,
         source: "app",
-        config: { moment_storage: "codecast" },
+        config: { moment_storage: "swarm" },
       });
 
       // 30d: under moments-30d/, which the bucket's rule deletes, and dated so prune unhooks it then.
@@ -1683,7 +1683,7 @@ describe("moments", () => {
       expect((await row("t_keep")).body_key).toBe(kept.body_key);
       expect((await row("t_old")).body_key).toBe(before!.body_key);
       expect((await t.run((ctx) => ctx.db.get(ids.source)))?.config).toEqual({
-        moment_storage: "codecast",
+        moment_storage: "swarm",
         moment_retention: "keep",
       });
     } finally {
@@ -1732,7 +1732,7 @@ describe("moments", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,

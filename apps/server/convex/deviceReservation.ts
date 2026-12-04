@@ -1,7 +1,7 @@
 import { mutation } from "./functions";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { cleanReservationPurpose } from "@codecast/cloud-hosts/cloudPlacement";
+import { cleanReservationPurpose } from "@swarm/cloud-hosts/cloudPlacement";
 import { ownDevice } from "./devices";
 import { getAuthenticatedUserId } from "./permissions";
 
@@ -10,7 +10,7 @@ import { getAuthenticatedUserId } from "./permissions";
  * (empty purpose). A reserved machine is skipped by every automatic placement
  * and takes work only by name: a --device pick, a move, a line slot. Sessions
  * already running there stay. Settings → Machines writes it through the
- * setDeviceReservation dispatch, the CLI through `cast devices reserve`.
+ * setDeviceReservation dispatch, the CLI through `swarm devices reserve`.
  */
 export async function performSetDeviceReservation(
   ctx: any,

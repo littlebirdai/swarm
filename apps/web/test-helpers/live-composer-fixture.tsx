@@ -1,6 +1,6 @@
 import { installSignedInPrincipal } from "../store/__tests__/fixtures/signedInPrincipal";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { act, useLayoutEffect } from "react";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { authPrincipal } from "../lib/authPrincipal";

@@ -1,9 +1,9 @@
 /**
- * `cast cloud start <conversation>` — the daemon's child for a web "run in
+ * `swarm cloud start <conversation>` — the daemon's child for a web "run in
  * the cloud". The browser cannot SSH, so createQuickSession parks the row
  * (cloud_placement=pending) and hands a local daemon a cloud_spawn command;
  * that daemon runs this in a child process (a multi-minute SSH job must not
- * block its event loop) and this places the row exactly as `cast spawn
+ * block its event loop) and this places the row exactly as `swarm spawn
  * --cloud` would have.
  */
 
@@ -14,12 +14,12 @@ import { findContextTooLarge } from "./mirror/discovery.js";
 import type { Command } from "commander";
 import { hostForDevice, readHosts } from "../browser/cloudHost.js";
 import { convexClient } from "../remote/cli.js";
-import { CLOUD_LEAVE_OUT_MAX } from "@codecast/cloud-hosts/cloudPlacement";
+import { CLOUD_LEAVE_OUT_MAX } from "@swarm/cloud-hosts/cloudPlacement";
 import {
   normalizeCloudWorkspace,
   type CloudStartFrom,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 import {
   acquireRemoteRootCheckout,
   acquireRemoteWorkspace,
@@ -41,7 +41,7 @@ import { registerCloudEnvAction } from "./env/command.js";
 
 /**
  * The argv the daemon's cloud_spawn handler runs, from the command's args
- * JSON: `cast cloud start <id> [--device <id>] [--workspace <mode>] [--from
+ * JSON: `swarm cloud start <id> [--device <id>] [--workspace <mode>] [--from
  * <checkout|origin-main>]`. The placement token is NOT an argv (the child
  * reads it from placementTarget); a workspace or start_from value that is
  * neither option is dropped (the child defaults to the row's stamp).
@@ -107,7 +107,7 @@ export function launchModelKey(
 }
 
 /**
- * Whether the row `cast cloud start` was handed is still waiting to be
+ * Whether the row `swarm cloud start` was handed is still waiting to be
  * placed. A row the user re-pointed at a laptop (or that another child
  * already placed) before this child ran is not ours to prepare: the daemon
  * treats exit 0 + `{placed:false}` as a clean outcome.
@@ -119,7 +119,7 @@ export function parkedRowStillPending(target: {
 }
 
 /**
- * Why `cast cloud start` has nothing to do for this row, or null to proceed:
+ * Why `swarm cloud start` has nothing to do for this row, or null to proceed:
  * `not_pending` (re-pointed or placed already) and `no_path` (parked before a
  * folder was picked — the folder pick re-parks and asks again). Both are
  * `{placed:false}` on exit 0, so the daemon logs them instead of stamping a
@@ -136,7 +136,7 @@ export function cloudStartSkipReason(target: {
 }
 
 /**
- * Which registered host `cast cloud start` prepares for a row owned by
+ * Which registered host `swarm cloud start` prepares for a row owned by
  * `deviceId`: the explicit --host, else the host whose daemon is that device.
  * A device no registered host claims is refused, never handed to the default
  * host — another user's daemon on the same box is a different device, and
@@ -154,7 +154,7 @@ export function cloudStartHostArg(
   if (owner) return { hostArg: owner.id };
   if (hosts.some((h) => !h.deviceId)) return {};
   return {
-    error: `device ${opts.deviceId} is not a cloud host registered on this machine (cast hosts ls); start it there directly`,
+    error: `device ${opts.deviceId} is not a cloud host registered on this machine (swarm hosts ls); start it there directly`,
   };
 }
 
@@ -167,7 +167,7 @@ export function registerCloudCommand(program: Command): void {
   cloud
     .command("browser-sync <hostDeviceId>")
     .description(
-      "Carry this laptop's browser login into a cloud host's Chrome (the daemon runs this for a host's `cast browser sync`)",
+      "Carry this laptop's browser login into a cloud host's Chrome (the daemon runs this for a host's `swarm browser sync`)",
     )
     .option("--port <n>", "The host Chrome's loopback CDP port")
     .option("--origin <origin>", "The site origin to carry")
@@ -218,7 +218,7 @@ export function registerCloudCommand(program: Command): void {
     )
     .option(
       "--dry-run",
-      "Report only; the default and only mode (a real seed travels with cast spawn --cloud)",
+      "Report only; the default and only mode (a real seed travels with swarm spawn --cloud)",
     )
     .option("--json", "Machine-readable")
     .action(async (opts: { dryRun?: boolean; json?: boolean }) => {
@@ -313,7 +313,7 @@ export function registerCloudCommand(program: Command): void {
       // its line back until they finish.
       const { writeSync } = await import("node:fs");
       const { wakePhaseLine } =
-        await import("@codecast/cloud-hosts/cloudHostReport");
+        await import("@swarm/cloud-hosts/cloudHostReport");
       const phase = (p: Parameters<typeof wakePhaseLine>[0]) => {
         try {
           writeSync(1, `${wakePhaseLine(p)}\n`);
@@ -332,7 +332,7 @@ export function registerCloudCommand(program: Command): void {
       // laptop-mediated wake refreshes the host's logins without a new
       // daemon command. Skipped when no daemon answered (unprovisioned box).
       // Tools are checked, not installed: the daemon caps this command at
-      // six minutes, and installs belong to provisioning and `cast hosts tools`.
+      // six minutes, and installs belong to provisioning and `swarm hosts tools`.
       const { readyHostHome } = await import("./prepare.js");
       const { summarizeHostTools } = await import("./hostTools.js");
       const home = await readyHostHome(toRemoteHost(up), {
@@ -341,7 +341,7 @@ export function registerCloudCommand(program: Command): void {
         skipLogins: !deviceId,
         toolsInstall: false,
       });
-      // A host behind this laptop's cast is reported here, not fatal: the wake
+      // A host behind this laptop's swarm is reported here, not fatal: the wake
       // boots the box, and placements and moves refuse it themselves.
       console.log(
         JSON.stringify({
@@ -433,7 +433,7 @@ export function registerCloudCommand(program: Command): void {
         let configUserId: string | undefined;
         try {
           const cfg = JSON.parse(
-            fs.readFileSync(`${home}/.codecast/config.json`, "utf-8"),
+            fs.readFileSync(`${home}/.swarm/config.json`, "utf-8"),
           );
           configUserId =
             typeof cfg?.user_id === "string" && cfg.user_id
@@ -764,7 +764,7 @@ export function registerCloudCommand(program: Command): void {
               const branch = `codecast/${freshWorktreeName()}`;
               onStep("worktree");
               say(
-                `preparing the host checkout on ${branch} (cast ws root: ports, secret files, install)`,
+                `preparing the host checkout on ${branch} (swarm ws root: ports, secret files, install)`,
               );
               const ws = await acquireRemoteRootCheckout(
                 prepared.host,

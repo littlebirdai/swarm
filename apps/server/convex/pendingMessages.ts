@@ -8,8 +8,8 @@ import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { admitAgentSend } from "./lib/execution-steer-admission.rules";
 import { writePendingStatus } from "./lib/sessionStatusWriter";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
-import { UNCONFIRMED_DELIVERY_REASON } from "@codecast/sessions/pendingStatus";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
+import { UNCONFIRMED_DELIVERY_REASON } from "@swarm/sessions/pendingStatus";
 import { noteScreenRecordingSent } from "./lib/screenRecordingSent";
 import { steeringOwnerFor, suggestFromTeammate } from "./teamSuggestions";
 import { isWorkflowRunLog } from "./lib/runLog";
@@ -41,7 +41,7 @@ import {
   HOSTED_IMAGE_REFUSAL,
   HOSTED_INPUT_MAX_CHARS,
   type WakeCause,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import {
   findConversationByAnyRef,
   findConversationByAnyRefWhere,
@@ -77,20 +77,20 @@ import {
   restoreFrameTags,
   SESSION_MESSAGE_OPEN_TAG,
   type SessionMessageIntent,
-} from "@codecast/messages/machineMessages";
-import { isReviveClientId } from "@codecast/agent-clients/apiErrorBanner";
-import { isStashHidden } from "@codecast/inbox/inboxProjection";
-import { sendArrival, type SendArrival } from "@codecast/messages/sendArrival";
+} from "@swarm/messages/machineMessages";
+import { isReviveClientId } from "@swarm/agent-clients/apiErrorBanner";
+import { isStashHidden } from "@swarm/inbox/inboxProjection";
+import { sendArrival, type SendArrival } from "@swarm/messages/sendArrival";
 import {
   answeredThreadStateFields,
   hasThreadState,
-} from "@codecast/sessions/threadState";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/sessions/threadState";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   HEARTBEAT_ALIVE_MS,
   SETTLE_VERDICT_STATUSES,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { autoRecoveryEnabled, listOnlineDevices } from "./ccAccountsShared";
 import { resolveOwnerDeviceView } from "./lib/ownerDevice";
 import { messagesCommandCoverageTarget } from "./messageViewContracts";
@@ -128,10 +128,7 @@ import {
   queueAtBefore,
 } from "./lib/sessionQueue";
 export { headOfEachQueue, isControlMessage };
-import {
-  formatJointMessage,
-  jointPartsOf,
-} from "@codecast/messages/jointMessage";
+import { formatJointMessage, jointPartsOf } from "@swarm/messages/jointMessage";
 import { quotesWaiting, stampQuotesSent } from "./quoteDrafts";
 import { pendingMessageMatchesProductIntent } from "./lib/pending-message-intent.rules";
 
@@ -415,7 +412,7 @@ export async function enqueueFromSender(
   ) {
     throw new Error(HOSTED_IMAGE_REFUSAL);
   }
-  // A Run on a `cast decide --run` card reaches the session only from the server, with the output (lib/commandRuns.ts).
+  // A Run on a `swarm decide --run` card reaches the session only from the server, with the output (lib/commandRuns.ts).
   const runRefusal = await clientRunAnswerRefusal(
     ctx,
     fields.content,
@@ -637,7 +634,7 @@ export async function enqueueFromSender(
   if (fields.human === true) await bringNestedThreadToInbox(ctx, conversation);
 
   // A line into a standing session is one of the role's wakes today (the
-  // number `cast brief` and org.health show against its cap).
+  // number `swarm brief` and org.health show against its cap).
   if (conversation.standing_role_id) {
     const role = await ctx.db.get(conversation.standing_role_id);
     if (role) {
@@ -680,7 +677,7 @@ export async function reachableRole(
 // S25): a role hears about its world the way any session does, as a plain
 // message. Null when the role cannot be reached (reachableRole). The sender
 // defaults to the session's host. A bare line always goes out in the envelope
-// `cast send` uses, from the session that caused it or else from codecast:
+// `swarm send` uses, from the session that caused it or else from swarm:
 // bare, the thread would paint it as the host's own typed words.
 export async function tellRole(
   ctx: any,
@@ -705,7 +702,7 @@ export async function tellRole(
           from.short_id ?? String(from._id).slice(0, 7),
           fields.content,
         )
-      : formatSessionMessage("unknown", fields.content, { name: "codecast" });
+      : formatSessionMessage("unknown", fields.content, { name: "swarm" });
   }
   return await enqueueServerMessage(
     ctx,
@@ -977,7 +974,7 @@ const ledBy = (c: any, leadId: string): boolean =>
     (id) => id && String(id) === leadId,
   );
 
-// The session a send (and `cast send --status`) addresses: a role handle's
+// The session a send (and `swarm send --status`) addresses: a role handle's
 // standing session, else the ref, among sessions the caller may message or
 // that wrote to the sender. A short id is 7 characters and collides often, and
 // a session learns its lead's and its correspondents' ids from the
@@ -1038,7 +1035,7 @@ export async function performSessionSend(
   ctx: { db: any },
   authUserId: Id<"users">,
   // `target`: a session the caller already resolved and checked (a role's
-  // standing session behind `cast role wake`); it skips the `to` lookup.
+  // standing session behind `swarm role wake`); it skips the `to` lookup.
   args: {
     to: string;
     from?: string;
@@ -1085,7 +1082,7 @@ export async function performSessionSend(
   }
 
   // The sender needs the Drive rung on the target session (lib/participant-access.rules.ts).
-  // `cast send @handle` addresses a role's standing session (org-roles-standing.md
+  // `swarm send @handle` addresses a role's standing session (org-roles-standing.md
   // T3): the handle resolves in the caller's boundaries, then the row below
   // is the session; the same access rule applies to it.
   // The sender resolves among the caller's own sessions only, so a session
@@ -1094,7 +1091,7 @@ export async function performSessionSend(
   const ownSender = fromRef
     ? await findConversationByAnyRef(ctx, fromRef, authUserId)
     : null;
-  // A role's standing session (named by handle, or resolved by `cast role wake`)
+  // A role's standing session (named by handle, or resolved by `swarm role wake`)
   // is never held as killed or idle below.
   const { target, role: roleTarget } = args.target
     ? { target: args.target, role: true }
@@ -1164,7 +1161,7 @@ export async function performSessionSend(
   // the outcome; putting the sender on the owner set would move the thread
   // into their inbox. Auto-claim remains only for bot-run threads with an
   // empty owner set — a shared-machine session no human has taken yet.
-  // Reassignment of a person's session stays explicit (cast own / the owners
+  // Reassignment of a person's session stays explicit (swarm own / the owners
   // menu). Bot senders never own: nobody reads their inbox, and a bot
   // claiming a bot-run thread would block the first human engager.
   //
@@ -1273,7 +1270,7 @@ export async function performSessionSend(
     // undelivered (planStuckSendNotify decides which waits are worth saying).
     from_conversation_id: fromConversationId,
     // No sender session means a person typed this (a link collaborator's
-    // composer, a detached `cast send`). A raw send is the model/effort
+    // composer, a detached `swarm send`). A raw send is the model/effort
     // picker's slash command, a gesture rather than a message.
     human: !fromRef && !args.raw,
     queue: !!args.queue && !!args.direct,
@@ -1326,7 +1323,7 @@ export function killedSendMessage(
   const size = cost.contextTokens
     ? ` (about ${formatTokens(cost.contextTokens)} tokens${share ? `, ${share} of its context window` : ""})`
     : "";
-  return `Not sent. ${shortId} was killed. Sending would restart it and load its whole context${size} before it reads your message. If it owns work this message changes, send again with --wake. To ask what it did, read it instead: cast read ${shortId}, cast diff ${shortId}.`;
+  return `Not sent. ${shortId} was killed. Sending would restart it and load its whole context${size} before it reads your message. If it owns work this message changes, send again with --wake. To ask what it did, read it instead: swarm read ${shortId}, swarm diff ${shortId}.`;
 }
 
 // "@handle" → the standing session of the live role with that handle in the
@@ -1395,7 +1392,7 @@ export const sendSessionMessage = mutation({
   },
 });
 
-// `cast send --status <session>`: this session's recent sends into that one,
+// `swarm send --status <session>`: this session's recent sends into that one,
 // newest first. Both stamps are the server's: `typed_in_at` when the daemon saw
 // its paste accepted in the composer, `delivered_at` when the row was
 // confirmed delivered (the transcript echo, or the daemon's own delivery ack).
@@ -1991,10 +1988,10 @@ const SHOWN_PENDING_STATUSES = new Set<string>([
 const RECENT_DELIVERY_MS = 60 * 60_000;
 const RECENT_DELIVERY_ROWS = 10;
 
-// How many messages a kill (or a person) cancelled `cast read --queued` still shows, newest first.
+// How many messages a kill (or a person) cancelled `swarm read --queued` still shows, newest first.
 const QUEUE_CANCELLED_SHOWN = 20;
 
-// `cast read <session> --queued`: every message waiting to go into a session,
+// `swarm read <session> --queued`: every message waiting to go into a session,
 // in the order the session will take them, with its whole text, plus the most
 // recent cancelled ones. A kill cancels the queue, and the daemon log keeps
 // only a message's first line, so this is where their text is read back

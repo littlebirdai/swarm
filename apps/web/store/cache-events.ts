@@ -35,7 +35,7 @@ export type CacheEvent = {
   detail: Record<string, unknown>;
 };
 
-export const CACHE_EVENTS_STORAGE_KEY = "codecast:cache-events";
+export const CACHE_EVENTS_STORAGE_KEY = "swarm:cache-events";
 const MAX_EVENTS = 50;
 // Kinds that mean cached data was lost or destroyed: worth a server report.
 const REPORTED: ReadonlySet<CacheEventKind> = new Set([

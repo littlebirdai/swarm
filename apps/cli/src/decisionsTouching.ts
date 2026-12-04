@@ -1,7 +1,7 @@
-// What a change touches, for `cast decisions --touching`: the paths it changes
+// What a change touches, for `swarm decisions --touching`: the paths it changes
 // and the conversations that wrote the lines it changes. The second half reads
 // the base side of the diff through `git blame` and follows each blamed
-// commit's Codecast-Session trailer back to its conversation, so a decision
+// commit's Swarm-Session trailer back to its conversation, so a decision
 // made in that conversation is found even when it named no files.
 
 import { execFileSync } from "./proc.js";
@@ -40,7 +40,7 @@ export function parseOldSpans(
   return spans;
 }
 
-/** Conversation ids from Codecast-Session trailer values (a conversation URL). */
+/** Conversation ids from Swarm-Session trailer values (a conversation URL). */
 export function conversationIdsFromTrailers(text: string): string[] {
   const ids = new Set<string>();
   for (const m of text.matchAll(/\/conversation\/([a-z0-9]{20,})/g))
@@ -138,7 +138,7 @@ export function changeEvidence(cwd: string, range?: string): ChangeEvidence {
       trailers = git([
         "log",
         "--no-walk",
-        "--format=%(trailers:key=Codecast-Session,valueonly)",
+        "--format=%(trailers:key=Swarm-Session,valueonly)",
         ...shas,
       ]);
     } catch {}

@@ -15,7 +15,7 @@
 export const CODEX_TRUST_PANE = `
   Welcome to Codex, OpenAI's command-line coding agent
 
-> You are in /private/tmp/codecast-test-tmux/ct49609b-37849/untrusted-project
+> You are in /private/tmp/swarm-test-tmux/ct49609b-37849/untrusted-project
 
   Do you trust the contents of this directory? Working with untrusted contents comes with higher risk of prompt
   injection. Trusting the directory allows project-local config, hooks, and exec policies to load.
@@ -86,7 +86,7 @@ ${"\n".repeat(40)}  Grok Build  1.0.30 [stable]
 `.replace(/^\n/, "");
 
 // `tmux capture-pane -p -J -S -30` from a Claude Code 2.1.284 pane that
-// `cast spawn` launched with --dangerously-skip-permissions on a fresh WSL
+// `swarm spawn` launched with --dangerously-skip-permissions on a fresh WSL
 // machine, where nobody had accepted the bypass warning yet (ct-55193). Its
 // footer is the trust dialog's "Enter to confirm · Esc to cancel", and Escape
 // here is "No, exit": misread as the Rewind modal, the Escape we sent quit the

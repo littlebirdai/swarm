@@ -10,7 +10,7 @@
 // 2. Its answer rides the decision rail to the run. An answer at an earlier
 //    gate (the proposal) moves the run on to build; at the card, the trial
 //    graph's edges only record what the person chose, so the run ends there.
-// 3. Nothing merges. `cast line merge` asks orgLineMerge.check first, which
+// 3. Nothing merges. `swarm line merge` asks orgLineMerge.check first, which
 //    refuses a trial run whatever graph it runs.
 // 4. What it costs: billed money (the team's model budget for judging,
 //    grouping and call nodes, and hand entries named by the key that billed
@@ -50,15 +50,15 @@ import {
   nextPressuredReset,
   USAGE_WARN_PERCENT,
   worstUsagePercent,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import {
   BASE_CHECK,
   CARD_GATE_NODE_ID,
   validateChangeCard,
   verdictOfOption,
   type ChangeCard,
-} from "@codecast/line/changeCard";
-import { findingConversation } from "@codecast/judges/judges";
+} from "@swarm/line/changeCard";
+import { findingConversation } from "@swarm/judges/judges";
 import {
   proposalOptions,
   sameCode,
@@ -66,16 +66,13 @@ import {
   validateProposalCard,
   whereParts,
   type ProposalCard,
-} from "@codecast/line/proposalCard";
+} from "@swarm/line/proposalCard";
 export { sameCode };
 import {
   validateJudgeFixCard,
   type JudgeFixCard,
-} from "@codecast/judges/judgeFix";
-import {
-  isJudgeProblem,
-  JUDGE_CASE_SOURCE,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeFix";
+import { isJudgeProblem, JUDGE_CASE_SOURCE } from "@swarm/judges/judgeReview";
 import {
   cancelCore,
   createRunCore,
@@ -114,8 +111,8 @@ import {
   problemEvidence,
   type FindingFate,
 } from "./lib/problemEvidence";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { failedAtStation } from "@codecast/line/causeHistory";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { failedAtStation } from "@swarm/line/causeHistory";
 import { insertTaskComment } from "./lib/taskComments";
 import { moveTaskStatus } from "./lib/taskTransitions";
 import {
@@ -124,7 +121,7 @@ import {
   runSuperseded,
   type LineMemo,
 } from "./lib/superseded";
-import { supersededCard, type Superseded } from "@codecast/line/superseded";
+import { supersededCard, type Superseded } from "@swarm/line/superseded";
 import { graphOfVersion, ownLineAfter, pinnedRowOf } from "./lib/runGraph";
 
 type Ctx = { db: any };
@@ -381,7 +378,7 @@ export type CardOverlap = {
 };
 
 /**
- * Which lane a problem belongs to when its fix is codecast's own review
+ * Which lane a problem belongs to when its fix is swarm's own review
  * machinery rather than the product (LL11 judge review): a finding a judge got
  * wrong files its case against the judge (`judge:<project>:<judge>`) or the
  * extractor (`extractor:<source>:<kind>`). Those are not the product owner's
@@ -512,13 +509,14 @@ export async function staleGateOf(
   return gateGone(row.node_id, workflow);
 }
 
-/** A card as the review page and `cast line trial` read it: its state follows the run it pauses. */
+/** A card as the review page and `swarm line trial` read it: its state follows the run it pauses. */
 /** Stations whose session writes the fix onto the run's branch, newest last. */
 const BRANCH_STATIONS = new Set(["build", "fix", "implement"]);
-const WORKTREE_PATH = /\/\.codecast\/(?:worktrees|workspaces)\/([^/]+)\/?$/;
+const WORKTREE_PATH =
+  /\/\.(?:swarm|swarm)\/(?:worktrees|workspaces)\/([^/]+)\/?$/;
 
 /**
- * Where a change card's fix lives: the run's branch (`codecast/<slug>`, named by
+ * Where a change card's fix lives: the run's branch (`swarm/<slug>`, named by
  * the worktree its building station ran in, cli lineTrialBranch.ts) and the
  * repository a checkout of the run's directory publishes (repo_sources), so the
  * card's diff can be read against the default branch from that checkout. Null
@@ -568,7 +566,7 @@ export async function cardBranch(
   return source
     ? {
         repository: source.repository,
-        name: `codecast/${slug}`,
+        name: `swarm/${slug}`,
         base: `origin/${source.default_branch || "main"}`,
       }
     : null;
@@ -781,7 +779,7 @@ async function cardView(
     expectations: offGate,
     /** The problem's evidence now; a card on a problem left with none reads stale. */
     evidence,
-    /** Set when the fix is codecast's review machinery (a judge or an extractor), not the product: the card is not the executive's. */
+    /** Set when the fix is swarm's review machinery (a judge or an extractor), not the product: the card is not the executive's. */
     tooling:
       toolingOf(task) ?? (citedSource === JUDGE_CASE_SOURCE ? "judge" : null),
     /** The findings the card cites, as they stand now. */
@@ -1001,7 +999,7 @@ export async function supersedeMerged(
 }
 
 /**
- * The cards one read builds, newest first: the review page's list (web store key `trialCards`) and `cast line trial`.
+ * The cards one read builds, newest first: the review page's list (web store key `trialCards`) and `swarm line trial`.
  * Each card costs about 9 database calls and 18 documents, and Convex gives a query 3s, so one read builds at
  * most CARDS_CAP cards (ct-73205: 1,300 cards timed out). Waiting cards come first, since each is a decision the
  * team still owes, then the newest of the rest; past the cap the oldest waiting cards are left out.
@@ -1167,7 +1165,7 @@ export function workMinutes(
  * run on them, withdrawn findings' moments included), its runs' call nodes and
  * any run session on a metered key are billed; its runs' sessions on Claude
  * Code and Codex logins bill nothing, and `list_usd` is their API list price,
- * an equivalent only. A change card carries the runs' part (`cast card
+ * an equivalent only. A change card carries the runs' part (`swarm card
  * build`); the problem page shows both.
  */
 export async function problemCost(ctx: Ctx, task: Doc<"tasks">) {
@@ -1240,7 +1238,7 @@ export async function problemCost(ctx: Ctx, task: Doc<"tasks">) {
   };
 }
 
-/** One problem's cost (the problem page; `cast card build` prices a card's runs from it). */
+/** One problem's cost (the problem page; `swarm card build` prices a card's runs from it). */
 export const cost = query({
   args: { ...scopeArgs, task: v.string() },
   handler: async (ctx, args) => {
@@ -1258,9 +1256,9 @@ export const cost = query({
 
 /**
  * What the trial has cost, in two kinds that never add (the review page's
- * header and `cast line trial`, which the trial ledger reads):
+ * header and `swarm line trial`, which the trial ledger reads):
  * - billed: money. The trial's own model calls (judging, grouping, call nodes
- *   on codecast's API key, charged to the project each served), the hand
+ *   on swarm's API key, charged to the project each served), the hand
  *   entries named by the key that billed them, and any line-run session on a
  *   metered provider key.
  * - subscription: line-run sessions on Claude Code and Codex logins. They
@@ -1344,7 +1342,7 @@ export async function trialSpend(
           refused: budget.refused,
         },
       },
-      /** Hand entries (`cast line trial spend add`) by the key that billed them. */
+      /** Hand entries (`swarm line trial spend add`) by the key that billed them. */
       keys,
       /** Line-run sessions on a metered provider key. */
       run_sessions: {
@@ -1372,7 +1370,7 @@ export async function trialSpend(
 /** The name a hand entry recorded before entries named their biller carries. */
 export const UNNAMED_BILLER = "not named";
 
-/** One subscription account the trial's runs use, as its machine last reported it (the source `cast usage` reads). */
+/** One subscription account the trial's runs use, as its machine last reported it (the source `swarm usage` reads). */
 export type TrialQuota = {
   device: string;
   provider: "claude" | "codex";
@@ -1441,7 +1439,7 @@ export async function trialQuota(
   return out;
 }
 
-/** Why runs wait for quota, or null: an account the runs use is at or past the line `cast usage` warns at. */
+/** Why runs wait for quota, or null: an account the runs use is at or past the line `swarm usage` warns at. */
 export function quotaHold(
   quota: readonly TrialQuota[],
   now: number,
@@ -1738,7 +1736,7 @@ export const priceRunsTick = internalAction({
   },
 });
 
-/** The trial's spend for one project, and the quota of the accounts its runs use (web store key `trialSpend`, keyed by project; `cast line trial`). */
+/** The trial's spend for one project, and the quota of the accounts its runs use (web store key `trialSpend`, keyed by project; `swarm line trial`). */
 export const spend = query({
   args: { ...scopeArgs, project: v.string() },
   handler: async (ctx, args) => {
@@ -1783,7 +1781,7 @@ export function dispatchFacts(
     : null;
 }
 
-/** The workspace's trial projects (the review page's filter; `cast line trial`). */
+/** The workspace's trial projects (the review page's filter; `swarm line trial`). */
 export const projects = query({
   args: { ...scopeArgs },
   handler: async (ctx, args) => {
@@ -1809,7 +1807,7 @@ export const projects = query({
 
 // ── Writes ──
 
-/** `cast line trial on|off --project <ref>`: a team member makes a project a trial, or ends it. */
+/** `swarm line trial on|off --project <ref>`: a team member makes a project a trial, or ends it. */
 export const setTrial = mutation({
   args: {
     ...scopeArgs,
@@ -1933,7 +1931,7 @@ async function runningIn(ctx: Ctx, project: Doc<"projects">): Promise<number> {
 }
 
 /**
- * `cast line trial run <ct-N>`: the problem's trial project, the graph and
+ * `swarm line trial run <ct-N>`: the problem's trial project, the graph and
  * checkout it starts from, and how many trial runs are running now (paused
  * runs wait on a card and hold no machine).
  */
@@ -1960,7 +1958,7 @@ export const runTarget = query({
     const judge = project.line_trial?.judge;
     if (route === "judge" && !judge)
       throw new Error(
-        `${task.short_id} holds cases against a judge, and ${project.title} names no judge route: cast flow trial on --project "${project.title}" --judge-graph <file>`,
+        `${task.short_id} holds cases against a judge, and ${project.title} names no judge route: swarm flow trial on --project "${project.title}" --judge-graph <file>`,
       );
     const graph =
       route === "judge" ? judge!.graph : (project.line_trial?.graph ?? null);
@@ -2011,7 +2009,7 @@ export async function answerTrialCardCore(
     throw new Error(`${row.short_id} is already ${row.status}`);
   if (await staleGateOf(ctx, row, await ctx.db.get(row.run_id)))
     throw new Error(
-      `${row.short_id} waits at ${row.node_id}, a step its flow no longer has: pick the run up with cast flow trial rerun <task> --reask --at <station>`,
+      `${row.short_id} waits at ${row.node_id}, a step its flow no longer has: pick the run up with swarm flow trial rerun <task> --reask --at <station>`,
     );
   if (row.decision_id)
     return answerTrialDecision(ctx, userId, row, key, note, now, standIn, via);
@@ -2216,7 +2214,7 @@ export const markStandIns = internalMutation({
 
 /**
  * The review page's answer (dispatched from the store's trialAnswer action).
- * `agent`: the tab is one a cast browser session drives, so the answer is an
+ * `agent`: the tab is one a swarm browser session drives, so the answer is an
  * agent's stand-in, never the signed-in person's verdict.
  */
 export const answer = mutation({
@@ -2242,7 +2240,7 @@ export const answer = mutation({
 });
 
 /**
- * `cast line trial answer <tc-N> <key> [note]`: from a person's terminal, any
+ * `swarm line trial answer <tc-N> <key> [note]`: from a person's terminal, any
  * card; from an agent session, only an earlier gate, recorded as a stand-in,
  * so a trial run can reach its change card without a person in the loop.
  */
@@ -2406,7 +2404,7 @@ export function rerunRefusal(
   if (runsAffordable(r.room, r.perRun) < 1)
     return capHold(r.spend.billed.usd, r.cap_usd!, r.perRun);
   if (newRun && r.runsLeft <= 0)
-    return `${r.spend.runs} of ${r.max_runs} runs used: the trial starts no more (cast flow trial dispatch on --cap <usd> --max-runs <n>)`;
+    return `${r.spend.runs} of ${r.max_runs} runs used: the trial starts no more (swarm flow trial dispatch on --cap <usd> --max-runs <n>)`;
   return null;
 }
 
@@ -2630,7 +2628,7 @@ async function reopenProblem(
 }
 
 /**
- * Drop at the change card (`cast line trial drop`, the trial graph's drop
+ * Drop at the change card (`swarm line trial drop`, the trial graph's drop
  * station): the fix is rejected. What happens to the problem follows what it
  * holds. With live findings the fix did not answer, they stay open: the
  * problem goes back to the queue for a run from main (reopenProblem). With
@@ -2729,7 +2727,7 @@ export async function dropAtCardCore(
   };
 }
 
-/** `cast line trial drop <ct-N> [-m note]`: the trial graph's drop station. */
+/** `swarm line trial drop <ct-N> [-m note]`: the trial graph's drop station. */
 export const dropAtCardForCli = mutation({
   args: { ...scopeArgs, task: v.string(), note: v.optional(v.string()) },
   handler: async (ctx, args) => {
@@ -2833,7 +2831,7 @@ export async function rerunCore(
     }
     if (route.to === "investigate" && !entry?.trim())
       throw new Error(
-        `${task.short_id}: ${route.why}, so its run goes back to work on them, and the caller names the graph's first station for that (cast flow trial rerun ${task.short_id} --reask does)`,
+        `${task.short_id}: ${route.why}, so its run goes back to work on them, and the caller names the graph's first station for that (swarm flow trial rerun ${task.short_id} --reask does)`,
       );
     const refused = rerunRefusal(
       await trialRoom(
@@ -2902,7 +2900,7 @@ export async function rerunCore(
     : (await dueProblems(ctx, project)).like[routeOf(task)];
   if (!from?.runner_device)
     throw new Error(
-      `${task.short_id}'s run names no machine, nor does any earlier run on its route: start it with cast flow trial run ${task.short_id}`,
+      `${task.short_id}'s run names no machine, nor does any earlier run on its route: start it with swarm flow trial run ${task.short_id}`,
     );
   const lost = await gateLossOf(ctx, run);
   const refused = rerunRefusal(
@@ -2936,7 +2934,7 @@ export async function rerunCore(
 }
 
 /**
- * A problem started again from main on its line as it is now (`cast line trial rerun <ct-N> --fresh`), wherever its
+ * A problem started again from main on its line as it is now (`swarm line trial rerun <ct-N> --fresh`), wherever its
  * run stands: working, waiting at a card, failed. The run ends, its fix is set aside on its branch and its waiting
  * cards close (reopenProblem), and a run of the route's graph is queued on the same machine, from origin/main
  * (queueTrialRun). For a run made on stations that have since changed: picked up where it stood, it builds on the
@@ -2962,7 +2960,7 @@ export async function rerunFromMainCore(
     : (await dueProblems(ctx, project)).like[routeOf(task)];
   if (!from?.runner_device)
     throw new Error(
-      `${task.short_id}'s run names no machine, nor does any earlier run on its route: start it with cast flow trial run ${task.short_id}`,
+      `${task.short_id}'s run names no machine, nor does any earlier run on its route: start it with swarm flow trial run ${task.short_id}`,
     );
   // Ended before the room is counted, so the run it replaces holds no place; a refusal below rolls this back.
   if (run && isLiveRunStatus(run.status))
@@ -3092,7 +3090,7 @@ export const rerun = mutation({
   },
 });
 
-/** `cast line trial rerun <ct-N>`: the review page's rerun, from a terminal. */
+/** `swarm line trial rerun <ct-N>`: the review page's rerun, from a terminal. */
 export const rerunForCli = mutation({
   // With reask. `at`: the station the caller chose to pick the run up at (always taken). `asker`: the station the gate names as
   // its asker, which asks it again. `entry`: the graph's first station, where a run sent back to work on changed findings starts (reaskRoute).
@@ -3122,7 +3120,7 @@ export const rerunForCli = mutation({
   },
 });
 
-/** `cast line trial runs`: each trial problem's latest run, as the review page's Failed and Stopped lists read them. */
+/** `swarm line trial runs`: each trial problem's latest run, as the review page's Failed and Stopped lists read them. */
 export const runsForCli = query({
   args: { ...scopeArgs, project: v.string() },
   handler: async (ctx, args) => {
@@ -3372,7 +3370,7 @@ export async function dispatchPass(
   const dispatch = project.line_trial?.dispatch;
   if (!dispatch)
     throw new Error(
-      `${project.title} does not dispatch: cast flow trial dispatch on --project "${project.title}" --cap <usd>`,
+      `${project.title} does not dispatch: swarm flow trial dispatch on --project "${project.title}" --cap <usd>`,
     );
   const { due, running, like, lost, orphaned } = await dueProblems(
     ctx,
@@ -3438,7 +3436,7 @@ export async function dispatchPass(
     ...new Set(due.filter((d) => !like[d.route]).map((d) => d.route)),
   ];
   if (unstarted.length)
-    held = `no earlier ${unstarted.map((r) => (r === "judge" ? "judge-route" : "product")).join(" or ")} run names a machine: start one with cast flow trial run`;
+    held = `no earlier ${unstarted.map((r) => (r === "judge" ? "judge-route" : "product")).join(" or ")} run names a machine: start one with swarm flow trial run`;
   else if (waitQuota && (startable.length || lost.length || waits.length))
     held = waitQuota;
   else if (startable.length > n && n === runsLeft)
@@ -3559,7 +3557,7 @@ export async function gatherDue(
 }
 
 /**
- * `cast line trial sweep`: end the runs still waiting on closed problems now
+ * `swarm line trial sweep`: end the runs still waiting on closed problems now
  * (endOrphaned, which the dispatcher also does each pass), close the cards
  * still waiting on closed problems, and name every closed problem's ended run, so the machine that ran it releases its
  * worktree (the branch stays).
@@ -3698,7 +3696,7 @@ export const dispatchTick = internalMutation({
   },
 });
 
-/** `cast line trial dispatch on|off --project <ref> [--cap <usd>] [--max-runs <n>]`: the trial starts its own runs under a cap on billed money (and a run count), or stops. */
+/** `swarm line trial dispatch on|off --project <ref> [--cap <usd>] [--max-runs <n>]`: the trial starts its own runs under a cap on billed money (and a run count), or stops. */
 export const setDispatch = mutation({
   args: {
     ...scopeArgs,
@@ -3790,8 +3788,8 @@ export const raiseLimits = mutation({
 });
 
 /**
- * `cast line trial spend add <usd> <what> --billed-by <key>`: money the trial
- * was billed outside codecast's accounting (a shadow harness or evals on an API
+ * `swarm line trial spend add <usd> <what> --billed-by <key>`: money the trial
+ * was billed outside swarm's accounting (a shadow harness or evals on an API
  * key). It joins the trial's billed money, which the dispatcher's cap reads.
  * Subscription use (a dry run on a Claude login) bills nothing and is not
  * recorded here.
@@ -3908,7 +3906,7 @@ export const nameOutsideBillers = internalMutation({
   },
 });
 
-/** `cast line trial spend rm <at>`: one outside entry taken back (recorded twice, or wrong), named by its time. */
+/** `swarm line trial spend rm <at>`: one outside entry taken back (recorded twice, or wrong), named by its time. */
 export const removeOutsideSpend = mutation({
   args: { ...scopeArgs, project: v.string(), at: v.number() },
   handler: async (ctx, args) => {
@@ -3917,7 +3915,7 @@ export const removeOutsideSpend = mutation({
     const gone = was.find((o) => o.at === args.at);
     if (!gone)
       throw new Error(
-        `No outside spend recorded at ${args.at} (cast flow trial --json lists spend.outside)`,
+        `No outside spend recorded at ${args.at} (swarm flow trial --json lists spend.outside)`,
       );
     const outside = was.filter((o) => o !== gone);
     const now = Date.now();
@@ -3943,7 +3941,7 @@ export const removeOutsideSpend = mutation({
   },
 });
 
-/** `cast line trial dispatch [--project <ref>] [--dry]`: one pass now, or (dry) what a pass would start. */
+/** `swarm line trial dispatch [--project <ref>] [--dry]`: one pass now, or (dry) what a pass would start. */
 export const dispatchNow = mutation({
   args: { ...scopeArgs, project: v.string(), dry: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
@@ -3960,8 +3958,8 @@ export const dispatchNow = mutation({
 });
 
 /**
- * `cast line trial recard <tc-N> --file card.json`: a waiting change card
- * rebuilt in place (`cast card build` on the run's worktree, after its words or
+ * `swarm line trial recard <tc-N> --file card.json`: a waiting change card
+ * rebuilt in place (`swarm card build` on the run's worktree, after its words or
  * its run's own Verify changed). The run still waits on the same gate, so the
  * answer rides the same keys; options are replaced only when given, keyed the
  * same as the ones they replace.
@@ -3998,7 +3996,7 @@ export const recardForCli = mutation({
       const had = row.options;
       if (!had)
         throw new Error(
-          `${row.short_id}'s options are its session's decision: change them there (cast decide edit)`,
+          `${row.short_id}'s options are its session's decision: change them there (swarm decide edit)`,
         );
       const keys = (o: Array<{ key: string }>) =>
         o
@@ -4116,7 +4114,7 @@ export async function restartRunFresh(
 }
 
 /**
- * `cast line trial rebuild <tc-N>`: a waiting change card whose branch is
+ * `swarm line trial rebuild <tc-N>`: a waiting change card whose branch is
  * stale against main goes back to the line's `fresh` station, which rebases
  * it (and proves it again) or sends it to the build with the clashing files
  * named, so a stale base never reaches a person as a chore. The run resumes

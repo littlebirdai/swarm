@@ -41,18 +41,18 @@ import { compressImage } from "../lib/compressImage";
 import { captureError } from "../lib/analytics";
 import { uploadBlobToStorage } from "../lib/uploadBlob";
 import { textareaCaretRect } from "../lib/textareaCaret";
-import { classifyApiErrorBanner } from "@codecast/agent-clients/apiErrorBanner";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { classifyApiErrorBanner } from "@swarm/agent-clients/apiErrorBanner";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   ACTIVE_AGENT_STATUSES,
   type AgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { useRunnerSilence } from "../hooks/useRunnerSilence";
-import { HOSTED_IMAGE_REFUSAL } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_IMAGE_REFUSAL } from "@swarm/hosted-assistant/assistant";
 import { useLimitRecovery } from "../hooks/useLimitRecovery";
 import { useCoarseNow, useNowWhen } from "../hooks/useCoarseNow";
-import { formatCountdown } from "@codecast/usage/usageLimits";
-import { HIBERNATED_COPY } from "@codecast/sessions/hibernation";
+import { formatCountdown } from "@swarm/usage/usageLimits";
+import { HIBERNATED_COPY } from "@swarm/sessions/hibernation";
 import { parseLimitResetAt } from "../lib/limitReset";
 import {
   pendingImageUploads,
@@ -104,8 +104,8 @@ import {
   ComposerSuggestionHandle,
 } from "./ComposerSuggestion";
 import { useMutation, useConvex } from "convex/react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { HandoffPicker, useOwnersFromStore } from "./OwnersBadge";
 import { usePendingMessageStatus } from "../hooks/useSyncPendingPermissions";
 import {
@@ -136,7 +136,7 @@ import {
   MonitorPlay,
   Paperclip,
 } from "lucide-react";
-import { formatCallTime } from "@codecast/calls/callRecordings";
+import { formatCallTime } from "@swarm/calls/callRecordings";
 import {
   isRecordingFile,
   useScreenRecordingAttach,
@@ -190,7 +190,7 @@ import {
 import { useSharedDraft } from "../hooks/useSharedDraft";
 import { SharedCarets } from "./SharedCarets";
 import { useFileSearch } from "../lib/fsBrowse";
-import { findSecrets, type FoundSecret } from "@codecast/secrets/secretShapes";
+import { findSecrets, type FoundSecret } from "@swarm/secrets/secretShapes";
 import { ComposerCatch } from "./secrets/ComposerCatch";
 import { runningSubagents } from "../lib/runningSubagents";
 import { StopConfirm, type StopRequest } from "./conversation/StopConfirm";
@@ -411,7 +411,7 @@ export const MessageInput = memo(function MessageInput({
       uploading: boolean;
     }>,
   ) => void | Promise<void>;
-  /** Codecast's own `/goal` command: true when it took the text (the composer then sends nothing). */ onGoalCommand?: (
+  /** Swarm's own `/goal` command: true when it took the text (the composer then sends nothing). */ onGoalCommand?: (
     text: string,
   ) => boolean;
   skills?: SkillItem[];

@@ -18,7 +18,7 @@ import type {
   StaleProject,
   StaleTask,
   StaleWork,
-} from "@codecast/org/orgCapacity";
+} from "@swarm/org/orgCapacity";
 
 const D = 86_400_000;
 export const STALE_PLAN_DAYS = 21;
@@ -616,7 +616,7 @@ function computeAreas(input: ActivityInputs) {
   // A project resolves to an area by the project_path the area's sessions most
   // often run in, else by a project whose own path prefix equals the area's.
   // A path several projects file under belongs to none of them alone: the
-  // last project to set the map won a whole repository's commits on Codecast
+  // last project to set the map won a whole repository's commits on Swarm
   // (five projects share two paths, and packages/web read as Agents & Clients
   // work, which has no open task; 2026-09-22). Such a path names no project
   // and the area says how many share it, so the analyzer reads that project's

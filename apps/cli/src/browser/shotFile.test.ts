@@ -7,7 +7,7 @@
  * `shot --json` report width and height without a second round trip to the
  * browser, and without ever putting the image itself in the output.
  *
- * CODECAST_DIR is redirected throughout, so nothing here touches the real
+ * SWARM_DIR is redirected throughout, so nothing here touches the real
  * ~/.codecast.
  */
 
@@ -27,14 +27,14 @@ let home: string;
 let priorDir: string | undefined;
 
 beforeEach(() => {
-  priorDir = process.env.CODECAST_DIR;
+  priorDir = process.env.SWARM_DIR;
   home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-shotfile-test-"));
-  process.env.CODECAST_DIR = path.join(home, ".codecast");
+  process.env.SWARM_DIR = path.join(home, ".swarm");
 });
 
 afterEach(() => {
-  if (priorDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = priorDir;
+  if (priorDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = priorDir;
   fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -53,7 +53,7 @@ describe("defaultShotPath", () => {
   test("lands in our own 0700 directory, not /tmp", () => {
     const file = defaultShotPath("png");
     expect(
-      file.startsWith(path.join(process.env.CODECAST_DIR!, "tmp", "shots")),
+      file.startsWith(path.join(process.env.SWARM_DIR!, "tmp", "shots")),
     ).toBe(true);
     // The old default dropped the file straight into the shared temp dir.
     expect(path.dirname(file)).not.toBe(os.tmpdir());
@@ -149,9 +149,9 @@ describe("shot --json", () => {
       size: null,
       scale: null,
       annotations: [{ number: 1, ref: "e1", role: "link", name: "Learn more" }],
-      url: "https://codecast.sh/i/abc",
+      url: "https://swarm.littlebird.ai/i/abc",
     });
-    expect(full.url).toBe("https://codecast.sh/i/abc");
+    expect(full.url).toBe("https://swarm.littlebird.ai/i/abc");
     expect(full.annotations).toEqual([
       { number: 1, ref: "e1", role: "link", name: "Learn more" },
     ]);

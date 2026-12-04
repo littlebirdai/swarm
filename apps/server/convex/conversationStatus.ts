@@ -12,7 +12,7 @@ import {
 } from "./conversationSafety";
 import { onFreshApiErrorPark } from "./accountSwitch";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 
 /**
@@ -167,7 +167,7 @@ export const markSessionCompleted = mutation({
     // retired only by decommissionAnchor, which clears `persistent` first.
     if (conv.persistent) return;
     // A closed session stopped because the person closed it, not because it
-    // ended: completing it would retire it (cast send refuses a completed
+    // ended: completing it would retire it (swarm send refuses a completed
     // session, a role drops it, a worker's report to it is dropped).
     if (isClosedSession(conv)) return;
     // A move in flight stopped this agent itself (the runner's quiesce): the

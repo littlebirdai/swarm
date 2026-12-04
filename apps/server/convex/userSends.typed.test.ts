@@ -1,4 +1,4 @@
-// `cast typed`'s read over the per-send log: the token's person's sends since
+// `swarm typed`'s read over the per-send log: the token's person's sends since
 // a time, oldest first, paged, as time + session short id + typed length, with
 // decision answers marked by kind and no text anywhere in the answer.
 import { expect, test } from "bun:test";
@@ -37,7 +37,7 @@ async function seed() {
     const work = await conv("jx7work", "/Users/me/src/app");
     const testRun = await conv(
       "jx7test",
-      "/private/tmp/codecast-test-cwd-abc/repo",
+      "/private/tmp/swarm-test-cwd-abc/repo",
     );
     const send = async (
       user: any,

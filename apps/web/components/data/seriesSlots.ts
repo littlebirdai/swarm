@@ -1,4 +1,4 @@
-import type { ArtifactElement } from "@codecast/artifacts";
+import type { ArtifactElement } from "@swarm/artifacts";
 import { resultFor, type DataResult } from "../../hooks/useDashboardData";
 
 /**

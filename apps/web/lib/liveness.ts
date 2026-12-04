@@ -1,1 +1,1 @@
-export * from "@codecast/inbox/session-liveness";
+export * from "@swarm/inbox/session-liveness";

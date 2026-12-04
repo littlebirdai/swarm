@@ -17,31 +17,28 @@
 // changed thing in ghost chrome. What a goal change names (its goal, parent,
 // owner, former parent) is read off `proposalChangeRows`, the rows the
 // proposal card joins and nests, so the chart and the card cannot disagree.
-import type {
-  InitiativeOwner,
-  InitiativeRow,
-} from "@codecast/goals/initiative";
+import type { InitiativeOwner, InitiativeRow } from "@swarm/goals/initiative";
 import {
   metricReadings,
   nextMilestone,
   type MetricReading,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   editedOrgChange,
   ORG_GOAL_KINDS,
   type OrgChangeKind,
-} from "@codecast/org/orgProposal";
-import { projectLeadOf } from "@codecast/org/orgLead";
-import { byListOrder } from "@codecast/inbox/initiatives";
+} from "@swarm/org/orgProposal";
+import { projectLeadOf } from "@swarm/org/orgLead";
+import { byListOrder } from "@swarm/inbox/initiatives";
 import {
   countStates,
   EMPTY_COUNTS,
   type OrgSession,
   type OrgTree,
   type StateCounts,
-} from "@codecast/org/org-types";
+} from "@swarm/org/org-types";
 import type { ZoomLevel } from "./org-zoom-level";
-import type { OrgProposalChange } from "@codecast/org/org-staffing-types";
+import type { OrgProposalChange } from "@swarm/org/org-staffing-types";
 import {
   ORG_SIZES,
   personNodeId,

@@ -197,12 +197,12 @@ describe("hand a chat thread to a new agent", () => {
       (p: any) => String(p.conversation_id) === String(convId),
     );
     expect(brief.client_id).toBe(`chat-relay:${root.message_id}`);
-    expect(brief.content).toContain("[codecast team chat — #general");
+    expect(brief.content).toContain("[swarm team chat — #general");
     expect(brief.content).toContain("Alice handed you a thread.");
     expect(brief.content).toContain("Alice: the deploy test flakes on CI");
     expect(brief.content).toContain("Bob: only on the cache step");
     expect(brief.content).toContain(
-      `cast chat send --channel ${CHANNEL} --thread ${root.message_id}`,
+      `swarm chat send --channel ${CHANNEL} --thread ${root.message_id}`,
     );
 
     const thinking = rows(db).find((r) => r.agent_status === "thinking");
@@ -476,7 +476,7 @@ describe("hand a chat thread to a new agent", () => {
         action: "createSession",
         args: [
           {
-            agent_type: "codecast",
+            agent_type: "swarm",
             session_id: "stub-hosted",
             linked_object: { type: "chat_thread", id: root.message_id },
           },

@@ -1,6 +1,6 @@
 /* The Surface group's rules: one surface over time (the header, the toolbar,
    the seismograph and its tooltips, the verdict line), a product's gate, and
-   the surface wall with What moved (codecast docs/architecture/evals-ui.md
+   the surface wall with What moved (swarm docs/architecture/evals-ui.md
    4.1, 4.2 and 6), with the cost track the Run group draws under the chart.
    The plate, compare drawer and epoch sheet's rules are the Freeze group's.
    Colour and type only through var(--ev-*) (tokens.css); state also by shape. */

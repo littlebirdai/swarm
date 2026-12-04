@@ -15,17 +15,17 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation } from "convex/react";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";
 import { RoleFace } from "@/components/org/RoleFace";
 import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { SessionScreen } from "../../session/[id]";
-import { parentName } from "@codecast/client-models/org/org-meta";
-import { canEditRole, scopeSeatOf } from "@codecast/client-hooks/scope-page";
-import { ledgerLines, roleOnlineLedger } from "@codecast/team/role-online";
-import { autonomyOn } from "@codecast/org/roleAutonomy";
+import { parentName } from "@swarm/client-models/org/org-meta";
+import { canEditRole, scopeSeatOf } from "@swarm/client-hooks/scope-page";
+import { ledgerLines, roleOnlineLedger } from "@swarm/team/role-online";
+import { autonomyOn } from "@swarm/org/roleAutonomy";
 import { appAlert } from "@/lib/popups";
 
 export default function RoleScreen() {

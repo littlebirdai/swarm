@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../test-helpers/codecastDir.js";
+} from "../test-helpers/swarmDir.js";
 import type { PageStamp, SettleProbe } from "./snapshotSettle.js";
 import {
   isStaleRefFailure,

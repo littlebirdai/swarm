@@ -10,8 +10,8 @@ import {
   taskGroupDropUpdates,
   TASK_AXES,
 } from "../taskGrouping";
-import { DEFAULT_TASK_STATUSES } from "@codecast/tasks/statuses";
-import { isOnHumanBoard } from "@codecast/tasks";
+import { DEFAULT_TASK_STATUSES } from "@swarm/tasks/statuses";
+import { isOnHumanBoard } from "@swarm/tasks";
 import { orderedStatuses, statusFill } from "../taskStatuses";
 import { IdentityPrefsOverride } from "../../hooks/useIdentityPrefs";
 import { DEFAULT_IDENTITY_PREFS } from "../sessionIdentity";
@@ -173,7 +173,7 @@ describe("buildTaskGroups", () => {
 
   it("combines two axes into one flat header per pair", () => {
     const projects = {
-      p1: { _id: "p1", title: "Codecast" },
+      p1: { _id: "p1", title: "Swarm" },
       p2: { _id: "p2", title: "Mail" },
     };
     const result = groups(
@@ -188,10 +188,10 @@ describe("buildTaskGroups", () => {
       { ...ctx, projects },
     );
     expect(result.map((g) => g.label)).toEqual([
-      "Ada · Codecast",
       "Ada · Mail",
+      "Ada · Swarm",
       "Ada · No project",
-      "Zoe · Codecast",
+      "Zoe · Swarm",
     ]);
   });
 

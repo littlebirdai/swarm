@@ -3,12 +3,12 @@ import {
   parseSharePath,
   sharePath,
   SHARED_OBJECT_KINDS,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import { isStandaloneSharePath } from "../lib/desktopHandoff";
-import { guestJoinPath } from "@codecast/calls/callGuests";
+import { guestJoinPath } from "@swarm/calls/callGuests";
 import { guestMeetMeta, shareMeta } from "./shareData";
 
-const BASE = "https://codecast.sh";
+const BASE = "https://swarm.littlebird.ai";
 
 describe("parseSharePath", () => {
   test("each share kind resolves, bare token = conversation", () => {
@@ -89,7 +89,7 @@ describe("shareMeta", () => {
       { question: "Ship now?", status: "answered", answer_index: 1, options },
       BASE,
     );
-    expect(done?.title).toBe("Codecast: Ship now?");
+    expect(done?.title).toBe("Swarm: Ship now?");
     expect(done?.description).toBe("Decided: Wait");
     expect(done?.url).toBe(`${BASE}/share/decision/t`);
   });
@@ -119,7 +119,7 @@ describe("shareMeta", () => {
       },
       BASE,
     );
-    expect(meta?.title).toBe("Codecast: Fix login");
+    expect(meta?.title).toBe("Swarm: Fix login");
     expect(meta?.description).toBe("ct-9, in progress");
     expect(meta?.url).toBe(`${BASE}/share/task/t`);
   });
@@ -138,7 +138,7 @@ describe("shareMeta", () => {
       { recording: false, participants: [{ name: "Ada" }, { name: "Sam" }] },
       BASE,
     );
-    expect(noSummary?.title).toBe("Codecast: Shared Huddle");
+    expect(noSummary?.title).toBe("Swarm: Shared Huddle");
     expect(noSummary?.description).toBe("A call with Ada, Sam");
   });
 
@@ -155,7 +155,7 @@ describe("shareMeta", () => {
       },
       BASE,
     );
-    expect(meta?.title).toBe("Codecast: US connector taxonomy");
+    expect(meta?.title).toBe("Swarm: US connector taxonomy");
     expect(meta?.description).toBe("Heading A US-focused taxonomy of people");
     expect(meta?.url).toBe(`${BASE}/share/doc/tok123`);
   });
@@ -201,7 +201,7 @@ describe("shareMeta", () => {
       },
       BASE,
     );
-    expect(meta?.title).toBe("Codecast: Fix the race");
+    expect(meta?.title).toBe("Swarm: Fix the race");
     expect(meta?.description).toBe("The flush path was starved");
   });
 
@@ -246,7 +246,7 @@ describe("guestMeetMeta", () => {
       { ok: false, reason: "expired" },
       BASE,
     );
-    expect(meta?.title).toBe("codecast: this meeting link is closed");
+    expect(meta?.title).toBe("Swarm: this meeting link is closed");
     expect(meta?.description).toContain("expired");
   });
 });

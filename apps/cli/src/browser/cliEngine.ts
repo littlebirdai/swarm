@@ -1,5 +1,5 @@
 /**
- * `cast browser` on top of the agent-browser engine.
+ * `swarm browser` on top of the agent-browser engine.
  *
  * The shape here is deliberately thin. Almost every verb is a passthrough: we
  * apply codecast's session and profile, hand the rest of the command line
@@ -69,7 +69,6 @@ import {
   type BrowserSubDeps,
 } from "./subscribe.js";
 import { registerHandoffCommand } from "./handoff.js";
-import { currentSession } from "@platform/cli-kit/subscribe";
 import {
   bridgeEndpoint,
   grantTab,
@@ -166,7 +165,7 @@ import {
 } from "./instance.js";
 import { provisionLocalLogins } from "./credentials.js";
 import { isPidAlive } from "../workspace/chrome.js";
-import { authorizesTeardown } from "@codecast/sessions/liveness";
+import { authorizesTeardown } from "@swarm/sessions/liveness";
 import {
   auditExplicitLoads,
   auditLanding,
@@ -412,8 +411,8 @@ function engineAutoShotSource(o: Ctx): AutoShotSource {
 
 /**
  * Our verb → the engine's verb, for the handful that differ, plus a one-line
- * description so `cast browser --help` still reads like our tool. Anything not
- * listed is still reachable: `cast browser raw <args…>`.
+ * description so `swarm browser --help` still reads like our tool. Anything not
+ * listed is still reachable: `swarm browser raw <args…>`.
  */
 const PASSTHROUGH: Array<{
   verb: string;
@@ -536,8 +535,8 @@ const PASSTHROUGH: Array<{
 
 /** What the wrapper layers on top of every engine verb, appended to the
  *  generated help so it documents the command an agent actually runs. */
-const CAST_HELP_EXTRAS = `Cast additions:
-  #e42 and @e42 both work as element refs (they come from \`cast browser snapshot\`)
+const SWARM_HELP_EXTRAS = `Cast additions:
+  #e42 and @e42 both work as element refs (they come from \`swarm browser snapshot\`)
   --tab <name>   A tab of your own under this name: parallel workers sharing one session each pass one
   --no-shot      Skip the automatic screenshot after a page-changing command
   --no-capture   Skip the failure context (console, network, screenshot) when a step fails`;
@@ -546,31 +545,31 @@ const CAST_HELP_EXTRAS = `Cast additions:
 const SECRET_INPUT_HELP = `A secret, never as an argument (ps and the transcript would keep it):
   --vault <name>[/field]   type a Vault value without seeing it: a login's password by default,
                            /username, /otp (its current 2FA code), /value (a key). Typed only on
-                           a site the secret names, over https (cast vault show <name> lists them)
-  --stdin                  the value from a pipe: cast vault get <name> | cast browser fill #e3 --stdin
+                           a site the secret names, over https (swarm vault show <name> lists them)
+  --stdin                  the value from a pipe: swarm vault get <name> | swarm browser fill #e3 --stdin
   Any other --flag is an error; text that starts with -- goes after a bare --.
 
-  cast browser fill #e12 --vault acme-login/username
-  cast browser fill #e13 --vault acme-login --submit
-  cast browser fill #e20 --vault acme-login/otp`;
+  swarm browser fill #e12 --vault acme-login/username
+  swarm browser fill #e13 --vault acme-login --submit
+  swarm browser fill #e20 --vault acme-login/otp`;
 
 /** Hand-written help for `text`: its selector form is ours (it fans out to two
  *  engine verbs), so no single engine help page describes it. */
-const TEXT_HELP = `cast browser text - Visible text, for reading rather than acting
+const TEXT_HELP = `swarm browser text - Visible text, for reading rather than acting
 
-Usage: cast browser text [selector]
+Usage: swarm browser text [selector]
 
 With no selector, prints the whole page as readable text.
 With a CSS selector or a ref, prints just that element's text — the cheap way
 to read one region of a large page:
 
-  cast browser text                     # the whole page
-  cast browser text "div[role=main]"    # one region, by CSS selector
-  cast browser text #e42                # one element, by snapshot ref
+  swarm browser text                     # the whole page
+  swarm browser text "div[role=main]"    # one region, by CSS selector
+  swarm browser text #e42                # one element, by snapshot ref
 
 Related:
-  cast browser read             the page or a URL as clean text/markdown (--outline, --filter <text>)
-  cast browser get text <sel>   what a scoped \`text\` runs underneath`;
+  swarm browser read             the page or a URL as clean text/markdown (--outline, --filter <text>)
+  swarm browser get text <sel>   what a scoped \`text\` runs underneath`;
 
 /**
  * Per-verb help, generated from the engine's own \`--help\` so the flag list
@@ -582,32 +581,32 @@ export function verbHelp(p: {
   engine?: string;
   desc: string;
 }): string {
-  if (p.verb === "text") return `${TEXT_HELP}\n\n${CAST_HELP_EXTRAS}`;
+  if (p.verb === "text") return `${TEXT_HELP}\n\n${SWARM_HELP_EXTRAS}`;
   const engineVerb = p.engine ?? p.verb;
   const raw = engineHelpText(engineVerb);
   const secret =
     p.verb === "type" || p.verb === "fill" ? `\n\n${SECRET_INPUT_HELP}` : "";
   if (!raw) {
     return (
-      `Usage: cast browser ${p.verb} [args...]\n\n${p.desc}\n\n` +
-      `(run \`cast browser start\` once to install the engine — the per-flag help comes from it)${secret}\n\n${CAST_HELP_EXTRAS}`
+      `Usage: swarm browser ${p.verb} [args...]\n\n${p.desc}\n\n` +
+      `(run \`swarm browser start\` once to install the engine — the per-flag help comes from it)${secret}\n\n${SWARM_HELP_EXTRAS}`
     );
   }
   const body = castVoice(raw)
     .replace(
-      new RegExp(`\\bcast browser ${engineVerb}\\b`, "g"),
-      `cast browser ${p.verb}`,
+      new RegExp(`\\bswarm browser ${engineVerb}\\b`, "g"),
+      `swarm browser ${p.verb}`,
     )
-    // cast picks the engine session itself (one per agent session); the
+    // swarm picks the engine session itself (one per agent session); the
     // engine's own --session would point a verb at another agent's tab.
-    // `--pin-tab` likewise: cast pins every session to its own tab already,
+    // `--pin-tab` likewise: swarm pins every session to its own tab already,
     // and recovers a closed one itself.
     .replace(/^[ \t]*--(?:session <name>|pin-tab\b).*\n?/gm, "")
     .replace(
       /\n[^\n]*remembers its active tab[\s\S]*?--no-pin-tab[^\n]*\n/,
       "",
     );
-  return `${body}${secret}\n\n${CAST_HELP_EXTRAS}`;
+  return `${body}${secret}\n\n${SWARM_HELP_EXTRAS}`;
 }
 
 /** Our preset sizes, kept so the names in CLAUDE.md keep meaning the same
@@ -688,7 +687,7 @@ async function setViewport(
     return {
       ok: true,
       lines: [
-        `${OK} ${label}, applied when \`cast browser open\` opens this session's page`,
+        `${OK} ${label}, applied when \`swarm browser open\` opens this session's page`,
       ],
     };
   }
@@ -728,7 +727,7 @@ function applyPendingViewport(c: Ctx): void {
 }
 
 /** The calling codecast session, for the audit trail — same key the built-in
- *  driver stamps, so `cast browser audit` reads one trail whichever engine drove. */
+ *  driver stamps, so `swarm browser audit` reads one trail whichever engine drove. */
 let auditOwner: () => string | null = () => ownerKey();
 /** Same detector `auditOwner` uses, so the engine session key and the audit
  *  trail name one agent. Unset until registerEngineCommands. */
@@ -854,7 +853,7 @@ export function normalizeTabArgs(args: string[]): string[] {
 /** Engine text in cast's words: its messages name its own binary
  *  ("run `agent-browser tab`"), which agents must never run. */
 export function castVoice(text: string): string {
-  return text.replace(/\bagent-browser\b/g, "cast browser");
+  return text.replace(/\bagent-browser\b/g, "swarm browser");
 }
 
 /**
@@ -1070,10 +1069,10 @@ async function typeFromSecretSource(
   if (parsed.mode === "stdin" && run.quiet)
     return fail(
       "--stdin is not read inside `do`",
-      `run \`cast browser ${verb} <target> --stdin\` as its own command`,
+      `run \`swarm browser ${verb} <target> --stdin\` as its own command`,
     );
   if (!engineDeps)
-    return fail("cast browser is not set up to read the Vault here");
+    return fail("swarm browser is not set up to read the Vault here");
   try {
     console.log(await runSecretInput(verb, parsed, o, engineDeps));
   } catch (err) {
@@ -1313,7 +1312,7 @@ export async function runVerb(
       ) {
         res = {
           ...res,
-          stderr: `this session's tab is gone — \`cast browser open <url>\` starts a new one\n`,
+          stderr: `this session's tab is gone — \`swarm browser open <url>\` starts a new one\n`,
           stdout: "",
         };
       }
@@ -1530,7 +1529,7 @@ async function checkChallenge(
  * Never on the cloud host: it has no Keychain, and its clone of the box's
  * own `~/.config/google-chrome` carries a sourceProfile, so the state guards
  * alone would let the carry run and fail late with a misleading Keychain
- * reason. There the carry is a request (`cast browser sync <site>`, sync.ts).
+ * reason. There the carry is a request (`swarm browser sync <site>`, sync.ts).
  */
 export async function carryLogins(
   rawUrl: string,
@@ -1610,7 +1609,7 @@ function printFooter(o: Ctx, verb: string, owner: string | null): void {
     console.log(
       fmt.muted(
         isPaneSession(o.session)
-          ? "  When finished: `cast browser stop` releases this session's control; the human's desktop pane stays open."
+          ? "  When finished: `swarm browser stop` releases this session's control; the human's desktop pane stays open."
           : TAB_CLEANUP_NOTE,
       ),
     );
@@ -1697,7 +1696,7 @@ async function loginAsPerson(
   if (!tab)
     die(
       "this session has no tab to sign in on",
-      "give a URL: cast browser login <url>",
+      "give a URL: swarm browser login <url>",
     );
   const startHost = signInHost(tab.url);
   const lastRaisedAt = readState()?.loginRaisedAt;
@@ -1758,7 +1757,7 @@ async function loginAsPerson(
   }
   const still = currentTab(o)?.url ?? tab.url;
   console.log(
-    `${fmt.warning("!")} still on a sign-in page after ${waitSeconds}s (${still}) — run \`cast browser login\` again to keep waiting, or report blocked on the sign-in`,
+    `${fmt.warning("!")} still on a sign-in page after ${waitSeconds}s (${still}) — run \`swarm browser login\` again to keep waiting, or report blocked on the sign-in`,
   );
   return 1;
 }
@@ -1791,7 +1790,7 @@ async function showToPerson(choice: TargetChoice): Promise<number> {
   if (!tab)
     die(
       "this session has no tab to show",
-      "open a page first: cast browser open <url>",
+      "open a page first: swarm browser open <url>",
     );
   const raised = await raiseTabForPerson(tab.targetId);
   const where = isPaneSession(o.session)
@@ -2083,7 +2082,7 @@ export function parseShotArgs(
     if (!spec) {
       return {
         error: `shot has no ${flag} flag`,
-        hint: "write to a file with a path or -o: cast browser shot /tmp/page.png (--full for the whole page, -s <sel> for one element)",
+        hint: "write to a file with a path or -o: swarm browser shot /tmp/page.png (--full for the whole page, -s <sel> for one element)",
       };
     }
     if (!spec.value) {
@@ -2094,14 +2093,14 @@ export function parseShotArgs(
     if (value === undefined)
       return {
         error: `${flag} needs a value`,
-        hint: "cast browser shot -o /tmp/page.png",
+        hint: "swarm browser shot -o /tmp/page.png",
       };
     opts[spec.key] = value;
   }
   if (positional.length > 1)
     return {
       error: `shot takes one path, got ${positional.join(" ")}`,
-      hint: 'one element is -s <sel>: cast browser shot -s "#pricing" /tmp/pricing.png',
+      hint: 'one element is -s <sel>: swarm browser shot -s "#pricing" /tmp/pricing.png',
     };
   if (positional[0] && opts.out)
     return {
@@ -2205,7 +2204,7 @@ async function takeShot(
 
   const bytes = fs.statSync(out).size;
   console.log(`${OK} ${out} (${formatBytes(bytes)})`);
-  // The codecast-specific half: put the picture in the conversation, under
+  // The swarm-specific half: put the picture in the conversation, under
   // the command that took it, the way an extension screenshot appears.
   if (o.inline !== false && bytes <= MAX_IMAGE_SIZE) {
     console.log(inlineImageMarker(path.resolve(out)));
@@ -2371,7 +2370,7 @@ export function isUnattachableTab(output: string): boolean {
 /** What to do when Chrome still refuses after the one retry. */
 export const UNATTACHABLE_NOTE =
   "Chrome would not let this session attach to its tab, even on a retry (DevTools or another debugger on the tab, or a tab mid-close). " +
-  "`cast browser stop`, then `cast browser open <url>` starts on a fresh tab; `cast browser extension status` checks the connection.";
+  "`swarm browser stop`, then `swarm browser open <url>` starts on a fresh tab; `swarm browser extension status` checks the connection.";
 
 /** The engine's one-line verdict, for failure classification. */
 export function engineFailureMessage(stderr: string, stdout: string): string {
@@ -2407,7 +2406,7 @@ function refuseMisnamedShotFlag(args: readonly unknown[]): void {
   if (misnamed)
     die(
       `shot has no ${misnamed.split("=")[0]} flag`,
-      `screenshot one element with -s: cast browser shot -s "#pricing" (a CSS selector or a #eNN ref)`,
+      `screenshot one element with -s: swarm browser shot -s "#pricing" (a CSS selector or a #eNN ref)`,
     );
 }
 
@@ -2423,7 +2422,7 @@ export function registerEngineCommands(br: Command, deps: PublishDeps): void {
   const subscriptionDeps: BrowserSubDeps & {
     session: () => string | undefined;
   } = {
-    session: () => currentSession(),
+    session: () => process.env.SWARM_CONVERSATION_ID || undefined,
     currentTab: () => ctx(),
     tabFor: async (tab) =>
       isRealSession(tab)
@@ -2479,7 +2478,7 @@ export function registerEngineCommands(br: Command, deps: PublishDeps): void {
   ]);
   br.option(
     "--tab <name>",
-    "A tab of your own under this name, for parallel workers sharing one session (or CAST_BROWSER_TAB)",
+    "A tab of your own under this name, for parallel workers sharing one session (or SWARM_BROWSER_TAB)",
   )
     .addOption(new Option("--session <name>", "Same as --tab").hideHelp())
     .option(
@@ -2501,7 +2500,7 @@ export function registerEngineCommands(br: Command, deps: PublishDeps): void {
     if (seconds === null)
       die(
         `--deadline takes seconds, not '${parent.deadline ?? process.env[DEADLINE_ENV]}'`,
-        "cast browser --deadline 180 open <url>  (0 for none)",
+        "swarm browser --deadline 180 open <url>  (0 for none)",
       );
     verbDeadlineS = seconds;
     // Direct verbs, and the connection check; other groups (extension setup
@@ -2556,7 +2555,7 @@ export function registerEngineCommands(br: Command, deps: PublishDeps): void {
         }
         return passthrough(p.verb, args);
       });
-    // What `cast browser help <verb>` prints: the engine's own flag docs,
+    // What `swarm browser help <verb>` prints: the engine's own flag docs,
     // reworded into our vocabulary — generated, so it cannot drift.
     cmd.helpInformation = () => `${verbHelp(p)}\n`;
   }
@@ -2568,9 +2567,9 @@ export function registerEngineCommands(br: Command, deps: PublishDeps): void {
     `
 The cheap-browsing loop — scope reads instead of dumping whole pages:
 
-  cast browser open "https://mail.google.com/mail/u/0/#search/test"
-  cast browser snapshot -i -s "div[role=main]"    # interactive refs in one region, not the app shell
-  cast browser do "click #e920" "wait --text Changelog" "get text div.a3s"
+  swarm browser open "https://mail.google.com/mail/u/0/#search/test"
+  swarm browser snapshot -i -s "div[role=main]"    # interactive refs in one region, not the app shell
+  swarm browser do "click #e920" "wait --text Changelog" "get text div.a3s"
 
   snapshot -i -s <sel>     only interactive elements, only that region
   read                     the page (or a URL) as clean text — "what does this page say"
@@ -2600,11 +2599,11 @@ The human's Chrome is always the default, including before pairing and after res
   open <url>               a tab of its own there, in the "Cast" tab group;
                            created directly at the URL, without a blank setup tab;
                            act only on tabs you opened. Needs the extension paired once by
-                           the human: cast browser extension setup
+                           the human: swarm browser extension setup
                            Commands wait for reconnect, then report what needs fixing.
                            They never fall back to a separate browser.
 
-\`cast browser help <command>\` documents the command's flags.`,
+\`swarm browser help <command>\` documents the command's flags.`,
   );
 
   // Escape hatch: the engine gains verbs faster than this table does, and an
@@ -2615,7 +2614,7 @@ The human's Chrome is always the default, including before pairing and after res
     .helpOption(false)
     .action(async (args: string[] = []) => {
       if (!args.length)
-        die("raw needs a command", "e.g. cast browser raw profiler start");
+        die("raw needs a command", "e.g. swarm browser raw profiler start");
       const t = await targetOf("raw", args);
       const at = t.args.findIndex((a) => !a.startsWith("-"));
       if (at >= 0)
@@ -2704,8 +2703,8 @@ The human's Chrome is always the default, including before pairing and after res
 Steps are the same commands you would type one at a time, each in quotes.
 Pass \`-\` to read them from stdin, one per line:
 
-  cast browser do "open example.com" "find Sign in" click "wait --text Password" shot
-  cast browser do - <<'EOF'
+  swarm browser do "open example.com" "find Sign in" click "wait --text Password" shot
+  swarm browser do - <<'EOF'
   open https://example.com
   find "Sign in"
   click
@@ -2730,7 +2729,7 @@ frames are superseded before anyone reads them.`,
         if (!plan.length)
           die(
             "no steps given",
-            'try: cast browser do "open example.com" snapshot',
+            'try: swarm browser do "open example.com" snapshot',
           );
         process.exit(await runFlow(plan, o, await ctx(o), deps));
       },
@@ -2860,7 +2859,7 @@ frames are superseded before anyone reads them.`,
         }
         console.log(
           fmt.muted(
-            "  * = this session's, ~ = another agent's — `cast browser tab switch <id>` shares one with this session; the human's own tabs are never listed",
+            "  * = this session's, ~ = another agent's — `swarm browser tab switch <id>` shares one with this session; the human's own tabs are never listed",
           ),
         );
         process.exit(0);
@@ -2890,7 +2889,7 @@ frames are superseded before anyone reads them.`,
           console.log("closest:");
           for (const h of near) console.log(`  ${h}`);
         }
-        console.log(fmt.muted("see everything: cast browser snapshot"));
+        console.log(fmt.muted("see everything: swarm browser snapshot"));
         process.exit(1);
       }
       for (const h of hits.slice(0, 25)) console.log(h);
@@ -2898,21 +2897,21 @@ frames are superseded before anyone reads them.`,
         console.log(fmt.muted(`  … and ${hits.length - 25} more`));
     });
 
-  const EVAL_HELP = `cast browser eval - Run JavaScript in this session's page
+  const EVAL_HELP = `swarm browser eval - Run JavaScript in this session's page
 
-Usage: cast browser eval [options] [script]
+Usage: swarm browser eval [options] [script]
 
 Runs over CDP with promise support: a returned promise is AWAITED and its
 settled value printed, and top-level \`await\` works. Multi-line scripts come
 from a heredoc or a file — no quote escaping:
 
-  cast browser eval "document.title"
-  cast browser eval "await fetch('/api/health').then(r => r.status)"
-  cast browser eval --stdin <<'EOF'
+  swarm browser eval "document.title"
+  swarm browser eval "await fetch('/api/health').then(r => r.status)"
+  swarm browser eval --stdin <<'EOF'
   const ds = await navigator.mediaDevices.enumerateDevices();
   ds.map(d => d.kind + ':' + d.label)
   EOF
-  cast browser eval --file scenario.js
+  swarm browser eval --file scenario.js
 
 Options:
   --stdin           Read the script from stdin (heredoc)
@@ -2992,12 +2991,12 @@ The permission prompt an agent cannot see simply never appears; getUserMedia
 resolves with the real device. Names: camera, microphone, clipboard,
 notifications, geolocation, midi — or any raw CDP PermissionType.
 
-  cast browser grant                          # camera + microphone, current origin
-  cast browser grant clipboard --origin https://app.example.com
-  cast browser grant --reset
+  swarm browser grant                          # camera + microphone, current origin
+  swarm browser grant clipboard --origin https://app.example.com
+  swarm browser grant --reset
 
 A machine with no camera still needs fake devices at launch:
-\`cast browser start --fake-media\` (restart — coordinate, it closes other
+\`swarm browser start --fake-media\` (restart — coordinate, it closes other
 sessions' tabs).`,
     )
     .action(
@@ -3023,10 +3022,10 @@ sessions' tabs).`,
     .addHelpText(
       "after",
       `
-  cast browser viewport 1440x900      # width x height in CSS pixels
-  cast browser viewport 390           # a width alone takes the matching preset's height, else 900
-  cast browser viewport mobile        # a preset
-  cast browser do "viewport 390x844" "open example.com" shot
+  swarm browser viewport 1440x900      # width x height in CSS pixels
+  swarm browser viewport 390           # a width alone takes the matching preset's height, else 900
+  swarm browser viewport mobile        # a preset
+  swarm browser do "viewport 390x844" "open example.com" shot
 
 Before any page is open, the size is kept and applied by the next \`open\`.`,
     )
@@ -3073,7 +3072,7 @@ Before any page is open, the size is kept and applied by the next \`open\`.`,
           "alert / confirm / beforeunload are dismissed automatically, so a dialog cannot freeze the tab.\n",
         ) +
           fmt.muted(
-            "Anything the page logged around one shows in `cast browser console`.",
+            "Anything the page logged around one shows in `swarm browser console`.",
           ),
       );
     });
@@ -3085,7 +3084,7 @@ Before any page is open, the size is kept and applied by the next \`open\`.`,
     .addHelpText("after", BROWSER_START_HELP)
     .option(
       "--profile <dir>",
-      "Chrome profile to inherit logins from (see `cast browser profiles`)",
+      "Chrome profile to inherit logins from (see `swarm browser profiles`)",
     )
     .option("--fresh", "Start signed out of everything")
     .option("--resync", "Re-copy the profile even if a clone already exists")
@@ -3097,7 +3096,7 @@ Before any page is open, the size is kept and applied by the next \`open\`.`,
     .option("--size <WxH>", "Window size for the separate browser")
     .option(
       "--remote [host]",
-      "Run the browser on a remote host (see `cast browser hosts`)",
+      "Run the browser on a remote host (see `swarm browser hosts`)",
     )
     .action(async (o: Partial<StartOptions> & TargetChoice) => {
       const real = await prepareRealBrowserStart(o, auditOwner()).catch((err) =>
@@ -3139,14 +3138,14 @@ Before any page is open, the size is kept and applied by the next \`open\`.`,
       // browser is the desktop app, already answering on its port.
       if (!binary || (!state && !real && !pane)) {
         console.log(
-          `${fmt.muted(icons.dot)} not set up yet — run \`cast browser start\``,
+          `${fmt.muted(icons.dot)} not set up yet — run \`swarm browser start\``,
         );
         return;
       }
       let alive = true;
       if (real) {
         console.log(
-          `${OK} real Chrome via the bridge on ${new URL(c.cdp!).host} — \`cast browser extension status\` says whether it is connected`,
+          `${OK} real Chrome via the bridge on ${new URL(c.cdp!).host} — \`swarm browser extension status\` says whether it is connected`,
         );
       } else if (pane) {
         console.log(
@@ -3164,7 +3163,7 @@ Before any page is open, the size is kept and applied by the next \`open\`.`,
       console.log(`  session: ${c.session}`);
       if (!real && !pane && state) {
         console.log(
-          `  profile: ${state.sourceProfile ? `${state.sourceProfile} (logins inherited; Google is its own — \`cast browser login\` once)` : "fresh — signed out"}`,
+          `  profile: ${state.sourceProfile ? `${state.sourceProfile} (logins inherited; Google is its own — \`swarm browser login\` once)` : "fresh — signed out"}`,
         );
       }
       if (!alive) return;
@@ -3279,7 +3278,7 @@ Before any page is open, the size is kept and applied by the next \`open\`.`,
         console.log(
           autoShotsEnabled()
             ? `${OK} auto screenshots are on — page-changing commands inline a small capture (\`--no-shot\` skips one)`
-            : `${fmt.muted(icons.dot)} auto screenshots are off${ownerKey() ? " (the default for agent sessions)" : ""} — \`cast browser shots on\` enables them`,
+            : `${fmt.muted(icons.dot)} auto screenshots are off${ownerKey() ? " (the default for agent sessions)" : ""} — \`swarm browser shots on\` enables them`,
         );
         return;
       }
@@ -3293,11 +3292,11 @@ Before any page is open, the size is kept and applied by the next \`open\`.`,
       if (mode !== "on" && mode !== "off")
         die(
           `'${mode}' is not a mode`,
-          "use: cast browser shots on | off | default | status",
+          "use: swarm browser shots on | off | default | status",
         );
       setAutoShots(mode === "on");
       console.log(
-        `${OK} auto screenshots ${mode} (machine-wide; \`cast browser shots default\` restores the per-audience default)`,
+        `${OK} auto screenshots ${mode} (machine-wide; \`swarm browser shots default\` restores the per-audience default)`,
       );
     });
 

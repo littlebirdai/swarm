@@ -1,5 +1,5 @@
 /**
- * Admin-only helpers behind `cast app as-user`: sign the agent browser in as a
+ * Admin-only helpers behind `swarm app as-user`: sign the agent browser in as a
  * named account so a verification run has a known identity. Internal
  * functions, so only the admin key (apps/server/run.sh) can call them.
  */

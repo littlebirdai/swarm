@@ -1,5 +1,5 @@
 /**
- * The daemon-side client for the `cast computer` helper.
+ * The daemon-side client for the `swarm computer` helper.
  *
  * Three mechanisms carry the weight here, each answering a failure that has
  * already cost this codebase something:
@@ -21,10 +21,10 @@
  *    agent driving last release's renderer, so a version mismatch costs one
  *    terminate and one relaunch instead.
  *
- * The helper is spawned DISCLAIMED (`cast _disclaimed --`, see disclaim.ts):
+ * The helper is spawned DISCLAIMED (`swarm _disclaimed --`, see disclaim.ts):
  * without that it inherits the CLI's or the daemon's responsible process, and
  * macOS attributes the Accessibility grant to bun. The grant must belong to
- * `sh.codecast.computer` and to nothing else.
+ * `ai.littlebird.swarm.computer` and to nothing else.
  */
 
 import * as fs from "node:fs";
@@ -114,7 +114,7 @@ export interface ComputerClientOptions {
  * and because disclaiming is precisely the mechanism that stops TCC
  * inheritance. `open -n` is the route when this process sits outside the
  * desktop session (an SSH login, see desktopSession.ts) and when disclaiming
- * is switched off with CODECAST_NO_DISCLAIM=1.
+ * is switched off with SWARM_NO_DISCLAIM=1.
  */
 export function defaultHelperLaunch(
   socketPath: string,
@@ -533,9 +533,7 @@ export class ComputerClient {
 
   private async spawnHelper(): Promise<net.Socket> {
     const generation = ++this.startGeneration;
-    const socketDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), "codecast-computer-"),
-    );
+    const socketDir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-computer-"));
     fs.chmodSync(socketDir, 0o700);
     const socketPath = path.join(socketDir, "helper.sock");
     if (Buffer.byteLength(socketPath) > MAX_SOCKET_PATH) {
@@ -727,7 +725,7 @@ export class ComputerClient {
    * timer, and pulling its socket out from under it buys nothing.
    */
   private discardSocketDir(dir: string): void {
-    if (!dir || !path.basename(dir).startsWith("codecast-computer-")) return;
+    if (!dir || !path.basename(dir).startsWith("swarm-computer-")) return;
     if (strayHelperPids(dir).length > 0) return;
     fs.rmSync(dir, { recursive: true, force: true });
   }

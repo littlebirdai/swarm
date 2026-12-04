@@ -46,9 +46,9 @@ const triggers = [
   },
 ];
 const realTriggers = {
-  ...(await import("@codecast/client-hooks/use-sync-triggers")),
+  ...(await import("@swarm/client-hooks/use-sync-triggers")),
 };
-mock.module("@codecast/client-hooks/use-sync-triggers", () => ({
+mock.module("@swarm/client-hooks/use-sync-triggers", () => ({
   ...realTriggers,
   useTriggers: () => ({ tasks: triggers, ready: true }),
 }));

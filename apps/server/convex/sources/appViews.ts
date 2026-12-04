@@ -1,5 +1,5 @@
 // Product views (docs/architecture/external-data.md X8, views): a connected
-// app's own screens, framed inside codecast. `mint` turns a reference
+// app's own screens, framed inside swarm. `mint` turns a reference
 // (`union:conversation/<id>@<iso>`, packages/connectors/src/productView.ts) into a frame
 // url by calling the app's `views.token` action through the stored
 // credential. It goes through appCall like any other action, so the grant
@@ -29,11 +29,11 @@ import {
   siteOf,
   type ProductViewDef,
   type ProductViewRef,
-} from "@codecast/connectors/productView";
+} from "@swarm/connectors/productView";
 import { siteUrl } from "../lib/siteUrl";
 
 export { siteOf };
-import type { AppManifest } from "@codecast/connectors/appConnector";
+import type { AppManifest } from "@swarm/connectors/appConnector";
 import type { FetchLike } from "../tokenConnectors";
 
 export const VIEW_TOKEN_ACTION = "views.token";
@@ -130,10 +130,10 @@ export function viewSourceFor(
  * is the one the manifest declares for the view, on the same site as the
  * connection's base url (`base`), so a token answer cannot steer the frame to
  * a screen the app never listed or to a host that is not the app's. `self` is
- * codecast's own url: a frame on its site would run same-origin with the page
+ * swarm's own url: a frame on its site would run same-origin with the page
  * around it (the frame is sandboxed with scripts and its own origin), so it
  * could drop its sandbox and read the parent. No connection, whatever base url
- * a person typed, may frame codecast into codecast.
+ * a person typed, may frame swarm into swarm.
  */
 export function readViewToken(
   text: string | undefined,
@@ -162,8 +162,7 @@ export function readViewToken(
     return { error: `the app's url is not the declared ${def.path}` };
   if (self !== undefined && framesOwnSite(u.toString(), self))
     return {
-      error:
-        "the app's url is on codecast's own site, which is never framed here",
+      error: "the app's url is on swarm's own site, which is never framed here",
     };
   if (base !== undefined) {
     let b: URL;

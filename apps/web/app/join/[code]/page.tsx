@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import { useConvexAuth } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { joinErrorText } from "../../../lib/team/joinError";
 import { Check, Users } from "lucide-react";
 import { Logo } from "../../../components/Logo";
@@ -177,7 +177,7 @@ export default function JoinTeamPage() {
         </p>
         <div className="mt-6">
           <PrimaryButton onClick={() => goTo("/inbox")}>
-            Open codecast
+            Open swarm
           </PrimaryButton>
         </div>
       </JoinShell>
@@ -201,7 +201,7 @@ export default function JoinTeamPage() {
         </p>
         <div className="mt-6">
           <PrimaryButton onClick={() => goTo("/inbox")}>
-            Open codecast
+            Open swarm
           </PrimaryButton>
         </div>
       </JoinShell>

@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import {
   RELAY_MAX_FRAME_BYTES,
   RELAY_MAX_TERMINAL_FRAME_BYTES,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { Relay } from "../src/index";

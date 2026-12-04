@@ -1,11 +1,11 @@
-// The hooks codecast's own Evals files read through: the shared views' hooks
+// The hooks swarm's own Evals files read through: the shared views' hooks
 // (@platform/evals/react, which read the nearest EvalsProvider) typed by
-// codecast's wider route table, and the connection to the daemon, which is
+// swarm's wider route table, and the connection to the daemon, which is
 // codecast's. The data never leaves memory (store/evalsStore.ts).
 
 import { useCallback, useState } from "react";
 import { useConvex } from "convex/react";
-import type { EvalsRoutes } from "@codecast/evals-api/evalsApi";
+import type { EvalsRoutes } from "@swarm/evals-api/evalsApi";
 import { evalsHooks } from "@platform/evals/react";
 import { useEvalsStore } from "../../store/evalsStore";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
@@ -54,6 +54,6 @@ export function useEvalsConnection() {
   return { connection, retry, retryAt };
 }
 
-/** One route's cached answer, the client's verbs and the change feed, over codecast's routes (sim, search, run files, patches, bisect writes). */
+/** One route's cached answer, the client's verbs and the change feed, over swarm's routes (sim, search, run files, patches, bisect writes). */
 export const { useEvalsResource, useEvalsClient, useEvalsChanges } =
   evalsHooks<EvalsRoutes>();

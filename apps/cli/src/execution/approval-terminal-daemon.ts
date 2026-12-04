@@ -1,4 +1,4 @@
-import { parseExecutionAgentClientId } from "@codecast/agent-clients/agentClients";
+import { parseExecutionAgentClientId } from "@swarm/agent-clients/agentClients";
 import type { ServerResponse } from "node:http";
 import type { SyncService } from "../syncService";
 import { prepareTerminalApproval } from "./approval-launch";

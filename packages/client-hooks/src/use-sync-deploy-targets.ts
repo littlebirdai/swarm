@@ -4,15 +4,15 @@
 // going out, history) goes to `teamDeploys` once, with its target and
 // repository, so a target's live and open deploy derive from it at read time.
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvexSync } from "./use-convex-sync";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useWorkspaceCollection } from "./use-workspace-collection";
 import type {
   DeployTargetRow,
   TeamDeployRow,
-} from "@codecast/client-models/deploys/targets";
+} from "@swarm/client-models/deploys/targets";
 
 const api = _api as any;
 

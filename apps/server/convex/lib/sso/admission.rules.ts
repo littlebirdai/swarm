@@ -6,7 +6,7 @@ import {
   ssoGovernsEmail,
   type SsoAdmission,
   type SsoAuthMethod,
-} from "@codecast/policy/sso-state";
+} from "@swarm/policy/sso-state";
 import type { Doc, Id } from "../../_generated/dataModel";
 import {
   teamSsoClaimsByPhase,

@@ -38,7 +38,7 @@ export declare interface SessionWatcher {
 }
 
 // The file-shape rules live in syncScope.ts so the startup and wake sweeps,
-// reconciliation and `cast status` judge a path exactly as this watcher does.
+// reconciliation and `swarm status` judge a path exactly as this watcher does.
 export {
   isTestProjectDir,
   isWorkflowSnapshot,

@@ -3,8 +3,8 @@ import {
   fromConvexAgentType,
   isHostedAgentType,
   toConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { parseAgentSwitchNotice } from "@codecast/agent-clients/agentSwitch";
+} from "@swarm/agent-clients/agentClients";
+import { parseAgentSwitchNotice } from "@swarm/agent-clients/agentSwitch";
 
 type Message = {
   _id: string;

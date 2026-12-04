@@ -4,7 +4,7 @@ import { readStdinBody } from "./sendBody.js";
 import {
   LEARNING_OPT_IN_LABEL,
   LEARNING_OPT_IN_SENTENCE,
-} from "@codecast/org-templates/orgTemplateLearningOptIn";
+} from "@swarm/org-templates/orgTemplateLearningOptIn";
 
 export function registerOrgTemplateCommands(
   program: Command,
@@ -99,7 +99,7 @@ export function registerOrgTemplateCommands(
       }
       output({
         ...receipt,
-        next: `Answer ${receipt.stack.decisionId}, then run cast org template reconcile ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)} ${workspace}`,
+        next: `Answer ${receipt.stack.decisionId}, then run swarm org template reconcile ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)} ${workspace}`,
       });
     });
   context(
@@ -270,7 +270,7 @@ export function registerOrgTemplateCommands(
   )
     .option(
       "--codecast",
-      "Read as Codecast, the publisher of its templates (its admins only)",
+      "Read as Swarm, the publisher of its templates (its admins only)",
     )
     .option(
       "--instance",
@@ -306,7 +306,7 @@ export function registerOrgTemplateCommands(
   template
     .command("learning [on|off]")
     .description(
-      `${LEARNING_OPT_IN_LABEL}: show the workspace's choice, or set it (a team admin's choice: an agent session is refused and asks with cast decide --run). ${LEARNING_OPT_IN_SENTENCE}`,
+      `${LEARNING_OPT_IN_LABEL}: show the workspace's choice, or set it (a team admin's choice: an agent session is refused and asks with swarm decide --run). ${LEARNING_OPT_IN_SENTENCE}`,
     )
     .option("--team <name|id>", "Team workspace")
     .option("--personal", "Personal workspace")
@@ -329,11 +329,11 @@ export function registerOrgTemplateCommands(
       );
       console.log(LEARNING_OPT_IN_SENTENCE);
     });
-  // The learning loop's publisher side (org-hire.md H12): Codecast's admins, on the machine with the template folders.
+  // The learning loop's publisher side (org-hire.md H12): Swarm's admins, on the machine with the template folders.
   const learn = template
     .command("learn")
     .description(
-      "The learning loop, for the publisher of Codecast's templates: read opted-in instances into lessons, see when a draft or a promotion is due, move canary instances",
+      "The learning loop, for the publisher of Swarm's templates: read opted-in instances into lessons, see when a draft or a promotion is due, move canary instances",
     );
   learn
     .command("pass <template>")
@@ -367,7 +367,7 @@ export function registerOrgTemplateCommands(
   learn
     .command("due")
     .description(
-      "Whether the loop has anything to do across Codecast's templates; exits 1 when nothing is due (a trigger's --precheck)",
+      "Whether the loop has anything to do across Swarm's templates; exits 1 when nothing is due (a trigger's --precheck)",
     )
     .option("--json", "Machine-readable output")
     .action(async () => {
@@ -402,11 +402,11 @@ export function registerOrgTemplateCommands(
   template
     .command("publish <folder...>")
     .description(
-      "Publish release folders as templates under a workspace, or as Codecast for every workspace; several folders publish in one run (a gallery: packs/*)",
+      "Publish release folders as templates under a workspace, or as Swarm for every workspace; several folders publish in one run (a gallery: packs/*)",
     )
     .option("--team <name|id>", "Publishing team workspace")
     .option("--personal", "Publish under your personal workspace")
-    .option("--codecast", "Publish as Codecast (its admins only)")
+    .option("--codecast", "Publish as Swarm (its admins only)")
     .option("--status <draft|canary|stable>", "Release status", "draft")
     .option(
       "--changelog <text>",
@@ -447,7 +447,7 @@ export function registerOrgTemplateCommands(
     command
       .option("--team <name|id>", "The publishing team workspace")
       .option("--personal", "Your personal workspace")
-      .option("--codecast", "As Codecast (its admins only)")
+      .option("--codecast", "As Swarm (its admins only)")
       .option("--json", "Machine-readable output");
   publisher(
     template
@@ -485,9 +485,7 @@ export function registerOrgTemplateCommands(
     );
   template
     .command("catalog")
-    .description(
-      "The templates this workspace may hire: its own and Codecast's",
-    )
+    .description("The templates this workspace may hire: its own and Swarm's")
     .option("--team <name|id>", "Team workspace")
     .option("--personal", "Personal workspace")
     .option("--json", "Machine-readable output")
@@ -652,7 +650,7 @@ export function registerOrgTemplateCommands(
       ),
   )
     .option("--changelog <text>", "What changed and why; '-' reads stdin")
-    .option("--codecast", "Release into Codecast's library (its admins only)")
+    .option("--codecast", "Release into Swarm's library (its admins only)")
     .action(async (instance: string, options: any) => {
       const changelog =
         options.changelog === "-" ? readStdinBody() : options.changelog;
@@ -664,10 +662,10 @@ export function registerOrgTemplateCommands(
         return;
       }
       console.log(
-        `${result.from} -> ${result.to}, a ${result.class} release in ${result.workspace === "codecast" ? "Codecast's library" : "this workspace's copy"}; ${instance} now runs it.`,
+        `${result.from} -> ${result.to}, a ${result.class} release in ${result.workspace === "swarm" ? "Swarm's library" : "this workspace's copy"}; ${instance} now runs it.`,
       );
       if (result.lesson)
-        console.log("Filed upstream as a lesson on Codecast's template.");
+        console.log("Filed upstream as a lesson on Swarm's template.");
       if (result.lesson_error)
         console.log(`Not filed upstream: ${result.lesson_error}`);
     });

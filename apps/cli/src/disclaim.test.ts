@@ -7,11 +7,11 @@ import { buildDisclaimShellPrefix } from "./disclaim.js";
 describe("buildDisclaimShellPrefix", () => {
   test("darwin gets the wrapper prefix", () => {
     expect(
-      buildDisclaimShellPrefix("cast", { platform: "darwin", env: {} }),
-    ).toBe("cast _disclaimed -- ");
+      buildDisclaimShellPrefix("swarm", { platform: "darwin", env: {} }),
+    ).toBe("swarm _disclaimed -- ");
   });
 
-  test("multi-token cast invocations pass through verbatim", () => {
+  test("multi-token swarm invocations pass through verbatim", () => {
     expect(
       buildDisclaimShellPrefix("/usr/local/bin/bun /repo/src/index.ts", {
         platform: "darwin",
@@ -22,15 +22,15 @@ describe("buildDisclaimShellPrefix", () => {
 
   test("no wrapper off-macOS", () => {
     expect(
-      buildDisclaimShellPrefix("cast", { platform: "linux", env: {} }),
+      buildDisclaimShellPrefix("swarm", { platform: "linux", env: {} }),
     ).toBe("");
   });
 
-  test("CODECAST_NO_DISCLAIM=1 is the kill switch", () => {
+  test("SWARM_NO_DISCLAIM=1 is the kill switch", () => {
     expect(
-      buildDisclaimShellPrefix("cast", {
+      buildDisclaimShellPrefix("swarm", {
         platform: "darwin",
-        env: { CODECAST_NO_DISCLAIM: "1" },
+        env: { SWARM_NO_DISCLAIM: "1" },
       }),
     ).toBe("");
   });
@@ -105,7 +105,7 @@ describe("runDisclaimed (subprocess)", () => {
         "-e",
         `import { runDisclaimed } from ${JSON.stringify(entry)}; runDisclaimed(["--", "/bin/echo", "via-ffi"]);`,
       ],
-      env: { ...process.env, CODECAST_DISCLAIM_DEBUG: "1" },
+      env: { ...process.env, SWARM_DISCLAIM_DEBUG: "1" },
       stdout: "pipe",
       stderr: "pipe",
     });

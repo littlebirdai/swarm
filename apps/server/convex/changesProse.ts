@@ -28,15 +28,15 @@ import {
   clipToSentence,
   fitProse,
   splitSentences,
-} from "@codecast/changes/headline";
+} from "@swarm/changes/headline";
 import {
   areaOf,
   splitArea,
   subjectKind,
   type ChangeKind,
-} from "@codecast/changes/classify";
-import { hash64 } from "@codecast/changes/keys";
-import { type ChangeCommit } from "@codecast/changes/types";
+} from "@swarm/changes/classify";
+import { hash64 } from "@swarm/changes/keys";
+import { type ChangeCommit } from "@swarm/changes/types";
 import {
   callModel,
   modelCost,
@@ -60,7 +60,7 @@ import {
   projectCommit,
 } from "./changes";
 import { linkedEntityIdsForConversation } from "./conversationLinks";
-import { changeGuideOutline } from "@codecast/ship/changeGuide";
+import { changeGuideOutline } from "@swarm/ship/changeGuide";
 
 export const EDITION_PROMPT_VERSION = "edition-4";
 
@@ -1089,8 +1089,9 @@ export const mediaAudit = internalQuery({
         })),
         placed: {
           images: (body.match(/!\[/g) ?? []).length,
-          embeds: (body.match(/```cast-canvas|codecast\.sh\/a\//g) ?? [])
-            .length,
+          embeds: (
+            body.match(/```cast-canvas|swarm\.littlebird\.ai\/a\//g) ?? []
+          ).length,
         },
       });
     }

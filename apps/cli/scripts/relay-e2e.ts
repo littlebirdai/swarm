@@ -2,7 +2,7 @@
 /**
  * End-to-end check of the host -> laptop relay, run from the laptop.
  *
- * Files the same `cloud.requestBrowserSync` a cloud host's `cast browser sync`
+ * Files the same `cloud.requestBrowserSync` a cloud host's `swarm browser sync`
  * files (the host's device id, a CDP port on the host), names THIS laptop as
  * the carrier, and waits for the laptop daemon's answer on the command row.
  * The answer only arrives if the whole rail works: Convex queues the command,

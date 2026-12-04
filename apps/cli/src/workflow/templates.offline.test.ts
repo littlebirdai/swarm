@@ -1,4 +1,4 @@
-// line.cast driven offline through the runner's session path with a fake API,
+// line.swarm driven offline through the runner's session path with a fake API,
 // so the routing on the task's ground fields, handoff, verdict and node JSON is
 // exercised without a daemon. The template's parse and station script tests
 // live in templates.test.ts.
@@ -12,11 +12,11 @@ import { PRESENTER_BASE, lineRunDir, runWorkflow } from "./runner";
 import { BUILTIN_WORKFLOW_TEMPLATES } from "./templates";
 import { offlineLine, STATION_OF, type Station } from "./offline-line-fixture";
 import { unattendedOpening } from "../unattended";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 import { UNION_PROFILE } from "../test-helpers/unionLineProfile";
 isolateCodecastDirEachTest("cast-wf-state-");
 
-describe("line.cast offline run through the session path", () => {
+describe("line.swarm offline run through the session path", () => {
   let tmpDir: string;
   let origFetch: typeof fetch;
   let origLog: typeof console.log;
@@ -164,8 +164,8 @@ describe("line.cast offline run through the session path", () => {
         `${unattendedOpening('the "Ground" step of workflow line (run run_1)')}\n\n`,
       ),
     ).toBe(true);
-    expect(s[0].prompt).toContain("cast goals --brief");
-    expect(s[1].prompt).toContain("cast task update ct-7 --steps -");
+    expect(s[0].prompt).toContain("swarm goals --brief");
+    expect(s[1].prompt).toContain("swarm task update ct-7 --steps -");
     // prove and implement share the line's worktree and branch.
     for (const hand of [s[2], s[3]]) {
       expect(hand.isolated).toBe(true);
@@ -222,11 +222,8 @@ describe("line.cast offline run through the session path", () => {
 
   test("the runner loads the repo's profile: a project with a ship command ships and watches without the merge step", async () => {
     spawnSync("git", ["init", "-q", tmpDir]);
-    fs.mkdirSync(path.join(tmpDir, ".codecast"));
-    fs.writeFileSync(
-      path.join(tmpDir, ".codecast", "line.toml"),
-      UNION_PROFILE,
-    );
+    fs.mkdirSync(path.join(tmpDir, ".swarm"));
+    fs.writeFileSync(path.join(tmpDir, ".swarm", "line.toml"), UNION_PROFILE);
     gateAnswers = ["S"];
     const outcome = await runWorkflow(
       offlineLine(tmpDir),
@@ -269,7 +266,7 @@ describe("line.cast offline run through the session path", () => {
     });
   }, 30000);
 
-  // The real unproven script runs, its cast calls logged by a stub, so the
+  // The real unproven script runs, its swarm calls logged by a stub, so the
   // test sees the blocker a person would: what Prove said, or, when the hand
   // never spawned and left no output, the run's last error.
   test.each([
@@ -292,7 +289,7 @@ describe("line.cast offline run through the session path", () => {
       }
       // One JSON array per call: Prove's output runs over several lines.
       const castLog = path.join(tmpDir, "cast.log");
-      const castStub = path.join(tmpDir, "cast");
+      const castStub = path.join(tmpDir, "swarm");
       fs.writeFileSync(
         castStub,
         `#!/usr/bin/env bun\nrequire("fs").appendFileSync(${JSON.stringify(castLog)}, JSON.stringify(process.argv.slice(2)) + "\\n");\n`,
@@ -303,7 +300,7 @@ describe("line.cast offline run through the session path", () => {
         BUILTIN_WORKFLOW_TEMPLATES.line,
       )
         .nodes.get("unproven")!
-        .script!.replaceAll("cast ", `${castStub} `);
+        .script!.replaceAll("swarm ", `${castStub} `);
       expect(await runWorkflow(graph, opts({ runId: "run_1" }))).toBe(
         "completed",
       );
@@ -349,9 +346,9 @@ describe("line.cast offline run through the session path", () => {
 
   test("a malformed profile stops the run before any hand starts", async () => {
     spawnSync("git", ["init", "-q", tmpDir]);
-    fs.mkdirSync(path.join(tmpDir, ".codecast"));
+    fs.mkdirSync(path.join(tmpDir, ".swarm"));
     fs.writeFileSync(
-      path.join(tmpDir, ".codecast", "line.toml"),
+      path.join(tmpDir, ".swarm", "line.toml"),
       "[line]\nsize_budjet = 400\n",
     );
     const origErr = console.error;
@@ -402,7 +399,7 @@ describe("line.cast offline run through the session path", () => {
   ) => {
     if (!fs.existsSync(path.join(tmpDir, ".git")))
       spawnSync("git", ["init", "-q", tmpDir]);
-    fs.mkdirSync(path.join(tmpDir, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, ".swarm"), { recursive: true });
     const counter = (name: string) => {
       const f = path.join(tmpDir, name);
       fs.rmSync(f, { force: true });
@@ -413,7 +410,7 @@ describe("line.cast offline run through the session path", () => {
       `${counter("ship-n")}\ncodes=(${ship.join(" ")})\nc=\${codes[$((n-1))]:-0}\nif [ "$c" -eq 7 ]; then echo "CI is red on PR #12: auth.test.ts expected 2, got 3"; exit 7; fi\nif [ "$c" -eq 3 ]; then echo "main moved (try $n)"; exit 3; fi\necho "merged as abc123"\n`,
     );
     fs.writeFileSync(
-      path.join(tmpDir, ".codecast", "line.toml"),
+      path.join(tmpDir, ".swarm", "line.toml"),
       `[line.commands]\nship = "bash ${path.join(tmpDir, "ship-cmd.sh")}"\n`,
     );
     const castStub = path.join(tmpDir, "cast-stub");
@@ -431,7 +428,7 @@ describe("line.cast offline run through the session path", () => {
       BUILTIN_WORKFLOW_TEMPLATES.line,
     )
       .nodes.get("ship")!
-      .script!.replaceAll("cast ", `${castStub} `);
+      .script!.replaceAll("swarm ", `${castStub} `);
     return graph;
   };
   const ended = () =>
@@ -835,7 +832,7 @@ describe("line.cast offline run through the session path", () => {
           c.route === "/cli/work/comment" && c.body.comment_type === "blocker",
       )?.body.text,
     ).toBe(
-      "Stopped: No record says which billing provider the new plan uses.\n\nFull output: https://codecast.sh/workflows/runs/run_1",
+      "Stopped: No record says which billing provider the new plan uses.\n\nFull output: https://swarm.littlebird.ai/workflows/runs/run_1",
     );
   }, 30000);
 

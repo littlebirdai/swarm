@@ -16,7 +16,7 @@ if (!import.meta.hot?.data?.principalBoundaryInstalled) {
 }
 
 /**
- * The auth root every codecast window mounts: the Convex auth provider over
+ * The auth root every swarm window mounts: the Convex auth provider over
  * the durable token storage, remounted on every principal change so the
  * provider re-reads storage and nothing below it survives an account change.
  * A token refresh that fails in transit is retried once the network is back

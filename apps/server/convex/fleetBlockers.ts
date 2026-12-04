@@ -3,13 +3,13 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation } from "./functions";
 import type { Id } from "./_generated/dataModel";
-import { startGate, type StartHold } from "@codecast/sessions/crash-loop-hold";
+import { startGate, type StartHold } from "@swarm/sessions/crash-loop-hold";
 import {
   sharedBlockerCause,
   sharedBlockerResumeNote,
   type SharedBlockerCause,
   type SharedBlockerOutcome,
-} from "@codecast/sessions/shared-blocker";
+} from "@swarm/sessions/shared-blocker";
 import { enqueueServerMessage } from "./pendingMessages";
 import { drainFleet, releaseSubagentSlot } from "./subagentFleet";
 import { isCounted } from "./lib/session-nesting.rules";

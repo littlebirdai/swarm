@@ -1,6 +1,6 @@
 // A session's goal loop (messages/src/sessionGoal.ts, task ct-87437).
 //
-// A person sets an objective on a session (/goal in the composer, `cast loop
+// A person sets an objective on a session (/goal in the composer, `swarm loop
 // set`). Every backend already reports a turn end through
 // managedSessions.applyAgentStatus (the Claude Stop hook, Codex's
 // turn/completed, the hosted turn engine), and that is the loop's only
@@ -41,7 +41,7 @@ import { performSetThreadState } from "./sessionThreadState";
 import { runModelCall, type CallScope } from "./modelCalls";
 import { callModelMetered, parseJsonBlock } from "./lib/anthropic";
 import { clearThreadState } from "./lib/sessionStatusWriter";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import {
   GOAL_IDLE_LIMIT_MS,
   GOAL_MAX_ROUNDS,
@@ -61,7 +61,7 @@ import {
   stepGoal,
   usedToolsSinceLastGoalMessage,
   type GoalVerdict,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 
 /** The judge's model. Graded by apps/cli/scripts/goal-judge-eval.ts. */
 export const GOAL_JUDGE_MODEL = "claude-haiku-5-5";
@@ -413,7 +413,7 @@ async function askJudge(
       };
     json = r.json;
   } else {
-    // No budget set: the call is codecast's own, like the idle summary's.
+    // No budget set: the call is swarm's own, like the idle summary's.
     const r = await callModelMetered({
       ...spec,
       label: "Goal judge",
@@ -673,7 +673,7 @@ export const forConversation = query({
   },
 });
 
-// ── The CLI (`cast loop`, /cli/goals/*) ──────────────────────────────────────
+// ── The CLI (`swarm loop`, /cli/goals/*) ──────────────────────────────────────
 
 async function cliConversation(
   ctx: { db: any },
@@ -695,7 +695,7 @@ async function cliConversation(
 /**
  * The caps and the review bound the agent they drive, so a session may not
  * start or restart its own goal: that is the person's act (the composer's
- * review, or `cast loop` from their own terminal or another session). Pausing
+ * review, or `swarm loop` from their own terminal or another session). Pausing
  * and clearing stay open to it, since stopping is the safe direction.
  */
 async function refuseSelfSteer(

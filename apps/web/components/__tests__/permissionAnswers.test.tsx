@@ -29,7 +29,7 @@ describe("oldestBlocked", () => {
 async function dom() {
   const { JSDOM } = await import("jsdom");
   const d = new JSDOM('<div id="root"></div>', {
-    url: "https://local.codecast.sh/",
+    url: "https://local.swarm.littlebird.ai/",
     pretendToBeVisual: true,
   });
   const w = d.window as any;
@@ -178,7 +178,7 @@ test("Always allow names the saved rule and answers with it", async () => {
   }
 }, 120_000);
 
-test("Always allow names codecast's own rules, one chip each, and nothing for a call it cannot keep", async () => {
+test("Always allow names swarm's own rules, one chip each, and nothing for a call it cannot keep", async () => {
   const { React, render, done } = await dom();
   try {
     const { PermissionStackView } = await import("../permission-card");

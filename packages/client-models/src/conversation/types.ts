@@ -1,22 +1,22 @@
 import type { ComposerControlFlag } from "./composer-control-model";
-import type { GoalFrame } from "@codecast/messages/sessionGoal";
-import type { ThreadStateFields } from "@codecast/sessions/threadState";
-import type { DecisionAnswerMessage } from "@codecast/decisions/decisionAnswers";
-import type { VaultReadyMessage } from "@codecast/secrets/vaultMessages";
-import type { SessionEscalationMessage } from "@codecast/messages/sessionEscalation";
-import type { SessionMessageIntent } from "@codecast/messages/machineMessages";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { SentFileData } from "@codecast/files";
+import type { GoalFrame } from "@swarm/messages/sessionGoal";
+import type { ThreadStateFields } from "@swarm/sessions/threadState";
+import type { DecisionAnswerMessage } from "@swarm/decisions/decisionAnswers";
+import type { VaultReadyMessage } from "@swarm/secrets/vaultMessages";
+import type { SessionEscalationMessage } from "@swarm/messages/sessionEscalation";
+import type { SessionMessageIntent } from "@swarm/messages/machineMessages";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { SentFileData } from "@swarm/files";
 import type {
   ChatWakePrompt,
   HuddleSummaryTag,
-} from "@codecast/render/session-message";
-import type { ParsedScreenRecording } from "@codecast/calls/screenRecording";
+} from "@swarm/render/session-message";
+import type { ParsedScreenRecording } from "@swarm/calls/screenRecording";
 import type { ExternalEventRecord } from "../external-event-record";
 import type {
   ContextRecoveryPrompt,
   SessionHandoffPrompt,
-} from "@codecast/messages/session-handoff";
+} from "@swarm/messages/session-handoff";
 
 // View density for the conversation. The first three render the message feed
 // with progressively less chrome; "story" and "summary" replace the feed with
@@ -66,7 +66,7 @@ export type Message = {
   message_uuid?: string;
   client_id?: string;
   // Sender of a user message when it differs from the conversation owner
-  // (team sends, cast send, fork replies). Absent = the owner typed it.
+  // (team sends, swarm send, fork replies). Absent = the owner typed it.
   from_user_id?: string;
   role: string;
   content?: string;
@@ -125,7 +125,7 @@ export type ConversationData = {
   fork_status?: "copying" | "complete" | "failed";
   fork_copied?: number;
   fork_copy_total?: number;
-  // The handoff pair (`cast handoff --to`, handoff.start): a child carries
+  // The handoff pair (`swarm handoff --to`, handoff.start): a child carries
   // where it came from, a source where it continued. Details mirror
   // forked_from_details' access rules; the bare ids ride the list payload.
   handed_off_from_conversation_id?: string | null;
@@ -177,7 +177,7 @@ export type ConversationData = {
     first_divergent_preview?: string;
   }>;
   main_divergent_previews_by_fork?: Record<string, string>;
-  // Pinned thread state (`cast state`) — the four fields the ThreadStatePanel
+  // Pinned thread state (`swarm state`) — the four fields the ThreadStatePanel
   // reads. Typed via the shared contract so this can never drift from the
   // reader in lib/threadState.ts.
 } & ThreadStateFields;
@@ -324,7 +324,7 @@ export type ConversationViewProps = {
   /** Clean mode (scopes-and-feed.md F4.1): the conversation as a chat
    *  between the agent and the person, drawn as bubbles. The prompts a
    *  machine sent render nothing; the agent's side is what it said with
-   *  `cast say` plus the cards that wait on the person (lib/cleanThread.ts).
+   *  `swarm say` plus the cards that wait on the person (lib/cleanThread.ts).
    *  Its thinking, tools and working prose stay in the full session view. */
   foldWorkingTurns?: boolean;
   /** Open at the top of what is loaded and do not follow the live tail: the
@@ -357,7 +357,7 @@ export type PickerHandle = {
   commitAndClose?: () => void;
 };
 
-export type { RecentProject } from "@codecast/machines/recent-project-paths";
+export type { RecentProject } from "@swarm/machines/recent-project-paths";
 
 export interface NewSessionAgentControls {
   showWorkflow: boolean;
@@ -392,7 +392,7 @@ export type ParsedApiError = {
   // distinct "connection dropped" card.
   isConnection?: boolean;
   // True for a burst throttle (the parser's "Rate limited ·" form of a
-  // transient 429) — the per-minute cap rejected the request; codecast
+  // transient 429) — the per-minute cap rejected the request; swarm
   // continues it after a short wait. Rendered as a "rate limited" card.
   isThrottle?: boolean;
   // True for a statusful failure the CLI won't retry (400 invalid request,
@@ -428,7 +428,7 @@ export type UserMessageKind =
   | { kind: "continuation" }
   | { kind: "poll_response" }
   | { kind: "scheduled_task" }
-  // A session goal's own message (<codecast-goal>, packages/messages/src/sessionGoal.ts):
+  // A session goal's own message (<swarm-goal>, packages/messages/src/sessionGoal.ts):
   // the start, a round's next step or a resume, folded to one line.
   | { kind: "goal_round"; frame: GoalFrame }
   // The prompt that seats or re-seats a standing agent (isBootstrapPrompt).
@@ -467,7 +467,7 @@ export type UserMessageKind =
   // A screen recording the person sent: the player over its timed words.
   | { kind: "screen_recording"; recording: ParsedScreenRecording }
   | { kind: "chat_wake"; wake: ChatWakePrompt }
-  // The human's answer to a `cast decide` question (store answerDecision).
+  // The human's answer to a `swarm decide` question (store answerDecision).
   | { kind: "decision_answer"; decision: DecisionAnswerMessage }
   // A person filled a secret this session asked for (secrets.fulfill sends
   // formatVaultReady): a system line, not the person's words.

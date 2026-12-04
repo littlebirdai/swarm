@@ -2,7 +2,7 @@
 // the area's numbers are, the bar that says an opened item belongs to another
 // workspace (with the switch to it), and the issue stepper that walks the list
 // the issue was opened from.
-import { isRecordNotIssue } from "@codecast/signals/signalFingerprint";
+import { isRecordNotIssue } from "@swarm/signals/signalFingerprint";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -373,7 +373,7 @@ export function OpsNotFound({
       <div className="ops-notfound-title">
         {kind !== "page" && <span>{KIND_WORD[kind]}</span>}
         <span className="ops-mono">{id}</span>
-        {/* No verdict until the other workspaces answer: "not in Union" first and "is in Codecast" a while later would be wrong first. */}
+        {/* No verdict until the other workspaces answer: "not in Union" first and "is in Swarm" a while later would be wrong first. */}
         {ws ? (
           <span>
             is in <b>{ws.name}</b>

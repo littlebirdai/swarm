@@ -15,12 +15,12 @@ describe("parseCapturedPath", () => {
   test("reads only the marked line, past whatever the profile printed", () => {
     expect(
       parseCapturedPath(
-        "Welcome!\n__CAST_LOGIN_PATH__/opt/homebrew/bin:/usr/bin__CAST_LOGIN_PATH__\nbye",
+        "Welcome!\n__SWARM_LOGIN_PATH__/opt/homebrew/bin:/usr/bin__SWARM_LOGIN_PATH__\nbye",
       ),
     ).toBe("/opt/homebrew/bin:/usr/bin");
     expect(parseCapturedPath("no marker here")).toBeNull();
     expect(
-      parseCapturedPath("__CAST_LOGIN_PATH____CAST_LOGIN_PATH__"),
+      parseCapturedPath("__SWARM_LOGIN_PATH____SWARM_LOGIN_PATH__"),
     ).toBeNull();
   });
 });

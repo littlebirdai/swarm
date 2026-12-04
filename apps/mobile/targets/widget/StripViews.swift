@@ -114,7 +114,7 @@ struct Badge: View {
 }
 
 // The agent's two-letter mark with the status dot on its shoulder. Empty
-// strips ("All clear") draw the codecast mark instead.
+// strips ("All clear") draw the swarm mark instead.
 struct Mark: View {
     let session: CodecastActivitySession?
     let status: StripStatus
@@ -122,7 +122,7 @@ struct Mark: View {
     var dotBorder: Color = Palette.ink
 
     var body: some View {
-        let mark = session?.mark ?? AgentMark(agent: "codecast")
+        let mark = session?.mark ?? AgentMark(agent: "swarm")
         ZStack(alignment: .bottomTrailing) {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
                 .fill(mark.tint.opacity(0.22))

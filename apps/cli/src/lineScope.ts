@@ -1,6 +1,6 @@
 // The workspace and project a line write goes to: the repo profile's [line]
 // defaults, and the scope a CLI call carries. A leaf, so command modules that
-// only need a scope do not pull `cast signal` (and through it decide and
+// only need a scope do not pull `swarm signal` (and through it decide and
 // publish) onto index.ts's static graph (bench/bootGraph.guard.test.ts).
 import { apiPost, type PublishDeps } from "./castApi.js";
 import { fmt } from "./colors.js";
@@ -17,7 +17,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-const cwd = () => process.env.CODECAST_CWD || process.cwd();
+const cwd = () => process.env.SWARM_CWD || process.cwd();
 
 /** This checkout's line profile defaults (LP2): the workspace and project its work goes to. */
 export function lineDefaults(): { team?: string; project?: string } {

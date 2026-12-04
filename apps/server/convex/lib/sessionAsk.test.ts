@@ -333,7 +333,7 @@ describe("citationTargets", () => {
     { line: 3, id: "c", ref: -2 },
     { line: 4, id: "d", ref: -1 },
   ];
-  test("maps cited cast read numbers to message ids, tail refs included", () => {
+  test("maps cited swarm read numbers to message ids, tail refs included", () => {
     const shown = new Set([1, 2, -2, -1]);
     expect(citationTargets("msg 2 then msg -2–-1", lines, shown)).toEqual([
       { line: 2, message_id: "b" },
@@ -418,7 +418,7 @@ describe("readSession", () => {
     expect(read.complete).toBe(false);
     expect(read.headLines).toBe(30);
     expect(read.tailLines).toBe(30);
-    // The newest row is read, and numbered the way `cast read -n` numbers a long session.
+    // The newest row is read, and numbered the way `swarm read -n` numbers a long session.
     const last = read.lines[read.lines.length - 1];
     expect(last.text).toBe("r1000");
     expect(last.ref).toBe(-1);
@@ -456,7 +456,7 @@ describe("an incomplete read reaches the model marked", () => {
     ),
   ];
 
-  test("the excerpts name the unread stretch by `cast read` numbers", () => {
+  test("the excerpts name the unread stretch by `swarm read` numbers", () => {
     const ctx = selectAskContext(read, {
       budget: 100_000,
       termCount: 0,

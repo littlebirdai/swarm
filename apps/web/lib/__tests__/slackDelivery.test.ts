@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LINK_DEFAULTS } from "@codecast/convex/convex/lib/slackMirror";
+import { LINK_DEFAULTS } from "@swarm/convex/convex/lib/slackMirror";
 import { slackComposerDelivery } from "../slackDelivery";
 import type { ChatSlackLinkRow } from "../../store/chatSlice";
 
@@ -48,10 +48,7 @@ describe("Slack composer delivery", () => {
       slackComposerDelivery({ ...link, paused: true }, "alice"),
     ).toBeNull();
     expect(
-      slackComposerDelivery(
-        { ...link, direction: "slack_to_codecast" },
-        "alice",
-      ),
+      slackComposerDelivery({ ...link, direction: "slack_to_swarm" }, "alice"),
     ).toBeNull();
     expect(
       slackComposerDelivery(

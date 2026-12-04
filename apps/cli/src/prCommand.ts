@@ -1,4 +1,4 @@
-// `cast pr`: pull requests from the shell.
+// `swarm pr`: pull requests from the shell.
 //
 // A pull request is a codecast object like a session or a task: it carries a
 // state, checks, reviews, the tasks it closes and the session that shepherds it
@@ -9,7 +9,7 @@
 // number, a GitHub or codecast URL, or nothing at all. Nothing means "the PR
 // this session is bound to", and failing that "the PR for the branch I am
 // standing on". The parsing is shared with the server
-// (@codecast/pull-requests/prRefs); the resolution is the server's, so one rule decides what a bare 123
+// (@swarm/pull-requests/prRefs); the resolution is the server's, so one rule decides what a bare 123
 // means no matter who asks.
 //
 // Same deps pattern as stateCommand.ts / publish.ts: index.ts hands in config
@@ -21,23 +21,20 @@ import open from "open";
 import { apiPost, type PublishDeps } from "./castApi.js";
 import { readStdinBody, stdinText } from "./sendBody.js";
 import { readTaskPulseFor } from "./taskPulse.js";
-import {
-  changeGuideMarkdown,
-  type ChangeGuide,
-} from "@codecast/ship/changeGuide";
+import { changeGuideMarkdown, type ChangeGuide } from "@swarm/ship/changeGuide";
 import { fmt, c, icons } from "./colors.js";
 import {
   parsePrRef,
   extractRepoFromRemoteUrl,
-  codecastPrUrl,
+  swarmPrUrl,
   checkLabel,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 import { commandGroup } from "./commandGroups.js";
 import {
   placementLabel,
   type AnchorPlacement,
   type CodeAnchorText,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import {
   captureLocalAnchor,
   placeComments,
@@ -344,7 +341,7 @@ interface PrRow extends PrWatchRow {
 }
 
 /**
- * The `cast pr ls` table. Column widths come from the rows themselves so a
+ * The `swarm pr ls` table. Column widths come from the rows themselves so a
  * list of short branch names does not pay for a long one that is not there.
  */
 export function formatPrTable(rows: PrRow[], now: number = Date.now()): string {
@@ -418,7 +415,7 @@ function line(label: string, value: string | null | undefined): string | null {
   return `  ${fmt.label(label.padEnd(10))} ${value}`;
 }
 
-/** The `cast pr show` block. */
+/** The `swarm pr show` block. */
 export function formatPrShow(data: any, now: number = Date.now()): string {
   const pr = data.pull_request ?? data;
   const out: string[] = [];
@@ -431,7 +428,7 @@ export function formatPrShow(data: any, now: number = Date.now()): string {
 
   const rows = [
     line("url", pr.url),
-    line("page", pr.codecast_url),
+    line("page", pr.swarm_url),
     line(
       "branch",
       pr.head_ref
@@ -577,7 +574,7 @@ export function threadLocation(
 }
 
 /**
- * The file lines `cast pr threads` relocates against: the pull request's head
+ * The file lines `swarm pr threads` relocates against: the pull request's head
  * when this checkout has that commit, else the working tree when it is on the
  * head branch, else nothing (a guess against another branch would mislabel
  * every thread).
@@ -598,7 +595,7 @@ export function prHeadLines(
 }
 
 /**
- * The `cast pr threads` table. The short id leads because it is what the next
+ * The `swarm pr threads` table. The short id leads because it is what the next
  * command takes, and a resolved thread is dimmed rather than hidden so that
  * `--all` reads as one list.
  */
@@ -745,7 +742,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
       if (rows.length === 0 && local.repository) {
         console.log(
           fmt.muted(
-            `\nThis checkout is ${local.repository}. \`cast pr ls --state all\` widens the search.`,
+            `\nThis checkout is ${local.repository}. \`swarm pr ls --state all\` widens the search.`,
           ),
         );
       }
@@ -926,7 +923,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
         : options.repo
           ? options.repo
           : "every pull request you can see";
-      const header = `cast pr: watching ${scope} for changes${icons.dot} Ctrl-C to stop`;
+      const header = `swarm pr: watching ${scope} for changes${icons.dot} Ctrl-C to stop`;
       if (options.json) {
         if (process.stderr.isTTY) process.stderr.write(`${header}\n`);
       } else console.log(`${header}\n`);
@@ -976,7 +973,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
       const session = options.for ?? deps.detectCurrentSessionId() ?? undefined;
       if (action === "on" && !session) {
         fail(
-          "No session to bind. Pass one with --for (e.g. cast pr shepherd on 123 --for jx7c6zk)",
+          "No session to bind. Pass one with --for (e.g. swarm pr shepherd on 123 --for jx7c6zk)",
         );
       }
       const result = await apiPost(deps, "/cli/pr/shepherd", {
@@ -1037,11 +1034,8 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
       });
       if (!result.pull_request) fail(noMatch(locator));
       const url =
-        result.pull_request.codecast_url ??
-        codecastPrUrl(
-          result.pull_request.repository,
-          result.pull_request.number,
-        );
+        result.pull_request.swarm_url ??
+        swarmPrUrl(result.pull_request.repository, result.pull_request.number);
       console.log(url);
       if (!options.print) {
         try {
@@ -1064,11 +1058,11 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
     .option("--line <n>", "Anchor the comment to a line of that file")
     .option(
       "--hold",
-      "Keep it in your review instead of posting it now; `cast pr review` sends the batch",
+      "Keep it in your review instead of posting it now; `swarm pr review` sends the batch",
     )
     .option(
       "--reply <thread>",
-      "Answer a thread, named by the short id `cast pr threads` prints or by file:line",
+      "Answer a thread, named by the short id `swarm pr threads` prints or by file:line",
     )
     .option("--json", "Machine-readable output")
     .action(
@@ -1123,7 +1117,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
             : result.held
               ? `${c.green}ok${c.reset} held for your review of ${c.cyan}${result.repository}#${result.number}${c.reset} ` +
                 fmt.muted(
-                  "(`cast pr notes` lists it, `cast pr review` sends the batch)",
+                  "(`swarm pr notes` lists it, `swarm pr review` sends the batch)",
                 )
               : `${c.green}ok${c.reset} commented on ${c.cyan}${result.repository}#${result.number}${c.reset} ` +
                 fmt.muted(
@@ -1166,7 +1160,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
       if (notes.length === 0) {
         console.log(
           fmt.muted(
-            `No held notes on ${result.repository}#${result.number}. \`cast pr comment --hold --file f --line n "..."\` adds one.`,
+            `No held notes on ${result.repository}#${result.number}. \`swarm pr comment --hold --file f --line n "..."\` adds one.`,
           ),
         );
         return;
@@ -1184,7 +1178,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
       }
       console.log(
         fmt.muted(
-          "`cast pr review --approve|--request-changes|--comment` sends them as one review.",
+          "`swarm pr review --approve|--request-changes|--comment` sends them as one review.",
         ),
       );
     });
@@ -1193,7 +1187,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
     .argument("[ref]", "PR reference")
     .description(
       "The review threads on a pull request, open ones only unless you ask for all\n\n" +
-        "The short id in the first column is what `cast pr resolve` takes, and so is\n" +
+        "The short id in the first column is what `swarm pr resolve` takes, and so is\n" +
         "the file:line beside it.",
     )
     .option("--repo <owner/name>", "Repository to resolve the reference in")
@@ -1242,7 +1236,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
       .argument("[ref]", "PR reference")
       .description(
         verb === "resolve"
-          ? "Settle a review thread\n\nName it by the short id `cast pr threads` prints, or by file:line."
+          ? "Settle a review thread\n\nName it by the short id `swarm pr threads` prints, or by file:line."
           : "Reopen a review thread that was settled",
       )
       .option("--repo <owner/name>", "Repository to resolve the reference in")
@@ -1278,7 +1272,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
         "A review is your judgement, so it goes out as you and needs your GitHub\n" +
         "account connected. GitHub refuses some reviews by rule, approving your own\n" +
         "among them, and says so in its own words.\n\n" +
-        "Every note you hold (`cast pr comment --hold --file f --line n`) leaves with\n" +
+        "Every note you hold (`swarm pr comment --hold --file f --line n`) leaves with\n" +
         "it as one review. When a session owns the pull request, the whole review\n" +
         "reaches that session as one message the moment GitHub accepts it.",
     )
@@ -1423,7 +1417,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
   verb(
     "reviewers",
     "/cli/pr/reviewers",
-    "Ask people for a review, or withdraw the ask\n\n  cast pr reviewers 123 --add sam --add ada --remove old",
+    "Ask people for a review, or withdraw the ask\n\n  swarm pr reviewers 123 --add sam --add ada --remove old",
     (cmd) =>
       cmd
         .option("--add <login...>", "GitHub logins to ask")
@@ -1444,8 +1438,8 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
     "auto-merge",
     "/cli/pr/auto-merge",
     "Have GitHub merge the pull request once its required checks and reviews pass\n\n" +
-      "  cast pr auto-merge 123 --rebase   turn it on (squash by default)\n" +
-      "  cast pr auto-merge 123 --off      turn it off",
+      "  swarm pr auto-merge 123 --rebase   turn it on (squash by default)\n" +
+      "  swarm pr auto-merge 123 --off      turn it off",
     (cmd) =>
       cmd
         .option("--off", "Turn auto-merge off")
@@ -1553,7 +1547,7 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
 }
 
 /**
- * Sort out the two optional arguments of `cast pr comment`. One argument means
+ * Sort out the two optional arguments of `swarm pr comment`. One argument means
  * the reference was left out and this is the body: a reference always parses,
  * a comment almost never does.
  *
@@ -1588,6 +1582,6 @@ function noMatch(locator: PrLocator): string {
     .filter(Boolean)
     .join(" or ");
   return tried
-    ? `No pull request found by ${tried}. Pass one: cast pr show 123`
-    : "No pull request given, and none could be inferred here. Pass one: cast pr show 123";
+    ? `No pull request found by ${tried}. Pass one: swarm pr show 123`
+    : "No pull request given, and none could be inferred here. Pass one: swarm pr show 123";
 }

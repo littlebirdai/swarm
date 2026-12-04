@@ -1,6 +1,6 @@
-# Self-Hosting Codecast
+# Self-Hosting Swarm
 
-This guide walks through setting up a complete self-hosted Codecast instance from scratch. The hosted version at [codecast.sh](https://codecast.sh) handles all of this for you.
+This guide walks through setting up a complete self-hosted Swarm instance from scratch. The hosted version at [swarm.littlebird.ai](https://swarm.littlebird.ai) handles all of this for you.
 
 **Time estimate:** ~1 hour for the core setup (Convex + web + CLI), longer if you want mobile/desktop apps.
 
@@ -20,14 +20,14 @@ This guide walks through setting up a complete self-hosted Codecast instance fro
 
 - [Bun](https://bun.sh) 1.4+ (package manager and runtime; the repo pins `bun@1.4.4`)
 - [Railway](https://railway.app) account (or another hosting platform)
-- A domain name (e.g., `codecast.yourdomain.com`)
+- A domain name (e.g., `swarm.yourdomain.com`)
 - [Resend](https://resend.com) account (for auth emails)
 
 ---
 
 ## Step 1: Deploy Convex Backend
 
-Codecast uses self-hosted Convex for its real-time database. The setup runs four services on Railway.
+Swarm uses self-hosted Convex for its real-time database. The setup runs four services on Railway.
 
 ### 1a. Create the Railway project
 
@@ -46,14 +46,14 @@ This creates a Railway project with four services:
 
 ### 1b. Replace the reverse proxy
 
-The default Caddy proxy only routes `/.well-known/*` and `/api/auth/*`. Codecast also needs `/api/github-app/*`, `/api/webhooks/*`, `/api/public/*` and `/cli/*` routed to HTTP actions.
+The default Caddy proxy only routes `/.well-known/*` and `/api/auth/*`. Swarm also needs `/api/github-app/*`, `/api/webhooks/*`, `/api/public/*` and `/cli/*` routed to HTTP actions.
 
 Build and push the custom proxy from the repo:
 
 ```bash
 cd infra/convex-proxy
-docker build -t your-registry/codecast-convex-proxy .
-docker push your-registry/codecast-convex-proxy
+docker build -t your-registry/swarm-convex-proxy .
+docker push your-registry/swarm-convex-proxy
 ```
 
 Then update the Railway Caddy service to use your image. The custom Caddyfile routes:
@@ -76,7 +76,7 @@ The proxy reads its two upstreams from `CONVEX_SITE_UPSTREAM` (port 3211) and `C
 After the first deployment, check the `convex-backend` deploy logs for a line like:
 
 ```
-Admin key: codecast|0197af29e398027e9d7f...
+Admin key: swarm|0197af29e398027e9d7f...
 ```
 
 Copy this key; every Convex CLI command needs it.
@@ -109,7 +109,7 @@ Edit `.env.local`:
 
 ```bash
 CONVEX_SELF_HOSTED_URL=https://convex.yourdomain.com
-CONVEX_SELF_HOSTED_ADMIN_KEY=codecast|your-admin-key-from-step-1c
+CONVEX_SELF_HOSTED_ADMIN_KEY=swarm|your-admin-key-from-step-1c
 ```
 
 Deploy:
@@ -221,7 +221,7 @@ Visit `https://yourdomain.com`. You should see the login page. Create an account
 
 ## Step 3: Authentication Setup
 
-Codecast supports three auth providers. Email + password works out of the box with Resend. GitHub and Apple are optional. The provider setup is shared code in `@platform/auth/convex` (vendored under `platform/packages/`); `apps/server/convex/auth.ts` holds only codecast's settings.
+Swarm supports three auth providers. Email + password works out of the box with Resend. GitHub and Apple are optional. The provider setup is shared code in `@platform/auth/convex` (vendored under `platform/packages/`); `apps/server/convex/auth.ts` holds only swarm's settings.
 
 ### Email + Password (with Resend)
 
@@ -230,7 +230,7 @@ Codecast supports three auth providers. Email + password works out of the box wi
 3. Create an API key
 4. Set `RESEND_API_KEY` on your Convex deployment
 
-**Important:** Every email (sign-in codes, password reset, welcome) is sent from the codecast brand's sender address: `apps/server/convex/emails/send.ts` builds it with `senderAddress(BRAND)` from `@platform/email`, with `BRAND` defined in `emails/render.ts`. Point that brand at a domain you have verified in Resend, or sends will fail.
+**Important:** Every email (sign-in codes, password reset, welcome) is sent from the swarm brand's sender address: `apps/server/convex/emails/send.ts` builds it with `senderAddress(BRAND)` from `@platform/email`, with `BRAND` defined in `emails/render.ts`. Point that brand at a domain you have verified in Resend, or sends will fail.
 
 ### GitHub OAuth
 
@@ -263,7 +263,7 @@ Codecast supports three auth providers. Email + password works out of the box wi
 
 **Gotcha:** Apple Sign-In does not work on `localhost`. You must test against a deployed instance.
 
-The iOS app's native Apple sign-in is a separate path: its token is issued for the app's bundle id, set as `appleNative.audience` in `auth.ts` (`com.ashotp.codecast`). Change it to your own bundle id if you build the mobile app.
+The iOS app's native Apple sign-in is a separate path: its token is issued for the app's bundle id, set as `appleNative.audience` in `auth.ts` (`ai.littlebird.swarm`). Change it to your own bundle id if you build the mobile app.
 
 ---
 
@@ -283,26 +283,26 @@ bun run apps/cli/src/main.ts --version
 ```bash
 cd apps/cli
 bun run build:binary
-# Produces: apps/cli/codecast (single-file executable)
+# Produces: apps/cli/swarm (single-file executable)
 ```
 
 ### Install and configure
 
 ```bash
 # Copy the binary
-cp apps/cli/codecast ~/.local/bin/codecast
-ln -sf ~/.local/bin/codecast ~/.local/bin/cast
+cp apps/cli/swarm ~/.local/bin/swarm
+ln -sf ~/.local/bin/swarm ~/.local/bin/cast
 
-# Point the CLI at your instance (writes ~/.codecast/config.json)
-cast config convex_url https://convex.yourdomain.com
-cast config web_url https://yourdomain.com
+# Point the CLI at your instance (writes ~/.swarm/config.json)
+swarm config convex_url https://convex.yourdomain.com
+swarm config web_url https://yourdomain.com
 
 # Authenticate (opens the browser)
-cast auth
+swarm auth
 
 # Start the daemon, and start it on every login
-cast start
-cast setup
+swarm start
+swarm setup
 ```
 
 ### Distribute to your team
@@ -322,9 +322,9 @@ To distribute pre-built binaries like the hosted version:
    ./scripts/deploy.sh
    ```
 
-This builds binaries for all 5 targets (macOS arm64/x64, Linux arm64/x64, Windows x64), uploads them to your bucket, and generates a `latest.json` manifest with SHA256 checksums. Its R2 bucket name (`codecast`) is set in the script. The hosted version cuts releases from CI instead (`.github/workflows/cut-cli-release.yml`), which signs the macOS binaries with a Developer ID certificate held in repo secrets; adapt that workflow if you want signed binaries.
+This builds binaries for all 5 targets (macOS arm64/x64, Linux arm64/x64, Windows x64), uploads them to your bucket, and generates a `latest.json` manifest with SHA256 checksums. Its R2 bucket name (`swarm`) is set in the script. The hosted version cuts releases from CI instead (`.github/workflows/cut-cli-release.yml`), which signs the macOS binaries with a Developer ID certificate held in repo secrets; adapt that workflow if you want signed binaries.
 
-4. Point `DOWNLOAD_HOST` in `apps/web/public/install.sh` at your bucket's public URL. The Windows installer (`install.ps1`) installs inside WSL by fetching `https://codecast.sh/install`; change that URL to your web app's.
+4. Point `DOWNLOAD_HOST` in `apps/web/public/install.sh` at your bucket's public URL. The Windows installer (`install.ps1`) installs inside WSL by fetching `https://swarm.littlebird.ai/install`; change that URL to your web app's.
 
 ### Supported agents
 
@@ -349,10 +349,10 @@ npm run build:local
 npm run install:local
 ```
 
-The app loads whatever URL is in `CODECAST_URL` (defaults to `https://codecast.sh`). The `dev` script pins it to `https://local.codecast.sh`, so run Electron directly to point it elsewhere:
+The app loads whatever URL is in `SWARM_URL` (defaults to `https://swarm.littlebird.ai`). The `dev` script pins it to `https://local.swarm.littlebird.ai`, so run Electron directly to point it elsewhere:
 
 ```bash
-CODECAST_URL=https://yourdomain.com npx electron .
+SWARM_URL=https://yourdomain.com npx electron .
 ```
 
 A packaged build takes the same variable at launch; to change its built-in default, edit `PROD_URL` in `apps/desktop/main.js`.
@@ -364,13 +364,13 @@ For signed + notarized builds that you can distribute to others:
 1. **Apple Developer Account** ($99/year): Enroll at [developer.apple.com](https://developer.apple.com)
 2. **Developer ID Application certificate**: Create in Xcode or the Apple Developer portal, install in your Keychain
 3. **Notarization credentials**: Either:
-   - Create a Keychain profile: `xcrun notarytool store-credentials "codecast" --apple-id you@example.com --team-id YOUR_TEAM_ID`
+   - Create a Keychain profile: `xcrun notarytool store-credentials "swarm" --apple-id you@example.com --team-id YOUR_TEAM_ID`
    - Or set env vars: `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID`
 
 Build:
 
 ```bash
-# With a keychain profile named "codecast" (what `npm run build` sets)
+# With a keychain profile named "swarm" (what `npm run build` sets)
 npm run build
 
 # With env vars (call electron-builder directly: the build script pins the keychain profile)
@@ -379,11 +379,11 @@ APPLE_ID=you@example.com APPLE_PASSWORD=xxxx-xxxx-xxxx-xxxx APPLE_TEAM_ID=XXXXXX
 
 The hosted app releases through `apps/desktop/scripts/release.sh`, which builds, notarizes and publishes in one step.
 
-Output: `apps/desktop/dist/Codecast-{version}-arm64.dmg`
+Output: `apps/desktop/dist/Swarm-{version}-arm64.dmg`
 
 ### Auto-update
 
-The desktop app checks `https://dl.codecast.sh/desktop` for updates on startup. To host your own update server:
+The desktop app checks `https://dl.swarm.littlebird.ai/desktop` for updates on startup. To host your own update server:
 
 1. Upload the `.zip` and `latest-mac.yml` from `dist/` to your S3 bucket under a `/desktop/` prefix
 2. Update the `publish` URL in `apps/desktop/package.json` to point at your bucket
@@ -400,7 +400,7 @@ The mobile app is built with Expo (React Native) and distributed via EAS Build.
 - Apple Developer account (for iOS builds)
 - Update `app.json` with your own values:
   - `owner`: your Expo account username
-  - `bundleIdentifier`: your reverse-domain ID (e.g., `com.yourdomain.codecast`)
+  - `bundleIdentifier`: your reverse-domain ID (e.g., `com.yourdomain.swarm`)
   - `projectId`: create with `npx eas init` or in the Expo dashboard
 
 ### Configure
@@ -477,7 +477,7 @@ The GitHub App links pull requests and commits to the sessions that wrote them, 
 
 1. Go to [GitHub Developer Settings](https://github.com/settings/apps) > New GitHub App
 2. Configure:
-   - **Name:** `codecast-yourorg` (must be globally unique)
+   - **Name:** `swarm-yourorg` (must be globally unique)
    - **Homepage URL:** `https://yourdomain.com`
    - **Callback URL:** `https://convex.yourdomain.com/api/github-app/callback`
    - **Setup URL:** `https://yourdomain.com/settings/integrations/github-app`
@@ -509,7 +509,7 @@ cat your-app.pem | base64 | tr -d '\n'
 npx convex env set GITHUB_APP_ID "your-app-id"
 npx convex env set GITHUB_APP_PRIVATE_KEY "base64-encoded-pem"
 npx convex env set GITHUB_APP_WEBHOOK_SECRET "your-webhook-secret"
-npx convex env set GITHUB_APP_SLUG "codecast-yourorg"
+npx convex env set GITHUB_APP_SLUG "swarm-yourorg"
 
 # The App's OAuth client pair, from the same settings page. The install
 # callback exchanges the `code` GitHub sends for a user token and asks
@@ -579,19 +579,19 @@ Each is off until its variables are set on the Convex deployment (`npx convex en
 | Token-based connections (stored API tokens) | `CONNECTION_SECRETS_KEY` (rotating it orphans every stored token)                                                      |
 | iOS push notifications                      | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY`, `APNS_ENV`                                                             |
 | Media (images, published-page video)        | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MEDIA_PUBLIC_BASE`                            |
-| Signed outbound requests                    | `CODECAST_SIGNING_KEY` (generate with `bun apps/server/scripts/codecast-signing-key.ts`)                               |
+| Signed outbound requests                    | `SWARM_SIGNING_KEY` (generate with `bun apps/server/scripts/swarm-signing-key.ts`)                                     |
 | Sentry issue webhooks                       | `SENTRY_WEBHOOK_SECRET`                                                                                                |
 
 ### Linear
 
 1. In Linear, create an OAuth application (Settings > API > OAuth applications). Its callback URL is `https://convex.yourdomain.com/api/webhooks/oauth-connector/callback`, that is `CONVEX_SITE_URL` plus the path.
-2. Codecast requests the scopes `read`, `write`, `comments:create` and `app:assignable`, and installs as the app (`actor=app`). `app:assignable` lets people delegate an issue to the Codecast app. A workspace connected before it was requested gets it by reconnecting Linear in Codecast.
+2. Swarm requests the scopes `read`, `write`, `comments:create` and `app:assignable`, and installs as the app (`actor=app`). `app:assignable` lets people delegate an issue to the Swarm app. A workspace connected before it was requested gets it by reconnecting Linear in Swarm.
 3. Enable webhooks on the application with URL `https://convex.yourdomain.com/api/webhooks/linear` and resource types Issue and Comment.
 4. Set the application's client id and secret as `LINEAR_OAUTH_CLIENT_ID` and `LINEAR_OAUTH_CLIENT_SECRET`, and its webhook signing secret as `LINEAR_WEBHOOK_SECRET`.
 
 ### Embeddings (grouping findings)
 
-Session search is full text and needs no key. `OPENAI_API_KEY` lets Codecast group similar findings with OpenAI `text-embedding-3-small`:
+Session search is full text and needs no key. `OPENAI_API_KEY` lets Swarm group similar findings with OpenAI `text-embedding-3-small`:
 
 ```bash
 npx convex env set OPENAI_API_KEY "sk-..."
@@ -648,15 +648,15 @@ The Caddy service needs `CONVEX_SITE_UPSTREAM` and `CONVEX_BACKEND_UPSTREAM` (St
 | `SENTRY_ORG`        | No                 | Sentry org (build-time)        |
 | `SENTRY_PROJECT`    | No                 | Sentry project (build-time)    |
 
-### CLI (`~/.codecast/config.json`)
+### CLI (`~/.swarm/config.json`)
 
-| Key          | Purpose                              |
-| ------------ | ------------------------------------ |
-| `convex_url` | Convex backend URL                   |
-| `web_url`    | Web dashboard URL                    |
-| `auth_token` | User auth token (set by `cast auth`) |
+| Key          | Purpose                               |
+| ------------ | ------------------------------------- |
+| `convex_url` | Convex backend URL                    |
+| `web_url`    | Web dashboard URL                     |
+| `auth_token` | User auth token (set by `swarm auth`) |
 
-`cast config` lists every key and sets one: `cast config <key> <value>`.
+`swarm config` lists every key and sets one: `swarm config <key> <value>`.
 
 ### CLI Deploy (`apps/cli/.env.deploy`)
 
@@ -677,13 +677,13 @@ The Caddy service needs `CONVEX_SITE_UPSTREAM` and `CONVEX_BACKEND_UPSTREAM` (St
 
 ### Desktop
 
-| Variable                    | Purpose                                              |
-| --------------------------- | ---------------------------------------------------- |
-| `CODECAST_URL`              | Web app URL to load (default: `https://codecast.sh`) |
-| `APPLE_TEAM_ID`             | For notarization                                     |
-| `APPLE_ID`                  | For notarization                                     |
-| `APPLE_PASSWORD`            | App-specific password for notarization               |
-| `NOTARIZE_KEYCHAIN_PROFILE` | Alternative to Apple ID method                       |
+| Variable                    | Purpose                                                      |
+| --------------------------- | ------------------------------------------------------------ |
+| `SWARM_URL`                 | Web app URL to load (default: `https://swarm.littlebird.ai`) |
+| `APPLE_TEAM_ID`             | For notarization                                             |
+| `APPLE_ID`                  | For notarization                                             |
+| `APPLE_PASSWORD`            | App-specific password for notarization                       |
+| `NOTARIZE_KEYCHAIN_PROFILE` | Alternative to Apple ID method                               |
 
 ---
 
@@ -709,7 +709,7 @@ The callback URL registered in GitHub must point to your **Convex** domain: `htt
 
 ### CLI can't connect
 
-1. Verify `~/.codecast/config.json` has the correct `convex_url`
+1. Verify `~/.swarm/config.json` has the correct `convex_url`
 2. Test connectivity: `curl https://convex.yourdomain.com`
 3. Check that the Caddy proxy is routing correctly
 

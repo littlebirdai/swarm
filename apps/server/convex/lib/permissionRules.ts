@@ -1,4 +1,4 @@
-// The server half of codecast's permission rules (@codecast/policy/permissionRules has the parsing and matching). A rule belongs to the
+// The server half of swarm's permission rules (@swarm/policy/permissionRules has the parsing and matching). A rule belongs to the
 // person whose sessions it settles, and applies inside one project (the
 // repository, so its worktrees and clones share it) and one workspace (the
 // team the session works in, or the person's own: a rule kept in a team's
@@ -8,7 +8,7 @@
 // Only its owner reads or removes it: an approval governs commands on the
 // owner's own machines, and nobody else's answer may widen that.
 import type { Doc } from "../_generated/dataModel";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 
 type ConvLike = Pick<
   Doc<"conversations">,

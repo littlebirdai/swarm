@@ -17,19 +17,19 @@ import {
 } from "lucide-react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   callAnchorKey,
   callPathRef,
   type CallAnchor,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 import {
   isMeetRoomKey,
   isRecRoomKey,
   sessionRoomConversationId,
-} from "@codecast/calls/callRoomKeys";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/calls/callRoomKeys";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { useInboxStore, useMyUserId } from "../../store/inboxStore";
 import { navigateMainWindow } from "../../lib/desktop";
 import { settleComposerAttachments } from "../../lib/draftImages";

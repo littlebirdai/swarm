@@ -9,7 +9,7 @@
 
 import { useSettingsData } from "../../hooks/useSyncSettings";
 import { BookMarked, Loader2 } from "lucide-react";
-import type { AppConnectionScope } from "@codecast/connectors/appDescriptors";
+import type { AppConnectionScope } from "@swarm/connectors/appDescriptors";
 import { LedgerLine } from "./parts";
 
 export function GithubInstallDetail({
@@ -110,9 +110,9 @@ export function GithubInstallDetail({
       )}
       <p className="mt-2 text-meta leading-relaxed text-sol-text-dim">
         A repository owned by an account that is not listed here is invisible to
-        codecast until the App is installed on that account. Which repositories
-        an install covers is chosen on GitHub; codecast follows the change as
-        soon as GitHub reports it and brings in the pull requests already there.
+        swarm until the App is installed on that account. Which repositories an
+        install covers is chosen on GitHub; swarm follows the change as soon as
+        GitHub reports it and brings in the pull requests already there.
       </p>
     </div>
   );

@@ -1,8 +1,8 @@
 import { parseEntityUrl, entityRoute } from "./entityLinks";
 
 /**
- * In-app route for a canvas anchor that points at a codecast object
- * (https://codecast.sh/conversation/<id>#msg-…, /tasks/ct-…, …), else null.
+ * In-app route for a canvas anchor that points at a swarm object
+ * (https://swarm.littlebird.ai/conversation/<id>#msg-…, /tasks/ct-…, …), else null.
  * Null means the link is genuinely external and keeps its new-tab default.
  * The fragment survives so message deep links (#msg-<id>) still land.
  */

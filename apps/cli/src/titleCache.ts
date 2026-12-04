@@ -1,5 +1,5 @@
 // Session titles the daemon has generated, keyed by agent session id
-// (~/.codecast/titles.json). The daemon owns writes; anything else reads.
+// (~/.swarm/titles.json). The daemon owns writes; anything else reads.
 
 import * as fs from "node:fs";
 import * as path from "node:path";

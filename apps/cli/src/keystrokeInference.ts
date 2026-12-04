@@ -3,7 +3,7 @@
 // Claude emits nothing when the user presses Ctrl+C mid-turn, and nothing when
 // the user answers an AskUserQuestion. Both are discovered after the fact, from
 // the transcript, so the web keeps painting "working" or "waiting for input"
-// for the whole flush latency. Where cast can SEE the input bytes it can know
+// for the whole flush latency. Where swarm can SEE the input bytes it can know
 // sooner: the integrated terminal proxy, the remote pane stream, and the keys
 // the daemon itself sends.
 //
@@ -13,7 +13,7 @@
 // down. It exists to fill a MISSING signal, not to outrank one that arrived.
 //
 // NOT COVERED, by construction: a pane the human drives from a raw `tmux
-// attach`. Those bytes travel from their own terminal into tmux and cast never
+// attach`. Those bytes travel from their own terminal into tmux and swarm never
 // sees them, so such a session keeps the old transcript-latency behaviour.
 // Nothing here degrades it, and no amount of tmux polling would recover it —
 // tmux does not report the input it delivers.
@@ -27,7 +27,7 @@ import {
   MID_TURN_AGENT_STATUSES,
   STATUS_TRUST_TTL_MS,
   type AgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import fs from "fs";
 import path from "path";
 import { isSafeStatusSessionId } from "./statusSpool.js";
@@ -85,7 +85,7 @@ export function parseAskInputSidecar(
   return null;
 }
 
-/** Read ~/.codecast/ask-input/<session>.json off the loop. */
+/** Read ~/.swarm/ask-input/<session>.json off the loop. */
 export async function readAskInputSidecar(
   dir: string,
   sessionId: string,

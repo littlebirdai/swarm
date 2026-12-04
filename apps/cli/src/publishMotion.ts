@@ -1,4 +1,4 @@
-// `cast publish <dir> --render`: a HyperFrames composition rendered to MP4.
+// `swarm publish <dir> --render`: a HyperFrames composition rendered to MP4.
 //
 // The render lands inside the composition's directory (cast-render/motion.mp4
 // beside a small manifest), so it rides every later publish of the directory as
@@ -18,7 +18,7 @@ import {
   MOTION_RENDER_MP4,
   pageIsMotion,
   type MotionRenderManifest,
-} from "@codecast/pages/castMotion";
+} from "@swarm/pages/castMotion";
 import { pickBundleEntry } from "./publishCommand.js";
 import { captureThumb } from "./publishThumb.js";
 
@@ -110,7 +110,7 @@ export function renderMotion(
   const entry = motionEntry(dir, relPaths);
   if (!entry) {
     throw new Error(
-      "--render needs a HyperFrames composition: an index.html whose root element carries data-composition-id, data-width and data-height (see the /cast-motion skill)",
+      "--render needs a HyperFrames composition: an index.html whose root element carries data-composition-id, data-width and data-height (see the /swarm-motion skill)",
     );
   }
   const outDir = path.join(dir, MOTION_RENDER_DIR);

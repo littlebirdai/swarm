@@ -1,38 +1,38 @@
 import { describe, expect, test } from "bun:test";
 import * as platform from "@platform/analytics/replay";
 import {
-  CODECAST_BATCH_LIMITS,
+  SWARM_BATCH_LIMITS,
   isReportedLogLevel,
-  type CodecastIngestItem,
-} from "@platform/analytics/codecast";
-import * as shared from "@codecast/replay/replay";
-import * as player from "@codecast/replay/replayPlayer";
+  type SwarmIngestItem,
+} from "@platform/analytics/swarm";
+import * as shared from "@swarm/replay/replay";
+import * as player from "@swarm/replay/replayPlayer";
 import {
-  parseCodecastJson,
+  parseSwarmJson,
   REPLAY_DOM_MODES as PLATFORM_DOM_MODES,
-} from "@platform/analytics/codecast";
+} from "@platform/analytics/swarm";
 import {
-  parseCodecastConfig,
+  parseSwarmConfig,
   REPLAY_DOM_MODES,
-} from "@codecast/connectors/codecastConfig";
-import codecastJson from "../../codecast.json";
+} from "@swarm/connectors/swarmConfig";
+import swarmJson from "../../swarm.json";
 import {
   INGEST_LIMITS,
   isGroupedLogLevel,
   LOG_LEVELS,
   type IngestItem,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 
-// @platform/analytics may not import codecast, so its recorder and sink spell
+// @platform/analytics may not import swarm, so its recorder and sink spell
 // the replay event types, the ingest item types, the batch caps and the
 // grouped log levels themselves. This holds the two
-// spellings to each other: the type lines fail `cast check web`, the
+// spellings to each other: the type lines fail `swarm check web`, the
 // assertions fail the test.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const sameEvents: Same<platform.ReplayEvent, shared.ReplayEvent> = true;
-const sameItems: Same<CodecastIngestItem, IngestItem> = true;
+const sameItems: Same<SwarmIngestItem, IngestItem> = true;
 
-describe("the platform recorder speaks codecast's replay contract", () => {
+describe("the platform recorder speaks swarm's replay contract", () => {
   test("event types, keys, console levels and limits match", () => {
     expect(sameEvents && sameItems).toBe(true);
     expect([...platform.REPLAY_KEYS]).toEqual([...shared.REPLAY_KEYS]);
@@ -60,26 +60,24 @@ describe("the platform recorder speaks codecast's replay contract", () => {
     );
   });
 
-  test("the DOM capture's caps and modes match, and both read a codecast.json's replay block alike", () => {
+  test("the DOM capture's caps and modes match, and both read a swarm.json's replay block alike", () => {
     expect(platform.REPLAY_DOM_LIMITS).toEqual(player.REPLAY_DOM_LIMITS);
     expect([...PLATFORM_DOM_MODES]).toEqual([...REPLAY_DOM_MODES]);
     const files: unknown[] = [
-      codecastJson,
+      swarmJson,
       { sources: {}, replay: { dom: "sampled", sampleRate: 0.25 } },
       { sources: {}, replay: { dom: "always", sampleRate: 2, extra: 1 } },
       { sources: {}, replay: "on" },
     ];
     for (const file of files)
-      expect(parseCodecastJson(file)).toEqual(
-        parseCodecastConfig(file) as never,
-      );
+      expect(parseSwarmJson(file)).toEqual(parseSwarmConfig(file) as never);
   });
 
   // The capture runs only while a person attends the page and ships only when
   // something keeps the recording (external-data.md X5); "sampled" would ship
   // the page of every sampled session, which nobody has decided to pay for.
   test("codecast web ships the page capture only when something keeps the recording", () => {
-    const parsed = parseCodecastConfig(codecastJson);
+    const parsed = parseSwarmConfig(swarmJson);
     expect(parsed.ok && (parsed.config.replay?.dom ?? "off")).toBe("onError");
   });
 
@@ -97,9 +95,9 @@ describe("the platform recorder speaks codecast's replay contract", () => {
   });
 });
 
-describe("the platform sink speaks codecast's ingest contract", () => {
+describe("the platform sink speaks swarm's ingest contract", () => {
   test("batch caps and the log levels it reports match the door", () => {
-    expect(CODECAST_BATCH_LIMITS).toEqual({
+    expect(SWARM_BATCH_LIMITS).toEqual({
       max_items: INGEST_LIMITS.max_items,
       max_bytes: INGEST_LIMITS.max_bytes,
     });

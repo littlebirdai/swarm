@@ -6,12 +6,12 @@ import { KeyRound, ExternalLink, Trash2, Loader2, Check } from "lucide-react";
 import {
   CLOUD_AGENT_PROVIDERS,
   type CloudAgentProviderSpec,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   PROVIDER_KEYS,
   getProviderKeySpec,
   type ProviderKeySpec,
-} from "@codecast/provider-keys/providerKeys";
+} from "@swarm/provider-keys/providerKeys";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import {
@@ -32,7 +32,7 @@ import {
 } from "../../../components/cloudAgents/providerUi";
 
 /**
- * "Provider keys" — manage the optional LLM API keys codecast injects into
+ * "Provider keys" — manage the optional LLM API keys swarm injects into
  * opencode/pi launches. Keys are additive: by default a client uses whatever auth is
  * already on the machine; a managed key just adds the provider's env var. Keys stay
  * on your devices — sealed to the device's public key in the browser, so Convex only
@@ -49,7 +49,7 @@ export default function ProviderKeysPage() {
         <SettingsSection title="Provider keys" icon={KeyRound} padded>
           <p className="text-center text-sm text-sol-text-muted">
             No online machine to manage keys on. Start the daemon with{" "}
-            <code className="font-mono text-sol-text">cast daemon</code> on a
+            <code className="font-mono text-sol-text">swarm daemon</code> on a
             machine, then manage its provider keys here.
           </p>
         </SettingsSection>
@@ -105,7 +105,7 @@ function ProviderKeyList({ device }: { device: Device }) {
         {!pubkey && (
           <div className="px-4 py-3.5 text-[13px] text-sol-text-muted sm:px-5">
             This machine&apos;s daemon predates managed keys. Update it with{" "}
-            <code className="font-mono text-sol-text">cast update</code> to set
+            <code className="font-mono text-sol-text">swarm update</code> to set
             keys from here.
           </div>
         )}

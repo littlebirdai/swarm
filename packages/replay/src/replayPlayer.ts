@@ -2,25 +2,25 @@
 // X5, "Playing a replay"). A replay's semantic stream (packages/replay/src/replay.ts) is
 // what an agent reads as text; beside it a recording may keep its raw rrweb
 // capture, the page itself, as "DOM chunks". One player renders that capture,
-// and it never runs on codecast.sh's origin: customer DOM is untrusted markup,
+// and it never runs on swarm.littlebird.ai's origin: customer DOM is untrusted markup,
 // so the player is a page on its own origin (REPLAY_PLAYER_ORIGIN, the
-// infra/replay-player worker), embedded by codecast in an iframe, and loading
+// infra/replay-player worker), embedded by swarm in an iframe, and loading
 // its events through a capability Convex mints for one replay. People use it
 // interactively (the /ops replay page, an `rp-N@1:23` embed in markdown);
 // agents get its frame mode, rendered server side by the same worker
-// (`cast replay snap`), so a cloud host sees what a laptop sees.
+// (`swarm replay snap`), so a cloud host sees what a laptop sees.
 //
 // Every surface that builds a player URL, speaks to the player or asks for a
 // frame imports this file: the Convex mint and manifest route, the worker and
 // its page, the web embed and the CLI.
 
-import { formatCallTime, parseCallTime } from "@codecast/calls/callRecordings";
+import { formatCallTime, parseCallTime } from "@swarm/calls/callRecordings";
 
-/** The origin the player is served from. Never codecast.sh itself. */
-export const REPLAY_PLAYER_ORIGIN = "https://replay.codecast.sh";
+/** The origin the player is served from. Never swarm.littlebird.ai itself. */
+export const REPLAY_PLAYER_ORIGIN = "https://replay.swarm.littlebird.ai";
 
 /** The Convex origin the player page reads its manifest from. */
-export const REPLAY_MANIFEST_ORIGIN = "https://convex.codecast.sh";
+export const REPLAY_MANIFEST_ORIGIN = "https://convex.swarm.littlebird.ai";
 
 /** The manifest route a capability is exchanged at (GET ?cap=). */
 export const REPLAY_PLAYER_MANIFEST_PATH = "/cli/replays/player";
@@ -149,7 +149,7 @@ export type ReplayChunkKind = (typeof REPLAY_CHUNK_KINDS)[number];
 /**
  * Stylesheets a DOM capture names by href. Copying every linked sheet's text
  * into every snapshot was three quarters of a snapshot's time and size (60 ms
- * and 4.5 MB on the codecast inbox, against 16 ms and 1.5 MB without), so the
+ * and 4.5 MB on the swarm inbox, against 16 ms and 1.5 MB without), so the
  * SDK records a `<link>` as rrweb leaves it, href and all, and uploads each
  * sheet's text once (replay-sign `kind: "style"`). The bucket keeps one copy
  * per source, day and content (styles/<day>/<sha256>), so a sheet is stored
@@ -262,7 +262,7 @@ export function replayCaptureProblem(
   if (!snapshot)
     return "This capture has no full snapshot of the page, so there is nothing to draw.";
   if (wireframes)
-    return "This mobile recording was stored before its screens could be drawn. Reading the replay again (cast replay show, or its page) imports it in a form the player draws.";
+    return "This mobile recording was stored before its screens could be drawn. Reading the replay again (swarm replay show, or its page) imports it in a form the player draws.";
   return "This recording is in a format the player cannot draw, so there is no frame to show. Its text timeline still reads.";
 }
 
@@ -390,8 +390,8 @@ export interface ReplayPlayerLink {
 // any command, whose origin it then posts to. A host answers `hello` with
 // `hello`.
 
-export const REPLAY_PLAYER_SOURCE = "codecast-replay-player";
-export const REPLAY_HOST_SOURCE = "codecast-replay-host";
+export const REPLAY_PLAYER_SOURCE = "swarm-replay-player";
+export const REPLAY_HOST_SOURCE = "swarm-replay-host";
 
 /** Player to host. */
 export type ReplayPlayerMessage =
@@ -503,7 +503,7 @@ export function parseReplayHostMessage(d: unknown): ReplayHostMessage | null {
 export const REPLAY_FRAME_LIMITS = {
   /** Frames one request renders, in one browser session. */
   max_frames_per_request: 12,
-  /** Frames one `cast replay snap` takes across a range. */
+  /** Frames one `swarm replay snap` takes across a range. */
   max_frames: 50,
   /** The visible text of a rendered frame, as returned. */
   outline_max_chars: 4 * 1024,

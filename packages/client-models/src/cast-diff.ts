@@ -1,8 +1,8 @@
 // The ```cast-diff fence: its body is verbatim `git diff` output, drawn as
 // one card per file (web InlineDiff, mobile CastDiff). Pure, so both apps
 // parse a diff the same way.
-import { parsePatch } from "@codecast/convex/convex/fileChanges/patchParser";
-import type { PatchHunk } from "@codecast/convex/convex/fileChanges/patchParser";
+import { parsePatch } from "@swarm/convex/convex/fileChanges/patchParser";
+import type { PatchHunk } from "@swarm/convex/convex/fileChanges/patchParser";
 
 export const DIFF_FENCE = "cast-diff";
 

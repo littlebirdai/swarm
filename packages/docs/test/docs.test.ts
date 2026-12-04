@@ -218,7 +218,7 @@ describe("docMentionExcerpt", () => {
   test("the rendered excerpt names the doc and how to read the rest", () => {
     const md = renderDocMentionExcerpt(long, "s979abc", 500);
     expect(md).toContain("L63 ## Workstreams");
-    expect(md).toContain("cast doc show s979abc <from>:<to>");
+    expect(md).toContain("swarm doc show s979abc <from>:<to>");
     expect(md).not.toContain("intro line 59");
   });
 });

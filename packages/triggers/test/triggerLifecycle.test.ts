@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   formatScheduledTask,
   parseScheduledTask,
-} from "@codecast/messages/machineMessages";
-import type { RoleCard } from "@codecast/org/roleCard";
-import { ORG_REVIEW_FOCUSES } from "@codecast/org/orgReview";
+} from "@swarm/messages/machineMessages";
+import type { RoleCard } from "@swarm/org/roleCard";
+import { ORG_REVIEW_FOCUSES } from "@swarm/org/orgReview";
 import {
   pendingEventsBlock,
   runOwnerOf,
@@ -140,7 +140,7 @@ describe("triggerLifecycleInstructions", () => {
   test("every trigger gets the defaults except a role's routine", () => {
     expect(
       triggerLifecycleInstructions({ _id: "t1", short_id: "tr-1" }),
-    ).toContain("cast trigger complete tr-1");
+    ).toContain("swarm trigger complete tr-1");
     expect(
       triggerLifecycleInstructions({
         _id: "t1",
@@ -244,7 +244,7 @@ describe("triggerRunFrame", () => {
     });
   });
 
-  // A hosted routine wakes the hosted assistant, which has no cast to follow:
+  // A hosted routine wakes the hosted assistant, which has no swarm to follow:
   // its frame is the instruction alone, stashed or not.
   test("a hosted routine's frame is its instruction alone", () => {
     const hosted = {
@@ -266,7 +266,7 @@ describe("triggerRunFrame", () => {
     }
   });
 
-  // A focus a person gave one run (@codecast/org/orgReview): named on the frame, its
+  // A focus a person gave one run (@swarm/org/orgReview): named on the frame, its
   // words ahead of the routine's own, and gone from the next plain run.
   test("a focused run names its focus and leads with the focus's words; an unknown key is no focus", () => {
     const focused = triggerRunFrame(

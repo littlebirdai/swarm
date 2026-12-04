@@ -1,5 +1,5 @@
 /**
- * The laptop side of a cloud host's `cast browser sync`: the args contract,
+ * The laptop side of a cloud host's `swarm browser sync`: the args contract,
  * the host resolution that never wakes a box, the carry's security order,
  * the daemon handler's serialization, and the words the host prints.
  * Everything here runs with injected deps — no ssh, no AWS, no Chrome.
@@ -710,18 +710,18 @@ describe("the words the host prints", () => {
     ).toEqual({ message: "host i-1 is stopped — nothing was carried" });
     expect(
       explainSyncFailure(
-        "cookie carries into host i-1 are disabled in ~/.codecast/browser/hosts.json (browserSync: false)",
+        "cookie carries into host i-1 are disabled in ~/.swarm/browser/hosts.json (browserSync: false)",
       ).message,
     ).toContain("browserSync: false");
   });
   test("cloudHostSignInHint names the sync command, Google, the missing account and the datacenter note — never the laptop's advice", () => {
     const note = cloudHostSignInHint("https://github.com/login?return_to=x")!;
-    expect(note).toContain("`cast browser sync github.com`");
+    expect(note).toContain("`swarm browser sync github.com`");
     expect(note).toContain("Google");
     expect(note).toContain("no Google account");
     expect(note).toContain(DATACENTER_IP_NOTE);
     for (const banned of [
-      "cast browser login",
+      "swarm browser login",
       "extension",
       "signs it in from your account",
     ])

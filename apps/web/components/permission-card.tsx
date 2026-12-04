@@ -2,7 +2,7 @@ import { useContext, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useEventListener } from "../hooks/useEventListener";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { MenuKeyCaps } from "./KeyboardShortcutsHelp";
 import { matchesAction } from "../shortcuts";
 import { useInboxStore } from "../store/inboxStore";
@@ -11,16 +11,16 @@ import {
   promptAnswererLabel,
   submitApprovalAnswer,
 } from "../store/approval-card-actions";
-import { formatToolName } from "@codecast/render/toolNames";
+import { formatToolName } from "@swarm/render/toolNames";
 import {
   permissionSourceTags,
   removalCountLabel,
   type PermissionRemoval,
-} from "@codecast/render/permissionCardStyle";
+} from "@swarm/render/permissionCardStyle";
 import {
   permissionRuleLabel,
   type PermissionRuleRequest,
-} from "@codecast/policy/permissionRules";
+} from "@swarm/policy/permissionRules";
 import { useIsModernStyle } from "../hooks/useVisualStyle";
 import { ModernPermissionStack } from "./conversation/ModernPermissionStack";
 import { DecisionStepperContext } from "../hooks/useDecisionQueue";
@@ -100,7 +100,7 @@ export type PermissionViewItem<PId extends string = string> = {
   intent?: string;
   /** What each rm in the call would delete, read from the disk when it asked. */
   removals?: PermissionRemoval[];
-  /** The call in codecast's rule terms: "Always allow" keeps its `always` patterns. */
+  /** The call in swarm's rule terms: "Always allow" keeps its `always` patterns. */
   rule_request?: PermissionRuleRequest;
 };
 

@@ -1,12 +1,12 @@
 // Start a fix session from an Ops page (a replay or an issue). Both pages go
 // through here so the prompt quoting and the folder rule are one rule: the
 // session starts in the project the signal's source is attached to
-// (external-data.md: a source's project_id is the codecast project its
+// (external-data.md: a source's project_id is the swarm project its
 // signals attach under), and only a source with no project falls back to
 // wherever a new session would start from the page the person is on.
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { getStoreRuntime } from "@codecast/client-store/store-runtime";
-import { defaultNewSessionPath } from "@codecast/client-store/inbox/utils/project-paths";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { getStoreRuntime } from "@swarm/client-store/store-runtime";
+import { defaultNewSessionPath } from "@swarm/client-store/inbox/utils/project-paths";
 import {
   resolveContextProjectPath,
   type ContextPathStoreSlice,

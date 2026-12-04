@@ -16,7 +16,7 @@ declare module "*.py" {
   export default text;
 }
 
-declare module "*.cast" {
+declare module "*.swarm" {
   const text: string;
   export default text;
 }

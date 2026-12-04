@@ -2,8 +2,8 @@ import { useCallback } from "react";
 import type { ConvexReactClient } from "convex/react";
 import { captureException } from "@sentry/react";
 import { toast } from "sonner";
-import { api as typedApi } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as typedApi } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { formatMessagePartsForCopy } from "../../lib/conversationFormat";
 import { shareTokenArg } from "../../lib/shareTokenScope";
 import { copyToClipboard } from "../../lib/utils";
@@ -129,7 +129,7 @@ export function useConversationSessionActions({
       }
       const resumeId = shortId || managedSessionId || sessionId;
       if (!resumeId) return null;
-      return `${cdPrefix}cast resume ${resumeId}${targetAgent !== sourceAgent ? ` --as ${targetAgent}` : ""}`;
+      return `${cdPrefix}swarm resume ${resumeId}${targetAgent !== sourceAgent ? ` --as ${targetAgent}` : ""}`;
     },
     [
       conversationId,

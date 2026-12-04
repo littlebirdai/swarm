@@ -1,4 +1,4 @@
-// Codecast for outside agents: the /mcp read tools answer exactly what the
+// Swarm for outside agents: the /mcp read tools answer exactly what the
 // account can read in the app, and the OAuth path (register, consent, code,
 // token, refresh, disconnect) holds its rules. docs/architecture/agent-mcp.md.
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -23,11 +23,11 @@ import {
   MCP_CALLER_SIG_HEADER,
   MCP_ROUTES,
   signCallerAddress,
-} from "@codecast/capabilities/agentAccess";
+} from "@swarm/capabilities/agentAccess";
 
 beforeAll(() => {
   process.env.MCP_OAUTH_ENABLED = "1";
-  process.env.MCP_PUBLIC_ORIGIN = "https://codecast.test";
+  process.env.MCP_PUBLIC_ORIGIN = "https://swarm.test";
 });
 
 const OWNER_TOKEN = "owner-cast-token-" + "x".repeat(20);
@@ -254,7 +254,7 @@ describe("mcp read tools", () => {
     const r = await rpc(t, null, "initialize", {});
     expect(r.status).toBe(401);
     expect(r.headers.get("www-authenticate")).toContain(
-      'resource_metadata="https://codecast.test/.well-known/oauth-protected-resource"',
+      'resource_metadata="https://swarm.test/.well-known/oauth-protected-resource"',
     );
   });
 
@@ -386,7 +386,7 @@ describe("mcp read tools", () => {
     await seed(t);
     const open = (
       await tool(t, TEAMMATE_TOKEN, "read_page", {
-        page: "https://codecast.sh/a/openpage01",
+        page: "https://swarm.littlebird.ai/a/openpage01",
       })
     ).data;
     expect(open.text).toContain("# Open page");
@@ -572,7 +572,7 @@ describe("mcp read tools", () => {
     });
   });
 
-  test("a cast token reading through MCP is recorded", async () => {
+  test("a swarm token reading through MCP is recorded", async () => {
     const t = convexTest(schema, allModules);
     const ids = await seed(t);
     await tool(t, OWNER_TOKEN, "whoami");
@@ -636,12 +636,12 @@ describe("mcp oauth", () => {
     ).json()) as any;
     expect(meta.code_challenge_methods_supported).toEqual(["S256"]);
     expect(meta.registration_endpoint).toBe(
-      "https://codecast.test/oauth/register",
+      "https://swarm.test/oauth/register",
     );
     const res = (await (
       await t.fetch("/.well-known/oauth-protected-resource")
     ).json()) as any;
-    expect(res.resource).toBe("https://codecast.test/mcp");
+    expect(res.resource).toBe("https://swarm.test/mcp");
   });
 
   test("code, token, read, refresh, reuse and disconnect", async () => {
@@ -700,7 +700,7 @@ describe("mcp oauth", () => {
       ).data,
     ).toEqual({ found: false });
 
-    // A grant token is not a cast token.
+    // A grant token is not a swarm token.
     await expect(
       t.query(api.docs.get, {
         api_token: tokens.access_token,
@@ -841,7 +841,7 @@ describe("abuse limits", () => {
     expect(last).toBe(429);
   });
 
-  test("through codecast.sh, registration is limited per signed caller address, not per proxy", async () => {
+  test("through swarm.littlebird.ai, registration is limited per signed caller address, not per proxy", async () => {
     process.env.MCP_FORWARD_SECRET = "fwd-secret";
     try {
       const t = convexTest(schema, allModules);
@@ -1037,7 +1037,7 @@ describe("consent identity", () => {
 });
 
 describe("routes", () => {
-  test("every public MCP path codecast.sh forwards has a backend route", async () => {
+  test("every public MCP path swarm.littlebird.ai forwards has a backend route", async () => {
     const t = convexTest(schema, allModules);
     for (const backend of Object.values(MCP_ROUTES)) {
       const method = backend.includes("well-known") ? "GET" : "POST";
@@ -1067,9 +1067,11 @@ describe("pure helpers", () => {
     expect(redirectUriAllowed("https://x.test/cb#frag")).toBe(false);
   });
   test("page refs", () => {
-    expect(pageSlug("https://codecast.sh/a/abcDEF123?v=2")).toBe("abcDEF123");
+    expect(pageSlug("https://swarm.littlebird.ai/a/abcDEF123?v=2")).toBe(
+      "abcDEF123",
+    );
     expect(pageSlug("abcDEF123")).toBe("abcDEF123");
-    expect(pageSlug("https://codecast.sh/docs/x")).toBe(null);
+    expect(pageSlug("https://swarm.littlebird.ai/docs/x")).toBe(null);
   });
   test("html to text", () => {
     expect(htmlToText("<ul><li>a</li><li>b</li></ul>")).toBe("- a\n- b");

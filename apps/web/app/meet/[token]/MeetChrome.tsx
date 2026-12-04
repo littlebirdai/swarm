@@ -4,7 +4,7 @@ import {
   guestNoticeLines,
   noticeNews,
   type GuestNotice,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import type { DeviceChoice } from "../../../lib/calls/guestRoom";
 import { LogoMark } from "../../../components/Logo";
 import { buttonVariants } from "../../../components/ui/button";
@@ -15,7 +15,7 @@ import { buttonVariants } from "../../../components/ui/button";
 
 /** The guest page's main press (Ask to join, Join, Ask again, Copy link):
  *  the app's Button in its cyan face, so an outsider's first look at
- *  codecast presses the way the app does. Padding is the caller's, by where
+ *  swarm presses the way the app does. Padding is the caller's, by where
  *  it sits, so no size is applied here. */
 export const GUEST_PRIMARY = buttonVariants({
   variant: "cyan",
@@ -37,12 +37,12 @@ export function MeetShell({
       <header className="flex h-14 shrink-0 items-center gap-3 px-4 sm:px-6">
         <a
           className="meet-mark"
-          href="https://codecast.sh"
+          href="https://swarm.littlebird.ai"
           target="_blank"
           rel="noreferrer"
         >
           <LogoMark size={16} monochrome />
-          codecast
+          swarm
         </a>
         {bar}
       </header>

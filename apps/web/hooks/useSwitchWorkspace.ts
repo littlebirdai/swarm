@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-switch-workspace";
+export * from "@swarm/client-hooks/use-switch-workspace";

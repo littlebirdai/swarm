@@ -1,12 +1,12 @@
 // A session's goal (task ct-87437): a person gives a session an objective and
-// codecast keeps the agent working toward it. Each time a turn ends, a judge
+// swarm keeps the agent working toward it. Each time a turn ends, a judge
 // reads the objective and what the turn's tools showed and answers done,
 // continue (with the next step), blocked (with what is needed) or paused.
-// Continue delivers the next step into the session as a codecast message;
+// Continue delivers the next step into the session as a swarm message;
 // done and blocked stop the loop and surface to the person.
 //
 // PURE isomorphic code, shared by Convex (the loop and the judge), the web
-// (the pill, the /goal review, the transcript row) and the CLI (`cast loop`).
+// (the pill, the /goal review, the transcript row) and the CLI (`swarm loop`).
 // The judge prompt lives here so the eval renders exactly what prod sends.
 import {
   escapeTagAttr,
@@ -104,9 +104,9 @@ export const goalIsLive = (
 
 // ── The frame the loop's messages arrive in ──────────────────────────────────
 //
-//   <codecast-goal kind="continue" round="3" of="50">
+//   <swarm-goal kind="continue" round="3" of="50">
 //   …what the agent reads…
-//   </codecast-goal>
+//   </swarm-goal>
 //
 // start: the goal was set. continue: the judge's next step. resume: a person
 // resumed a paused goal. The tag is what the transcript draws as a goal row
@@ -130,7 +130,7 @@ const OBJECTIVE_CLOSE = "</goal-objective>";
 function frameBody(f: GoalFrame): string {
   const objective = `${OBJECTIVE_OPEN}\n${f.objective.trim()}\n${OBJECTIVE_CLOSE}`;
   const review =
-    "When you end a turn, codecast reviews the work against this goal and either asks you to continue or stops. " +
+    "When you end a turn, swarm reviews the work against this goal and either asks you to continue or stops. " +
     "The review trusts what your tools showed (command output, test results, file contents), not what you say about it, so verify the result and let the output show it before you stop. " +
     "If only the person can unblock you (a decision, a credential, access, a manual step), say exactly what you need and stop.";
   if (f.kind === "start") {
@@ -152,11 +152,11 @@ function frameBody(f: GoalFrame): string {
 /** The one writer of a goal message. */
 export function formatGoalMessage(f: GoalFrame): string {
   const attrs = `kind="${f.kind}" round="${f.round}" of="${f.of}"${f.reason ? ` reason="${escapeTagAttr(f.reason)}"` : ""}${f.next_step ? ` next="${escapeTagAttr(f.next_step)}"` : ""}`;
-  return `<codecast-goal ${attrs}>\n${frameBody(f)}\n</codecast-goal>`;
+  return `<swarm-goal ${attrs}>\n${frameBody(f)}\n</swarm-goal>`;
 }
 
 const GOAL_FRAME_RE =
-  /^<codecast-goal\s+([^>]*)>\n?([\s\S]*?)(?:\n?<\/codecast-goal>\s*)?$/;
+  /^<swarm-goal\s+([^>]*)>\n?([\s\S]*?)(?:\n?<\/swarm-goal>\s*)?$/;
 
 /** A goal message's fields, or null for any other text. Tolerates a truncated preview (no closing tag). */
 export function parseGoalMessage(

@@ -23,7 +23,7 @@ import { makeFakeDb } from "./testDb";
 import {
   huddleVoiceAskHeader,
   ownRoomChunkHeader,
-} from "@codecast/calls/transcriptChunk";
+} from "@swarm/calls/transcriptChunk";
 
 // An agent fed live into a huddle gets a face in the room when its team has
 // agent_faces on, and a live model behind it with agent_realtime too: the
@@ -734,7 +734,7 @@ test("a page link is shown in the chat and never read aloud", async () => {
         conversation_id: "conv1",
         role: "assistant",
         content:
-          "Here is the funnel by week:\n\nhttps://codecast.sh/a/funnel-weekly\n\nSignups dipped in week 3.",
+          "Here is the funnel by week:\n\nhttps://swarm.littlebird.ai/a/funnel-weekly\n\nSignups dipped in week 3.",
         timestamp: 2,
       },
     ],
@@ -742,7 +742,7 @@ test("a page link is shown in the chat and never read aloud", async () => {
   });
   await call(mirrorAgentTurn, ctx, { conversation_id: "conv1", attempt: 0 });
   expect(ctx.db._tables.call_chat_messages[0].text).toContain(
-    "https://codecast.sh/a/funnel-weekly",
+    "https://swarm.littlebird.ai/a/funnel-weekly",
   );
   expect(faceCalls(ctx)[0].args.text).toBe(
     "Here is the funnel by week: Signups dipped in week 3.",

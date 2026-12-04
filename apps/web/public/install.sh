@@ -1,11 +1,11 @@
 #!/bin/sh
 set -e
 
-DOWNLOAD_HOST="https://dl.codecast.sh"
+DOWNLOAD_HOST="https://dl.swarm.littlebird.ai"
 TOKEN="${1:-}"
 ORIGINAL_PATH="${PATH}"
 # Where WSL mounts the Windows drives. Tests point it at a temp dir.
-WINDOWS_MOUNT="${CAST_INSTALLER_WINDOWS_MOUNT:-/mnt}"
+WINDOWS_MOUNT="${SWARM_INSTALLER_WINDOWS_MOUNT:-/mnt}"
 
 echo "Installing cast..."
 
@@ -22,11 +22,11 @@ case "${OS}" in
     ;;
   MINGW*|MSYS*|CYGWIN*)
     echo "This looks like Windows running a POSIX shell."
-    echo "codecast on Windows runs inside WSL. Run the Windows installer in PowerShell:"
-    echo '  irm codecast.sh/install.ps1 | iex'
-    echo "It sets up WSL if needed and installs codecast inside it."
+    echo "swarm on Windows runs inside WSL. Run the Windows installer in PowerShell:"
+    echo '  irm swarm.littlebird.ai/install.ps1 | iex'
+    echo "It sets up WSL if needed and installs swarm inside it."
     echo "To link a device with a token:"
-    echo '  $env:CODECAST_SETUP_TOKEN="<token>"; irm codecast.sh/install.ps1 | iex'
+    echo '  $env:SWARM_SETUP_TOKEN="<token>"; irm swarm.littlebird.ai/install.ps1 | iex'
     exit 1
     ;;
   *)
@@ -133,7 +133,7 @@ fi
 echo "Verified SHA-256."
 
 # Stop running daemon before replacing binary
-PID_FILE="${HOME}/.codecast/daemon.pid"
+PID_FILE="${HOME}/.swarm/daemon.pid"
 if [ -f "${PID_FILE}" ]; then
   OLD_PID=$(cat "${PID_FILE}" 2>/dev/null)
   if [ -n "${OLD_PID}" ] && kill -0 "${OLD_PID}" 2>/dev/null; then
@@ -143,10 +143,9 @@ if [ -f "${PID_FILE}" ]; then
   fi
 fi
 
-echo "Installing to ${INSTALL_DIR}/codecast..."
-mv "${TEMP_FILE}" "${INSTALL_DIR}/codecast"
-chmod +x "${INSTALL_DIR}/codecast"
-ln -sf "${INSTALL_DIR}/codecast" "${INSTALL_DIR}/cast"
+echo "Installing to ${INSTALL_DIR}/swarm..."
+mv "${TEMP_FILE}" "${INSTALL_DIR}/swarm"
+chmod +x "${INSTALL_DIR}/swarm"
 
 # Append a PATH line to a shell profile, idempotently. Sets CONFIGURED_PROFILE on
 # success. An unwritable profile (e.g. root-owned ~/.zshrc on EC2 Mac hosts) must
@@ -163,7 +162,7 @@ add_to_path() {
   fi
   # 2>/dev/null before >> : redirections apply left to right, so the shell's own
   # "Permission denied" message for a failed append lands in /dev/null, not the terminal
-  if printf '\n# Added by codecast installer\n%s\n' "${line}" 2>/dev/null >> "${profile}"; then
+  if printf '\n# Added by swarm installer\n%s\n' "${line}" 2>/dev/null >> "${profile}"; then
     echo "  Added ${INSTALL_DIR} to PATH in ${profile}"
     CONFIGURED_PROFILE="${profile}"
   else
@@ -203,7 +202,7 @@ case ":${PATH}:" in
         add_to_path "${HOME}/.profile" "${POSIX_LINE}"
         ;;
     esac
-    # Make cast usable for the rest of THIS script run (does not affect the parent shell)
+    # Make swarm usable for the rest of THIS script run (does not affect the parent shell)
     export PATH="${INSTALL_DIR}:${PATH}"
     ;;
 esac
@@ -213,12 +212,12 @@ esac
 # remove it from Windows instead.
 warn_windows_shadow() {
   echo ""
-  echo "Warning: Windows has its own cast in ${1%/*}."
+  echo "Warning: Windows has its own swarm in ${1%/*}."
   echo "A WSL shell that has not picked up ~/.local/bin (one opened before this"
   echo "install, or 'wsl -- cast') runs that Windows copy instead of this one."
-  if grep -qs '@codecast-sh/cli' "${1}"; then
+  if grep -qs '@swarm-sh/cli' "${1}"; then
     echo "It is the npm package, which does not work on Windows. In PowerShell, run:"
-    echo "  npm uninstall -g @codecast-sh/cli"
+    echo "  npm uninstall -g @swarm-sh/cli"
   else
     echo "Remove it from Windows, or open a new WSL terminal before using cast."
   fi
@@ -229,11 +228,11 @@ warn_windows_shadow() {
 # shell gets (the profile line puts INSTALL_DIR first), and the PATH this
 # install started with, which is what a shell that never reads the profile
 # still searches.
-for CMD_NAME in codecast cast; do
+for CMD_NAME in swarm; do
   for SEARCH_PATH in "${PATH}" "${ORIGINAL_PATH}"; do
     RESOLVED="$(PATH="${SEARCH_PATH}" command -v ${CMD_NAME} 2>/dev/null || true)"
     [ -n "${RESOLVED}" ] || continue
-    [ "${RESOLVED}" -ef "${INSTALL_DIR}/codecast" ] && continue
+    [ "${RESOLVED}" -ef "${INSTALL_DIR}/swarm" ] && continue
     case "${RESOLVED}" in
       "${WINDOWS_MOUNT}"/*)
         # npm writes both names into one folder: one warning per folder.
@@ -252,18 +251,18 @@ for CMD_NAME in codecast cast; do
   done
 done
 
-if ! command -v cast >/dev/null 2>&1 && ! command -v codecast >/dev/null 2>&1; then
-  echo "Error: cast command not found after installation"
+if ! command -v swarm >/dev/null 2>&1; then
+  echo "Error: swarm command not found after installation"
   echo "Try running: export PATH=\"\${HOME}/.local/bin:\${PATH}\""
   exit 1
 fi
 
-echo "cast installed successfully! (also available as codecast)"
+echo "swarm installed successfully!"
 echo ""
 
 if [ -n "${CONFIGURED_PROFILE}" ]; then
   echo "PATH updated in ${CONFIGURED_PROFILE}."
-  echo "To use 'cast' in this shell right now, run:"
+  echo "To use 'swarm' in this shell right now, run:"
   echo "  source \"${CONFIGURED_PROFILE}\""
   echo "Otherwise just open a new terminal."
   echo ""
@@ -294,24 +293,24 @@ exec 3<&-
 if [ -n "${TOKEN}" ]; then
   echo "Linking device..."
   if [ -n "${INSTALL_TTY}" ]; then
-    "${INSTALL_DIR}/codecast" login "${TOKEN}" < "${INSTALL_TTY}"
+    "${INSTALL_DIR}/swarm" login "${TOKEN}" < "${INSTALL_TTY}"
   else
-    "${INSTALL_DIR}/codecast" login "${TOKEN}" < /dev/null
+    "${INSTALL_DIR}/swarm" login "${TOKEN}" < /dev/null
   fi
 else
-  if [ -f "${HOME}/.codecast/config.json" ]; then
+  if [ -f "${HOME}/.swarm/config.json" ]; then
     # Already authenticated (fresh install or update) — make sure the daemon runs
     echo "Existing login found. Starting daemon..."
-    "${INSTALL_DIR}/codecast" start 2>/dev/null || true
+    "${INSTALL_DIR}/swarm" start 2>/dev/null || true
   elif [ -n "${INSTALL_TTY}" ]; then
     echo "Next: sign in to link this machine (opens your browser)."
     echo ""
-    if ! "${INSTALL_DIR}/codecast" auth < "${INSTALL_TTY}"; then
+    if ! "${INSTALL_DIR}/swarm" auth < "${INSTALL_TTY}"; then
       echo ""
-      echo "Sign-in did not complete. Run 'cast auth' anytime to finish setup."
+      echo "Sign-in did not complete. Run 'swarm auth' anytime to finish setup."
     fi
   else
     # Headless/CI install with no terminal to prompt from
-    echo "Run 'cast auth' to authenticate and start syncing."
+    echo "Run 'swarm auth' to authenticate and start syncing."
   fi
 fi

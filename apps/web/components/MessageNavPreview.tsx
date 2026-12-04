@@ -6,7 +6,7 @@ import { useState, useRef, useLayoutEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { MessagePromptPreview } from "./MessagePromptPreview";
 import { AvatarImg } from "../lib/avatarCache";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   formatTimeAgo,
   navigatorRowBody,

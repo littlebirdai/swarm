@@ -2,7 +2,7 @@
  * What this machine's checkouts look like to the rest of the team
  * (packages/machines/src/checkouts.ts, ct-98780): each root the level sweep visits, where
  * it stands against origin's default branch, the uncommitted work in it by the
- * session that wrote it (attribute.ts, as `cast ship checkout` reads it), and
+ * session that wrote it (attribute.ts, as `swarm ship checkout` reads it), and
  * the sweep's state on it. Reported when that changes, never every minute.
  *
  * A level held on the same files for LEVEL_STUCK_FILE_MS asks for help, once
@@ -17,7 +17,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
 import {
   CHECKOUT_IDLE_MS,
   CHECKOUT_PATHS_MAX,
@@ -30,7 +30,7 @@ import {
   type CheckoutReport,
   type CheckoutSession,
   type CheckoutTold,
-} from "@codecast/machines/checkouts";
+} from "@swarm/machines/checkouts";
 import { defaultConfigDir } from "../config/configDir.js";
 import { gitTry } from "../wipSnapshot.js";
 import { attributeEdits, isMidTurn, type Attribution } from "./attribute.js";
@@ -379,7 +379,7 @@ export function conflictGroups(
 export function listFile(
   r: Pick<CheckoutReport, "device_id" | "path">,
   who: string,
-  dir = path.join(os.tmpdir(), "codecast-level"),
+  dir = path.join(os.tmpdir(), "swarm-level"),
 ): string {
   return path.join(
     dir,
@@ -460,7 +460,7 @@ export async function tellWriters(
   for (const [conversation, mine] of writers) {
     if (skip.has(conversation)) continue;
     const { title, body } = await brief(conversation, mine, "session");
-    const message = formatSessionMessage("codecast", `${title}\n\n${body}`, {
+    const message = formatSessionMessage("swarm", `${title}\n\n${body}`, {
       name: "level sweep",
     });
     const clientId = levelAskClientId({

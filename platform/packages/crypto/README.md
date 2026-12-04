@@ -1,6 +1,6 @@
 # @platform/crypto
 
-End to end encryption primitives, lifted unchanged from codecast's
+End to end encryption primitives, lifted unchanged from swarm's
 `packages/shared/encryption`. AES-256-GCM, HMAC-SHA-512, a key derivation tree,
 base64 and UTF-8 helpers. It also holds HMAC-SHA-256 with hex output and a
 constant-time compare (`hmac_sha256`, `hmacSha256Hex` for a text secret and
@@ -10,11 +10,11 @@ a browser, in bun, in node and in a worker, with no dependency on any other plat
 
 ## Wire compatible with the donor
 
-The files were copied from codecast's `packages/shared/encryption` and then two
+The files were copied from swarm's `packages/shared/encryption` and then two
 defects were repaired, described under "Two repairs" below. Nothing about the
 cryptography itself was reviewed, tuned or improved: the algorithms, the key
 sizes, the IV length, the tag length, the tree labels and the error handling are
-exactly what encrypts codecast's data today, because changing any of them makes
+exactly what encrypts swarm's data today, because changing any of them makes
 existing ciphertext unreadable.
 
 The repairs do not touch the format. A ciphertext the donor wrote still opens
@@ -87,12 +87,12 @@ overflows the call stack above roughly half a million bytes; it now reads the
 buffer in 32768 byte pieces. Its output is unchanged for every input that
 worked before.
 
-## How codecast adopts it
+## How swarm adopts it
 
 `packages/shared/encryption/` deletes entirely: `aes.ts`, `base64.ts`,
 `deriveKey.ts`, `hmac_sha512.ts`, `text.ts`, `index.ts` and its README. Every
-`@codecast/shared/encryption` import becomes `@platform/crypto`. Nothing else
-changes: the signatures match, the format matches, and every ciphertext codecast
+`@swarm/shared/encryption` import becomes `@platform/crypto`. Nothing else
+changes: the signatures match, the format matches, and every ciphertext swarm
 has already stored opens the same way.
 
 The adoption is safe to verify by decryption rather than by reading: this
@@ -100,9 +100,9 @@ package's test suite decrypts a ciphertext produced by the donor module, and
 asserts the derivation vectors the donor produces from a fixed seed. If a
 future edit breaks compatibility, those tests fail.
 
-`packages/provider-keys/src/providerKeyCrypto.ts` stays in codecast. It is the
-wire contract for one codecast feature, not a primitive: it names an HKDF info
-string of `codecast-provider-key-v1` and a payload shaped around codecast's
+`packages/provider-keys/src/providerKeyCrypto.ts` stays in swarm. It is the
+wire contract for one swarm feature, not a primitive: it names an HKDF info
+string of `swarm-provider-key-v1` and a payload shaped around swarm's
 daemon commands. An app that wants a sealed box over ECDH keeps its own such
 contract module and uses this package for the pieces underneath.
 
@@ -113,7 +113,7 @@ client, no configuration and no state. The one decision an app must make is
 where the master key lives and how it reaches each surface, which is the app's
 problem and not this package's.
 
-A useful shape, and the one codecast uses: keep one master key per account,
+A useful shape, and the one swarm uses: keep one master key per account,
 derive a key per usage and object with `deriveKey(master, usage, path)`, and
 store only the base64 ciphertext. Derivation is cheap and deterministic, so
 nothing needs a key table; the path is the key.

@@ -487,7 +487,7 @@ describe("shellLead", () => {
     expect(
       shellLead('ps -Ao pid,pcpu,rss,command | grep -i "Google Chrome Helper"'),
     ).toBe("ps");
-    expect(shellLead("cast browser tabs --real")).toBe("cast browser");
+    expect(shellLead("swarm browser tabs --real")).toBe("swarm browser");
     expect(shellLead("cat > /tmp/probe.mjs <<'EOF'\nimport fs\nEOF")).toBe(
       "cat",
     );
@@ -497,9 +497,9 @@ describe("shellLead", () => {
   it("skips setup words so the receipt names what actually ran", () => {
     expect(
       shellLead(
-        'cd /Users/me/src/codecast; echo "=== tabs"; cast browser tabs',
+        'cd /Users/me/src/codecast; echo "=== tabs"; swarm browser tabs',
       ),
-    ).toBe("cast browser");
+    ).toBe("swarm browser");
     expect(shellLead("timeout 600 bun test apps/web")).toBe("bun test");
     expect(shellLead("mkdir -p /tmp/out && cat > /tmp/out/f")).toBe("cat");
     expect(shellLead("cd apps/web && npx tsc --noEmit -p tsconfig.json")).toBe(

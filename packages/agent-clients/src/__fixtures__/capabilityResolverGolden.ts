@@ -15,7 +15,7 @@
 import type {
   CapabilityBinding,
   DesiredState,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 import type { ScopeContext } from "../capabilityResolver";
 
 export interface GoldenCase {

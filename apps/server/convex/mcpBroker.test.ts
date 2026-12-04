@@ -6,7 +6,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { computeBrokerCallDigest } from "@codecast/connectors/mcp-broker-policy";
+import { computeBrokerCallDigest } from "@swarm/connectors/mcp-broker-policy";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
@@ -252,7 +252,7 @@ describe("brokered MCP calls on the server", () => {
       "https://[::1]/mcp",
       "https://metadata.internal/mcp",
       "http://mcp.example.com/mcp",
-      "https://api.codecast.sh/mcp",
+      "https://api.swarm.littlebird.ai/mcp",
     ]) {
       await expect(
         owner.mutation(api.mcpBroker.configureConnection, {

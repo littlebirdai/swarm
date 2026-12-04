@@ -17,7 +17,7 @@ import {
 } from "./taskClaim.js";
 import { readTaskPulseFor, recordTaskStart } from "./taskPulse.js";
 import { resolveTaskModelFull } from "./agents/prompts.js";
-import { ASSIGNEE_MEANS } from "@codecast/org/orgAssignee";
+import { ASSIGNEE_MEANS } from "@swarm/org/orgAssignee";
 
 describe("buildTaskStartBody", () => {
   test("a human shell claims by assignee, with no session binding", () => {
@@ -54,7 +54,7 @@ describe("task start names the sessions it took ownership from", () => {
         { short_id: "jx7bbbb", live: false },
       ],
     });
-    expect(lines[0]).toContain("cast send jx7aaaa");
+    expect(lines[0]).toContain("swarm send jx7aaaa");
     expect(lines[1]).toBe("Took ownership from jx7bbbb, which had gone quiet");
     expect(lines.at(-1)).toBe(ASSIGNEE_MEANS);
   });
@@ -70,7 +70,7 @@ import {
   verdictCommentText,
 } from "./taskClaim.js";
 
-describe("cast task handoff argument parsing", () => {
+describe("swarm task handoff argument parsing", () => {
   test("a done handoff moves the task to in_review with evidence, files and the session binding", () => {
     const body = buildTaskHandoffBody("ct-9", "sess-1", {
       status: parseHandoffStatus("done"),
@@ -170,7 +170,7 @@ describe("cast task handoff argument parsing", () => {
   });
 });
 
-describe("cast task verdict argument parsing", () => {
+describe("swarm task verdict argument parsing", () => {
   test("approve closes, changes reopens to in_progress, reject reopens as blocked", () => {
     expect(
       buildTaskVerdictBody("ct-9", "sess-r", "approve", "all criteria met"),
@@ -210,7 +210,7 @@ describe("cast task verdict argument parsing", () => {
 });
 
 import { groupTasksByAssignee, startedForRoleLine } from "./taskClaim.js";
-import { snippetSection } from "@codecast/snippets/snippets";
+import { snippetSection } from "@swarm/snippets/snippets";
 
 describe("a role as assignee in the CLI (org-roles-run-work.md R5)", () => {
   test("task start says which role took the task, and says nothing otherwise", () => {
@@ -329,7 +329,7 @@ describe("the task verbs never guess the session", () => {
   });
 });
 
-describe("cast task ready --claim and the execution hints (task-graph.md TG7-TG9)", () => {
+describe("swarm task ready --claim and the execution hints (task-graph.md TG7-TG9)", () => {
   test("a claim is for the session, else the person; it never sends an assignee, which filters the frontier", () => {
     expect(taskClaimant("sess-1")).toEqual({ conversation_id: "sess-1" });
     expect(taskClaimant(null)).toEqual({ assignee: "me" });
@@ -351,14 +351,14 @@ describe("cast task ready --claim and the execution hints (task-graph.md TG7-TG9
       "No ready tasks to claim. 3 untouched 30+ days passed over (claim with --stale).",
     );
     expect(unclaimedLine({ skipped: [], others_passed: 2 })).toBe(
-      "No ready tasks to claim. 2 ready tasks are assigned to others or held by a decision (cast task ready lists them).",
+      "No ready tasks to claim. 2 ready tasks are assigned to others or held by a decision (swarm task ready lists them).",
     );
   });
 
   test("a start records the pulse and binds the plan whatever the output mode", async () => {
     const dir = mkdtempSync(join(tmpdir(), "claim-pulse-"));
-    const prev = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = dir;
+    const prev = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = dir;
     try {
       const binds: string[][] = [];
       expect(
@@ -392,8 +392,8 @@ describe("cast task ready --claim and the execution hints (task-graph.md TG7-TG9
         await recordTaskStart(null, "ct-9", undefined, async () => {}),
       ).toBeNull();
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = prev;
+      if (prev === undefined) delete process.env.SWARM_DIR;
+      else process.env.SWARM_DIR = prev;
       rmSync(dir, { recursive: true, force: true });
     }
   });

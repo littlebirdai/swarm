@@ -2,19 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Blocks, Check, Lock, Search } from "lucide-react";
-import { FEATURE_EXPLAINERS } from "@codecast/snippets/featureExplainers";
+import { FEATURE_EXPLAINERS } from "@swarm/snippets/featureExplainers";
 import {
   SNIPPET_CATALOG,
   SNIPPET_CATEGORIES,
   STABLE_MODES,
   type SnippetDescriptor,
   type StableMode,
-} from "@codecast/snippets/snippets";
-import { snippetAvailableForTeams } from "@codecast/policy/teamFeatures";
+} from "@swarm/snippets/snippets";
+import { snippetAvailableForTeams } from "@swarm/policy/teamFeatures";
 import {
   isAgentSetupTool,
   type AgentSetupTool,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { AuthGuard } from "../AuthGuard";
 import { SegmentedToggle } from "../SegmentedToggle";
 import { KeyCap } from "../KeyboardShortcutsHelp";
@@ -37,8 +37,8 @@ import { featureOnLedger } from "./useFeatureOffer";
 import { modernMenuRow } from "../ui/modernLook";
 
 /**
- * /agent-features: what codecast can teach your agents. The web twin of
- * `cast install`. Each machine keeps its own config (its ~/.codecast/config.json),
+ * /agent-features: what swarm can teach your agents. The web twin of
+ * `swarm install`. Each machine keeps its own config (its ~/.swarm/config.json),
  * heartbeat-reported into `device.settings`, so the page shows ONE device at a
  * time. Flipping a switch enqueues a device-targeted command that runs the same
  * CLI command a human would; the server mirrors the change optimistically so it

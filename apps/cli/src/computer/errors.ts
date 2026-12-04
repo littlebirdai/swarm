@@ -1,5 +1,5 @@
 /**
- * Every `cast computer` failure, and the one recovery that fixes it.
+ * Every `swarm computer` failure, and the one recovery that fixes it.
  *
  * The recovery text lives HERE and nowhere else: the agent guidance snippet
  * (A6) points at this table instead of restating it, so an error and its
@@ -11,7 +11,7 @@
  * raises the same class, so a caller has one shape to catch.
  */
 
-import { agentSetupLines } from "@codecast/capabilities/agentToolSetup";
+import { agentSetupLines } from "@swarm/capabilities/agentToolSetup";
 import type { ComputerErrorCode } from "./types.js";
 
 export class ComputerError extends Error {
@@ -28,7 +28,7 @@ export class ComputerError extends Error {
     this.code = code;
     this.outcomeUnknown = opts.outcomeUnknown === true;
   }
-  /** The flat `--json` envelope, `ok` first, matching the `cast app` convention. */
+  /** The flat `--json` envelope, `ok` first, matching the `swarm app` convention. */
   toJSON(): {
     ok: false;
     code: ComputerErrorCode;
@@ -48,7 +48,7 @@ export class ComputerError extends Error {
 
 const RECOVERY: Record<ComputerErrorCode, string[]> = {
   app_not_found: [
-    "Run `cast computer list-apps` and retry with the exact bundle id.",
+    "Run `swarm computer list-apps` and retry with the exact bundle id.",
     "A web app such as Gmail is not an app selector: target the desktop browser that contains it.",
     "If the browser is not listed, open or focus it first.",
   ],
@@ -57,9 +57,9 @@ const RECOVERY: Record<ComputerErrorCode, string[]> = {
     "Choose another target or ask the human to do it.",
   ],
   window_not_found: [
-    "Run `cast computer list-windows --app <app>` and target a listed window.",
+    "Run `swarm computer list-windows --app <app>` and target a listed window.",
     "If the app is listed with no visible window, retry observation once with `--restore-window`.",
-    "cast computer does not launch closed apps.",
+    "swarm computer does not launch closed apps.",
   ],
   window_not_focused: [
     "Another window took the front while the press was going in, so it stopped.",
@@ -67,24 +67,24 @@ const RECOVERY: Record<ComputerErrorCode, string[]> = {
     "Retry the click: a window in the back takes the press without coming forward.",
   ],
   window_stale: [
-    "Run `cast computer list-windows --app <app>` and choose a current selector.",
+    "Run `swarm computer list-windows --app <app>` and choose a current selector.",
     "Then rerun `get-app-state` before acting.",
   ],
   provider_incompatible: [
-    "Run `cast computer capabilities`.",
-    "Update codecast; the CLI and the helper it materializes must come from the same release.",
+    "Run `swarm computer capabilities`.",
+    "Update swarm; the CLI and the helper it materializes must come from the same release.",
   ],
   unsupported_capability: [
-    "Run `cast computer capabilities` and choose a supported action.",
+    "Run `swarm computer capabilities` and choose a supported action.",
     "Or use a semantic alternative such as `set-value` or `click`.",
   ],
   permission_denied: [
-    "Run `cast computer permissions` to read the grants; it reports and shows nothing on screen.",
+    "Run `swarm computer permissions` to read the grants; it reports and shows nothing on screen.",
     "A missing grant puts the setup card under this command: the person grants it from there. Never ask them to run a command.",
     "A token or peer failure means the helper belongs to another user or another launch: rerun the command, which relaunches it.",
   ],
   element_not_found: [
-    "Run `cast computer get-app-state --app <app>` again and use an element index from the fresh tree.",
+    "Run `swarm computer get-app-state --app <app>` again and use an element index from the fresh tree.",
     "Never infer an index from `elementCount`.",
     "Never reuse an index after navigation, scrolling, a focus change or a delay.",
   ],
@@ -114,18 +114,18 @@ const RECOVERY: Record<ComputerErrorCode, string[]> = {
     "If the message names Screen Recording, the setup card under this command walks the person through the grant.",
   ],
   accessibility_error: [
-    "Run `cast computer capabilities`.",
+    "Run `swarm computer capabilities`.",
     "If the message names Accessibility, the setup card under this command walks the person through the grant.",
-    "If it names the helper app, run `cast doctor`.",
+    "If it names the helper app, run `swarm doctor`.",
     "Do not loop while availability is unchanged.",
   ],
   remote_refused: [
     "The laptop is not yours to drive from here until your person allows it: the message names the one missing step.",
-    "When it prints a Yes card (`cast decide ... --on laptop`), raise exactly that card; never grant it yourself.",
+    "When it prints a Yes card (`swarm decide ... --on laptop`), raise exactly that card; never grant it yourself.",
     "Without `--on`, this command drives this machine's own desktop.",
   ],
   screen_locked: [
-    "Only the human can fix this: tell them the Mac must be unlocked, and declare `cast state --status blocked` naming it.",
+    "Only the human can fix this: tell them the Mac must be unlocked, and declare `swarm state --status blocked` naming it.",
     "Retry once they say it is unlocked. Do not touch the grants or open System Settings; they are fine.",
   ],
 };

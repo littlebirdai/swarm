@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { flushSyncPublishes } from "../../../store/syncTransaction";
 import { mountWeb } from "../../../test-helpers/mountWeb";

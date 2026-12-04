@@ -4,7 +4,7 @@ import { CtxSeparator } from "../../components/ui/context-menu";
 import { browserPaneMenuItems } from "../browserPaneMenuItems";
 
 // Both web address pills (a dev server URL in a transcript, the tab a
-// `cast browser` row drove) read their menu from this one helper. The rows are
+// `swarm browser` row drove) read their menu from this one helper. The rows are
 // read off the element tree rather than a rendered menu: a Radix item only
 // renders inside an open menu, and what drifts between two copies is exactly
 // this, the rows and their words.

@@ -13,8 +13,8 @@ import { workspaceGrantsAccess } from "./lib/accessKeys";
 import { normalizeRepository } from "./lib/gitRefs";
 import { deployTeamFor } from "./changesDeploy";
 import { teamKey } from "./deployTargetsCi";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
-import { EMPTY_RECENT, recentRefusal } from "@codecast/deploys/pipeline";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
+import { EMPTY_RECENT, recentRefusal } from "@swarm/deploys/pipeline";
 
 /** The most a published pipeline may weigh: well under a document's 1 MiB. */
 export const PIPELINE_MAX_BYTES = 700_000;

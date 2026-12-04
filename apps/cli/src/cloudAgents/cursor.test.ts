@@ -19,11 +19,11 @@ import { classifyMirrorTranscriptTail } from "./transcript.js";
 import {
   CLIENT_ERROR_BANNER_PREFIX,
   classifyApiErrorBanner,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import {
   CLOUD_AGENT_PROVIDERS,
   cloudAgentCardOf,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import { CloudAgentSetupError } from "./types.js";
 import { deviceLabel } from "../remote/device.js";
 import { fakeCloudFetch, json } from "../test-helpers/cloudFetch.js";

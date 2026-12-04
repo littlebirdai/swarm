@@ -1,6 +1,6 @@
-// Codecast's binding of the @platform/engine sync protocol. The pending
+// Swarm's binding of the @platform/engine sync protocol. The pending
 // machinery (exclude / include / field locks, identity reuse, delta semantics,
-// scoped pruning) lives in the engine; this module injects the one codecast
+// scoped pruning) lives in the engine; this module injects the one swarm
 // specific: which fields treat a server-omitted value and a local null as the
 // same acknowledgement. The exported surface is unchanged.
 import {
@@ -73,7 +73,7 @@ export function applySyncTable<T extends { _id: string }>(
     deepFields?: readonly string[];
     // Readonly on purpose: the sessions preserve list derives from the shared
     // INBOX_FACT_FIELDS `as const` tuple. The engine only iterates the list,
-    // so the cast below is sound.
+    // so the swarm below is sound.
     preserveFields?: readonly string[];
     pruneAbsentScope?: (record: T) => boolean;
   },

@@ -1,5 +1,5 @@
 /**
- * `cast dev`: start (or reuse) this checkout's dev servers and print where
+ * `swarm dev`: start (or reuse) this checkout's dev servers and print where
  * they answer. The engine is workspace/dev.ts; this is its argv and output.
  */
 
@@ -37,7 +37,7 @@ function loadServices(names: string[]): {
     console.error(
       `${fmt.error(icons.cross)} this project declares no dev server and none was detected`,
     );
-    console.error(fmt.muted(`  declare one in .codecast/workspace.toml:`));
+    console.error(fmt.muted(`  declare one in .swarm/workspace.toml:`));
     console.error(
       fmt.muted(
         `    [services.web]\n    mode = "isolated"\n    start = "bun run dev --port $PORT_WEB"\n    port = "web"`,
@@ -60,10 +60,10 @@ function loadServices(names: string[]): {
 }
 
 /**
- * The project's [vault] env for one `cast dev`: read once, and only when a
+ * The project's [vault] env for one `swarm dev`: read once, and only when a
  * server is about to start. Each gap is named with its fix and the server
  * starts without it, unless its [vault] line is required. A read Ask first
- * holds stops `cast dev` with the decision to wait on (NEEDS_APPROVAL_EXIT)
+ * holds stops `swarm dev` with the decision to wait on (NEEDS_APPROVAL_EXIT)
  * before that server starts, required or not.
  */
 export function vaultEnv(
@@ -111,7 +111,7 @@ function printStatus(s: DevStatus): void {
       break;
     case "external":
       console.log(
-        `${fmt.success(icons.check)} ${name} ${fmt.highlight(s.url)}  ${fmt.muted("already answering on this checkout's port (not started by cast dev)")}`,
+        `${fmt.success(icons.check)} ${name} ${fmt.highlight(s.url)}  ${fmt.muted("already answering on this checkout's port (not started by swarm dev)")}`,
       );
       break;
     case "shared":
@@ -149,13 +149,13 @@ export function registerDevCommand(program: Command, deps: PublishDeps): void {
     .addHelpText(
       "after",
       `
-Services come from .codecast/workspace.toml ([services.<name>]), or are detected.
+Services come from .swarm/workspace.toml ([services.<name>]), or are detected.
 
-  cast dev                   start (or reuse) every service and print each URL
-  cast dev web               only the service named web
-  cast dev status            what runs here, starting nothing
-  cast dev logs web -n 200   the last 200 lines of web's output (-f to follow)
-  cast dev stop web`,
+  swarm dev                   start (or reuse) every service and print each URL
+  swarm dev web               only the service named web
+  swarm dev status            what runs here, starting nothing
+  swarm dev logs web -n 200   the last 200 lines of web's output (-f to follow)
+  swarm dev stop web`,
     )
     .action(
       async (names: string[], o: { timeout?: string; json?: boolean }) => {
@@ -199,7 +199,7 @@ Services come from .codecast/workspace.toml ([services.<name>]), or are detected
         ) {
           console.log(
             fmt.muted(
-              `  open it with cast browser open <url> (signed out? cast browser sync <url>); show your human with cast preview <url>`,
+              `  open it with swarm browser open <url> (signed out? swarm browser sync <url>); show your human with swarm preview <url>`,
             ),
           );
         }
@@ -226,7 +226,7 @@ Services come from .codecast/workspace.toml ([services.<name>]), or are detected
   dev
     .command("stop")
     .argument("[service...]")
-    .description("Stop dev servers cast dev started in this checkout")
+    .description("Stop dev servers swarm dev started in this checkout")
     .action(async (names: string[]) => {
       const { checkout, services } = loadServices(names);
       for (const svc of services) {
@@ -252,13 +252,13 @@ Services come from .codecast/workspace.toml ([services.<name>]), or are detected
           console.error(
             `${fmt.error(icons.cross)} name the service whose output to print: ${services.map((s) => s.name).join(", ")}`,
           );
-          console.error(fmt.muted(`  cast dev logs ${services[0].name}`));
+          console.error(fmt.muted(`  swarm dev logs ${services[0].name}`));
           process.exit(1);
         }
         const record = readRecord(checkout, services[0].name);
         if (!record || !fs.existsSync(record.log)) {
           console.error(
-            `${fmt.error(icons.cross)} ${services[0].name} has no log here; start it with cast dev`,
+            `${fmt.error(icons.cross)} ${services[0].name} has no log here; start it with swarm dev`,
           );
           process.exit(1);
         }

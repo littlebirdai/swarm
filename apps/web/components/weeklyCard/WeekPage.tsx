@@ -7,9 +7,9 @@
 import { useState } from "react";
 import { useAction } from "convex/react";
 import { Check, Link2, RefreshCw, X } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { sharePath } from "@codecast/entities";
-import { localTimeZone } from "@codecast/time";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { sharePath } from "@swarm/entities";
+import { localTimeZone } from "@swarm/time";
 import {
   weekBounds,
   publicWeekCard,
@@ -18,7 +18,7 @@ import {
   weeklyCardAllowed,
   type WeekCardStats,
   type WeekWhich,
-} from "@codecast/usage/weeklyCard";
+} from "@swarm/usage/weeklyCard";
 import { useSearchParams } from "next/navigation";
 import { useInboxStore } from "../../store/inboxStore";
 import { useCurrentUser } from "../../hooks/useCurrentUser";

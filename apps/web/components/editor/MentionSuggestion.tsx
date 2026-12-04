@@ -22,9 +22,9 @@ import { AvatarImg } from "../../lib/avatarCache";
 import { SlackLogo } from "../SlackLogo";
 import { visitTimeAgo } from "../../lib/recentVisits";
 import { statusesForTeam, taskStatusOf } from "../../lib/taskStatuses";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
-import { deriveLiveAt } from "@codecast/inbox/inboxProjection";
-import { modelDisplayLabel } from "@codecast/agent-clients/agentSwitch";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
+import { deriveLiveAt } from "@swarm/inbox/inboxProjection";
+import { modelDisplayLabel } from "@swarm/agent-clients/agentSwitch";
 import { liveFactsOf } from "../../lib/liveness";
 import { SessionFace } from "../identity";
 import {

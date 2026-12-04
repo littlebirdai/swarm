@@ -16,8 +16,8 @@ import { clearSessionSnoozeInDraft } from "./session-triage-slice";
 import {
   hasThreadState,
   answeredThreadStateFields,
-} from "@codecast/sessions/threadState";
-import { isConvexId } from "@codecast/entities";
+} from "@swarm/sessions/threadState";
+import { isConvexId } from "@swarm/entities";
 
 export type MessageSendDraft = Pick<
   InboxStoreState,

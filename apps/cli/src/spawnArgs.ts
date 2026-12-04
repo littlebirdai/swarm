@@ -1,5 +1,5 @@
-// `cast spawn --subagent [parent]`: commander reads the next bare word as the
-// parent, so `cast spawn --subagent "audit the auth flow"` spent the task on
+// `swarm spawn --subagent [parent]`: commander reads the next bare word as the
+// parent, so `swarm spawn --subagent "audit the auth flow"` spent the task on
 // the parent and failed with "missing required argument 'prompts'". A session
 // id is one word; a value with whitespace (or the stdin marker `-`) is a task,
 // so it goes back in front of the prompts and the worker nests under the

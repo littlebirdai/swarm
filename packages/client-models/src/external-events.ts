@@ -1,5 +1,5 @@
-// One shape for every event that happened OUTSIDE codecast and belongs inside
-// a codecast timeline: a git push, a check result, a review, a GitHub issue
+// One shape for every event that happened OUTSIDE swarm and belongs inside
+// a swarm timeline: a git push, a check result, a review, a GitHub issue
 // move, a Linear issue move.
 //
 // The point of the shape is that a single row component can render all of
@@ -8,18 +8,18 @@
 // ExternalEventRow. Nothing else about the surface has to know what a check
 // run is.
 //
-// `refs` names the codecast and code objects the event belongs to. The row
+// `refs` names the swarm and code objects the event belongs to. The row
 // turns each one into a pill that opens it. A source adds a ref by filling a
 // field; it never has to touch the row component.
 import { repoBlobHref } from "./repo-view";
 import type { ExternalEventRecord } from "./external-event-record";
-import { opsHref } from "@codecast/ingest/ops-paths";
-import { SOURCE_PROVIDERS, type SourceProvider } from "@codecast/ingest/ingest";
+import { opsHref } from "@swarm/ingest/ops-paths";
+import { SOURCE_PROVIDERS, type SourceProvider } from "@swarm/ingest/ingest";
 
 export type ExternalEventSource =
   | "github"
   | "linear"
-  | "codecast"
+  | "swarm"
   | "git"
   | IngestSourceProvider;
 
@@ -196,7 +196,7 @@ export const EXTERNAL_EVENT_STYLE: Record<string, ExternalEventStyle> = {
   },
   file: { icon: "file-diff", accent: "blue", verb: "changed" },
   // Ship signals (the Changes page): a version tag push, and a deploy marker
-  // from `cast ship mark`. Green: the moment code reaches people.
+  // from `swarm ship mark`. Green: the moment code reaches people.
   release: { icon: "tag", accent: "green", verb: "released" },
   deploy: { icon: "rocket", accent: "green", verb: "deployed" },
 };
@@ -342,8 +342,8 @@ export function externalEventRowToExternalEvent(
     source:
       row.source === "linear"
         ? "linear"
-        : row.source === "codecast"
-          ? "codecast"
+        : row.source === "swarm"
+          ? "swarm"
           : row.source === "git"
             ? "git"
             : row.source && INGEST_SOURCES.has(row.source)

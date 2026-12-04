@@ -24,7 +24,7 @@ const PURIFY_CONFIG = JSON.stringify({
 });
 
 // --sol-* tokens bridged from the app theme so canvases authored against
-// codecast's palette render native-looking, same as web.
+// swarm's palette render native-looking, same as web.
 // The document shell: tokens + base styles, vendored DOMPurify, then our
 // injector script. Raw agent HTML rides in as a JSON string literal — it is
 // never parsed as markup until DOMPurify has cleaned it.
@@ -63,7 +63,7 @@ export function buildCanvasShell(
   // Same egress rules as web's canvasSanitize.ts: no scripts (DOMPurify), no
   // third-party network fetches — remote images and CSS url()/@import are
   // scrubbed so a synced canvas can't phone home from a teammate's phone.
-  // Images on our own Convex storage origin (cast image uploads, pasted
+  // Images on our own Convex storage origin (swarm image uploads, pasted
   // transcript images) are the one carve-out, matching web.
   var TRUSTED_IMG_ORIGINS = ${TRUSTED_IMG_ORIGINS_JS};
   function trustedImgSrc(src){

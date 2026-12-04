@@ -6,14 +6,14 @@
 //
 //   <link rel="stylesheet" href="cast:decision-kit">
 //
-// `cast publish` and `cast decide --report` replace that line with the kit
+// `swarm publish` and `swarm decide --report` replace that line with the kit
 // itself, inline, so the published page is one file that keeps the kit it was
-// written against. `cast decide kit` prints the guide, and `cast decide kit
+// written against. `swarm decide kit` prints the guide, and `swarm decide kit
 // <page.html>` writes the page as it will be served, for a look before posting.
 import kitCss from "../kit/decision-kit.css" with { type: "text" };
 import kitJs from "../kit/decision-kit.js" with { type: "text" };
 import kitGuide from "../../../docs/line/decision-kit/README.md" with { type: "text" };
-import { injectPageTheme } from "@codecast/render/pageTheme";
+import { injectPageTheme } from "@swarm/render/pageTheme";
 
 export const DECISION_KIT_LINE =
   '<link rel="stylesheet" href="cast:decision-kit">';

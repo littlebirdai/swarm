@@ -9,12 +9,12 @@
 // which one to dial. Contract: packages/browser/src/browserStream.ts.
 
 import type { ConvexReactClient } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   BROWSER_RELAY_RENEW_MS,
   BROWSER_RELAY_START_TIMEOUT_MS,
   SIM_RELAY_KEY_PREFIX,
-} from "@codecast/browser/browserStream";
+} from "@swarm/browser/browserStream";
 import {
   parseWatchAction,
   type WatchConnection,
@@ -161,7 +161,7 @@ export function connectBrowserWatchRelay(
     finish(() =>
       handlers.onError(
         "no-answer",
-        `${where} didn't answer. It may be asleep or offline, or its cast may need an update.`,
+        `${where} didn't answer. It may be asleep or offline, or its swarm may need an update.`,
       ),
     );
   }, BROWSER_RELAY_START_TIMEOUT_MS);

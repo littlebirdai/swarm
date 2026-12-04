@@ -4,7 +4,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { TASK_EFFORTS } from "@codecast/tasks/statuses";
+import { TASK_EFFORTS } from "@swarm/tasks/statuses";
 
 type ReadCtx = Pick<QueryCtx, "db">;
 
@@ -35,7 +35,7 @@ export function commentReaches<T>(
 
 /**
  * The execution hints a task update takes (TG8, TG9): `model` and `effort`
- * ("" clears either) and `ephemeral` (false is `cast task keep`). One set of
+ * ("" clears either) and `ephemeral` (false is `swarm task keep`). One set of
  * validators for the CLI's update and the web's, so the two cannot drift.
  */
 export const executionHintArgs = {

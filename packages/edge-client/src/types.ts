@@ -27,7 +27,7 @@ import type {
   ReleaseResponse,
   RenewRequest,
   RenewResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 
 export type EdgeRequests = {
   hello: HelloRequest;

@@ -1,7 +1,7 @@
 # Issue sync: Linear and GitHub issues as tasks
 
 A task can be backed by a Linear issue or a GitHub issue. The task is the
-codecast citizen: it has a short id, a workspace, a board column, sessions and
+swarm citizen: it has a short id, a workspace, a board column, sessions and
 comments like every other task. The issue is its twin on the provider. Changes
 on either side land on the other. This doc is the contract for the data model,
 the sync engine, the conflict policy and the echo guards.
@@ -53,7 +53,7 @@ its provider id back.
 ### S1.3 `issue_sync_sources`
 
 One row per imported container: a Linear project, a Linear team, or a GitHub
-repo. It maps to exactly one codecast project and holds the delegation
+repo. It maps to exactly one swarm project and holds the delegation
 convention.
 
 ```ts
@@ -105,7 +105,7 @@ shared catalog (`appDescriptors.ts`) says which scopes each connector takes.
 
 The Linear connector installs as the app (`actor=app`) with the scopes
 `read`, `write`, `comments:create` and `app:assignable`; the last is what lets
-people pick the Codecast app as an issue's delegate. At connect it also reads
+people pick the Swarm app as an issue's delegate. At connect it also reads
 `viewer { id }`, the app's own Linear user id in that workspace, and stores it
 as optional `app_user_id` on the `app_installations` row. A reconnect stages
 the id in `pending_replacement` with the rest of the new grant and promotes it
@@ -155,7 +155,7 @@ them as health.
 
 ## S2. Field mapping
 
-| codecast             | Linear                                                                                                                                                                                          | GitHub                                                                                    |
+| swarm                | Linear                                                                                                                                                                                          | GitHub                                                                                    |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | title                | title                                                                                                                                                                                           | title                                                                                     |
 | description          | description (markdown)                                                                                                                                                                          | body (markdown)                                                                           |
@@ -178,7 +178,7 @@ provider user (Linear by any of the user's addresses, `email` and
 
 Sub-issues are subtasks. Inbound, `external.parent_issue_id` records the
 issue's parent and `applyRemote` puts the task under the task that mirrors it,
-through `tasks.resolveParentTask` (the gate `cast task create --parent`
+through `tasks.resolveParentTask` (the gate `swarm task create --parent`
 uses), so a provider edit can no more make a cycle or exceed the depth cap
 than a person can; a refused link is logged and skipped. A parent we do not
 hold yet is retried once the pull finishes its pages (`pullSource`), and a
@@ -193,7 +193,7 @@ Unassign flows both ways. Inbound: the provider going from someone (the
 `assignee_label` recorded on the last inbound) to nobody clears our assignee,
 unless ours is an agent seat (`agent:`), which the provider never held.
 Nobody on the provider with nobody recorded before is not an unassign, so a
-codecast-only assignment survives. Outbound: a task whose assignee was
+swarm-only assignment survives. Outbound: a task whose assignee was
 cleared unassigns the issue; a task handed to an agent seat pushes nothing
 and leaves the provider's human in place.
 
@@ -235,7 +235,7 @@ push clears it; an inbound never does.
 2. Outbound causes a webhook back. That webhook maps to values equal to ours
    (S3 no-op) and stops.
 3. GitHub: events whose `sender.type === "Bot"` and login matches our app
-   (`codecast-sh[bot]`) are dropped at ingest.
+   (`swarm-sh[bot]`) are dropped at ingest.
 4. Comments: outbound comment creation returns the provider comment id and
    patches it onto our `task_comments.external`. Inbound comment with a known
    external id is skipped. If the id is unknown but a comment with identical
@@ -331,7 +331,7 @@ subscriber notifications, and a team activity event (S8).
 A task with `external` becomes a session three ways:
 
 1. Board and task page: the existing assign to agent action.
-2. CLI: `cast task start <id> --spawn [--agent <type>] [--isolated]
+2. CLI: `swarm task start <id> --spawn [--agent <type>] [--isolated]
 [--worktree <name>] [--device <name>] [--as <definition>]` calls
    `/cli/work/spawn`, which shares `spawnSessionForTask` with `assignToAgent`.
    `--isolated` gives the session its own git worktree and `--worktree` names
@@ -383,8 +383,8 @@ Auto-spawn options come from the source (S1.3):
   beat the definition's; the definition's `isolated` ORs in. If the name no
   longer resolves, the spawn is skipped and a task note says why.
 
-The spawn posts one provider comment ("Codecast session <link> picked this
-up"). The session's `cast task comment` and `cast task done` go through the
+The spawn posts one provider comment ("Swarm session <link> picked this
+up"). The session's `swarm task comment` and `swarm task done` go through the
 public mutations, so progress and the final comment flow back through S5.
 
 ## S8. Feed events
@@ -427,7 +427,7 @@ installations and the reader's own. The OAuth confirm step
 
 ## S10. CLI
 
-- `cast task show/ls` print the identifier and url when `external` is set.
-- `cast task start <id> --spawn [--agent <type>] [--isolated] [--worktree <name>] [--device <name>] [--as <definition>]`.
-- `cast trigger add --on issue_opened|issue_assigned|issue_labeled|issue_closed|issue_commented`.
-- `cast integrations ls|connect <provider> [--personal|--team]|disconnect <provider> [--personal|--team]|candidates <provider>|import <provider> <ref> [--project <ref>] [--kind <kind>]|sources|sync <source>|pause <source>|resume <source>|remove <source>|set <source> [--delegate-label] [--delegate-assignee] [--auto-spawn on|off] [--push-new-tasks on|off] [--isolated on|off] [--device <name>|none] [--as <definition>|none]`. `none` clears `--device` and `--as`. `connect` binds to the active team unless `--personal`; `disconnect` acts on the one connected scope, or the one named.
+- `swarm task show/ls` print the identifier and url when `external` is set.
+- `swarm task start <id> --spawn [--agent <type>] [--isolated] [--worktree <name>] [--device <name>] [--as <definition>]`.
+- `swarm trigger add --on issue_opened|issue_assigned|issue_labeled|issue_closed|issue_commented`.
+- `swarm integrations ls|connect <provider> [--personal|--team]|disconnect <provider> [--personal|--team]|candidates <provider>|import <provider> <ref> [--project <ref>] [--kind <kind>]|sources|sync <source>|pause <source>|resume <source>|remove <source>|set <source> [--delegate-label] [--delegate-assignee] [--auto-spawn on|off] [--push-new-tasks on|off] [--isolated on|off] [--device <name>|none] [--as <definition>|none]`. `none` clears `--device` and `--as`. `connect` binds to the active team unless `--personal`; `disconnect` acts on the one connected scope, or the one named.

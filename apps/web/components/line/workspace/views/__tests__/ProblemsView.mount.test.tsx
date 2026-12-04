@@ -8,12 +8,12 @@ import { problemSources } from "../../../../../lib/line/stepRuns";
 import { afterAll, expect, mock, test } from "bun:test";
 import React, { act } from "react";
 import { JSDOM } from "jsdom";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { replaceGlobals } from "../../../../../test-helpers/globals";
 import { closeDomWindow } from "../../../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/line?view=problems",
+  url: "https://local.swarm.littlebird.ai/line?view=problems",
   pretendToBeVisual: true,
 });
 class NoResize {

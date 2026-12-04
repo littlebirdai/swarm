@@ -1,5 +1,5 @@
 /**
- * The runs live on this machine, as the daemon and `cast land` both read them:
+ * The runs live on this machine, as the daemon and `swarm land` both read them:
  * the server's running and paused runs here (a run at a card, or one a restart
  * left without a runner) and every run a live runner here holds. A run waiting
  * at a hold or a card has no process in its tree and can sit idle for days, so

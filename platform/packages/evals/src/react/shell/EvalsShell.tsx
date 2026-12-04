@@ -1,6 +1,6 @@
 // The frame every Evals view renders in: the local nav, the index's first
 // build when it is still running, and, while the data is out of reach, the
-// screen the host gives for it (codecast: no daemon, no checkout, a crashed
+// screen the host gives for it (swarm: no daemon, no checkout, a crashed
 // child; the default: the provider's /health failing).
 
 import { useEffect, type ReactNode } from 'react';

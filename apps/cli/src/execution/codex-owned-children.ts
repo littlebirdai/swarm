@@ -1,6 +1,6 @@
 import type { PilotOptions } from "./codex-pilot-settings.js";
-import type { ClaimGrant } from "@codecast/edge-client";
-import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import type { ClaimGrant } from "@swarm/edge-client";
+import type { ProviderOwnedSession } from "@swarm/provider-adapter";
 import { decideEscape, type EscapeSkipReason } from "../escapeInterrupt.js";
 import { OwnedOpenError } from "./codex-pilot-settings.js";
 import { CodexOwnedPilot } from "./codex-owned-pilot.js";

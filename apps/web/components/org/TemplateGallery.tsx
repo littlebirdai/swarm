@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { RoleFace } from "./RoleFace";
-import type { TemplateRoutine } from "@codecast/org-templates/orgTemplateManifest";
+import type { TemplateRoutine } from "@swarm/org-templates/orgTemplateManifest";
 import {
   humanSetupCount,
   isDefaultLeadTemplate,
@@ -24,7 +24,7 @@ import {
 import { Button } from "../ui/button";
 
 /** What a hire costs the person, in counts: answers it cannot go without,
- *  secrets bound on their machine, permissions outside codecast, and setup
+ *  secrets bound on their machine, permissions outside swarm, and setup
  *  steps only they can do. */
 function askWords(t: CatalogTemplate): string[] {
   const m = t.manifest;
@@ -53,7 +53,7 @@ export function TemplateGallery({
   projectCount: number;
   onPick: (templateId: string) => void;
   error?: unknown;
-  /** The roles codecast itself offers, at the top (org-staffing.md S6, S30): each hidden once one stands. */
+  /** The roles swarm itself offers, at the top (org-staffing.md S6, S30): each hidden once one stands. */
   builtins?: BuiltinHire[];
   onPickBuiltin?: (id: BuiltinHire["id"]) => void;
 }) {
@@ -120,14 +120,14 @@ export function TemplateGallery({
           <p className="mx-auto mt-1.5 max-w-[380px] text-[12.5px] leading-relaxed text-sol-text-muted">
             {error
               ? "The catalog could not be read right now. Try again in a moment."
-              : "No template has been published for this workspace, and Codecast has not published a shared one to it. A template is a release folder a publisher puts on the record:"}
+              : "No template has been published for this workspace, and Swarm has not published a shared one to it. A template is a release folder a publisher puts on the record:"}
           </p>
           {!error && (
             <pre
               className="mx-auto mt-3 inline-block rounded-lg border border-sol-border/50 bg-sol-bg-alt px-3 py-2 text-left text-meta leading-relaxed text-sol-text"
               style={{ fontFamily: "var(--font-mono)" }}
             >
-              cast org template publish &lt;folder&gt; --team &lt;team&gt;
+              swarm org template publish &lt;folder&gt; --team &lt;team&gt;
             </pre>
           )}
         </div>
@@ -170,7 +170,7 @@ export function TemplateGallery({
   );
 }
 
-/** A role codecast itself offers (org-staffing.md S6, S30): the same card
+/** A role swarm itself offers (org-staffing.md S6, S30): the same card
  *  shape as a template, hired through its own path, asking nothing here. */
 function BuiltinCard({
   hire,
@@ -261,7 +261,7 @@ function TemplateCard({
 }) {
   const routines: TemplateRoutine[] = t.manifest.routines;
   const acts = routines.filter((r) => r.mode === "apply").length;
-  const byCodecast = t.workspace === "codecast";
+  const byCodecast = t.workspace === "swarm";
   const leads = isDefaultLeadTemplate(t.template_id);
   return (
     <article

@@ -1,4 +1,4 @@
-// `cast cap promote`: move guidance from a person's own instruction file into a
+// `swarm cap promote`: move guidance from a person's own instruction file into a
 // repository's CLAUDE.md or a team instructions item. The work is
 // kitPromote.ts's, loaded when the verb runs; this file registers and wires it.
 
@@ -40,12 +40,12 @@ export function registerCapPromote(cap: Command, _deps: PublishDeps): void {
           await import("../subscriptionCall.js");
         if (!opts.scan && !process.stdin.isTTY) {
           console.error(
-            "cast cap promote asks about each line at a terminal. From a session, pass --scan to list the proposals and ask your person about them with cast decide.",
+            "swarm cap promote asks about each line at a terminal. From a session, pass --scan to list the proposals and ask your person about them with swarm decide.",
           );
           process.exit(2);
         }
         const cwd = path.resolve(
-          opts.repo ?? (process.env.CODECAST_CWD || process.cwd()),
+          opts.repo ?? (process.env.SWARM_CWD || process.cwd()),
         );
         const top = spawnSync("git", ["rev-parse", "--show-toplevel"], {
           cwd,

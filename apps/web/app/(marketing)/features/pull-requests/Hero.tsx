@@ -69,7 +69,7 @@ export function Hero() {
             }}
           >
             <PrIcon color={SOL.cyan} className="h-3.5 w-3.5" />
-            Pull requests in codecast
+            Pull requests in swarm
           </div>
           <h1
             className="prx-rise mt-5 font-mono text-[34px] leading-[1.08] sm:text-[52px] lg:text-[60px] font-bold tracking-[-0.03em]"
@@ -81,10 +81,10 @@ export function Hero() {
             className="prx-rise mt-6 max-w-2xl text-[17px] sm:text-[19px] leading-[1.6]"
             style={{ ...at(0.16), color: SOL.base01 }}
           >
-            Every pull request in codecast carries its checks, its review
-            threads and the sessions that made it. The session that opened it
-            stays on as its shepherd, and a red check, a request for changes or
-            a conflict wakes that session with a briefing. It fixes, pushes,
+            Every pull request in swarm carries its checks, its review threads
+            and the sessions that made it. The session that opened it stays on
+            as its shepherd, and a red check, a request for changes or a
+            conflict wakes that session with a briefing. It fixes, pushes,
             answers each thread and resolves it. The review and the merge stay
             yours.
           </p>
@@ -97,7 +97,7 @@ export function Hero() {
               className="prx-chip rounded-lg border px-4 py-2.5 font-mono text-[13.5px] font-semibold"
               style={{ borderColor: SOL.cyan, color: SOL.cyan }}
             >
-              Install codecast
+              Install swarm
             </a>
             <a
               href="#batch"

@@ -7,13 +7,13 @@ import {
   findModelOption,
   launchRailOptions,
   liveRailOptions,
-} from "@codecast/agent-clients/agentClients";
-import { cloudAgentProviderForLaunch } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/agentClients";
+import { cloudAgentProviderForLaunch } from "@swarm/agent-clients/cloudAgents";
 import {
   isDynamicModelKey,
   dynamicModelOption,
   type ModelOption,
-} from "@codecast/agent-clients/modelOptions";
+} from "@swarm/agent-clients/modelOptions";
 import { useDynamicModels } from "../hooks/useDynamicModels";
 import {
   DropdownMenu,
@@ -26,7 +26,7 @@ import {
 import { useInboxStore } from "../store/inboxStore";
 import { useLiveSessionMeta } from "../hooks/useLiveSessionMeta";
 import { useAgentDefinitions } from "../hooks/useSyncAgentDefinitions";
-import { toConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { toConvexAgentType } from "@swarm/agent-clients/agentClients";
 import {
   modelOptionKey,
   modelFitsAgent,
@@ -48,7 +48,7 @@ import { MenuKeyCaps } from "./KeyboardShortcutsHelp";
 // fork, hand off).
 
 /**
- * The user's codecast-wide default model for one agent client, with a
+ * The user's swarm-wide default model for one agent client, with a
  * local-first setter. The default lives on the user row (users.default_models)
  * and is applied server-side by enqueueStartSession, so every new session
  * launches with an explicit model flag. The store's setDefaultModel action
@@ -118,7 +118,7 @@ export function ModelEffortRows({
   // Agents API) lists its local models and each provider's side by side; the
   // composer's "run in the cloud" switch and its choice of provider pick
   // which, so show only those (local ones for a local launch). No cloud
-  // agent takes an effort from codecast, so a cloud launch offers none.
+  // agent takes an effort from swarm, so a cloud launch offers none.
   const lane = cloudAgentProviderForLaunch(agentType, modelKey)?.id ?? null;
   // Claude Code's picker: ←/→ move effort while the menu is open, whichever
   // row holds focus. Only where this rail offers effort levels.
@@ -210,7 +210,7 @@ export function ModelEffortRows({
       key === defaultKey) ||
     (dynamic && modelKey !== "default" && key.endsWith(`/${modelKey}`));
   const modelRow = (m: ModelOption) => {
-    // Only launchable options can be the codecast default (the same bar the
+    // Only launchable options can be the swarm default (the same bar the
     // server holds).
     const pinnable = m.key !== "default" && !!m.cliAlias;
     const isDefault = m.key === defaultKey;
@@ -567,7 +567,7 @@ export function LaunchModelPill({
 }
 
 /** The new-session foot's effort menu. Hidden where the agent takes no effort
- *  from codecast (a cloud agent launch, a client without levels). */
+ *  from swarm (a cloud agent launch, a client without levels). */
 export function LaunchEffortPill({
   conversationId,
 }: {

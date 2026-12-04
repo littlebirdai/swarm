@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   DEFAULT_TASK_STATUSES,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 import {
   currentStationIndex,
   formatElapsed,

@@ -7,19 +7,19 @@ import {
   type FunctionReference,
   type FunctionReturnType,
 } from "convex/server";
-import { whenInputQuiet } from "@codecast/client-models/input-quiet";
-import { beginSyncInflight } from "@codecast/client-store/sync-activity";
+import { whenInputQuiet } from "@swarm/client-models/input-quiet";
+import { beginSyncInflight } from "@swarm/client-store/sync-activity";
 import {
   LIVENESS_HIDDEN_SUSPEND_GAP_MS,
   LIVENESS_SUSPEND_GAP_MS,
-} from "@codecast/client-models/liveness-hold";
+} from "@swarm/client-models/liveness-hold";
 import { onSyncWake } from "./sync-wake";
 import { subscribeCoarseTick } from "./use-coarse-now";
 import { RECOVERY_FETCH_TIMEOUT_MS } from "./use-recovery-poll";
 import { useServerIdentityLost } from "./use-server-auth-settled";
 import { queryInboxRecovery, type SplitKind } from "./use-split-query";
 import { useWatchEffect } from "./use-watch-effect";
-import { withInboxReplayLane } from "@codecast/client-models/inbox-replay-lane";
+import { withInboxReplayLane } from "@swarm/client-models/inbox-replay-lane";
 
 const RECOVERY_INTERVAL_MS = 15_000;
 const MAX_RETRY_DELAY_MS = 60_000;

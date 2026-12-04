@@ -1,4 +1,4 @@
-// `cast task create|update --predict` through the real mutations (ct-96177):
+// `swarm task create|update --predict` through the real mutations (ct-96177):
 // a prediction lands on the task, one on a shipped task is refused unless the
 // same call reopens it, and a repeat "done" keeps the close the reading
 // counts its ship from.

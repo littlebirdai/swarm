@@ -1,6 +1,6 @@
 A Claude plan has usage windows: one that resets every five hours and one that resets weekly. When a window runs out, Claude Code stops in the middle of the work and waits for someone to type "continue" after the reset. On a computer running many sessions, one limit stops all of them, and they stay stopped until you come back.
 
-Codecast treats a limit as a pause with a known end. The session is parked, and once you turn recovery on, it continues on its own: at the reset, or right away on another Claude account you've saved that still has room. You choose which, per computer. Recovery is off until you do. Agents also stop wrapping up early when a limit is near, so the room you have left gets used.
+Swarm treats a limit as a pause with a known end. The session is parked, and once you turn recovery on, it continues on its own: at the reset, or right away on another Claude account you've saved that still has room. You choose which, per computer. Recovery is off until you do. Agents also stop wrapping up early when a limit is near, so the room you have left gets used.
 
 ![A usage limit card in a conversation, and the same card once the session continued](/documentation/usage-limits/limit-card.webp "A Usage limit card while the session is parked, and once it continued.")
 
@@ -19,17 +19,17 @@ Open **Settings** and choose **Claude Accounts** under _Machines_. Each computer
 
 ![Claude Accounts: one computer's saved accounts with their Session and Week usage and a Switch button](/documentation/usage-limits/accounts.webp "Each computer's saved Claude accounts and how much room each has.")
 
-Codecast saves every Claude account you sign in to automatically. Adding one is the one step that happens in a terminal: on that computer, run `claude /login` and pick the other account (the **Add another account** section on the page has the command to copy). Within about 30 seconds it appears on the page. If a **New login** row appears instead, give it a name and click **Save as profile**.
+Swarm saves every Claude account you sign in to automatically. Adding one is the one step that happens in a terminal: on that computer, run `claude /login` and pick the other account (the **Add another account** section on the page has the command to copy). Within about 30 seconds it appears on the page. If a **New login** row appears instead, give it a name and click **Save as profile**.
 
 **Switch** moves the computer to that account. Sessions already running keep the account they started on until they restart.
 
-## Choose whether codecast continues for you
+## Choose whether swarm continues for you
 
-At the top of each computer's section on the same page, **When a session stops on its own** sets one choice per computer. It covers every time codecast would type "continue" for you: after a usage limit, after an API or connection error, and after the agent crashed mid-turn.
+At the top of each computer's section on the same page, **When a session stops on its own** sets one choice per computer. It covers every time swarm would type "continue" for you: after a usage limit, after an API or connection error, and after the agent crashed mid-turn.
 
 ![The four recovery choices on the Claude Accounts page](/documentation/usage-limits/recovery-mode.webp "One choice per computer, for every session on it.")
 
-| Choice                                          | What codecast does                                                                                                  |
+| Choice                                          | What swarm does                                                                                                     |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | **Never continue for me**                       | Nothing. A stopped session waits until you continue it. This is the default                                         |
 | **Continue on this account**                    | Continues sessions after a limit resets, an error or a crash. Never changes accounts                                |
@@ -67,4 +67,4 @@ Codex accounts show in the header chip with their 5 hour and weekly windows, and
 
 ## For agents and scripts
 
-`cast usage` shows each account's windows, their reset times and which recovery is on.
+`swarm usage` shows each account's windows, their reset times and which recovery is on.

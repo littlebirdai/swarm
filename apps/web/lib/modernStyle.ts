@@ -1,4 +1,4 @@
-import { prefersModern } from "@codecast/inbox/modern-style";
+import { prefersModern } from "@swarm/inbox/modern-style";
 
 export { prefersModern };
 
@@ -6,8 +6,8 @@ export { prefersModern };
 // have a localStorage key (ThemeProvider writes them, index.html replays them
 // at boot), and the account's synced values only fill in where this device
 // never chose.
-export const MODERN_STYLE_KEY = "codecast-modern-style";
-export const VISUAL_STYLE_KEY = "codecast-visual-style";
+export const MODERN_STYLE_KEY = "swarm-modern-style";
+export const VISUAL_STYLE_KEY = "swarm-visual-style";
 
 function readDevice(key: string): string | null {
   return typeof localStorage === "undefined" ? null : localStorage.getItem(key);

@@ -1,6 +1,6 @@
 import type { OutboxEntry } from "@platform/engine";
 import { encode, type SqliteDriver } from "@platform/engine/sqlite";
-import { decodeOutboxRow } from "@codecast/persistence/outbox-row";
+import { decodeOutboxRow } from "@swarm/persistence/outbox-row";
 import { toDispatchEntry } from "./dispatch-outbox";
 
 export const OUTBOX_TABLE_SQL = `

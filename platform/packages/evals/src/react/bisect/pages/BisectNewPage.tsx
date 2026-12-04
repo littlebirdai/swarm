@@ -1,7 +1,7 @@
 // Attribute a regression, connected: the endpoints from the address, the
 // free answer from GET /attribution, and, only when that answer left
 // candidates it could not pin and the host offers bisect actions, the plan
-// priced and started through them (codecast: POST /bisect/plan, POST /bisect). Every change to the plan's settings is priced again by the
+// priced and started through them (swarm: POST /bisect/plan, POST /bisect). Every change to the plan's settings is priced again by the
 // engine, so the bound on screen is the one the run enforces. GET /bisects
 // names any bisect already over this range, and the one holding the lock.
 

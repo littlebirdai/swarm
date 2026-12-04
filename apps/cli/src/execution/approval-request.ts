@@ -8,13 +8,13 @@ import {
   resolve,
   sep,
 } from "node:path";
-import type { ApprovalAspect } from "@codecast/policy/approval-decision";
+import type { ApprovalAspect } from "@swarm/policy/approval-decision";
 import { projectRootOf } from "./approval-project-root";
 import {
   claudeToolRequest,
   codexApprovalRequest,
   type PermissionRuleRequest,
-} from "@codecast/policy/permissionRules";
+} from "@swarm/policy/permissionRules";
 
 const inertTools = new Set([
   "taskcreate",
@@ -28,7 +28,7 @@ const protectedPaths = new Set([
   ".git",
   ".claude",
   ".codex",
-  ".codecast",
+  ".swarm",
   ".husky",
   ".mcp.json",
   ".envrc",

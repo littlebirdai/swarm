@@ -1,1 +1,1 @@
-export * from "@codecast/inbox/rail-folder-filter";
+export * from "@swarm/inbox/rail-folder-filter";

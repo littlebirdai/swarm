@@ -6,7 +6,7 @@
 import {
   decisionIdFromClientId,
   parseDecisionAnswer,
-} from "@codecast/decisions/decisionAnswers";
+} from "@swarm/decisions/decisionAnswers";
 import type { QueryCtx } from "../functions";
 import type { Doc, Id } from "../_generated/dataModel";
 

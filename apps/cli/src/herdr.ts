@@ -1,5 +1,5 @@
 // herdr (herdr.dev) is a terminal multiplexer that knows which panes hold coding
-// agents. codecast uses it two ways: `cast herd` mirrors the daemon's tmux
+// agents. codecast uses it two ways: `swarm herd` mirrors the daemon's tmux
 // sessions into a herdr session of their own, and the daemon delivers messages
 // to agents a person started inside herdr (TERM_PROGRAM=herdr).
 //
@@ -11,10 +11,10 @@ import * as fs from "node:fs";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { findOnPath, TOOL_PATH } from "./proc.js";
 
-/** The herdr session `cast herd` owns. Separate from the person's default
+/** The herdr session `swarm herd` owns. Separate from the person's default
  *  session, so mirroring never rearranges a layout they built by hand. */
 export const HERD_SESSION = "codecast";
 
@@ -110,7 +110,7 @@ export async function herdrRequest<T = Record<string, unknown>>(
       timeoutMs,
     );
     sock.on("connect", () =>
-      sock.write(JSON.stringify({ id: "cast", method, params }) + "\n"),
+      sock.write(JSON.stringify({ id: "swarm", method, params }) + "\n"),
     );
     sock.on("error", (err) =>
       done(

@@ -1,6 +1,6 @@
 // ct-74162: a token refresh that cannot reach Convex must not strand the app.
 //
-// The failing `POST convex.codecast.sh/api/action` ("no response", "Failed to
+// The failing `POST convex.swarm.littlebird.ai/api/action` ("no response", "Failed to
 // fetch" in 1-207 ms) is Convex Auth's refresh of the access token. When the
 // server rejects the current token, Convex's AuthenticationManager stops the
 // websocket and asks the auth provider for a fresh token. If that request
@@ -10,7 +10,7 @@
 // reports the person signed out). Either way nothing tries again once the
 // network is back, so the app is stuck until a reload.
 //
-// Rendered for real: codecast's auth root over the durable storage, Convex
+// Rendered for real: swarm's auth root over the durable storage, Convex
 // Auth's provider, and Convex's own AuthenticationManager driven through the
 // client's setAuth. Only the socket and the network are faked.
 import { afterAll, describe, expect, test } from "bun:test";

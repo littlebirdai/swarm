@@ -24,13 +24,13 @@ import {
   VideoOff,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { callShareHref } from "@codecast/calls/callLinks";
+import { callShareHref } from "@swarm/calls/callLinks";
 import {
   describeClockSpans,
   recordingFailureWords,
   recordingLostWords,
   recordingStoppedItselfWords,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import { ChatAttachments } from "../chat/ChatAttachments";
 import {
   MESSAGE_MD_COMPONENTS,
@@ -48,7 +48,7 @@ import { TranscriptTurnList, type ClickedLine } from "./TranscriptTurns";
 import { CallLinkButton } from "./CallLinkButton";
 import { turnsAnchor } from "./transcriptTurnModel";
 import { firstName, speakerColor } from "./speakers";
-import { formatCallTime, parseCallRef } from "@codecast/entities";
+import { formatCallTime, parseCallRef } from "@swarm/entities";
 import { GuestTag, ParticipantTag } from "./GuestTag";
 import {
   HEARS,
@@ -700,7 +700,7 @@ export function RecordEventLine({
   );
 }
 
-/** Somebody put a picture of the call on a public link (`cast call snap
+/** Somebody put a picture of the call on a public link (`swarm call snap
  *  --share`). The room hears it, as it hears a recording start: a picture of
  *  a face or a screen is out of the call now, and this line (with the moment
  *  it shows) is how everyone in it learns so. The call page's share control

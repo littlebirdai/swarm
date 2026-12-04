@@ -4,19 +4,19 @@ This is an opt-in backend capability for existing sessions on the approved host.
 
 ## Approved identity
 
-`codecast-cloud-waker` is a dedicated IAM user without console access. Its sole inline policy is `start-instance-policy.json`: StartInstances on one EC2 ARN, in one region. It has no stop, terminate, provision, describe, IAM or other permissions. Do not copy the workstation's ambient credentials; those are unrelated administrative credentials.
+`swarm-cloud-waker` is a dedicated IAM user without console access. Its sole inline policy is `start-instance-policy.json`: StartInstances on one EC2 ARN, in one region. It has no stop, terminate, provision, describe, IAM or other permissions. Do not copy the workstation's ambient credentials; those are unrelated administrative credentials.
 
 The operator configures these server-only environment variables:
 
-- `CAST_CLOUD_WAKE_AWS_ACCESS_KEY_ID`
-- `CAST_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY`
-- `CAST_CLOUD_WAKE_AWS_SESSION_TOKEN` only for temporary credentials
-- `CAST_CLOUD_WAKE_HOSTS`, an explicit JSON array, maximum 32 entries:
+- `SWARM_CLOUD_WAKE_AWS_ACCESS_KEY_ID`
+- `SWARM_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY`
+- `SWARM_CLOUD_WAKE_AWS_SESSION_TOKEN` only for temporary credentials
+- `SWARM_CLOUD_WAKE_HOSTS`, an explicit JSON array, maximum 32 entries:
 
 ```json
 [
   {
-    "ownerUserId": "<registered Codecast user id>",
+    "ownerUserId": "<registered Swarm user id>",
     "deviceId": "<registered remote device id>",
     "instanceId": "i-084309c56a91e15ff",
     "region": "us-west-2"
@@ -30,7 +30,7 @@ The owner/device tuple must match both the conversation owner and a registered r
 
 1. The release owner typechecks and deploys a reviewed, up-to-date candidate through `apps/server/deploy.sh`, before shipping clients. Do not deploy the shared in-flight checkout.
 2. Set dedicated credentials on that exact deployment, using private files and the CLI's `env set NAME --from-file <file>` support. Do not put secrets in argv, terminal output, source patches or task comments. Leave the allowlist empty until credentials and the backend are ready.
-3. Set `CAST_CLOUD_WAKE_HOSTS` last. This switches the configured targets to server scheduling and suppresses their laptop wake/claim paths. Other triggers remain daemon-owned. The two minute device heartbeat threshold avoids starting an instance that has just answered.
+3. Set `SWARM_CLOUD_WAKE_HOSTS` last. This switches the configured targets to server scheduling and suppresses their laptop wake/claim paths. Other triggers remain daemon-owned. The two minute device heartbeat threshold avoids starting an instance that has just answered.
 4. Inspect internal `cloudWake:status`. A cron dispatches due bound triggers every minute; another reconciles expired leases and lost wake schedules. A bounded, owner-scoped recovery scan reconstructs wake intent if a final heartbeat cleared it before pending work was delivered and the host then went offline. Delivered, failed and cancelled messages do not wake the host. Each wake has at most five attempts. Success is followed by a heartbeat check; a failed or missing heartbeat remains visible as failure, not silently done.
 5. After repairing a permanent failure (for example revoked credentials), send fresh work or run the bound trigger again to create a new wake request. This deliberately does not retry authorization failures forever.
 

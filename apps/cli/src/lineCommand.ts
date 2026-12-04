@@ -1,12 +1,12 @@
 // A flow's working commands (docs/architecture/flows.md FL0): the merge step the
 // shipped steps run, the fix trace, deploys, replays, and the repo's profile,
-// moments, trials, dissolves and judges. `cast flow` carries them
-// (flowCommand.ts); `cast line` is their older name, hidden, with the same
+// moments, trials, dissolves and judges. `swarm flow` carries them
+// (flowCommand.ts); `swarm line` is their older name, hidden, with the same
 // subcommands and output. Command groups (commandGroups.ts), so none of it
 // loads for any other command.
 
 import type { Command } from "commander";
-import { cliErrorMessage } from "@codecast/convex-errors/convexErrors";
+import { cliErrorMessage } from "@swarm/convex-errors/convexErrors";
 import { apiPost } from "./castApi.js";
 import { commandGroup, type GroupDeps } from "./commandGroups.js";
 import { registerLineProfileCommands } from "./lineProfileCommand.js";
@@ -23,7 +23,7 @@ export function registerLineCommand(program: Command, deps: GroupDeps): void {
   registerLineSubcommands(line, deps);
 }
 
-/** Every working subcommand of a flow, under `parent` (`cast flow`, or `cast line`). */
+/** Every working subcommand of a flow, under `parent` (`swarm flow`, or `swarm line`). */
 export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
   // The merge step (L12), run by the shipped steps' merge node.
   line
@@ -103,7 +103,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
   line
     .command("requeue <tasks...>")
     .description(
-      "Put problems whose run failed or was cancelled back in the line's queue: open, unblocked, with no run, so the sweep starts each in rank order on a machine with a free slot (cast workflow resume continues a run on its own branch instead)",
+      "Put problems whose run failed or was cancelled back in the line's queue: open, unblocked, with no run, so the sweep starts each in rank order on a machine with a free slot (swarm workflow resume continues a run on its own branch instead)",
     )
     .option("--json", "Machine-readable output")
     .action(async (tasks: string[], options: { json?: boolean }) => {
@@ -128,7 +128,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
           console.log(r.error ? `${r.task}: ${r.error}` : r.queued);
       if (out.some((r) => r.error)) process.exitCode = 1;
     });
-  // Under `cast flow`, `merge` is the change flow's Merge station (flowStations.ts): the role's merge is `cast line merge`.
+  // Under `swarm flow`, `merge` is the change flow's Merge station (flowStations.ts): the role's merge is `swarm line merge`.
   if (line.name() === "line")
     line
       .command("merge")
@@ -196,7 +196,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     )
     .option(
       "--target <name>",
-      "A deploy target of this checkout (cast line deploy targets): deploy it at main's head",
+      "A deploy target of this checkout (swarm line deploy targets): deploy it at main's head",
     )
     .option(
       "--redeploy <dp-N>",
@@ -217,7 +217,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
       if (options.target && options.queue) {
         const { readLocalGitContext } = await import("./prCommand.js");
         const repository = readLocalGitContext(
-          process.env.CODECAST_CWD || process.cwd(),
+          process.env.SWARM_CWD || process.cwd(),
         ).repository;
         const action =
           options.rollback !== undefined
@@ -238,13 +238,13 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
         console.log(
           options.json
             ? JSON.stringify(asked, null, 2)
-            : `${asked.short_id}: asked; the machine that published ${asked.target} runs it (cast line deploy show ${asked.short_id})`,
+            : `${asked.short_id}: asked; the machine that published ${asked.target} runs it (swarm line deploy show ${asked.short_id})`,
         );
         return;
       }
       if (options.target) {
         const { readLocalGitContext } = await import("./prCommand.js");
-        const root = process.env.CODECAST_CWD || process.cwd();
+        const root = process.env.SWARM_CWD || process.cwd();
         const repository = readLocalGitContext(root).repository;
         if (!repository) {
           console.error(
@@ -273,7 +273,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
           console.log(
             options.json
               ? JSON.stringify(view, null, 2)
-              : `${formatTargets(view)}\n\nSend it: cast line deploy --target ${options.target}${action === "deploy" ? "" : action === "redeploy" ? ` --redeploy ${of}` : ` --rollback${of ? ` ${of}` : ""}`} --go`,
+              : `${formatTargets(view)}\n\nSend it: swarm line deploy --target ${options.target}${action === "deploy" ? "" : action === "redeploy" ? ` --redeploy ${of}` : ` --rollback${of ? ` ${of}` : ""}`} --go`,
           );
           return;
         }
@@ -302,11 +302,11 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
       }
       const { lineProjectFor, scopeFor } = await import("./lineScope.js");
       const { loadLineDeployProfile } = await import("./lineDeploy.js");
-      const root = process.env.CODECAST_CWD || process.cwd();
+      const root = process.env.SWARM_CWD || process.cwd();
       const project = lineProjectFor(undefined, options.project);
       if (!project) {
         console.error(
-          "No project: pass --project, or set [line] project in .codecast/line.toml",
+          "No project: pass --project, or set [line] project in .swarm/line.toml",
         );
         process.exit(1);
       }
@@ -329,7 +329,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
       const command = profile.deploy?.command;
       if (!command) {
         console.error(
-          "No [line.deploy] command in this checkout's .codecast/line.toml",
+          "No [line.deploy] command in this checkout's .swarm/line.toml",
         );
         process.exit(1);
       }
@@ -360,7 +360,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     .option("--target <name>", "One target")
     .option(
       "--publish",
-      "Publish this checkout's declared targets (.codecast/deploy.toml) first",
+      "Publish this checkout's declared targets (.swarm/deploy.toml) first",
     )
     .option(
       "--team <id>",
@@ -373,7 +373,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
       const { formatTargets, checkoutTargets } =
         await import("./lineDeploy.js");
       const { readLocalGitContext } = await import("./prCommand.js");
-      const root = process.env.CODECAST_CWD || process.cwd();
+      const root = process.env.SWARM_CWD || process.cwd();
       try {
         const { readDeployTargetEntries, deployTargetWarnings } =
           await import("./workspace/deployTargetsFile.js");
@@ -479,7 +479,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     .action(async (ref: string) => {
       const { runDeployGraph, deployProfileFor } =
         await import("./lineDeploy.js");
-      const root = process.env.CODECAST_CWD || process.cwd();
+      const root = process.env.SWARM_CWD || process.cwd();
       const post = (path: string, body: Record<string, unknown>) =>
         apiPost(deps, path, body);
       const d = await apiPost(
@@ -535,13 +535,12 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     .action(async (step: string, ref: string, options: any) => {
       const { runDeployStep, deployProfileFor } =
         await import("./lineDeploy.js");
-      const { LINE_DEPLOY_STEPS } =
-        await import("@codecast/deploys/lineDeploy");
+      const { LINE_DEPLOY_STEPS } = await import("@swarm/deploys/lineDeploy");
       if (!(LINE_DEPLOY_STEPS as readonly string[]).includes(step)) {
         console.error(`A deploy's steps are ${LINE_DEPLOY_STEPS.join(", ")}`);
         process.exit(2);
       }
-      const root = process.env.CODECAST_CWD || process.cwd();
+      const root = process.env.SWARM_CWD || process.cwd();
       const read = (d: string) =>
         apiPost(deps, "/cli/deploys/get", { ref: d }, { read: true });
       const d = await read(ref);
@@ -577,7 +576,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
       const { watchDeploy } = await import("./lineDeploy.js");
       const { loadLineProfile } = await import("./lineProfile.js");
       const { profile } = loadLineProfile(
-        process.env.CODECAST_CWD || process.cwd(),
+        process.env.SWARM_CWD || process.cwd(),
       );
       console.log(
         await watchDeploy({
@@ -626,7 +625,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
         post: (path, body) => apiPost(deps, path, body),
       });
       const { LINE_DEPLOY_STEP_LABELS } =
-        await import("@codecast/deploys/lineDeploy");
+        await import("@swarm/deploys/lineDeploy");
       console.log(
         `${ref} stopped at ${r.step ? LINE_DEPLOY_STEP_LABELS[r.step] : "a step"}; ${r.signal?.task_short_id ? `the line has it as ${r.signal.task_short_id}` : `filed as ${r.signal?.short_id ?? "a finding"}`}`,
       );
@@ -642,7 +641,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     )
     .option(
       "--url <url>",
-      "The run (default: CAST_DEPLOY_URL, which the step sets)",
+      "The run (default: SWARM_DEPLOY_URL, which the step sets)",
     )
     .action(async (options: any) => {
       const { followJobs } = await import("./lineDeploy.js");
@@ -652,7 +651,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
         .filter(Boolean);
       process.exit(
         await followJobs({
-          url: options.url || process.env.CAST_DEPLOY_URL,
+          url: options.url || process.env.SWARM_DEPLOY_URL,
           jobs,
         }),
       );
@@ -660,17 +659,17 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
   deploy
     .command("ci")
     .description(
-      "Wait for CI's verdict on the deploy sha (CAST_DEPLOY_SHA, which the step sets): pass when green, fail when red",
+      "Wait for CI's verdict on the deploy sha (SWARM_DEPLOY_SHA, which the step sets): pass when green, fail when red",
     )
     .option(
       "--workflow <file>",
       "The workflow whose newest finished run on the sha decides (default: every check run on it)",
     )
-    .option("--sha <sha>", "The commit (default: CAST_DEPLOY_SHA)")
+    .option("--sha <sha>", "The commit (default: SWARM_DEPLOY_SHA)")
     .option("--repo <owner/name>", "The repository (default: this checkout's)")
     .action(async (options: any) => {
       const { waitForCi } = await import("./lineDeploy.js");
-      const sha = options.sha || process.env.CAST_DEPLOY_SHA;
+      const sha = options.sha || process.env.SWARM_DEPLOY_SHA;
       if (!sha) {
         console.error("No sha: pass --sha, or run this as a deploy step");
         process.exit(2);
@@ -733,7 +732,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     )
     .option(
       "--as-of",
-      "Serve each case's own problem page (cast task show) as it stood before its run closed it: open, with its history and comments cut",
+      "Serve each case's own problem page (swarm task show) as it stood before its run closed it: open, with its history and comments cut",
     )
     .option(
       "--db <file:VAR>",
@@ -741,7 +740,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
     )
     .option(
       "--account <profile>",
-      "The saved Claude account the replays run on (cast accounts); default: this machine's login, which may be another account's spent week",
+      "The saved Claude account the replays run on (swarm accounts); default: this machine's login, which may be another account's spent week",
     )
     .option("--json", "Machine-readable output")
     .action(
@@ -760,7 +759,7 @@ export function registerLineSubcommands(line: Command, deps: GroupDeps): void {
           ? path.resolve(options.cases)
           : path.join(
               path.dirname(castAbs),
-              path.basename(castAbs, ".cast"),
+              path.basename(castAbs, ".swarm"),
               "cases.json",
             );
         const frozen = fs.existsSync(casesFile)

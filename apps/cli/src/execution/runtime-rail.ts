@@ -1,12 +1,12 @@
 import { WatchAdoptFeed } from "./watch-adopt-feed.js";
 import * as path from "node:path";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { randomUUID } from "node:crypto";
 import {
   OWNED_RUNTIMES,
   type OwnedAgent,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   ConvexExecutionControlPlane,
   executionWorkHandshake,

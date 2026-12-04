@@ -1,23 +1,23 @@
-import type { OrgChangeStatus } from "@codecast/org/org-staffing-types";
+import type { OrgChangeStatus } from "@swarm/org/org-staffing-types";
 import type { OrgGhostStub } from "./org-layout";
 // Presentation facts the org surfaces share: how each work state reads, and
 // how a parent reference is named. Data only; the cards render it.
-import { parseThreadStateStatus } from "@codecast/sessions/threadState";
-import { type WorkState } from "@codecast/sessions/workState";
+import { parseThreadStateStatus } from "@swarm/sessions/threadState";
+import { type WorkState } from "@swarm/sessions/workState";
 import {
   describeTenure,
   type OrgChange,
   type OrgTenureSpec,
-} from "@codecast/org/orgProposal";
-import type { HealthFlag } from "@codecast/org/orgCapacity";
-import { THREAD_STATE_STATUS_META } from "@codecast/sessions/thread-state-view";
+} from "@swarm/org/orgProposal";
+import type { HealthFlag } from "@swarm/org/orgCapacity";
+import { THREAD_STATE_STATUS_META } from "@swarm/sessions/thread-state-view";
 import type {
   OrgParentRef,
   OrgStandingState,
   OrgTree,
   StateCounts,
-} from "@codecast/org/org-types";
-import type { OrgHealth } from "@codecast/org/org-staffing-types";
+} from "@swarm/org/org-types";
+import type { OrgHealth } from "@swarm/org/org-staffing-types";
 
 export const ORG_STATE_META: Record<
   WorkState,
@@ -236,9 +236,9 @@ export const CHANGE_KIND_META: Record<
       "Retires a role; its area falls back to the role that covers it, else its sessions to their owners.",
   },
   authority: {
-    label: "Permissions outside codecast",
+    label: "Permissions outside swarm",
     describe:
-      "Lets a role spend, publish, write or connect outside codecast, inside limits you set.",
+      "Lets a role spend, publish, write or connect outside swarm, inside limits you set.",
   },
   hire: {
     label: "Hires from a template",
@@ -285,21 +285,21 @@ export function kindLabel(kind: string | undefined): string {
 export function kindDescription(kind: string | undefined): string {
   return (
     CHANGE_KIND_META[kind as OrgChange["kind"]]?.describe ??
-    `This version of codecast does not know this kind of change${kind ? ` ("${kind}")` : ""}. Update codecast, or ask the head of people what it does.`
+    `This version of swarm does not know this kind of change${kind ? ` ("${kind}")` : ""}. Update swarm, or ask the head of people what it does.`
   );
 }
 
 /** The one line a change reads as to a person (org-staffing.md S17). The
  *  writer is the shared contract's, so the pane, the chart's chips, the org
- *  log and `cast org log` say a change the same way (S21). */
-export { changeLine } from "@codecast/org/orgProposal";
+ *  log and `swarm org log` say a change the same way (S21). */
+export { changeLine } from "@swarm/org/orgProposal";
 /** The words for limits and cadences are the shared contract's, so a derived
  *  ask (server or page) and a row line say them the same way. */
-export { capsWords, everyWords } from "@codecast/org/orgProposal";
+export { capsWords, everyWords } from "@swarm/org/orgProposal";
 /** The delta alone, for the chip on a card (org-staffing.md S5). The writer
  *  lives with the rest of a change's words (orgChangeWords); the chart keeps
  *  reading it from here. */
-export { chipLine } from "@codecast/org/orgChangeWords";
+export { chipLine } from "@swarm/org/orgChangeWords";
 
 /** The one word a change's action strip leads with, so "Accept" names what
  *  it accepts on a card carrying several changes. */

@@ -4,7 +4,7 @@
 //
 //   expectation  its subject is the expectation it breaks, `ex-<prefix>-<n>`,
 //                and the prefix names the project holding that expectation
-//   filer        the filer named the project (`cast signal add --project`, a
+//   filer        the filer named the project (`swarm signal add --project`, a
 //                product that computes it per signal, an event source's own
 //                project)
 //   source       every finder declaring its source names one project of its
@@ -25,10 +25,7 @@
 // cause and records `placed: "ground"`; until then only a settled project
 // scopes the attach judge or is recorded apart.
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  expectationIdPrefix,
-  isExpectationId,
-} from "@codecast/line/expectations";
+import { expectationIdPrefix, isExpectationId } from "@swarm/line/expectations";
 import { resolveWorkspaceProject } from "./projectRef";
 import type { Placed } from "./signalPlacedValidator";
 

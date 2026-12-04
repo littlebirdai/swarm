@@ -1,7 +1,7 @@
 # SQLite worker ownership
 
 The window resolves the token and reads the IndexedDB owner record under
-`codecast-cache-owner`. The window checks the owner and the published epoch
+`swarm-cache-owner`. The window checks the owner and the published epoch
 again before it serves through an owner or a peer worker.
 
 A rotation takes the source epoch lock after all windows on that epoch stop

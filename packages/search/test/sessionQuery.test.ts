@@ -87,7 +87,7 @@ describe("parseSessionQuery", () => {
 
   test("pull request references in every written form", () => {
     const q = parseSessionQuery(
-      "pr:#12 pr:Codecast-sh/codecast#34 pr:https://github.com/codecast-sh/codecast/pull/56 pr:https://codecast.sh/pr/acme/app/78",
+      "pr:#12 pr:Codecast-sh/codecast#34 pr:https://github.com/codecast-sh/codecast/pull/56 pr:https://swarm.littlebird.ai/pr/acme/app/78",
       NOW,
     );
     // Repositories come back in the spelling pull requests are stored under.
@@ -229,11 +229,7 @@ describe("recentFilesFromSessions", () => {
     const rows = [
       {
         git_root: "/r/a",
-        recent_files: [
-          "/r/a/x.ts",
-          "/r/a/.codecast/worktrees/fix/y.ts",
-          "/tmp/z",
-        ],
+        recent_files: ["/r/a/x.ts", "/r/a/.swarm/worktrees/fix/y.ts", "/tmp/z"],
       },
       { git_root: "/r/a/", recent_files: ["/r/a/x.ts", "/r/a/w.ts"] },
       { recent_files: ["/nowhere/q.ts"] },

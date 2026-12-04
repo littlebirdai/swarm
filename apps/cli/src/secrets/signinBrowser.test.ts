@@ -9,7 +9,7 @@ import type {
   SecretMeta,
   SigninCookie,
   SigninPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   bridgeBrowserConn,
   applyVaultSignin,
@@ -174,7 +174,7 @@ function run(
   });
 }
 
-describe("cast browser open with a saved sign-in", () => {
+describe("swarm browser open with a saved sign-in", () => {
   test("a signed-out browser gets the saved cookies and localStorage, and the read names the session", async () => {
     const b = fakeBrowser([c("_octo", "tracking"), c("logged_in", "no")]);
     const lines: string[] = [];
@@ -298,7 +298,7 @@ describe("cast browser open with a saved sign-in", () => {
     const lines: string[] = [];
     await run(b, "https://github.com", NOW, lines);
     expect(lines).toEqual([
-      "vault sign-in github-signin has expired: save it again with cast vault save-signin github.com",
+      "vault sign-in github-signin has expired: save it again with swarm vault save-signin github.com",
     ]);
     expect(b.sets).toEqual([]);
     expect(fs.existsSync(stateFile)).toBe(false);

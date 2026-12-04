@@ -16,8 +16,8 @@
 
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
-import type { SessionQuery } from "@codecast/search/sessionQuery";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
+import type { SessionQuery } from "@swarm/search/sessionQuery";
 import {
   newResolveCaches,
   resolveCommitSessions,
@@ -345,7 +345,7 @@ export async function narrowByOperators(
       rowTime.set(row.conversation_id.toString(), row.timestamp);
       add(row.conversation_id.toString(), row.timestamp);
     }
-    // ...or a prefix of the full sha, which is cast blame's resolution.
+    // ...or a prefix of the full sha, which is swarm blame's resolution.
     const resolved = await resolveCommitSessions(
       ctx,
       scope.viewerId,

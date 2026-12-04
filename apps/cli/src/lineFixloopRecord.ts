@@ -1,4 +1,4 @@
-// `cast line fixloop --record` (docs/architecture/regret.md R2): the nightly
+// `swarm line fixloop --record` (docs/architecture/regret.md R2): the nightly
 // trace that stores what landed on a repository's main and which earlier
 // changes each fix repaired, on the server (convex landedChanges.record).
 //
@@ -12,7 +12,7 @@ import os from "os";
 import path from "path";
 import { promisify } from "util";
 import { execFile } from "./proc.js";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
 import { readSessionTrailers } from "./blame.js";
 import { parseLog, selectFixCommits, traceFixes } from "./lineFixloop.js";
 
@@ -53,7 +53,7 @@ export async function freshMirror(
 ): Promise<{ dir: string; branch: string }> {
   const dir = path.join(
     home,
-    ".codecast",
+    ".swarm",
     "mirrors",
     `${repository.replace("/", "__")}.git`,
   );

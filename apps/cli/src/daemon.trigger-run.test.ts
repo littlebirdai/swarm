@@ -7,8 +7,8 @@ import { processCodexSession } from "./codex-transcript-pass.js";
 import { TaskScheduler } from "./taskScheduler.js";
 import { createHash } from "node:crypto";
 import type { CreateConversationParams, SyncService } from "./syncService.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 import "./daemon.js";
 
 const isolated = isolateCodecastDir("codex-subagent-prompt-");

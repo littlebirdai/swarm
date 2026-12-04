@@ -1,7 +1,7 @@
 // The pure readings behind the source overview, the stream's occurrence rows,
 // the Apps board's run form and a silent source's check: what each shows,
 // worked out without React or the store, so each is tested on its own.
-import { isCiRunRecord } from "@codecast/signals/signalFingerprint";
+import { isCiRunRecord } from "@swarm/signals/signalFingerprint";
 import { counterDays } from "./sourceHealth";
 import { fixActionLabel, isRegressed } from "./issuesModel";
 import { formatValue } from "./metricModel";
@@ -370,7 +370,7 @@ export function usualBefore(
   return xs.length % 2 ? xs[mid] : Math.round((xs[mid - 1] + xs[mid]) / 2);
 }
 
-/** How a source's events reach codecast, for the overview's last tile. */
+/** How a source's events reach swarm, for the overview's last tile. */
 export function deliveryWord(
   source: Pick<OpsSource, "provider" | "keyed">,
 ): string {
@@ -498,12 +498,12 @@ export function formatAnswer(text: string | undefined): string {
 /** A test that lands as a plain named event: it arrives on the stream and opens no issue. */
 export function testEventCommand(
   convexUrl: string,
-  keyVar = "$CODECAST_INGEST_KEY",
+  keyVar = "$SWARM_INGEST_KEY",
 ): string {
   return [
     `curl -X POST ${ingestEndpoint(convexUrl)}/${keyVar} \\`,
     `  -H 'Content-Type: application/json' \\`,
-    `  -d '{"sdk":{"name":"curl","version":"1"},"items":[{"type":"event","name":"codecast.test","at":'$(date +%s000)'}]}'`,
+    `  -d '{"sdk":{"name":"curl","version":"1"},"items":[{"type":"event","name":"swarm.test","at":'$(date +%s000)'}]}'`,
   ].join("\n");
 }
 

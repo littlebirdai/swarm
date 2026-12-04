@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
-import { CODECAST_BASE_URL, publicUrl } from "@codecast/entities";
+import { SWARM_BASE_URL, publicUrl } from "@swarm/entities";
 import { extendTailwindMerge } from "tailwind-merge";
 
 // The type scale's names (tailwind.config.ts fontSize). Unregistered,
@@ -40,12 +40,12 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // The DOM event the desktop shell (Electron tray / dock / app menu, via
-// window.__CODECAST_NEW_SESSION) fires to start a new session. DashboardLayout
+// window.__SWARM_NEW_SESSION) fires to start a new session. DashboardLayout
 // listens for it and opens the compose popup — the same surface every in-app
 // "New Session" affordance opens directly through store.openCompose().
-export const NEW_SESSION_EVENT = "codecast-new-session";
+export const NEW_SESSION_EVENT = "swarm-new-session";
 
-// Relative/calendar stamp formatting lives in @codecast/time so web,
+// Relative/calendar stamp formatting lives in @swarm/time so web,
 // mobile and the CLI age a timestamp by the same rules. Re-exported here for
 // the many existing web callers.
 export {
@@ -54,10 +54,10 @@ export {
   formatShortDate,
   formatDateFull,
   formatDateSmart,
-} from "@codecast/time";
+} from "@swarm/time";
 
 export function shareOrigin(): string {
-  return CODECAST_BASE_URL;
+  return SWARM_BASE_URL;
 }
 
 /** The public address of an in-app path, whatever pane the page is open in. */

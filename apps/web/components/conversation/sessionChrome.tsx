@@ -7,13 +7,13 @@ import { isSupersededBanner } from "../../lib/limitRecovery";
 import {
   withSafetyBlock,
   SAFETY_BLOCK_HINT,
-} from "@codecast/agent-clients/apiErrorBanner";
-import { isSessionActivityFresh } from "@codecast/inbox/inboxProjection";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/apiErrorBanner";
+import { isSessionActivityFresh } from "@swarm/inbox/inboxProjection";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   PROVIDER_KEYS,
   getProviderKeySpec,
-} from "@codecast/provider-keys/providerKeys";
+} from "@swarm/provider-keys/providerKeys";
 import { LimitParkCard } from "../LimitParkCard";
 import { KeyCap, ShortcutTooltip } from "../KeyboardShortcutsHelp";
 import { toast } from "sonner";
@@ -683,8 +683,8 @@ export function ApiErrorCard({
     hint = (
       <p className="mt-1.5 text-xs text-sol-text-dim">
         A burst of requests hit the account&apos;s per-minute cap, not a usage
-        window — codecast continues throttled sessions a few at a time after
-        about a minute. Send{" "}
+        window — swarm continues throttled sessions a few at a time after about
+        a minute. Send{" "}
         <code className="px-1 py-0.5 rounded bg-sol-bg-alt/60 text-sol-text-secondary font-mono">
           continue
         </code>{" "}
@@ -903,7 +903,7 @@ function ContextParkActions({ conversationId }: { conversationId?: string }) {
 // let them drop the key right here — sealed to the session's owner device and applied
 // by its daemon. The key leaves the browser only as ciphertext (encryptProviderKey).
 // Collapsed behind an "Add a key" toggle so the amber card stays uncluttered; falls
-// back to the `cast keys set` command when the device's daemon predates managed keys.
+// back to the `swarm keys set` command when the device's daemon predates managed keys.
 function ProviderKeyInlineEntry({
   errorMessage,
   conversationId,
@@ -977,7 +977,7 @@ function ProviderKeyInlineEntry({
             This machine&apos;s daemon predates managed keys — set it from a
             terminal:
           </span>
-          <CopyCommand command={`cast keys set ${provider}`} />
+          <CopyCommand command={`swarm keys set ${provider}`} />
         </div>
       ) : (
         <>

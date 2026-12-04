@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import {
   editStation,
   forkShippedLine,
@@ -15,7 +15,7 @@ import {
   stationText,
 } from "../lineStations";
 
-const project = { _id: "k17abc", short_id: "pj-mfx3ab", title: "Codecast" };
+const project = { _id: "k17abc", short_id: "pj-mfx3ab", title: "Swarm" };
 
 describe("fork", () => {
   test("one stable, valid slug per project", () => {
@@ -29,7 +29,7 @@ describe("fork", () => {
   test("a fork is the shipped graph under the project's slug, and differs nowhere", () => {
     const fork = forkShippedLine(SHIPPED_LINE, project);
     expect(fork.slug).toBe("line-pj-mfx3ab");
-    expect(fork.name).toBe("Steps for Codecast");
+    expect(fork.name).toBe("Steps for Swarm");
     expect(fork.source).toBe(SHIPPED_LINE.source);
     expect(fork.nodes.map((n) => n.id)).toEqual(
       SHIPPED_LINE.nodes.map((n) => n.id),
@@ -193,8 +193,8 @@ describe("the repo's line (line-map.md LX5)", () => {
       ],
       SHIPPED_LINE,
     )!;
-    expect(painted.file).toBe(".codecast/line/line.cast");
-    expect(painted.files.prove).toEqual({ prompt: ".codecast/line/prove.md" });
+    expect(painted.file).toBe(".swarm/line/line.swarm");
+    expect(painted.files.prove).toEqual({ prompt: ".swarm/line/prove.md" });
     expect(painted.nodes.find((n) => n.id === "prove")).toMatchObject({
       prompt: "Reproduce it.",
       timeout: 600,

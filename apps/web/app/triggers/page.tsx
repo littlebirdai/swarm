@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { AuthGuard } from "../../components/AuthGuard";
 import { PaneLoader } from "../../components/PaneLoader";
@@ -19,7 +19,7 @@ import {
   eventFilterForSave,
   isChatTriggerEvent,
   isPageTriggerEvent,
-} from "@codecast/triggers/triggerEvents";
+} from "@swarm/triggers/triggerEvents";
 import { useLaneMailAbilities } from "../../components/simple/useLaneMail";
 import { serverErrorText } from "../../lib/errorCause";
 import { copyToClipboard } from "../../lib/utils";
@@ -87,7 +87,7 @@ import {
 } from "../../components/ui/modernLook";
 const api = _api as any;
 
-// ── Time helpers (parseDuration is a parity port of `cast trigger add --in/--every`) ──
+// ── Time helpers (parseDuration is a parity port of `swarm trigger add --in/--every`) ──
 
 function parseDuration(input: string): number | undefined {
   const match = input
@@ -165,7 +165,7 @@ function deriveInitial(t: any | undefined) {
   if (!t) {
     // Human-created schedules default to apply: you wrote the prompt, it just
     // does the task. Read-only is the marked exception (the checkbox below).
-    // Agent-created schedules (cast trigger add) still default to propose —
+    // Agent-created schedules (swarm trigger add) still default to propose —
     // their prompts were never reviewed by a person.
     return {
       ...runValuesOf(undefined),
@@ -1614,7 +1614,7 @@ function TriggersContent() {
                 size="sm"
                 onClick={() => {
                   void copyToClipboard(
-                    'cast trigger add "Check CI on main" --in 30m',
+                    'swarm trigger add "Check CI on main" --in 30m',
                   ).then(() => toast.success("CLI command copied"));
                 }}
               >

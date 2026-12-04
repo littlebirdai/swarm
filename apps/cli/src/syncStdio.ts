@@ -2,7 +2,7 @@
 //
 // Under Bun, touching process.stdout (even reading .isTTY) leaves a piped fd 1
 // non-blocking. From then on console.log and fs.writeSync stop at the pipe's
-// buffer (64 KB) with EAGAIN, and the rest is dropped: `cast trigger ls --json
+// buffer (64 KB) with EAGAIN, and the rest is dropped: `swarm trigger ls --json
 // | wc -c` printed 65536 of 377555 bytes. process.stdout.write queues instead,
 // but a process.exit after it cuts the queue short. A loop that waits out
 // EAGAIN loses nothing and survives any exit, so every console and stream

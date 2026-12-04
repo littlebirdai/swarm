@@ -1,7 +1,7 @@
 /**
  * Rehearsals of session moves (schema: move_rehearsals). The offload review
  * asks for them when it opens (`request`); the machine holding the sessions'
- * files runs `cast migrate rehearse --request <id>`, which reads its rows
+ * files runs `swarm migrate rehearse --request <id>`, which reads its rows
  * (`forRunner`) and reports each (`report`); the review reads them back
  * through the store (`listMine`), and resourceOffload.start holds a move to
  * the newest one (`latestFor`).
@@ -13,7 +13,7 @@ import type { Id } from "./_generated/dataModel";
 import {
   REHEARSAL_TTL_MS,
   type MoveRehearsal,
-} from "@codecast/machines/moveRehearsal";
+} from "@swarm/machines/moveRehearsal";
 import { getAuthenticatedUserId } from "./sessionMigrations";
 
 /** How far back the review's feed reads. */

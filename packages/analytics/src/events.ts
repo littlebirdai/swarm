@@ -1,4 +1,4 @@
-// Every product event codecast sends, declared once.
+// Every product event swarm sends, declared once.
 //
 // Why a catalog (ct-49565): `track(event: string, props: Record<string, unknown>)`
 // accepted anything, so a typo minted a PostHog event nobody queries, a renamed
@@ -49,7 +49,7 @@ export const TRACKED_SHORTCUTS = [
   "conv.favorite",
 ] as const;
 
-export const CODECAST_EVENTS = defineCatalog({
+export const SWARM_EVENTS = defineCatalog({
   // Install and activation funnel (client).
   install_command_copied: {
     location: LOCATION,
@@ -97,7 +97,7 @@ export const CODECAST_EVENTS = defineCatalog({
   },
 
   // Install and activation funnel (web server, personless).
-  // `source` is the channel an install link was handed out on (codecast.sh/i/<source>):
+  // `source` is the channel an install link was handed out on (swarm.littlebird.ai/i/<source>):
   // a lowercase slug from the URL, so a terminal install that never loads the site
   // still says which post, listing or sponsor sent it.
   install_script_downloaded: {
@@ -277,13 +277,13 @@ export const CODECAST_EVENTS = defineCatalog({
   call_rejoin_failed: { attempts: COUNT, ms: COUNT },
 });
 
-export type CodecastEventName = EventName<typeof CODECAST_EVENTS>;
-export type CodecastEventProps<N extends CodecastEventName> = EventProps<
-  (typeof CODECAST_EVENTS)[N]
+export type SwarmEventName = EventName<typeof SWARM_EVENTS>;
+export type SwarmEventProps<N extends SwarmEventName> = EventProps<
+  (typeof SWARM_EVENTS)[N]
 >;
 
 /**
- * The env var that turns codecast telemetry off on a node surface, alongside
+ * The env var that turns swarm telemetry off on a node surface, alongside
  * the standard DO_NOT_TRACK and the CI variables.
  */
-export const TELEMETRY_DISABLED_VAR = "CODECAST_TELEMETRY_DISABLED";
+export const TELEMETRY_DISABLED_VAR = "SWARM_TELEMETRY_DISABLED";

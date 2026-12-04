@@ -1,12 +1,12 @@
-// `cast expectations`: a project's expectations (docs/architecture/the-line-model.md
+// `swarm expectations`: a project's expectations (docs/architecture/the-line-model.md
 // LM5), one living document of how the project should behave, each line with
 // the sources it came from. It changes only through proposals.
 //
-//   cast expectations show [ex-id|xp-N] [--project <ref>] [--at N] [--brief] [--json]
-//   cast expectations propose <file|-> [--project <ref>] [--hold] [--json]
-//   cast expectations apply <xp-N>
-//   cast expectations drop <xp-N>
-//   cast expectations routine [--project <ref>]
+//   swarm expectations show [ex-id|xp-N] [--project <ref>] [--at N] [--brief] [--json]
+//   swarm expectations propose <file|-> [--project <ref>] [--hold] [--json]
+//   swarm expectations apply <xp-N>
+//   swarm expectations drop <xp-N>
+//   swarm expectations routine [--project <ref>]
 //
 // Routes: /cli/expectations/{show,brief,propose,resolve} (convex/expectations.ts).
 // The shapes, the proposal parser and the renderings are
@@ -29,7 +29,7 @@ import {
   type Expectation,
   type ExpectationOp,
   type ExpectationsVersion,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 // The line template's proposer routine, the one prompt every pass follows,
 // whether its trigger runs it daily or a person asks for one pass.
 import routinePrompt from "../org-templates/line/org/prompts/expectations-daily.md" with { type: "text" };
@@ -114,7 +114,7 @@ export function formatProposal(
       ...(p.refused ? [`cannot apply: ${p.refused}`] : []),
       ...(p.status === "open"
         ? [
-            `Apply: cast expectations apply ${p.short_id}   Close: cast expectations drop ${p.short_id}`,
+            `Apply: swarm expectations apply ${p.short_id}   Close: swarm expectations drop ${p.short_id}`,
           ]
         : []),
     ].join("\n") + "\n"
@@ -158,7 +158,7 @@ export function readProposalSource(arg: string): string {
 /** The show page: the document, then its versions and the proposals still open. */
 export function formatShow(r: ShowResult, now: number = Date.now()): string {
   if (!r.doc) {
-    return `${r.project.title} has no expectations yet. Propose the first lines: cast expectations propose <file> --project "${r.project.title}"\n`;
+    return `${r.project.title} has no expectations yet. Propose the first lines: swarm expectations propose <file> --project "${r.project.title}"\n`;
   }
   const out = [renderExpectations(r.doc)];
   out.push(
@@ -193,8 +193,8 @@ export function formatProposeResult(r: {
   if (r.status === "applied")
     return `${r.short_id} applied as version ${r.version}: it only adds lines a person said, in their quoted words.`;
   if (r.ask)
-    return `${r.short_id} is open against version ${r.version} and waits on the project's person. Nobody is asked yet: ask them yourself with cast decide --proposal ${r.short_id}, an answer opening with Apply to land it and one opening with Keep to leave the lines as they are.`;
-  return `${r.short_id} is open against version ${r.version}. Apply it with: cast expectations apply ${r.short_id}`;
+    return `${r.short_id} is open against version ${r.version} and waits on the project's person. Nobody is asked yet: ask them yourself with swarm decide --proposal ${r.short_id}, an answer opening with Apply to land it and one opening with Keep to leave the lines as they are.`;
+  return `${r.short_id} is open against version ${r.version}. Apply it with: swarm expectations apply ${r.short_id}`;
 }
 
 export function registerExpectationsCommand(
@@ -389,7 +389,7 @@ Source kinds: call, chat, session, task, decision, commit, file, doc, desk, call
 A proposal that only adds lines applies on its own when each line quotes, with its date, a person's own words
 the record holds (a chat line they typed, a decision they answered, or what they said on a call) and says what
 that quote says, in words the two share. Anything else waits for the project's person, and the session that
-proposed it asks them with its own decision: cast decide --proposal xp-N.
+proposed it asks them with its own decision: swarm decide --proposal xp-N.
 since/until record the window of team context read; the newest until is the next read's start.`,
     )
     .action(

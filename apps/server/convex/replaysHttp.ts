@@ -2,7 +2,7 @@
 // http.ts beside the ingest door (ingestHttp.ts).
 //
 // Sign: the SDK asks for one presigned PUT per gzipped chunk and uploads it
-// straight to the private codecast-replays bucket, so replay bytes never pass
+// straight to the private swarm-replays bucket, so replay bytes never pass
 // through Convex. The key is content addressed
 // (replays/<source>/<replay>/<seq>-<sha256>.json.gz): a chunk already in the
 // bucket answers `exists` with no URL and is not uploaded twice. The PUT is
@@ -40,7 +40,7 @@ import {
   REPLAY_PLAYER_MANIFEST_PATH,
   REPLAY_STYLE_LIMITS,
   type ReplayChunkKind,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { keyRateLimited } from "./lib/httpRateLimit";
 import { sha256Hex } from "./lib/hash";
 import {
@@ -49,7 +49,7 @@ import {
   ingestJson,
   ingestRoute,
 } from "./ingestHttp";
-import { REPLAY_LIMITS } from "@codecast/replay/replay";
+import { REPLAY_LIMITS } from "@swarm/replay/replay";
 
 /** The path the SDK posts to, on either prefix the proxy forwards. */
 export const REPLAY_SIGN_PREFIXES = [

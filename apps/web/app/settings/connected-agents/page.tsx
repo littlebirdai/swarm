@@ -1,5 +1,5 @@
 // Settings › Connected agents (docs/architecture/agent-mcp.md). The jobs: add
-// codecast to an agent (copy the address or the client's one line), see what a
+// swarm to an agent (copy the address or the client's one line), see what a
 // connected agent can and cannot do, and disconnect one. Rows render from the
 // store (mcpConnections), fed here; Disconnect paints on the press. The setup
 // and the can/cannot lists show only where the deployment lets agents connect
@@ -11,7 +11,7 @@ import {
   MCP_CANNOT,
   MCP_CLIENT_SETUPS,
   MCP_PATH,
-} from "@codecast/capabilities/agentAccess";
+} from "@swarm/capabilities/agentAccess";
 import { useMcpConnections } from "../../../hooks/useMcpConnections";
 import { useSettingsData } from "../../../hooks/useSyncSettings";
 import { useInboxStore } from "../../../store/inboxStore";
@@ -28,10 +28,10 @@ import { SwitchReview } from "../../../components/consequential/ConsequentialSwi
 import { castTokenRevokeLedger } from "../../../components/consequential/ledgers";
 import { McpBrokerSection } from "../../../components/settings/McpBrokerSection";
 
-/** The address agents connect to: this origin when it is a web origin (codecast.sh in prod), else codecast.sh. */
+/** The address agents connect to: this origin when it is a web origin (swarm.littlebird.ai in prod), else swarm.littlebird.ai. */
 function mcpAddress(): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  return `${/^https?:\/\//.test(origin) ? origin : "https://codecast.sh"}${MCP_PATH}`;
+  return `${/^https?:\/\//.test(origin) ? origin : "https://swarm.littlebird.ai"}${MCP_PATH}`;
 }
 
 function CopyBox({ text, label }: { text: string; label: string }) {
@@ -79,7 +79,7 @@ export default function ConnectedAgentsPage() {
     <SettingsPanel>
       {canConnect && (
         <>
-          <SettingsSection title="Add codecast to an agent" icon={Cable} padded>
+          <SettingsSection title="Add swarm to an agent" icon={Cable} padded>
             <div className="space-y-3">
               <CopyBox text={address} label="address" />
               <SegmentedToggle
@@ -155,7 +155,7 @@ export default function ConnectedAgentsPage() {
                     {r.kind === "grant" ? (
                       r.host
                     ) : (
-                      <span className="text-sol-orange">cast token</span>
+                      <span className="text-sol-orange">swarm token</span>
                     )}
                     {" · "}
                     {r.last_used_at

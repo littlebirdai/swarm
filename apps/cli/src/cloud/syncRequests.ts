@@ -1,5 +1,5 @@
 /**
- * The laptop's answers to `cast sync status | pull | push | diff`, asked by
+ * The laptop's answers to `swarm sync status | pull | push | diff`, asked by
  * an agent on the cloud host or by a person here. They arrive as
  * cloud_live_sync commands with an `op` (convex cloud.requestSync) and run
  * in the laptop's daemon, the one place that reaches both the laptop's files
@@ -33,7 +33,7 @@ import {
 import { mergeTrees, overlayTree, sshHostSide } from "./liveSync.js";
 import type { LiveSyncJobs } from "./liveSyncJobs.js";
 import { FETCH_EXCLUDED_NAMES, homeLoginReason } from "./mirror/discovery.js";
-import { groupSyncSkipped } from "@codecast/cloud-hosts/localMirror";
+import { groupSyncSkipped } from "@swarm/cloud-hosts/localMirror";
 import {
   describeSkipped,
   runRemoteSide,
@@ -120,7 +120,7 @@ const sshLine = (host: RemoteHost, command: string) =>
   sshShell(sshArgs(host, command));
 /** Unpack a tar stream into `dir` only once all of it arrived: a cut stream leaves nothing half-written. */
 const unpackInto = (dir: string) =>
-  `d=${shq(dir)}; t=$(mktemp -d "\${TMPDIR:-/tmp}/codecast-pull.XXXXXX") && { tar -C "$t" -xf - && mkdir -p "$d" && cp -a "$t"/. "$d"/; rc=$?; rm -rf "$t"; [ $rc -eq 0 ]; }`;
+  `d=${shq(dir)}; t=$(mktemp -d "\${TMPDIR:-/tmp}/swarm-pull.XXXXXX") && { tar -C "$t" -xf - && mkdir -p "$d" && cp -a "$t"/. "$d"/; rc=$?; rm -rf "$t"; [ $rc -eq 0 ]; }`;
 const sshArgs = (host: RemoteHost, command: string) => [
   ...sshBase(host),
   sshDestination(host),
@@ -253,7 +253,7 @@ export async function handleSyncRequest(
   const host = deps.hostFor(args.host_device_id);
   if (!host)
     throw new Error(
-      "this laptop does not manage that cloud host (cast hosts ls)",
+      "this laptop does not manage that cloud host (swarm hosts ls)",
     );
   // The server names the checkout from the roots this laptop reported; anything else is not ours to serve.
   if (!args.local_root || !(await deps.isProjectRoot(args.local_root)))
@@ -310,7 +310,7 @@ export function skippedLines(
     ...named.map((s) => `  ${describeSkipped(s)}`),
     ...(more ? [`  …and ${more} more`] : []),
     ...(fetchable && named.length
-      ? ["  cast sync pull <path> brings any of these here"]
+      ? ["  swarm sync pull <path> brings any of these here"]
       : []),
   ];
 }
@@ -332,7 +332,7 @@ async function status(
     const r = await deps.jobs.syncNow(args.conversation_id);
     const d = deps.jobs.describe(args.conversation_id)!;
     const head = d.conflicts.length
-      ? `${d.conflicts.length} file${d.conflicts.length === 1 ? "" : "s"} changed on both sides, holding until someone picks: cast sync keep laptop|cloud [paths]`
+      ? `${d.conflicts.length} file${d.conflicts.length === 1 ? "" : "s"} changed on both sides, holding until someone picks: swarm sync keep laptop|cloud [paths]`
       : r.kind === "local_edit"
         ? `the laptop copy is watch-only and was edited there (${r.files.slice(0, 5).join(", ")})`
         : `in step with the laptop copy at ${d.dir}${d.mode === "from_cloud" ? " (watch-only: changes go from the cloud to the laptop)" : " (changes travel both ways)"}`;
@@ -380,7 +380,7 @@ async function status(
     const both = onLaptop.filter((p) => inCloud.includes(p));
     lines.push(
       onLaptop.length
-        ? `${onLaptop.length} file${onLaptop.length === 1 ? "" : "s"} changed on the laptop since this session started (cast sync pull brings them here):`
+        ? `${onLaptop.length} file${onLaptop.length === 1 ? "" : "s"} changed on the laptop since this session started (swarm sync pull brings them here):`
         : "nothing changed on the laptop since this session started",
     );
     lines.push(
@@ -400,7 +400,7 @@ async function status(
     lines.push(...listed(differ.map((p) => `  ${p}`)));
   }
   lines.push(
-    "no live sync is running; cast sync push starts one into a laptop copy",
+    "no live sync is running; swarm sync push starts one into a laptop copy",
   );
   return {
     lines: [
@@ -480,7 +480,7 @@ async function syncNow(
           lines: [
             `${r.paths.length} file${r.paths.length === 1 ? "" : "s"} changed on both sides and hold, each side keeping its own; the rest is in step`,
             ...listed(r.paths.map((p) => `  both changed: ${p}`)),
-            "cast sync keep laptop|cloud [paths] settles them",
+            "swarm sync keep laptop|cloud [paths] settles them",
           ],
           conflicts: r.paths,
         };
@@ -587,7 +587,7 @@ async function pullCheckout(
       ...listed(r.changed.map((p) => `  ← ${p}`)),
       ...(merged.conflicts.length
         ? [
-            "changed both here and on the laptop, kept as they are here (cast sync diff <path> compares):",
+            "changed both here and on the laptop, kept as they are here (swarm sync diff <path> compares):",
             ...listed(merged.conflicts.map((p) => `  ${p}`)),
           ]
         : []),
@@ -755,7 +755,7 @@ async function diff(
   // With a sync running, the laptop's side of a repo file is its laptop copy; otherwise the checkout.
   const copy = deps.jobs.describe(args.conversation_id)?.dir;
   const m = mapPath(p, copy ? { ...where, localRoot: copy } : where);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-diff-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-diff-"));
   try {
     const label = m.rel.split(path.sep).join("/");
     for (const side of ["laptop", "cloud"])

@@ -1,5 +1,5 @@
-import { askAnswerRoute } from "@codecast/client-models/ask-answer-route";
-import { useConversationProtocol } from "@codecast/client-models/use-fenced-conversation";
+import { askAnswerRoute } from "@swarm/client-models/ask-answer-route";
+import { useConversationProtocol } from "@swarm/client-models/use-fenced-conversation";
 import { usePendingPermissions } from "./use-sync-pending-permissions";
 
 export function useAskAnswerRoute({

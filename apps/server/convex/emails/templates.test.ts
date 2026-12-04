@@ -38,7 +38,7 @@ const ALL: Array<{ name: string; email: RenderedEmail }> = [
       inviterName: "Ada Lovelace",
       inviterEmail: "ada@example.com",
       teamName: "Analytical Engines",
-      inviteUrl: "https://codecast.sh/join/ABCD1234",
+      inviteUrl: "https://swarm.littlebird.ai/join/ABCD1234",
       expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
     }),
   },
@@ -48,7 +48,7 @@ const ALL: Array<{ name: string; email: RenderedEmail }> = [
       email: "dev@example.com",
       passkeyName: "MacBook Touch ID",
       addedAt: 1755172800000,
-      settingsUrl: "https://codecast.sh/settings",
+      settingsUrl: "https://swarm.littlebird.ai/settings",
     }),
   },
   {
@@ -65,14 +65,14 @@ const ALL: Array<{ name: string; email: RenderedEmail }> = [
       oldEmail: "dev@old.example",
       newEmail: "dev@example.com",
       changedAt: 1755172800000,
-      settingsUrl: "https://codecast.sh/settings/accounts",
+      settingsUrl: "https://swarm.littlebird.ai/settings/accounts",
     }),
   },
   {
     name: "artifactComment",
     email: artifactComment({
       pageTitle: "Q3 Growth Report",
-      pageUrl: "https://codecast.sh/a/q3-growth",
+      pageUrl: "https://swarm.littlebird.ai/a/q3-growth",
       commenterName: "Grace",
       commentText: "The retention chart is missing August.",
       ownerEmail: "dev@example.com",
@@ -95,8 +95,8 @@ describe("every template", () => {
       expect(email.html).toContain("[data-ogsc]");
 
       // The wordmark and footer are part of the shared layout.
-      expect(email.html).toContain("codecast");
-      expect(email.html).toContain("codecast.sh");
+      expect(email.html).toContain("swarm");
+      expect(email.html).toContain("swarm.littlebird.ai");
 
       // Only https links.
       const hrefs = [...email.html.matchAll(/href="([^"]+)"/g)].map(
@@ -153,7 +153,7 @@ describe("escaping", () => {
     const e = teamInvite({
       inviterName: `<script>alert(1)</script>`,
       teamName: `"><img src=x onerror=alert(1)>`,
-      inviteUrl: "https://codecast.sh/join/CODE",
+      inviteUrl: "https://swarm.littlebird.ai/join/CODE",
     });
     expect(e.html).not.toContain("<script>");
     expect(e.html).not.toContain("<img");
@@ -163,7 +163,7 @@ describe("escaping", () => {
   test("hostile comment text is escaped and long comments are trimmed", () => {
     const e = artifactComment({
       pageTitle: "T",
-      pageUrl: "https://codecast.sh/a/t",
+      pageUrl: "https://swarm.littlebird.ai/a/t",
       commenterName: "X",
       commentText: `<b>hi</b>` + "y".repeat(500),
       ownerEmail: "o@example.com",
@@ -203,20 +203,20 @@ describe("content specifics", () => {
 
   test("welcome carries the install command and the inbox CTA", () => {
     const e = welcome({ email: "dev@example.com" });
-    expect(e.html).toContain("curl -fsSL codecast.sh/install | sh");
-    expect(e.html).toContain("https://codecast.sh/inbox");
-    expect(e.text).toContain("curl -fsSL codecast.sh/install | sh");
+    expect(e.html).toContain("curl -fsSL swarm.littlebird.ai/install | sh");
+    expect(e.html).toContain("https://swarm.littlebird.ai/inbox");
+    expect(e.text).toContain("curl -fsSL swarm.littlebird.ai/install | sh");
   });
 
   test("invite renders the join URL and expiry in days", () => {
     const e = teamInvite({
       inviterName: "Ada",
       teamName: "Engines",
-      inviteUrl: "https://codecast.sh/join/ZZZZ",
+      inviteUrl: "https://swarm.littlebird.ai/join/ZZZZ",
       expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
     });
-    expect(e.html).toContain("https://codecast.sh/join/ZZZZ");
-    expect(e.text).toContain("https://codecast.sh/join/ZZZZ");
+    expect(e.html).toContain("https://swarm.littlebird.ai/join/ZZZZ");
+    expect(e.text).toContain("https://swarm.littlebird.ai/join/ZZZZ");
     expect(e.html).toContain("expires in 7 days");
   });
 

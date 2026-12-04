@@ -1,21 +1,21 @@
 /**
- * `cast migrate` — bulk session migration between a local machine and a
+ * `swarm migrate` — bulk session migration between a local machine and a
  * cloud host, in either direction.
  *
- *   cast migrate start --to <device> <session…>   create a batch (the web's
+ *   swarm migrate start --to <device> <session…>   create a batch (the web's
  *                                                 Settings → Migration does the same)
- *   cast migrate move <session> --to <device>     re-home one session onto another
+ *   swarm migrate move <session> --to <device>     re-home one session onto another
  *                                                 of your laptops and resume it in
  *                                                 its checkout there (the web's Run
  *                                                 on this device)
- *   cast migrate ls                               recent batches
- *   cast migrate show <batch>                     one batch, row by row
- *   cast migrate cancel <batch>                   cancel its queued rows
- *   cast migrate retry <batch>                    re-queue its failed rows
- *   cast migrate rehearse --to <device> <session…> dry-run moves on this machine:
+ *   swarm migrate ls                               recent batches
+ *   swarm migrate show <batch>                     one batch, row by row
+ *   swarm migrate cancel <batch>                   cancel its queued rows
+ *   swarm migrate retry <batch>                    re-queue its failed rows
+ *   swarm migrate rehearse --to <device> <session…> dry-run moves on this machine:
  *                                                 what would fail, what the host lacks
- *   cast migrate bring <session> <path…>          bring more folders to a moved session's host
- *   cast migrate run <batch>                      the executor (the daemon
+ *   swarm migrate bring <session> <path…>          bring more folders to a moved session's host
+ *   swarm migrate run <batch>                      the executor (the daemon
  *                                                 starts this detached)
  */
 
@@ -26,10 +26,10 @@ import { convexClient } from "../remote/cli.js";
 import { randomUUID } from "node:crypto";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { MoveRehearsal } from "@codecast/machines/moveRehearsal";
+import type { MoveRehearsal } from "@swarm/machines/moveRehearsal";
 import type { BroughtPath } from "../remote/session-move.js";
-import { bringsByDefault } from "@codecast/machines/moveRehearsal";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { bringsByDefault } from "@swarm/machines/moveRehearsal";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { createRunnerIo } from "./io.js";
 import { hostResolver } from "./hosts.js";
 import { pickOwnDevice } from "./pickDevice.js";
@@ -115,7 +115,7 @@ export function registerMigrateCommand(program: Command): void {
       wrongKindIdError(batchId, {
         kind: "migration batch",
         example: "mg-xxxx",
-        find: "cast migrate ls lists them",
+        find: "swarm migrate ls lists them",
       }),
     );
     process.exit(1);
@@ -131,11 +131,11 @@ export function registerMigrateCommand(program: Command): void {
     )
     .addHelpText(
       "after",
-      "\nExamples:\n  cast migrate start --to linux --label rollout --dry-run   # preview: what moves, what is skipped and why\n  cast migrate start --to linux jx7c6zk jx7dhfh\n  cast migrate start --to macbook --from linux               # everything on the cloud host back to the laptop\n\nWatch it with cast migrate show <batch id> (cast migrate ls lists batches).",
+      "\nExamples:\n  swarm migrate start --to linux --label rollout --dry-run   # preview: what moves, what is skipped and why\n  swarm migrate start --to linux jx7c6zk jx7dhfh\n  swarm migrate start --to macbook --from linux               # everything on the cloud host back to the laptop\n\nWatch it with swarm migrate show <batch id> (swarm migrate ls lists batches).",
     )
     .requiredOption(
       "--to <device>",
-      "Destination: a device id (prefix) or label substring (cast remote hosts lists the cloud hosts)",
+      "Destination: a device id (prefix) or label substring (swarm remote hosts lists the cloud hosts)",
     )
     .option("--label <name>", "Every session filed under this label")
     .option(
@@ -159,7 +159,7 @@ export function registerMigrateCommand(program: Command): void {
     .option("--concurrency <n>", "Sessions transferred in parallel", "2")
     .option(
       "--bring <path...>",
-      "Also bring these repositories or folders to the host (cast migrate rehearse names the ones a session works in)",
+      "Also bring these repositories or folders to the host (swarm migrate rehearse names the ones a session works in)",
     )
     .option("--json", "Machine-readable")
     .action(
@@ -278,7 +278,7 @@ export function registerMigrateCommand(program: Command): void {
         console.log(
           `batch ${res.batch_id}: ${res.rows.length} session(s) → ${deviceName(devices, to.device_id)}`,
         );
-        console.log(`  watch: cast migrate show ${res.batch_id}`);
+        console.log(`  watch: swarm migrate show ${res.batch_id}`);
       },
     );
 
@@ -289,7 +289,7 @@ export function registerMigrateCommand(program: Command): void {
     )
     .requiredOption(
       "--to <device>",
-      "Destination: a device id (prefix) or label substring (cast remote hosts lists the cloud hosts)",
+      "Destination: a device id (prefix) or label substring (swarm remote hosts lists the cloud hosts)",
     )
     .option(
       "--take",
@@ -315,7 +315,7 @@ export function registerMigrateCommand(program: Command): void {
         const name = deviceName(devices, to.device_id);
         if (to.is_remote) {
           console.error(
-            `${name} is a cloud host: its files must be transferred, so use \`cast migrate start --to ${opts.to} ${session}\``,
+            `${name} is a cloud host: its files must be transferred, so use \`swarm migrate start --to ${opts.to} ${session}\``,
           );
           process.exit(1);
         }
@@ -418,7 +418,7 @@ export function registerMigrateCommand(program: Command): void {
   migrate
     .command("show <batchId>")
     .description(
-      "One batch, row by row (batch ids look like mg-xxxx: cast migrate ls)",
+      "One batch, row by row (batch ids look like mg-xxxx: swarm migrate ls)",
     )
     .option("--json", "Machine-readable")
     .action(async (batchId: string, opts: { json?: boolean }) => {
@@ -429,7 +429,7 @@ export function registerMigrateCommand(program: Command): void {
           api_token: token,
         })) ?? [];
       const b = batches.find((x) => x.batch_id === batchId);
-      if (!b) exitNotFound("migration batch", batchId, "cast migrate ls");
+      if (!b) exitNotFound("migration batch", batchId, "swarm migrate ls");
       if (opts.json) {
         console.log(JSON.stringify(b, null, 2));
         return;
@@ -500,7 +500,7 @@ export function registerMigrateCommand(program: Command): void {
           console.log(`  skip ${s.conversation_id}: ${s.reason}`);
         console.log(
           res.batch_id
-            ? `moving ${res.rows.length} session(s) again as ${res.batch_id}\n  watch: cast migrate show ${res.batch_id}`
+            ? `moving ${res.rows.length} session(s) again as ${res.batch_id}\n  watch: swarm migrate show ${res.batch_id}`
             : "nothing to retry",
         );
         return;
@@ -519,7 +519,7 @@ export function registerMigrateCommand(program: Command): void {
     )
     .option(
       "--to <device>",
-      "Destination: a device id (prefix) or label substring (cast remote hosts lists the cloud hosts)",
+      "Destination: a device id (prefix) or label substring (swarm remote hosts lists the cloud hosts)",
     )
     .option(
       "--bring <path...>",
@@ -653,7 +653,7 @@ export function registerMigrateCommand(program: Command): void {
       }
       if (row.direction !== "to_local" || !row.from_device_id) {
         console.error(
-          "that session runs on this machine; bring paths with a move (cast migrate start --bring)",
+          "that session runs on this machine; bring paths with a move (swarm migrate start --bring)",
         );
         process.exit(1);
       }
@@ -692,7 +692,7 @@ export function registerMigrateCommand(program: Command): void {
           api,
           token,
           row.conversation_id,
-          `[codecast] Brought from ${os.hostname()} to this machine, the same way a move carries a working tree: ${landed.map((b) => `${b.local} → ${b.remote} (${b.kind === "repo" ? "repository" : "folder, without what git ignores"})`).join("; ")}.`,
+          `[swarm] Brought from ${os.hostname()} to this machine, the same way a move carries a working tree: ${landed.map((b) => `${b.local} → ${b.remote} (${b.kind === "repo" ? "repository" : "folder, without what git ignores"})`).join("; ")}.`,
         );
       }
       if (brought.some((b) => b.error)) process.exit(3);

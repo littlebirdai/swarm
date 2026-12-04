@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { PasskeyMeta } from "@codecast/secrets/secrets";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { PasskeyMeta } from "@swarm/secrets/secrets";
 import { AGENT_TAB_KEY } from "../../lib/desktopHandoff";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { testPasskeys } from "../../test-helpers/testPasskeys";
@@ -42,7 +42,7 @@ const mount = (passkeys: PasskeyMeta[], agentTab = false) =>
         challenge_id: "reg-1",
         options: {
           challenge: "Y2g",
-          rp: { id: "app.test", name: "Codecast" },
+          rp: { id: "app.test", name: "Swarm" },
           user: { id: "dQ", name: "account", displayName: "Account" },
           pubKeyCredParams: [{ type: "public-key", alg: -7 }],
         },

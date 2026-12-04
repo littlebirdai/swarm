@@ -25,7 +25,7 @@ import {
   repoNameOf,
   type LocalMirror,
   type LocalMirrorMode,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import { useInboxStore } from "../store/inboxStore";
 import { openExternalUrl } from "../lib/desktop";
 import { useCoarseNow } from "../hooks/useCoarseNow";
@@ -160,7 +160,7 @@ export function MirrorMenuItems({
             onSelect={() =>
               l.online && setLocalMirror(conversationId, true, l.device_id)
             }
-            title={`Keeps a copy in ${l.root}/.codecast/worktrees/sync-… on ${deviceDisplayName(l.device)}; edits there travel back here`}
+            title={`Keeps a copy in ${l.root}/.swarm/worktrees/sync-… on ${deviceDisplayName(l.device)}; edits there travel back here`}
           >
             <DeviceIcon d={l.device} className="w-3 h-3 mr-1.5" />
             <span className="flex-1 truncate">
@@ -255,7 +255,7 @@ function chipTitle(
 ): string {
   const where = m.path && withPath ? `${m.path} on ${laptop}` : laptop;
   if (unanswered(m, now))
-    return `${laptop} has not answered for ${relativeSeen(m.at).replace(" ago", "")}. Its daemon may be offline, or older than this feature (cast update there). Retry, or forget this sync.`;
+    return `${laptop} has not answered for ${relativeSeen(m.at).replace(" ago", "")}. Its daemon may be offline, or older than this feature (swarm update there). Retry, or forget this sync.`;
   const last = m.last_landed_at
     ? ` Last change ${relativeSeen(m.last_landed_at)}${m.to_host || m.to_laptop ? `: ${[m.to_laptop ? `${plural(m.to_laptop, "file")} to the laptop` : "", m.to_host ? `${plural(m.to_host, "file")} to the cloud` : ""].filter(Boolean).join(", ")}` : ""}.`
     : "";
@@ -377,7 +377,7 @@ export function LocalMirrorChip({
                   <DropdownMenuItem
                     onSelect={() =>
                       copy(
-                        `cast sync diff ${p} --session ${conversationId}`,
+                        `swarm sync diff ${p} --session ${conversationId}`,
                         "Compare command",
                       )
                     }
@@ -516,10 +516,10 @@ export function LocalMirrorChip({
               <DropdownMenuSeparator />
               <div className="px-2 py-1 text-meta leading-snug text-sol-text-dim">
                 An agent fetches any of these with{" "}
-                <code className="font-mono">cast sync pull &lt;path&gt;</code>.
+                <code className="font-mono">swarm sync pull &lt;path&gt;</code>.
                 To sync one always, add it under{" "}
                 <code className="font-mono">[sync] always</code> in{" "}
-                <code className="font-mono">.codecast/workspace.toml</code>.
+                <code className="font-mono">.swarm/workspace.toml</code>.
               </div>
             </DropdownMenuSubContent>
           </DropdownMenuSub>

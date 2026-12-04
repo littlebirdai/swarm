@@ -9,7 +9,7 @@ import {
   PANE_OFFER_TTL_MS,
   normalizePaneUrl,
   type BrowserPaneOffer,
-} from "@codecast/browser/browserPaneOffer";
+} from "@swarm/browser/browserPaneOffer";
 import { displayHost, isLoopbackUrl } from "./browserPane";
 
 export type PaneOfferDecision = {
@@ -73,7 +73,7 @@ export function paneOfferHint(
  * session at all. Ownership is stamped from the store, not the URL — the named
  * session must be the one this conversation row belongs to, and that row must
  * hold an offer for this very address that the reader has not already handled.
- * Anything short of that is "no owner": the pane still opens, and no `cast
+ * Anything short of that is "no owner": the pane still opens, and no `swarm
  * browser` gets to drive it. The offer is compared by normalized address so a
  * trailing slash or a stray `#` cannot separate the chip's click from its
  * offer.

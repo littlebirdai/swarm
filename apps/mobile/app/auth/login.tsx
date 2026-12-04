@@ -141,7 +141,7 @@ export default function LoginScreen() {
               resizeMode="contain"
             />
           </View>
-          <Text style={styles.title}>codecast</Text>
+          <Text style={styles.title}>swarm</Text>
           <Text style={styles.subtitle}>
             Sign in to access your conversations
           </Text>

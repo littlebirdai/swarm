@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { PLANS } from "@codecast/hosted-assistant/assistant";
+import { PLANS } from "@swarm/hosted-assistant/assistant";
 import { disconnectNote, mailboxLine } from "./connectionWords";
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { calendarTools, mailTools } from "@platform/assistant";
-import { codecastTools } from "@codecast/convex/convex/assistant/tools/codecast";
+import { swarmTools } from "@swarm/convex/convex/assistant/tools/swarm";
 import {
   searchWebTool,
   webTools,
   WEB_SEARCH_TOOL,
-} from "@codecast/convex/convex/assistant/tools/web";
+} from "@swarm/convex/convex/assistant/tools/web";
 import {
   APPROVAL_LABEL,
   HOME_DONE,
@@ -49,10 +49,10 @@ const BANNED = /\b(agent|session|model|token|repo|repository|device)s?\b/i;
 
 describe("conversations", () => {
   it("lists hosted conversations only, and not killed ones", () => {
-    expect(isLaneConversation({ agent_type: "codecast" })).toBe(true);
+    expect(isLaneConversation({ agent_type: "swarm" })).toBe(true);
     expect(isLaneConversation({ agent_type: "claude_code" })).toBe(false);
     expect(
-      isLaneConversation({ agent_type: "codecast", inbox_killed_at: 5 }),
+      isLaneConversation({ agent_type: "swarm", inbox_killed_at: 5 }),
     ).toBe(false);
   });
 
@@ -198,7 +198,7 @@ describe("approvals", () => {
 });
 
 // The step wording itself is tested in @platform/assistant (steps.test.ts);
-// this checks it covers every tool codecast's assistant offers.
+// this checks it covers every tool swarm's assistant offers.
 describe("tool steps", () => {
   /** A step that came back fine. */
   const DONE = { content: "ok" };
@@ -212,7 +212,7 @@ describe("tool steps", () => {
         send_mail: true,
       }),
       ...calendarTools({} as any),
-      ...codecastTools({} as any),
+      ...swarmTools({} as any),
       ...webTools(),
       searchWebTool(),
     ]

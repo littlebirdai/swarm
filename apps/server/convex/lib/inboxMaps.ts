@@ -3,16 +3,16 @@ import {
   inboxHeartbeatsFor,
   inboxUserHeartbeatRows,
 } from "./sessionHeartbeat";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import {
   isBelowFoldAt,
   WORKING_SET_RECENCY_MS,
   INBOX_TRUNCATION_KINDS,
   INBOX_WINDOW_CAPS,
   type InboxTruncation,
-} from "@codecast/inbox/inboxProjection";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+} from "@swarm/inbox/inboxProjection";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import { Id } from "../_generated/dataModel";
 import { HEARTBEAT_ALIVE_MS } from "../inboxFilters";
 import { isDaemonManagedRow } from "./liveSessions";
@@ -152,7 +152,7 @@ export async function buildUserSessionMaps(
 }
 
 // Liveness maps for a NAMED set of conversations, for a caller that asked for
-// specific sessions (`cast sessions <id> -w`). Same facts buildUserSessionMaps
+// specific sessions (`swarm sessions <id> -w`). Same facts buildUserSessionMaps
 // derives, read per conversation instead of over every managed_sessions row the
 // user has: a watch on two sessions re-ran on every heartbeat of every session
 // the user ran and read ~2,000 documents a run, 3.5 of the backend's 32 cores

@@ -1,4 +1,4 @@
-// The library as `cast flow ls` and `cast flow show` read it: a published variant parses on top of the published
+// The library as `swarm flow ls` and `swarm flow show` read it: a published variant parses on top of the published
 // flow it extends, sits under it in the tree, and says what it changes; a live flow's flow is the spine.
 import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
@@ -38,7 +38,7 @@ const SPINE = `digraph agentwatch {
   start -> investigate -> prove -> ship -> exit
 }`;
 const VARIANT = `digraph agentwatch_system {
-  graph [extends="agentwatch.cast", kind=line, label="Union fix flow for system findings", serves="sdk:union-errors posthog:union-posthog"]
+  graph [extends="agentwatch.swarm", kind=line, label="Union fix flow for system findings", serves="sdk:union-errors posthog:union-posthog"]
   investigate [prompt="@agentwatch-system/investigate.md"]
   reproduce [label="Reproduce", prompt="Reproduce it."]
   prove [removed=true]
@@ -60,7 +60,7 @@ const rows: PushedPoolRow[] = [
       { id: "reproduce", prompt: "Reproduce it." },
     ],
     origin: {
-      file: "outreach/line/agentwatch-system.cast",
+      file: "outreach/line/agentwatch-system.swarm",
       files: [
         {
           node: "investigate",
@@ -79,7 +79,7 @@ const rows: PushedPoolRow[] = [
     mine: false,
     nodes: [{ id: "investigate", prompt: "Read the review finding." }],
     origin: {
-      file: "outreach/line/agentwatch.cast",
+      file: "outreach/line/agentwatch.swarm",
       files: [
         {
           node: "investigate",
@@ -174,9 +174,9 @@ describe("the library", () => {
 });
 
 describe("a project's change flow written as edits", () => {
-  test("cast flow show says each edit in words, and nothing else for what they move", () => {
+  test("swarm flow show says each edit in words, and nothing else for what they move", () => {
     const dir = mkdtemp();
-    const file = path.join(dir, ".codecast", "flows", "change.cast");
+    const file = path.join(dir, ".swarm", "flows", "change.swarm");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(
       file,

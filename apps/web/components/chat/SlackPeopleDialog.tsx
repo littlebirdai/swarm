@@ -10,7 +10,7 @@ import { useMutation } from "convex/react";
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Check, Search } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { SlackLogo } from "../SlackLogo";
 import { CommentAvatar } from "../comments/CommentAvatar";
 import { useTrackedStore } from "../../store/inboxStore";
@@ -20,7 +20,7 @@ import { memberAvatarUrl } from "../../lib/liveEntities";
 import { memberListSig } from "../../hooks/useTeamRoster";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import "./chat.css";
-import { peopleOf } from "@codecast/team/memberKind";
+import { peopleOf } from "@swarm/team/memberKind";
 import { teamMembersOf } from "../../lib/activeTeam";
 
 type Person = {
@@ -30,7 +30,7 @@ type Person = {
   real_name: string | null;
   avatar_url: string | null;
   email: string | null;
-  codecast_user_id: string | null;
+  swarm_user_id: string | null;
   mapped_by: "email" | "manual" | null;
 };
 
@@ -43,7 +43,7 @@ function slackPeopleSig(
   for (const id in people ?? {}) {
     const p = people![id];
     if (p.team_id !== teamId) continue;
-    sig += `${id}|${p.name}|${p.handle ?? ""}|${p.avatar_url ?? ""}|${p.codecast_user_id ?? ""}|${p.mapped_by ?? ""};`;
+    sig += `${id}|${p.name}|${p.handle ?? ""}|${p.avatar_url ?? ""}|${p.swarm_user_id ?? ""}|${p.mapped_by ?? ""};`;
   }
   return sig;
 }
@@ -74,7 +74,7 @@ export function SlackPeopleDialog({
         .filter((p) => p.team_id === teamId)
         .sort(
           (a, b) =>
-            Number(!!a.codecast_user_id) - Number(!!b.codecast_user_id) ||
+            Number(!!a.swarm_user_id) - Number(!!b.swarm_user_id) ||
             a.name.localeCompare(b.name),
         ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,7 +118,7 @@ export function SlackPeopleDialog({
     );
   }, [data, q]);
   const unmatched = ((data?.people ?? []) as Person[]).filter(
-    (p) => !p.codecast_user_id,
+    (p) => !p.swarm_user_id,
   ).length;
 
   const choose = async (p: Person, value: string) => {
@@ -128,7 +128,7 @@ export function SlackPeopleDialog({
       await mapPerson({
         team_id: teamId,
         slack_user_id: p.slack_user_id,
-        codecast_user_id:
+        swarm_user_id:
           value === NOBODY || value === AUTO ? null : (value as any),
       } as any);
     } catch (e: any) {
@@ -208,10 +208,10 @@ export function SlackPeopleDialog({
             {people.map((p) => {
               const value =
                 p.mapped_by === "manual"
-                  ? (p.codecast_user_id ?? NOBODY)
-                  : (p.codecast_user_id ?? AUTO);
+                  ? (p.swarm_user_id ?? NOBODY)
+                  : (p.swarm_user_id ?? AUTO);
               const canEdit =
-                isAdmin || !p.codecast_user_id || p.codecast_user_id === me;
+                isAdmin || !p.swarm_user_id || p.swarm_user_id === me;
               return (
                 <li key={p.slack_user_id} className="ch-slack-person">
                   <span className="ch-slack-person-face">
@@ -235,7 +235,7 @@ export function SlackPeopleDialog({
                     </span>
                   </span>
                   <span className="ch-slack-person-pick">
-                    {p.codecast_user_id && (
+                    {p.swarm_user_id && (
                       <Check
                         className="w-3 h-3 ch-slack-check"
                         aria-hidden="true"
@@ -277,17 +277,17 @@ export function SlackPeopleDialog({
                       set
                     </span>
                   )}
-                  {p.codecast_user_id && (
+                  {p.swarm_user_id && (
                     <span className="ch-slack-person-as" aria-hidden="true">
                       <CommentAvatar
                         name={memberName(
                           members.find(
-                            (m) => String(m._id) === p.codecast_user_id,
+                            (m) => String(m._id) === p.swarm_user_id,
                           ),
                         )}
                         image={memberAvatarUrl(
                           members.find(
-                            (m) => String(m._id) === p.codecast_user_id,
+                            (m) => String(m._id) === p.swarm_user_id,
                           ) as any,
                         )}
                         size={18}

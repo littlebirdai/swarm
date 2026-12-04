@@ -1,5 +1,5 @@
-// This checkout's own flows, reported so the web's Ship picker shows what `cast flow run <slug>` runs here (convex
-// repoFlows.ts, packages/flows/src/repoFlows.ts): the `.codecast/flows` graphs poolFlows puts ahead of the shipped and
+// This checkout's own flows, reported so the web's Ship picker shows what `swarm flow run <slug>` runs here (convex
+// repoFlows.ts, packages/flows/src/repoFlows.ts): the `.swarm/flows` graphs poolFlows puts ahead of the shipped and
 // published ones, parsed with `extends` expanded, under the checkout's git top level and the repository its origin
 // names. Sent from the session-start reads (stableContext.ts) when they changed since this machine last sent this
 // checkout's, and once a day regardless so the server knows the checkout is still there.
@@ -7,9 +7,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileAsync } from "../proc.js";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
-import type { RepoFlow, RepoFlowsReport } from "@codecast/flows/repoFlows";
-import { flowGraphAttr } from "@codecast/flows/flowPool";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
+import type { RepoFlow, RepoFlowsReport } from "@swarm/flows/repoFlows";
+import { flowGraphAttr } from "@swarm/flows/flowPool";
 import { repoFlowsDir } from "./flowPool.js";
 import { flowSnapshot } from "./shippedFlows.js";
 
@@ -28,7 +28,7 @@ export function repoFlowsReport(
   for (const f of dir
     ? fs
         .readdirSync(dir)
-        .filter((f) => f.endsWith(".cast"))
+        .filter((f) => f.endsWith(".swarm"))
         .sort()
     : []) {
     const file = path.join(dir!, f);
@@ -38,7 +38,7 @@ export function repoFlowsReport(
     let snap: ReturnType<typeof flowSnapshot>;
     // A graph that does not parse has nothing to draw.
     try {
-      snap = flowSnapshot(f.replace(/\.cast$/, ""), src, "repo", file);
+      snap = flowSnapshot(f.replace(/\.swarm$/, ""), src, "repo", file);
     } catch {
       continue;
     }

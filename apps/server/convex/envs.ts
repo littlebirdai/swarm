@@ -1,11 +1,11 @@
 // Environment attempts and links (envSchema.ts, packages/goals/src/envs.ts).
-// `cast env run` files a runner's result here; `cast env link` records a
+// `swarm env run` files a runner's result here; `swarm env link` records a
 // measured link; a goal's levels read the latest of each for the envs the
 // goal names (initiatives.envs, written through initiatives.update).
 //
 // The result is parsed again here, from the runner's own JSON, so a CLI that
 // skipped the check (or an older one) cannot file a held result that carries
-// case content: held ids must arrive hashed (@codecast/goals/envs heldCaseId).
+// case content: held ids must arrive hashed (@swarm/goals/envs heldCaseId).
 // Label, sha and repo are the client's word: the registry records them and
 // trusts them, it does not prove them. An env key belongs to one repo inside a workspace: a second
 // repo declaring the same key is refused rather than mixed into its history.
@@ -30,7 +30,7 @@ import {
   type EnvLink,
   type EnvStanding,
   type GoalEnv,
-} from "@codecast/goals/envs";
+} from "@swarm/goals/envs";
 
 /** The most the stored cases may weigh; a Convex document holds 1 MB. */
 const CASES_MAX_CHARS = 700_000;
@@ -240,7 +240,7 @@ export const record = mutation({
       (result.split !== "held" || (fetched.expires_at ?? 0) >= Date.now());
     if (result.split === "held" && !fits)
       invalidScope(
-        `A held attempt is filed by the run that fetched the held set: run cast env run ${result.env} --split held`,
+        `A held attempt is filed by the run that fetched the held set: run swarm env run ${result.env} --split held`,
       );
     if (readId && !fits)
       invalidScope(
@@ -390,7 +390,7 @@ export const recordCases = mutation({
   },
 });
 
-/** Record a measured link from an env to the level above (`cast env link`). */
+/** Record a measured link from an env to the level above (`swarm env link`). */
 export const link = mutation({
   args: {
     ...scopeArgs,
@@ -452,7 +452,7 @@ export const list = query({
   },
 });
 
-/** Each named env's standing in the caller's scope (`cast env ls`). */
+/** Each named env's standing in the caller's scope (`swarm env ls`). */
 export const standings = query({
   args: {
     ...scopeArgs,
@@ -504,7 +504,7 @@ export const get = query({
   },
 });
 
-/** A goal's levels: each env it names with its latest attempt and link (`cast goal show`, `cast goal envs`). */
+/** A goal's levels: each env it names with its latest attempt and link (`swarm goal show`, `swarm goal envs`). */
 export const goalLevels = query({
   args: { api_token: v.optional(v.string()), goal: v.string() },
   handler: async (ctx, args) => {

@@ -136,7 +136,7 @@ test("parent SIGKILL reaps worker and its entire process group without detached=
     {
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, CODECAST_WORKER: undefined },
+      env: { ...process.env, SWARM_WORKER: undefined },
     },
   );
   pids.push(child.pid!);
@@ -321,7 +321,7 @@ test("raw invalid frames terminate worker predictably and recursive CLI entry is
   expect(frames.every((f: any) => f.type === "heartbeat")).toBe(true);
   const dir = temp();
   const recursion = spawn(process.execPath, [main, "_daemon"], {
-    env: { ...workerEnv(process.env), CODECAST_CONFIG_DIR: dir },
+    env: { ...workerEnv(process.env), SWARM_CONFIG_DIR: dir },
     stdio: ["ignore", "pipe", "pipe"],
   });
   const code = await new Promise((resolve) => recursion.on("exit", resolve));

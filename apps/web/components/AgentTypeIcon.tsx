@@ -1,13 +1,13 @@
 import {
   ANTIGRAVITY_MARK_PATH,
   MUSE_MARK_PATH,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import { CodexIcon, GrokIcon } from "./BrandIcons";
 import { LogoMark } from "./Logo";
 import {
   agentDisplayName,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 /** `mono` drops the brand colour so the glyph takes the colour around it
  *  (currentColor): the session mark draws it in its workspace's ink. */
@@ -110,7 +110,7 @@ export function AgentTypeIcon({
       </svg>
     );
   } else if (isHostedAgentType(agentType)) {
-    // The hosted Cast agent wears the codecast mark knocked out of a
+    // The hosted Cast agent wears the swarm mark knocked out of a
     // solid disc: the bare mark's open ring read as a loading spinner at row
     // size, so an idle conversation looked busy.
     return (

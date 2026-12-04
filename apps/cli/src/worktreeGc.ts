@@ -3,13 +3,13 @@
  * is gone, but never one that still holds work.
  *
  * Nothing removed worktrees before this; killed and dismissed sessions left
- * `.codecast/worktrees/<name>` (and its node_modules) behind forever, and
+ * `.swarm/worktrees/<name>` (and its node_modules) behind forever, and
  * port indices drifted upward with them. The same code runs on a laptop and
  * on the cloud host, where accumulated worktrees are also disk cost.
  *
  * The rule: a worktree is released only when its tree is clean AND its
  * branch holds no content that is not already on origin's default branch.
- * Dirty or unpushed work is kept and logged; a person (or `cast ws destroy`)
+ * Dirty or unpushed work is kept and logged; a person (or `swarm ws destroy`)
  * decides about that. A worktree SEEDED from a laptop checkout (workspace
  * state carries startPoint/seedBase) is always dirty and always ahead of
  * origin/main by construction, so for it the question is different: has the
@@ -327,12 +327,7 @@ export async function releaseSessionWorktree(
   if (!cwd) return { action: "skipped", reason: "no cwd" };
   const wt = locateWorktree(cwd);
   if (!wt) return { action: "skipped", reason: "not a codecast worktree" };
-  const worktreePath = path.join(
-    wt.repoRoot,
-    ".codecast",
-    "worktrees",
-    wt.name,
-  );
+  const worktreePath = path.join(wt.repoRoot, ".swarm", "worktrees", wt.name);
   if (!fs.existsSync(worktreePath))
     return { action: "skipped", reason: "already gone" };
   const { worktreeHolder } = await import("./execution/owned-worktree.js");
@@ -544,7 +539,7 @@ async function removeWorktree(
 
 /**
  * The worktrees a session made that its own cwd never shows, released when it
- * ends. A session started in the main checkout that runs `cast ws acquire`
+ * ends. A session started in the main checkout that runs `swarm ws acquire`
  * and works there through its shell keeps its pane in the main checkout, so
  * releaseSessionWorktree never saw the workspace; the workspace's state
  * records the session instead (recordWorkspaceSession). A Claude Code

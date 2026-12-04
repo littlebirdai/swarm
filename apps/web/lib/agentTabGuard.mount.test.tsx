@@ -1,4 +1,4 @@
-// In a tab the cast browser drives (the agent-tab stamp), an Ask first
+// In a tab the swarm browser drives (the agent-tab stamp), an Ask first
 // secret's reveal and copy, the Approve of its read, and turning Ask first
 // off are disabled and say a person does them; in a person's tab every one
 // works, an Approve after Touch ID. Run: cd apps/web && bun test lib/agentTabGuard.mount.test.tsx
@@ -7,8 +7,8 @@ import { act } from "react";
 import { JSDOM } from "jsdom";
 import { replaceGlobals } from "../test-helpers/globals";
 import { closeDomWindow } from "../test-helpers/domGlobals";
-import { APPROVE_FOR_SESSION, DENY } from "@codecast/secrets/secrets";
-import { RUN_OPTIONS } from "@codecast/decisions/commandRun";
+import { APPROVE_FOR_SESSION, DENY } from "@swarm/secrets/secrets";
+import { RUN_OPTIONS } from "@swarm/decisions/commandRun";
 import { getFunctionName } from "convex/server";
 import { ConvexProvider } from "convex/react";
 import { AGENT_TAB_EVENT, AGENT_TAB_KEY } from "./desktopHandoff";
@@ -16,7 +16,7 @@ import { PERSON_ONLY, heldOption, useAgentDrivenTab } from "./agentTabGuard";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/settings/vault",
+  url: "https://swarm.littlebird.ai/settings/vault",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

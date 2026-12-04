@@ -3,7 +3,7 @@
 // and label. The tools are written against a Mailbox, the few thread-level
 // verbs a mail engine offers, so what the assistant can do, how it shows mail
 // and which calls ask the person first live here. whiskEngine.ts is the
-// Mailbox: the family's apps reach mail only through Whisk (codecast's
+// Mailbox: the family's apps reach mail only through Whisk (swarm's
 // docs/architecture/hosted-assistant.md, "Mail and calendar go through
 // Whisk"), and every thread the tools show carries its link to open it there.
 //
@@ -225,10 +225,10 @@ const describeEnvelope = (m: ReplyEnvelope) =>
 
 /** A stable key from the model's call id, so a call that lands twice (a
  *  crash after the engine accepted it) is one message, draft or event. The
- *  salt is codecast's, where the tools began; it stays fixed, since a key
+ *  salt is swarm's, where the tools began; it stays fixed, since a key
  *  that changed under a call in flight would send it twice. */
 export async function callKey(callId: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`codecast-assistant:${callId}`));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`swarm-assistant:${callId}`));
   return `cc${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40)}`;
 }
 

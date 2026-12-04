@@ -11,7 +11,7 @@ import {
 import {
   handleCursorTranscriptEvent,
   syncStaleCursorTranscript,
-} from "@codecast/transcript-ingest";
+} from "@swarm/transcript-ingest";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const FixtureSqlite = FixtureDatabase;
 const enabled = process.argv[2] === "true",
@@ -313,7 +313,7 @@ try {
   // no one to throw to, logs the failure instead of syncing or leaving it unhandled.
   const daemonLog = path.join(
     process.env.TMPDIR || "/tmp",
-    "codecast-test-daemon.log",
+    "swarm-test-daemon.log",
   );
   const logged = () =>
     fs.existsSync(daemonLog) ? fs.readFileSync(daemonLog, "utf8") : "";

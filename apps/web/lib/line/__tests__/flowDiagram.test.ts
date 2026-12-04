@@ -339,9 +339,9 @@ describe("the fence and the command", () => {
     expect(readFlowFence('{"run":"th7abc"}').ok).toBe(true);
     expect(readFlowFence("{}").ok).toBe(false);
   });
-  test("a cast flow run names the flow it ran and the run it started", () => {
+  test("a swarm flow run names the flow it ran and the run it started", () => {
     const out =
-      "\x1b[1mCheck\x1b[0m started on ct-1: Verify\n  run th780qtq75txys5586ar1ma7fx8gre4b · cast workflow runs --task ct-1";
+      "\x1b[1mCheck\x1b[0m started on ct-1: Verify\n  run th780qtq75txys5586ar1ma7fx8gre4b · swarm workflow runs --task ct-1";
     expect(
       flowCommandTarget("run", 'check --title "Fix sum"', out, false),
     ).toEqual({
@@ -361,7 +361,7 @@ describe("the fence and the command", () => {
       ).runId,
     ).toBe("th7xyzxyzxyzxyzxyzxyzxyz");
   });
-  test("a cast flow show names the flow it drew: a live flow by its block's slug, an older CLI's @handle by none", () => {
+  test("a swarm flow show names the flow it drew: a live flow by its block's slug, an older CLI's @handle by none", () => {
     const live =
       "\x1b[2m\x1b[0m● on   \x1b[1mUnion fix flow\x1b[0m  \x1b[2magentwatch\x1b[0m\n       sources  every source";
     expect(
@@ -370,7 +370,7 @@ describe("the fence and the command", () => {
     expect(
       flowCommandTarget(
         "show",
-        "change --team Codecast",
+        "change --team Swarm",
         "Change  flow · shipped",
         false,
       ).flow,
@@ -378,7 +378,7 @@ describe("the fence and the command", () => {
     expect(
       flowCommandTarget(
         "show",
-        "--team Codecast change",
+        "--team Swarm change",
         "Change  flow · shipped",
         false,
       ).flow,
@@ -391,7 +391,7 @@ describe("the fence and the command", () => {
   });
   test("a flow the session wrote on stdin is named by where the CLI kept it; a file by its name", () => {
     const kept =
-      "✓ Spine, flaky test (line, draft of jx7bm3n): Investigate → Implement → Review\nkept at ../.codecast/session-flows/flaky-fix/flaky-fix.cast";
+      "✓ Spine, flaky test (line, draft of jx7bm3n): Investigate → Implement → Review\nkept at ../.swarm/session-flows/flaky-fix/flaky-fix.swarm";
     expect(
       flowCommandTarget(
         "validate",
@@ -406,7 +406,7 @@ describe("the fence and the command", () => {
     expect(
       flowCommandTarget(
         "validate",
-        ".codecast/flows/spine.cast",
+        ".swarm/flows/spine.swarm",
         "✓ Spine",
         false,
       ).flow,

@@ -6,9 +6,9 @@
  */
 import { usePaginatedQuery } from "convex/react";
 import { ScrollText } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { parseTeamPolicy } from "@codecast/policy/managedPolicy";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { parseTeamPolicy } from "@swarm/policy/managedPolicy";
 import { useInboxStore } from "../../store/inboxStore";
 import { EntityIdPill } from "../EntityIdPill";
 import { PublishedPagePill } from "../PublishedPageEmbed";

@@ -1,8 +1,8 @@
 import { isConversationExecutionStopped } from "./sessionStarts";
 import { bindingHasBatonCapability } from "./edge/baton-capabilities.rules";
-import type { WakeCause } from "@codecast/hosted-assistant/assistant";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
+import type { WakeCause } from "@swarm/hosted-assistant/assistant";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
+import { TURN_STARTER_PROJECTION_VERSION } from "@swarm/session-contract/turn-projection";
 import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -28,11 +28,11 @@ export type PendingMessageEnqueueFields = {
   // can't be delivered. Only meaningful for cross-user (team) sends; omitted for self-sends.
   from_conversation_id?: Id<"conversations">;
   // "scheduler" = machine-initiated (the daemon's task scheduler firing a
-  // `cast trigger` injection). Every human send — web composer, cast send,
+  // `swarm trigger` injection). Every human send — web composer, swarm send,
   // team send — leaves this unset.
   origin?: "scheduler";
   // A PERSON wrote this to the session: the web/mobile composer, the receipt
-  // path, a doc review, a link collaborator's composer, `cast send` from a
+  // path, a doc review, a link collaborator's composer, `swarm send` from a
   // plain terminal. Positive and caller-declared, so a path nobody marked
   // keeps today's behaviour. A session relaying to another session and a
   // trigger firing are not people, and neither are the machine notices

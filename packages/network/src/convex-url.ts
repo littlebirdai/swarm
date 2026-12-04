@@ -1,6 +1,6 @@
-import { isVideoSrc, MEDIA_ORIGIN } from "@codecast/pages/castPlayer";
+import { isVideoSrc, MEDIA_ORIGIN } from "@swarm/pages/castPlayer";
 
-export const FALLBACK_CONVEX_URL = "https://convex.codecast.sh";
+export const FALLBACK_CONVEX_URL = "https://convex.swarm.littlebird.ai";
 
 const ABSOLUTE_HTTP_URL = /^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i;
 const SRC_ORIGIN = /^(https?:\/\/[^/?#]+)(?:[/?#]|$)/i;

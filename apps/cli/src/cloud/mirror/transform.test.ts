@@ -1,8 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  REFERENCES_SNIPPET,
-  SNIPPET_CATALOG,
-} from "@codecast/snippets/snippets";
+import { REFERENCES_SNIPPET, SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import { findOwnedSections } from "@platform/snippets";
 import {
   credentialContentReason,
@@ -170,7 +167,7 @@ describe("stripOwnedSections", () => {
     expect(stripped).toContain(
       "## Memory\n\nMy own memory notes, no end marker.",
     );
-    expect(stripped).not.toContain("<!-- /codecast-");
+    expect(stripped).not.toContain("<!-- /swarm-");
     expect(stripped).not.toContain("## Visual Canvas");
     expect(stripped).not.toContain("## Referencing objects");
     expect(
@@ -364,7 +361,7 @@ describe("transformClaudeSettings", () => {
           hooks: [
             {
               type: "command",
-              command: "/Users/ashot/.claude/hooks/codecast-status.sh",
+              command: "/Users/ashot/.claude/hooks/swarm-status.sh",
             },
             {
               type: "command",
@@ -372,7 +369,7 @@ describe("transformClaudeSettings", () => {
             },
             {
               type: "command",
-              command: "/Users/ashot/.codecast/hooks/stable-feed-codex.sh",
+              command: "/Users/ashot/.swarm/hooks/stable-feed-codex.sh",
             },
           ],
         },
@@ -383,7 +380,7 @@ describe("transformClaudeSettings", () => {
           hooks: [
             {
               type: "command",
-              command: "~/.codecast/orchestration/scripts/agent-complete.sh",
+              command: "~/.swarm/orchestration/scripts/agent-complete.sh",
             },
           ],
         },
@@ -551,7 +548,7 @@ describe("JSON kinds", () => {
               hooks: [
                 {
                   type: "command",
-                  command: "/Users/ashot/.codecast/hooks/stable-feed-codex.sh",
+                  command: "/Users/ashot/.swarm/hooks/stable-feed-codex.sh",
                 },
                 { type: "command", command: "/Users/ashot/bin/mine.sh" },
               ],
@@ -576,7 +573,7 @@ describe("JSON kinds", () => {
         hooks: {
           sessionStart: [
             {
-              command: "/Users/ashot/.codecast/hooks/stable-feed-cursor.sh",
+              command: "/Users/ashot/.swarm/hooks/stable-feed-cursor.sh",
               timeout: 30,
             },
           ],
@@ -677,7 +674,7 @@ describe("transformByKind: instruction files", () => {
     expect(out).toContain(
       "Notes live in /home/ubuntu/notes, never /Users/ashot2.",
     );
-    expect(out).not.toContain("<!-- /codecast-");
+    expect(out).not.toContain("<!-- /swarm-");
     expect(
       transformByKind(
         "agents-md",

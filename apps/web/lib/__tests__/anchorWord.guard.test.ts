@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import { walkSources, WEB_ROOT, MOBILE_ROOT } from "./sourceWalk";
 
 // One agent at the root (docs/architecture/org-staffing.md S22): the word
 // anchor leaves every surface a person reads. Where a sentence needs the
 // thing it says the role's name, or "the workspace's agent". The tables, the
-// functions, the routes and the `cast anchor` command keep their names, so
+// functions, the routes and the `swarm anchor` command keep their names, so
 // this guard reads only what a person reads: string literals and JSX text,
 // never identifiers, never comments.
 
@@ -30,9 +30,9 @@ const ROOTS = [
 
 // The word on its own: not a path (/anchor), a handle (@anchor), a field
 // (anchor_id), a key (anchor.toggle, anchors:), a class (anchor-panel), a
-// verb (anchored, anchoring), and not the command name (cast anchor …).
+// verb (anchored, anchoring), and not the command name (swarm anchor …).
 const WORD = /(?<![\w@#/._:$-])anchors?(?![\w./_:-])/i;
-const COMMAND = /cast anchor\b/gi;
+const COMMAND = /(?:swarm|cast) anchor\b/gi;
 
 // What a person reads on a code line: every quoted string with its `${…}`
 // code cut out, and JSX text. A bare lowercase token ("anchor", "anchors")

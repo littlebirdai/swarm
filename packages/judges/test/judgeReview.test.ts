@@ -3,7 +3,7 @@ import { caseDetail, caseGist, caseRoute } from "../src/judgeReview";
 
 describe("caseRoute (learning-loop.md LL11)", () => {
   const product = { judge: "comms", source: "AgentWatch" };
-  const codecast = {
+  const swarm = {
     judge: "comms",
     source: "judge:comms",
     moment: "mo-4",
@@ -19,7 +19,7 @@ describe("caseRoute (learning-loop.md LL11)", () => {
       title: "The comms judge misreads what it is shown",
       part: "the comms judge's prompt",
     });
-    expect(caseRoute(codecast, "misread").key).toBe("judge:codecast:comms");
+    expect(caseRoute(swarm, "misread").key).toBe("judge:swarm:comms");
   });
 
   test("missing goes to the product's input builder, or to the extractor of the moment's kind", () => {
@@ -29,21 +29,21 @@ describe("caseRoute (learning-loop.md LL11)", () => {
       kind: "bug",
       part: "what the comms judge is shown",
     });
-    expect(caseRoute(codecast, "missing")).toMatchObject({
+    expect(caseRoute(swarm, "missing")).toMatchObject({
       against: "extractor",
       key: "extractor:union-app:contact_thread",
       kind: "bug",
       title: "The contact_thread moments leave out facts a judge needs",
     });
-    // A codecast judge's finding whose moment is gone still has a judge to file against.
+    // A swarm judge's finding whose moment is gone still has a judge to file against.
     expect(
-      caseRoute({ ...codecast, moment_kind: undefined }, "missing"),
-    ).toMatchObject({ against: "input", key: "judge-input:codecast:comms" });
+      caseRoute({ ...swarm, moment_kind: undefined }, "missing"),
+    ).toMatchObject({ against: "input", key: "judge-input:swarm:comms" });
   });
 
   test("each case keys by its own finding, under its part; the title names the line the judge got wrong", () => {
     const line = {
-      ...codecast,
+      ...swarm,
       expectation: "ex-trial-15",
       expectation_text:
         "The broker never composes or queues mail on a match that was cancelled; it sends a close note.",
@@ -53,7 +53,7 @@ describe("caseRoute (learning-loop.md LL11)", () => {
     const missing = caseRoute(line, "missing");
     expect(misread).toMatchObject({
       against: "judge",
-      key: "judge:codecast:comms:sg-2590",
+      key: "judge:swarm:comms:sg-2590",
       kind: "prompt_miss",
       part: "the comms judge's prompt",
     });

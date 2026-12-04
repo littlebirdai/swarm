@@ -176,8 +176,8 @@ const ROWS: Row[] = [
         The title comes from the <C>&lt;title&gt;</C> tag, else the filename.
       </>,
       <>
-        The page runs in a browser sandbox with no access to your codecast
-        sign-in, so a script on it can&apos;t act as you.
+        The page runs in a browser sandbox with no access to your swarm sign-in,
+        so a script on it can&apos;t act as you.
       </>,
     ],
   },

@@ -1,13 +1,13 @@
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { placeInboxRows } from "@codecast/client-store/inbox/view/place-inbox-rows";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { placeInboxRows } from "@swarm/client-store/inbox/view/place-inbox-rows";
 import {
   sessionsWakeSig,
   pendingSendWakeSig,
-} from "@codecast/client-store/inbox/state/wake-signatures";
-import { teamInboxIdsOf } from "@codecast/client-store/inbox/view/inbox-membership";
-import { resolveShowOld } from "@codecast/client-store/slices/client-state-slice";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+} from "@swarm/client-store/inbox/state/wake-signatures";
+import { teamInboxIdsOf } from "@swarm/client-store/inbox/view/inbox-membership";
+import { resolveShowOld } from "@swarm/client-store/slices/client-state-slice";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 
 /** The inbox's rows as the shared chokepoint places them (store
  *  placeInboxRows): the exact computation web runs, so the inbox, its

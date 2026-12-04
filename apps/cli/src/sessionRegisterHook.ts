@@ -9,13 +9,13 @@ export const SESSION_REGISTER_JOB = `
 session_register_job() {
 # A session on the SDK backend has no terminal, and the claim below is written
 # only for a process with a TTY: skip the \`ps\` walk that could never find one.
-[ "\${CODECAST_SDK_SESSION:-}" = "1" ] && return 0
+[ "\${SWARM_SDK_SESSION:-}" = "1" ] && return 0
 REGISTRY_DIR="$CC_DIR/session-registry"
 # Fast path for UserPromptSubmit: a live claim for this session already names
 # the process. Re-walking \`ps\` four times on every prompt is what stacked
 # with python3 startup to blow the hook timeout. SessionStart skips it: a new
 # process for a session is the one to deliver to, even while an older copy of
-# the same session is still alive (a second \`cast resume\` on this machine).
+# the same session is still alive (a second \`swarm resume\` on this machine).
 # Keeping the old claim sent every delivery to the stale copy's terminal.
 if [ "\${HOOK_hook_event_name:-}" != "SessionStart" ] && [ -f "$REGISTRY_DIR/$SESSION_ID.json" ]; then
   # The claim is one line (the echo below), read with a builtin: this runs on
@@ -58,7 +58,7 @@ mkdir -p "$REGISTRY_DIR"
 # pane env at every spawn and resume, so a claim carrying a superseded token
 # names a process the pane has already replaced (ct-49532). Empty for a session
 # codecast did not launch, which stays as unfenced as it was before.
-echo "{\\"pid\\":\$CLAUDE_PID,\\"tty\\":\\"\$TTY\\",\\"ts\\":$(date +%s),\\"term\\":\\"\${TERM_PROGRAM:-unknown}\\",\\"launch_token\\":\\"\${CODECAST_LAUNCH_TOKEN:-}\\"}" > "$REGISTRY_DIR/$SESSION_ID.json"
+echo "{\\"pid\\":\$CLAUDE_PID,\\"tty\\":\\"\$TTY\\",\\"ts\\":$(date +%s),\\"term\\":\\"\${TERM_PROGRAM:-unknown}\\",\\"launch_token\\":\\"\${SWARM_LAUNCH_TOKEN:-}\\"}" > "$REGISTRY_DIR/$SESSION_ID.json"
 }
 `;
 
@@ -84,13 +84,13 @@ case "$SESSION_ID" in
 esac
 [ \${#SESSION_ID} -le 128 ] || exit 0
 
-# A headless run (\`claude -p\`) inherits the CODECAST_CONVERSATION_ID of the
+# A headless run (\`claude -p\`) inherits the SWARM_CONVERSATION_ID of the
 # session whose Bash started it, detached or not, while Claude Code gives the
 # run its own session id. Declare that conversation as the run's parent so the
 # daemon nests it there even when the process is gone or reparented before the
-# daemon looks (spawnParents.ts). A declaration \`cast exec\` wrote first wins.
+# daemon looks (spawnParents.ts). A declaration \`swarm exec\` wrote first wins.
 # A resumed session already has its conversation, so only a fresh run declares.
-PARENT_CONV="\${CODECAST_CONVERSATION_ID:-}"
+PARENT_CONV="\${SWARM_CONVERSATION_ID:-}"
 case "\${CLAUDE_CODE_ENTRYPOINT:-}:\${HOOK_source:-}" in
   sdk-cli:resume|sdk-ts:resume|sdk-py:resume) ;;
   sdk-cli:*|sdk-ts:*|sdk-py:*)

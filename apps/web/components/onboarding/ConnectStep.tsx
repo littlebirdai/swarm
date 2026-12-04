@@ -1,7 +1,7 @@
 "use client";
 // The setup flow's machine step: connect the computer the agents run on, and
 // turn every agent feature on there. The features are what teach an agent to
-// use codecast (search past sessions, file tasks, post in chat, publish a
+// use swarm (search past sessions, file tasks, post in chat, publish a
 // page), so a machine connected without them syncs sessions and little else.
 //
 // All of them start checked. Each machine that is online and has reported its
@@ -13,7 +13,7 @@ import { Check, Laptop } from "lucide-react";
 import {
   SNIPPET_CATEGORIES,
   type SnippetDescriptor,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { useDevices, type Device } from "../DeviceBadge";
 import { SetupThisMachine } from "../EmptyState";
 import { snippetEnabledOn } from "../../lib/newSnippets";

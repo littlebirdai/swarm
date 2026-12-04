@@ -14,8 +14,8 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { replayRefId } from "@codecast/replay/replayPlayer";
-import { formatCallTime } from "@codecast/entities";
+import { replayRefId } from "@swarm/replay/replayPlayer";
+import { formatCallTime } from "@swarm/entities";
 import { useOpsReplay, useSyncOpsReplay } from "../../hooks/useSyncOps";
 import { replayOffset } from "./issuesModel";
 import { ReplayMomentEmbed } from "./ReplayMomentEmbed";
@@ -498,7 +498,7 @@ export function OccurrencePanel({
           </Fragment>
         ))}
       </dl>
-      {/* The issue first, with what codecast does about it (its task, the fix session, Fix, Resolve, Ignore): the event below is the evidence. */}
+      {/* The issue first, with what swarm does about it (its task, the fix session, Fix, Resolve, Ignore): the event below is the evidence. */}
       {group && (
         <div className="otl-panel-group" data-ops-sample-issue>
           <div className="ops-section-label">Issue</div>

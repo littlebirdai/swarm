@@ -1,6 +1,6 @@
 # Prompt answer command pump
 
-Fenced prompt answers (permissions, `AskUserQuestion`, and plan approvals) travel from the server to the owned agent session through `/edge/v1/commands.next` and `/edge/v1/commands.result`. The machine-side pump runs as an Effect service (`PromptCommandPump` in `@codecast/edge-client`) shared by both owned Claude (`sdk`) and owned Codex (`app-server`) sessions.
+Fenced prompt answers (permissions, `AskUserQuestion`, and plan approvals) travel from the server to the owned agent session through `/edge/v1/commands.next` and `/edge/v1/commands.result`. The machine-side pump runs as an Effect service (`PromptCommandPump` in `@swarm/edge-client`) shared by both owned Claude (`sdk`) and owned Codex (`app-server`) sessions.
 
 ## Lifecycle state table
 

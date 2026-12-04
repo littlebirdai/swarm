@@ -16,9 +16,9 @@ import {
   readsNoLines,
   rulingsShown,
 } from "../src/judges";
-import { momentWindow, renderMoment } from "@codecast/ingest/moments";
-import { CHEAP_MODEL } from "@codecast/agent-clients/modelOptions";
-import type { MomentRecord } from "@codecast/ingest/moments";
+import { momentWindow, renderMoment } from "@swarm/ingest/moments";
+import { CHEAP_MODEL } from "@swarm/agent-clients/modelOptions";
+import type { MomentRecord } from "@swarm/ingest/moments";
 
 const T = Date.parse("2026-10-09T14:00:00Z");
 
@@ -75,7 +75,7 @@ const moment: MomentRecord = {
   event_at: T - 600_000,
   extracted_at: T - 300_000,
   gap_ms: 300_000,
-  extractor: { path: ".codecast/moments/conversation.ts", version: "abc" },
+  extractor: { path: ".swarm/moments/conversation.ts", version: "abc" },
   refs: [{ label: "thread", id: "t_81", url: "https://app.example/t/81" }],
   blocks: [
     {

@@ -316,7 +316,7 @@ describe("org change validation", () => {
           kind: "role",
           name: "Line lead",
           handle: "line-lead",
-          line: "Line.cast",
+          line: "Line.swarm",
         },
         "line is a workflow slug",
       ],
@@ -2172,8 +2172,8 @@ describe("a role proposal with a line", () => {
     const change = {
       kind: "role",
       name: "Line lead",
-      handle: "codecast-line",
-      scope: { projects: ["Codecast"] },
+      handle: "swarm-line",
+      scope: { projects: ["Swarm"] },
       caps: { hands_per_day: 6, cards: 5 },
       line: "line",
     } satisfies OrgChange;
@@ -2735,7 +2735,7 @@ describe("the words of a change", () => {
     expect(brief(GOOD.role)).not.toMatch(/growth\)|looking after/);
     // A kind this build does not know reads the same in every form.
     expect(changeLine({ kind: "rename" } as any, { brief: true, names })).toBe(
-      'A change this version of codecast cannot show yet ("rename")',
+      'A change this version of swarm cannot show yet ("rename")',
     );
   });
 
@@ -2869,7 +2869,7 @@ import {
   type OrgProposalReply,
   type OrgReplyItem,
 } from "../src/orgProposal";
-import { parseProposalChangeRef } from "@codecast/entities";
+import { parseProposalChangeRef } from "@swarm/entities";
 
 describe("a person's answers as the message the agent reads (proposalReplyText)", () => {
   const TITLE = "Rank Union's projects by the goals they carry";

@@ -1,6 +1,6 @@
 // One change in every state the lifecycle draws (changes.md CH2), built at a
 // given `now`, for the tests that pin each state's word, tone and track.
-import type { DeployReach, TargetReach } from "@codecast/deploys/deployReach";
+import type { DeployReach, TargetReach } from "@swarm/deploys/deployReach";
 import type { ChangeFacts } from "./lifecycle";
 
 const MIN = 60_000;
@@ -54,7 +54,7 @@ export function changeExamples(now: number): ChangeExample[] {
         vehicle: {
           kind: "branch",
           name: "evals/budget-checks",
-          worktree: "~/code/codecast/.codecast/worktrees/budget-checks",
+          worktree: "~/code/codecast/.swarm/worktrees/budget-checks",
         },
         work: {
           uncommitted: 6,

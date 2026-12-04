@@ -9,7 +9,7 @@ import * as os from "node:os";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "./test-helpers/codecastDir.js";
+} from "./test-helpers/swarmDir.js";
 import {
   machineMemoryProbe,
   parseVmStat,
@@ -85,7 +85,7 @@ describe("the machine wide watcher cap", () => {
     expect(readWatchState(watchDir("/tree", "busy"))).not.toBeNull();
   });
 
-  test("a run's own programs are stopped last, so `cast check` never rebuilds what it just checked", () => {
+  test("a run's own programs are stopped last, so `swarm check` never rebuilds what it just checked", () => {
     const state: WatchState = {
       pid: process.pid,
       project: "mine",
@@ -452,12 +452,12 @@ describe("admission by memory", () => {
     // A budget of 0.3 GB: this test process (the "watcher") measures more than that with any need beside it.
     let before: string | undefined;
     beforeEach(() => {
-      before = process.env.CAST_CHECK_RESERVE_GB;
-      process.env.CAST_CHECK_RESERVE_GB = String(os.totalmem() / GB - 0.3);
+      before = process.env.SWARM_CHECK_RESERVE_GB;
+      process.env.SWARM_CHECK_RESERVE_GB = String(os.totalmem() / GB - 0.3);
     });
     afterEach(() => {
-      if (before === undefined) delete process.env.CAST_CHECK_RESERVE_GB;
-      else process.env.CAST_CHECK_RESERVE_GB = before;
+      if (before === undefined) delete process.env.SWARM_CHECK_RESERVE_GB;
+      else process.env.SWARM_CHECK_RESERVE_GB = before;
     });
 
     test("an ask queues for memory behind a wanted pass, and gives up as busy", async () => {
@@ -643,7 +643,7 @@ describe("the 128 GB machine the first version throttled (MacBook-Pro-182, 2026-
 
   test("when memory says the machine is full, one watcher still runs, and no more", () => {
     expect(
-      concurrent({ env: { CAST_CHECK_RESERVE_GB: "127" }, use: () => 8 * GB }),
+      concurrent({ env: { SWARM_CHECK_RESERVE_GB: "127" }, use: () => 8 * GB }),
     ).toBe(1);
   });
 });
@@ -891,7 +891,7 @@ describe("cold builds: first passes run a few at a time", () => {
     };
     await startsReach(3);
     expect(notes).toContain(
-      "p03: queued: waiting for 3 cold builds to finish (3 first passes at a time on this machine); starting when one does (cast queue lists them)",
+      "p03: queued: waiting for 3 cold builds to finish (3 first passes at a time on this machine); starting when one does (swarm queue lists them)",
     );
     // An ask for a watcher that already exists is never held by the cap: it waits on that watcher's pass, not the queue.
     const again = await checkProject({ name: "p00", tsconfig: "x" }, "/tree", {

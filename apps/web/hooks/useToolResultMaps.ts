@@ -97,7 +97,7 @@ export function useToolResultMaps({
 
   // Tool images live on the tool_result message, not the assistant message
   // that made the call, so the ToolBlock finds them by tool id here. A list,
-  // not a single image: one command can hand back several (`cast browser
+  // not a single image: one command can hand back several (`swarm browser
   // shot --viewports`), and keeping only the last would silently drop the rest.
   // Sent files (SendUserFile) ride the same index, for the same reason: a
   // condensed row renders tool blocks from OTHER messages, so binding by tool
@@ -141,11 +141,11 @@ export function useToolResultMaps({
     return next;
   }, [conversation?.messages]);
 
-  // toolCallId → page URL + tab id for every `cast browser` row, carrying the
+  // toolCallId → page URL + tab id for every `swarm browser` row, carrying the
   // last known ones across rows whose output doesn't restate them. Identity is
   // kept stable across recomputes with identical content (the common case: a
   // message sync that added no browser rows), so the CastBrowserRowContext
-  // consumers — every cast row — don't re-render on unrelated syncs.
+  // consumers — every swarm row — don't re-render on unrelated syncs.
   // Where relative file mentions in this conversation resolve (FilePathLink):
   // the session's working directory, and the home it implies for `~/…`.
   // knownPaths are the absolute paths its tool calls named, which place a

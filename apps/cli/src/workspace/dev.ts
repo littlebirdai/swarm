@@ -1,5 +1,5 @@
 /**
- * `cast dev`: the project's dev servers, started on demand in this checkout.
+ * `swarm dev`: the project's dev servers, started on demand in this checkout.
  *
  * A session that changes UI has to see the page, and on a cloud host nothing
  * else starts a dev server: the session knows its PORT_WEB but not the command
@@ -11,7 +11,7 @@
  *
  * Idempotent: a server this checkout already runs is reused, never doubled.
  * Each server runs detached in its own process group with its output in a log
- * file, so it outlives the agent's shell and `cast dev logs` can show it.
+ * file, so it outlives the agent's shell and `swarm dev logs` can show it.
  * State lives under the CLI directory (never in the repo), keyed by checkout.
  */
 
@@ -20,7 +20,7 @@ import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
 import { execSync, spawn, spawnSync } from "../proc.js";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import { worktreeEnv } from "../worktreeEnv.js";
 import { isPortFree } from "./ports.js";
 import { memoryDeath, oomKillCount, thisMachineTooSmall } from "../repoNeed.js";
@@ -61,7 +61,7 @@ export type DevStatus =
 const DEFAULT_PORT = 3000;
 const DEFAULT_READY_TIMEOUT_SEC = 180;
 
-/** The services `cast dev` can run or point at, in manifest order. */
+/** The services `swarm dev` can run or point at, in manifest order. */
 export function devServices(manifest: WorkspaceManifest): DevService[] {
   return Object.entries(manifest.services)
     .filter(([, spec]) => spec.mode === "shared" || !!spec.start)
@@ -90,7 +90,7 @@ export function checkoutRoot(cwd = process.cwd()): string {
   }
 }
 
-/** The server `cast dev` runs for this checkout under `name`, if it is still alive. */
+/** The server `swarm dev` runs for this checkout under `name`, if it is still alive. */
 export function runningDevServer(
   checkout: string,
   name = "web",

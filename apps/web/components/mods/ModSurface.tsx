@@ -4,7 +4,7 @@
 // pane page and by fences in any markdown.
 
 import { useCallback, useId, useMemo } from "react";
-import type { ModNode, ModSurface } from "@codecast/mods/mods";
+import type { ModNode, ModSurface } from "@swarm/mods/mods";
 import { CodeBlock } from "../CodeBlock";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { DynamicIcon } from "./ModIcon";
@@ -90,7 +90,7 @@ export function ModSurfaceView({
       name={`mod:${runtime.row.name}`}
       fallback={({ error }) => (
         <ErrorBox
-          title={`${name} drew something codecast cannot show`}
+          title={`${name} drew something swarm cannot show`}
           text={error.message}
           retry={state.retry}
         />

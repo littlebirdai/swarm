@@ -1,7 +1,7 @@
 // Ghosts on the chart (docs/architecture/org-staffing.md S5): ghostsFor merges
 // an open proposal into the tree, the layout carries the decoration. One test
 // per change kind, then the accept stub, supersession, skip and focus.
-import { isOrgQuietChange } from "@codecast/org/orgProposal";
+import { isOrgQuietChange } from "@swarm/org/orgProposal";
 import { describe, expect, it } from "bun:test";
 import {
   focusTargetNodeId,
@@ -582,11 +582,11 @@ describe("ghostsFor", () => {
       [projects._id, "+ Platform, Old into Platform"],
       [
         unknown._id,
-        'A change this version of codecast cannot show yet ("rename")',
+        'A change this version of swarm cannot show yet ("rename")',
       ],
     ]);
     expect(ghosts.chips[ME]![1].line).toBe(
-      'A change this version of codecast cannot show yet ("rename")',
+      'A change this version of swarm cannot show yet ("rename")',
     );
   });
 

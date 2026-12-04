@@ -1,7 +1,7 @@
 // The ingest door (ingestHttp.ts): admission, key guessing, paths, origins and bodies.
 import { describe, expect, test } from "bun:test";
 import { gzipSync, strToU8 } from "fflate";
-import { INGEST_LIMITS } from "@codecast/ingest/ingest";
+import { INGEST_LIMITS } from "@swarm/ingest/ingest";
 import { sourceForKey } from "./ingest";
 import { bumpWindow } from "./ipRateLimit";
 import {
@@ -17,8 +17,8 @@ import {
 import {
   backoffMs,
   classifyStatus,
-  DEFAULT_CODECAST_INGEST_ENDPOINT,
-} from "@platform/analytics/codecast";
+  DEFAULT_SWARM_INGEST_ENDPOINT,
+} from "@platform/analytics/swarm";
 import { h, world, teamSource } from "./ingest.testkit";
 
 describe("the door's admission", () => {
@@ -219,11 +219,14 @@ describe("the door", () => {
           runQuery: async (_fn: any, args: any) =>
             h(sourceForKey)(w.internalCtx, args),
         },
-        new Request(`https://convex.codecast.sh/cli/ingest/${ingest_key}`, {
-          method: "POST",
-          headers: { origin },
-          body: "{}",
-        }),
+        new Request(
+          `https://convex.swarm.littlebird.ai/cli/ingest/${ingest_key}`,
+          {
+            method: "POST",
+            headers: { origin },
+            body: "{}",
+          },
+        ),
       ) as Promise<Response>;
     w.db._tables.event_sources[0].status = "paused";
     const paused = await serve("https://app.union.dev");
@@ -242,7 +245,7 @@ describe("the door", () => {
 
   test("the SDK's default endpoint lands on one of the door's prefixes", () => {
     expect(INGEST_PREFIXES).toContain(
-      new URL(DEFAULT_CODECAST_INGEST_ENDPOINT).pathname + "/",
+      new URL(DEFAULT_SWARM_INGEST_ENDPOINT).pathname + "/",
     );
   });
 

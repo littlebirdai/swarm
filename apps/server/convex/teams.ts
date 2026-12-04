@@ -43,11 +43,11 @@ import {
 } from "./presenceState";
 import { authorizeRoom, liveMembers } from "./callRooms";
 import { roomSeatClass, type SeatClass } from "./lib/callSeats";
-import { normalizeTeamTaskStatuses } from "@codecast/tasks/statuses";
+import { normalizeTeamTaskStatuses } from "@swarm/tasks/statuses";
 import {
   DEFAULT_TEAM_FEATURES,
   teamFeatureEnabled,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import { readLocalViewRevision } from "./localFirstCommands";
 import { bumpWindow } from "./ipRateLimit";
 import { emailProven, workDomain } from "./lib/workDomain";
@@ -1174,7 +1174,7 @@ export const sendInviteEmail = mutation({
       inviter_name: inviter?.name ?? inviter?.email ?? "A teammate",
       inviter_email: inviter?.email,
       team_name: team.name,
-      invite_url: `https://codecast.sh/join/${team.invite_code}`,
+      invite_url: `https://swarm.littlebird.ai/join/${team.invite_code}`,
       expires_at: team.invite_code_expires_at,
     });
     return { sent: true as const };
@@ -1719,7 +1719,7 @@ const teamVisibilityLevelArg = v.union(
 
 export const setTeamVisibility = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     team_id: v.id("teams"),
     visibility: teamVisibilityLevelArg,

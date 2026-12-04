@@ -59,10 +59,10 @@ import { visitScan } from "../workers/scanClient.js";
 import {
   AGENT_CLIENTS,
   LOCAL_AGENT_CLIENTS,
-} from "@codecast/agent-clients/agentClients";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
-import { observedScopeRank } from "@codecast/capabilities/capabilities";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
+import { observedScopeRank } from "@swarm/capabilities/capabilities";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 
 // Both of these are the shared contract's, re-exported so this module's existing
 // importers keep their path. They were declared here as narrower copies, and the
@@ -74,7 +74,7 @@ import type {
   InstalledEntry,
   ObservedScope,
   CapabilityKind,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 export type { CapabilityKind };
 export type CapabilityScope = ObservedScope;
 
@@ -910,7 +910,7 @@ function readClientItems(
         // capabilities are on — the granularity a builtin/<slug> binding needs
         // to cross-reference against, and what the Installed tab shows as
         // "on N machines". Detected by each spec's own end marker, the same
-        // signal cast install/uninstall key on.
+        // signal swarm install/uninstall key on.
         let content = "";
         try {
           content = fs.readFileSync(target, "utf-8");

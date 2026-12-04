@@ -131,7 +131,7 @@ export default function SignupScreen() {
             style={styles.logo}
             resizeMode="contain"
           />
-          <Text style={styles.title}>codecast</Text>
+          <Text style={styles.title}>swarm</Text>
           <Text style={styles.subtitle}>Create your account</Text>
         </View>
 

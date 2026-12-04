@@ -1,6 +1,6 @@
 # @platform/flags
 
-Feature gating for the platform apps, extracted from codecast's team
+Feature gating for the platform apps, extracted from swarm's team
 features. Pure TypeScript, no SDK imports: PostHog clients, storage and
 React are injected, so every module runs and tests without network or
 framework.
@@ -31,12 +31,12 @@ Catalog (`src/catalog.ts`) — pure data and functions:
 
 - `defineFeatures(descriptors)` builds a `FeatureCatalog` from
   `{ key, name, desc, defaultOn? }` descriptors. Duplicate keys throw.
-  Extra descriptor fields (codecast's `snippets`) are kept and typed.
+  Extra descriptor fields (swarm's `snippets`) are kept and typed.
 - `isEnabled`, `holderHasFeature`, `anyHolderHasFeature` read a stored bag
   (`StoredFlags`: only flags that were ever set; absent reads as the
   catalog default). `withFlag` returns a new bag.
 - `attachedAvailability`, `featuresAttaching`, `attachedItemAvailable`
-  fan a gate out to items a descriptor attaches (codecast: agent snippets).
+  fan a gate out to items a descriptor attaches (swarm: agent snippets).
 - `featureOffMessage`, `featureOffCopy`, `ScopeWording` keep one wording
   for "this feature is off" across CLI, web and mobile.
 
@@ -107,7 +107,7 @@ The library reads no env vars. The standalone `src/cli.ts` reads:
 
 ## Adoption
 
-**codecast** — the catalog stays, the machinery becomes imports:
+**swarm** — the catalog stays, the machinery becomes imports:
 
 - `packages/policy/src/teamFeatures.ts` stays as the app's catalog, rebuilt
   as `defineFeatures(TEAM_FEATURES)`; the `snippets` field rides along as
@@ -119,7 +119,7 @@ The library reads no env vars. The standalone `src/cli.ts` reads:
 - `web/lib/teamFeatures.ts` and `mobile/lib/teamFeatures.ts` →
   `createFeatureHooks` over each app's team source.
 - `requireWorkspaceFeature` in `cli/src/index.ts` →
-  `requireFeatureOrExit` with the cast specific `pickHint`.
+  `requireFeatureOrExit` with the swarm specific `pickHint`.
 
 **whisk / aurora** — no gating today; minimal wiring is one catalog plus
 one guard:

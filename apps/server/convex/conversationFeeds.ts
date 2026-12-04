@@ -388,7 +388,7 @@ export const getMessageFeed = query({
     // unit-tested; here we just supply the candidates and an index-backed fetcher.
     // Provenance travels with the candidate so the merge can mark prompts an
     // agent wrote. A subagent row is agent-written end to end; a row another
-    // session started with `cast spawn`, or a scheduled run, is agent-written
+    // session started with `swarm spawn`, or a scheduled run, is agent-written
     // only in its seed. Short ids are the first 7 chars of the conversation id.
     const feedCandidates: FeedCandidate[] = [...candidates.values()].map(
       ({ conv, isOwn, authorName }) => {

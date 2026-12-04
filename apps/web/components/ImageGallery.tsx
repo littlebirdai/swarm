@@ -707,7 +707,7 @@ function pageHeight(withStrip: boolean): number {
   return Math.round(window.innerHeight * (withStrip ? 0.76 : 0.84));
 }
 
-// A page in the thumbnail strip: the capture `cast publish` took, else the
+// A page in the thumbnail strip: the capture `swarm publish` took, else the
 // page mark alone, with the mark in the corner so a page reads as a page
 // beside the screenshots.
 function PageThumb({

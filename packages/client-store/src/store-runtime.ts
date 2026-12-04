@@ -1,5 +1,5 @@
-import { prefersModern } from "@codecast/inbox/modern-style";
-import type { InboxViewSnapshot } from "@codecast/inbox/inbox-view-snapshot";
+import { prefersModern } from "@swarm/inbox/modern-style";
+import type { InboxViewSnapshot } from "@swarm/inbox/inbox-view-snapshot";
 
 export type DesktopPanelKind =
   | "palette"

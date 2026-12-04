@@ -1,5 +1,5 @@
 import os
-HOME_DIR = os.path.join(os.environ.get("CODECAST_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
+HOME_DIR = os.path.join(os.environ.get("SWARM_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
 #!/usr/bin/env python3
 # Score table for a round: per variant mean score, per scenario breakdown, interrupts.
 import json, sys, collections

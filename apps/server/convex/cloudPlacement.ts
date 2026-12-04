@@ -1,7 +1,7 @@
 import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { commandClaimOf } from "./lib/daemon-claims.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 /**
  * Parking a session on the cloud host: the leaf every creator goes through.
  *
@@ -20,7 +20,7 @@ import { isClosedSession } from "@codecast/inbox/closedSession";
  * devices.ts / conversations.ts / dispatch.ts can all import it.
  */
 import { v } from "convex/values";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import { Id } from "./_generated/dataModel";
 import { DEVICE_ONLINE_MS, pathUnderRoot } from "./deviceRouting";
 import { releasePreviousOwner } from "./sessionRelease";
@@ -28,11 +28,11 @@ import {
   policyWorkspaceOf,
   requireTeamPolicyAllows,
 } from "./lib/teamPolicyGuard";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import {
   CLOUD_START_RUN_MS,
   deviceWakesOnUse,
-} from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudPlacement";
 import {
   normalizeCloudStartFrom,
   normalizeCloudWorkspace,
@@ -41,12 +41,12 @@ import {
   type CheckoutOccupantRow,
   type CloudStartFrom,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 
 /** The daemon poll's command TTL (users.daemonHeartbeat expires older ones). */
 export const COMMAND_TTL_MS = DAEMON_COMMAND_TTL_MS;
 /**
- * How long one `cast cloud start` may run (the daemon's child timeout: a cold
+ * How long one `swarm cloud start` may run (the daemon's child timeout: a cold
  * EC2 boot, a clone and an install). A claimed cloud_spawn stays LIVE this
  * long from its claim, well past the 5-minute poll TTL that would otherwise
  * let a second child start beside the first.
@@ -55,13 +55,13 @@ export const CLOUD_SPAWN_RUN_MS = CLOUD_START_RUN_MS;
 
 type Ctx = { db: any };
 
-/** The wire form of CloudWorkspaceMode (@codecast/cloud-hosts/cloudWorkspace). Absent = isolated. */
+/** The wire form of CloudWorkspaceMode (@swarm/cloud-hosts/cloudWorkspace). Absent = isolated. */
 export const cloudWorkspaceValidator = v.union(
   v.literal("isolated"),
   v.literal("shared"),
 );
 
-/** The wire form of CloudStartFrom (@codecast/cloud-hosts/cloudWorkspace). Absent = checkout. */
+/** The wire form of CloudStartFrom (@swarm/cloud-hosts/cloudWorkspace). Absent = checkout. */
 export const cloudStartFromArg = v.union(
   v.literal("checkout"),
   v.literal("origin_main"),
@@ -174,7 +174,7 @@ function parseArgs(c: any): any {
 
 /**
  * Is a cloud_spawn still being worked on? Unclaimed: inside the poll TTL (a
- * daemon may still pick it up). Claimed: a `cast cloud start` child is running
+ * daemon may still pick it up). Claimed: a `swarm cloud start` child is running
  * for up to CLOUD_SPAWN_RUN_MS from the claim — including after the heartbeat
  * stamped it `expired_ttl` at minute five (the child keeps running; its
  * reportCommandResult overwrites the stamp with a result when it finishes).
@@ -313,11 +313,11 @@ export async function enqueueCloudSpawn(
      * the repo can prepare, one that merely woke up may not.
      */
     preparerDeviceId?: string;
-    /** Isolated worktree (absent) or the host's main checkout; rides the args JSON to `cast cloud start --workspace`. */
+    /** Isolated worktree (absent) or the host's main checkout; rides the args JSON to `swarm cloud start --workspace`. */
     workspace?: CloudWorkspaceMode;
-    /** What the worktree starts from; rides the args JSON to `cast cloud start --from`. */
+    /** What the worktree starts from; rides the args JSON to `swarm cloud start --from`. */
     startFrom?: CloudStartFrom;
-    /** Home-relative paths the laptop adds to cloud_mirror_exclude first; rides the args JSON to `cast cloud start --leave-out`. */
+    /** Home-relative paths the laptop adds to cloud_mirror_exclude first; rides the args JSON to `swarm cloud start --leave-out`. */
     leaveOut?: string[];
   },
 ): Promise<{
@@ -333,7 +333,7 @@ export async function enqueueCloudSpawn(
   const locals = devices.filter((d: any) => !d.is_remote);
   if (locals.length === 0) {
     throw new Error(
-      "No laptop can prepare the cloud host — run the codecast daemon on a machine that has the repo",
+      "No laptop can prepare the cloud host — run the swarm daemon on a machine that has the repo",
     );
   }
   const online = locals
@@ -393,7 +393,7 @@ export function waitingForPreparerError(preparer: {
  *
  * Idempotent only against a LIVE cloud_spawn: a row already pending on this
  * host with a live command is a no-op (null) unless `force` says the folder
- * changed; otherwise — the command expired, `cast cloud start` failed, or the
+ * changed; otherwise — the command expired, `swarm cloud start` failed, or the
  * folder moved — it re-enqueues with a FRESH token and clears the previous
  * error, which is what makes "re-pick Cloud Linux" a retry. A prior different
  * owner is released so no laptop keeps a copy running.
@@ -402,7 +402,7 @@ export function waitingForPreparerError(preparer: {
  * prepare: the row parks tokenless with no cloud_spawn — nobody is preparing
  * it, so the heartbeat re-issue leaves it alone and the folder pick that
  * follows (another park, through here) is what asks a laptop. Enqueueing here
- * would only make `cast cloud start` fail with "not on this machine" seconds
+ * would only make `swarm cloud start` fail with "not on this machine" seconds
  * after the toggle.
  */
 export async function parkOnCloudHost(
@@ -528,7 +528,7 @@ export async function parkOnCloudHost(
       ...(workspace ? { cloud_workspace: workspace } : {}),
       cloud_start_from: startFrom,
       // An isolated park never holds the root: drop a claim a failed shared
-      // attempt left behind, so `cast hosts ls` does not attribute it by path.
+      // attempt left behind, so `swarm hosts ls` does not attribute it by path.
       ...(workspace === "isolated" ? { cloud_checkout_path: undefined } : {}),
       session_error: preparerOnline
         ? undefined
@@ -545,10 +545,10 @@ export async function parkOnCloudHost(
  * transition): every row parked on one of the user's own cloud hosts that
  * nobody is preparing (pending, alive, token present, no live cloud_spawn)
  * gets a fresh cloud_spawn — preferably to THIS laptop, unless another online
- * one holds the checkout — reusing the row's token so an in-flight `cast
+ * one holds the checkout — reusing the row's token so an in-flight `swarm
  * cloud start` (if any survived) still matches. Rows without a token are not
  * this loop's to re-issue: a pathless park, or an occupancy refusal, waits for
- * an explicit re-pick. Neither is a park whose `cast cloud start` already
+ * an explicit re-pick. Neither is a park whose `swarm cloud start` already
  * FAILED (cloud_placement_failed_at): re-issuing that one wakes the EC2 box,
  * clears the error the human is reading and fails the same way, on every
  * laptop that comes online. It waits for a re-pick too.

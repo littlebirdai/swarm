@@ -6,7 +6,7 @@
 // (diff-comments-format.ts): File, then Line / Lines / Scope, then the note.
 //
 // It lives in shared because two callers render it — Convex builds the message
-// a session receives, and `cast review send --dry-run` shows the human exactly
+// a session receives, and `swarm review send --dry-run` shows the human exactly
 // what will be sent. Two implementations would drift and the preview would
 // stop being a preview.
 
@@ -14,7 +14,7 @@ import {
   FOREIGN_TEXT_CAPS,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 
 export type ReviewNoteLike = {
   file_path: string;
@@ -91,7 +91,7 @@ const VERDICT_JOB: Record<ReviewVerdict, string> = {
   approved:
     "The review approves the change. Answer anything the notes ask, and otherwise carry on with the merge as the pull request's own instructions say.",
   changes_requested:
-    "The review blocks the merge until these points are met. Make each change, push to the same branch, and reply on GitHub to the notes you addressed (`cast pr comment --reply`) so the threads show the resolution.",
+    "The review blocks the merge until these points are met. Make each change, push to the same branch, and reply on GitHub to the notes you addressed (`swarm pr comment --reply`) so the threads show the resolution.",
   commented:
     "The review is feedback without a verdict. Act on what asks for a change, answer what asks a question, and say what you did.",
 };
@@ -166,7 +166,7 @@ export function buildReviewBatchPrompt(opts: ReviewBatchPromptOptions): string {
   if (dropped) {
     lines.push("");
     lines.push(
-      `${dropped} further ${dropped === 1 ? "note is" : "notes are"} not shown here — run \`cast review ls\`.`,
+      `${dropped} further ${dropped === 1 ? "note is" : "notes are"} not shown here — run \`swarm review ls\`.`,
     );
   }
 

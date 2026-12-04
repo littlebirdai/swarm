@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import {
   parseRelayServerFrame,
   type RelayGrantClaims,
   type RelayServerFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { readConfig } from "./config";
 import { startRelayServer } from "./server";
 import { mintTestToken } from "../test/mint-token";
-import { createRelayClient, type RelayEvent } from "@codecast/relay-client";
+import { createRelayClient, type RelayEvent } from "@swarm/relay-client";
 import {
   fakeClock,
   presence,

@@ -288,7 +288,7 @@ describe("pull_request_review_comment", () => {
       author_avatar_url: "https://a/s",
       author_association: "NONE",
       conversation_id: CONV,
-      codecast_origin: false,
+      swarm_origin: false,
     });
 
     const event = ctx.db._tables.external_events[0];
@@ -304,7 +304,7 @@ describe("pull_request_review_comment", () => {
     );
   });
 
-  test("the echo of a note codecast submitted in a review is adopted, not stored twice", async () => {
+  test("the echo of a note swarm submitted in a review is adopted, not stored twice", async () => {
     const ctx = context(
       commentPayload(),
       "created",
@@ -319,7 +319,7 @@ describe("pull_request_review_comment", () => {
             content: "this leaks",
             resolved: false,
             created_at: 1,
-            codecast_origin: true,
+            swarm_origin: true,
             pending_review: true,
             author_user_id: "u1",
           },
@@ -342,7 +342,7 @@ describe("pull_request_review_comment", () => {
     expect(ctx.db._tables.external_events).toHaveLength(0);
   });
 
-  test("a comment codecast posted comes back and is skipped", async () => {
+  test("a comment swarm posted comes back and is skipped", async () => {
     const ctx = context(
       commentPayload(),
       "created",
@@ -356,7 +356,7 @@ describe("pull_request_review_comment", () => {
             content: "this leaks",
             resolved: false,
             created_at: 1,
-            codecast_origin: true,
+            swarm_origin: true,
           },
         ],
       },
@@ -480,7 +480,7 @@ describe("push", () => {
     expect(commitEvent.conversation_id).toBe(CONV);
   });
 
-  test("a Codecast-Session trailer links only a team-readable session, and never takes a commit from another person", async () => {
+  test("a Swarm-Session trailer links only a team-readable session, and never takes a commit from another person", async () => {
     const TRAILED = "t".repeat(32);
     const ROUTED_PRIVATE = "p".repeat(32);
     const MATE = "m".repeat(32);
@@ -491,7 +491,7 @@ describe("push", () => {
         commits: [
           {
             ...pushPayload().commits[0],
-            message: `fix: a thing\n\nCodecast-Session: https://codecast.sh/conversation/${id}`,
+            message: `fix: a thing\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${id}`,
           },
         ],
       });
@@ -856,11 +856,11 @@ describe("a review comment on a range of lines", () => {
   });
 });
 
-// A review sent through codecast reaches the owning session as a message from
+// A review sent through swarm reaches the owning session as a message from
 // reviews.deliverSubmittedReview. GitHub's webhook for the same review can land
 // before that delivery is recorded, so its wake waits and then stands down.
-describe("a review whose author can submit through codecast", () => {
-  const codecastUser = {
+describe("a review whose author can submit through swarm", () => {
+  const swarmUser = {
     users: [{ _id: "user_2", name: "Sam", github_username: "samvit" }],
   };
 
@@ -869,7 +869,7 @@ describe("a review whose author can submit through codecast", () => {
       reviewPayload("changes_requested", "needs a test"),
       "submitted",
       "pull_request_review",
-      codecastUser,
+      swarmUser,
     );
     await (processReviewEvent as any)._handler(ctx, { event_id: "event_1" });
 

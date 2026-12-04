@@ -1,9 +1,9 @@
-// cast vault's local half: reading a value in, env mapping, temp files, quoting, the Files hint.
+// swarm vault's local half: reading a value in, env mapping, temp files, quoting, the Files hint.
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { totp } from "@codecast/secrets/secrets";
+import { totp } from "@swarm/secrets/secrets";
 import { shellQuote } from "../shellQuote.js";
 import { argsAfterGroup, filesCommandFor, splitRunArgs } from "./argv.js";
 import {
@@ -52,7 +52,7 @@ describe("readPayload", () => {
     await expect(
       readPayload("key", {}, io(), { rotate: true }),
     ).rejects.toThrow(
-      "rotate keeps a secret's kind: cast vault rm it, then add it again with --kind file",
+      "rotate keeps a secret's kind: swarm vault rm it, then add it again with --kind file",
     );
   });
 
@@ -138,7 +138,7 @@ describe("readPayload", () => {
         name: "gh",
       }),
     ).rejects.toThrow(
-      `To keep the current password, make the first stdin line blank: printf '\\n%s\\n' "$SEED" | cast vault rotate gh --totp`,
+      `To keep the current password, make the first stdin line blank: printf '\\n%s\\n' "$SEED" | swarm vault rotate gh --totp`,
     );
   });
 
@@ -183,7 +183,7 @@ describe("readPayload", () => {
     await expect(
       readPayload("key", { file: "a" }, io(), { rotate: true }),
     ).rejects.toThrow(
-      "A key cannot take --file, and rotate keeps a secret's kind: cast vault rm it, then add it again with --kind file",
+      "A key cannot take --file, and rotate keeps a secret's kind: swarm vault rm it, then add it again with --kind file",
     );
     await expect(
       readPayload("file", { totp: true }, io(), { rotate: true }),
@@ -386,7 +386,7 @@ describe("materialize", () => {
         envVar: "DATABASE_PASSWORD",
         secret: "github-bot",
         error:
-          "github-bot is a login with no password: store one with cast vault rotate github-bot",
+          "github-bot is a login with no password: store one with swarm vault rotate github-bot",
       },
     ]);
     expect(m.skipped).toEqual(["vercel"]);
@@ -594,31 +594,31 @@ describe("output", () => {
 });
 
 describe("argv", () => {
-  test("the old Files verbs are rewritten under cast files", () => {
+  test("the old Files verbs are rewritten under swarm files", () => {
     const isDir = (p: string) => p === "notes" || p === "/Users/x/notes";
     expect(filesCommandFor(["mirror", "/Users/x/notes", "--on"], isDir)).toBe(
-      "cast files mirror /Users/x/notes --on",
+      "swarm files mirror /Users/x/notes --on",
     );
     expect(filesCommandFor(["search", "tag:health sleep"], isDir)).toBe(
-      "cast files search 'tag:health sleep'",
+      "swarm files search 'tag:health sleep'",
     );
     expect(filesCommandFor(["read", "Sleep"], isDir)).toBe(
-      "cast files cat Sleep",
+      "swarm files cat Sleep",
     );
     expect(
       filesCommandFor(["add", "/Users/x/notes", "--name", "Wiki"], isDir),
-    ).toBe("cast files add /Users/x/notes --name Wiki");
+    ).toBe("swarm files add /Users/x/notes --name Wiki");
     expect(filesCommandFor(["add", "Notes"], (p) => p === "Notes")).toBe(
-      "cast files add Notes",
+      "swarm files add Notes",
     );
     expect(filesCommandFor(["rm", "Areas/Sleep.md"], isDir)).toBe(
-      "cast files rm Areas/Sleep.md",
+      "swarm files rm Areas/Sleep.md",
     );
     expect(filesCommandFor(["/Users/x/notes"], isDir)).toBe(
-      "cast files add /Users/x/notes",
+      "swarm files add /Users/x/notes",
     );
     expect(filesCommandFor(["add", "./Notes"], isDir)).toBe(
-      "cast files add ./Notes",
+      "swarm files add ./Notes",
     );
   });
 
@@ -650,11 +650,11 @@ describe("argv", () => {
   });
 
   test("run splits names from the command at --, after leading flags and the group token", () => {
-    expect(argsAfterGroup(["bun", "cast", "vault", "ls"])).toEqual(["ls"]);
+    expect(argsAfterGroup(["bun", "swarm", "vault", "ls"])).toEqual(["ls"]);
     expect(
       splitRunArgs([
         "bun",
-        "cast",
+        "swarm",
         "secrets",
         "run",
         "a",
@@ -670,14 +670,14 @@ describe("argv", () => {
       envFiles: [],
       command: ["env", "-x", "--", "y"],
     });
-    expect(splitRunArgs(["bun", "cast", "vault", "run", "a"])).toBeNull();
+    expect(splitRunArgs(["bun", "swarm", "vault", "run", "a"])).toBeNull();
   });
 
   test("run takes --env-file paths out of the names, in order, both spellings", () => {
     expect(
       splitRunArgs([
         "bun",
-        "cast",
+        "swarm",
         "vault",
         "run",
         "--env-file",
@@ -694,8 +694,15 @@ describe("argv", () => {
       command: ["--env-file", "x"],
     });
     expect(
-      splitRunArgs(["bun", "cast", "vault", "run", "--env-file", "--", "true"])!
-        .envFiles,
+      splitRunArgs([
+        "bun",
+        "swarm",
+        "vault",
+        "run",
+        "--env-file",
+        "--",
+        "true",
+      ])!.envFiles,
     ).toEqual([""]);
   });
 
@@ -703,7 +710,7 @@ describe("argv", () => {
     expect(
       splitRunArgs([
         "bun",
-        "cast",
+        "swarm",
         "vault",
         "run",
         "a",
@@ -723,7 +730,7 @@ describe("argv", () => {
     expect(
       splitRunArgs([
         "bun",
-        "cast",
+        "swarm",
         "vault",
         "run",
         "--why=a=b",

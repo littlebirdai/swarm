@@ -1,4 +1,4 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 
 export {
   diffCollection,

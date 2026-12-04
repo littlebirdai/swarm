@@ -110,7 +110,7 @@ describe("DESTRUCTIVE_COMMANDS", () => {
 
   test("marks paths, not bare verbs", () => {
     expect(isDestructivePath(["doc", "delete"])).toBe(true);
-    // `rm` is destructive under `label`, but `cast label rename` is not.
+    // `rm` is destructive under `label`, but `swarm label rename` is not.
     expect(isDestructivePath(["label", "rename"])).toBe(false);
     expect(isDestructivePath(["delete"])).toBe(false);
   });
@@ -122,7 +122,7 @@ describe("destructiveGate", () => {
       kind: "refuse",
       lines: [
         "This permanently deletes the document. Re-run with --yes to confirm:",
-        "  cast doc delete doc-7 --yes",
+        "  swarm doc delete doc-7 --yes",
       ],
     });
   });

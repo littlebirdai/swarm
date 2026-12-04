@@ -6,7 +6,7 @@ import { projectsTouching, resolveProjects } from "./check.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "./test-helpers/codecastDir.js";
+} from "./test-helpers/swarmDir.js";
 
 describe("multi-program directory resolution and tsconfig matching", () => {
   let tree: string;
@@ -17,7 +17,7 @@ describe("multi-program directory resolution and tsconfig matching", () => {
     tree = fs.realpathSync(
       fs.mkdtempSync(path.join(os.tmpdir(), "cast-check-multi-")),
     );
-    fs.mkdirSync(path.join(tree, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(tree, ".swarm"), { recursive: true });
     fs.mkdirSync(path.join(tree, "apps/cli/src"), { recursive: true });
     fs.mkdirSync(path.join(tree, "apps/web/components"), { recursive: true });
     fs.mkdirSync(path.join(tree, "apps/server/convex/schema"), {
@@ -34,7 +34,7 @@ describe("multi-program directory resolution and tsconfig matching", () => {
       JSON.stringify({ compilerOptions: { strict: true } }),
     );
     fs.writeFileSync(
-      path.join(tree, ".codecast/check.toml"),
+      path.join(tree, ".swarm/check.toml"),
       [
         "[projects]",
         'cli = "apps/cli/tsconfig.src.json"',

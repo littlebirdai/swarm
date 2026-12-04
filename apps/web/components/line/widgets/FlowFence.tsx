@@ -7,8 +7,8 @@
 //   ```
 //
 // or `{"run":"<run id>"}` to show where a change is in its flow. The card of a
-// `cast flow run` in a transcript is the same widget on the run it started.
-// `{"edit":{...}}` is what `cast flow edit` made (FlowEditCard), and
+// `swarm flow run` in a transcript is the same widget on the run it started.
+// `{"edit":{...}}` is what `swarm flow edit` made (FlowEditCard), and
 // `{"pipeline":"owner/repo"}` a repository's pipeline (FlowPipelineCard),
 // docs/architecture/pipeline.md PL5, PL6.
 import { memo, useMemo, useState } from "react";
@@ -21,7 +21,7 @@ import {
   type FlowLibraryState,
 } from "../../../hooks/useFlowObject";
 import { type AppFlow } from "../../../lib/line/flowPool";
-import { takesSessionChange } from "@codecast/flows/flowPool";
+import { takesSessionChange } from "@swarm/flows/flowPool";
 import { journeyOf, runIsLive } from "../../../lib/ship/journey";
 import { JourneyView } from "../../ship/Journey";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";

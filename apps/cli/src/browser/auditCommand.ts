@@ -1,5 +1,5 @@
 /**
- * `cast browser audit` — where this session's browsing has been.
+ * `swarm browser audit` — where this session's browsing has been.
  *
  * Registered by every driver path (built-in CDP, engine): it reads only the
  * on-disk trail, so it works with the browser stopped and does not care which

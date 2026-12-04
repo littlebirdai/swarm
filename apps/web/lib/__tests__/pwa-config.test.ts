@@ -123,7 +123,10 @@ describe("offline app shell precache", () => {
       url: URL;
     }) => boolean;
     const nav = (path: string, mode = "navigate") =>
-      matches({ request: { mode }, url: new URL(path, "https://codecast.sh") });
+      matches({
+        request: { mode },
+        url: new URL(path, "https://swarm.littlebird.ai"),
+      });
 
     test("go to the network first, never answered from a stored page", () => {
       expect(NAVIGATION_ROUTE.handler).toBe("NetworkFirst");

@@ -109,7 +109,7 @@ function Cta() {
             className="mt-5 text-[16px] leading-7 max-w-lg"
             style={{ color: SOL.base1 }}
           >
-            Install codecast, open{" "}
+            Install swarm, open{" "}
             <b style={{ color: SOL.base2 }}>Agent features</b> from your account
             menu and switch on{" "}
             <b style={{ color: SOL.base2 }}>Decision queue</b>. Your agents

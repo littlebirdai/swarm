@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
-import type { ClaimGrant } from "@codecast/edge-client";
-import { RELAY_SESSION_LIVENESS_CAPABILITY } from "@codecast/edge-contract";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
+import type { ClaimGrant } from "@swarm/edge-client";
+import { RELAY_SESSION_LIVENESS_CAPABILITY } from "@swarm/edge-contract";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import {
   checkpointOf,

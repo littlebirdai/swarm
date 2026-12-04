@@ -9,7 +9,7 @@ import { WAKE_STEPS, wakeElapsed } from "../lib/hostWake";
 import {
   RUN_LIMIT_HOLD_MINUTES,
   WAKE_PHASES,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import type { HostWake } from "../hooks/useHostWake";
 import { StatusDot } from "./StatusDot";
 import { TopbarChip } from "./TopbarButton";
@@ -199,7 +199,7 @@ function WakeLine({ w }: { w: HostWake }) {
 
 /**
  * Under a message waiting on a host that is asleep or waking. Replaces the
- * "daemon offline, run cast restart" note there: nothing on this machine is
+ * "daemon offline, run swarm restart" note there: nothing on this machine is
  * broken, it is booting, and a restart command cannot reach it.
  */
 export function HostWakeNote({

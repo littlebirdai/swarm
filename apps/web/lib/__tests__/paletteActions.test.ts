@@ -49,7 +49,7 @@ describe("command menu action coverage", () => {
     );
   });
   test("a hosted assistant conversation offers no agent moves and no machine move", () => {
-    const hosted = keys("session", { ...session, agent_type: "codecast" });
+    const hosted = keys("session", { ...session, agent_type: "swarm" });
     for (const key of ["agent_switch", "agent_fork", "agent_handoff", "device"])
       expect(hosted).not.toContain(key);
     expect(hosted).toEqual(
@@ -521,7 +521,7 @@ describe("palette item ranking", () => {
     const more = paletteItemScore(`${PALETTE_TAIL_MORE} more-in-everything`, q);
     const full = paletteItemScore(PALETTE_TAIL_SEARCH, q);
     const ask = paletteItemScore(
-      "__compose__ ask the codecast assistant hosted",
+      "__compose__ ask the swarm assistant hosted",
       q,
     );
     expect(todo).toBeGreaterThan(snippet);
@@ -627,7 +627,7 @@ describe("palette item ranking", () => {
       ),
     ).toBeGreaterThan(
       paletteItemScore(
-        "__compose__ ask the codecast assistant hosted",
+        "__compose__ ask the swarm assistant hosted",
         "new conversation",
       ),
     );

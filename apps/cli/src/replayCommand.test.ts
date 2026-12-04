@@ -1,4 +1,4 @@
-// `cast replay` (external-data.md X5, X10): chunks read back into events,
+// `swarm replay` (external-data.md X5, X10): chunks read back into events,
 // the import a PostHog recording takes on first read, and the repro file.
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
@@ -9,8 +9,8 @@ import { SCOPE, useCliHarness } from "./externalDataCli.testHarness.js";
 import {
   VENDOR_CONVERTER_VERSION,
   needsVendorImport,
-} from "@codecast/replay/replay";
-import { REPLAY_FRAME_LIMITS } from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replay";
+import { REPLAY_FRAME_LIMITS } from "@swarm/replay/replayPlayer";
 import {
   recordingJsonRow,
   recordingMatches,
@@ -74,7 +74,7 @@ describe("chunks", () => {
   });
 });
 
-describe("cast replay on the wire", () => {
+describe("swarm replay on the wire", () => {
   const h = useCliHarness(
     "replay",
     async () => (await import("./replayCommand.js")).registerReplayCommand,
@@ -284,7 +284,7 @@ describe("cast replay on the wire", () => {
   });
 });
 
-describe("cast replay import", () => {
+describe("swarm replay import", () => {
   const state = (over: Record<string, unknown>) =>
     ({
       status: "running",
@@ -302,7 +302,7 @@ describe("cast replay import", () => {
 
   test("--status names a source with no import and how to start one", () => {
     expect(formatReplayImport({ name: "posthog" })).toContain(
-      "cast replay import --source posthog",
+      "swarm replay import --source posthog",
     );
   });
 
@@ -531,7 +531,7 @@ describe("snap", () => {
   });
 });
 
-describe("cast replay ls --json", () => {
+describe("swarm replay ls --json", () => {
   test("a PostHog recording carries the replay row's keys, short_id null until imported", () => {
     const fresh = recordingJsonRow({
       id: "rec1",

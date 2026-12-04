@@ -1,1 +1,1 @@
-export * from "@codecast/machines/resource-model";
+export * from "@swarm/machines/resource-model";

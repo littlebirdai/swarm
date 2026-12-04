@@ -36,7 +36,7 @@ describe("remote machine launch", () => {
     expect(
       JSON.parse(plan.args[plan.args.indexOf("--tag-specifications") + 1]!)[0]
         .Tags,
-    ).toContainEqual({ Key: "codecast-launch-token", Value: plan.clientToken });
+    ).toContainEqual({ Key: "swarm-launch-token", Value: plan.clientToken });
     expect(plan.args[plan.args.indexOf("--count") + 1]).toBe("1");
     expect(plan.args.at(-1)).toBe(createHostPlan("linux", options).args.at(-1));
     expect(plan.args.at(-1)).not.toBe(
@@ -95,14 +95,14 @@ describe("remote machine launch", () => {
     });
     expect(script).toContain("launchctl bootstrap system");
     expect(script).toContain(
-      "launchctl kickstart -k system/sh.codecast.remote.ec2-user",
+      "launchctl kickstart -k system/ai.littlebird.swarm.remote.ec2-user",
     );
-    expect(script).toContain("CODECAST_REMOTE_DEVICE");
+    expect(script).toContain("SWARM_REMOTE_DEVICE");
     expect(script).not.toContain("shutdown");
     expect(() => macDaemonScript({ user: "bad'user" })).toThrow("unsupported");
     expect(() => macLoginScript("bad'user")).toThrow("username");
     expect(macLoginScript("codecast")).toContain(
-      "already exists and is not managed by Codecast",
+      "already exists and is not managed by Swarm",
     );
   });
   test("the desktop login's kcpassword is the bytes loginwindow decodes", () => {

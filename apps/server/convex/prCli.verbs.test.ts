@@ -1,6 +1,6 @@
 // The verbs that change a pull request on GitHub share one shape: resolve the
 // caller and the pull request, pick a token, make one call, answer in GitHub's
-// words when it refuses. The web page and `cast pr` both call these.
+// words when it refuses. The web page and `swarm pr` both call these.
 import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import {
@@ -91,7 +91,7 @@ describe("pull request verbs", () => {
   test("draft falls back to the app's token when the person has none", async () => {
     const { ctx, calls } = harness(withoutToken, { draft: true });
     const out = await (draft as any)._handler(ctx, { number: 12, draft: true });
-    expect(out).toMatchObject({ draft: true, as: "the codecast app" });
+    expect(out).toMatchObject({ draft: true, as: "the swarm app" });
     const call = calls.find((c) => c.name.includes("setPullRequestDraft"))!;
     expect(call.args).toMatchObject({
       draft: true,
@@ -196,7 +196,7 @@ describe("pull request verbs", () => {
       expect(out.error).toMatch(
         /Branch protection holds codecast-sh\/codecast#12: required reviews or checks/,
       );
-      expect(out.error).toMatch(/ashot may bypass it: cast pr merge --admin/);
+      expect(out.error).toMatch(/ashot may bypass it: swarm pr merge --admin/);
       expect(calls.some((c) => c.name.includes("mergePullRequest"))).toBe(
         false,
       );
@@ -209,7 +209,7 @@ describe("pull request verbs", () => {
         bypass: true,
       });
       expect(out.error).toMatch(
-        /up to date with the base first\. GitHub does not let the codecast app bypass it/,
+        /up to date with the base first\. GitHub does not let the swarm app bypass it/,
       );
       expect(calls.some((c) => c.name.includes("mergePullRequest"))).toBe(
         false,

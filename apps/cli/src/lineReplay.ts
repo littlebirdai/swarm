@@ -8,7 +8,7 @@
 // made run again in the arm's tree (so `_shared.md` is read as that arm has
 // it), then stationBrief. Each brief runs through the dry-run harness
 // (prompt-dry-run.ts --read-only: writes and every connection but the
-// model's refused, cast writes refused and logged), in the checkout the
+// model's refused, swarm writes refused and logged), in the checkout the
 // station read. What it decided is read from its pin (lineTry.ts).
 //
 // The two arms are the graph's files at a git revision (`base`, HEAD by
@@ -385,14 +385,14 @@ export function replayCwd(
 
 // ── the problem as it stood ──────────────────────────────────────────────────
 
-/** The key the dry-run guard files a served read under: sha256 of each argument followed by \x1f (prompt-dry-run-bin/cast read_key). */
+/** The key the dry-run guard files a served read under: sha256 of each argument followed by \x1f (prompt-dry-run-bin/swarm read_key). */
 export const servedReadKey = (argv: string[]) =>
   createHash("sha256")
     .update(argv.map((a) => `${a}\x1f`).join(""))
     .digest("hex");
 
 /**
- * A problem's page as it stood before the run that closed it: `cast task
+ * A problem's page as it stood before the run that closed it: `swarm task
  * show`'s header and description, open, with its history, comments and runs
  * cut, since those carry the close a replay is asked to make again.
  */
@@ -409,7 +409,7 @@ export function pageBeforeClose(page: string): string {
   );
 }
 
-/** A served world holding the case's own problem page as it stood (any `cast task show <ct>` form reads it), for the guard's --serve. */
+/** A served world holding the case's own problem page as it stood (any `swarm task show <ct>` form reads it), for the guard's --serve. */
 export function servedProblem(
   dir: string,
   task: string,
@@ -439,13 +439,13 @@ export function gradePrompt(
   decision: TryDecision | null,
 ): string {
   return [
-    "Below is the record of one unattended agent working a task: every message it wrote and every `cast` command it ran (writes were refused, so a refused command is still what it tried). Answer one question about what it did, from this record alone.",
+    "Below is the record of one unattended agent working a task: every message it wrote and every `swarm` command it ran (writes were refused, so a refused command is still what it tried). Answer one question about what it did, from this record alone.",
     "",
     `Question: ${question}`,
     "",
     'Reply with only a JSON object: {"answer": "yes" or "no", "why": "<one sentence citing the record>"}.',
     "",
-    "## Its cast commands",
+    "## Its swarm commands",
     calls.join("\n").slice(0, 20_000) || "(none)",
     "",
     "## What it pinned at the end",
@@ -676,7 +676,7 @@ export async function runReplay(
     const task = ck?.context.task_id;
     const page =
       a.asOf && task
-        ? spawnSync("cast", ["task", "show", task], {
+        ? spawnSync("swarm", ["task", "show", task], {
             cwd: a.root,
             encoding: "utf8",
           }).stdout
@@ -720,7 +720,7 @@ export async function runReplay(
     ),
   );
   const t = tally(results);
-  const { fisherOneSided } = await import("@codecast/judges/judgeFix");
+  const { fisherOneSided } = await import("@swarm/judges/judgeFix");
   const p = a.base
     ? fisherOneSided(t.work.pass, t.work.n, t.base.pass, t.base.n, "greater")
     : null;
@@ -747,7 +747,7 @@ export function replayDeps(): ReplayDeps {
   const harnessScript = harnessScriptPath();
   if (!harnessScript)
     throw new Error(
-      "this build of cast does not carry the dry-run harness (apps/cli/scripts/prompt-dry-run.ts)",
+      "this build of swarm does not carry the dry-run harness (apps/cli/scripts/prompt-dry-run.ts)",
     );
   // The harness's own words (why it refused, what it ran) go to harness.log in the run dir.
   return {

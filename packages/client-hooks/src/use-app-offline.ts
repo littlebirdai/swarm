@@ -1,6 +1,6 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { WEBSOCKET_HANDSHAKE_TIMEOUT_MS } from "@codecast/network";
-import type { AppOffline } from "@codecast/network/connection-copy";
+import { WEBSOCKET_HANDSHAKE_TIMEOUT_MS } from "@swarm/network";
+import type { AppOffline } from "@swarm/network/connection-copy";
 
 import { useClientRuntime } from "./runtime";
 import { useWatchEffect } from "./use-watch-effect";
@@ -16,7 +16,7 @@ export {
   type AppOffline,
   type ConnectionChipCopy,
   type ConnectionNotice,
-} from "@codecast/network/connection-copy";
+} from "@swarm/network/connection-copy";
 
 export function useAppOffline(): AppOffline {
   const wsConnected = useWsConnected();

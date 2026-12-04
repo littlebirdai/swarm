@@ -4,11 +4,11 @@
  * Runs the SAME scenarios against EVERY registered SandboxBackend. The
  * scenarios capture the cross-backend contract — every implementation must
  * behave identically here. When we add cloud backends, no test duplication:
- * register the new backend and flip CODECAST_TEST_BACKENDS to include it.
+ * register the new backend and flip SWARM_TEST_BACKENDS to include it.
  *
  * Which backends are tested:
  *   - Default: just "local" (always cheap, always available).
- *   - Env: CODECAST_TEST_BACKENDS=local,modal includes additional registered
+ *   - Env: SWARM_TEST_BACKENDS=local,modal includes additional registered
  *     backends. Cloud-only backends are EXPECTED to fail when run without
  *     credentials; that's why we gate via env.
  */
@@ -29,7 +29,7 @@ import { defaultRegistry, ensureCloudBackendsLoaded } from "./registry.js";
 import { readState, writeState } from "../contract.js";
 import type { SandboxBackend } from "./types.js";
 
-const TESTED_BACKENDS = (process.env.CODECAST_TEST_BACKENDS ?? "local")
+const TESTED_BACKENDS = (process.env.SWARM_TEST_BACKENDS ?? "local")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
@@ -72,7 +72,7 @@ for (const backendName of TESTED_BACKENDS) {
         // without bun:test.it.if; instead, throw a clear error so the user
         // sees what's missing.
         throw new Error(
-          `backend '${backendName}' from CODECAST_TEST_BACKENDS not registered`,
+          `backend '${backendName}' from SWARM_TEST_BACKENDS not registered`,
         );
       }
       backend = defaultRegistry.get(backendName);

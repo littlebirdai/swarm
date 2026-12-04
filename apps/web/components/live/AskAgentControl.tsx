@@ -6,7 +6,7 @@
 // through the store's sendMessage. A new agent starts in the artifact's project
 // through spawnSessionWithPrompt. With no project known, the new-session
 // composer opens pre-filled so the person picks where it runs. The brief
-// (shared askAgentBrief) tells the agent the exact `cast <cli>` verbs to read
+// (shared askAgentBrief) tells the agent the exact `swarm <cli>` verbs to read
 // and write the artifact; its writes then show up live with its own cursor.
 import {
   useCallback,
@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { Bot, Send } from "lucide-react";
-import type { ArtifactElement } from "@codecast/artifacts";
+import type { ArtifactElement } from "@swarm/artifacts";
 import { KeyCap } from "../KeyCap";
 import { SwitchReview } from "../consequential/ConsequentialSwitch";
 import { isMac } from "../../shortcuts/registry";

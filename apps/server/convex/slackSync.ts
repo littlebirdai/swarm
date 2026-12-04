@@ -1,4 +1,4 @@
-// Two way mirroring between a codecast chat channel and a Slack channel.
+// Two way mirroring between a swarm chat channel and a Slack channel.
 //
 // Shape: one `slack_channel_links` row per mirrored pair carries the direction
 // and every content control. Slack events arrive at /api/webhooks/slack, are
@@ -75,7 +75,7 @@ import {
   dmKeyFor,
   extractMentionHandles,
   memberHandle,
-} from "@codecast/chat";
+} from "@swarm/chat";
 import {
   markdownToSlack,
   hasStandalonePreviewLink,
@@ -211,8 +211,8 @@ async function adoptSlackName(
 
 const directionValidator = v.union(
   v.literal("both"),
-  v.literal("slack_to_codecast"),
-  v.literal("codecast_to_slack"),
+  v.literal("slack_to_swarm"),
+  v.literal("swarm_to_slack"),
 );
 const optionsValidator = v.object({
   threads: v.optional(v.boolean()),
@@ -682,7 +682,7 @@ export const commitLink = internalMutation({
       updated_at: now,
     });
     // Learn who is in the workspace now, rather than one profile at a time as
-    // people speak: a mention written in codecast can only page a Slack person
+    // people speak: a mention written in swarm can only page a Slack person
     // this table already knows.
     await ctx.scheduler.runAfter(0, internal.slackSync.syncWorkspacePeople, {
       installation_id: install._id,
@@ -822,7 +822,7 @@ export const linkChannel = action({
           ok: false,
           error: userToken
             ? "That Slack channel is private and you are not in it. Someone in the channel has to set up the mirror."
-            : "That Slack channel is private. Connect your Slack account so codecast can confirm you are in it, then try again.",
+            : "That Slack channel is private. Connect your Slack account so swarm can confirm you are in it, then try again.",
         };
       }
     }
@@ -846,8 +846,8 @@ export const linkChannel = action({
           return {
             ok: false,
             error: userToken
-              ? `Slack would not let the app into that private channel (${invited.error}). In Slack, run /invite @Codecast there, then try again.`
-              : "The app is not in that private channel. Connect your Slack account to add private channels you are in, or run /invite @Codecast there.",
+              ? `Slack would not let the app into that private channel (${invited.error}). In Slack, run /invite @Swarm there, then try again.`
+              : "The app is not in that private channel. Connect your Slack account to add private channels you are in, or run /invite @Swarm there.",
           };
         }
       } else {
@@ -940,7 +940,7 @@ export const linkChannel = action({
       "chat.postMessage",
       {
         channel: args.slack_channel_id,
-        text: `:link: This channel is now mirrored with codecast #${committed.chat_channel_name}. ${flow}${by}`,
+        text: `:link: This channel is now mirrored with swarm #${committed.chat_channel_name}. ${flow}${by}`,
       },
     );
 
@@ -1063,7 +1063,7 @@ export const unlinkChannel = mutation({
       await ctx.scheduler.runAfter(0, internal.slackSync.postNotice, {
         installation_id: install._id,
         slack_channel_id: link.slack_channel_id,
-        text: `:link: The mirror with codecast #${channel.name} was turned off${actor?.name ? ` by ${actor.name}` : ""}.`,
+        text: `:link: The mirror with swarm #${channel.name} was turned off${actor?.name ? ` by ${actor.name}` : ""}.`,
       });
     }
     return { removed: true };
@@ -1521,7 +1521,7 @@ export const ingestEvent = internalMutation({
 // ── Direct messages ──────────────────────────────────────────────────────────
 //
 // A connected person can switch their DMs on. Every DM of theirs becomes the
-// codecast DM between the same people: a mapped teammate as themselves, anyone
+// swarm DM between the same people: a mapped teammate as themselves, anyone
 // else through a shadow identity carrying their Slack name and face. The link
 // row is the ordinary mirror row with kind "dm" and the owner named, so the
 // import, the live events, edits, reactions and progress are the channel
@@ -1562,7 +1562,7 @@ async function personIdentity(
   install: Install,
   row: Doc<"slack_users">,
 ): Promise<Id<"users">> {
-  if (row.codecast_user_id) return row.codecast_user_id;
+  if (row.swarm_user_id) return row.swarm_user_id;
   if (row.shadow_user_id) {
     const existing = await ctx.db.get(row.shadow_user_id);
     if (existing) return existing._id;
@@ -2089,13 +2089,13 @@ export const upsertSlackUser = internalMutation({
     // email rule is recomputed.
     const manual = existing?.mapped_by === "manual";
     const mapped = manual
-      ? (existing!.codecast_user_id ?? null)
+      ? (existing!.swarm_user_id ?? null)
       : args.team_id
         ? await teammateByEmail(ctx, args.team_id, fields.email)
         : null;
     const row = {
       ...fields,
-      codecast_user_id: mapped ?? undefined,
+      swarm_user_id: mapped ?? undefined,
       mapped_by: manual
         ? ("manual" as const)
         : mapped
@@ -2122,7 +2122,7 @@ export const upsertSlackUser = internalMutation({
 // mention of somebody who had not posted yet resolved to nobody and went to
 // Slack as plain text. This walks users.list once (the `users:read` scope the
 // app already holds) and upserts every member, humans and bots alike, so a
-// handle written in codecast can be resolved the first time anybody uses it.
+// handle written in swarm can be resolved the first time anybody uses it.
 // One page per run, the next scheduled after it, so no run exceeds its budget.
 export const syncWorkspacePeople = internalAction({
   args: {
@@ -2201,13 +2201,13 @@ export const getSlackUser = internalQuery({
 
 type ResolvedPerson = {
   slack_user_id: string;
-  codecast_user_id: Id<"users"> | null;
+  swarm_user_id: Id<"users"> | null;
   mapped_by: "email" | "manual" | null;
   name: string;
   handle: string | null;
   avatar_url: string | null;
   is_bot: boolean;
-  /** Their codecast identity when they have one but no account (a person or
+  /** Their swarm identity when they have one but no account (a person or
    *  app someone's mirrored Slack DM talks to): what a mention opens. */
   shadow_user_id: Id<"users"> | null;
 };
@@ -2236,7 +2236,7 @@ async function resolvePerson(
   }
   return {
     slack_user_id: slackUserId,
-    codecast_user_id: row?.codecast_user_id ?? null,
+    swarm_user_id: row?.swarm_user_id ?? null,
     mapped_by: row?.mapped_by ?? null,
     name: row?.name ?? "Someone",
     handle: row?.handle ?? null,
@@ -2267,23 +2267,23 @@ export const teammateHandles = internalQuery({
   },
 });
 
-// The codecast teammate a Slack person counts AS in this channel: only when the
+// The swarm teammate a Slack person counts AS in this channel: only when the
 // email matched somebody and the link is set to honour that match. The one rule
 // behind the author of a line, the owner of a reaction and a real @mention.
 function mappedTeammate(
   person: ResolvedPerson | null,
   link: Link,
 ): Id<"users"> | null {
-  if (!person?.codecast_user_id) return null;
+  if (!person?.swarm_user_id) return null;
   // A mapping somebody chose by hand holds whatever the email switch says.
-  if (person.mapped_by === "manual") return person.codecast_user_id;
+  if (person.mapped_by === "manual") return person.swarm_user_id;
   if (!link.options.match_people_by_email) return null;
-  return person.codecast_user_id;
+  return person.swarm_user_id;
 }
 
 // ── People mapping ───────────────────────────────────────────────────────────
 //
-// Who a Slack person is in codecast. The email rule gets most of them; the rest
+// Who a Slack person is in swarm. The email rule gets most of them; the rest
 // (a different address in Slack, a shared account, a contractor) are set by a
 // teammate from the People popup. A change re-attributes every line that
 // person has already sent into the team's mirrored channels, so the room reads
@@ -2311,8 +2311,8 @@ export const listSlackPeople = query({
     const people = [];
     for (const r of rows) {
       if (r.is_bot || r.deleted) continue;
-      const teammate = r.codecast_user_id
-        ? await ctx.db.get(r.codecast_user_id)
+      const teammate = r.swarm_user_id
+        ? await ctx.db.get(r.swarm_user_id)
         : null;
       people.push({
         slack_user_id: r.slack_user_id,
@@ -2321,14 +2321,14 @@ export const listSlackPeople = query({
         real_name: r.real_name ?? null,
         avatar_url: r.avatar_url ?? null,
         email: r.email ?? null,
-        codecast_user_id: r.codecast_user_id ?? null,
-        codecast_user_name: teammate ? displayName(teammate) : null,
+        swarm_user_id: r.swarm_user_id ?? null,
+        swarm_user_name: teammate ? displayName(teammate) : null,
         mapped_by: r.mapped_by ?? null,
       });
     }
     people.sort(
       (a, b) =>
-        Number(!!a.codecast_user_id) - Number(!!b.codecast_user_id) ||
+        Number(!!a.swarm_user_id) - Number(!!b.swarm_user_id) ||
         a.name.localeCompare(b.name),
     );
     return { people, is_admin: await isTeamAdmin(ctx, userId, args.team_id) };
@@ -2343,7 +2343,7 @@ export const mapSlackPerson = mutation({
     // The teammate this Slack person IS; null pins "nobody, show the Slack
     // name" against the email rule. The CLI may name the teammate instead
     // (@handle, email or name), resolved here against the team roster.
-    codecast_user_id: v.optional(v.union(v.id("users"), v.null())),
+    swarm_user_id: v.optional(v.union(v.id("users"), v.null())),
     teammate_ref: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -2361,7 +2361,7 @@ export const mapSlackPerson = mutation({
     ))!;
     if (args.teammate_ref !== undefined) {
       const ref = args.teammate_ref.replace(/^@/, "").trim().toLowerCase();
-      if (!ref || ref === "none") args = { ...args, codecast_user_id: null };
+      if (!ref || ref === "none") args = { ...args, swarm_user_id: null };
       else {
         const hit = (await teamRoster(ctx, args.team_id)).find(
           (u: any) =>
@@ -2380,19 +2380,18 @@ export const mapSlackPerson = mutation({
         );
         if (!hit)
           chatFail("NOT_FOUND", `No teammate matches ${args.teammate_ref}`);
-        args = { ...args, codecast_user_id: hit._id };
+        args = { ...args, swarm_user_id: hit._id };
       }
     }
-    if (args.codecast_user_id === undefined)
+    if (args.swarm_user_id === undefined)
       chatFail("INVALID", "Say which teammate, or none");
     // Attribution is team wide, so an admin may map anyone; a member may claim
     // a Slack person as themselves, or release one that points at them.
     const admin = await isTeamAdmin(ctx, userId, args.team_id);
     const self = userId.toString();
-    const claimsSelf = args.codecast_user_id?.toString() === self;
+    const claimsSelf = args.swarm_user_id?.toString() === self;
     const releasesSelf =
-      args.codecast_user_id === null &&
-      row.codecast_user_id?.toString() === self;
+      args.swarm_user_id === null && row.swarm_user_id?.toString() === self;
     if (!admin && !claimsSelf && !releasesSelf)
       chatFail(
         "FORBIDDEN",
@@ -2419,12 +2418,12 @@ export const mapSlackPerson = mutation({
         );
       }
     }
-    if (args.codecast_user_id) {
-      const target = await ctx.db.get(args.codecast_user_id);
+    if (args.swarm_user_id) {
+      const target = await ctx.db.get(args.swarm_user_id);
       if (
         !target ||
         target.is_bot ||
-        !(await isTeamMember(ctx, args.codecast_user_id, args.team_id))
+        !(await isTeamMember(ctx, args.swarm_user_id, args.team_id))
       ) {
         chatFail("INVALID", "Map to a human member of this team");
       }
@@ -2432,12 +2431,12 @@ export const mapSlackPerson = mutation({
     await assignSlackPerson(ctx, {
       teamId: args.team_id,
       row,
-      codecastUserId: args.codecast_user_id,
+      swarmUserId: args.swarm_user_id,
     });
     return {
       ok: true,
       slack_user_id: args.slack_user_id,
-      codecast_user_id: args.codecast_user_id,
+      swarm_user_id: args.swarm_user_id,
     };
   },
 });
@@ -2451,7 +2450,7 @@ async function assignSlackPerson(
   opts: {
     teamId: Id<"teams">;
     row: Doc<"slack_users">;
-    codecastUserId: Id<"users"> | null;
+    swarmUserId: Id<"users"> | null;
   },
 ): Promise<void> {
   const install = await installationForTeam(
@@ -2460,18 +2459,18 @@ async function assignSlackPerson(
     opts.row.workspace_id,
   );
   const before: Id<"users"> | null =
-    opts.row.codecast_user_id ?? opts.row.shadow_user_id ?? null;
+    opts.row.swarm_user_id ?? opts.row.shadow_user_id ?? null;
   await ctx.db.patch(opts.row._id, {
-    codecast_user_id: opts.codecastUserId ?? undefined,
+    swarm_user_id: opts.swarmUserId ?? undefined,
     mapped_by: "manual",
   });
   // Their DM rooms follow the identity: to the teammate, or back to a shadow.
   if (install) {
     const after: Id<"users"> =
-      opts.codecastUserId ??
+      opts.swarmUserId ??
       (await personIdentity(ctx, install, {
         ...opts.row,
-        codecast_user_id: undefined,
+        swarm_user_id: undefined,
       }));
     if (before && before.toString() !== after.toString()) {
       await ctx.scheduler.runAfter(0, internal.slackSync.retargetPersonRooms, {
@@ -2513,12 +2512,12 @@ export const claimSlackPeopleByEmail = internalMutation({
         for (const row of rows) {
           if ((row.email ?? "").toLowerCase() !== email) continue;
           if (row.mapped_by === "manual") continue;
-          if (row.codecast_user_id?.toString() === args.user_id.toString())
+          if (row.swarm_user_id?.toString() === args.user_id.toString())
             continue;
           await assignSlackPerson(ctx, {
             teamId: m.team_id,
             row,
-            codecastUserId: args.user_id,
+            swarmUserId: args.user_id,
           });
           claimed++;
         }
@@ -2528,7 +2527,7 @@ export const claimSlackPeopleByEmail = internalMutation({
   },
 });
 
-// A teammate signed in to Slack from codecast (slack.ts storeUserToken): Slack
+// A teammate signed in to Slack from swarm (slack.ts storeUserToken): Slack
 // itself just said which Slack user they are, which beats any email rule. The
 // one case left alone is a mapping a teammate already chose by hand that
 // points at THIS person — nothing to change. A first sight of the person
@@ -2550,7 +2549,7 @@ export const linkSignedInPerson = internalMutation({
     if (!install || !teamId || !user || user.is_bot)
       return { status: "skipped" as const };
     let row = await slackUserRow(ctx, install.workspace_id, args.slack_user_id);
-    if (row?.codecast_user_id?.toString() === args.user_id.toString())
+    if (row?.swarm_user_id?.toString() === args.user_id.toString())
       return { status: "already" as const };
     if (!row) {
       const id = await ctx.db.insert("slack_users", {
@@ -2563,7 +2562,7 @@ export const linkSignedInPerson = internalMutation({
       });
       row = (await ctx.db.get(id))!;
     }
-    await assignSlackPerson(ctx, { teamId, row, codecastUserId: args.user_id });
+    await assignSlackPerson(ctx, { teamId, row, swarmUserId: args.user_id });
     return { status: "linked" as const };
   },
 });
@@ -2595,7 +2594,7 @@ export const reattributeSlackPerson = internalMutation({
       .collect();
     const link = links[args.link_index];
     if (!link) return;
-    const teammate = row.codecast_user_id ?? null;
+    const teammate = row.swarm_user_id ?? null;
     const next = async (isDone: boolean, cursor: string) => {
       if (!isDone) {
         await ctx.scheduler.runAfter(
@@ -2634,7 +2633,7 @@ export const reattributeSlackPerson = internalMutation({
         if (r.slack_user !== args.slack_user_id) continue;
         const settled = teammate ? !r.external_author : !!r.external_author;
         if (r.user_id.toString() === owner.toString() && settled) continue;
-        // The teammate may already hold this emoji here from codecast itself:
+        // The teammate may already hold this emoji here from swarm itself:
         // one person, one reaction.
         const twins = teammate
           ? await ctx.db
@@ -2724,8 +2723,8 @@ function inboundAuthorFields(
   return { external_author: slackPersonFace(person) };
 }
 
-// Where a mention of a Slack person without a codecast account opens: the
-// reader's DM with them when they have a codecast identity (the chat page
+// Where a mention of a Slack person without a swarm account opens: the
+// reader's DM with them when they have a swarm identity (the chat page
 // resolves `with`, and falls back to `slack` for a reader with no such DM),
 // else the person in Slack.
 function slackPersonHref(workspace: string, p: ResolvedPerson): string {
@@ -2749,7 +2748,7 @@ export async function buildInboundResolver(
     people.set(id, await resolvePerson(ctx, install, id));
   }
   const mappedIds = [...people.values()]
-    .map((p) => p.codecast_user_id)
+    .map((p) => p.swarm_user_id)
     .filter((x): x is Id<"users"> => !!x);
   const handles =
     mappedIds.length > 0 && link.options.match_people_by_email
@@ -2772,8 +2771,8 @@ export async function buildInboundResolver(
     user: (id) => {
       if (id === install.bot_user_id)
         return anchorHandle
-          ? { handle: anchorHandle, name: "Codecast" }
-          : { name: "Codecast" };
+          ? { handle: anchorHandle, name: "Swarm" }
+          : { name: "Swarm" };
       const p = people.get(id);
       if (!p) return null;
       const teammate = mappedTeammate(p, link);
@@ -2787,7 +2786,7 @@ export async function buildInboundResolver(
 }
 
 // Shared Slack messages to the chat permalinks of their mirrored copies, keyed
-// `channel:ts`. Only mirrors in the same workspace and codecast team count, so
+// `channel:ts`. Only mirrors in the same workspace and swarm team count, so
 // a quote never points into a room the line's readers have no reason to see.
 export const sharedMessageLinks = internalQuery({
   args: {
@@ -3591,21 +3590,20 @@ export const refreshSlackMembers = action({
 });
 
 const SLACK_MEMBER_ERRORS: Record<string, string> = {
-  cant_invite_self: "That is the codecast app itself",
-  cant_kick_self: "That is the codecast app itself",
+  cant_invite_self: "That is the swarm app itself",
+  cant_kick_self: "That is the swarm app itself",
   cant_kick_from_general: "Slack never lets anyone leave its general channel",
   restricted_action: "Your Slack workspace only lets admins do that",
   user_is_restricted: "That person is a guest Slack will not add here",
   ura_max_channels: "That guest is already in as many channels as Slack allows",
-  not_in_channel: "The codecast app is not in this Slack channel",
+  not_in_channel: "The swarm app is not in this Slack channel",
   is_archived: "The Slack channel is archived",
-  missing_scope:
-    "Reconnect Slack so codecast can manage this channel's members",
+  missing_scope: "Reconnect Slack so swarm can manage this channel's members",
 };
 
 // Invite someone into the Slack side, or remove them. Inviting is any reader's
 // gesture, as in Slack; removing is the channel's creator or a team admin, the
-// same rule as removing someone on the codecast side. The roster changes here,
+// same rule as removing someone on the swarm side. The roster changes here,
 // at once, so the panel never waits on Slack; applySlackMember makes the call
 // and puts the roster back, with the reason, if Slack says no.
 export const requestSlackMember = mutation({
@@ -3755,7 +3753,7 @@ export const applyInboundMessage = internalMutation({
     );
     const dup = await findByClientId(ctx, channel._id, clientId);
     if (dup) return { status: "duplicate", message_id: dup._id };
-    // A line codecast posted into a DM as the person carries no bot id, so
+    // A line swarm posted into a DM as the person carries no bot id, so
     // Slack hands it back as an ordinary user event: the outbound stamp is
     // what says it is ours.
     const ours = await findMirroredRow(ctx, link, args.ts);
@@ -3906,7 +3904,7 @@ export const applyInboundDelete = internalMutation({
     if (!row) return { status: "not_mirrored" };
     if (row.deleted_at) return { status: "already" };
     if (row.external?.direction !== "inbound") {
-      // Somebody deleted the bot's copy in Slack. The codecast line stays; it
+      // Somebody deleted the bot's copy in Slack. The swarm line stays; it
       // just no longer has a Slack twin.
       await patchChat(ctx, row._id, { external: undefined });
       return { status: "detached" };
@@ -4335,9 +4333,7 @@ export const pushContext = internalQuery({
       if (!handle) continue;
       const rows = await ctx.db
         .query("slack_users")
-        .withIndex("by_codecast_user", (q: any) =>
-          q.eq("codecast_user_id", u._id),
-        )
+        .withIndex("by_swarm_user", (q: any) => q.eq("swarm_user_id", u._id))
         .collect();
       const inWorkspace = rows.find(
         (r) => r.workspace_id === link.workspace_id,
@@ -4346,7 +4342,7 @@ export const pushContext = internalQuery({
     }
     // A handle the stored refs did not answer is looked up in the workspace
     // roster now: the line may have been written before that person was known
-    // here, and a mention of a Slack agent or bot carries no codecast ref at
+    // here, and a mention of a Slack agent or bot carries no swarm ref at
     // all. Whatever still misses stays as the `@name` the author typed, which
     // reads as a name in Slack instead of a broken token.
     for (const written of extractMentionHandles(message.content)) {
@@ -4709,7 +4705,7 @@ export const recordOutboundFailure = internalMutation({
     // reporting a failure nobody can fix.
     if (args.error.includes("restricted_action_read_only_channel")) {
       await ctx.db.patch(link._id, {
-        direction: "slack_to_codecast",
+        direction: "slack_to_swarm",
         slack_read_only: true,
         last_error: undefined,
         last_error_at: undefined,

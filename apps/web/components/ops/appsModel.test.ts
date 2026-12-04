@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AppWatch } from "@codecast/connectors/appConnector";
+import type { AppWatch } from "@swarm/connectors/appConnector";
 import {
   appHealth,
   callActor,

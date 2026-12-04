@@ -23,11 +23,11 @@ import {
   useQuery,
 } from "convex/react";
 import { getDevicePushToken } from "./devicePushToken";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   clearProtectedInboxMemory,
   useInboxStore,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import {
   openPrincipalOutbox,
   purgeLocalCache,
@@ -473,7 +473,7 @@ function RealAuthProvider({ children }: { children: ReactNode }) {
       // No fallbackLabel and no disableDeviceFallback: the system offers the
       // device passcode by itself when Face ID or Touch ID cannot be used.
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: "Unlock Codecast",
+        promptMessage: "Unlock Swarm",
       });
       return unlockVerdict(result) !== "stay";
     } catch {
@@ -569,7 +569,7 @@ function RealAuthProvider({ children }: { children: ReactNode }) {
             <Text
               style={{ color: "#d1d5db", textAlign: "center", maxWidth: 420 }}
             >
-              Codecast kept writing disabled so no work can be lost.
+              Swarm kept writing disabled so no work can be lost.
               {outboxFailure?.message ? ` ${outboxFailure.message}` : ""}
             </Text>
             <Pressable

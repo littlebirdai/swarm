@@ -1,6 +1,6 @@
 // Data dashboards: how a block's bound query becomes the number, chart or
 // table it shows, and whether that number is verified. Pure, so the web view,
-// the CLI (`cast data check`) and the server compute the same thing from the
+// the CLI (`swarm data check`) and the server compute the same thing from the
 // same rows.
 //
 // A block binds to a QUERY: a source (one of the page-data readers, or a
@@ -42,35 +42,35 @@ export const DATA_SOURCES = [
   {
     id: "usage",
     label: "Token spend",
-    group: "codecast",
+    group: "swarm",
     args: "days, group_by none|person",
     columns: "day, [person], tokens, spend",
   },
   {
     id: "sessions",
     label: "Sessions",
-    group: "codecast",
+    group: "swarm",
     args: "days, group_by none|person|agent, subagents",
     columns: "day, [group], sessions",
   },
   {
     id: "tasks",
     label: "Tasks",
-    group: "codecast",
+    group: "swarm",
     args: "view status|project|assignee|done_per_day|created_per_day, days, project, board human|all",
     columns: "per view",
   },
   {
     id: "prs",
     label: "Pull requests",
-    group: "codecast",
+    group: "swarm",
     args: "days, repository, group_by none|author|repository",
     columns: "day, [author|repository], opened, merged",
   },
   {
     id: "signals",
     label: "Signals",
-    group: "codecast",
+    group: "swarm",
     args: "days, group_by kind|source|none, source",
     columns: "day, [group], signals",
   },

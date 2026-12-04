@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { spyOn, test } from "bun:test";
 import assert from "node:assert/strict";
@@ -194,7 +194,7 @@ async function verifyAuthorPill() {
   await render(
     React.createElement(DecisionProposalOrigin, {
       contextMd:
-        "Summary.\n\n[Open op-8 on the org page](https://codecast.sh/org?proposal=op-8)",
+        "Summary.\n\n[Open op-8 on the org page](https://swarm.littlebird.ai/org?proposal=op-8)",
     }),
   );
   const origin = q("[data-proposal-origin]")!;

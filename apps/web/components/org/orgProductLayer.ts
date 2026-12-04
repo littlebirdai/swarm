@@ -6,9 +6,9 @@
 // leads goes to one "No owner yet" group, and the mission (or the company)
 // sits at the top. Pure: the cards' heights come from goalsLayout's own sizing
 // for the zoom level, and their data is what GoalsNodeCards already draws.
-import type { InitiativeRow } from "@codecast/goals/initiative";
-import { metricReadings } from "@codecast/goals/initiative";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import type { InitiativeRow } from "@swarm/goals/initiative";
+import { metricReadings } from "@swarm/goals/initiative";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import {
   goalCloseExtra,
   goalFarHeight,
@@ -28,7 +28,7 @@ import {
   type OrgSession,
   type OrgTree,
 } from "./orgTypes";
-import type { ZoomLevel } from "@codecast/client-models/org/org-zoom-level";
+import type { ZoomLevel } from "@swarm/client-models/org/org-zoom-level";
 
 export type OrgProductSource = {
   initiatives: readonly InitiativeRow[];

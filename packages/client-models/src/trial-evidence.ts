@@ -3,8 +3,8 @@
 // When a re-judge or a merge leaves the problem with no findings, nothing is
 // behind the change: the card says so and recommends Drop, naming where the
 // evidence went. /trial's list and pane and the problem page read it here.
-import { BASE_CHECK, type ChangeCard } from "@codecast/line/changeCard";
-import { JUDGE_FIX_MIN_CONTROLS } from "@codecast/judges/judgeFix";
+import { BASE_CHECK, type ChangeCard } from "@swarm/line/changeCard";
+import { JUDGE_FIX_MIN_CONTROLS } from "@swarm/judges/judgeFix";
 import type {
   TrialCardRow,
   TrialCited,
@@ -182,7 +182,7 @@ export function trialHold(
       kind: "controls",
       words: `${c.judge_fix.ab.controls.moments} of ${JUDGE_FIX_MIN_CONTROLS} kept-finding moments · rerun when there are more`,
     };
-  // A branch behind main is not being rebuilt until someone sends it back (cast line trial rebuild): say what it is.
+  // A branch behind main is not being rebuilt until someone sends it back (swarm line trial rebuild): say what it is.
   const base = c.card?.checks.find((k) => k.name === BASE_CHECK && !k.ok);
   if (base)
     return { kind: "stale", words: "Behind main · rebuild before asking" };

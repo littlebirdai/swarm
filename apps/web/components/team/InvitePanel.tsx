@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useTrackedStore } from "../../store/inboxStore";
@@ -69,7 +69,7 @@ export function InvitePanel({ teamId, variant = "modal" }: InvitePanelProps) {
   const [sendState, setSendState] = useState<SendState>({ kind: "idle" });
 
   const inviteUrl = team?.invite_code
-    ? `https://codecast.sh/join/${team.invite_code}`
+    ? `https://swarm.littlebird.ai/join/${team.invite_code}`
     : "";
   const isExpired = !!(
     team?.invite_code_expires_at && Date.now() > team.invite_code_expires_at

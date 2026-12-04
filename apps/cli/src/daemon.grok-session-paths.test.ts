@@ -53,7 +53,7 @@ describe("grokSessionCwdFromTranscriptPath", () => {
   });
 
   test("a long-path hash dir (not %-decodable to an absolute path) yields undefined, never garbage", () => {
-    const updates = makeSessionDir("codecast-a1b2c3d4e5f60718");
+    const updates = makeSessionDir("swarm-a1b2c3d4e5f60718");
     expect(grokSessionCwdFromTranscriptPath(updates)).toBeUndefined();
   });
 });

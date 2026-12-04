@@ -2,7 +2,7 @@
 //
 // GitHub sees tags and pushes, never a deploy, so a surface that ships on its
 // own clock (Convex, through apps/server/deploy.sh) says so itself:
-// `cast ship mark --surface backend --sha <HEAD>` posts here, and the marker
+// `swarm ship mark --surface backend --sha <HEAD>` posts here, and the marker
 // lands as an `external_events` row of kind `deploy` for the repository's
 // team, where the team event stream and the live strip both read it.
 //
@@ -19,14 +19,14 @@ import { isTeamMember, requireTeamMembership } from "./lib/access";
 import { commitUrl, normalizeRepository, shortSha } from "./lib/gitRefs";
 import { recordExternalEvent } from "./externalEvents";
 import { resolveTeamForRepository } from "./githubWebhooks";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
 import { recordDeployMarker } from "./deploys";
 import { latestLiveDeploy } from "./lib/deployRows";
 import { recordDevPush } from "./lib/devPushes";
 import { adderOf, targetPushes } from "./lib/droppedWork";
 import { sameSha } from "./deployCarries";
 import { devPushedOver } from "./deployTargetsState";
-import { normalizeDeployTarget, type AddedBy } from "@codecast/line/deploys";
+import { normalizeDeployTarget, type AddedBy } from "@swarm/line/deploys";
 
 const SURFACE = /^[a-z][a-z0-9-]{0,31}$/;
 const SHA = /^[0-9a-f]{7,40}$/;
@@ -122,7 +122,7 @@ export const markDeploy = mutation({
     team_id: v.optional(v.id("teams")),
     // Files under the surface's sources that went out uncommitted with the sha.
     dirty: v.optional(v.number()),
-    // The deploy (dp-N) this mark finishes: a deploy codecast asked for, whose path now says what went out.
+    // The deploy (dp-N) this mark finishes: a deploy swarm asked for, whose path now says what went out.
     deploy: v.optional(v.string()),
     // The hostname of the machine that pushed.
     machine: v.optional(v.string()),
@@ -261,7 +261,7 @@ export const markDeploy = mutation({
 
     const now = Date.now();
     const eventId = await recordExternalEvent(ctx, {
-      source: "codecast",
+      source: "swarm",
       team_id: teamId,
       repository,
       kind: "deploy",
@@ -282,7 +282,7 @@ export const markDeploy = mutation({
       sha,
       ...(version ? { version } : {}),
       repository,
-      source: "cast ship mark",
+      source: "swarm ship mark",
       push: true,
       event_id: eventId,
       ...(args.dirty ? { dirty: args.dirty } : {}),

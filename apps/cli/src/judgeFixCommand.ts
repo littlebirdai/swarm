@@ -1,21 +1,21 @@
 // The judge route's two tools (docs/architecture/learning-loop.md LL11): a
 // problem that gathers cases against a judge is fixed in an edited copy of
-// the product's .codecast (the judge's prompt or the extractor of its
+// the product's .swarm (the judge's prompt or the extractor of its
 // moment), measured against what is published now on the very moments the
 // cases were ruled on, and brought to the project's reviewer as one card.
 //
-//   cast line judges arm --task <ct-N> --dir <dir>
+//   swarm line judges arm --task <ct-N> --dir <dir>
 //     The cases (each finding the judge got wrong, its moment, the expectation
 //     it named and what a correct judgment does) into <dir>/cases.json, and an
-//     edited copy at <dir>/arm: .codecast/judges and .codecast/moments copied,
+//     edited copy at <dir>/arm: .swarm/judges and .swarm/moments copied,
 //     every other top-level entry of the checkout linked, so an extractor's
 //     relative reads resolve as they do in the checkout.
-//   cast line judges base --task <ct-N> --dir <dir> [--reps 5]
+//   swarm line judges base --task <ct-N> --dir <dir> [--reps 5]
 //     Before any fix: what is published judges each ruled case reps times. A
 //     case filed again at most once in five is a draw the judge does not
 //     repeat; draws leave cases.json, and when every case is one the outcome
 //     is "draws" and the problem closes with no fix (no card).
-//   cast line judges ab --task <ct-N> --dir <dir> [--reps 5] [--controls 10] [--budget 8] --change "<sentence>"
+//   swarm line judges ab --task <ct-N> --dir <dir> [--reps 5] [--controls 10] [--budget 8] --change "<sentence>"
 //     Judges each ruled case (one per distinct message, however many moments
 //     show it) and each control (a live finding of the same
 //     judge) on both sides, reps times, on the team's budget; a changed
@@ -57,13 +57,13 @@ import {
   type ExpectationsBrief,
   type JudgeRuling,
   type JudgeSpec,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   parseExtractorHeader,
   type JudgeBackend,
   type MomentRecord,
-} from "@codecast/ingest/moments";
-import { isJudgeCaseKey, type CaseTarget } from "@codecast/judges/judgeReview";
+} from "@swarm/ingest/moments";
+import { isJudgeCaseKey, type CaseTarget } from "@swarm/judges/judgeReview";
 import {
   caseMoved,
   fisherOneSided,
@@ -76,7 +76,7 @@ import {
   type JudgeFixCase,
   type JudgeFixKept,
   type JudgeFixRest,
-} from "@codecast/judges/judgeFix";
+} from "@swarm/judges/judgeFix";
 
 function fail(message: string, code = 2): never {
   console.error(fmt.error(message));
@@ -108,7 +108,7 @@ export type CasesFile = {
   parts: Array<{ against: CaseTarget; name: string; file: string }>;
   cases: RuledCase[];
   root: string;
-  /** The checkout's .codecast as it stood when the copy was made: what the edit is measured against, so another session's later edit is never read as part of this one. */
+  /** The checkout's .swarm as it stood when the copy was made: what the edit is measured against, so another session's later edit is never read as part of this one. */
   base?: string;
   arm: string;
   /** Other judge fixes waiting for their reviewer when this one was laid out or measured, whose edits this base and copy carry (oldest first). */
@@ -332,16 +332,16 @@ async function readCases(
   };
 }
 
-/** The edited copy: .codecast's judges and moments copied, the rest of the checkout linked in place. */
+/** The edited copy: .swarm's judges and moments copied, the rest of the checkout linked in place. */
 export function layOutArm(root: string, arm: string): void {
-  fs.mkdirSync(path.join(arm, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(arm, ".swarm"), { recursive: true });
   for (const dir of [JUDGES_DIR, MOMENTS_DIR]) {
     const from = path.join(root, dir);
     if (fs.existsSync(from) && !fs.existsSync(path.join(arm, dir)))
       fs.cpSync(from, path.join(arm, dir), { recursive: true });
   }
   for (const name of fs.readdirSync(root)) {
-    if (name === ".codecast" || name === ".git") continue;
+    if (name === ".swarm" || name === ".git") continue;
     const link = path.join(arm, name);
     if (!fs.existsSync(link)) fs.symlinkSync(path.join(root, name), link);
   }
@@ -1191,7 +1191,7 @@ export function registerJudgeFixCommands(
   judges
     .command("arm")
     .description(
-      "Lay out a judge-route problem's fix: its cases, and an edited copy of this checkout's .codecast to change",
+      "Lay out a judge-route problem's fix: its cases, and an edited copy of this checkout's .swarm to change",
     )
     .requiredOption(
       "--task <ct>",
@@ -1203,7 +1203,7 @@ export function registerJudgeFixCommands(
       "Or a new directory for this run under this one, named for the problem and the time",
     )
     .action(async (options: { task: string; dir?: string; under?: string }) => {
-      const root = await repoRoot(process.env.CODECAST_CWD || process.cwd());
+      const root = await repoRoot(process.env.SWARM_CWD || process.cwd());
       if (!options.dir && !options.under)
         fail("Give --dir, or --under for a new directory");
       const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
@@ -1282,7 +1282,7 @@ export function registerJudgeFixCommands(
     .requiredOption("--task <ct>", "The problem the cases gather on")
     .requiredOption(
       "--dir <dir>",
-      "The directory `cast line judges arm` laid out",
+      "The directory `swarm line judges arm` laid out",
     )
     .option(
       "--reps <n>",
@@ -1315,10 +1315,10 @@ export function registerJudgeFixCommands(
         const file = path.join(dir, "cases.json");
         if (!fs.existsSync(file))
           fail(
-            `No ${file}: run cast line judges arm --task ${options.task} --dir ${options.dir} first`,
+            `No ${file}: run swarm line judges arm --task ${options.task} --dir ${options.dir} first`,
           );
         const cf: CasesFile = JSON.parse(fs.readFileSync(file, "utf8"));
-        process.env.CODECAST_CWD = cf.root;
+        process.env.SWARM_CWD = cf.root;
         const baseRoot = cf.base ?? cf.root;
         const scope = await scopeFor(deps, undefined, false);
         const specs = await loadSpecs(deps, cf, baseRoot);
@@ -1433,7 +1433,7 @@ export function registerJudgeFixCommands(
     .requiredOption("--task <ct>", "The problem the fix is for")
     .requiredOption(
       "--dir <dir>",
-      "The directory `cast line judges arm` laid out",
+      "The directory `swarm line judges arm` laid out",
     )
     .option(
       "--change <sentence>",
@@ -1478,7 +1478,7 @@ export function registerJudgeFixCommands(
         const file = path.join(dir, "cases.json");
         if (!fs.existsSync(file))
           fail(
-            `No ${file}: run cast line judges arm --task ${options.task} --dir ${options.dir} first`,
+            `No ${file}: run swarm line judges arm --task ${options.task} --dir ${options.dir} first`,
           );
         const cf: CasesFile = JSON.parse(fs.readFileSync(file, "utf8"));
         const changeFile = path.join(dir, "change.txt");
@@ -1492,7 +1492,7 @@ export function registerJudgeFixCommands(
             `Say what the edit does: --change "<sentence>" or ${changeFile}`,
           );
         // The checkout's line profile names the workspace, wherever in it the station runs.
-        process.env.CODECAST_CWD = cf.root;
+        process.env.SWARM_CWD = cf.root;
         // A fix that came to wait while this one was being made is built on now, so the two never publish beside each other.
         {
           const late = await stackOnWaiting(deps, dir, cf);
@@ -1510,7 +1510,7 @@ export function registerJudgeFixCommands(
         ];
         if (!changed.length)
           fail(
-            `Nothing in ${cf.arm}/.codecast differs from the checkout: edit the copy first`,
+            `Nothing in ${cf.arm}/.swarm differs from the checkout: edit the copy first`,
           );
         const extractorChanged = changed.some((p) => p.startsWith(MOMENTS_DIR));
         const scope = await scopeFor(deps, undefined, false);

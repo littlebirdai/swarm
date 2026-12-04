@@ -11,7 +11,7 @@ import {
   type PipelineRow,
 } from "./use-sync-pipelines";
 import { useWorkspacesCollection } from "./use-workspace-collection";
-import { activeTeamIdOf } from "@codecast/team/active-team";
+import { activeTeamIdOf } from "@swarm/team/active-team";
 import { useCoarseNow } from "./use-coarse-now";
 import {
   pendingEdits,
@@ -19,11 +19,11 @@ import {
   pipelineModel,
   type PipelineModel,
   type PipelineRun,
-} from "@codecast/client-models/line/pipeline-model";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+} from "@swarm/client-models/line/pipeline-model";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import { sessionRemoteOf } from "./use-repo-flows";
-import type { Pipeline } from "@codecast/client-models/line/pipeline-types";
+import type { Pipeline } from "@swarm/client-models/line/pipeline-types";
 
 const teamOf = (workspace: string | null | undefined) =>
   workspace?.startsWith("team:") ? workspace.slice(5) : null;
@@ -85,7 +85,7 @@ type SessionRow = {
   inbox_killed_at?: number | null;
 };
 
-/** The sessions whose first message opens with a `cast flow edit` command, as a string so a store push that changes
+/** The sessions whose first message opens with a `swarm flow edit` command, as a string so a store push that changes
  *  none of them re-renders nothing. */
 function proposalsSig(s: State): string {
   const messages =
@@ -94,7 +94,7 @@ function proposalsSig(s: State): string {
   const rows: ProposalRow[] = [];
   for (const id in messages) {
     const first = messages[id]?.find((m) => m.role === "user")?.content;
-    if (!first?.startsWith("cast flow edit ")) continue;
+    if (!first?.startsWith("swarm flow edit ")) continue;
     const row = ((s.sessions as Record<string, SessionRow>)[id] ??
       (s.conversations as Record<string, SessionRow>)[id]) as
       | SessionRow

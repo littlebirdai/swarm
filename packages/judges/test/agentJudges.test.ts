@@ -8,7 +8,7 @@ import {
   parseAgentFindings,
   transcriptFromStream,
 } from "../src/agentJudges";
-import type { MomentRecord } from "@codecast/ingest/moments";
+import type { MomentRecord } from "@swarm/ingest/moments";
 
 const file = (
   header: string,

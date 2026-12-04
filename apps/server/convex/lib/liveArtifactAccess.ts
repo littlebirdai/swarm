@@ -12,7 +12,7 @@ import {
   type ArtifactType,
   presenceColor,
   PRESENCE_TTL_MS,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 
 export type Caller = {
   userId: Id<"users">;
@@ -100,7 +100,7 @@ export async function requireLiveDoc(
     );
   if (doc.archived_at && opts.archived !== "allow") {
     throw new ConvexError(
-      `This ${doc.doc_type} is archived, so it is read only. \`cast ${ARTIFACT_SPECS[doc.doc_type as ArtifactType].cli} unarchive ${doc._id}\` brings it back.`,
+      `This ${doc.doc_type} is archived, so it is read only. \`swarm ${ARTIFACT_SPECS[doc.doc_type as ArtifactType].cli} unarchive ${doc._id}\` brings it back.`,
     );
   }
   return doc;
@@ -108,14 +108,14 @@ export async function requireLiveDoc(
 
 /**
  * Refuse a markdown body write to a board, sheet or dashboard: its content is
- * its elements, and a body written through `cast doc` would report success
+ * its elements, and a body written through `swarm doc` would report success
  * while the artifact stays as it was.
  */
 export function refuseArtifactBodyWrite(doc: Doc<"docs">): void {
   if (!isArtifactDocType(doc.doc_type)) return;
   const cli = ARTIFACT_SPECS[doc.doc_type].cli;
   throw new ConvexError(
-    `This ${doc.doc_type}'s content is its elements, not text: read it with \`cast ${cli} read ${doc._id}\` and change it with \`cast ${cli} apply\` or the \`cast ${cli}\` verbs. A new title goes through \`cast ${cli} rename\`.`,
+    `This ${doc.doc_type}'s content is its elements, not text: read it with \`swarm ${cli} read ${doc._id}\` and change it with \`swarm ${cli} apply\` or the \`swarm ${cli}\` verbs. A new title goes through \`swarm ${cli} rename\`.`,
   );
 }
 

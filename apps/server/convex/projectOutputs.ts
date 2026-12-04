@@ -32,10 +32,7 @@ import {
   sessionProjectCache,
 } from "./sessionProjects";
 import { sessionImages } from "./lib/sessionMedia";
-import {
-  codecastPrPath,
-  foldShepherdState,
-} from "@codecast/pull-requests/prRefs";
+import { swarmPrPath, foldShepherdState } from "@swarm/pull-requests/prRefs";
 import {
   joinProjectOutputs,
   outputItemArgs,
@@ -46,7 +43,7 @@ import {
   type ProjectOutputItems,
   type ProjectOutputMembers,
   type ProjectOutputs,
-} from "@codecast/projects/projectOutputs";
+} from "@swarm/projects/projectOutputs";
 
 export type {
   OutputDoc,
@@ -57,7 +54,7 @@ export type {
   OutputTask,
   PrGroup,
   ProjectOutputs,
-} from "@codecast/projects/projectOutputs";
+} from "@swarm/projects/projectOutputs";
 export { prGroupOf };
 
 type Ctx = { db: any; storage?: any };
@@ -429,7 +426,7 @@ export async function computeProjectItems(
       kind: "pr",
       id: prId,
       title: pr.title,
-      href: codecastPrPath(pr.repository, pr.number),
+      href: swarmPrPath(pr.repository, pr.number),
       github_url: `https://github.com/${pr.repository}/pull/${pr.number}`,
       updated_at: pr.updated_at,
       session_id: maker?.id ?? null,
@@ -601,7 +598,7 @@ async function readableProject(
     : null;
 }
 
-// `cast project outputs`. A caller who cannot read the project gets null,
+// `swarm project outputs`. A caller who cannot read the project gets null,
 // never a hint that it exists.
 export const get = query({
   args: { api_token: v.optional(v.string()), project_id: v.string() },

@@ -1,6 +1,6 @@
 // Saved sign-ins meet the agent browser (docs/architecture/vault.md "Saved
 // sign-ins"): reading a site's cookies and localStorage out of it for
-// `cast vault save-signin`, and on `cast browser open` putting a saved
+// `swarm vault save-signin`, and on `swarm browser open` putting a saved
 // sign-in back in, then writing the browser's newer cookies back so the saved
 // session stays alive. The decisions live in signin.ts; this is the CDP.
 //
@@ -38,7 +38,7 @@ import {
   type SecretNeedsApproval,
   type SigninCookie,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { exitForApproval, isNeedsApproval } from "./approval.js";
 import {
   accountHint,
@@ -68,7 +68,7 @@ export type Captured =
   | { error: string; signed_out?: true; profile?: string };
 
 const SCRATCH_PATH = "/__cast_vault__";
-const SCRATCH_PAGE = "<!doctype html><title>cast vault</title>";
+const SCRATCH_PAGE = "<!doctype html><title>swarm vault</title>";
 
 // ── localStorage through a scratch document ─────────────────────────────────
 
@@ -252,16 +252,16 @@ async function captureJar(
 
 /**
  * What to do when the agent browser has no sign-in to save. On a laptop,
- * agents drive the human's own Chrome and `cast browser login` refuses there,
+ * agents drive the human's own Chrome and `swarm browser login` refuses there,
  * so saving the human's sign-in is the human's step; a cloud host's browser
- * is its own and takes the laptop's login over `cast browser sync`.
+ * is its own and takes the laptop's login over `swarm browser sync`.
  */
 export function agentBrowserSignInStep(
   host: string,
   remote: boolean = isRemoteDevice(),
 ): string {
   return remote
-    ? `run cast browser sync ${host} to carry the laptop's login onto this host, then run this again`
+    ? `run swarm browser sync ${host} to carry the laptop's login onto this host, then run this again`
     : `agents here drive the human's own Chrome, which already holds their login, so your own browsing needs no saved sign-in. Saving it to the vault is the human's step: ask them to press Save sign-in on the Vault page`;
 }
 
@@ -307,7 +307,7 @@ export function captureFromChrome(host: string): Captured {
   if (!root)
     return {
       error:
-        "No Chrome profile on this machine: sign in through the agent browser instead (cast vault save-signin <site>)",
+        "No Chrome profile on this machine: sign in through the agent browser instead (swarm vault save-signin <site>)",
     };
   const read = localCookiesForHost(root, host, source.profileDir);
   if (read.reason) {
@@ -551,7 +551,7 @@ export async function applyVaultSignin(
     // signed-out cookies for a newer session and write them over the saved one.
     if (!savedJar.cookies.length)
       return deps.log(
-        `vault sign-in ${meta.name} has expired: save it again with cast vault save-signin ${host}`,
+        `vault sign-in ${meta.name} has expired: save it again with swarm vault save-signin ${host}`,
       );
     const cookies = cookiesToPutIn(savedJar.cookies, present, memory, now());
     if (cookies.length) {

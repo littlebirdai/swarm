@@ -1,6 +1,6 @@
 /**
  * Chapter 4, Phone: the API worker stops on a question in its own pane; the
- * question reaches the codecast app on the phone, the answer typed there
+ * question reaches the swarm app on the phone, the answer typed there
  * goes back, and the worker carries on with it. Views in ./phone.tsx, fed by
  * ../fixtures/phone.ts.
  */

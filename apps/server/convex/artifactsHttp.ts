@@ -33,19 +33,19 @@ import {
   restyleMarkdownDocument,
 } from "./artifactMarkdown";
 import { mediaBucketFromEnv, r2Presign } from "./lib/r2";
-import { CAST_PLAYER_JS } from "./lib/castPlayer";
-import { CAST_MOTION_JS } from "./lib/castMotion";
-import { CAST_DATA_JS } from "./lib/castData";
-import { pageUsesData } from "@codecast/pages/pageData";
+import { SWARM_PLAYER_JS } from "./lib/castPlayer";
+import { SWARM_MOTION_JS } from "./lib/castMotion";
+import { SWARM_DATA_JS } from "./lib/swarmData";
+import { pageUsesData } from "@swarm/pages/pageData";
 import { servePageData, type PageDataSet } from "./pageData";
 import {
   HYPERFRAMES_RUNTIME,
   pageHasHyperframesRuntime,
   pageIsMotion,
-} from "@codecast/pages/castMotion";
-import { pageServingOrigin } from "@codecast/pages/pageEdge";
-import { pageUsesPlayer } from "@codecast/pages/castPlayer";
-import { injectPageTheme } from "@codecast/render/pageTheme";
+} from "@swarm/pages/castMotion";
+import { pageServingOrigin } from "@swarm/pages/pageEdge";
+import { pageUsesPlayer } from "@swarm/pages/castPlayer";
+import { injectPageTheme } from "@swarm/render/pageTheme";
 import {
   sha256Hex,
   passwordHash,
@@ -385,7 +385,7 @@ export const mediaSign = httpAction(async (ctx, request) => {
 
 export const playerJs = httpAction(
   async () =>
-    new Response(CAST_PLAYER_JS, {
+    new Response(SWARM_PLAYER_JS, {
       status: 200,
       headers: {
         "Content-Type": "text/javascript; charset=utf-8",
@@ -397,7 +397,7 @@ export const playerJs = httpAction(
 
 export const motionJs = httpAction(
   async () =>
-    new Response(CAST_MOTION_JS, {
+    new Response(SWARM_MOTION_JS, {
       status: 200,
       headers: {
         "Content-Type": "text/javascript; charset=utf-8",
@@ -424,7 +424,7 @@ export function injectMotion(html: string, apiBase: string): string {
 
 export const dataJs = httpAction(
   async () =>
-    new Response(CAST_DATA_JS, {
+    new Response(SWARM_DATA_JS, {
       status: 200,
       headers: {
         "Content-Type": "text/javascript; charset=utf-8",
@@ -1563,7 +1563,7 @@ const notFound = (msg: string) =>
   });
 
 // The sandbox CSP is what keeps published content from ever acting with real
-// convex.codecast.sh privileges. It must ride on EVERY response that a browser
+// convex.swarm.littlebird.ai privileges. It must ride on EVERY response that a browser
 // could treat as a document — including bundle assets, where a secondary
 // .html/.svg file inside an upload is directly navigable. nosniff stops a
 // mislabeled asset from being sniffed into one.

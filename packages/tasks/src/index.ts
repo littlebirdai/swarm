@@ -1,6 +1,6 @@
 /**
  * Task provenance and subtask nesting — the shared rules behind both the CLI
- * (`cast task ls`) and the web task views, so the two never drift.
+ * (`swarm task ls`) and the web task views, so the two never drift.
  *
  * Two separate ideas live here, from the Aug 11 huddle:
  *
@@ -13,7 +13,7 @@
  *   of competing with it in a flat list.
  */
 
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 export * from "./statuses";
 export * from "./relatedDocs";
 export * from "./foreignText";
@@ -33,7 +33,7 @@ export * from "./planState";
 /**
  * The three origins a human actually cares to tell apart.
  *
- * - `human`   — a person filed it themselves (web UI, or `cast task create --human`).
+ * - `human`   — a person filed it themselves (web UI, or `swarm task create --human`).
  * - `meeting` — an agent transcribed it out of a meeting with people in it. The
  *   agent typed it, but a human decided it, so it belongs on the human board.
  * - `agent`   — an agent filed it for its own work. This is the noisy class:
@@ -59,14 +59,14 @@ export function isHumanOrigin(task: { source?: string | null }): boolean {
 /**
  * The human's board: what a person expects to see without asking for agent
  * work. A task is on it when a person filed it (human/meeting origin), when
- * an agent deliberately promoted it (`cast task create --human`, a triage
+ * an agent deliberately promoted it (`swarm task create --human`, a triage
  * accept), or when it is assigned to someone — an agent handing a task to a
  * person is the clearest signal it is theirs to see, whatever its source.
  * "Someone" includes a role (org-roles-run-work.md R5): a task a role holds is
  * the company's work, not one session's bookkeeping, so it shows under the
  * role on the board's Assignee and Chain groupings with no change of Source.
  * Ephemeral bookkeeping (task-graph.md TG9) is never on it, whoever filed or
- * holds it; it lists with the agent work until `cast task keep`.
+ * holds it; it lists with the agent work until `swarm task keep`.
  * Web and mobile both filter with this, so the two boards cannot disagree.
  */
 /**

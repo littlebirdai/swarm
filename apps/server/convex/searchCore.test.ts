@@ -12,7 +12,7 @@ import {
   earlierTitlesAfter,
 } from "./searchCore";
 
-// Regression for the `cast context` failure: a 7-word natural-language task
+// Regression for the `swarm context` failure: a 7-word natural-language task
 // description ("core funnel cold outreach to introduction conversion") returned
 // "No relevant sessions found" even though sessions about cold outreach existed.
 // Two compounding causes:

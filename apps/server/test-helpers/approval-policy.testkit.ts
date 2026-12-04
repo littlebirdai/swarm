@@ -1,7 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../convex/_generated/api";
 import { presentToken } from "@platform/auth/tokenFormat";
-import type { PermissionRuleRequest } from "@codecast/policy/permissionRules";
+import type { PermissionRuleRequest } from "@swarm/policy/permissionRules";
 import { hashToken } from "../convex/apiTokens";
 import type { Id } from "../convex/_generated/dataModel";
 import { startUnfencedApprovalRun } from "../convex/lib/approval-run.state";

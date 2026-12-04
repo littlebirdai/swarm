@@ -1,6 +1,6 @@
 // Guests: people from outside the team who join a huddle from a link.
 //
-// A guest has no codecast account and never becomes one by joining. They are
+// A guest has no swarm account and never becomes one by joining. They are
 // a `call_guests` row, created through a `call_guest_links` link someone in
 // the room shared, and they prove they are that row with a secret their
 // browser keeps (only its hash is stored). They knock; somebody inside admits
@@ -114,7 +114,7 @@ export function markedName(
 
 // LiveKit's own participant kinds (protocol ParticipantInfo.Kind), the two
 // that are the room's machinery rather than anybody in it: a recording's
-// egress, and the agent worker that dispatches agent faces (codecast-face).
+// egress, and the agent worker that dispatches agent faces (swarm-face).
 // Both join the media room, publish nothing, and have only an id for a name.
 // An agent's face is a STANDARD participant (callParticipantKind "agent").
 const LIVEKIT_KIND_EGRESS = 2;
@@ -333,7 +333,7 @@ export function guestLinkRefusal(
 }
 
 /** What a guest is told for each refusal, in words for somebody who has never
- *  heard of codecast and only wants to get into a meeting: what happened, and
+ *  heard of swarm and only wants to get into a meeting: what happened, and
  *  what they can do about it. Two parts because the guest page puts the first
  *  in its own heading and only the second under it (a body that repeats its
  *  heading reads as a mistake); everything else says both, as one line

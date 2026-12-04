@@ -42,7 +42,7 @@ The status the agent pins decides the inbox section. A turn that says nothing fi
 
 ## A note that has gone stale says so
 
-Nothing forces an agent to keep the note current, so codecast never pretends it is. Every note shows how far the thread has moved since it was written, and the panel changes as that gap grows.
+Nothing forces an agent to keep the note current, so swarm never pretends it is. Every note shows how far the thread has moved since it was written, and the panel changes as that gap grows.
 
 ```figure
 FreshnessFigure

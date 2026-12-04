@@ -1,4 +1,4 @@
-import type { FlowEditChange } from "@codecast/flows/flowEdit";
+import type { FlowEditChange } from "@swarm/flows/flowEdit";
 export type NodeShape =
   | "Mdiamond" // start
   | "Msquare" // exit
@@ -58,7 +58,7 @@ export interface WorkflowNode {
   // Session nodes: the hand reviews the bound task (the-line.md L3). It is
   // spawned as the task's reviewer, never as the running role's hand.
   reviewer?: boolean;
-  // A named agent definition (cast agent ls): client, model, effort, tools
+  // A named agent definition (swarm agent ls): client, model, effort, tools
   // and prompt. Node-level agent/model/reasoning_effort override its parts.
   definition?: string;
   temperature?: number;

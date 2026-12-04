@@ -1,10 +1,10 @@
-// The hooks codecast registers in Claude Code (~/.claude/settings.json), and
+// The hooks swarm registers in Claude Code (~/.claude/settings.json), and
 // what each one is for. One list for both ends: the CLI installs and removes
 // exactly these files for these events, and the web harness page explains
 // them from the same entries, so the page can never describe a hook the CLI
 // does not install or miss one it does.
 //
-// Two kinds. The functional hooks only report to codecast what a session is
+// Two kinds. The functional hooks only report to swarm what a session is
 // doing and print nothing the model reads; they follow one switch,
 // `hooks_enabled` in the device config (Settings > Harness). A hook that puts
 // text in front of the agent belongs to the Agent Features entry it serves
@@ -108,7 +108,7 @@ export function settingsAfterSnippet(
 
 export const HARNESS_HOOKS: readonly HarnessHook[] = [
   {
-    file: "codecast-status.sh",
+    file: "swarm-status.sh",
     events: [
       "PreToolUse",
       "PreCompact",
@@ -121,7 +121,7 @@ export const HARNESS_HOOKS: readonly HarnessHook[] = [
     kind: "hook",
     name: "Session status",
     purpose:
-      "Tells codecast when an agent starts a turn, finishes, compacts, or waits for a permission or an answer.",
+      "Tells swarm when an agent starts a turn, finishes, compacts, or waits for a permission or an answer.",
     withoutIt:
       "The inbox guesses status from the transcript and the terminal instead, so sessions can show as working after they stopped, and permission prompts and questions arrive late or not at all.",
   },
@@ -132,17 +132,17 @@ export const HARNESS_HOOKS: readonly HarnessHook[] = [
     name: "Session registration",
     purpose: "Records which terminal and process each agent session runs in.",
     withoutIt:
-      "Codecast cannot find the terminal of a session you started yourself, so messages sent from the web or phone to that session cannot be delivered, and resume, fork and move are unreliable for it.",
+      "Swarm cannot find the terminal of a session you started yourself, so messages sent from the web or phone to that session cannot be delivered, and resume, fork and move are unreliable for it.",
   },
   {
-    file: "codecast-prompt.sh",
+    file: "swarm-prompt.sh",
     events: ["UserPromptSubmit"],
     kind: "hook",
     name: "Prompt submitted",
     purpose:
       "Runs the status, registration, task and thread state jobs in one process each time a prompt is sent.",
     withoutIt:
-      "Codecast does not learn that a message reached the agent, so a sent message can show as not delivered, and task and state reminders stop.",
+      "Swarm does not learn that a message reached the agent, so a sent message can show as not delivered, and task and state reminders stop.",
   },
   {
     file: "thread-state.sh",
@@ -177,7 +177,7 @@ export const HARNESS_HOOKS: readonly HarnessHook[] = [
     purpose:
       "When an agent bound to a task compacts or resumes, puts the task back in front of it: its status, what still blocks it, the last progress note and the plan's next ready step. Codex gets the same through its own hooks file.",
     withoutIt:
-      "After compaction an agent loses which task it was on and what was left, until it thinks to run cast task context.",
+      "After compaction an agent loses which task it was on and what was left, until it thinks to run swarm task context.",
   },
   {
     file: "stable-feed.sh",
@@ -193,18 +193,18 @@ export const HARNESS_HOOKS: readonly HarnessHook[] = [
       "New sessions start without the recent history of your other sessions.",
   },
   {
-    file: "codecast-session-trailer.sh",
+    file: "swarm-session-trailer.sh",
     events: ["PreToolUse"],
     kind: "hook",
     name: "Session trailer on commits",
     purpose:
-      "Adds a Codecast-Session line to each commit an agent makes in a session your team can see, so git log and cast blame lead back to the conversation. Private sessions commit without it. Per repository: git config codecast.sessionTrailer false or always.",
+      "Adds a Swarm-Session line to each commit an agent makes in a session your team can see, so git log and swarm blame lead back to the conversation. Private sessions commit without it. Per repository: git config codecast.sessionTrailer false or always.",
     setting: "session_trailer",
     withoutIt:
       "Commits are matched to sessions by guessing from the agent's output, which misses rebased and squashed commits.",
   },
   {
-    file: "codecast-statusline.sh",
+    file: "swarm-statusline.sh",
     events: [],
     kind: "statusLine",
     name: "Status line",

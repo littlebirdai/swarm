@@ -38,15 +38,15 @@ describe("daemon config-dir isolation", () => {
     ).toBe("/tmp/a b");
   });
 
-  test("keeps spaces inside CODECAST_DIR and HOME from ps eww output", () => {
+  test("keeps spaces inside SWARM_DIR and HOME from ps eww output", () => {
     expect(
       parsePsEnvConfigDir(
-        "bun index.ts _daemon HOME=/Users/al ice CODECAST_DIR=/tmp/iso dir PATH=/bin",
+        "bun index.ts _daemon HOME=/Users/al ice SWARM_DIR=/tmp/iso dir PATH=/bin",
       ),
     ).toBe("/tmp/iso dir");
     expect(
       parsePsEnvConfigDir("bun index.ts _daemon HOME=/Users/al ice PATH=/bin"),
-    ).toBe("/Users/al ice/.codecast");
+    ).toBe("/Users/al ice/.swarm");
   });
 
   test("compares config directories by their real path", () => {
@@ -65,15 +65,15 @@ describe("daemon config-dir isolation", () => {
     }
   });
 
-  test("parses CODECAST_DIR and HOME from ps eww output", () => {
+  test("parses SWARM_DIR and HOME from ps eww output", () => {
     expect(
       parsePsEnvConfigDir(
-        "bun index.ts _daemon HOME=/Users/alice CODECAST_DIR=/tmp/iso",
+        "bun index.ts _daemon HOME=/Users/alice SWARM_DIR=/tmp/iso",
       ),
     ).toBe("/tmp/iso");
     expect(
       parsePsEnvConfigDir("bun index.ts _daemon HOME=/Users/alice PATH=/bin"),
-    ).toBe("/Users/alice/.codecast");
+    ).toBe("/Users/alice/.swarm");
     expect(parsePsEnvConfigDir("bun index.ts _daemon PATH=/bin")).toBeNull();
   });
 
@@ -92,7 +92,7 @@ describe("daemon config-dir isolation", () => {
 
     const envByPid = new Map<number, string | null>([
       [103, "/tmp/dir-a/"],
-      [104, "/Users/host/.codecast"],
+      [104, "/Users/host/.swarm"],
       [105, null],
     ]);
 
@@ -107,25 +107,25 @@ describe("daemon config-dir isolation", () => {
 });
 
 describe("local-only daemon isolation", () => {
-  test("is on only when CODECAST_LOCAL_ONLY is 1", () => {
-    expect(isLocalOnlyDaemon({ CODECAST_LOCAL_ONLY: "1" })).toBe(true);
-    expect(isLocalOnlyDaemon({ CODECAST_LOCAL_ONLY: "0" })).toBe(false);
+  test("is on only when SWARM_LOCAL_ONLY is 1", () => {
+    expect(isLocalOnlyDaemon({ SWARM_LOCAL_ONLY: "1" })).toBe(true);
+    expect(isLocalOnlyDaemon({ SWARM_LOCAL_ONLY: "0" })).toBe(false);
     expect(isLocalOnlyDaemon({})).toBe(false);
   });
 
   test("skips the stale tmux sweep for a local-only daemon", () => {
     expect(
-      shouldSkipStaleTmuxSweep({ CODECAST_LOCAL_ONLY: "1" }, "/Users/alice"),
+      shouldSkipStaleTmuxSweep({ SWARM_LOCAL_ONLY: "1" }, "/Users/alice"),
     ).toBe(true);
   });
 });
 
 describe("stale tmux sweep isolation", () => {
-  test("runs when neither TMUX_TMPDIR nor non-default CODECAST_DIR is set", () => {
+  test("runs when neither TMUX_TMPDIR nor non-default SWARM_DIR is set", () => {
     expect(shouldSkipStaleTmuxSweep({}, "/Users/alice")).toBe(false);
     expect(
       shouldSkipStaleTmuxSweep(
-        { CODECAST_DIR: "/Users/alice/.codecast" },
+        { SWARM_DIR: "/Users/alice/.swarm" },
         "/Users/alice",
       ),
     ).toBe(false);
@@ -140,10 +140,10 @@ describe("stale tmux sweep isolation", () => {
     ).toBe(true);
   });
 
-  test("skips when CODECAST_DIR points away from the default directory", () => {
+  test("skips when SWARM_DIR points away from the default directory", () => {
     expect(
       shouldSkipStaleTmuxSweep(
-        { CODECAST_DIR: "/tmp/e2e-codecast" },
+        { SWARM_DIR: "/tmp/e2e-codecast" },
         "/Users/alice",
       ),
     ).toBe(true);

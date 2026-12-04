@@ -94,7 +94,7 @@ async function setup() {
 describe("a task's landed commit", () => {
   test("a push to the default branch stamps it; a branch push does not", async () => {
     const s = await setup();
-    await s.push("codecast/line-ct-57458", "b1", NOW + 1000);
+    await s.push("swarm/line-ct-57458", "b1", NOW + 1000);
     expect(await s.landed()).toBeNull();
     await s.push("main", "m1", NOW + 2000);
     expect(await s.landed()).toEqual({

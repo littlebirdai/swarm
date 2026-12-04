@@ -16,12 +16,12 @@ import {
   findModelOption,
   modelAgentKey,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   cloudAgentLaunch,
   cloudAgentLaunchWords,
   isCloudAgentBranch,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import { useShortcuts } from "../shortcuts";
 import { MenuKeyCaps } from "./KeyboardShortcutsHelp";
 import { useWatchEffect } from "../hooks/useWatchEffect";

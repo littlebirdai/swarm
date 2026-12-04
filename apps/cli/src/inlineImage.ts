@@ -1,5 +1,5 @@
 /**
- * How a `cast` command hands an image to the conversation.
+ * How a `swarm` command hands an image to the conversation.
  *
  * Screenshots taken through the Chrome extension appear inline in the thread
  * because an MCP tool can return an `image` content block, which the parser

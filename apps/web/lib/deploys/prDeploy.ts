@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/deploys/pr-deploy";
+export * from "@swarm/client-models/deploys/pr-deploy";

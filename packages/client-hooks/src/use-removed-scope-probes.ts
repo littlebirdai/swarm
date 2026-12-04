@@ -1,15 +1,15 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import { useConvex } from "convex/react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   openScopeRows,
   removedRowsWindowId,
-} from "@codecast/client-store/removed-rows";
-import { activeRevokedScopes } from "@codecast/client-store/scope-revocation-gate";
+} from "@swarm/client-store/removed-rows";
+import { activeRevokedScopes } from "@swarm/client-store/scope-revocation-gate";
 import {
   inboxReplaySignal,
   withReplayTimeout,
-} from "@codecast/client-models/inbox-replay-lane";
+} from "@swarm/client-models/inbox-replay-lane";
 import {
   batchGet,
   type Collection,

@@ -1,7 +1,7 @@
 import type {
   DecisionAnswerInput,
   SessionDecisionItem,
-} from "@codecast/client-store/slices/decisions-slice";
+} from "@swarm/client-store/slices/decisions-slice";
 
 // A decision's answer in progress (decisions-as-documents.md D1 / D4), as kept
 // in the store's `drafts` by useDecisionDraft, and the rules that turn it into
@@ -34,7 +34,7 @@ export const ANSWER_WORDS = {
 type DecisionShape = Pick<SessionDecisionItem, "options" | "form" | "kind">;
 
 /** The draft read against the decision as it stands now: an edited decision
- *  (cast decide edit) can drop options under a draft, and a form field the
+ *  (swarm decide edit) can drop options under a draft, and a form field the
  *  reader has not touched reads as its type's empty value. */
 export function answerView(
   decision: DecisionShape,

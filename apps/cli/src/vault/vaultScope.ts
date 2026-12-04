@@ -19,7 +19,7 @@ import {
   isVaultMarkdownPath,
   VAULT_DOC_DIRS,
   type VaultFileEntry,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 
 /** Walk bounds. A vault is a notes directory, not a source tree: these are high
  *  enough to never bite a real vault and low enough that pointing the daemon at
@@ -75,7 +75,7 @@ export function isVaultDocumentPath(relPath: string): boolean {
 // and walking them is expensive enough to matter on its own. The rule keys off
 // the ROOT rather than off a vault "kind" flag, so scan, watch and resolve all
 // reach the same conclusion from the one argument they all already have — and
-// so a repo someone registered by hand with `cast files add` is scoped the same
+// so a repo someone registered by hand with `swarm files add` is scoped the same
 // way a discovered project vault is.
 // ---------------------------------------------------------------------------
 

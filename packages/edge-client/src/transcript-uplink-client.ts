@@ -3,8 +3,8 @@ import {
   TRANSCRIPT_APPEND_OPERATION,
   type TranscriptAppendResult,
   type TranscriptAppendWrite,
-} from "@codecast/edge-contract";
-import { makeFacade } from "@codecast/effect-kit/effect";
+} from "@swarm/edge-contract";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import { fileTranscriptSpool } from "./transcript-spool";
 import {

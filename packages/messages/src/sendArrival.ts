@@ -1,4 +1,4 @@
-// When a `cast send` reaches its target, decided at send time from facts the
+// When a `swarm send` reaches its target, decided at send time from facts the
 // server already holds. Idea from flopwire's send receipt `arrives`
 // (docs/messaging.md step 3).
 //   now            live and settled: the daemon types it in right away

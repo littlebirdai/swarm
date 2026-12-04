@@ -15,8 +15,8 @@ import {
   CARD_GATE_NODE_ID,
   verdictLabel,
   verdictOfOption,
-} from "@codecast/line/changeCard";
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
+} from "@swarm/line/changeCard";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
 
 type Answer = { status: string; answer_index?: number; answer_text?: string };
 

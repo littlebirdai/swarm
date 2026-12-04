@@ -19,16 +19,16 @@
 //   read its new rows before the phone showed it; they are merged first.
 import { AppState, type AppStateStatus } from "react-native";
 import { ConvexHttpClient } from "convex/browser";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { socketStats } from "@codecast/network/socket-stats";
-import { readForward } from "@codecast/client-hooks/inbox-warm";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { socketStats } from "@swarm/network/socket-stats";
+import { readForward } from "@swarm/client-hooks/inbox-warm";
 import {
   ensureHydrated,
   isConvexId,
   useInboxStore,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import { convex, CONVEX_URL } from "@/lib/convex";
-import { pushPrefetchNative } from "@/modules/codecast-push-prefetch";
+import { pushPrefetchNative } from "@/modules/swarm-push-prefetch";
 
 // A live socket answers the return's probe query well inside this.
 const PROOF_WINDOW_MS = 5_000;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `cast computer` measured against an app that reports its own state.
+ * `swarm computer` measured against an app that reports its own state.
  *
  *   bun scripts/computer-bench.ts run --label base --out /tmp/cc-bench/base.json
  *   bun scripts/computer-bench.ts compare /tmp/cc-bench/base.json /tmp/cc-bench/new.json

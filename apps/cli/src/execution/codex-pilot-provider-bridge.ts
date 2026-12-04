@@ -1,13 +1,10 @@
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
-import type { DeliveryBridge, ReceiptJournal } from "@codecast/delivery";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
+import type { DeliveryBridge, ReceiptJournal } from "@swarm/delivery";
 import {
   STEER_BATON_CAPABILITY,
   type PermitsNextResponse,
-} from "@codecast/edge-contract";
-import type {
-  DeliveryOutcome,
-  OwnedSession,
-} from "@codecast/provider-contract";
+} from "@swarm/edge-contract";
+import type { DeliveryOutcome, OwnedSession } from "@swarm/provider-contract";
 
 const RECEIPT_READ_MS = 5_000;
 

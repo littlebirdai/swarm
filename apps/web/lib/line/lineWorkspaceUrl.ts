@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/line-workspace-url";
+export * from "@swarm/client-models/line/line-workspace-url";

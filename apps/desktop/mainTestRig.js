@@ -47,14 +47,14 @@ class FakeWindow {
       getZoomFactor: () => this.zoom,
       executeJavaScript: () => Promise.resolve(),
       setWindowOpenHandler: () => {},
-      getURL: () => this.url ?? "https://codecast.sh/",
+      getURL: () => this.url ?? "https://swarm.littlebird.ai/",
       reloadIgnoringCache: () => {},
       reload: () => this.record("reload"),
       isLoadingMainFrame: () => false,
       openDevTools: () => {},
       session: { clearCache: () => Promise.resolve() },
     });
-    this.webContents.mainFrame = { url: "https://codecast.sh/" };
+    this.webContents.mainFrame = { url: "https://swarm.littlebird.ai/" };
   }
   record(name, ...args) {
     this.calls.push([name, ...args]);
@@ -302,9 +302,7 @@ const harness = {
   userData: null,
 
   setup() {
-    harness.userData = fs.mkdtempSync(
-      path.join(os.tmpdir(), "codecast-mainrig-"),
-    );
+    harness.userData = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-mainrig-"));
   },
 
   teardown() {

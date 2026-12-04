@@ -33,25 +33,25 @@ import type {
   ShellProcessGone,
   VoiceMirror,
   VoiceOpenPayload,
-} from "@codecast/desktop-contract/bridge";
+} from "@swarm/desktop-contract/bridge";
 import {
   normalizeCallWindowSize,
   type CallSize,
   type CallWindowSizeRequest,
   type LegacyFloatSize,
   type VoiceWindowShape,
-} from "@codecast/desktop-contract/call-window-policy";
-import type { ShortcutKey } from "@codecast/desktop-contract/shortcuts";
+} from "@swarm/desktop-contract/call-window-policy";
+import type { ShortcutKey } from "@swarm/desktop-contract/shortcuts";
 import {
   BROWSER_PANE_CAPABILITIES_CHANNEL,
   BROWSER_PANE_CHANNEL,
   SHARE_CURSORS_CHANNEL,
-} from "@codecast/desktop-contract/channels";
+} from "@swarm/desktop-contract/channels";
 import { followWindowIdle } from "./idleAnimationPause";
 
 declare global {
   interface Window {
-    __CODECAST_ELECTRON__?: CodecastDesktopBridge;
+    __SWARM_ELECTRON__?: CodecastDesktopBridge;
   }
 }
 
@@ -163,7 +163,7 @@ export async function openCallRingWindow(): Promise<boolean> {
 export function isTransparentWindow(): boolean {
   return (
     typeof window !== "undefined" &&
-    window.__CODECAST_ELECTRON__?.isTransparentWindow === true
+    window.__SWARM_ELECTRON__?.isTransparentWindow === true
   );
 }
 
@@ -171,12 +171,12 @@ export function isTransparentWindow(): boolean {
 export function isCallRingWindow(): boolean {
   return (
     typeof window !== "undefined" &&
-    window.__CODECAST_ELECTRON__?.isCallRingWindow === true
+    window.__SWARM_ELECTRON__?.isCallRingWindow === true
   );
 }
 
 export function isElectron(): boolean {
-  return typeof window !== "undefined" && !!window.__CODECAST_ELECTRON__;
+  return typeof window !== "undefined" && !!window.__SWARM_ELECTRON__;
 }
 
 // Resolve an Electron bridge method, returning undefined when it isn't present.
@@ -186,9 +186,9 @@ export function isElectron(): boolean {
 // as required, so a bare `?.method?.()` would silently no-op instead of letting
 // the caller fall back.
 export function bridge<
-  K extends keyof NonNullable<Window["__CODECAST_ELECTRON__"]>,
->(method: K): NonNullable<Window["__CODECAST_ELECTRON__"]>[K] | undefined {
-  const b = window.__CODECAST_ELECTRON__;
+  K extends keyof NonNullable<Window["__SWARM_ELECTRON__"]>,
+>(method: K): NonNullable<Window["__SWARM_ELECTRON__"]>[K] | undefined {
+  const b = window.__SWARM_ELECTRON__;
   const fn = b?.[method];
   return typeof fn === "function" ? (fn.bind(b) as any) : undefined;
 }
@@ -218,7 +218,7 @@ export function openExternalUrl(url: string): void {
 // used: no bridge, no verb to call. It is the WRONG question for "is there a
 // shell around me", because the global is exactly what goes missing when the
 // preload fails. Build 1.1.100 shipped a preload that required a module under a
-// sandboxed renderer; it threw, __CODECAST_ELECTRON__ never existed, and every
+// sandboxed renderer; it threw, __SWARM_ELECTRON__ never existed, and every
 // caller believed it was in a browser — so window.open, which Electron hands to
 // shell.openExternal, popped surfaces of the app out into CHROME.
 //
@@ -250,7 +250,7 @@ export function desktopShellVersion(): string | null {
 export function isDetachedTabWindow(): boolean {
   return (
     typeof window !== "undefined" &&
-    window.__CODECAST_ELECTRON__?.isTabWindow === true
+    window.__SWARM_ELECTRON__?.isTabWindow === true
   );
 }
 
@@ -283,7 +283,7 @@ export const DOCK_FACES_TITLE = "Dock the faces back in the header";
 export function isPeopleWindow(): boolean {
   return (
     typeof window !== "undefined" &&
-    window.__CODECAST_ELECTRON__?.isPeopleWindow === true
+    window.__SWARM_ELECTRON__?.isPeopleWindow === true
   );
 }
 
@@ -316,7 +316,7 @@ export async function getAlwaysOnTop(): Promise<boolean> {
 export function canPin(): boolean {
   return (
     (isPeopleWindow() || isVoiceHost()) &&
-    typeof window.__CODECAST_ELECTRON__?.setAlwaysOnTop === "function"
+    typeof window.__SWARM_ELECTRON__?.setAlwaysOnTop === "function"
   );
 }
 
@@ -822,7 +822,7 @@ export function navigateMainWindow(path: string): boolean {
   if (!opener || opener.closed) return false;
   try {
     // A real navigation, not an event: the opener only listens for
-    // `codecast-navigate` on the desktop, and a popup's opener is a browser
+    // `swarm-navigate` on the desktop, and a popup's opener is a browser
     // tab. Same origin, so this is allowed; the app boots from its local cache,
     // so the tab lands on the DM rather than on a loading screen.
     opener.location.href = path;
@@ -836,7 +836,7 @@ export function navigateMainWindow(path: string): boolean {
 
 // ---------------------------------------------------------------------------
 // OS-global shortcuts (Electron globalShortcut) — the bindings that work from
-// any app, not just inside Codecast. One metadata list feeds both the desktop
+// any app, not just inside Swarm. One metadata list feeds both the desktop
 // settings page and the keyboard shortcuts help panel.
 // ---------------------------------------------------------------------------
 
@@ -860,7 +860,7 @@ export const DESKTOP_SHORTCUTS: {
   {
     key: "toggleWindow",
     label: "Toggle Main Window",
-    description: "Show or hide the main Codecast window",
+    description: "Show or hide the main Swarm window",
   },
   {
     key: "togglePalette",
@@ -893,7 +893,7 @@ export async function getDesktopShortcutConfig(): Promise<DesktopShortcutConfig 
 }
 
 // ---------------------------------------------------------------------------
-// Browser → desktop hand-off (codecast:// deep links).
+// Browser → desktop hand-off (swarm:// deep links).
 //
 // The contract — link format, the gate that decides whether a browser page
 // should redirect into the app, the localStorage mirror, and the pre-boot runner
@@ -1004,7 +1004,7 @@ export function getLastDesktopActivityAt(): number {
 }
 
 // Milliseconds since the machine's last user input. On Electron this is the
-// OS-wide answer (powerMonitor), so it stays correct while Codecast sits
+// OS-wide answer (powerMonitor), so it stays correct while Swarm sits
 // unfocused behind another app. In a browser we only see input on our own
 // page — callers pass their best in-page activity floor.
 export async function getIdleMs(inPageActivityFloor: number): Promise<number> {
@@ -1034,7 +1034,7 @@ export function shouldApplyAutoDeepLink(
   return now - lastInputAt > AUTO_DEEPLINK_QUIET_MS;
 }
 
-// What to do with a codecast:// link the shell delivered. Pure so the whole
+// What to do with a swarm:// link the shell delivered. Pure so the whole
 // policy is unit-testable; the provider only wires the three outcomes.
 //  - navigate: move the view. A link the user clicked always does; an auto
 //    handoff (the browser page redirecting itself) does only once the desktop
@@ -1311,7 +1311,7 @@ export function checkForUpdate(opts?: { manual?: boolean }) {
 export function hasInProcessUpdater(): boolean {
   return (
     isElectron() &&
-    typeof window.__CODECAST_ELECTRON__?.checkForUpdate === "function"
+    typeof window.__SWARM_ELECTRON__?.checkForUpdate === "function"
   );
 }
 

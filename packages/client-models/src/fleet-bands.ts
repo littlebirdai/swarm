@@ -12,25 +12,22 @@
 //   RUNNING    genuinely making progress right now (or a send in flight).
 //   FINISHED   ran to completion, nothing asked — idle with messages.
 
-import { type InboxSession } from "@codecast/client-store/inbox-store";
+import { type InboxSession } from "@swarm/client-store/inbox-store";
 import {
   type PlacedInbox,
   type PlaceInboxState,
-} from "@codecast/client-store/inbox/view/placement-model";
-import { placeInboxRows } from "@codecast/client-store/inbox/view/place-inbox-rows";
-import { isAgentActive } from "@codecast/client-store/inbox/utils/session-classify";
-import { getProjectName } from "@codecast/client-store/inbox/utils/project-paths";
-import { teamInboxIdsOf } from "@codecast/client-store/inbox/view/inbox-membership";
-import { THREAD_STATE_STALE_MSGS } from "@codecast/sessions/threadState";
-import { isLivenessStale } from "@codecast/sessions/agentStatus";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
-import {
-  threadStateView,
-  compactAge,
-} from "@codecast/sessions/thread-state-view";
+} from "@swarm/client-store/inbox/view/placement-model";
+import { placeInboxRows } from "@swarm/client-store/inbox/view/place-inbox-rows";
+import { isAgentActive } from "@swarm/client-store/inbox/utils/session-classify";
+import { getProjectName } from "@swarm/client-store/inbox/utils/project-paths";
+import { teamInboxIdsOf } from "@swarm/client-store/inbox/view/inbox-membership";
+import { THREAD_STATE_STALE_MSGS } from "@swarm/sessions/threadState";
+import { isLivenessStale } from "@swarm/sessions/agentStatus";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
+import { threadStateView, compactAge } from "@swarm/sessions/thread-state-view";
 import { sessionCardSummary } from "./session-summary";
-import { formatModel } from "@codecast/render/conversation-processor";
+import { formatModel } from "@swarm/render/conversation-processor";
 
 export type FleetBand = "needsYou" | "running" | "finished";
 

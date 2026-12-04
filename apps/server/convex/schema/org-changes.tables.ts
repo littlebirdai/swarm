@@ -12,7 +12,7 @@ export const orgChangeTables = {
   // accepted ask, one Settings save, one drag on the chart) and is the entry
   // History shows; an accept all runs over several transactions, so the batch
   // is a row of its own that outlives a mutation. The shapes are
-  // @codecast/org/orgChange.
+  // @swarm/org/orgChange.
   // `workspace` is the ACCESS key (lib/access): the boundary of the roles the
   // change touched, `team:<id>` or `user:<id>`, written once. `team_id` is
   // ROUTING only. `user_id` is the person who made the change.
@@ -210,7 +210,7 @@ export const orgChangeTables = {
   org_proposal_changes: defineTable({
     proposal_id: v.id("org_proposals"),
     seq: v.number(),
-    // An OrgChange (@codecast/org/orgProposal): validated at
+    // An OrgChange (@swarm/org/orgProposal): validated at
     // create, stored as it was written so an edit is a diff against it.
     change: v.any(),
     rationale: v.string(),
@@ -279,7 +279,7 @@ export const orgChangeTables = {
     // while `at` is later than the row's last revision; an amend makes the
     // row answerable again.
     reply: v.optional(orgChangeReplyValidator),
-    // The author's answer to a question on this change (`cast org revise
+    // The author's answer to a question on this change (`swarm org revise
     // --answer`). The card shows it under the person's words it came after.
     answer: v.optional(v.object({ text: v.string(), at: v.number() })),
   }).index("by_proposal", ["proposal_id", "seq"]),

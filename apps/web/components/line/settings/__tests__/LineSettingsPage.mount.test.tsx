@@ -1,7 +1,7 @@
 import { afterAll, expect, mock, test } from "bun:test";
 import { act } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { api } from "@codecast/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../../../store/inboxStore";
 import { webBuilders } from "../../../../test-helpers/builders";
 import {
@@ -47,7 +47,7 @@ const lineProfile = {
       source: "evals",
       kind: ["regression"],
       fingerprint: "evals:<surface>",
-      runs: "cast trigger tr-9",
+      runs: "swarm trigger tr-9",
     },
   ],
   root: "/src/codecast",
@@ -60,7 +60,7 @@ const lineProfile = {
     "https://github.com/codecast-sh/codecast/blob/main/docs/prompting.md",
   size_budget: 300,
   watch_days: 7,
-  commands: { check: "cast check", prove: null, eval: null, ship: null },
+  commands: { check: "swarm check", prove: null, eval: null, ship: null },
   caps: { cards: 5 },
   sources: {
     principles: "file",
@@ -80,14 +80,14 @@ const lineProfile = {
     "no ship command: the ship station runs Ship, which opens a pull request and merges only under [line.merge] auto or the line's role's merge grant",
   ],
   warnings: [],
-  file: ".codecast/line.toml",
+  file: ".swarm/line.toml",
   device_id: "mac-1",
   published_at: now - 1000,
 };
 
 const project = builders.project.build({
   short_id: "pr-1",
-  title: "Codecast",
+  title: "Swarm",
   workspace: WS,
 });
 const task = builders.task.build({
@@ -185,7 +185,7 @@ test("the sections read in order, each value says where it came from, and the St
     ),
   ).toEqual(["listens", "holds", "checks", "limits", "stations"]);
   expect(row(host, "Check").querySelector(".lset-value")!.textContent).toBe(
-    "cast check",
+    "swarm check",
   );
   expect(row(host, "Check").querySelector(".lset-src")!.textContent).toBe(
     "file",
@@ -310,7 +310,7 @@ test("an edit shows at once and waits on the machine; a daemon refusal stops sho
           command_id: "cmd-1",
           executed_at: Date.now(),
           error:
-            "/src/codecast/.codecast/line.toml: [line] size_budget must be at most 2000",
+            "/src/codecast/.swarm/line.toml: [line] size_budget must be at most 2000",
         },
       ],
       { isDelta: true },

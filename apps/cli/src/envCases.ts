@@ -4,11 +4,11 @@
 // prints only their count and version. `fetchCaseSet` opens a logged fetch
 // and reads every page. `withCaseFile` hands a run the set: it writes the
 // cases to a file in a private temp directory, names it to the runner
-// (CODECAST_ENV_CASES), and removes the directory when the run ends, the
+// (SWARM_ENV_CASES), and removes the directory when the run ends, the
 // process exits or it is interrupted; a directory a killed run left behind is
 // swept by the next fetch. `heldTreeProblem` keeps a held run on committed,
 // reviewed harness code. Nothing here prints a held case; a dev set is
-// readable by design (`cast env cases get`).
+// readable by design (`swarm env cases get`).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,8 +22,8 @@ import {
   type CaseSetRead,
   type CaseSetSplit,
   type EnvCaseSetStanding,
-} from "@codecast/goals/envCases";
-import { ENVS_REL_PATH, type EnvDeclaration } from "@codecast/goals/envs";
+} from "@swarm/goals/envCases";
+import { ENVS_REL_PATH, type EnvDeclaration } from "@swarm/goals/envs";
 import type { Post } from "./envCommand.js";
 
 const TMP_PREFIX = "cast-cases-";
@@ -334,7 +334,7 @@ type Palette = Record<
   string
 >;
 
-/** The case-set lines `cast env show <key>` prints: each split's size, version and last attempt, then the access log. */
+/** The case-set lines `swarm env show <key>` prints: each split's size, version and last attempt, then the access log. */
 export function caseSetLines(
   p: Palette,
   log: CaseSetLog,

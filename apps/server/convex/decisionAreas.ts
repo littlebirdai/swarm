@@ -8,7 +8,7 @@
 // areas. Three ways in:
 // - "Change areas" on the Decisions page's Team view: mapAreas previews the
 //   map, and the store's applyDecisionAreas applies it (dispatch).
-// - `cast team focus "<words>"` (focusForCli): maps and applies, or previews
+// - `swarm team focus "<words>"` (focusForCli): maps and applies, or previews
 //   with --dry-run.
 // - A workspace with no areas asks its admins once, as a decision card
 //   (askForAreas): "Who decides for which areas?", its first option a split
@@ -32,7 +32,7 @@ import { CHEAP_MODEL } from "./lib/anthropic";
 import { syncDecisionInbox } from "./lib/decisionInbox";
 import { withdrawCore } from "./sessionDecisions";
 import { allRolesInBoundary } from "./lib/orgAccess";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import {
   AREAS_CARD_LEAVE,
   AREAS_CARD_QUESTION,
@@ -48,7 +48,7 @@ import {
   type AreaSignal,
   type AreasRosterMember,
   type AreasRosterProject,
-} from "@codecast/decisions/decisionAreas";
+} from "@swarm/decisions/decisionAreas";
 
 type Ctx = { db: any; scheduler?: any };
 
@@ -598,7 +598,7 @@ export async function settleAreasCard(
   });
 }
 
-// ── CLI: `cast team focus "<words>"` ──
+// ── CLI: `swarm team focus "<words>"` ──
 
 export const cliCaller = internalQuery({
   args: { api_token: v.string(), team_id: v.optional(v.string()) },

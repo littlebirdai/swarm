@@ -3,14 +3,14 @@ import {
   orderCliWatchCandidates,
   readCliAskingSessions,
 } from "./cli-inbox-reads.rules";
-import { isHotRow, splitRows } from "@codecast/inbox/inboxSplit";
+import { isHotRow, splitRows } from "@swarm/inbox/inboxSplit";
 import {
   inboxEpoch,
   rideLeadPlacements,
   type InboxBucket,
   type InboxTruncation,
-} from "@codecast/inbox/inboxProjection";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+} from "@swarm/inbox/inboxProjection";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { Doc, Id } from "../_generated/dataModel";
 import { shouldShowInInbox } from "../inboxFilters";
 import {

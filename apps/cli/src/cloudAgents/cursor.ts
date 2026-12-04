@@ -10,15 +10,15 @@
  * renders the transcript from the conversation and the log.
  *
  * The core (watcher.ts, sessions.ts) does the rest: the mirror under
- * ~/.codecast/cursor-cloud/<agent id>/, which the daemon syncs as a cursor
+ * ~/.swarm/cursor-cloud/<agent id>/, which the daemon syncs as a cursor
  * session (the mirror route every provider shares), and the create /
  * follow-up / cancel paths. The key is the user's
- * Cursor API key from the provider key store (`cast keys set cursor`).
+ * Cursor API key from the provider key store (`swarm keys set cursor`).
  */
 import {
   CLOUD_AGENT_PROVIDERS,
   isCloudAgentId,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   CloudApiError,
   cloudApiVerdict,

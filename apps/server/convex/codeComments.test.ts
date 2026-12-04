@@ -95,7 +95,7 @@ function context(user: string | null, seed: Record<string, any[]> = {}) {
 }
 
 describe("codeComments.create", () => {
-  test("writes a codecast comment, records the event and queues the mirror", async () => {
+  test("writes a swarm comment, records the event and queues the mirror", async () => {
     const ctx = context(USER);
     const result = await (create as any)._handler(ctx, {
       repository: "codecast-sh/codecast",
@@ -114,7 +114,7 @@ describe("codeComments.create", () => {
       line_number: 42,
       author_user_id: USER,
       author_kind: "user",
-      codecast_origin: true,
+      swarm_origin: true,
       conversation_id: CONV,
       resolved: false,
     });
@@ -123,7 +123,7 @@ describe("codeComments.create", () => {
     const event = ctx.db._tables.external_events[0];
     expect(event).toMatchObject({
       kind: "code_comment",
-      source: "codecast",
+      source: "swarm",
       team_id: TEAM,
       title: "src/foo.ts:42",
       summary: "this leaks on the error path",
@@ -179,7 +179,7 @@ describe("codeComments.create", () => {
     expect(ctx.db._tables.external_events[0].summary).toBe(content);
   });
 
-  test("an unanchored comment naming no pull request stays inside codecast", async () => {
+  test("an unanchored comment naming no pull request stays inside swarm", async () => {
     const ctx = context(USER);
     await (create as any)._handler(ctx, {
       repository: "codecast-sh/codecast",
@@ -200,7 +200,7 @@ describe("codeComments.create", () => {
     expect(ctx.db._tables.review_comments[0].author_kind).toBe("agent");
   });
 
-  test("mirror false keeps the comment inside codecast", async () => {
+  test("mirror false keeps the comment inside swarm", async () => {
     const ctx = context(USER);
     await (create as any)._handler(ctx, {
       repository: "codecast-sh/codecast",
@@ -647,14 +647,14 @@ describe("codeComments.create fan-out", () => {
       lineNumber: 42,
       lineEnd: 44,
       content: "does this leak?\nsee the catch",
-      url: "https://codecast.sh/commit/codecast-sh/codecast/" + HEAD,
+      url: "https://swarm.littlebird.ai/commit/codecast-sh/codecast/" + HEAD,
       isReply: false,
     });
     expect(prompt).toContain(
       "Ashot mentioned you in a code comment on codecast-sh/codecast@abcdef1, at src/foo.ts:42-44.",
     );
     expect(prompt).toContain("> does this leak?\n> see the catch");
-    expect(prompt).toContain("The thread: https://codecast.sh/commit/");
+    expect(prompt).toContain("The thread: https://swarm.littlebird.ai/commit/");
   });
 });
 
@@ -675,7 +675,7 @@ function mirroredRow(overrides: Record<string, any> = {}) {
     content: "first",
     author_user_id: USER,
     author_kind: "user",
-    codecast_origin: true,
+    swarm_origin: true,
     github_comment_id: 501,
     resolved: false,
     created_at: 1,

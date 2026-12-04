@@ -32,7 +32,7 @@ describe("profile identity stays attached to the captured credential", () => {
       },
     });
   const secretPath = (name: string) =>
-    path.join(testHome, ".codecast", "cc-accounts", `${name}.json`);
+    path.join(testHome, ".swarm", "cc-accounts", `${name}.json`);
   const readSnapshot = (name: string) =>
     JSON.parse(fs.readFileSync(secretPath(name), "utf8"));
   const setActive = (name: keyof typeof identities, version: number) => {
@@ -50,13 +50,13 @@ describe("profile identity stays attached to the captured credential", () => {
   beforeEach(() => {
     testHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-identity-race-"));
     originalEnv = Object.fromEntries(
-      ["HOME", "CODECAST_DIR", "CC_ACCOUNTS_FORCE_FILE"].map((key) => [
+      ["HOME", "SWARM_DIR", "CC_ACCOUNTS_FORCE_FILE"].map((key) => [
         key,
         process.env[key],
       ]),
     );
     process.env.HOME = testHome;
-    process.env.CODECAST_DIR = path.join(testHome, ".codecast");
+    process.env.SWARM_DIR = path.join(testHome, ".swarm");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
     fs.mkdirSync(path.join(testHome, ".claude"), { recursive: true });
     fs.mkdirSync(path.dirname(secretPath("alpha")), { recursive: true });
@@ -75,11 +75,11 @@ describe("profile identity stays attached to the captured credential", () => {
       }
     }
     fs.writeFileSync(
-      path.join(testHome, ".codecast", "cc-accounts.json"),
+      path.join(testHome, ".swarm", "cc-accounts.json"),
       JSON.stringify({ profiles }),
     );
     fs.writeFileSync(
-      path.join(testHome, ".codecast", "cc-identity.json"),
+      path.join(testHome, ".swarm", "cc-identity.json"),
       JSON.stringify({ tokens }),
     );
     setActive("alpha", 2);

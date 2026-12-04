@@ -9,7 +9,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { buildMod } from "./build.js";
 import { scaffoldFiles } from "./scaffold.js";
-import type { FrameToHost, HostToFrame } from "@codecast/mods/mods";
+import type { FrameToHost, HostToFrame } from "@swarm/mods/mods";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -106,7 +106,7 @@ function runFrame(
   return { send, next, out };
 }
 
-describe("cast mod build + the frame protocol", () => {
+describe("swarm mod build + the frame protocol", () => {
   test("the scaffold builds, renders its pane with live data, and runs its handlers and command", async () => {
     const dir = writeMod("fleet-pulse", scaffoldFiles("fleet-pulse"));
     const build = await buildMod(dir);
@@ -176,12 +176,12 @@ describe("cast mod build + the frame protocol", () => {
 
   test("a fence renders from its code, and a render that throws reports the error instead of a tree", async () => {
     const dir = writeMod("t", {
-      "codecast-mod.json": JSON.stringify({
+      "swarm-mod.json": JSON.stringify({
         name: "fence-test",
         fences: [{ lang: "shout" }],
         panes: [{ id: "boom", title: "Boom" }],
       }),
-      "ui.tsx": `import { h, Text } from "codecast-mod";
+      "ui.tsx": `import { h, Text } from "swarm-mod";
 export function register(on: any) {
   on("ui.render", { fence: "shout" }, async ($: any, e: any) => <Text weight="bold">{e.props.code.toUpperCase()}</Text>);
   on("ui.render", { pane: "boom" }, async () => { throw new Error("kaboom"); });
@@ -212,10 +212,10 @@ export function register(on: any) {
 
   test("the server half is bundled on its own, without the SDK, for the relay's sandbox", async () => {
     const files = scaffoldFiles("server-half");
-    const manifest = JSON.parse(files["codecast-mod.json"]);
+    const manifest = JSON.parse(files["swarm-mod.json"]);
     const dir = writeMod("server-half", {
       ...files,
-      "codecast-mod.json": JSON.stringify({ ...manifest, server: "server.ts" }),
+      "swarm-mod.json": JSON.stringify({ ...manifest, server: "server.ts" }),
       "server.ts": `import { double } from "./math";\nextension.action("double", (_ctx, payload) => double(payload.n));\n`,
       "math.ts": `export const double = (n: number) => n * 2;\n`,
     });
@@ -233,7 +233,7 @@ export function register(on: any) {
     });
     expect([...actions.keys()]).toEqual(["double"]);
     expect(actions.get("double")!({}, { n: 21 })).toBe(42);
-    expect(build.server!.code).not.toContain("codecast-mod");
+    expect(build.server!.code).not.toContain("swarm-mod");
 
     fs.rmSync(path.join(dir, "server.ts"));
     const missing = await buildMod(dir);
@@ -244,7 +244,7 @@ export function register(on: any) {
 
   test("the build refuses code that needs a grant the manifest does not give", async () => {
     const dir = writeMod("t", {
-      "codecast-mod.json": JSON.stringify({
+      "swarm-mod.json": JSON.stringify({
         name: "greedy",
         panes: [{ id: "main", title: "Main" }],
       }),
@@ -260,7 +260,7 @@ export function register(on: any) {
 
   test("a manifest with an unknown key or a reserved fence is refused with the reason", async () => {
     const dir = writeMod("t", {
-      "codecast-mod.json": JSON.stringify({
+      "swarm-mod.json": JSON.stringify({
         name: "bad",
         fences: [{ lang: "mermaid" }],
         pains: [],
@@ -293,13 +293,13 @@ describe("AGENTS.md, the mod's surface for agents", () => {
   test("instructions in both AGENTS.md and the manifest are refused, and an oversized file is named", async () => {
     const files = scaffoldFiles("agent-twice");
     const manifest = {
-      ...JSON.parse(files["codecast-mod.json"]),
+      ...JSON.parse(files["swarm-mod.json"]),
       agents: "inline",
     };
     const both = await buildMod(
       writeMod("agent-twice", {
         ...files,
-        "codecast-mod.json": JSON.stringify(manifest),
+        "swarm-mod.json": JSON.stringify(manifest),
       }),
     );
     expect(both.ok).toBe(false);

@@ -1,7 +1,7 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { findEntityInStore } from "@codecast/client-models/live-entities";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { findEntityInStore } from "@swarm/client-models/live-entities";
 import { useSyncCollection } from "./use-sync-collection";
 
 const select = (row: unknown) => (row ? [row] : []);

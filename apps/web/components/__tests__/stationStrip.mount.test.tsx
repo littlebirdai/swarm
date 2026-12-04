@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { act, type ReactElement } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { LineTask } from "../../lib/taskLine";
 import type { TaskItem } from "../../store/slices/tasks-slice";
 import { webBuilders } from "../../test-helpers/builders";
@@ -240,7 +240,7 @@ describe("StationStrip", () => {
     const forkRun = {
       ...run,
       workflow_id: WF_ID,
-      workflow_name: "Steps for Codecast",
+      workflow_name: "Steps for Swarm",
     };
     seed = {
       workflowRuns: { [RUN_ID]: forkRun },
@@ -248,7 +248,7 @@ describe("StationStrip", () => {
         [WF_ID]: {
           _id: WF_ID,
           slug: "line-pr-1",
-          name: "Steps for Codecast",
+          name: "Steps for Swarm",
           nodes: [{ id: "review", label: "Review" }],
         },
       },
@@ -256,7 +256,7 @@ describe("StationStrip", () => {
         p1: {
           _id: "p1",
           short_id: "pr-1",
-          title: "Codecast",
+          title: "Swarm",
           workspace: "user:u1",
         },
       },

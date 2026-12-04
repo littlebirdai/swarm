@@ -1,6 +1,6 @@
 import { sanitizeConvexObjectKeys } from "./convexFieldNames";
 import { type QueryCtx, type MutationCtx } from "../functions";
-import { titleLine } from "@codecast/messages/machineMessages";
+import { titleLine } from "@swarm/messages/machineMessages";
 import { resolveConversationRefRanked } from "../conversationSessionLookup";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Doc, Id } from "../_generated/dataModel";
@@ -412,7 +412,7 @@ export async function getConversationByRawId(ctx: QueryCtx, raw: string) {
   return id ? await ctx.db.get(id) : null;
 }
 
-// A user turn delivered by a teammate (web or `cast send` into someone else's
+// A user turn delivered by a teammate (web or `swarm send` into someone else's
 // session) carries from_user_id — the sender, stamped when the echo is matched
 // to its pending row. Attach that sender's display identity so the UI renders
 // the turn as them instead of the conversation owner. Owner turns stay bare,

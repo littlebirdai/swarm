@@ -6,14 +6,11 @@
 import { useMemo } from "react";
 import { ScrollView, View as RNView, StyleSheet } from "react-native";
 import { Stack, useRouter } from "expo-router";
-import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import {
-  orderTargets,
-  targetNow,
-} from "@codecast/client-models/deploys/targets";
-import { compactAge } from "@codecast/sessions/thread-state-view";
-import { devPushWords } from "@codecast/line/deploy-record";
+import { useDeployTargets } from "@swarm/client-hooks/use-sync-deploy-targets";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { orderTargets, targetNow } from "@swarm/client-models/deploys/targets";
+import { compactAge } from "@swarm/sessions/thread-state-view";
+import { devPushWords } from "@swarm/line/deploy-record";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { useActiveTeamId } from "@/hooks/useWorkspaceArgs";

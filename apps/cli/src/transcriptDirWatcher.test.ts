@@ -7,7 +7,7 @@ import { describe, test, expect } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import {
   TranscriptDirWatcher,
   transcriptDirWatcherConfig,
@@ -626,7 +626,7 @@ describe("grok cwd-slug encode/decode", () => {
     // Long cwds (>255 encoded bytes) use `{slug}-{blake3_16}` dir names, which
     // decode to relative text; there the dir's `.cwd` file / summary.json cwd is
     // the source of truth, so the decoder must refuse rather than guess.
-    expect(decodeGrokCwdSlug("codecast-0123456789abcdef")).toBeNull();
+    expect(decodeGrokCwdSlug("swarm-0123456789abcdef")).toBeNull();
     expect(decodeGrokCwdSlug("%ZZbroken")).toBeNull();
     expect(decodeGrokCwdSlug("%2Fok")).toBe("/ok");
   });

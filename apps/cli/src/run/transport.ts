@@ -1,5 +1,5 @@
 /**
- * How `cast run` reaches a host (run/client.ts): ssh in production, a local
+ * How `swarm run` reaches a host (run/client.ts): ssh in production, a local
  * shell standing in for one in tests, the shell line that installs and calls
  * the host runner, and picking a host by what its runner reports.
  */
@@ -121,7 +121,7 @@ export function localTransport(home: string, label = "local"): Transport {
   const env = () => ({
     ...process.env,
     HOME: home,
-    CAST_RUN_ROOT: path.join(home, ".codecast", "run"),
+    SWARM_RUN_ROOT: path.join(home, ".swarm", "run"),
   });
   return {
     label,
@@ -237,11 +237,11 @@ export function runnerCommand(
   const { hash } = runnerProgram();
   return [
     HOST_PATH_EXPORT,
-    `R="$HOME/.codecast/run/bin/runner-${hash}.js"`,
+    `R="$HOME/.swarm/run/bin/runner-${hash}.js"`,
     opts.install === false
-      ? `[ -s "$R" ] && touch "$R" || { echo "cast run host: runner missing" >&2; exit 71; }`
+      ? `[ -s "$R" ] && touch "$R" || { echo "swarm run host: runner missing" >&2; exit 71; }`
       : // A runner cut off on the way (a probe timing out mid-send) must never be saved: its hash has to match before it is kept.
-        `if [ -s "$R" ]; then touch "$R"; cat >/dev/null; else mkdir -p "$HOME/.codecast/run/bin" && cat > "$R.$$" && H=$( (sha256sum "$R.$$" 2>/dev/null || shasum -a 256 "$R.$$") | cut -c1-16) && [ "$H" = "${hash}" ] && mv "$R.$$" "$R" || { rm -f "$R.$$"; echo "cast run host: the runner arrived incomplete" >&2; exit 71; }; fi`,
+        `if [ -s "$R" ]; then touch "$R"; cat >/dev/null; else mkdir -p "$HOME/.swarm/run/bin" && cat > "$R.$$" && H=$( (sha256sum "$R.$$" 2>/dev/null || shasum -a 256 "$R.$$") | cut -c1-16) && [ "$H" = "${hash}" ] && mv "$R.$$" "$R" || { rm -f "$R.$$"; echo "swarm run host: the runner arrived incomplete" >&2; exit 71; }; fi`,
     `exec bun "$R" ${args.map(shq).join(" ")}`,
   ].join("; ");
 }
@@ -284,7 +284,7 @@ export async function runnerJsonAsync<T>(
     throw new InfraError(
       `host runner ${args[0]} failed on ${t.label}: ${lastLine(r.stderr) || `exit ${r.status}`}`,
       r.status === 255
-        ? "the host did not answer over ssh; check it with cast remote hosts"
+        ? "the host did not answer over ssh; check it with swarm remote hosts"
         : undefined,
       EXIT_INFRA,
       r.status === 255,

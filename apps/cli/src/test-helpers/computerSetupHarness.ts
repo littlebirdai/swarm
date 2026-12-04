@@ -1,5 +1,5 @@
 /**
- * A fake Mac for `cast computer setup` (ct-49790).
+ * A fake Mac for `swarm computer setup` (ct-49790).
  *
  * The flow's whole job is what it does BEFORE it opens anything, so the fake
  * records every call in one ordered log: the reads, the confirm, and the raise.
@@ -27,7 +27,7 @@ import type {
 
 export type GrantState = Record<ComputerPermissionId, ComputerPermissionStatus>;
 
-export const HELPER_APP = "/Users/x/.codecast/computer/codecast computer.app";
+export const HELPER_APP = "/Users/x/.swarm/computer/swarm computer.app";
 
 export interface SetupHarness {
   /** Every call, in order: `read`, `confirm`, `open:<id>`, `wait`, `materialize`. */
@@ -99,7 +99,7 @@ export function setupHarness(opts: HarnessOptions): SetupHarness {
     },
     resetPermissions: async () => ({
       ...peek(),
-      bundleId: "sh.codecast.computer",
+      bundleId: "ai.littlebird.swarm.computer",
     }),
     formatPermissionsReport: (status: ComputerPermissionStatusResult) => [
       "Computer permissions checked.",

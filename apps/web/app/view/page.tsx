@@ -6,7 +6,7 @@
 // viewer, so its "open the conversation" links come here (the decision kit's
 // <dk-view>, docs/line/decision-kit/README.md).
 import { useSearchParams } from "next/navigation";
-import { parseProductViewRef } from "@codecast/connectors/productView";
+import { parseProductViewRef } from "@swarm/connectors/productView";
 import { AuthGuard } from "../../components/AuthGuard";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { ProductView } from "../../components/line/widgets/ProductView";

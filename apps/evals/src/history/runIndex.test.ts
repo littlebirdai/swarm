@@ -18,7 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { runRowProblems, type RunRow } from "@codecast/evals-api/evalsApi";
+import { runRowProblems, type RunRow } from "@swarm/evals-api/evalsApi";
 
 import {
   guardCounts,
@@ -36,7 +36,7 @@ const HEAD_TWIN = "c".repeat(40);
 
 let home: string;
 let pubDir: string;
-const prevHome = process.env.CODECAST_EVALS_HOME;
+const prevHome = process.env.SWARM_EVALS_HOME;
 
 const json = (path: string, v: unknown) =>
   writeFileSync(path, JSON.stringify(v, null, 2));
@@ -214,14 +214,14 @@ beforeEach(() => {
       },
     },
   });
-  process.env.CODECAST_EVALS_HOME = home;
+  process.env.SWARM_EVALS_HOME = home;
   resetRunIndexMemory();
 });
 
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 afterAll(() => {
-  if (prevHome === undefined) delete process.env.CODECAST_EVALS_HOME;
-  else process.env.CODECAST_EVALS_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.SWARM_EVALS_HOME;
+  else process.env.SWARM_EVALS_HOME = prevHome;
 });
 
 const opts = () => ({ home, publicFreezes: pubDir });

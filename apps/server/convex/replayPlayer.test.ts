@@ -31,8 +31,8 @@ import {
   REPLAY_FRAME_LIMITS,
   REPLAY_PLAYER_ORIGIN,
   parseReplayPlayerUrl,
-} from "@codecast/replay/replayPlayer";
-import { REPLAY_LIMITS } from "@codecast/replay/replay";
+} from "@swarm/replay/replayPlayer";
+import { REPLAY_LIMITS } from "@swarm/replay/replay";
 
 const h = (fn: any) => fn._handler;
 const NOW = Date.now();
@@ -274,7 +274,7 @@ describe("DOM chunks", () => {
         endpoint: process.env.R2_ENDPOINT!,
         accessKeyId: "rk",
         secretAccessKey: "rs",
-        bucket: "codecast-replays",
+        bucket: "swarm-replays",
       },
       { source_id: "src_row", external_id: "rec", events },
     );
@@ -663,7 +663,7 @@ describe("the capability", () => {
       h(replayPlayerManifest)(
         ctx,
         new Request(
-          `https://convex.codecast.sh/cli/replays/player?cap=${encodeURIComponent(c)}`,
+          `https://convex.swarm.littlebird.ai/cli/replays/player?cap=${encodeURIComponent(c)}`,
         ),
       );
     const ok = await call(cap);
@@ -672,7 +672,7 @@ describe("the capability", () => {
     const body = await ok.json();
     expect(body.dom_urls).toHaveLength(2);
     expect(body.dom_urls[0]).toContain(
-      "/codecast-replays/replays/src_row/rec/dom/0000-",
+      "/swarm-replays/replays/src_row/rec/dom/0000-",
     );
     expect(body.dom_urls[0]).toContain("X-Amz-Signature=");
     expect(
@@ -700,10 +700,13 @@ describe("the capability", () => {
     const admit = (cap: string) =>
       h(replayFrameAdmit)(
         ctx,
-        new Request("https://convex.codecast.sh/cli/replays/frame-admit", {
-          method: "POST",
-          body: JSON.stringify({ cap }),
-        }),
+        new Request(
+          "https://convex.swarm.littlebird.ai/cli/replays/frame-admit",
+          {
+            method: "POST",
+            body: JSON.stringify({ cap }),
+          },
+        ),
       );
     const key = (await replayCapKey())!;
     const { cap } = await mintReplayCap(key, {

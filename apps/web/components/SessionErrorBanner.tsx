@@ -19,7 +19,7 @@ import { deviceSeesPath } from "../lib/machinePicker";
 import {
   classifyApiErrorBanner,
   SAFETY_BLOCK_HINT,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import { useInboxStore } from "../store/inboxStore";
 import { AddCloudHost } from "./settings/AddCloudHost";
 
@@ -145,7 +145,7 @@ export function SessionErrorBanner({
             </ul>
             <span className="opacity-80">
               They stay on this machine;{" "}
-              <code>cast config cloud_mirror_exclude</code> lists them.
+              <code>swarm config cloud_mirror_exclude</code> lists them.
             </span>
           </>
         ) : (

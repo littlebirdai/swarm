@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
+import { parseJointMessage } from "@swarm/messages/jointMessage";
 import {
   armJointSend,
   composeJointTurn,

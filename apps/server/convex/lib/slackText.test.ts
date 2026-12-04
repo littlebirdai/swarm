@@ -23,11 +23,11 @@ const resolve = {
 };
 
 describe("slackToMarkdown", () => {
-  test("mapped mention becomes a codecast handle, unmapped becomes guarded bold", () => {
+  test("mapped mention becomes a swarm handle, unmapped becomes guarded bold", () => {
     expect(slackToMarkdown("hi <@U1> and <@U2>", resolve)).toBe(
       "hi @ashot and **@​Jordan Belman**",
     );
-    // A Slack person codecast can open is a link, still outside the mention grammar.
+    // A Slack person swarm can open is a link, still outside the mention grammar.
     expect(slackToMarkdown("<@U3> look", resolve)).toBe(
       "[@​Aivery](/chat?with=kd7) look",
     );
@@ -150,7 +150,7 @@ describe("attachments", () => {
 const out = {
   handleToSlackUser: (h: string) => (h === "ashot" ? "U1" : null),
   entityUrl: (id: string) =>
-    id === "ct-12" ? "https://codecast.sh/tasks/ct-12" : null,
+    id === "ct-12" ? "https://swarm.littlebird.ai/tasks/ct-12" : null,
 };
 
 describe("markdownToSlack", () => {
@@ -176,7 +176,7 @@ describe("markdownToSlack", () => {
   });
   test("entity ids become links", () => {
     expect(markdownToSlack("see ct-12 and ct-99", out)).toBe(
-      "see <https://codecast.sh/tasks/ct-12|ct-12> and ct-99",
+      "see <https://swarm.littlebird.ai/tasks/ct-12|ct-12> and ct-99",
     );
   });
   test("code is protected and escaped", () => {
@@ -214,6 +214,6 @@ test("decodeSlackEntities", () => {
 
 test("an entity id inside a link label is not linked twice", () => {
   expect(markdownToSlack("[ct-12](https://x.y/z) and ct-12", out)).toBe(
-    "<https://x.y/z|ct-12> and <https://codecast.sh/tasks/ct-12|ct-12>",
+    "<https://x.y/z|ct-12> and <https://swarm.littlebird.ai/tasks/ct-12|ct-12>",
   );
 });

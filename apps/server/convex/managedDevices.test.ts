@@ -1,4 +1,4 @@
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { insertDevice } from "../test-helpers/device.testkit";
 // Managed devices under convex-test: an admin sets the team's policy and
 // mints an enrollment token (only its hash is stored), a device presents the
@@ -250,11 +250,13 @@ describe("enrollment tokens", () => {
       api.managedDevices.buildEnrollmentProfile,
       { team_id: team, token },
     );
-    expect(filename).toBe("codecast-acme.mobileconfig");
+    expect(filename).toBe("swarm-acme.mobileconfig");
     expect(mobileconfig).toContain(`<string>${token}</string>`);
     expect(mobileconfig).toContain("<key>CloudHostsDisabled</key>");
     expect(mobileconfig).toContain("<string>$EMAIL</string>");
-    expect(mobileconfig).toContain("<string>sh.codecast.desktop</string>");
+    expect(mobileconfig).toContain(
+      "<string>ai.littlebird.swarm.desktop</string>",
+    );
     expect(mobileconfig).toContain(
       `<string>${profileIdentifier(String(team))}</string>`,
     );

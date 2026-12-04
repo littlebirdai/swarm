@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { convexToJson } from "convex/values";
-import { api, internal } from "@codecast/convex/convex/_generated/api";
+import { api, internal } from "@swarm/convex/convex/_generated/api";
 import { asUser, serverTest } from "../../server/test-helpers/database.testkit";
 import { fixtureRows } from "../../server/test-helpers/rows.testkit";
 import {

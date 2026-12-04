@@ -9,13 +9,13 @@ import { UsageError } from "@platform/evals/cli";
 import {
   renderGuidanceFile,
   type GuidanceMode,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { loadCorrection } from "../../corrections/store";
 import { DRY_RUN_SCRIPT } from "../../paths";
 import { gate, type AgentResult, type SurfaceImpl } from "../../surface";
 import { describeTurn } from "../roleWake/world";
 
-// guidance: the codecast sections `cast install` writes into a person's
+// guidance: the codecast sections `swarm install` writes into a person's
 // global CLAUDE.md, rendered from the catalog in this tree. Each fixture is one
 // request a person types; the run loads the rendered file as its user-level
 // CLAUDE.md, and the checks read which tool the agent reached for first. The

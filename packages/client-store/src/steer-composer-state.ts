@@ -1,6 +1,6 @@
 import { asyncAction, sync } from "./mutative-middleware";
 import type { InboxStoreState } from "./inbox-store";
-import type { api } from "@codecast/convex/convex/_generated/api";
+import type { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 
 export type SteerClaimState = NonNullable<

@@ -1,16 +1,16 @@
-import type { RelayClientOptions } from "@codecast/relay-client";
+import type { RelayClientOptions } from "@swarm/relay-client";
 import {
   RELAY_MAX_GRANTS_PER_TOKEN,
   RELAY_MAX_HUBS_PER_CONNECTION,
   RELAY_PROTOCOL_VERSION,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { expect } from "bun:test";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import { adjust } from "effect/testing/TestClock";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import { makeRelayLiveness, type RunLease } from "../src/relay-liveness-layer";
 import type { EdgeTransport } from "../src/types";
 

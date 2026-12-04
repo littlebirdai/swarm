@@ -53,14 +53,14 @@ export async function checkForForcedUpdate(
     if (compareVersions(currentVersion, minVersion) < 0) {
       // The user turned automatic updates off: the device page shows that an
       // update is required, and the update waits for someone to ask for it.
-      // A managed install (Codecast.pkg) waits for the MDM to ship a newer pkg.
+      // A managed install (Swarm.pkg) waits for the MDM to ship a newer pkg.
       if (
         watchdogHost().readConfig()?.auto_update === false ||
         isManagedInstall()
       ) {
         if (forcedUpdateDeclinedFor !== minVersion) {
           log(
-            `[UPDATE] v${currentVersion} is below the minimum v${minVersion}; ${isManagedInstall() ? "installed by the organization's MDM, so waiting for a newer Codecast.pkg" : "automatic update is off, so waiting for a manual update"}`,
+            `[UPDATE] v${currentVersion} is below the minimum v${minVersion}; ${isManagedInstall() ? "installed by the organization's MDM, so waiting for a newer Swarm.pkg" : "automatic update is off, so waiting for a manual update"}`,
           );
           forcedUpdateDeclinedFor = minVersion;
         }
@@ -301,7 +301,7 @@ export async function checkDiskVersionMismatch(): Promise<void> {
       ),
     );
     if (
-      pkg.name !== "@codecast/cli" ||
+      pkg.name !== "@swarm/cli" ||
       typeof pkg.version !== "string" ||
       !/^\d+\.\d+\.\d+$/.test(pkg.version)
     )

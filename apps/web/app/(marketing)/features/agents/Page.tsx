@@ -222,8 +222,8 @@ function ChooserSection() {
         context, a different model or a worktree don't change it. Work you
         delegate and report on is a worker. A thread a person will steer on
         their own is a fork or a plain spawn. Your agents follow the same rule,
-        because it is written into the instructions codecast installs, so asking
-        in plain words picks the right one.
+        because it is written into the instructions swarm installs, so asking in
+        plain words picks the right one.
       </p>
       <div className="mt-10">
         <Chooser />
@@ -557,7 +557,7 @@ function Handoff() {
           <div className="grid grid-cols-1 gap-6">
             <Shot
               src="/features/agents/session-menu.webp"
-              alt="The model menu in a codecast conversation header: Claude Code on opus-5-5, a Model list (Default, Fable, Opus, Sonnet, Haiku), Effort from low to max, and Move this session: Switch agent, Fork as, Hand off to"
+              alt="The model menu in a swarm conversation header: Claude Code on opus-5-5, a Model list (Default, Fable, Opus, Sonnet, Haiku), Effort from low to max, and Move this session: Switch agent, Fork as, Hand off to"
               width={672}
               height={1160}
               className="max-w-[300px]"
@@ -607,10 +607,10 @@ function Exec() {
       lede={
         <>
           This one is CLI-only on purpose. <C>cast exec</C> is print mode for
-          every harness codecast launches. It runs a prompt, prints the result
-          and exits. The process is the session, so stdout is the answer, the
-          exit code is the agent&apos;s, and nothing lands in the inbox. The
-          same flags map onto each client&apos;s own headless form.
+          every harness swarm launches. It runs a prompt, prints the result and
+          exits. The process is the session, so stdout is the answer, the exit
+          code is the agent&apos;s, and nothing lands in the inbox. The same
+          flags map onto each client&apos;s own headless form.
         </>
       }
     >
@@ -855,8 +855,8 @@ const LIMITS: [string, ReactNode][] = [
   [
     "Do the backends need to be installed?",
     <>
-      Yes. codecast launches the agent CLIs you already have and are signed in
-      to. It does not ship Codex, Cursor, Gemini or the rest.
+      Yes. swarm launches the agent CLIs you already have and are signed in to.
+      It does not ship Codex, Cursor, Gemini or the rest.
     </>,
   ],
   [
@@ -981,8 +981,8 @@ function Closing() {
             className="mt-4 max-w-md text-[16px] leading-[1.7]"
             style={{ color: SOL.base1 }}
           >
-            Install codecast, then ask your agent to hand a piece of its task to
-            a Codex worker. It already knows how, and the worker shows up under
+            Install swarm, then ask your agent to hand a piece of its task to a
+            Codex worker. It already knows how, and the worker shows up under
             its session.
           </p>
         </div>

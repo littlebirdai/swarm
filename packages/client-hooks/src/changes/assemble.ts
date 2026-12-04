@@ -7,35 +7,26 @@
 // Reach toward production is not computed here: a landed change names its
 // `reach_ref`, which the hook resolves (useDeployReach) and lays on with
 // `withReach`. Pure, with relative imports only.
-import type {
-  CheckoutRow,
-  CheckoutSession,
-} from "@codecast/machines/checkouts";
-import type {
-  CommitCiState,
-  QueueCommit,
-} from "@codecast/deploys/deployTargets";
-import type { DeployReach } from "@codecast/deploys/deployReach";
-import { parseRepoObjectId } from "@codecast/entities";
+import type { CheckoutRow, CheckoutSession } from "@swarm/machines/checkouts";
+import type { CommitCiState, QueueCommit } from "@swarm/deploys/deployTargets";
+import type { DeployReach } from "@swarm/deploys/deployReach";
+import { parseRepoObjectId } from "@swarm/entities";
 import {
   commitPageHref,
   prPageHref,
   repoCompareHref,
-} from "@codecast/client-models/repo-view";
+} from "@swarm/client-models/repo-view";
 import { deploysFocusHref } from "../deploys/focus";
-import type {
-  ChangeFacts,
-  ChangeWriter,
-} from "@codecast/line/change-lifecycle";
+import type { ChangeFacts, ChangeWriter } from "@swarm/line/change-lifecycle";
 import {
   finishedAt,
   isMerged,
   prActive,
   pullRequestFacts,
   type ChangePullRequest,
-} from "@codecast/client-models/changes/pull-request";
+} from "@swarm/client-models/changes/pull-request";
 
-export type { ChangePullRequest } from "@codecast/client-models/changes/pull-request";
+export type { ChangePullRequest } from "@swarm/client-models/changes/pull-request";
 
 /** Merged or closed pull requests older than this are history, not changes. */
 export const RECENT_FINISHED_MS = 7 * 24 * 60 * 60_000;
@@ -637,7 +628,7 @@ export function assemble(rows: RepoChangeRows): AssembledChange[] {
 
 /**
  * Whether a checkout is a worktree rather than its device's main checkout: another checkout of the repository on the
- * same device holds it (`.codecast/worktrees/x` under the main one), or it sits in a `worktrees` folder.
+ * same device holds it (`.swarm/worktrees/x` under the main one), or it sits in a `worktrees` folder.
  */
 function isWorktree(
   row: CheckoutRow,

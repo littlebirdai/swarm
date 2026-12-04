@@ -18,18 +18,18 @@ test("a clone makes itself its own machine once, before the daemon: new machine 
   expect(cmd.slice(0, 3)).toEqual([
     "cloud-init-per",
     "instance",
-    "codecast-clone-reset",
+    "swarm-clone-reset",
   ]);
   const script = cmd[5]!;
   expect(spawnSync("sh", ["-n", "-c", script]).status).toBe(0);
-  expect(script.indexOf("systemctl stop codecast-daemon")).toBeLessThan(
+  expect(script.indexOf("systemctl stop swarm-daemon")).toBeLessThan(
     script.indexOf("systemd-machine-id-setup"),
   );
   expect(script).toContain("rm -f /etc/machine-id /var/lib/dbus/machine-id");
-  expect(script).toContain("/home/ubuntu/.codecast/config.json");
+  expect(script).toContain("/home/ubuntu/.swarm/config.json");
   expect(script).toContain("/home/ubuntu/.codex/auth.json");
-  expect(script).toContain("/home/ubuntu/.codecast/cc-token-*.env");
-  expect(script).toContain(".codecast/$d");
+  expect(script).toContain("/home/ubuntu/.swarm/cc-token-*.env");
+  expect(script).toContain(".swarm/$d");
 });
 
 test("a clone never deletes the source's worktrees while it boots: they move aside and go after boot", () => {
@@ -44,25 +44,23 @@ test("a clone never deletes the source's worktrees while it boots: they move asi
   const home = mkdtempSync(join(require("os").tmpdir(), "clonehome-"));
   try {
     const repo = join(home, "work/repo");
-    mkdirSync(join(repo, ".codecast/worktrees/agentwatch-ct-1"), {
+    mkdirSync(join(repo, ".swarm/worktrees/agentwatch-ct-1"), {
       recursive: true,
     });
-    writeFileSync(join(repo, ".codecast/worktrees/agentwatch-ct-1/f"), "x");
+    writeFileSync(join(repo, ".swarm/worktrees/agentwatch-ct-1/f"), "x");
     const [aside, later] = cloneTreesAside(home, "nobody-here");
     expect(spawnSync("sh", ["-c", aside!]).status).toBe(0);
-    expect(existsSync(join(repo, ".codecast/worktrees"))).toBe(false);
+    expect(existsSync(join(repo, ".swarm/worktrees"))).toBe(false);
     expect(
-      existsSync(
-        join(repo, ".codecast/.clone-trash-worktrees/agentwatch-ct-1/f"),
-      ),
+      existsSync(join(repo, ".swarm/.clone-trash-worktrees/agentwatch-ct-1/f")),
     ).toBe(true);
-    expect(later).toContain(`rm -rf ${home}/work/*/.codecast/.clone-trash-*`);
+    expect(later).toContain(`rm -rf ${home}/work/*/.swarm/.clone-trash-*`);
     const script = (Bun as any).YAML.parse(
       cloneResetUserData("ubuntu").replace(/^#cloud-config\n/, ""),
     ).bootcmd[0][5] as string;
     for (const step of cloneTreesAside("/home/ubuntu", "ubuntu"))
       expect(script).toContain(step);
-    expect(script).not.toMatch(/rm -rf "\$r\.codecast\/worktrees"/);
+    expect(script).not.toMatch(/rm -rf "\$r\.swarm\/worktrees"/);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -75,7 +73,7 @@ test("an image is tagged as codecast's, for its platform and source, and capture
     new Date("2026-09-29T10:11:12Z"),
   );
   expect(name).toBe(
-    "codecast-linux-2026-09-29-10-11-12-a91e15ff".replace(
+    "swarm-linux-2026-09-29-10-11-12-a91e15ff".replace(
       "a91e15ff",
       "c56a91e15ff".slice(-6),
     ),
@@ -86,19 +84,19 @@ test("an image is tagged as codecast's, for its platform and source, and capture
   expect(tags.map((t: any) => t.ResourceType)).toEqual(["image", "snapshot"]);
   expect(tags[0].Tags).toContainEqual({ Key: "managed-by", Value: "codecast" });
   expect(tags[0].Tags).toContainEqual({
-    Key: "codecast-source",
+    Key: "swarm-source",
     Value: "i-084309c56a91e15ff",
   });
 });
 
 test("a base image is never mistaken for a clone of someone's host", () => {
   expect(baseImageName("darwin", new Date("2026-10-09T20:00:00Z"))).toBe(
-    "codecast-base-darwin-2026-10-09",
+    "swarm-base-darwin-2026-10-09",
   );
   const args = createBaseImageArgs(
     "i-0abc",
     "darwin",
-    "codecast-base-darwin-2026-10-09",
+    "swarm-base-darwin-2026-10-09",
   );
   expect(args.join(" ")).not.toContain("managed-by");
   // A consistent snapshot: the base build lets AWS restart the machine.

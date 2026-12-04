@@ -12,8 +12,8 @@ import { UNPLACED_CAPS } from "./lib/orgCoverage";
 import {
   formatScheduledTask,
   parseScheduledTask,
-} from "@codecast/messages/machineMessages";
-import { ORG_AREA_CHANGE_EVENT } from "@codecast/triggers/triggerEvents";
+} from "@swarm/messages/machineMessages";
+import { ORG_AREA_CHANGE_EVENT } from "@swarm/triggers/triggerEvents";
 import { HEAD_AREA_CHANGE_TITLE } from "./lib/orgRoutine";
 
 // The area watch (docs/architecture/org-staffing.md S29): a pressing status

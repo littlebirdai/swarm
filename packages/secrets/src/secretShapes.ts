@@ -24,7 +24,7 @@ export type SecretShape = {
   label: string;
   /** A Vault name for the matched value: `stripe-test`. */
   name: (value: string) => string;
-  /** The env var `cast vault run` should set for it. */
+  /** The env var `swarm vault run` should set for it. */
   env?: string;
 };
 
@@ -158,7 +158,7 @@ export const SECRET_SHAPES: SecretShape[] = [
 /**
  * "This text holds a vendor token": every shape above but the PEM block and
  * the JWT, which a file scan checks on its own terms or not at all. The cloud
- * mirror and `cast ship checkout` (cli/src/secretPatterns.ts) read it, so a
+ * mirror and `swarm ship checkout` (cli/src/secretPatterns.ts) read it, so a
  * token transcript redaction knows is one they refuse to carry. Not global.
  */
 export const VENDOR_TOKEN_RE = new RegExp(
@@ -211,7 +211,7 @@ export const LABELED_SECRET_SHAPES: LabeledSecretShape[] = [
     label: () => "Bearer token",
     name: () => "bearer-token",
   },
-  // The cast browser bridge token (32 random bytes as hex) in the two shapes
+  // The swarm browser bridge token (32 random bytes as hex) in the two shapes
   // the CLI prints it: `token  <hex>` from `extension setup --show-token`,
   // and the bridge host's browser socket URL `/devtools/browser/<hex>`.
   // Chrome's own socket URLs end in a dashed UUID, which never matches.
@@ -292,7 +292,7 @@ export function findSecrets(text: string): FoundSecret[] {
 
 /** What a message carries in place of a value saved to the Vault: enough for an agent to use it. */
 export function vaultReference(name: string, vars: string[]): string {
-  return `[vault secret ${name}: \`cast vault run ${name} -- <command>\` sets ${vars.join(" and ")}]`;
+  return `[vault secret ${name}: \`swarm vault run ${name} -- <command>\` sets ${vars.join(" and ")}]`;
 }
 
 /** `text` with each found value replaced by its reference, back to front so offsets hold. */

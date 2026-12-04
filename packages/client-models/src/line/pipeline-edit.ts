@@ -1,5 +1,5 @@
 // One edit to a repo's pipeline, as the page proposes it (docs/architecture/
-// pipeline.md PL3, PL5): the five edits `cast flow edit` makes, the exact
+// pipeline.md PL3, PL5): the five edits `swarm flow edit` makes, the exact
 // command for each, the words a person reads, the flow with the edit drawn in,
 // what it would have run on, and whether the published pipeline already holds
 // it. The page never writes a checkout: a session runs the command and ships
@@ -10,8 +10,8 @@ import {
   segmentTopOf,
   type FlowEdgeIn,
   type FlowNodeIn,
-} from "@codecast/flows/flowPool";
-import { globMatch } from "@codecast/deploys/deployTargets";
+} from "@swarm/flows/flowPool";
+import { globMatch } from "@swarm/deploys/deployTargets";
 import type { PipelineFlow, PipelineStation } from "./pipeline-types";
 
 /** What a new station does: runs a command, is an agent with a prompt, or asks a person. */
@@ -43,10 +43,10 @@ export function shellWord(s: string): string {
   return `"${s.replace(/(["\\$`])/g, "\\$1")}"`;
 }
 
-/** The exact `cast flow edit` command the edit is. */
+/** The exact `swarm flow edit` command the edit is. */
 export function editCommand(flow: string, e: PipelineEdit): string {
   const w = shellWord;
-  const head = `cast flow edit ${w(flow)}`;
+  const head = `swarm flow edit ${w(flow)}`;
   switch (e.op) {
     case "add": {
       const flag =
@@ -87,7 +87,7 @@ export function parseEditCommand(
 ): { flow: string; edit: PipelineEdit } | null {
   const w = shellWords(line.trim());
   if (
-    w[0] !== "cast" ||
+    (w[0] !== "swarm" && w[0] !== "cast") ||
     w[1] !== "flow" ||
     w[2] !== "edit" ||
     !w[3] ||
@@ -413,7 +413,7 @@ export function editSessionMessage(
   return [
     ...commands,
     "",
-    `Run the command${commands.length > 1 ? "s" : ""} above in this checkout: ${words.replace(/\.$/, "")}. Check the diff it prints, then ship it through the flow: \`cast flow run ${flow.slug} --title ${shellWord(`Pipeline: ${words}`)}\`. When it ends, tell me where it stopped or that it passed.`,
+    `Run the command${commands.length > 1 ? "s" : ""} above in this checkout: ${words.replace(/\.$/, "")}. Check the diff it prints, then ship it through the flow: \`swarm flow run ${flow.slug} --title ${shellWord(`Pipeline: ${words}`)}\`. When it ends, tell me where it stopped or that it passed.`,
   ].join("\n");
 }
 
@@ -500,17 +500,17 @@ export function lineDiff(
 }
 
 /** A station's script as a person reads it: the command that matters, the checkout boilerplate around it left out
- *  (`wt="$(cast ws path $worktree)"; [ -n "$wt" ] && cd "$wt" && …`). The whole script when there is none. */
+ *  (`wt="$(swarm ws path $worktree)"; [ -n "$wt" ] && cd "$wt" && …`). The whole script when there is none. */
 export function meaningfulCommand(script: string): string {
   const s = script
     .trim()
-    .replace(/^wt="\$\(cast ws path \$worktree\)";\s*/, "")
+    .replace(/^wt="\$\(swarm ws path \$worktree\)";\s*/, "")
     .replace(/^\[ -n "\$wt" \] \|\| \{[^}]*\};\s*/, "")
     .replace(/^\[ -n "\$wt" \] && cd "\$wt"( && | \|\| exit 1;\s*)/, "")
     .replace(/^cd "\$wt" && /, "");
   // A script of several statements reads as the last program it runs (`…; fi; bun scripts/line.ts merge …`).
   const last = s.match(
-    /(?:^|;\s*|&&\s*|\|\|\s*)((?:bun|node|npx|npm|pnpm|yarn|cast|python3?|bash|\.\/)[^;&|]*)\s*$/,
+    /(?:^|;\s*|&&\s*|\|\|\s*)((?:bun|node|npx|npm|pnpm|yarn|swarm|cast|python3?|bash|\.\/)[^;&|]*)\s*$/,
   );
   return (last?.[1] ?? s).trim() || script.trim();
 }

@@ -41,7 +41,7 @@ const state = {
   callOccupancy: {} as Record<string, any[]>,
   call: { roomKey: null },
 };
-mock.module("@codecast/client-hooks/team-features", () => ({
+mock.module("@swarm/client-hooks/team-features", () => ({
   useCallsAvailable: () => true,
 }));
 mock.module("../../../store/inboxStore", () => ({

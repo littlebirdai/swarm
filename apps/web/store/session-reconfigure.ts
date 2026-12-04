@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/session-reconfigure";
+export * from "@swarm/client-store/session-reconfigure";

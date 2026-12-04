@@ -1,4 +1,4 @@
-// The role icon generator's pipeline (@codecast/org/roleIcon, S13): three
+// The role icon generator's pipeline (@swarm/org/roleIcon, S13): three
 // drawers in parallel, each candidate parsed, validated and checked against
 // the boundary's other icons, a contact sheet of the survivors, and a vision
 // judge that picks one or sends a critique back for one more round.
@@ -16,8 +16,8 @@ import {
   roleIconSvg,
   type RoleIcon,
   type RoleIconAccent,
-} from "@codecast/org/roleIcon";
-import { parseJsonBlock } from "@codecast/judges/modelCall";
+} from "@swarm/org/roleIcon";
+import { parseJsonBlock } from "@swarm/judges/modelCall";
 import {
   Canvas,
   SHEET_THEMES,

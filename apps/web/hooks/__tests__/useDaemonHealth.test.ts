@@ -1,4 +1,4 @@
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { describe, expect, it } from "bun:test";
 import {
   computeDaemonHealth,
@@ -39,7 +39,7 @@ describe("computeDaemonHealth", () => {
       short: "stalled · 27",
       detail:
         "The CLI daemon is online but 27 conversations have been waiting to sync for 6 min.",
-      command: "cast status",
+      command: "swarm status",
     });
     expect(
       describeDaemonHealth(
@@ -148,7 +148,7 @@ describe("computeDaemonHealth", () => {
       colorVar: "--sol-blue",
       label: "syncing · 904 messages",
       short: "syncing · 904",
-      command: "cast status",
+      command: "swarm status",
     });
     expect(describeDaemonHealth(health)?.detail).toContain(
       "working through a backlog of 904 messages across 12 conversations",

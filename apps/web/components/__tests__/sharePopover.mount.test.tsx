@@ -70,10 +70,10 @@ async function mountOpen(
         hasTeam
         teamId="t1"
         onGenerateShareLink={async () =>
-          "https://codecast.sh/conversation/c1?share=tok"
+          "https://swarm.littlebird.ai/conversation/c1?share=tok"
         }
         shareUrl={null}
-        pageUrl="https://codecast.sh/conversation/c1"
+        pageUrl="https://swarm.littlebird.ai/conversation/c1"
         forwardLabel="session"
         {...props}
       />,
@@ -101,7 +101,7 @@ test("the owner gets one link and one control for who can open it", async () => 
     b.textContent?.includes("Copy link"),
   );
   expect(copy?.getAttribute("title")).toBe(
-    "https://codecast.sh/conversation/c1",
+    "https://swarm.littlebird.ai/conversation/c1",
   );
 });
 
@@ -109,7 +109,7 @@ test("open to anyone, the one link carries its token and Restricted revokes it",
   let revoked = 0;
   const text = await mountOpen({
     hasShareToken: true,
-    shareUrl: "https://codecast.sh/conversation/c1?share=tok",
+    shareUrl: "https://swarm.littlebird.ai/conversation/c1?share=tok",
     onRevokeShareLink: async () => {
       revoked++;
     },
@@ -119,7 +119,7 @@ test("open to anyone, the one link carries its token and Restricted revokes it",
     b.textContent?.includes("Copy link"),
   );
   expect(copy?.getAttribute("title")).toBe(
-    "https://codecast.sh/conversation/c1?share=tok",
+    "https://swarm.littlebird.ai/conversation/c1?share=tok",
   );
   const restricted = Array.from(
     document.querySelectorAll('[role="radio"]'),
@@ -135,7 +135,7 @@ test("open to anyone, the one link carries its token and Restricted revokes it",
 test("an object that needs a sign in says so under Anyone", async () => {
   const text = await mountOpen({
     hasShareToken: true,
-    shareUrl: "https://codecast.sh/conversation/c1?share=tok",
+    shareUrl: "https://swarm.littlebird.ai/conversation/c1?share=tok",
     anyoneNote: "Anyone with the link can view it after they sign in.",
   });
   expect(text).toContain("after they sign in");
@@ -146,7 +146,7 @@ test("a viewer who cannot manage sharing gets the page link and nothing that wou
   const text = await mountOpen({
     canManage: false,
     hasShareToken: true,
-    shareUrl: "https://codecast.sh/conversation/c1?share=tok",
+    shareUrl: "https://swarm.littlebird.ai/conversation/c1?share=tok",
   });
   expect(text).toContain("Copy link");
   expect(text).not.toContain("Link access");
@@ -155,6 +155,6 @@ test("a viewer who cannot manage sharing gets the page link and nothing that wou
     b.textContent?.includes("Copy link"),
   );
   expect(copy?.getAttribute("title")).toBe(
-    "https://codecast.sh/conversation/c1",
+    "https://swarm.littlebird.ai/conversation/c1",
   );
 });

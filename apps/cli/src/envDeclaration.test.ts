@@ -152,7 +152,7 @@ describe("loading and running in a repo", () => {
       "origin",
       "git@github.com:Acme/Union.git",
     ]);
-    fs.mkdirSync(path.join(dir, ".codecast"));
+    fs.mkdirSync(path.join(dir, ".swarm"));
     return dir;
   };
   const result = (over: string) =>
@@ -160,7 +160,7 @@ describe("loading and running in a repo", () => {
   const declare = (dir: string, script: string) => {
     fs.writeFileSync(path.join(dir, "run.sh"), script);
     fs.writeFileSync(
-      path.join(dir, ".codecast/envs.toml"),
+      path.join(dir, ".swarm/envs.toml"),
       `[[env]]\nkey="acme/smoke"\ntitle="Smoke"\nlevel="L0"\ncommand="sh run.sh {candidate} {split} {out}"\nsplits=["dev","held"]\n`,
     );
     return loadEnvDeclarations(dir);
@@ -195,7 +195,7 @@ describe("loading and running in a repo", () => {
   test("a runner past its timeout_s is stopped with its children, not waited on (review v2 item 1)", async () => {
     const dir = repo();
     fs.writeFileSync(
-      path.join(dir, ".codecast/envs.toml"),
+      path.join(dir, ".swarm/envs.toml"),
       `[[env]]\nkey="acme/slow"\ntitle="Slow"\nlevel="L0"\ncommand="sh -c 'sleep 8; echo hi' {candidate}"\ntimeout_s=1\n`,
     );
     const { envs, root } = loadEnvDeclarations(dir);

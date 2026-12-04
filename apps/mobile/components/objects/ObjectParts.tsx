@@ -40,13 +40,13 @@ import {
 import { showActionSheet, type SheetItem } from "@/lib/popups";
 import { copyToClipboard } from "@/lib/clipboard";
 import { shareLink } from "@/lib/shareLink";
-import { buildEntityUrl, type EntityType } from "@codecast/entities";
-import type { ProjectProgress } from "@codecast/tasks";
+import { buildEntityUrl, type EntityType } from "@swarm/entities";
+import type { ProjectProgress } from "@swarm/tasks";
 
 type IconName = React.ComponentProps<typeof FontAwesome>["name"];
 
 /** The nav header every object screen wears: its short id as the title, and
- *  Share (the system sheet with the object's codecast.sh address) beside a
+ *  Share (the system sheet with the object's swarm.littlebird.ai address) beside a
  *  menu of the screen's other verbs. */
 export function ObjectHeader({
   type,

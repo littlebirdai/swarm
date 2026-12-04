@@ -9,8 +9,8 @@ import {
   agentSetupPagePath,
   isAgentSetupTool,
   type AgentSetupTool,
-} from "@codecast/capabilities/agentToolSetup";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+} from "@swarm/capabilities/agentToolSetup";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { useDevices, type Device } from "@/components/DeviceBadge";
 import { useLocalDeviceId } from "@/hooks/useLocalDeviceId";
@@ -188,25 +188,25 @@ function ToolSetup({ tool }: { tool: AgentSetupTool }) {
   );
 }
 
-/** The note the Codecast extension in this Chrome profile writes onto the page, kept current by its event. */
+/** The note the Swarm extension in this Chrome profile writes onto the page, kept current by its event. */
 function useThisProfileExtension(): ThisProfileExtension | null {
   const [ext, setExt] = useState<ThisProfileExtension | null>(() =>
     typeof document === "undefined"
       ? null
       : readThisProfileExtension(
-          document.documentElement.dataset.codecastExtension,
+          document.documentElement.dataset.swarmExtension,
         ),
   );
   useMountEffect(() => {
     const read = () =>
       setExt(
         readThisProfileExtension(
-          document.documentElement.dataset.codecastExtension,
+          document.documentElement.dataset.swarmExtension,
         ),
       );
     read();
-    window.addEventListener("codecast-extension", read);
-    return () => window.removeEventListener("codecast-extension", read);
+    window.addEventListener("swarm-extension", read);
+    return () => window.removeEventListener("swarm-extension", read);
   });
   return ext;
 }
@@ -300,17 +300,17 @@ function SetupBox({ tool }: { tool: AgentSetupTool }) {
     />
   ) : !loaded ? null : !machine ? (
     <Blocker
-      title="Codecast is not on this computer yet"
+      title="Swarm is not on this computer yet"
       action={
         <Primary accent={c.accent} href="/download?manual=1">
-          Download Codecast
+          Download Swarm
         </Primary>
       }
     />
   ) : !machine.online ? (
     <Blocker
       title={`${deviceDisplayName(machine)} is offline`}
-      detail="Open the Codecast app on it. This box picks up as soon as it is back."
+      detail="Open the Swarm app on it. This box picks up as soon as it is back."
       action={
         <Primary accent={c.accent} href="/download?manual=1">
           Get the app
@@ -403,7 +403,7 @@ function SetupBox({ tool }: { tool: AgentSetupTool }) {
           </p>
           <div className="mt-4">
             <Primary accent={c.accent} href="/inbox">
-              Open Codecast
+              Open Swarm
             </Primary>
           </div>
         </div>
@@ -437,7 +437,7 @@ function SetupBox({ tool }: { tool: AgentSetupTool }) {
           style={{ color: c.accent }}
         >
           {tool === "computer"
-            ? "Turn on “codecast computer” in System Settings"
+            ? "Turn on “swarm computer” in System Settings"
             : "Click Pair in the Chrome tab that opened"}
         </p>
       )}

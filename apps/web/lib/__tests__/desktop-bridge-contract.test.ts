@@ -55,7 +55,7 @@ function preloadOwnMethods(): string[] {
   const names: string[] = [];
   for (const line of linesAfter(
     PRELOAD,
-    'exposeInMainWorld("__CODECAST_ELECTRON__", {',
+    'exposeInMainWorld("__SWARM_ELECTRON__", {',
   )) {
     if (/^ {2}\}\);/.test(line)) break;
     const member = line.match(/^ {4}(\w+)\s*[:,(]/);
@@ -74,10 +74,8 @@ function exposedByPreload(): Set<string> {
 
 describe("desktop bridge contract", () => {
   test("the web window global is the shared bridge contract", () => {
-    expect(WEB_BRIDGE).toContain(
-      "__CODECAST_ELECTRON__?: CodecastDesktopBridge;",
-    );
-    expect(WEB_BRIDGE).toContain('from "@codecast/desktop-contract/bridge"');
+    expect(WEB_BRIDGE).toContain("__SWARM_ELECTRON__?: CodecastDesktopBridge;");
+    expect(WEB_BRIDGE).toContain('from "@swarm/desktop-contract/bridge"');
   });
 
   test("the web declares only members the desktop preload exposes", () => {

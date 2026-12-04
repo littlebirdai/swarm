@@ -16,7 +16,7 @@
 //
 // Derived rather than stored: HMAC over the vault id and the expiry, keyed by
 // the daemon's loopback token. Nothing to persist, nothing to sweep, and
-// rotating the daemon token (`cast daemon rotate-token`) invalidates every
+// rotating the daemon token (`swarm daemon rotate-token`) invalidates every
 // outstanding capability at once.
 
 import * as crypto from "node:crypto";

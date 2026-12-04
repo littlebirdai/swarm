@@ -17,7 +17,7 @@ import {
   type GoldenCase,
 } from "./__golden__/golden.testkit";
 
-// The two bodies `cast read <id> --ask` posts (the terms call, then the
+// The two bodies `swarm read <id> --ask` posts (the terms call, then the
 // answer), recorded from the code before askTermsRequest and askAnswerRequest
 // existed, by running the real action over synthetic sessions under
 // convex-test with fetch stubbed. The evals replay those builders, so these

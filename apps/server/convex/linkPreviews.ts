@@ -3,7 +3,7 @@ import { query, internalAction } from "./_generated/server";
 import { mutation, internalMutation } from "./functions";
 import { internal } from "./_generated/api";
 import { requireUser } from "./lib/auth";
-import { parseLinkPreviewUrl } from "@codecast/entities";
+import { parseLinkPreviewUrl } from "@swarm/entities";
 import {
   linkPreviewStale,
   parseLinkPreviewMeta,
@@ -112,7 +112,7 @@ async function fetchHead(
     headers: {
       // Many sites serve their tags only to a crawler they recognize.
       "User-Agent":
-        "Mozilla/5.0 (compatible; CodecastBot/1.0; +https://codecast.sh) facebookexternalhit/1.1",
+        "Mozilla/5.0 (compatible; SwarmBot/1.0; +https://swarm.littlebird.ai) facebookexternalhit/1.1",
       Accept: "text/html,application/xhtml+xml",
     },
     accept: /html/i,

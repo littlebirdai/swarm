@@ -1,4 +1,4 @@
-// An agent offering a web page as a pane: `cast browser pane <url>` writes one
+// An agent offering a web page as a pane: `swarm browser pane <url>` writes one
 // offer onto the conversation, and the viewer's header shows a chip that opens
 // it beside the conversation.
 //

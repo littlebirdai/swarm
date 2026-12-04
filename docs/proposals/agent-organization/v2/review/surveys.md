@@ -10,8 +10,8 @@ Two read only surveys of the codebase were run before the chapters were finalise
 - One containment rule: `packages/convex/convex/ccAccountsShared.ts:699 nestParentIdOf`, shared by the renderer (`packages/web/components/GlobalSessionPanel.tsx:2201`), the kill cascade (`cleanup.ts:405`) and the server rollup (`packages/inbox/src/inboxProjection.ts rollupParentIdOf`).
 - `rideLeadPlacements` in `inboxProjection.ts` (projection version 6 at `:66`): a teammate takes its lead's inbox bucket. Golden and property tests require a version bump on any placement change.
 - A worker's open decision lifts its parent into the questions bucket: `conversations.ts:9163 loadPendingDecisionConvIds`.
-- `cast send` attribution: `pendingMessages.ts:621 performSessionSend`; bot senders skipped for auto claim at `:671`.
-- `cast state`: `packages/cli/src/stateCommand.ts:221`; server `conversations.ts:10683 setThreadState`; a `blocked` pin un hides a stashed session (`:10733`).
+- `swarm send` attribution: `pendingMessages.ts:621 performSessionSend`; bot senders skipped for auto claim at `:671`.
+- `swarm state`: `packages/cli/src/stateCommand.ts:221`; server `conversations.ts:10683 setThreadState`; a `blocked` pin un hides a stashed session (`:10733`).
 - Work state: `packages/inbox/src/inboxProjection.ts:156 classifyWorkState`; settle classifier `idleSummary.ts:124` may only file done or needs input.
 - Triggers: `agent_tasks` at `schema.ts:2740`; `--spawn` omits `originating_conversation_id` (`agentTasks.ts:357`); `completeTaskRun` at `:704`.
 - Decisions: `session_decisions` at `schema.ts:2575`; `sessionDecisions.ts:276 resolve` patches status and answer only; the answer reaches the agent as an ordinary message send.
@@ -21,10 +21,10 @@ Two read only surveys of the codebase were run before the chapters were finalise
 ## Work primitives
 
 - Tasks at `schema.ts:3181`: acceptance criteria, verification evidence, execution status, `agent_session_id`, `conversation_ids`, `blocked_by`, `source`, `promoted`. Status categories in `packages/tasks/src/statuses.ts:14`. Depth cap `MAX_TASK_DEPTH = 2` (`packages/tasks/src/index.ts:331`) enforced by `tasks.ts:469 resolveParentTask`. Close guard `tasks.ts:565`. Ready rules `tasks.ts:1285`. Comment types progress, blocker, review, note (`schema.ts:3407`); decision is a plan and doc entry type, not a task comment type.
-- `spawnSessionForTask` (`tasks.ts:2977`) is the one spawn for the board, `cast task start --spawn` and issue sync; it nests the worker under the session that created the task's plan through `resolveWorkerParentConversation` (`tasks.ts:65`).
+- `spawnSessionForTask` (`tasks.ts:2977`) is the one spawn for the board, `swarm task start --spawn` and issue sync; it nests the worker under the session that created the task's plan through `resolveWorkerParentConversation` (`tasks.ts:65`).
 - An `agent:` assignee grants no read access: `packages/convex/convex/lib/access.ts:56 isUserGrant`.
-- Plans at `schema.ts:3024`: `entries[]` with decision and rationale, `join_policy`, `orchestration_metadata`; bind at `plans.ts:569`; `plans.snippet` at `:1090` and `cast plan context` at `packages/cli/src/index.ts:15341`.
-- Projects at `schema.ts:2889`; `project_updates` at `:2925` with `author_kind` agent and `kind` digest; `cast project post` at `index.ts:14674`.
+- Plans at `schema.ts:3024`: `entries[]` with decision and rationale, `join_policy`, `orchestration_metadata`; bind at `plans.ts:569`; `plans.snippet` at `:1090` and `swarm plan context` at `packages/cli/src/index.ts:15341`.
+- Projects at `schema.ts:2889`; `project_updates` at `:2925` with `author_kind` agent and `kind` digest; `swarm project post` at `index.ts:14674`.
 - Docs at `schema.ts:3445`: types plan, design, spec, investigation, handoff, note; `entries[]`; live editing through snapshots and deltas at `:3805`.
 - Chat: `chat_messages` at `schema.ts:4545` with server parsed mentions and a placeholder row carrying `agent_status` and `agent_anchor_id` (`:4642`); `anchor_follow` on the thread root (`:4663`); `chat.ts:3922 replyAsAnchor` with status passed; `chat.ts:2873 sendAsAnchor`.
 - Access: `workspaceKey` (`lib/access.ts:241`), `computeWorkspaceKey` (`:261`), stamp evaluators (`:78`, `:100`). `team_memberships.role` is member or admin only.

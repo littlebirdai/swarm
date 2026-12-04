@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { SeatOffer } from "@codecast/convex/convex/teamBilling";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import type { SeatOffer } from "@swarm/convex/convex/teamBilling";
 import type { EnforcedSeatState } from "./useSeatState";
 import { useStripeRedirect } from "../components/simple/billing";
 import { leaveForBillingPage } from "../lib/leave-for-billing-page";

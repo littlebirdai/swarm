@@ -1,5 +1,5 @@
-import type { EdgeJson } from "@codecast/edge-contract";
-import type { SteerRequest } from "@codecast/provider-contract";
+import type { EdgeJson } from "@swarm/edge-contract";
+import type { SteerRequest } from "@swarm/provider-contract";
 import type { Input, ThreadItem } from "./app-server-schema";
 import { deliveryClientId } from "./provider-receipts";
 import type { DurablePayload } from "./provider-events";

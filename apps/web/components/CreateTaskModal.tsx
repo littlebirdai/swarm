@@ -1,12 +1,12 @@
 import { useState, useCallback, useMemo, useRef } from "react";
 import { useQuery } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { createTaskAndAdopt } from "../lib/taskActions";
 import { useImageUpload } from "../hooks/useImageUpload";
 import { useWorkspaceArgs } from "../hooks/useWorkspaceArgs";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { AssigneeSelect } from "./AssigneeSelect";
-import type { AssigneeInfo } from "@codecast/org/orgAssignee";
+import type { AssigneeInfo } from "@swarm/org/orgAssignee";
 import { Switch } from "./ui/switch";
 import {
   CreateDialog,

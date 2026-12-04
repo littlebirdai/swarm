@@ -1,5 +1,5 @@
 // The edit card's model over what the real CLI printed (lib/renderGalleryPipeline.generated.ts, from
-// scripts/gen-gallery-pipeline.ts): `cast flow edit` and `cast flow pipeline` in a scratch repo (origin
+// scripts/gen-gallery-pipeline.ts): `swarm flow edit` and `swarm flow pipeline` in a scratch repo (origin
 // example-org/example-app): add lint after PR when landing/**, guide review, skip decide, in that order, so the
 // later fences carry the earlier edits in their graph.
 import { describe, expect, test } from "bun:test";
@@ -19,7 +19,7 @@ import {
   EDIT_GUIDE,
   EDIT_SKIP,
   PIPELINE_TEXT,
-} from "@codecast/client-models/render-gallery-pipeline.generated";
+} from "@swarm/client-models/render-gallery-pipeline.generated";
 import type { DiagramStep } from "../flowDiagram";
 
 const allSteps = (steps: DiagramStep[]): DiagramStep[] =>
@@ -35,12 +35,12 @@ const made = (name: keyof typeof OUT) => editFromOutput(out(name))!;
 const pathOf = (name: keyof typeof OUT) =>
   editDrawing(made(name).edit)!.diagram.steps.map((s) => s.label);
 
-describe("the edit a `cast flow edit` printed", () => {
+describe("the edit a `swarm flow edit` printed", () => {
   test("reads the fence and the diff printed above it", () => {
     const { edit, diff } = made("add");
     expect(edit.flow).toBe("change");
     expect(edit.repository).toBe("example-org/example-app");
-    expect(diff).toContain("+++ b/.codecast/flows/change.cast");
+    expect(diff).toContain("+++ b/.swarm/flows/change.swarm");
     expect(diff).toContain(`lint [after="pr"`);
     expect(diff).not.toContain("```");
   });
@@ -48,8 +48,8 @@ describe("the edit a `cast flow edit` printed", () => {
   test("its diff opens as the transcript's diff card, one card per file", () => {
     const files = parseCastDiff(asGitDiff(made("guide").diff!));
     expect(files.map((f) => f.path)).toEqual([
-      ".codecast/flows/change/review.guide.md",
-      ".codecast/flows/change.cast",
+      ".swarm/flows/change/review.guide.md",
+      ".swarm/flows/change.swarm",
     ]);
     expect(files.map((f) => f.status)).toEqual(["added", "modified"]);
     expect(files[1].additions).toBe(1);
@@ -189,7 +189,7 @@ describe("which run carries the edit", () => {
 });
 
 describe("the fence readers stay leaves", () => {
-  // flowFence (every markdown surface) and the `cast flow` tool card load these on the transcript's path. Reaching the
+  // flowFence (every markdown surface) and the `swarm flow` tool card load these on the transcript's path. Reaching the
   // drawing's model pulled in lineModel's graph, whose import cycle left bun's module load unresolved and hung two
   // web test files until their timeout (main CI, 8010fe3f9).
   test("flowFence and flowEditFence import neither the edit card's model nor the line model", async () => {

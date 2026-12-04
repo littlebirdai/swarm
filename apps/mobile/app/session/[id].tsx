@@ -1,18 +1,18 @@
 import { OwnedRecoveryWarning } from "@/components/session/owned-recovery-warning";
 import { captureError } from "@/lib/analytics";
-import { ChangesProvider } from "@codecast/client-hooks/changes-context";
-import { sessionRepository } from "@codecast/client-models/repo-navigation";
+import { ChangesProvider } from "@swarm/client-hooks/changes-context";
+import { sessionRepository } from "@swarm/client-models/repo-navigation";
 import {
   MOVE_VERBS,
   moveAgentOptions,
   sessionMoveVerbs,
-} from "@codecast/sessions/session-control";
+} from "@swarm/sessions/session-control";
 import {
   forkSessionAsAgent,
   sessionRowFor,
   switchSessionAgent,
-} from "@codecast/client-models/session-agent-actions";
-import { usePinnedAgentIds } from "@codecast/client-hooks/use-pinned-agents";
+} from "@swarm/client-models/session-agent-actions";
+import { usePinnedAgentIds } from "@swarm/client-hooks/use-pinned-agents";
 import { AccountRecoveryBanner } from "@/components/AccountRecoveryBanner";
 import {
   ConversationSlideOut,
@@ -47,8 +47,8 @@ import {
   router,
 } from "expo-router";
 import { useQuery, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   memo,
   useState,
@@ -65,7 +65,7 @@ import { mixColor } from "@/lib/solColor";
 import { showNotice } from "@/lib/undoBar";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useActiveTeamFeature } from "@/lib/teamFeatures";
-import { usePolicyRefusal } from "@codecast/client-models/managed-policy";
+import { usePolicyRefusal } from "@swarm/client-models/managed-policy";
 import { AgentLogoSvg } from "@/components/AgentLogo";
 import { ConversationSkeleton } from "@/components/SkeletonLoader";
 import {
@@ -79,16 +79,16 @@ import {
   useInboxStore,
   isConvexId,
   retryPendingSend,
-} from "@codecast/client-store/inbox-store";
-import { CODECAST_BASE_URL, sharePath } from "@codecast/entities";
-import { sessionIdentity } from "@codecast/client-models/session-identity";
+} from "@swarm/client-store/inbox-store";
+import { SWARM_BASE_URL, sharePath } from "@swarm/entities";
+import { sessionIdentity } from "@swarm/client-models/session-identity";
 import {
   extractSessionImages,
   mergeSessionImages,
   type SessionImageEntry,
-} from "@codecast/convex/convex/sessionImages";
-import { isResentCopyOfSentMessage } from "@codecast/sessions/stale-draft";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+} from "@swarm/convex/convex/sessionImages";
+import { isResentCopyOfSentMessage } from "@swarm/sessions/stale-draft";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import { useMobileApprovalQuestion } from "@/lib/use-mobile-approval-question";
 import {
   pollCardAnswers,
@@ -96,7 +96,7 @@ import {
   typedPollAnswerTexts,
   pollDeadline,
   POLL_TIMED_OUT,
-} from "@codecast/messages/poll-payload";
+} from "@swarm/messages/poll-payload";
 import { useComposerField, nativeComposerText } from "@/lib/composerField";
 import { ImageGallery } from "@/components/ImageGallery";
 import { isTrustedImageSrc } from "@/lib/convex";
@@ -107,10 +107,7 @@ import {
   arriveEntering,
   sendEntering,
 } from "@/lib/transcriptMotion";
-import {
-  messageRowKey,
-  uniqueRowKeys,
-} from "@codecast/messages/message-row-key";
+import { messageRowKey, uniqueRowKeys } from "@swarm/messages/message-row-key";
 import Reanimated, {
   Easing as ReEasing,
   FadeIn,
@@ -124,7 +121,7 @@ import {
   chatWakeAction,
   isToolResultCarrier,
   type ChatWakePrompt,
-} from "@codecast/render/session-message";
+} from "@swarm/render/session-message";
 import {
   buildNavigatorRows,
   sampleTicks,
@@ -134,17 +131,17 @@ import {
   countCommentsByMessage,
   resolveNavigatorAuthors,
   type NavigatorRow,
-} from "@codecast/client-models/message-navigator";
-import { resolveMessageSender } from "@codecast/messages/message-sender";
-import { useSenderContext } from "@codecast/client-hooks/use-sender-context";
-import { resolveSessionTitle } from "@codecast/client-models/session-title";
-import { hasRichMarkdown } from "@codecast/render/rich-markdown";
+} from "@swarm/client-models/message-navigator";
+import { resolveMessageSender } from "@swarm/messages/message-sender";
+import { useSenderContext } from "@swarm/client-hooks/use-sender-context";
+import { resolveSessionTitle } from "@swarm/client-models/session-title";
+import { hasRichMarkdown } from "@swarm/render/rich-markdown";
 import {
   formatModel,
   isCommandMessage,
   isHiddenSystemNotice,
   isWarningSystemNotice,
-} from "@codecast/render/conversation-processor";
+} from "@swarm/render/conversation-processor";
 import { MessageNavigatorSheet } from "@/components/session/MessageNavigatorSheet";
 import {
   SentFileBlock,
@@ -163,13 +160,13 @@ import {
   StickyPromptBanner,
   type StickyPrompt,
 } from "@/components/session/StickyPromptBanner";
-import { useConversationMessages } from "@codecast/client-hooks/use-conversation-messages";
-import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
+import { useConversationMessages } from "@swarm/client-hooks/use-conversation-messages";
+import { useStorageImageUrl } from "@swarm/client-hooks/use-storage-image-url";
 import {
   usePendingMessageStatus,
   usePendingPermissions,
-} from "@codecast/client-hooks/use-sync-pending-permissions";
-import { pendingMessageHoldReason } from "@codecast/messages/pending-banner";
+} from "@swarm/client-hooks/use-sync-pending-permissions";
+import { pendingMessageHoldReason } from "@swarm/messages/pending-banner";
 import { HeldSendRow } from "@/components/HeldSendRow";
 import { TerminalOfferBar } from "@/components/terminal/TerminalOfferBar";
 import { terminalAvailable } from "@/components/terminal/PaneTerminal";
@@ -178,22 +175,22 @@ import {
   useConversationPullRequests,
   useSyncConversationCommits,
   useSyncConversationPullRequests,
-} from "@codecast/client-hooks/use-sync-timeline";
+} from "@swarm/client-hooks/use-sync-timeline";
 import {
   useForkTree,
   type FlatForkNode,
-} from "@codecast/client-hooks/use-fork-tree";
+} from "@swarm/client-hooks/use-fork-tree";
 import {
   useConversationCommentsSync,
   useConversationCommentRows,
-} from "@codecast/client-hooks/use-conversation-comments-sync";
-import { useManagedSessionFields } from "@codecast/client-hooks/use-managed-session-fields";
-import { beginLocalFork } from "@codecast/client-store/begin-local-fork";
-import { useMissingSessionLookup } from "@codecast/client-hooks/use-missing-session-row";
+} from "@swarm/client-hooks/use-conversation-comments-sync";
+import { useManagedSessionFields } from "@swarm/client-hooks/use-managed-session-fields";
+import { beginLocalFork } from "@swarm/client-store/begin-local-fork";
+import { useMissingSessionLookup } from "@swarm/client-hooks/use-missing-session-row";
 import { useAckActiveSession } from "@/hooks/useAckActiveSession";
 import { PermissionCard } from "@/components/PermissionCard";
 import { ApprovalElicitationCard } from "@/components/approval-elicitation-card";
-import { useComposerSuggestion } from "@codecast/client-hooks/use-composer-suggestion";
+import { useComposerSuggestion } from "@swarm/client-hooks/use-composer-suggestion";
 import { SlashCommandPills } from "@/components/session/SlashCommandPills";
 import {
   AssignmentChip,
@@ -204,7 +201,7 @@ import { RoleFailoverBanner } from "@/components/org/RoleFailoverBanner";
 import { useSessionHuddle } from "@/components/calls/SessionHuddleButton";
 import { RenameSessionSheet } from "@/components/session/RenameSessionSheet";
 import { appAlert, showActionSheet, type SheetItem } from "@/lib/popups";
-import { MessageIdentity } from "@codecast/client-hooks/conversation-block-contexts";
+import { MessageIdentity } from "@swarm/client-hooks/conversation-block-contexts";
 import {
   MessageLongPressContext,
   OutsideMessage,
@@ -237,77 +234,77 @@ import {
 } from "@/components/hosted/ApprovalCard";
 import { DecisionCard } from "@/components/decisions/DecisionCard";
 import { PermissionRecordLine } from "@/components/decisions/PermissionRecord";
-import { permissionRecord } from "@codecast/decisions/commandRun";
-import { useRunningPermission } from "@codecast/client-hooks/use-running-permission";
+import { permissionRecord } from "@swarm/decisions/commandRun";
+import { useRunningPermission } from "@swarm/client-hooks/use-running-permission";
 import { ProposalBatchContext } from "@/components/org/ProposalCard";
-import { usePendingDecisionItems } from "@codecast/client-hooks/use-decision-queue";
-import { attachReviewToMessage } from "@codecast/client-hooks/review-actions";
+import { usePendingDecisionItems } from "@swarm/client-hooks/use-decision-queue";
+import { attachReviewToMessage } from "@swarm/client-hooks/review-actions";
 import {
   hostedApprovalAnswer,
   hostedApprovalState,
   type HostedApprovalState,
-} from "@codecast/client-models/hosted-approval";
+} from "@swarm/client-models/hosted-approval";
 import { HostedSources, HostedStep } from "@/components/hosted/Steps";
 import { ReplyChips } from "@/components/hosted/ReplyChips";
-import { searchedSources } from "@codecast/hosted-assistant/hosted-receipt";
+import { searchedSources } from "@swarm/hosted-assistant/hosted-receipt";
 import { HostedNoticeRow } from "@/components/hosted/Notice";
 import {
   foldHostedRetries,
   hostedNoticeKind,
   lastAskOf,
-} from "@codecast/hosted-assistant/hosted-notice";
+} from "@swarm/hosted-assistant/hosted-notice";
 import {
   hostedComposerWords,
   hostedLastExchange,
-} from "@codecast/client-models/hosted-composer";
-import { useAllowanceOut } from "@codecast/client-hooks/use-plan-figures";
-import { hostedConnectionWords } from "@codecast/client-hooks/hosted-connection";
+} from "@swarm/client-models/hosted-composer";
+import { useAllowanceOut } from "@swarm/client-hooks/use-plan-figures";
+import { hostedConnectionWords } from "@swarm/client-hooks/hosted-connection";
 import { useLinkDown } from "@/hooks/useLinkDown";
 import {
   answerNote,
   conversationTitle,
-} from "@codecast/client-models/simple/lane";
+} from "@swarm/client-models/simple/lane";
 import {
   useConversationApprovals,
   useConversationWorking,
-} from "@codecast/client-hooks/use-lane";
+} from "@swarm/client-hooks/use-lane";
 import {
   agentDisplayName,
   agentSupportsFork,
   contextWindowTokens,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   parseDecisionAnswer,
   DECISION_ANSWER_TAG_RE,
-} from "@codecast/decisions/decisionAnswers";
-import { SAFETY_BLOCK_HINT } from "@codecast/agent-clients/apiErrorBanner";
-import { type VaultReadyMessage } from "@codecast/secrets/vaultMessages";
+} from "@swarm/decisions/decisionAnswers";
+import { SAFETY_BLOCK_HINT } from "@swarm/agent-clients/apiErrorBanner";
+import { type VaultReadyMessage } from "@swarm/secrets/vaultMessages";
 import {
   parseScheduledTask,
   stripPastedContent,
   stripCompactionProvenance,
   isPollResponsePayload,
-} from "@codecast/messages/machineMessages";
-import { sessionEscalationCaption } from "@codecast/messages/sessionEscalation";
-import { CLOUD_AGENT_ACTION_SUBTYPE } from "@codecast/agent-clients/cloudAgents";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+} from "@swarm/messages/machineMessages";
+import { sessionEscalationCaption } from "@swarm/messages/sessionEscalation";
+import { CLOUD_AGENT_ACTION_SUBTYPE } from "@swarm/agent-clients/cloudAgents";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import {
   DELIVERY_FAILED_SUBTYPE,
   parseDeliveryFailedNotice,
-} from "@codecast/sessions/deliveryFailed";
+} from "@swarm/sessions/deliveryFailed";
 import {
   MarkdownContent,
   CodeBlockWithCopy,
   linkifyPlainText,
 } from "@/components/MarkdownRenderer";
 import { AnsiText } from "@/components/CodeText";
-import { stripAnsiCodes } from "@codecast/render/ansi";
+import { stripAnsiCodes } from "@swarm/render/ansi";
 
 const ANSI_RE = /\x1b\[[0-9;]*m/;
 import { ApplyPatchDiff, CastDiff, EditDiff } from "@/components/CastDiff";
-import { getToolPatchInputs } from "@codecast/convex/convex/fileChanges/embeddedPatch";
+import { getToolPatchInputs } from "@swarm/convex/convex/fileChanges/embeddedPatch";
 import {
   BashModeBlock,
   FoldedPromptRow,
@@ -316,14 +313,14 @@ import {
 import {
   classifyUserRows,
   pairCommandExpansions,
-} from "@codecast/client-models/user-row-kinds";
+} from "@swarm/client-models/user-row-kinds";
 import {
   ScrollProgressTrack,
   useScrollProgressBar,
 } from "@/components/session/ScrollProgressTrack";
 import { goToTab } from "@/lib/tabNavigation";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
-import { goalFrameLine, goalMessageBody } from "@codecast/messages/sessionGoal";
+import { parseJointMessage } from "@swarm/messages/jointMessage";
+import { goalFrameLine, goalMessageBody } from "@swarm/messages/sessionGoal";
 import {
   parseCommandInvocation,
   cleanCommandExpansion,
@@ -333,15 +330,15 @@ import {
   parseSkillBlocks,
   parseTeammateMessages,
   stripSystemTags as stripTagsShared,
-} from "@codecast/client-models/conversation/classify";
-import type { ParsedContextBlock } from "@codecast/client-models/conversation/types";
-import { sayTextOf } from "@codecast/client-models/cast-command";
+} from "@swarm/client-models/conversation/classify";
+import type { ParsedContextBlock } from "@swarm/client-models/conversation/types";
+import { sayTextOf } from "@swarm/client-models/cast-command";
 import { useRecordConversationOpen } from "@/lib/accessLogOpen";
-import type { ParsedApiError } from "@codecast/client-models/conversation/types";
+import type { ParsedApiError } from "@swarm/client-models/conversation/types";
 import {
   compactionProgressMessage,
   type CompactionProgress,
-} from "@codecast/render/compaction-progress";
+} from "@swarm/render/compaction-progress";
 import { CastCommandBlock } from "@/components/session/CastCommandBlock";
 import { openLink } from "@/lib/links";
 import { PERF_PROBE, probeRender } from "@/lib/perfProbe";
@@ -356,7 +353,7 @@ import {
 import {
   useSessionRestart,
   ghostRestartContextFor,
-} from "@codecast/client-hooks/use-session-restart";
+} from "@swarm/client-hooks/use-session-restart";
 import {
   Theme,
   Spacing,
@@ -376,16 +373,16 @@ import {
   MOBILE_SESSION_HEADER_HEIGHT,
   MOBILE_SESSION_STYLE as S,
   mobileRelativeTime,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import {
   extractNestedActions,
   toolSummary,
   isPlanWriteToolCall,
   toolPathFromInput,
   toolResultHint,
-} from "@codecast/render/toolCall";
-import { formatToolName, mcpToolNames } from "@codecast/render/toolNames";
-import { stripLineNumbers } from "@codecast/render/format";
+} from "@swarm/render/toolCall";
+import { formatToolName, mcpToolNames } from "@swarm/render/toolNames";
+import { stripLineNumbers } from "@swarm/render/format";
 import {
   isReadTool,
   isShellTool,
@@ -397,8 +394,8 @@ import {
   isAgentTool,
   isAskTool,
   isPlanModeTool,
-} from "@codecast/render/toolKinds";
-import { toolIcon, type ToolColorToken } from "@codecast/render/toolVisual";
+} from "@swarm/render/toolKinds";
+import { toolIcon, type ToolColorToken } from "@swarm/render/toolVisual";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CollapsibleBody,
@@ -479,7 +476,7 @@ function isImportNotice(content?: string | null): boolean {
   return !!content && content.trimStart().startsWith("[Codecast import]");
 }
 
-// Web's tag strip, plus a `cast decide` answer's trailer tag (web draws it
+// Web's tag strip, plus a `swarm decide` answer's trailer tag (web draws it
 // as a footer; the phone shows the answer alone).
 function stripSystemTags(content: string): string {
   return stripTagsShared(content).replace(DECISION_ANSWER_TAG_RE, "");
@@ -1886,13 +1883,13 @@ function TaskNotificationLine({
   );
 }
 
-// Mobile port of web's SessionMessageBlock: a cross-session `cast send` message
+// Mobile port of web's SessionMessageBlock: a cross-session `swarm send` message
 // is machine-delivered, not typed by the human, so it renders as a cyan-accented
 // card naming the sender instead of a user bubble full of raw XML.
 // `variant: 'agent'` is a subagent's report to the session that launched it
 // (<agent-message from="…">) — the same card in violet, and a sender that is an
 // agent name rather than a session short id, so it stays a badge.
-// What a `cast send --fyi` / `--done` asks back (web SESSION_INTENT_TAG).
+// What a `swarm send --fyi` / `--done` asks back (web SESSION_INTENT_TAG).
 const SESSION_INTENT_LABEL: Record<string, string> = {
   inform: "FYI",
   done: "Done",
@@ -2155,7 +2152,7 @@ function VaultReadyLine({
   );
 }
 
-// Mobile port of web's ScheduledTaskBlock: a `cast trigger` prompt injection.
+// Mobile port of web's ScheduledTaskBlock: a `swarm trigger` prompt injection.
 // (<scheduled-task> is the frozen pre-rename wire tag; old transcripts carry it.)
 function ScheduledTaskBlock({
   content: rawContent,
@@ -2277,7 +2274,7 @@ function apiErrorView(error: ParsedApiError): {
   if (error.isThrottle)
     return {
       heading: "Rate limited",
-      hint: "Codecast retries it in about a minute. Send continue to retry now.",
+      hint: "Swarm retries it in about a minute. Send continue to retry now.",
       tone: "yellow",
     };
   if (error.isContext) return { heading: "Context full", tone: "orange" };
@@ -3199,7 +3196,7 @@ function SystemMessage({
     return <CompactionSummaryBlock content={message.content} />;
   }
 
-  // A cloud agent action's result (Create PR, Apply): codecast says it.
+  // A cloud agent action's result (Create PR, Apply): swarm says it.
   if (message.subtype === CLOUD_AGENT_ACTION_SUBTYPE && message.content) {
     return (
       <RNView
@@ -3496,7 +3493,7 @@ function InterruptStatusLine({
 
 // A session's public link, in the one /share grammar (packages/entities/src).
 const conversationShareLink = (token: string) =>
-  `${CODECAST_BASE_URL}${sharePath("conversation", token)}`;
+  `${SWARM_BASE_URL}${sharePath("conversation", token)}`;
 
 /** Calls a run shows when opened fade in, for this long after the tap (a cell mounting late still catches it). */
 const RUN_FADE_WINDOW_MS = 600;
@@ -3720,7 +3717,7 @@ function MessageBubble({
       icon: "link",
       onPress: () => {
         void copyToClipboard(
-          `https://codecast.sh/conversation/${conversationId}#msg-${message._id}`,
+          `https://swarm.littlebird.ai/conversation/${conversationId}#msg-${message._id}`,
         );
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         showToast?.("Link copied");
@@ -4290,7 +4287,7 @@ function MessageBubble({
                   const castCmd = !hostedAgent
                     ? parseCastCommand(tc as any)
                     : null;
-                  // A `cast say` is the agent talking: its words, not a command row.
+                  // A `swarm say` is the agent talking: its words, not a command row.
                   const said = sayTextOf(castCmd);
                   if (said) {
                     return (
@@ -5186,7 +5183,7 @@ export function SessionScreen({
   const internals = !hosted;
   const diffShown = !hosted;
   const approvals = useConversationApprovals(String(conversation?._id ?? id));
-  // A `cast decide` this session waits on docks above the composer, as on the web (SessionDecisionCard).
+  // A `swarm decide` this session waits on docks above the composer, as on the web (SessionDecisionCard).
   const pendingDecisions = usePendingDecisionItems(
     conversation?._id ? String(conversation._id) : null,
   );
@@ -5721,7 +5718,7 @@ export function SessionScreen({
     } else {
       const resumeId = conversation.short_id || conversation.session_id;
       if (!resumeId) return;
-      cmd = `cast resume ${resumeId}`;
+      cmd = `swarm resume ${resumeId}`;
     }
     void copyToClipboard(cmd);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -5770,7 +5767,7 @@ export function SessionScreen({
     const token = conversation.share_token ?? undefined;
     const link = token
       ? conversationShareLink(token)
-      : `${CODECAST_BASE_URL}/conversation/${convId}`;
+      : `${SWARM_BASE_URL}/conversation/${convId}`;
 
     const items: SheetItem[] = [];
     if (isOwner) {

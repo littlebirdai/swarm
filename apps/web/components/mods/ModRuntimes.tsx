@@ -1,11 +1,11 @@
 // Mounted once per window, in DashboardLayout: holds the hidden frames the
 // enabled mods run in, keeps the running set equal to the enabled rows, and
 // hands the host what it needs from React land (the router, and the mutation
-// that ships a mod's logs to `cast mod logs`).
+// that ships a mod's logs to `swarm mod logs`).
 
 import { useRef } from "react";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useRouter } from "next/navigation";
 import { modHost, setModBridge } from "../../lib/mods/host";
 import { useModRows } from "../../lib/mods/useMods";
@@ -47,7 +47,7 @@ export function ModRuntimes() {
             stop();
             reject(
               new Error(
-                "no machine running this mod's local half answered within 2 minutes (cast mod local shows where it runs)",
+                "no machine running this mod's local half answered within 2 minutes (swarm mod local shows where it runs)",
               ),
             );
           }, 120_000);

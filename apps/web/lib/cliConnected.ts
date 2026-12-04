@@ -1,10 +1,10 @@
-// `cast auth` signs a terminal in from this browser tab, then keeps the person
+// `swarm auth` signs a terminal in from this browser tab, then keeps the person
 // in the terminal for its setup questions; the daemon (and so the first
 // synced session) starts only after them. The tab stamps the moment so the
 // inbox it hands off to can say "connected, sessions on the way" instead of
 // asking someone who just installed the CLI to install it.
 
-export const CLI_CONNECTED_KEY = "codecast-cli-connected";
+export const CLI_CONNECTED_KEY = "swarm-cli-connected";
 export const CLI_CONNECTED_TTL_MS = 30 * 60 * 1000;
 
 export function markCliConnected(now = Date.now()): void {
@@ -29,4 +29,4 @@ export function cliJustConnected(
   }
 }
 
-export * from "@codecast/sessions/cli-connected";
+export * from "@swarm/sessions/cli-connected";

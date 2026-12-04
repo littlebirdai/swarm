@@ -4,7 +4,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import { refreshStableCache } from "./stableContext.js";
 
 const scratchHomes: string[] = [];
@@ -18,11 +18,11 @@ interface CliResult {
 }
 
 function scratchHome(): string {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-stable-cli-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-stable-cli-"));
   scratchHomes.push(home);
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({
       lastCheck: new Date().toISOString(),
     }),
@@ -76,7 +76,7 @@ async function warmScope(
       mode: "solo",
       global: false,
       cwd,
-      cacheDir: path.join(home, ".codecast", "stable-cache"),
+      cacheDir: path.join(home, ".swarm", "stable-cache"),
     },
   );
 }
@@ -123,7 +123,7 @@ describe("stable-context CLI isolation", () => {
       if (!address || typeof address === "string")
         throw new Error("missing test server address");
       fs.writeFileSync(
-        path.join(home, ".codecast", "config.json"),
+        path.join(home, ".swarm", "config.json"),
         JSON.stringify({
           auth_token: "test-token",
           convex_url: `http://127.0.0.1:${address.port}`,
@@ -138,7 +138,7 @@ describe("stable-context CLI isolation", () => {
         home,
         ["stable-context"],
         JSON.stringify({ session_id: "session-123", cwd: "/tmp/project" }),
-        { DEBUG_CLI: "1", CODECAST_STABLE_MODE: "solo" },
+        { DEBUG_CLI: "1", SWARM_STABLE_MODE: "solo" },
       );
 
       expect(result.code).toBe(0);
@@ -147,7 +147,7 @@ describe("stable-context CLI isolation", () => {
       expect(result.stdout.replace(FLOWS_LINE, "")).toBe(
         `<stable-context mode="solo">
 This gives you bigger-picture visibility on what you have been and are currently working on.
-This is a snapshot from session start — \`cast feed\` / \`cast sessions\` give the current picture. Before attributing work to a session or messaging it about its work, check its evidence: \`cast diff <id>\` shows the files it changed, \`cast read <id>\` its recent turns. A session's state says who is paying attention now, not who wrote what.
+This is a snapshot from session start — \`swarm feed\` / \`swarm sessions\` give the current picture. Before attributing work to a session or messaging it about its work, check its evidence: \`swarm diff <id>\` shows the files it changed, \`swarm read <id>\` its recent turns. A session's state says who is paying attention now, not who wrote what.
 
 <FEED>
 No conversations found.
@@ -159,7 +159,7 @@ Use --mine for only your sessions, -g for all teams.
       // The record of what was injected is posted by a detached child after the hook exits.
       await until(() => recordCalls > 0);
       expect(recordCalls).toBe(1);
-      expect(fs.existsSync(path.join(home, ".codecast", "daemon.pid"))).toBe(
+      expect(fs.existsSync(path.join(home, ".swarm", "daemon.pid"))).toBe(
         false,
       );
     } finally {
@@ -187,7 +187,7 @@ Use --mine for only your sessions, -g for all teams.
       if (!address || typeof address === "string")
         throw new Error("missing test server address");
       fs.writeFileSync(
-        path.join(home, ".codecast", "config.json"),
+        path.join(home, ".swarm", "config.json"),
         JSON.stringify({
           auth_token: "test-token",
           convex_url: `http://127.0.0.1:${address.port}`,
@@ -250,14 +250,14 @@ Use --mine for only your sessions, -g for all teams.
       expect(claudeUnderCursor.code).toBe(0);
       expect(claudeUnderCursor.stdout).toBe("");
 
-      // The daemon exports CODECAST_STABLE_MODE=off into the codex app-server
+      // The daemon exports SWARM_STABLE_MODE=off into the codex app-server
       // (threads there already get the feed via developerInstructions) — the
       // hook must print nothing so a thread is never injected twice.
       const suppressed = await runCli(
         home,
         ["stable-context", "--client", "codex"],
         JSON.stringify({ session_id: "codex-thread-2", cwd: "/tmp/project" }),
-        { CODECAST_STABLE_MODE: "off" },
+        { SWARM_STABLE_MODE: "off" },
       );
       expect(suppressed.code).toBe(0);
       expect(suppressed.stdout).toBe("");
@@ -303,10 +303,10 @@ Use --mine for only your sessions, -g for all teams.
     // `git-credential`, whose output git reads as the credential and throws
     // away when the first line is a notice instead of `username=`.
     const source = fs.readFileSync(cliEntry, "utf8");
-    // CODECAST_NO_AUTO_UPDATE is the last gate: the `_build-id` child that
+    // SWARM_NO_AUTO_UPDATE is the last gate: the `_build-id` child that
     // an update spawns must not start an update of its own.
     expect(source).toMatch(
-      /if \(\s*!isStableContextFastPath &&\s*!isCredentialHelperFastPath\(process\.argv\) &&\s*!process\.env\.CODECAST_NO_AUTO_UPDATE\s*\)\s*autoUpdateSettled = checkForUpdates\(\)/,
+      /if \(\s*!isStableContextFastPath &&\s*!isCredentialHelperFastPath\(process\.argv\) &&\s*!process\.env\.SWARM_NO_AUTO_UPDATE\s*\)\s*autoUpdateSettled = checkForUpdates\(\)/,
     );
     const claimed = source.slice(
       source.indexOf("if (runFastPath(process.argv)) {"),
@@ -325,10 +325,10 @@ Use --mine for only your sessions, -g for all teams.
   });
 });
 
-describe("cast install --disable", () => {
-  test("also disables stable mode and removes only Codecast's SessionStart hook", async () => {
+describe("swarm install --disable", () => {
+  test("also disables stable mode and removes only Swarm's SessionStart hook", async () => {
     const home = scratchHome();
-    const codecastDir = path.join(home, ".codecast");
+    const codecastDir = path.join(home, ".swarm");
     const claudeDir = path.join(home, ".claude");
     const hookPath = path.join(claudeDir, "hooks", "stable-feed.sh");
     const settingsPath = path.join(claudeDir, "settings.json");

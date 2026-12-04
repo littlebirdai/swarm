@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 // The executable the dry-run guard asks before it refuses a write
-// (DRY_RUN_FAKE=<this file>). It answers one `cast` call from the fake and
+// (DRY_RUN_FAKE=<this file>). It answers one `swarm` call from the fake and
 // keeps the run's world beside its calls.log:
 //
 //   DRY_RUN_FAKE_WORLD  the world file (default $RUN_DIR/fake-world.json)
-//   DRY_RUN_FAKE_TREE   the CLI's command tree (cast agent-context --json)
+//   DRY_RUN_FAKE_TREE   the CLI's command tree (swarm agent-context --json)
 //   DRY_RUN_FAKE_SEED   a WorldSeed JSON file the first call starts from
 //
 // Exit 125 with no output: not modelled, the guard goes on as before.

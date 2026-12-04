@@ -10,7 +10,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useConvex } from "convex/react";
 import { ClipboardPaste, RotateCw } from "lucide-react";
-import { HOST_NOVNC_PORT } from "@codecast/cloud-hosts/cloudHostReport";
+import { HOST_NOVNC_PORT } from "@swarm/cloud-hosts/cloudHostReport";
 import { forwardHostPort } from "../../../lib/terminal/endpoint";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import type { BackendProps, PaneStripAction } from "./types";
@@ -18,7 +18,7 @@ import type { BackendProps, PaneStripAction } from "./types";
 type Rfb = import("@novnc/novnc").default;
 
 const UNREACHABLE =
-  "The host's screen opens through the laptop that manages the host. Open this pane in codecast on that laptop, with its daemon running.";
+  "The host's screen opens through the laptop that manages the host. Open this pane in swarm on that laptop, with its daemon running.";
 
 export function ScreenBackend({
   source,

@@ -1,4 +1,4 @@
-// `cast handoff --to <agent>` / the web's "Hand off to…": continue a session's
+// `swarm handoff --to <agent>` / the web's "Hand off to…": continue a session's
 // work in a NEW session on another agent or model, linked both ways.
 //
 // One action does the whole thing, so the CLI (/cli/handoff) and the web (an
@@ -47,10 +47,10 @@ import {
   CONTEXT_RECOVERY_COOLDOWN_MS,
   describeAgentRun,
   type RecoveryMessage,
-} from "@codecast/messages/handoffPrompt";
-import { isCompactionSummaryMessage } from "@codecast/messages/machineMessages";
-import { normalizeThreadState } from "@codecast/sessions/threadState";
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/messages/handoffPrompt";
+import { isCompactionSummaryMessage } from "@swarm/messages/machineMessages";
+import { normalizeThreadState } from "@swarm/sessions/threadState";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
 
 export const HANDOFF_MODEL = CHEAP_MODEL;
 // Transcript budget for the brief: the opening (goal) and the tail (latest
@@ -241,7 +241,7 @@ export function fallbackHandoffBrief(input: HandoffBriefInput): string {
 }
 
 // The one access rule for handing a session off: you run it or you own it —
-// the same rule `cast state` uses, since the handoff pins the source's state.
+// the same rule `swarm state` uses, since the handoff pins the source's state.
 async function callerId(ctx: any, apiToken?: string): Promise<Id<"users">> {
   const sessionUserId = ctx.auth ? await getAuthUserId(ctx) : null;
   if (sessionUserId) return sessionUserId;
@@ -521,7 +521,7 @@ export async function applyHandoffLink(
   await ctx.db.patch(source._id, { handed_off_to_conversation_id: child._id });
 
   // The board follows the work: the child joins the task's and the plan's
-  // session lists the way `cast task start` / `cast plan bind` add a session.
+  // session lists the way `swarm task start` / `swarm plan bind` add a session.
   if (source.active_task_id) {
     const task = await ctx.db.get(source.active_task_id);
     if (task) {
@@ -561,12 +561,12 @@ export async function applyHandoffLink(
 //
 // A session whose context fills and cannot be compacted parks on kind
 // "context" and waits for someone to type /compact or /clear. Neither helps
-// once compaction itself fails, so codecast heals it in the SAME conversation,
+// once compaction itself fails, so swarm heals it in the SAME conversation,
 // which keeps its id, role, task, plan and inbox place, and shows one divider.
 // Two rungs, scheduled by onFreshApiErrorPark:
 //
 // 1. "rebuild": kill the agent and resume it on its transcript rebuilt from
-//    codecast's copy, which starts at the session's own latest compaction
+//    swarm's copy, which starts at the session's own latest compaction
 //    summary and keeps the newest messages verbatim within the window (cli
 //    jsonlGenerator.applyImportTailTrim). Nothing is paraphrased, so the
 //    session carries on as if it had compacted. This is also what heals a
@@ -612,7 +612,7 @@ export function contextRecoveryBlocker(conv: any, now: number): string | null {
     return "not parked on a full context";
   if (conv.status === "completed") return "session is finished";
   if (!RECOVERABLE_AGENTS.has(conv.agent_type ?? "claude_code"))
-    return `codecast cannot restart a ${conv.agent_type} session`;
+    return `swarm cannot restart a ${conv.agent_type} session`;
   if (conv.execution_protocol_state === "legacy-quiescing")
     return "the previous runtime is still stopping";
   if (!(conv.project_path || conv.git_root))

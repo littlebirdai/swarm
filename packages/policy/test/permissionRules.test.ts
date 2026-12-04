@@ -9,7 +9,7 @@ import {
   splitShellCommand,
   wildcardMatch,
   type PermissionRule,
-} from "@codecast/policy/permissionRules";
+} from "@swarm/policy/permissionRules";
 
 const allow = (pattern: string, permission = "bash"): PermissionRule => ({
   permission,
@@ -151,7 +151,7 @@ describe("rules keep only what the words name", () => {
     for (const f of [
       "/r/.git/hooks/pre-commit",
       "/r/.claude/settings.json",
-      "/r/sub/.codecast/x",
+      "/r/sub/.swarm/x",
     ]) {
       expect(
         evaluatePermission(

@@ -2,7 +2,7 @@ import type {
   RelayClientFrame,
   RelayGrantClaims,
   RelayServerFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 
 export type Signal = Extract<RelayServerFrame, { seq: number }>;
 export type ClientSignal = Extract<RelayClientFrame, { type: Signal["type"] }>;

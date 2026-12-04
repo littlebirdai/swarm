@@ -1,6 +1,6 @@
 // One bisect, connected: GET /bisect/:id, refreshed through GET /changes
 // while it runs (paused when the tab is hidden), and the host's stop action
-// (codecast: POST /bisect/:id/stop, which writes the stop file the runner
+// (swarm: POST /bisect/:id/stop, which writes the stop file the runner
 // checks between reps); a host without one draws the bisect read-only. An id stamped a
 // moment ago that the api does not know yet is a start still on its way, so
 // the page keeps asking for it rather than saying there is no such bisect.

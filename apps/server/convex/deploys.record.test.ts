@@ -336,7 +336,7 @@ describe("a deploy.sh push", () => {
     );
   });
 
-  test("a backfilled codecast marker of a sha live earlier is a report, not a fresh push: it lands on that deploy and fires nothing", async () => {
+  test("a backfilled swarm marker of a sha live earlier is a report, not a fresh push: it lands on that deploy and fires nothing", async () => {
     const { t, ids, ship, deploys, live } = await setup();
     await t.run(async (ctx) => {
       await ctx.db.insert("agent_tasks", {
@@ -367,7 +367,7 @@ describe("a deploy.sh push", () => {
     // A marker event of SHA that no deploy holds yet (one recorded before deploys were).
     await t.run(async (ctx) => {
       await ctx.db.insert("external_events", {
-        source: "codecast",
+        source: "swarm",
         team_id: ids.team,
         repository: REPO,
         kind: "deploy",
@@ -604,7 +604,7 @@ describe("what readers see", () => {
     expect(after.dev_push).toBeNull();
   });
 
-  test("`cast deploy --sha` of the live sha is refused only while prod runs its committed tree", async () => {
+  test("`swarm deploy --sha` of the live sha is refused only while prod runs its committed tree", async () => {
     const { t, ids, ship, save, request } = await withTarget();
     await onMain(t, ids.team, [1]);
     const S = shaN(1);
@@ -683,7 +683,7 @@ describe("what readers see", () => {
     ]);
     expect(now.dev_push).toMatchObject({ sha: sha(209) });
     expect(now.queue.commits).toBe(1);
-    // `cast deploy --sha` of the live deploy's sha puts its committed tree back over the dev pushes.
+    // `swarm deploy --sha` of the live deploy's sha puts its committed tree back over the dev pushes.
     const back = await request({ sha: sha(2) });
     expect(back).toMatchObject({ action: "deploy", sha: sha(2), commits: 0 });
     await t.run(async (ctx) =>

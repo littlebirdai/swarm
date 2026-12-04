@@ -1,4 +1,4 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import {
   type DeclaredInboxOverlay,
   type InboxOverlayDeps,
@@ -13,14 +13,14 @@ import {
   workingSetRowOf,
   isForeignRow,
 } from "../utils/row-adapters";
-import { isOrphanOrSubagent } from "@codecast/inbox/inboxMembership";
+import { isOrphanOrSubagent } from "@swarm/inbox/inboxMembership";
 import {
   type InboxTruncation,
   type WorkingSetRow,
   selectWorkingSet,
   computeFold,
   inboxEpoch,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 
 export type InboxMembership = {
   epoch: number;

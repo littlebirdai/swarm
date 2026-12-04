@@ -1,4 +1,4 @@
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import type {
   AnswerRequest,
   InterruptRequest,
@@ -7,12 +7,12 @@ import type {
   ResumeSpec,
   StartSpec,
   SteerRequest,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import * as Effect from "effect/Effect";
 import type { ProviderAdapterClient, ProviderOwnedSession } from "../src";
 import { afterEach, beforeEach, expect, spyOn } from "bun:test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { waitFor } from "@codecast/test-helpers/waitFor";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 
 const originalSpawn = Bun.spawn;
 export const originalKill = process.kill.bind(process);

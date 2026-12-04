@@ -1,4 +1,4 @@
-import type { OpenTaskReport } from "@codecast/sessions/openTasks";
+import type { OpenTaskReport } from "@swarm/sessions/openTasks";
 import {
   type OpenTaskTimes,
   type OpenTaskInfo,

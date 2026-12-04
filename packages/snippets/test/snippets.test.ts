@@ -11,7 +11,7 @@ import {
   renderGuidanceFile,
   stubSectionBody,
 } from "../src/snippets";
-import { MESSAGING_POLICIES } from "@codecast/messages/messagingPolicy";
+import { MESSAGING_POLICIES } from "@swarm/messages/messagingPolicy";
 
 describe("snippet catalog", () => {
   it("has unique slugs", () => {
@@ -52,7 +52,7 @@ describe("snippet catalog", () => {
 
   it("keeps the pre-rename trigger names resolving (old snippets in the wild)", () => {
     // "scheduling" was the slug before the triggers rename; old web clients
-    // still send it on toggles and old CLAUDE.md files still say cast schedule.
+    // still send it on toggles and old CLAUDE.md files still say swarm schedule.
     for (const legacy of ["scheduling", "schedule", "async", "trigger"]) {
       expect(snippetBySlug(legacy)?.slug).toBe("triggers");
     }
@@ -100,8 +100,8 @@ describe("delegated worker guidance", () => {
       FORKS_SNIPPET,
       stubSectionBody(snippetBySlug("forks")!),
     ]) {
-      expect(body.indexOf("cast spawn --subagent")).toBeLessThan(
-        body.indexOf("Plain `cast spawn`"),
+      expect(body.indexOf("swarm spawn --subagent")).toBeLessThan(
+        body.indexOf("Plain `swarm spawn`"),
       );
       expect(body).toContain("implementers");
       expect(body).toContain("reviewers");
@@ -112,10 +112,10 @@ describe("delegated worker guidance", () => {
   });
 
   it("keeps worker briefs and labeled launches out of the inbox", () => {
-    expect(FORKS_SNIPPET).toContain("cast spawn --subagent -- - - <<'EOF'");
+    expect(FORKS_SNIPPET).toContain("swarm spawn --subagent -- - - <<'EOF'");
     const guide = guideText(snippetBySlug("forks")!);
     expect(guide).toContain(
-      'cast spawn --subagent --label rollout "<task>" "<task>"',
+      'swarm spawn --subagent --label rollout "<task>" "<task>"',
     );
     expect(guide).toContain("A label or a task/plan binding does not nest it");
     expect(FORKS_SNIPPET).not.toContain(
@@ -125,9 +125,9 @@ describe("delegated worker guidance", () => {
 });
 
 describe("the shared-log policy", () => {
-  // The installed body is the lead policy for everyone; only `cast guide
+  // The installed body is the lead policy for everyone; only `swarm guide
   // messaging` carries the shared log, for agents whose plan chose it.
-  it("is served by cast guide messaging and never installed", () => {
+  it("is served by swarm guide messaging and never installed", () => {
     const log = MESSAGING_POLICIES["shared-log"].guidance;
     expect(guideText(snippetBySlug("messaging")!)).toContain(log);
     expect(renderGuidanceFile("full", "0.0.0")).not.toContain(log);
@@ -136,7 +136,7 @@ describe("the shared-log policy", () => {
 
 describe("guidance size", () => {
   // Every installed byte is read by every session on the machine, in every
-  // repo. The body carries behavior and the reference (served by `cast guide`)
+  // repo. The body carries behavior and the reference (served by `swarm guide`)
   // carries flags and rare paths; these budgets keep detail from creeping
   // back into the file. Raise one only with an eval showing the words pay
   // (./evals check guidance). The reason for each raise sits on GUIDANCE_MAX_CHARS.
@@ -158,7 +158,7 @@ describe("guidance size", () => {
       if (!ref) continue;
       expect(guideText(topic).endsWith(ref.trim())).toBe(true);
       expect(file.includes(ref.trim())).toBe(false);
-      expect(topic.section!.body).toContain(`cast guide ${topic.slug}`);
+      expect(topic.section!.body).toContain(`swarm guide ${topic.slug}`);
     }
   });
 });

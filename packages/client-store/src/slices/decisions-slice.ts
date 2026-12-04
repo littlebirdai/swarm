@@ -1,17 +1,17 @@
 import {
   approvesCommandRun,
   type CommandRun,
-} from "@codecast/decisions/commandRun";
+} from "@swarm/decisions/commandRun";
 import {
   decisionAnswerLabel,
   formatDecisionAnswer,
-} from "@codecast/decisions/decisionAnswers";
-import { escalationTargetIds } from "@codecast/decisions/decisionEscalation";
-import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
-import { cardVerdictIndexes, type ChangeCard } from "@codecast/line/changeCard";
-import type { Superseded } from "@codecast/line/superseded";
-import type { SideAnswerRow } from "@codecast/sessions/sessionAsk";
-import { teamMembersOf } from "@codecast/team/active-team";
+} from "@swarm/decisions/decisionAnswers";
+import { escalationTargetIds } from "@swarm/decisions/decisionEscalation";
+import { advisoryAnswerOpen } from "@swarm/inbox/inboxMembership";
+import { cardVerdictIndexes, type ChangeCard } from "@swarm/line/changeCard";
+import type { Superseded } from "@swarm/line/superseded";
+import type { SideAnswerRow } from "@swarm/sessions/sessionAsk";
+import { teamMembersOf } from "@swarm/team/active-team";
 import { decisionDraftKey, type QuestionResolutions } from "../decision-queue";
 import { getStoreRuntime } from "../store-runtime";
 import type { DecisionRowStamps } from "../client-prefs-types";

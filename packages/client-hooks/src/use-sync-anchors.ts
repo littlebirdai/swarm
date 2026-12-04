@@ -4,18 +4,18 @@
 // entry, the inbox's marking, and chat's DM naming for personal bots. A row
 // is the seat of the workspace's root role (org-staffing.md S22): `role` is
 // that role's identity, and every surface draws the role, never the row.
-import { roleIdentity } from "@codecast/org/orgIdentity";
-import type { AssistantReach } from "@codecast/org/orgLead";
+import { roleIdentity } from "@swarm/org/orgIdentity";
+import type { AssistantReach } from "@swarm/org/orgLead";
 import { useMemo } from "react";
-import { registerKnownAgentMembers } from "@codecast/client-models/chat-views";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { registerKnownAgentMembers } from "@swarm/client-models/chat-views";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useCollectionRows } from "./use-collection-rows";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useSyncCollection } from "./use-sync-collection";
 
 import { useWatchEffect } from "./use-watch-effect";
 import { identityPrefsNow } from "./use-identity-prefs";
-import type { IdentityPrefs } from "@codecast/client-models/session-identity";
+import type { IdentityPrefs } from "@swarm/client-models/session-identity";
 const api = _api as any;
 
 export type AnchorRow = {

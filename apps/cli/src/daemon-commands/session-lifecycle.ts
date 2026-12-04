@@ -3,7 +3,7 @@ import {
   cancelBackendSwitch,
   backendSwitchHeld,
 } from "../claudeSdk/switchBackend.js";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { deviceId } from "../remote/device.js";
 import { createTurnSnapshot } from "../treeSnapshot.js";
 import { repoRootFor } from "../gitPlane.js";
@@ -84,7 +84,7 @@ export async function handleSessionLifecycleCommand(
       commandOutcome.error = killed.error;
       break;
     }
-    // `cast hibernate <session>`: park the pane now. Being asked by a person
+    // `swarm hibernate <session>`: park the pane now. Being asked by a person
     // excuses the fleet cap and the idle bar, never the safety rules: the
     // same refusals the pass applies, through the same function.
     case "hibernate_session": {
@@ -158,7 +158,7 @@ export async function handleSessionLifecycleCommand(
     case "rewind_files": {
       // "Rewind to here" (rewindTree.ts, rewindFilesDaemon.ts), routed to the owning device.
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
-      const { REWIND_FILES_OPS } = await import("@codecast/daemon/rewindFiles");
+      const { REWIND_FILES_OPS } = await import("@swarm/daemon/rewindFiles");
       if (
         typeof parsed.conversation_id !== "string" ||
         !(REWIND_FILES_OPS as readonly string[]).includes(parsed.op)

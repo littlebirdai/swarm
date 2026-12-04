@@ -8,7 +8,7 @@
 import { visibleInterval } from "../lib/windowVisibleWork";
 import { useRef, useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
 import {
@@ -16,12 +16,12 @@ import {
   profileNeedsSignIn,
   worstUsagePercent,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   formatAgo,
   formatCountdown,
   labeledUsageWindows,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { usageTone } from "../lib/usageTone";
 import { useMountEffect } from "../hooks/useMountEffect";
 import { useWatchEffect } from "../hooks/useWatchEffect";

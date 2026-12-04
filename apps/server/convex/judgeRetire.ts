@@ -14,7 +14,7 @@ import {
   findingKey,
   findingSignal,
   type JudgeFinding,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   BEFORE_LINE,
   CLOSED_WITH,
@@ -26,7 +26,7 @@ import { insertTaskComment } from "./lib/taskComments";
 import { moveTaskStatus } from "./lib/taskTransitions";
 import { refreshCauseDescription } from "./signals";
 import { latestExpectations } from "./lib/expectationsApply";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { judgeInputs } from "./momentsSchema";
 import { fold, findingStanding, type StandingRun } from "./lib/findingStanding";
 export {
@@ -1302,7 +1302,7 @@ export const releaseStrangers = internalMutation({
 /**
  * One-off (run with apps/server/run.sh): a judge-fix card already waiting
  * when the judge route learned to check repeats first, whose ruled findings
- * the published judge turns out not to repeat (`cast line judges base`
+ * the published judge turns out not to repeat (`swarm line judges base`
  * outcome draws). Nothing can be measured against a draw, so the card closes
  * unanswered, its run ends, and the problem says why with the counts.
  */

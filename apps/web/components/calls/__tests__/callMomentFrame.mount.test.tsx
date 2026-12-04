@@ -29,7 +29,7 @@ beforeAll(async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh" },
+    { url: "https://local.swarm.littlebird.ai" },
   );
   for (const key of [
     "window",
@@ -85,7 +85,7 @@ function render(
 
 // The caption is the line said at that moment (webGetCallRef's `line`), the
 // title dropping to a dim second line; a line that ended a while before the
-// moment says when, as `cast call snap` does.
+// moment says when, as `swarm call snap` does.
 test("a moment is captioned with the line said then, a guest marked, an older line dated", () => {
   recs = { call_started_at: T, recordings: [ready()] };
   const line = {
@@ -211,7 +211,7 @@ test("a call never recorded, and one still saving, each say which", () => {
   React.act(() => root.unmount());
 });
 
-test("a screen shared at that moment is the frame, the one cast call snap took", () => {
+test("a screen shared at that moment is the frame, the one swarm call snap took", () => {
   const screen = ready({
     _id: "s1",
     kind: "screen",

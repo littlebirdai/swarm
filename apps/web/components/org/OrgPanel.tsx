@@ -15,7 +15,7 @@
 import { useMemo, type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
+import { isHeadOfPeopleRole } from "@swarm/org/orgLead";
 import { useInboxStore } from "../../store/inboxStore";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import {
@@ -41,7 +41,7 @@ import { PinnedLead } from "./PinnedLead";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import type { OrgProposalListRow } from "./orgStaffingTypes";
 import type { OrgTree } from "./orgTypes";
-import { entityRoute } from "@codecast/entities";
+import { entityRoute } from "@swarm/entities";
 import { ShareControl } from "../ShareControl";
 
 /** What the drawer shows, as the address names it. */

@@ -1,5 +1,5 @@
 import type { FaceState } from "./faceState";
-import { memberKind } from "@codecast/team/memberKind";
+import { memberKind } from "@swarm/team/memberKind";
 import { teamMembersOf } from "../activeTeam";
 export type { FaceState } from "./faceState";
 // THE FACE ROW: presence, walkie, ringing and calls as the same faces in
@@ -35,7 +35,7 @@ import {
   CALL_HEARTBEAT_MS,
   CALL_MEMBER_STALE_MS,
   parseRoomKey,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 import {
   JOIN_TITLE_MS,
   getJoinAnnouncement,

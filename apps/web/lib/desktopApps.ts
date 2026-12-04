@@ -1,6 +1,6 @@
 // The desktop's apps: Chat and Work, each a window of its own.
 //
-// The table of which routes belong to which app is @codecast/desktop-contract/
+// The table of which routes belong to which app is @swarm/desktop-contract/
 // app-windows, shared with the shell so the two sides can never disagree
 // about where a path lands. This module is the web's side of it: which app
 // THIS document is, which app windows exist, how to open one, and the rule
@@ -16,7 +16,7 @@ import {
   placeRoute,
   sectionForRoute,
   type DesktopApp,
-} from "@codecast/desktop-contract/app-windows";
+} from "@swarm/desktop-contract/app-windows";
 import {
   bridge,
   getDesktopWindowRole,
@@ -51,8 +51,7 @@ export type { DesktopApp };
  */
 export function desktopAppWindow(path?: string): DesktopApp | null {
   if (typeof window === "undefined") return null;
-  let app =
-    window.__CODECAST_ELECTRON__?.appWindow ?? getDesktopWindowRole().app;
+  let app = window.__SWARM_ELECTRON__?.appWindow ?? getDesktopWindowRole().app;
   if (!app && isDetachedTabWindow() && !canOpenDesktopApp()) {
     app = appForRoute(path ?? window.location.pathname);
   }
@@ -117,7 +116,7 @@ export async function openDesktopApp(
   return (await open(app, path ?? null)) === true;
 }
 
-// A navigation the SHELL placed in this window (`codecast-navigate` with
+// A navigation the SHELL placed in this window (`swarm-navigate` with
 // `placed`): it already chose the window, so the rule below must not send
 // the path back. Set for the synchronous span of applying that navigation.
 let placedByShell = false;

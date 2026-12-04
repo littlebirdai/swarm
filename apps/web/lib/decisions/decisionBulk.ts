@@ -4,7 +4,7 @@
 // the store's own decision actions, one row at a time, so each paints at once
 // and rides the same dispatch a single row's press does.
 
-import { approvesPersonsAct } from "@codecast/decisions/commandRun";
+import { approvesPersonsAct } from "@swarm/decisions/commandRun";
 import { useInboxStore } from "../../store/inboxStore";
 import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { isOpen, type DecisionOwner } from "./decisionRows";

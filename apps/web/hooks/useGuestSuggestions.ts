@@ -2,7 +2,7 @@
 // store-fed, per conversation: the owner's waiting cards, and a teammate's own
 // with what became of each.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 import { isConvexId } from "../lib/entityLinks";

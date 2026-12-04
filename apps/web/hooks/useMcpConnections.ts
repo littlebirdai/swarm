@@ -1,7 +1,7 @@
 // The outside agents connected to this account over MCP, from the store
 // (mcpConnections), with the feeder that fills it (mcpAuth.listConnections).
 // Mounted by Settings › Connected agents, the one surface that shows them.
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 import type { McpConnectionRow } from "../store/agentConnectionsSlice";

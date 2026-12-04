@@ -1,1 +1,1 @@
-export * from "@codecast/messages/message-row-key";
+export * from "@swarm/messages/message-row-key";

@@ -10,7 +10,7 @@ const nowSec = () => Math.floor(Date.now() / 1000);
 
 // The main thread is the one that is stuck, and a worker's console goes
 // through it, so write straight to the process's stderr.
-const say = (msg) => fs.writeSync(2, `[codecast-stall-watchdog] ${msg}\n`);
+const say = (msg) => fs.writeSync(2, `[swarm-stall-watchdog] ${msg}\n`);
 
 const timer = setInterval(() => {
   const silent = nowSec() - Atomics.load(heartbeat, 0);
@@ -34,7 +34,7 @@ const timer = setInterval(() => {
     ],
     {
       cwd,
-      env: { ...process.env, CODECAST_VITE_RESPAWNS: String(respawns + 1) },
+      env: { ...process.env, SWARM_VITE_RESPAWNS: String(respawns + 1) },
       stdio: ["ignore", "inherit", "inherit"],
     },
   ).unref();

@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import type { VaultInfo } from "@codecast/vault/vaultProtocol";
+import type { VaultInfo } from "@swarm/vault/vaultProtocol";
 import {
   groupVaultChoices,
   isProjectVault,
@@ -129,7 +129,7 @@ describe("vaultLandingPath", () => {
   });
 
   test("a registered vault gets no landing note at all", () => {
-    // Opening straight into a note would change what `cast files add` has
+    // Opening straight into a note would change what `swarm files add` has
     // always done; only project vaults opt in.
     expect(vaultLandingPath(vault(), ["README.md", "index.md"])).toBeNull();
   });
@@ -158,7 +158,7 @@ describe("groupVaultChoices", () => {
   });
 
   // The picker badges each row with where its files live, and a mirrored vault
-  // is on this machine AND in codecast — a fact grouping used to drop.
+  // is on this machine AND in swarm — a fact grouping used to drop.
   test("carries the mirror flag through, so a row can say it is synced", () => {
     const groups = groupVaultChoices([vault({ mirror: true }), project()], []);
     expect(groups[0].items[0].mirror).toBe(true);

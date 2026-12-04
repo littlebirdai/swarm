@@ -1,11 +1,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parseSessionFile, type ParsedMessage } from "@codecast/cli/parser";
+import { parseSessionFile, type ParsedMessage } from "@swarm/cli/parser";
 import {
   generateClaudeCodeJsonl,
   type ExportResult,
   type ExportedMessage,
-} from "@codecast/cli/jsonlGenerator";
+} from "@swarm/cli/jsonlGenerator";
 
 const CLAUDE_PROJECTS_DIR = path.join(process.env.HOME!, ".claude", "projects");
 
@@ -301,10 +301,8 @@ function printDetailedDiff(
 // ── Main ────────────────────────────────────────────────────
 
 async function main() {
-  if (process.env.CODECAST_RUN_LIVE_TESTS !== "1") {
-    throw new Error(
-      "Set CODECAST_RUN_LIVE_TESTS=1 to read local session files.",
-    );
+  if (process.env.SWARM_RUN_LIVE_TESTS !== "1") {
+    throw new Error("Set SWARM_RUN_LIVE_TESTS=1 to read local session files.");
   }
 
   const args = process.argv.slice(2);

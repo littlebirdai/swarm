@@ -26,7 +26,7 @@ import { TourSection, WatchChapter } from "./TourFilm";
 import { SUITE } from "./suite";
 import { earlyAccessMailto } from "@/lib/siteLinks";
 
-/** The agents codecast reads today: the hero's list and the stats row both count this one list. */
+/** The agents swarm reads today: the hero's list and the stats row both count this one list. */
 const AGENTS = ["Claude Code", "Codex", "Cursor", "OpenCode", "pi"];
 
 /** The surfaces the hero names, in the suite's own order and marks: the team half of the pitch, drawn as the workspace's parts. */
@@ -414,7 +414,7 @@ export default function LandingPage() {
                   style={{ color: "#839496" }}
                 >
                   {AGENTS.join(", ")}, on your laptop or a cloud host. Your
-                  agents run on your own subscriptions. Codecast never resells
+                  agents run on your own subscriptions. Swarm never resells
                   their tokens.
                 </p>
               </div>
@@ -588,7 +588,7 @@ export default function LandingPage() {
             <Shot
               dark
               src="/landing/session-blame.webp"
-              alt="A file in codecast's repo view with Blame set to Sessions: a strip names the three sessions behind the file, and the gutter labels each line with its session and age"
+              alt="A file in swarm's repo view with Blame set to Sessions: a strip names the three sessions behind the file, and the gutter labels each line with its session and age"
               width={1848}
               height={700}
               caption="Blame set to Sessions. The strip lists the sessions behind this file, and each line names the one that wrote it."
@@ -1048,7 +1048,7 @@ export default function LandingPage() {
                 className="border-[#586e75] bg-transparent text-[#eee8d5] hover:bg-[#073642] hover:text-white text-base px-8 h-12 font-medium"
               >
                 <Link
-                  href="https://github.com/codecast-sh/codecast"
+                  href="https://github.com/littlebirdai/swarm"
                   target="_blank"
                 >
                   View on GitHub

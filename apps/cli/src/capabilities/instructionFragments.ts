@@ -27,7 +27,7 @@
 // projectWrites.ts allows (never a tracked file).
 //
 // The ledger of what was written lives beside the other capability state, in
-// ~/.codecast/capabilities/sections.json, and is read and written here so the
+// ~/.swarm/capabilities/sections.json, and is read and written here so the
 // caller holds nothing. The caller holds the capability lock.
 
 import * as fs from "fs";
@@ -74,7 +74,7 @@ export interface InstructionFragmentsOutcome {
 }
 
 export function sectionsLedgerPath(home: string): string {
-  return path.join(home, ".codecast", "capabilities", "sections.json");
+  return path.join(home, ".swarm", "capabilities", "sections.json");
 }
 
 function readLedger(file: string): DriverLedger {

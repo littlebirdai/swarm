@@ -22,18 +22,18 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, themedStyles, useTheme } from "@/constants/Theme";
 import { CastCanvas, canvasAvailable } from "./CastCanvas";
 import { CastDiff } from "./CastDiff";
-import { DIFF_FENCE } from "@codecast/client-models/cast-diff";
+import { DIFF_FENCE } from "@swarm/client-models/cast-diff";
 import {
   FLOW_FENCE_LANG,
   readFlowFence,
-} from "@codecast/client-models/line/flow-fence";
+} from "@swarm/client-models/line/flow-fence";
 import {
   FlowCard,
   FlowEditCard,
   FlowPipelineCard,
   FlowRunCard,
 } from "./session/FlowCard";
-import { CONVERSATION_FENCE_LANG } from "@codecast/sessions/conversation-fence";
+import { CONVERSATION_FENCE_LANG } from "@swarm/sessions/conversation-fence";
 import { ConversationFence } from "./ConversationFence";
 import { EntityPill } from "./EntityPill";
 import { MentionedCode } from "./ChangeText";
@@ -56,13 +56,13 @@ import {
   BARE_ID_SOURCE,
   MENTION_ID_SOURCE,
   type EntityType,
-} from "@codecast/entities";
+} from "@swarm/entities";
 // Canonical "★ Insight ─────" parser shared with web (pure string/regex module,
 // Hermes-safe). Mobile used to carry its own narrower copy in session/[id].tsx
 // which silently missed most real-world insight forms — one parser, one truth.
-import { parseInsightBlocks } from "@codecast/render/insight-blocks";
-import { replaceShortcodes } from "@codecast/chat";
-import { resolveDateDisplay } from "@codecast/messages/date-mention";
+import { parseInsightBlocks } from "@swarm/render/insight-blocks";
+import { replaceShortcodes } from "@swarm/chat";
+import { resolveDateDisplay } from "@swarm/messages/date-mention";
 
 import { LinkText, HighlightedCodeText, useLinkLongPress } from "./CodeText";
 import { OutsideMessage, useMessageLongPress } from "./MessageLongPress";
@@ -71,7 +71,7 @@ export { LinkText, linkifyPlainText, HighlightedCodeText } from "./CodeText";
 
 // Trailing "<name> <entity-id>" inside an @[…] mention — same shape web's
 // MENTION_RE extracts (the id renders as a pill; the name is its fallback).
-// Both id vocabularies come from @codecast/entities: mobile used to keep
+// Both id vocabularies come from @swarm/entities: mobile used to keep
 // its own copies here, and they drifted (no "tr-" triggers, plus a "doc-…" form
 // that never existed).
 const MENTION_ENTITY_RE = new RegExp(
@@ -100,7 +100,7 @@ const TEXT_REF_SOURCE =
   // Bounded as the shared scanner is, so "5-in-1" stays prose.
   `|${BARE_ID_BEFORE}(${BARE_ID_SOURCE})${BARE_ID_AFTER}`;
 
-/** The codecast object a URL names, as the pill to draw. A link carrying its
+/** The swarm object a URL names, as the pill to draw. A link carrying its
  *  share token is the same object; its pill opens through the link itself, so
  *  the token reaches the screen (web's EntityAwareLink does the same). */
 function linkedEntity(
@@ -313,7 +313,7 @@ function renderInlineNode(node: Nodes, ctx: MdCtx, k: string): React.ReactNode {
       );
     }
     case "link": {
-      // A codecast object URL becomes a rich in-app pill, not an external link
+      // A swarm object URL becomes a rich in-app pill, not an external link
       // (web's EntityAwareLink parity).
       const entityRef = linkedEntity(node.url);
       if (entityRef)
@@ -597,7 +597,7 @@ function captionFromAlt(alt: string): string | undefined {
   return t && !/^(image|img)$/i.test(t) ? t : undefined;
 }
 
-/** One image or video from a trusted paragraph; a video plays in the cast player. */
+/** One image or video from a trusted paragraph; a video plays in the swarm player. */
 function MarkdownMedia({ img, tiled }: { img: Image; tiled?: boolean }) {
   const alt = img.alt ?? "";
   if (isTrustedVideoSrc(img.url))
@@ -665,7 +665,7 @@ function MarkdownImage({
 }
 
 // A paragraph of nothing but images, every one from a trusted source
-// (storage-origin `cast image` uploads, pasted transcript images, videos on
+// (storage-origin `swarm image` uploads, pasted transcript images, videos on
 // our media host): web draws these inline with the alt as a caption, side by
 // side when adjacent. A mixed
 // or untrusted paragraph keeps text semantics, where an image is a link.

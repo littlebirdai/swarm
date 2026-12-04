@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Replay the judge route's presenting station (agentwatch-trial-judge.cast,
+// Replay the judge route's presenting station (agentwatch-trial-judge.swarm,
 // node review_words) on a problem whose judge fix is measured, without
 // posting anything, and show the decision it would have posted.
 //
@@ -11,7 +11,7 @@
 // runner's own function from the problem's newest checkpoint (less what the
 // run made at the station and after it), run through prompt-dry-run.ts from
 // the repository's outreach dir with the recording guard
-// (line-present-replay-bin/cast), and the recorded decision and pin are drawn
+// (line-present-replay-bin/swarm), and the recorded decision and pin are drawn
 // by `line-present-replay.ts --capture`. `--dry` stops after prompt.md.
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -45,7 +45,7 @@ const repo = home(
   arg("repo", process.env.REPLAY_REPO) ??
     fail("--repo <path> (or REPLAY_REPO)"),
 );
-const graphFile = path.join(repo, "outreach/line/agentwatch-trial-judge.cast");
+const graphFile = path.join(repo, "outreach/line/agentwatch-trial-judge.swarm");
 const graphName = "agentwatch-trial-judge";
 const station = "review_words";
 const model = arg("model", "claude-opus-5-5")!;
@@ -133,7 +133,7 @@ const run = spawnSync(
     ...(fs.existsSync(claudeMd) ? ["--claude-md", claudeMd] : []),
     ...(arg("account") ? ["--account", arg("account")!] : []),
   ],
-  { stdio: "inherit", env: { ...process.env, CODECAST_CWD: repo } },
+  { stdio: "inherit", env: { ...process.env, SWARM_CWD: repo } },
 );
 spawnSync(
   "bun",

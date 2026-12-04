@@ -2,12 +2,12 @@
 
 import { Unlink, UserMinus } from "lucide-react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { agentFaceConversationId } from "@codecast/calls/callRoomKeys";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { agentFaceConversationId } from "@swarm/calls/callRoomKeys";
 import {
   callParticipantKind,
   guestIdFromIdentity,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import {
   ContextMenu,
   CtxItem,

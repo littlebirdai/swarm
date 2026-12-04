@@ -1,12 +1,12 @@
 // Agent definitions and chains: the one named object that binds a client, a
 // model, an effort, a tool policy and a system prompt, so every launch surface
-// (cast exec, cast spawn, triggers, the DOT workflow runner, the web compose
+// (swarm exec, swarm spawn, triggers, the DOT workflow runner, the web compose
 // flow) can say "run this as reviewer" instead of repeating the flag triple.
 //
 // A definition is stored as a workspace row (convex `agent_definitions`) and
 // travels as a markdown file with frontmatter, the shape pi's subagent
 // extension and Claude Code's ~/.claude/agents already use (see
-// @codecast/agents for the file form). This module is the pure part:
+// @swarm/agents for the file form). This module is the pure part:
 // the row shape, validation, and the resolution of a definition plus caller
 // overrides into the launch inputs the per-client argv builders take.
 //
@@ -20,7 +20,7 @@ import {
   findModelOption,
   modelAgentKey,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 export const AGENT_DEFINITION_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const MAX_AGENT_DEFINITION_NAME = 40;

@@ -23,29 +23,25 @@ import {
   useAppearanceKey,
   useTheme,
 } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
-import { type DocItem } from "@codecast/client-store/slices/docs-slice";
-import { type PlanItem } from "@codecast/client-store/slices/plans-projects-slice";
-import { createTaskAndAdopt } from "@codecast/client-models/task-actions";
-import {
-  buildTaskTree,
-  isOnHumanBoard,
-  taskFamilyIndex,
-} from "@codecast/tasks";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type TaskItem } from "@swarm/client-store/slices/tasks-slice";
+import { type DocItem } from "@swarm/client-store/slices/docs-slice";
+import { type PlanItem } from "@swarm/client-store/slices/plans-projects-slice";
+import { createTaskAndAdopt } from "@swarm/client-models/task-actions";
+import { buildTaskTree, isOnHumanBoard, taskFamilyIndex } from "@swarm/tasks";
 import {
   filterDocsByShelf,
   compareDocsDefault,
   DOC_SHELF_FILTER_LABELS,
   type DocShelfFilter,
-} from "@codecast/docs";
-import { useWorkspaceCollection } from "@codecast/client-hooks/use-workspace-collection";
-import { filterToWorkspace } from "@codecast/team/workspace-scope";
+} from "@swarm/docs";
+import { useWorkspaceCollection } from "@swarm/client-hooks/use-workspace-collection";
+import { filterToWorkspace } from "@swarm/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";
-import { useOrgRoles } from "@codecast/client-hooks/use-org-roles";
-import { resolveAssigneeInfo } from "@codecast/client-models/live-entities";
-import { sameAssigneeInfo } from "@codecast/org/orgAssignee";
+import { useOrgRoles } from "@swarm/client-hooks/use-org-roles";
+import { resolveAssigneeInfo } from "@swarm/client-models/live-entities";
+import { sameAssigneeInfo } from "@swarm/org/orgAssignee";
 import {
   TaskItemRow,
   STATUS_CONFIG,
@@ -406,7 +402,7 @@ export default function TasksScreen() {
   const docsList = useWorkspaceCollection<DocItem>("docs");
 
   // "human" = the human's board (isOnHumanBoard, shared with web): human or
-  // meeting origin, promoted (cast task create --human, triage accept), or
+  // meeting origin, promoted (swarm task create --human, triage accept), or
   // assigned to a person. "bot" = machine-created tasks that stay internal to
   // agent work. Plans have no promoted/assignee field or meeting source, so
   // for them this degrades to a plain source split.

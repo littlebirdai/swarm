@@ -14,7 +14,7 @@ export type DockDot = {
   title: string;
 };
 
-/** ask: a poll, permission prompt or `cast decide` (the decision queue).
+/** ask: a poll, permission prompt or `swarm decide` (the decision queue).
  *  waiting: parked on you with no structured ask. done: finished a turn.
  *  working: opened from its dot while it runs. */
 export type DockEntry = {

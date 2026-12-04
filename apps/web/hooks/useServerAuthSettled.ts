@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-server-auth-settled";
+export * from "@swarm/client-hooks/use-server-auth-settled";

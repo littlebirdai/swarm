@@ -1,17 +1,17 @@
 // Claude Code UserPromptSubmit -> one process for all four codecast jobs.
-// Installed to ~/.claude/hooks/codecast-prompt.sh. The other events still
+// Installed to ~/.claude/hooks/swarm-prompt.sh. The other events still
 // use the individual scripts (Stop, SessionStart, PreToolUse, …).
 import {
   HOOK_FEATURE_ON,
   HOOK_FIELDS_READ,
   HOOK_STATE_DIR,
 } from "./hookJson.js";
-import { CODECAST_STATUS_EMIT } from "./statusHook.js";
+import { SWARM_STATUS_EMIT } from "./statusHook.js";
 import { SESSION_REGISTER_JOB } from "./sessionRegisterHook.js";
 import { TASK_PULSE_JOB } from "./taskPulseHook.js";
 import { THREAD_STATE_JOB } from "./threadStateHook.js";
 
-export const USER_PROMPT_HOOK_FILE = "codecast-prompt.sh";
+export const USER_PROMPT_HOOK_FILE = "swarm-prompt.sh";
 
 export const USER_PROMPT_HOOK = `#!/bin/bash
 # One UserPromptSubmit process: status, session-register, task-pulse, thread-state.
@@ -43,7 +43,7 @@ SESSION_BOUNDARY=""
 TURN_COMPLETED_AT=""
 TRANSCRIPT_PATH=""
 
-${CODECAST_STATUS_EMIT}
+${SWARM_STATUS_EMIT}
 ${SESSION_REGISTER_JOB}
 ${HOOK_FEATURE_ON}
 ${TASK_PULSE_JOB}
@@ -51,7 +51,7 @@ ${THREAD_STATE_JOB}
 
 STATUS=thinking
 # On the SDK backend the host reports the turn itself (statusHook.ts stands down there too).
-[ -n "\${CODECAST_SDK_SESSION:-}" ] || codecast_status_emit
+[ -n "\${SWARM_SDK_SESSION:-}" ] || codecast_status_emit
 session_register_job
 task_pulse_job
 thread_state_job

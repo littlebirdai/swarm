@@ -8,7 +8,7 @@ import {
   test,
 } from "bun:test";
 
-// lib/analytics.ts is now codecast's configuration of @platform/analytics/web-runtime:
+// lib/analytics.ts is now swarm's configuration of @platform/analytics/web-runtime:
 // the wiring moved to the package, the Vite env values and the "codecast" app
 // name stayed here. This locks that mapping, and the error reading the package
 // takes from us — the toast, the dedupe key and the Sentry event all name the
@@ -20,7 +20,7 @@ process.env.VITE_POSTHOG_KEY = "phc_test_key";
 process.env.VITE_POSTHOG_HOST = "https://ph.test";
 process.env.VITE_SENTRY_DSN = "https://dsn@sentry.test/1";
 delete process.env.DEV;
-delete process.env.VITE_CODECAST_INGEST_KEY;
+delete process.env.VITE_SWARM_INGEST_KEY;
 
 type Calls = Record<string, unknown[][]>;
 const phCalls: Calls = {};
@@ -60,7 +60,7 @@ mock.module("../errorToast", () => ({
 }));
 
 const analytics = await import("../analytics");
-const { POSTHOG_REPLAY_SAMPLE_RATE } = await import("@codecast/analytics");
+const { POSTHOG_REPLAY_SAMPLE_RATE } = await import("@swarm/analytics");
 
 describe("codecast's analytics configuration reaches the package", () => {
   test("keeps the browser SDK behind the idle initialization boundary", async () => {
@@ -80,7 +80,7 @@ describe("codecast's analytics configuration reaches the package", () => {
     ];
     expect(key).toBe("phc_test_key");
     expect(options.api_host).toBe("https://ph.test");
-    // Behavior the package owns, asserted here because codecast depends on it:
+    // Behavior the package owns, asserted here because swarm depends on it:
     // a sample of sessions recorded, no dead clicks, pageviews on SPA navigations.
     expect(options.disable_session_recording).toBe(false);
     expect(options.session_recording).toEqual({
@@ -93,9 +93,9 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect("capture_heatmaps" in options).toBe(false);
 
     // Dev and prod share one PostHog project, so every event carries the
-    // environment; "app" keeps codecast filterable from other platform apps.
+    // environment; "app" keeps swarm filterable from other platform apps.
     expect(last(phCalls, "register")).toEqual([
-      { platform: "web", environment: "production", app: "codecast" },
+      { platform: "web", environment: "production", app: "swarm" },
     ]);
 
     const [sentryOptions] = last(sentryCalls, "init") as [Record<string, any>];
@@ -104,7 +104,7 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect(sentryOptions.enabled).toBe(true);
     expect(sentryOptions.initialScope.tags).toEqual({
       platform: "web",
-      app: "codecast",
+      app: "swarm",
     });
   });
 
@@ -114,21 +114,21 @@ describe("codecast's analytics configuration reaches the package", () => {
     const sent = options.before_send({
       event: "$pageview",
       properties: {
-        $current_url: "https://codecast.sh/share/call/k3y?t=90",
-        $referrer: "https://codecast.sh/meet/g0lden",
+        $current_url: "https://swarm.littlebird.ai/share/call/k3y?t=90",
+        $referrer: "https://swarm.littlebird.ai/meet/g0lden",
       },
     });
     expect(JSON.stringify(sent)).not.toMatch(/k3y|g0lden/);
     expect(sent.properties.$current_url).toBe(
-      "https://codecast.sh/share/call/:token?t=90",
+      "https://swarm.littlebird.ai/share/call/:token?t=90",
     );
 
     const [sentryOptions] = last(sentryCalls, "init") as [Record<string, any>];
     const event = sentryOptions.beforeSend({
-      request: { url: "https://codecast.sh/join/inv1te" },
+      request: { url: "https://swarm.littlebird.ai/join/inv1te" },
       exception: { values: [] },
     });
-    expect(event.request.url).toBe("https://codecast.sh/join/:token");
+    expect(event.request.url).toBe("https://swarm.littlebird.ai/join/:token");
     const crumb = sentryOptions.beforeBreadcrumb({
       category: "navigation",
       data: { from: "/inbox", to: "/share/k3y" },
@@ -136,13 +136,13 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect(crumb.data).toEqual({ from: "/inbox", to: "/share/:token" });
   });
 
-  test("without VITE_CODECAST_INGEST_KEY the key is the committed codecast.json's, and reporting is off when it has none", async () => {
+  test("without VITE_SWARM_INGEST_KEY the key is the committed swarm.json's, and reporting is off when it has none", async () => {
     await analytics.initAnalytics();
     const runtime = await import("@platform/analytics/web-runtime");
-    const committed = (await import("../../codecast.json")).default as {
+    const committed = (await import("../../swarm.json")).default as {
       ingestKey?: string;
     };
-    expect(runtime.getCodecastSink()?.ingestKey ?? null).toBe(
+    expect(runtime.getSwarmSink()?.ingestKey ?? null).toBe(
       committed.ingestKey ?? null,
     );
   });
@@ -353,19 +353,19 @@ test.each([false, true])(
   },
 );
 
-// With VITE_CODECAST_INGEST_KEY set, codecast reports its own errors to
-// codecast through @platform/analytics, alongside Sentry, through the same
+// With VITE_SWARM_INGEST_KEY set, swarm reports its own errors to
+// swarm through @platform/analytics, alongside Sentry, through the same
 // window listeners and dedupe (docs/architecture/external-data.md X2). Last in
 // the file: it resets the runtime and loads a fresh copy of lib/analytics so
 // that copy's memoized init reads the key.
-describe("codecast reports its own errors to codecast when the key is set", () => {
+describe("codecast reports its own errors to swarm when the key is set", () => {
   const KEY = "cc_ing_testtesttesttesttesttesttesttest";
   let keyed: typeof analytics;
   let runtime: typeof import("@platform/analytics/web-runtime");
   const realFetch = globalThis.fetch;
 
   beforeEach(async () => {
-    process.env.VITE_CODECAST_INGEST_KEY = KEY;
+    process.env.VITE_SWARM_INGEST_KEY = KEY;
     // Nothing here may reach the real ingest door.
     globalThis.fetch = (async () =>
       new Response("{}", { status: 202 })) as unknown as typeof fetch;
@@ -381,18 +381,18 @@ describe("codecast reports its own errors to codecast when the key is set", () =
   });
 
   afterEach(() => {
-    delete process.env.VITE_CODECAST_INGEST_KEY;
+    delete process.env.VITE_SWARM_INGEST_KEY;
     globalThis.fetch = realFetch;
     delete (globalThis as any).window;
   });
 
-  test("the sink is created from VITE_CODECAST_INGEST_KEY, which wins over codecast.json", () => {
-    expect(runtime.getCodecastSink()?.ingestKey).toBe(KEY);
+  test("the sink is created from VITE_SWARM_INGEST_KEY, which wins over swarm.json", () => {
+    expect(runtime.getSwarmSink()?.ingestKey).toBe(KEY);
   });
 
-  test("an uncaught error reports once to Sentry and once to codecast, by its cause", () => {
+  test("an uncaught error reports once to Sentry and once to swarm, by its cause", () => {
     const heard: string[] = [];
-    runtime.getCodecastSink()!.onError((item) => heard.push(item.message));
+    runtime.getSwarmSink()!.onError((item) => heard.push(item.message));
     const handlers: Record<string, (e: unknown) => void> = {};
     (globalThis as any).window = {
       addEventListener: (type: string, fn: (e: unknown) => void) => {
@@ -417,9 +417,9 @@ describe("codecast reports its own errors to codecast when the key is set", () =
     expect(toasts.length).toBe(1);
   });
 
-  test("known-benign errors stay out of codecast too", () => {
+  test("known-benign errors stay out of swarm too", () => {
     const heard: unknown[] = [];
-    runtime.getCodecastSink()!.onError((item) => heard.push(item));
+    runtime.getSwarmSink()!.onError((item) => heard.push(item));
     keyed.captureError(
       new Error("Dispatch binding changed while work was in flight"),
     );

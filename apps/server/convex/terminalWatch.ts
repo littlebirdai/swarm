@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import {
   isValidPaneTarget,
   PANE_MAX_FRAME_BYTES,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import { query, mutation, internalMutation } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";

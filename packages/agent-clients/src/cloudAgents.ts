@@ -1,6 +1,6 @@
 /**
  * Cloud agent providers: agent sessions that run on a vendor's machines and
- * that codecast both mirrors and drives (start, follow-up, interrupt) through
+ * that swarm both mirrors and drives (start, follow-up, interrupt) through
  * the daemon: Cursor Cloud Agents, Codex Cloud, and OpenAI Agents API
  * sessions (the managed Codex harness on an API key). Each entry is what the web,
  * the daemon and the launch path need to tell a provider's sessions apart:
@@ -11,7 +11,7 @@
  * apps/cli/src/cloudAgents; the web's in components/cloudAgents.
  */
 import type { AgentClientId } from "./agentClients";
-import type { CloudSessionSource } from "@codecast/agent-clients/cloudSessionSync";
+import type { CloudSessionSource } from "@swarm/agent-clients/cloudSessionSync";
 import type { ModelOption } from "./modelOptions";
 
 export interface CloudAgentProviderSpec {
@@ -37,7 +37,7 @@ export interface CloudAgentProviderSpec {
   sessionIdPrefix: string;
   /** The agent's page on the vendor's site, for its session id or a branch's (cloudAgentRootId); none when the vendor has no page per agent. */
   agentUrl?: (sessionId: string) => string;
-  /** The daemon's mirror directory under ~/.codecast (transcripts, state, sessions). */
+  /** The daemon's mirror directory under ~/.swarm (transcripts, state, sessions). */
   mirrorDir: string;
   /**
    * The daemon's setup card copy for missing or refused credentials: the
@@ -50,7 +50,7 @@ export interface CloudAgentProviderSpec {
     missing: string;
     /** Opens the card when the provider refuses them (the provider's reason follows). */
     rejected: string;
-    /** Opens the card when a sign-in codecast only reads ran out (its date follows); else it reads as rejected. */
+    /** Opens the card when a sign-in swarm only reads ran out (its date follows); else it reads as rejected. */
     expired?: string;
     /** The held message's reason while any of them is the case. */
     holdReason: string;
@@ -61,7 +61,7 @@ export interface CloudAgentProviderSpec {
   repoAccessUrl: string;
   /** That page's name, the text of every link to it ("Cursor → Integrations"). */
   repoAccessLabel: string;
-  /** The vendor's page that lists the account's agents, where a person looks for one codecast could not confirm it started; none when the vendor has no such page. */
+  /** The vendor's page that lists the account's agents, where a person looks for one swarm could not confirm it started; none when the vendor has no such page. */
   agentList?: { url: string; label: string };
   /**
    * A sign-in based provider's own CLI sign-in: `argv` opens the machine's
@@ -82,7 +82,7 @@ export interface CloudAgentProviderSpec {
   lane?: { label: string; cost: string; detail: string };
   /** The model a launch that names none runs on, for a provider with no account default of its own. */
   defaultModel?: string;
-  /** Offered by the composer's "run in the cloud" switch (a provider can sync before codecast starts its agents). */
+  /** Offered by the composer's "run in the cloud" switch (a provider can sync before swarm starts its agents). */
   composer: boolean;
   /**
    * What the composer offers beside its switch, carried in the launch model
@@ -164,7 +164,7 @@ export const CLOUD_AGENT_PROVIDERS = {
   },
   // Codex Cloud (chatgpt.com/codex): tasks on OpenAI's machines, on the
   // person's ChatGPT plan, read and driven with the machine's own `codex
-  // login` (never a key, never refreshed by codecast).
+  // login` (never a key, never refreshed by swarm).
   codex: {
     id: "codex",
     agentType: "codex",
@@ -510,7 +510,7 @@ export function isCloudAgentCredentialCard(message: string): boolean {
 }
 
 /**
- * Whether a sign-in codecast only reads (never refreshes) has run out: its
+ * Whether a sign-in swarm only reads (never refreshes) has run out: its
  * access token's expiry is past. One rule for the daemon, which stops reading
  * the provider, and the web, which stops calling the machine connected.
  */
@@ -553,7 +553,7 @@ export function isCloudAgentLoginState(
  * What keeps a message from reaching a provider: no credentials, credentials
  * it refuses or that ran out, a repository it cannot reach, the account
  * itself refused (the product turned off for a workspace), the provider
- * answering in a shape codecast does not know (its API changed: the lane is
+ * answering in a shape swarm does not know (its API changed: the lane is
  * paused until a check passes), or a limit (the plan's usage used up, or
  * requests rate limited).
  */
@@ -640,7 +640,7 @@ const CLOUD_AGENT_SETUP_KIND_INFO: Record<
       until: (spec) => `${spec.label} lets this account in`,
     },
   },
-  // Nothing is read or sent until a check passes: codecast never guesses at an answer it can't read.
+  // Nothing is read or sent until a check passes: swarm never guesses at an answer it can't read.
   changed: {
     pauses: "any",
     tracksAgent: true,
@@ -648,7 +648,7 @@ const CLOUD_AGENT_SETUP_KIND_INFO: Record<
     copy: {
       heading: "paused",
       held: "paused",
-      until: (spec) => `codecast can read ${spec.label} again`,
+      until: (spec) => `swarm can read ${spec.label} again`,
       saysPaused: true,
     },
   },
@@ -760,7 +760,7 @@ export function cloudAgentSetupSentence(
 export const CLOUD_AGENT_RETRIED_SUFFIX = "; the message retries on its own.";
 
 /**
- * The provider answered in a shape codecast does not read, or kept giving
+ * The provider answered in a shape swarm does not read, or kept giving
  * answers it does not expect: the lane on `machine` pauses until a later
  * check passes. Where it broke goes to the daemon's log, not here.
  */
@@ -768,10 +768,10 @@ export function cloudAgentChangedProblem(
   spec: CloudAgentProviderSpec,
   machine: string,
 ): string {
-  return `${spec.label} changed in a way codecast can't read yet. Syncing on ${machine} is paused and checks again every ${CLOUD_AGENT_CHANGED_PROBE_MS / 60_000} minutes`;
+  return `${spec.label} changed in a way swarm can't read yet. Syncing on ${machine} is paused and checks again every ${CLOUD_AGENT_CHANGED_PROBE_MS / 60_000} minutes`;
 }
 
-/** A limit the provider holds codecast to (`detail`: the plan's window used up, or the requests rate limited). */
+/** A limit the provider holds swarm to (`detail`: the plan's window used up, or the requests rate limited). */
 export function cloudAgentLimitProblem(
   spec: CloudAgentProviderSpec,
   detail: string,
@@ -794,7 +794,7 @@ export function cloudAgentPageUrl(url: unknown): string | undefined {
 }
 
 /**
- * A message the provider may have acted on though codecast could not read
+ * A message the provider may have acted on though swarm could not read
  * its answer (where the answer broke goes to the daemon's log, not here). It
  * is not sent again, since that could start the agent twice: the person
  * looks on the provider's site.
@@ -803,7 +803,7 @@ export function cloudAgentUnsentProblem(spec: CloudAgentProviderSpec): string {
   const where = spec.agentList
     ? `at ${spec.agentList.url}`
     : `on ${spec.vendor}'s site`;
-  return `${spec.label} may have started this, but its answer was not in a form codecast can read. So that it is not started twice, the message is not sent again: look for it ${where}, and send it again if it is not there.`;
+  return `${spec.label} may have started this, but its answer was not in a form swarm can read. So that it is not started twice, the message is not sent again: look for it ${where}, and send it again if it is not there.`;
 }
 
 /** The other ways to run the provider's agent type on its vendor's machines (Codex Cloud for the Agents API, and back): the composer's lanes but this one. */

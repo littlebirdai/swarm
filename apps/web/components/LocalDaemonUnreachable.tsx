@@ -49,7 +49,7 @@ export function LocalDaemonUnreachable({
           It&apos;s registered as live, but didn&apos;t respond within the time
           limit — usually a daemon busy with many sessions or a slow tmux. That
           is load, not a browser problem: retry in a moment, and{" "}
-          <code className="text-sol-text">cast doctor</code> shows its health.
+          <code className="text-sol-text">swarm doctor</code> shows its health.
         </>
       ),
     },
@@ -61,8 +61,8 @@ export function LocalDaemonUnreachable({
         <>
           A daemon answered, but not one this app can reach — the files live on
           another machine, or the daemon here isn&apos;t running. Start it with{" "}
-          <code className="text-sol-text">cast daemon</code> or check{" "}
-          <code className="text-sol-text">cast doctor</code>, then retry.
+          <code className="text-sol-text">swarm daemon</code> or check{" "}
+          <code className="text-sol-text">swarm doctor</code>, then retry.
         </>
       ) : (
         <>
@@ -77,10 +77,10 @@ export function LocalDaemonUnreachable({
       title: "Can't reach the local daemon",
       body: (
         <>
-          {what} are read straight from this machine, which needs the codecast
+          {what} are read straight from this machine, which needs the swarm
           daemon running. Start it with{" "}
-          <code className="text-sol-text">cast daemon</code> or check{" "}
-          <code className="text-sol-text">cast doctor</code>. If it IS running,
+          <code className="text-sol-text">swarm daemon</code> or check{" "}
+          <code className="text-sol-text">swarm doctor</code>. If it IS running,
           make sure you&apos;re signed in as the same account it belongs to.
         </>
       ),
@@ -90,7 +90,7 @@ export function LocalDaemonUnreachable({
       body: (
         <>
           It answered, but it doesn&apos;t serve this page yet. Run{" "}
-          <code className="text-sol-text">cast update</code> and try again.
+          <code className="text-sol-text">swarm update</code> and try again.
         </>
       ),
     },
@@ -122,12 +122,12 @@ export function LocalDaemonUnreachable({
       ),
     },
     "no-checkout": {
-      title: "No codecast checkout has run ./evals on this machine",
+      title: "No swarm checkout has run ./evals on this machine",
       body: (
         <>
           {what} live on the laptop that ran them, read off its disk by the eval
           tool in that checkout. Run{" "}
-          <code className="text-sol-text">./evals</code> once from your codecast
+          <code className="text-sol-text">./evals</code> once from your swarm
           checkout here, or open this page on the machine that ran them.
         </>
       ),
@@ -146,8 +146,8 @@ export function LocalDaemonUnreachable({
       title: "Can't reach the local daemon",
       body: (
         <>
-          Start it with <code className="text-sol-text">cast daemon</code> or
-          check <code className="text-sol-text">cast doctor</code>.
+          Start it with <code className="text-sol-text">swarm daemon</code> or
+          check <code className="text-sol-text">swarm doctor</code>.
         </>
       ),
     },

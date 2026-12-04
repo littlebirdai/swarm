@@ -7,8 +7,8 @@ import {
   templateRoleFields,
   type OrgTemplate,
   type TemplateInput,
-} from "@codecast/org-templates/orgTemplateManifest";
-import type { OrgAuthorityGrant, OrgChange } from "@codecast/org/orgProposal";
+} from "@swarm/org-templates/orgTemplateManifest";
+import type { OrgAuthorityGrant, OrgChange } from "@swarm/org/orgProposal";
 import { updateCard, type UpdateSource } from "./templateUpdate";
 
 export type HireDraft = {
@@ -232,7 +232,7 @@ export function buildUpgradeSpec(
       card.changelogs.length
         ? `\n${back ? "What it undoes" : "What changed"}:\n\n${card.changelogs.map((c) => `### ${c.version}\n${c.text}`).join("\n\n")}`
         : "",
-      `\nAfter you accept, its machine moves it on the next host step (the role page's button, or cast org template bind ${i.instance}). The role's identity, limits and secrets are untouched; an update never widens what it may do.`,
+      `\nAfter you accept, its machine moves it on the next host step (the role page's button, or swarm org template bind ${i.instance}). The role's identity, limits and secrets are untouched; an update never widens what it may do.`,
     ]
       .filter(Boolean)
       .join("\n"),
@@ -325,11 +325,11 @@ export function buildHireSpec(d: HireDraft): HireSpec {
       : "",
     authority.length
       ? `Permissions asked for now: ${authority.map((g) => `${g.kind} (${g.label})`).join("; ")}.`
-      : "It asks for no permission outside codecast.",
+      : "It asks for no permission outside swarm.",
     setup.length
       ? `${setup.length} setup step${setup.length === 1 ? "" : "s"} only you can do; the role asks you for one at a time.`
       : "",
-    `After you accept, one step remains on the machine that runs it: run cast org template bind ${d.instance} in the project's folder.`,
+    `After you accept, one step remains on the machine that runs it: run swarm org template bind ${d.instance} in the project's folder.`,
   ]
     .filter((l) => l !== "")
     .join("\n");

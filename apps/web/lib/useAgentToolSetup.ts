@@ -3,7 +3,7 @@
  * where the Chrome extension or the macOS grants stand there, and the step
  * that moves them forward, both through the `agent_tool_setup` daemon command.
  *
- * A conversation can hold several failed `cast browser` rows, and every one
+ * A conversation can hold several failed `swarm browser` rows, and every one
  * renders the card; the Agent features page asks about the same machine too.
  * They share one answer: the last check per target and tool lives here, and a
  * surface that mounts while it is fresh reads it instead of asking again. This is a probe of
@@ -12,12 +12,12 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type {
   AgentSetupTool,
   AgentToolSetupStatus,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { captureError } from "./analytics";
 import { useWatchedCommand } from "./useProviderKeyCommand";
@@ -118,7 +118,7 @@ export function useAgentToolSetup(
     if (checkCmd.unanswered)
       put(key, {
         error:
-          "The machine running this session did not answer. Is it online, with codecast up to date?",
+          "The machine running this session did not answer. Is it online, with swarm up to date?",
       });
   }, [checkCmd.unanswered, key]);
 

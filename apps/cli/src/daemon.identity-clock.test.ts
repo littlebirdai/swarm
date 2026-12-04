@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { describeProcessIdentity } from "@codecast/session-process";
+import { describeProcessIdentity } from "@swarm/session-process";
 import {
   argvSessionId,
   processStartSecFromEtime,

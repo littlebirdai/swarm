@@ -8,8 +8,8 @@
 // Every word this file returns is shown to someone who has never used a
 // developer tool: no agent, session, model, token, repo or device.
 
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { ASKS } from "./assistant-asks";
 export { ASKS };
 import {
@@ -20,20 +20,20 @@ import {
   type BillingReturnOutcome,
   type PlanId,
   type PlanSpec,
-} from "@codecast/hosted-assistant/assistant";
-import type { InboxSession } from "@codecast/client-store/inbox-store";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
+} from "@swarm/hosted-assistant/assistant";
+import type { InboxSession } from "@swarm/client-store/inbox-store";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
 import {
   isTriggerFailing,
   lastRunHeadline,
   type TaskRow,
 } from "../trigger-tasks";
-import type { MailAbilities } from "@codecast/convex/convex/lib/whisk";
+import type { MailAbilities } from "@swarm/convex/convex/lib/whisk";
 import type {
   WalletAccountLine,
   WalletSummary,
-} from "@codecast/convex/convex/lib/wallet";
-import { agentStatusAt, sessionLiveAt } from "@codecast/inbox/session-liveness";
+} from "@swarm/convex/convex/lib/wallet";
+import { agentStatusAt, sessionLiveAt } from "@swarm/inbox/session-liveness";
 import { describeConnectorError } from "../connector-return";
 
 import { askFirstFor } from "./ask-first";
@@ -60,7 +60,7 @@ import {
   describeHostedCadence,
   hostedNextWords,
 } from "../triggers/hosted-schedule";
-import { describeTaskCadence } from "@codecast/triggers/trigger-cadence";
+import { describeTaskCadence } from "@swarm/triggers/trigger-cadence";
 export { dollars, planPoints, planPrice } from "./plan-words";
 
 /** The live states the lane distinguishes. `working` covers queued input the

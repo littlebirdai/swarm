@@ -9,14 +9,14 @@ import {
   profileIsFleetAccount,
   resolveMachineSwitch,
   type MachineSwitchPhase,
-} from "@codecast/machines/machine-account-switch";
+} from "@swarm/machines/machine-account-switch";
 import {
   DISPATCH_REFUSED,
   latestSessionCommand,
   requestAccountSwitchCommand,
   type SessionCommandRow,
-} from "@codecast/client-models/session-commands";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/client-models/session-commands";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useCoarseNow } from "./use-coarse-now";
 
 export type MachineSwitchOutcome = {

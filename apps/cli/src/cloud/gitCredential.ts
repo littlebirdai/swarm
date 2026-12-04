@@ -1,5 +1,5 @@
 /**
- * `cast git-credential` — the cloud host's GitHub password, minted per call.
+ * `swarm git-credential` — the cloud host's GitHub password, minted per call.
  *
  * git speaks a tiny protocol to a credential helper: it writes `key=value`
  * lines on stdin, ends them with a blank line, and reads `username=` and
@@ -309,7 +309,7 @@ export function registerGitCredentialCommand(program: Command): void {
     .description(commandGroup("git-credential").description)
     .action(async (operation: string | undefined, o: { why?: boolean }) => {
       // `--why` and a human typing the verb land here; git itself never does
-      // (fastPath.ts claims `cast git-credential <operation>` before the CLI
+      // (fastPath.ts claims `swarm git-credential <operation>` before the CLI
       // loads), so the update notice this lifecycle can print costs nothing.
       process.exitCode = await runGitCredential(operation, hostDeps(), {
         why: o.why === true,

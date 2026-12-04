@@ -24,7 +24,7 @@
  * quiet: the run ships its change itself once a person decides, and a hand
  * landing it first would ship a fix nobody approved (Union's ship of Oct 22
  * took 14 runs' repro tests into main this way). A tree a session marked held
- * (hold.ts, `cast land hold`) is never landed or pruned either, whatever it
+ * (hold.ts, `swarm land hold`) is never landed or pruned either, whatever it
  * holds: its work stays on its branch until the hold is released.
  *
  * All index work happens in a private copy of the worktree's index, so a scan
@@ -69,7 +69,7 @@ export type TreeVerdict =
   /** Another tree already holds every change it would land, in a newer form: landing it too can only regress that tree's work. */
   | "superseded";
 
-/** Verdicts whose tree `cast land prune` archives and removes. */
+/** Verdicts whose tree `swarm land prune` archives and removes. */
 export const PRUNABLE: ReadonlySet<TreeVerdict> = new Set([
   "empty",
   "landed",
@@ -410,7 +410,7 @@ function mtime(p: string): number {
 
 /** The roster row that owns a tree: one whose project path is the tree or inside it, or that names its codecast worktree. */
 export function ownerOf(tree: string, roster: RosterRow[]): RosterRow | null {
-  const name = /\/\.codecast\/worktrees\/([^/]+)$/.exec(tree)?.[1];
+  const name = /\/\.(?:swarm|codecast)\/worktrees\/([^/]+)$/.exec(tree)?.[1];
   return (
     roster.find(
       (r) =>
@@ -782,7 +782,7 @@ const LANDABLE: ReadonlySet<TreeVerdict> = new Set(["ready", "review"]);
  * often hold successive versions of the same work (a worker's tree, then an
  * integration tree that merged it); landing each in turn against main, with
  * conflicts kept on both sides, built a main that did not compile (Nov 14:
- * four overlapping cast computer trees landed as one broken release).
+ * four overlapping swarm computer trees landed as one broken release).
  *
  * A landable tree is superseded when another tree changed every file it would
  * land and already holds its change there (the same line test as absorbed),

@@ -32,9 +32,9 @@ function makeRepo(): string {
   fs.writeFileSync(path.join(dir, "README.md"), "e2b-e2e fixture\n");
   fs.writeFileSync(path.join(dir, "marker.txt"), "tarball-push-worked\n");
   // Manifest with a trivial install command to prove setup runs in-sandbox.
-  fs.mkdirSync(path.join(dir, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(dir, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(dir, ".codecast/workspace.toml"),
+    path.join(dir, ".swarm/workspace.toml"),
     `backend = "e2b"\n\n[setup]\ninstall = ["echo INSTALL_RAN > install-proof.txt"]\n`,
   );
   execSync("git add . && git commit -q -m init", { cwd: dir });

@@ -1,7 +1,7 @@
 /**
  * agent-browser as the driving engine.
  *
- * `cast browser` began as its own CDP driver. Partway through it became clear
+ * `swarm browser` began as its own CDP driver. Partway through it became clear
  * that Vercel Labs' agent-browser (Apache-2.0, Rust, one daemon per machine)
  * had independently reached every design decision we had — accessibility-tree
  * snapshots with stable element refs, a persistent daemon so a short command is
@@ -59,13 +59,13 @@ export function engineHome(): string {
  * Checked in order of "closest to what the user chose": an explicit override,
  * then anything already on PATH (a global npm or Homebrew install they manage
  * themselves), then this repo's node_modules, then our managed copy. The
- * compiled `cast` binary has no node_modules of its own, which is why a managed
+ * compiled `swarm` binary has no node_modules of its own, which is why a managed
  * install has to exist at all.
  */
 export function findEngine(): string | null {
   const candidates: string[] = [];
-  if (process.env.CAST_BROWSER_ENGINE)
-    candidates.push(process.env.CAST_BROWSER_ENGINE);
+  if (process.env.SWARM_BROWSER_ENGINE)
+    candidates.push(process.env.SWARM_BROWSER_ENGINE);
 
   const onPath = whichBin(ENGINE_PACKAGE);
   if (onPath) candidates.push(onPath);
@@ -105,7 +105,7 @@ export interface InstallResult {
 /**
  * Make sure an engine exists, installing a private copy if not.
  *
- * Installed under `~/.codecast/browser/engine` rather than globally: `npm i -g`
+ * Installed under `~/.swarm/browser/engine` rather than globally: `npm i -g`
  * needs write access to a directory the user may not own, and silently changing
  * a machine-wide binary is not ours to do. A local prefix is self-contained and
  * removable with one `rm -rf`.
@@ -142,7 +142,7 @@ export function ensureEngine(opts: { quiet?: boolean } = {}): InstallResult {
     throw new Error(
       `could not install the browser engine.\n` +
         `  Install it yourself with:  npm install -g ${ENGINE_PACKAGE}\n` +
-        `  or point cast at an existing copy:  CAST_BROWSER_ENGINE=/path/to/${ENGINE_PACKAGE}`,
+        `  or point swarm at an existing copy:  SWARM_BROWSER_ENGINE=/path/to/${ENGINE_PACKAGE}`,
     );
   }
   const found = findEngine();
@@ -219,7 +219,7 @@ const SESSION_KEY_MAX = 60;
  * other's pages. Each name is an engine session and a pinned tab of its own,
  * still owned by the same agent: the reaper keeps it while the agent lives.
  */
-export const BROWSER_TAB_ENV = "CAST_BROWSER_TAB";
+export const BROWSER_TAB_ENV = "SWARM_BROWSER_TAB";
 
 /** Between the owner part of a key and its tab name. Flattened owner keys
  *  never hold `__` (uuids and pane ids flatten to single `-`/`_` runs only
@@ -257,7 +257,7 @@ export function requestTabName(
   if (!name) return;
   if (/^([0-9a-f]{8}|[0-9a-f]{32}|t\d+)$/i.test(name)) {
     throw new Error(
-      `--tab names a tab of your own (e.g. --tab checkout); '${name}' is an existing tab's id. To act on that tab: cast browser tab switch ${name}`,
+      `--tab names a tab of your own (e.g. --tab checkout); '${name}' is an existing tab's id. To act on that tab: swarm browser tab switch ${name}`,
     );
   }
   env[BROWSER_TAB_ENV] = name;
@@ -355,7 +355,7 @@ export function baseSessionKey(session: string): string {
  * This must resolve exactly as the engine's own `get_socket_dir` does
  * (connection.rs): `AGENT_BROWSER_SOCKET_DIR` when set and non-empty, else
  * `$XDG_RUNTIME_DIR/agent-browser` when that is set and non-empty, else
- * `~/.agent-browser`. cast writes a session's tab binding into this directory
+ * `~/.agent-browser`. swarm writes a session's tab binding into this directory
  * before the daemon's first attach (pinnedTab.ts) and reads it back to reap
  * (engineReap.ts); a directory the daemon does not read means it never adopts
  * the pinned tab and opens a second one instead.
@@ -427,7 +427,7 @@ export function runEngine(
   const binary = findEngine();
   if (!binary) {
     throw new Error(
-      `the browser engine is not installed — run \`cast browser start\` once, or install it with ` +
+      `the browser engine is not installed — run \`swarm browser start\` once, or install it with ` +
         `\`npm install -g ${ENGINE_PACKAGE}\``,
     );
   }
@@ -436,7 +436,7 @@ export function runEngine(
     return {
       status: 1,
       stdout: "",
-      stderr: "no managed browser is running — run `cast browser start`",
+      stderr: "no managed browser is running — run `swarm browser start`",
     };
   }
 
@@ -600,7 +600,7 @@ export function engineFitness(): EngineFitness {
  * The engine's own `--help` for one verb, or null when it cannot answer.
  *
  * Runs the binary directly, with no browser and no `--pin-tab`: help must
- * work with no browser running. This is what `cast browser help <verb>` renders from, so
+ * work with no browser running. This is what `swarm browser help <verb>` renders from, so
  * the flag documentation is the engine's own and cannot drift from what the
  * passthrough actually accepts.
  */
@@ -621,7 +621,7 @@ export function engineHelpText(engineVerb: string): string | null {
 }
 
 /**
- * Version string of the installed engine. Every `cast browser …` asks at
+ * Version string of the installed engine. Every `swarm browser …` asks at
  * registration (engineFitness), so the answer is remembered on disk against
  * the binary it came from (its resolved path, size and mtime): the engine is
  * spawned for `--version` only when that file is new or has changed.

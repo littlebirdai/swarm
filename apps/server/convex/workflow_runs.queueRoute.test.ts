@@ -30,7 +30,7 @@ function seed(run: Record<string, any> = {}) {
         platform: "darwin",
         is_remote: true,
         last_seen: NOW - 1_000,
-        local_project_roots: ["/Users/codecast/src/union-mobile"],
+        local_project_roots: ["/Users/swarm/src/union-mobile"],
       },
     ],
     conversations: [

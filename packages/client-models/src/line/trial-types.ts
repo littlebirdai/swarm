@@ -1,7 +1,7 @@
-import type { ProposalCard } from "@codecast/line/proposalCard";
-import type { ChangeCard } from "@codecast/line/changeCard";
-import type { JudgeFixCard } from "@codecast/judges/judgeFix";
-import type { Superseded } from "@codecast/line/superseded";
+import type { ProposalCard } from "@swarm/line/proposalCard";
+import type { ChangeCard } from "@swarm/line/changeCard";
+import type { JudgeFixCard } from "@swarm/judges/judgeFix";
+import type { Superseded } from "@swarm/line/superseded";
 
 export type TrialCardRow = {
   _id: string;
@@ -52,7 +52,7 @@ export type TrialCardRow = {
   } | null;
   /** The problem's evidence now (convex lib/problemEvidence); a card on a problem left with no findings reads stale. */
   evidence?: TrialEvidence | null;
-  /** Set when the fix is codecast's own review machinery (a judge or an extractor), not the product: its card is not the executive's. */
+  /** Set when the fix is swarm's own review machinery (a judge or an extractor), not the product: its card is not the executive's. */
   tooling?: "judge" | "extractor" | null;
   /** The findings the card cites, as they stand now (convex lineTrial.CitedCase). */
   cited?: TrialCited[];
@@ -215,7 +215,7 @@ export type TrialSpendRow = {
         refused: number;
       };
     };
-    /** Hand entries (`cast line trial spend add`) by the key that billed them. */
+    /** Hand entries (`swarm line trial spend add`) by the key that billed them. */
     keys: Array<{ billed_by: string; usd: number; entries: number }>;
     run_sessions: { sessions: number; tokens: number; usd: number };
   };

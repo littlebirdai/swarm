@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/context-project-path";
+export * from "@swarm/client-models/context-project-path";

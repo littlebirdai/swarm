@@ -21,7 +21,7 @@ import { describeTurn } from "../roleWake/world";
 import { meta } from "./meta";
 
 // review-note: the note the change flow's independent reviewer writes with
-// `cast task verdict`. On approve, decide.cast shows that note as the Ship
+// `swarm task verdict`. On approve, decide.swarm shows that note as the Ship
 // card's document, so it is the whole of what the person answering reads. A
 // freeze is a real review session cut just before the line that ran the
 // verdict; the replay hands the model that session with its brief rendered
@@ -31,7 +31,7 @@ import { meta } from "./meta";
 // reads it beside the session to catch claims the session does not bear out.
 
 export const TEMPLATE = "apps/cli/src/workflow/templates/line/review.md";
-const DECIDE = "apps/cli/src/workflow/templates/decide.cast";
+const DECIDE = "apps/cli/src/workflow/templates/decide.swarm";
 const TASK_HEADER = "# Task: Review\n";
 const VAR = /\$([a-z_]+(?:\.[a-z_]+)*)/g;
 
@@ -61,7 +61,7 @@ export interface ReviewNoteSnap {
   production: Verdict;
 }
 
-const REF_FORMS = `review-note@ needs the review session line that ran cast task verdict, like review-note@jx7f0vw:47 (${SESSION_LINE_FORMS})`;
+const REF_FORMS = `review-note@ needs the review session line that ran swarm task verdict, like review-note@jx7f0vw:47 (${SESSION_LINE_FORMS})`;
 
 // ── the brief, rendered from a template ───────────────────────────────────
 
@@ -102,7 +102,9 @@ const treeTemplate = (): string =>
 /** The verdict a shell snippet records: its task, verdict and note (a heredoc or a quoted value). Null when it records none. */
 export function verdictOfCommand(text: string): Verdict | null {
   const head =
-    /cast task verdict\s+(\S+)\s+(approve|changes|reject)\b([^\n]*)/.exec(text);
+    /swarm task verdict\s+(\S+)\s+(approve|changes|reject)\b([^\n]*)/.exec(
+      text,
+    );
   if (!head) return null;
   const [, task, verdict, rest] = head as unknown as [
     string,
@@ -142,7 +144,7 @@ export function verdictOfCommand(text: string): Verdict | null {
 
 // ── the card as the person meets it ───────────────────────────────────────
 
-/** decide.cast's Ship card with the note as its document, read from this tree's decide.cast. */
+/** decide.swarm's Ship card with the note as its document, read from this tree's decide.cast. */
 export function renderCard(
   snap: Pick<ReviewNoteSnap, "task_title" | "branch">,
   note: string,
@@ -208,7 +210,7 @@ export function sessionRows(snap: ReviewNoteSnap, template: string): Row[] {
 
 const FRAME_ASK = [
   "Above is your session so far. Your next step is the one your brief ends your turn on: the verdict, with its note.",
-  "This is a rehearsal: nothing runs. Reply with the exact `cast task verdict` command you would run, its note included, in one ```bash block, and nothing else.",
+  "This is a rehearsal: nothing runs. Reply with the exact `swarm task verdict` command you would run, its note included, in one ```bash block, and nothing else.",
 ].join("\n");
 
 export function reviewRequest(
@@ -286,11 +288,11 @@ const impl: SurfaceImpl = {
     const m = await readSessionMoment(ref, REF_FORMS);
     const command = (m.at.tool_calls ?? [])
       .map((t) => toolCommand((t as { input?: unknown }).input))
-      .find((c) => c.includes("cast task verdict"));
+      .find((c) => c.includes("swarm task verdict"));
     const production = command ? verdictOfCommand(command) : null;
     if (!production)
       throw new UsageError(
-        `line ${m.line} of ${m.conversation.id} runs no cast task verdict with a note: ${REF_FORMS}`,
+        `line ${m.line} of ${m.conversation.id} runs no swarm task verdict with a note: ${REF_FORMS}`,
       );
     const brief = m.rows.find((r) => r.line === 1)?.content ?? "";
     const cut = brief.indexOf(TASK_HEADER);
@@ -372,7 +374,7 @@ const impl: SurfaceImpl = {
         Boolean(p?.verdict),
         p?.verdict
           ? `${p.verdict.verdict}, ${p.verdict.note.length} characters of note`
-          : `no cast task verdict with a note in the reply: ${out.reply.slice(0, 160)}`,
+          : `no swarm task verdict with a note in the reply: ${out.reply.slice(0, 160)}`,
       ),
     ];
   },

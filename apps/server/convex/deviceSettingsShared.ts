@@ -1,20 +1,20 @@
 // Validator for the daemon-reported per-device agent-feature settings: which
-// `cast install` snippets are enabled (keyed by canonical slug, so the backend
+// `swarm install` snippets are enabled (keyed by canonical slug, so the backend
 // and web never need the slug→config-key mapping) plus the tri-state stable
 // mode. Stored on the device row, consumed by the web Settings page.
 //
 // Pure — no server/_generated imports — so schema.ts and the mutations can both
 // import it. The slug keys themselves are defined once in
-// @codecast/snippets/snippets (SNIPPET_CATALOG); this validator is intentionally
+// @swarm/snippets/snippets (SNIPPET_CATALOG); this validator is intentionally
 // permissive about keys (v.record) so a new snippet doesn't require a schema
 // migration to start reporting.
 
 import { v } from "convex/values";
-import { CLOUD_AGENT_SETUP_KINDS } from "@codecast/agent-clients/cloudAgents";
+import { CLOUD_AGENT_SETUP_KINDS } from "@swarm/agent-clients/cloudAgents";
 import {
   CLOUD_SESSION_SOURCES,
   type CloudSessionSyncField,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 
 const optionalBoolean = v.optional(v.boolean());
 
@@ -42,11 +42,11 @@ export const deviceSettingsValidator = v.object({
   // — a credit is something the human earned, so nothing spends one on their
   // behalf until they say so (ct-49529, `codex_reset_credit_auto` in config.json).
   codex_reset_credit_auto: v.optional(v.boolean()),
-  // Codecast's Claude Code hooks installed on this machine (hooks_enabled in
+  // Swarm's Claude Code hooks installed on this machine (hooks_enabled in
   // config.json, on unless turned off), and whether it may update itself.
   hooks_enabled: v.optional(v.boolean()),
   auto_update: v.optional(v.boolean()),
-  // Does the session trailer hook add Codecast-Session to commits here?
+  // Does the session trailer hook add Swarm-Session to commits here?
   session_trailer: v.optional(v.boolean()),
 });
 

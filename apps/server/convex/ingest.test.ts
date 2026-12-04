@@ -1,7 +1,7 @@
 import { describe, expect, setSystemTime, test } from "bun:test";
 import { sha256Hex } from "./lib/hash";
 import { HOUR_MS, hourStart } from "./lib/ingestGroups";
-import { isIngestKey } from "@codecast/ingest/ingest";
+import { isIngestKey } from "@swarm/ingest/ingest";
 import {
   applyBatch,
   backfillGroupUsers,
@@ -259,7 +259,7 @@ describe("applyBatch", () => {
     const refused = (requestId: string, value: string) =>
       `[CONVEX Q(sessionFlowRuns:forConversation)] [Request ID: ${requestId}] Server Error\nArgumentValidationError: Value does not match validator.\nPath: .conversation_id\nValue: "${value}"\nValidator: v.id("conversations")\n\n\n  Called by client`;
     const chrome = (message: string) =>
-      `Error: ${message}\n    at An.queryResult (https://codecast.sh/assets/convex-Btvm0TSz.js:2:11855)`;
+      `Error: ${message}\n    at An.queryResult (https://swarm.littlebird.ai/assets/convex-Btvm0TSz.js:2:11855)`;
     const a = refused("840724336f5b92b8", "lmj2gfa4b78upxm786ffa");
     const b = refused("39d07d0b34fc4046", "i5yz2zt0t976fvtn52xtp");
     const c = refused("dbe41b2eebe7520f", "o73g9z4it236dmwj90l83");
@@ -268,7 +268,7 @@ describe("applyBatch", () => {
       err(b, { stack: chrome(b), at: NOW + 1 }),
       err(c, {
         stack:
-          "queryResult@https://codecast.sh/assets/convex-CuwZpkwa.js:2:11855",
+          "queryResult@https://swarm.littlebird.ai/assets/convex-CuwZpkwa.js:2:11855",
         at: NOW + 2,
       }),
       err(

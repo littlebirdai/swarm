@@ -1,6 +1,6 @@
-import type { HostGrant } from "@codecast/ext-host";
-import { checkExtCapability } from "@codecast/mods/ext-grants";
-import { OBJECT_SHORT_ID_RE } from "@codecast/mods/mods";
+import type { HostGrant } from "@swarm/ext-host";
+import { checkExtCapability } from "@swarm/mods/ext-grants";
+import { OBJECT_SHORT_ID_RE } from "@swarm/mods/mods";
 
 export type LocalGrant = {
   state: string;
@@ -19,7 +19,7 @@ const RUN_ENV_KEYS = [
   "SHELL",
   "LANG",
   "TMPDIR",
-  "CODECAST_DIR",
+  "SWARM_DIR",
 ];
 
 export function hostGrantOf(grant: LocalGrant): HostGrant {

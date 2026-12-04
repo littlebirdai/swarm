@@ -3,10 +3,10 @@
 // and the release flow a deploy runs here, each as this checkout resolves it,
 // with each station's own/inherited mark read from variantChanges against the
 // library flow it extends, and the deploy targets a release goes out to.
-// `cast flow pipeline` prints it; every deploy targets publish sends it.
+// `swarm flow pipeline` prints it; every deploy targets publish sends it.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { foldFlow, segmentTopOf } from "@codecast/flows/flowPool";
+import { foldFlow, segmentTopOf } from "@swarm/flows/flowPool";
 import {
   deployStepCommand,
   LINE_DEPLOY_GRAPH,
@@ -14,7 +14,7 @@ import {
   LINE_DEPLOY_STEPS,
   type LineDeployProfile,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 import {
   EMPTY_RECENT,
   ownWords,
@@ -28,9 +28,9 @@ import {
   type PipelineStation,
   type PipelineTarget,
   type PipelineWho,
-} from "@codecast/deploys/pipeline";
-import type { DeployTarget } from "@codecast/deploys/deployTargets";
-import type { FlowEditChange } from "@codecast/flows/flowEdit";
+} from "@swarm/deploys/pipeline";
+import type { DeployTarget } from "@swarm/deploys/deployTargets";
+import type { FlowEditChange } from "@swarm/flows/flowEdit";
 import { targetDeployProfile } from "./lineDeploy.js";
 import { spawnSync } from "./proc.js";
 import { variantChanges } from "./flowLibrary.js";
@@ -170,11 +170,11 @@ const STEP_WHO: Record<LineDeployStep, PipelineWho> = {
   finish: "command",
 };
 
-const STEP_SCRIPT = /\bcast line deploy step (\w+)\b/;
+const STEP_SCRIPT = /\bswarm line deploy step (\w+)\b/;
 
 /** A Deploy segment told to send nothing (`send=""`) waits for the deploy that carries the change. */
 const SENDS_NOTHING =
-  /\bcast flow await-deploy\b[^\n]*--send (?:""|'')(?:\s|$)/;
+  /\bswarm flow await-deploy\b[^\n]*--send (?:""|'')(?:\s|$)/;
 
 const innerOf = (nodes: WorkflowNode[], id: string) =>
   nodes.filter(
@@ -358,7 +358,7 @@ export function pipelineFlow(opts: {
       | undefined;
     const isStep =
       !!step && (LINE_DEPLOY_STEPS as readonly string[]).includes(step);
-    const codecastOwn = /\bcast line deploy (watch|return)\b/.test(
+    const codecastOwn = /\bswarm line deploy (watch|return)\b/.test(
       n.script ?? "",
     );
     const commands = n.segment_entry
@@ -476,7 +476,7 @@ export const pipelineTarget = (t: DeployTarget): PipelineTarget => {
   };
 };
 
-/** The pipeline of a checkout, as `cast flow pipeline` prints it and a publish sends it, with the repo files it was read from. */
+/** The pipeline of a checkout, as `swarm flow pipeline` prints it and a publish sends it, with the repo files it was read from. */
 export function buildPipeline(i: PipelineInputs): {
   pipeline: PipelinePublish;
   files: string[];
@@ -485,7 +485,7 @@ export function buildPipeline(i: PipelineInputs): {
   const change = changeFlowOf(pool, i.teamDefault);
   if (!change)
     throw new Error(
-      `No change flow resolves in ${i.root}: neither .codecast/flows/change.cast, the team's default, nor the shipped change parses`,
+      `No change flow resolves in ${i.root}: neither .swarm/flows/change.swarm, the team's default, nor the shipped change parses`,
     );
   const changeSrc: FlowSource = change.file
     ? {
@@ -494,8 +494,7 @@ export function buildPipeline(i: PipelineInputs): {
         file: change.file,
       }
     : { src: BUILTIN_WORKFLOW_TEMPLATES[change.slug] };
-  const flowsDir =
-    repoFlowsDir(i.root) ?? path.join(i.root, ".codecast", "flows");
+  const flowsDir = repoFlowsDir(i.root) ?? path.join(i.root, ".swarm", "flows");
   const releaseSrc = resolveFlowSource(LINE_DEPLOY_GRAPH, flowsDir);
   if (!releaseSrc)
     throw new Error(`No ${LINE_DEPLOY_GRAPH} flow resolves in ${i.root}`);
@@ -553,7 +552,7 @@ export function pipelineLines(p: PipelinePublish): string[] {
         (t) =>
           `  ${t.name}  ${t.policy}, ${t.runs === "push" ? "deploys itself on push" : "sent from the publishing checkout"}${t.when.length ? `  when ${t.when.join(", ")}` : "  every path"}`,
       )
-    : ["  none declared (.codecast/deploy.toml [[target]])"];
+    : ["  none declared (.swarm/deploy.toml [[target]])"];
   return [
     `Pipeline of ${p.repository}${p.head_sha ? ` at ${p.head_sha.slice(0, 10)}` : ""}`,
     "",
@@ -585,7 +584,7 @@ export function headOf(root: string): { sha: string; at: number } | null {
 
 /**
  * Whether this checkout's pipeline is the repository's (pipeline.md PL5: never an uncommitted write on one machine):
- * HEAD is on the default branch as origin has it (equal to it or behind it), and `.codecast` and every flow file the
+ * HEAD is on the default branch as origin has it (equal to it or behind it), and `.swarm` and every flow file the
  * pipeline read are clean. Else why not.
  */
 export function publishRefusal(
@@ -604,7 +603,7 @@ export function publishRefusal(
     !git(root, ["merge-base", "--is-ancestor", "HEAD", `origin/${branch}`]).ok
   )
     return `HEAD is not on origin/${branch}: publish from a checkout of the default branch`;
-  const paths = [".codecast", ...files.map((f) => path.relative(root, f))];
+  const paths = [".swarm", ...files.map((f) => path.relative(root, f))];
   const dirty = git(root, ["status", "--porcelain", "--", ...paths]);
   if (!dirty.ok) return "git status could not read the flow files";
   if (dirty.out)
@@ -657,7 +656,7 @@ export async function checkoutPipeline(
   try {
     deploy = (await loadLineDeployProfile(root)).profile.deploy ?? null;
   } catch {
-    // An unreadable line.toml leaves a target-less release without step commands; `cast line profile` says why.
+    // An unreadable line.toml leaves a target-less release without step commands; `swarm line profile` says why.
   }
   const head = headOf(root);
   return {

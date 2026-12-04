@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/sample-vault";
+export * from "@swarm/client-hooks/sample-vault";

@@ -26,9 +26,9 @@
 // the module bindings that belong to a window (sim/window-slots.ts).
 
 import { drainMicrotasks } from "bun:jsc";
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
-import { inboxEpoch } from "@codecast/inbox/inboxProjection";
-import { makeRng } from "@codecast/inbox/__fixtures__/inboxProjectionGen";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
+import { inboxEpoch } from "@swarm/inbox/inboxProjection";
+import { makeRng } from "@swarm/inbox/__fixtures__/inboxProjectionGen";
 import { __createInboxStoreForTests, useInboxStore } from "../../inboxStore";
 import type { Net } from "./net";
 import {

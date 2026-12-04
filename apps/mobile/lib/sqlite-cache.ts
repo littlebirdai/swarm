@@ -5,13 +5,13 @@ import {
 import {
   collectionStorage,
   type CollectionRules,
-} from "@codecast/persistence/sqlite/collections";
-import { messageStorage } from "@codecast/persistence/sqlite/messages";
-import { openSchema } from "@codecast/persistence/sqlite/schema";
+} from "@swarm/persistence/sqlite/collections";
+import { messageStorage } from "@swarm/persistence/sqlite/messages";
+import { openSchema } from "@swarm/persistence/sqlite/schema";
 import { openMobileSqliteDriver } from "./sqlite-driver";
 import { OUTBOX_TABLE_SQL } from "./sqlite-outbox";
 
-export const MOBILE_CACHE_DATABASE = "codecast-mobile-cache.db";
+export const MOBILE_CACHE_DATABASE = "swarm-mobile-cache.db";
 
 export const NO_COLLECTION_RULES: CollectionRules = {
   collectionKeys: new Set(),

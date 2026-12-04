@@ -372,7 +372,7 @@ describe("withVaultReferences", () => {
     const text = `Charge with ${key} please`;
     const out = withVaultReferences(text, findSecrets(text), ["stripe-test"]);
     expect(out).toBe(
-      "Charge with [vault secret stripe-test: `cast vault run stripe-test -- <command>` sets STRIPE_SECRET_KEY] please",
+      "Charge with [vault secret stripe-test: `swarm vault run stripe-test -- <command>` sets STRIPE_SECRET_KEY] please",
     );
     expect(out).not.toContain(key);
   });
@@ -380,7 +380,7 @@ describe("withVaultReferences", () => {
   test("an assignment keeps its variable, and a renamed secret is referenced by its new name", () => {
     const text = `PAYMENTS_TOKEN=${key}`;
     expect(withVaultReferences(text, findSecrets(text), ["payments"])).toBe(
-      "PAYMENTS_TOKEN=[vault secret payments: `cast vault run payments -- <command>` sets PAYMENTS_TOKEN]",
+      "PAYMENTS_TOKEN=[vault secret payments: `swarm vault run payments -- <command>` sets PAYMENTS_TOKEN]",
     );
   });
 });

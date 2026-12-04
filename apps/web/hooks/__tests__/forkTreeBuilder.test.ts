@@ -8,7 +8,7 @@ import {
 } from "../useForkTree";
 
 // Minimal InboxSession-shaped stubs. buildForkFamily only reads the fork fields
-// plus a few scalars, so we cast loosely rather than building full sessions.
+// plus a few scalars, so we swarm loosely rather than building full sessions.
 function sess(
   id: string,
   forkedFrom: string | null,

@@ -1,4 +1,4 @@
-// Codecast's own parts of the surface wall: the Multiplayer sim. The host
+// Swarm's own parts of the surface wall: the Multiplayer sim. The host
 // hands them to the shared wall (@platform/evals/react) through its `wall`
 // slot (host.tsx), so the wall and What moved name no sim file, while the sim
 // views stay here.
@@ -8,7 +8,7 @@ import type {
   OverviewResponse,
   SimFailureMoved,
   SimSessionSummary,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { evalsHref } from "./evalsPaths";
 import { plural, shortSha } from "@platform/evals/client";
 import { EvalsLink, useEvalsHost, VerdictGlyph } from "@platform/evals/react";

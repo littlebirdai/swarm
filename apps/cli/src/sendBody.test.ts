@@ -121,7 +121,7 @@ describe("expandCommandStdinDashes", () => {
       program,
       cmd,
       run: () => {
-        program.parse(["node", "cast", "x", ...argv]);
+        program.parse(["node", "swarm", "x", ...argv]);
         return seen!;
       },
     };

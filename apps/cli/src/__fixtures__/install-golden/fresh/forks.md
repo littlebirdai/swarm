@@ -1,48 +1,48 @@
 
 ## Forks & Sessions
 
-Choose by who owns the result. **Work you delegate and report back on goes to `cast spawn --subagent`**: implementers, reviewers, parallel audits, workers under a plan you drive. They nest under this session, run on any agent backend, and you deliver the combined result. Use them instead of your harness's built-in subagent tool for delegated work; that tool stays fine for a quick read-only search inside one turn.
+Choose by who owns the result. **Work you delegate and report back on goes to `swarm spawn --subagent`**: implementers, reviewers, parallel audits, workers under a plan you drive. They nest under this session, run on any agent backend, and you deliver the combined result. Use them instead of your harness's built-in subagent tool for delegated work; that tool stays fine for a quick read-only search inside one turn.
 
-Plain `cast spawn` and `cast fork` create independent threads in the human's inbox for them to steer separately. Use them only when the human asks; if the handoff is your idea, propose it first. Parallelism, a fresh context, another agent, a label or a worktree do not decide ownership. A brief that says "report back to me" describes a worker.
+Plain `swarm spawn` and `swarm fork` create independent threads in the human's inbox for them to steer separately. Use them only when the human asks; if the handoff is your idea, propose it first. Parallelism, a fresh context, another agent, a label or a worktree do not decide ownership. A brief that says "report back to me" describes a worker.
 
 ```bash
-cast spawn --subagent -- "<task>"                # a worker under this session; -- ends the options
-cast spawn --subagent --agent codex -- "<task>"  # a worker on another backend
-cast spawn --subagent -- - - <<'EOF'             # several briefs in one heredoc, split at lines of ---
+swarm spawn --subagent -- "<task>"                # a worker under this session; -- ends the options
+swarm spawn --subagent --agent codex -- "<task>"  # a worker on another backend
+swarm spawn --subagent -- - - <<'EOF'             # several briefs in one heredoc, split at lines of ---
 …first brief…
 ---
 …second brief…
 EOF
-cast fork "<direction>" ["<direction>" ...]      # human-requested branches of this conversation
-cast exec "<prompt>"                             # run now, print the result, exit (no inbox card)
-cast switch --agent codex                        # continue THIS session on another agent (or --model)
+swarm fork "<direction>" ["<direction>" ...]      # human-requested branches of this conversation
+swarm exec "<prompt>"                             # run now, print the result, exit (no inbox card)
+swarm switch --agent codex                        # continue THIS session on another agent (or --model)
 ```
 
 Multi-line prompts go through `-` and a heredoc, never `"$(cat file)"`, which mangles formatting. Every launch starts at once and knows only what you give it, so seed each with a sharp, self-contained brief, and tell the human in one line what runs where.
 
-**Workers** are full sessions: `cast send <id>` for follow-ups, `cast read <id>` for results. A worker that settles wakes you with a message naming it, so after delegating you can end your turn; to wait here, `cast sessions <id>… --until` returns once each has settled. Report the combined result yourself.
+**Workers** are full sessions: `swarm send <id>` for follow-ups, `swarm read <id>` for results. A worker that settles wakes you with a message naming it, so after delegating you can end your turn; to wait here, `swarm sessions <id>… --until` returns once each has settled. Report the combined result yourself.
 
-**Forks** branch this conversation just before the latest user message. With several directions you take the first in place and each other becomes a branch, so issue one `cast fork` with all of them and carry on with the first. When forking is your own idea, pass `--tip`. A branch receives its direction as its human's next message and reports to nobody: never message, monitor or coordinate branches.
+**Forks** branch this conversation just before the latest user message. With several directions you take the first in place and each other becomes a branch, so issue one `swarm fork` with all of them and carry on with the first. When forking is your own idea, pass `--tip`. A branch receives its direction as its human's next message and reports to nobody: never message, monitor or coordinate branches.
 
-`--cloud` on `spawn` or `fork` runs the session on the person's cloud host, starting from this checkout as it stands, and `cast migrate` moves sessions between machines when the human asks. `cast guide forks` covers cloud hosts, folder sync, labels and migration.
+`--cloud` on `spawn` or `fork` runs the session on the person's cloud host, starting from this checkout as it stands, and `swarm migrate` moves sessions between machines when the human asks. `swarm guide forks` covers cloud hosts, folder sync, labels and migration.
 <!-- cast @VERSION@ -->
-<!-- /codecast-forks -->
+<!-- /swarm-forks -->
 
 ## Referencing objects
 
-Every codecast object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
+Every swarm object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
 
 | Object  | Short ID  | Where to find it |
 |---------|-----------|------------------|
-| Session | `jx7c6zk` | `cast feed`, `cast search`, `cast context` |
-| Task    | `ct-4102` | `cast task ls`, `cast task ready` |
-| Plan    | `pl-88`   | `cast plan ls` |
-| Trigger | `tr-42`   | `cast trigger ls` |
-| Doc     | `doc:<id>` | `cast doc ls`, `cast doc search` |
-| Call    | `cl-42`   | `cast calls` |
-| Flow    | `flow:change` | `cast flow ls` |
-| Deploy  | `dp-1972` | `cast line deploy targets` |
+| Session | `jx7c6zk` | `swarm feed`, `swarm search`, `swarm context` |
+| Task    | `ct-4102` | `swarm task ls`, `swarm task ready` |
+| Plan    | `pl-88`   | `swarm plan ls` |
+| Trigger | `tr-42`   | `swarm trigger ls` |
+| Doc     | `doc:<id>` | `swarm doc ls`, `swarm doc search` |
+| Call    | `cl-42`   | `swarm calls` |
+| Flow    | `flow:change` | `swarm flow ls` |
+| Deploy  | `dp-1972` | `swarm line deploy targets` |
 
 Write the bare ID by default (`Filed under ct-4102.`); it reads as a sentence and renders in full. A flow ID alone on a line draws the flow, each step open to its prompt. Write `@[Title id]` (`@[Fix the auth race ct-4102]`) when the sentence needs the name. Never paste a 32-character internal ID: it renders as a blob, and every command takes the short one.
 <!-- cast @VERSION@ -->
-<!-- /codecast-references -->
+<!-- /swarm-references -->

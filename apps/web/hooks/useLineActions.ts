@@ -4,7 +4,7 @@
 // pushes to the store; the readers paint from the store, waking on a
 // signature of the fields the panels draw.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 import { useInboxStore } from "../store/inboxStore";
@@ -68,7 +68,7 @@ export function useGraphVersions(
 }
 
 /** Where a graph lives, for a viewer who may read it: the .cast and step files it was pushed from and the machine that
- *  pushed it, else (pushed from no file, as cast ships its own lines) the machine its newest run ran on. */
+ *  pushed it, else (pushed from no file, as swarm ships its own lines) the machine its newest run ran on. */
 export type GraphHome = {
   slug: string;
   file: string | null;

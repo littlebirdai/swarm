@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { isCiRunRecord } from "@codecast/signals/signalFingerprint";
+import { isCiRunRecord } from "@swarm/signals/signalFingerprint";
 import { Text as RNText } from "@/components/Themed";
 import {
   CHROME_FONT_CAP,
@@ -42,8 +42,8 @@ import {
   ago,
   opsStyles,
 } from "@/components/ops/OpsRows";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   useOpsGroups,
   useOpsReplays,
@@ -54,14 +54,14 @@ import {
   useSyncOpsSourceOpenGroups,
   useSyncOpsSources,
   useSyncOpsWatches,
-} from "@codecast/client-hooks/use-sync-ops";
+} from "@swarm/client-hooks/use-sync-ops";
 import {
   sourceActivity,
   sourceHealth,
   type HealthTone,
-} from "@codecast/client-models/ops/source-health";
-import { formatValue } from "@codecast/ingest/metric-model";
-import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
+} from "@swarm/client-models/ops/source-health";
+import { formatValue } from "@swarm/ingest/metric-model";
+import type { OpsGroup, OpsSource, OpsWatch } from "@swarm/ingest/ops-types";
 
 const PROVIDER: Record<string, string> = {
   sdk: "SDK",

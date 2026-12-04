@@ -1,1 +1,1 @@
-export * from "@codecast/fixtures-acme/convex-stub";
+export * from "@swarm/fixtures-acme/convex-stub";

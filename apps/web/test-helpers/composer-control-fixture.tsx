@@ -1,5 +1,5 @@
 import { act, type ReactNode } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import "../components/chat/ChatMessage";
 import { MessageInput } from "../components/message-input";
 import { NonOwnerMessageInput } from "../components/conversation/session-controls";

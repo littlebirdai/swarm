@@ -6,16 +6,16 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { callFrameSeenRef } from "@codecast/calls/callRecordings";
-import { replayFrameSeenRef } from "@codecast/replay/replayPlayer";
+import { callFrameSeenRef } from "@swarm/calls/callRecordings";
+import { replayFrameSeenRef } from "@swarm/replay/replayPlayer";
 
 let home: string;
 let savedDir: string | undefined;
 
 beforeEach(() => {
-  savedDir = process.env.CODECAST_DIR;
+  savedDir = process.env.SWARM_DIR;
   home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-frames-"));
-  process.env.CODECAST_DIR = path.join(home, ".codecast");
+  process.env.SWARM_DIR = path.join(home, ".swarm");
 });
 
 const { referenceCallFrames, rememberCallFrames, callFrameAtPath } =
@@ -24,8 +24,8 @@ const { parseSessionFile } = await import("./parser.js");
 const { SyncService } = await import("./syncService.js");
 
 afterEach(() => {
-  if (savedDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = savedDir;
+  if (savedDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = savedDir;
   fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -35,7 +35,7 @@ const PNG = Buffer.concat([
 ]);
 
 function writeFrame(name: string, body: Buffer = PNG): string {
-  const dir = path.join(home, ".codecast", "tmp", "calls");
+  const dir = path.join(home, ".swarm", "tmp", "calls");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, name);
   fs.writeFileSync(file, body);

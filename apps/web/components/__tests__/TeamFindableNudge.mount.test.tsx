@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { waitForDom } from "../../test-helpers/waitForDom";
 import { testToasts } from "../../test-helpers/testToasts";
 import { mountWeb } from "../../test-helpers/mountWeb";
@@ -39,7 +39,7 @@ test("an admin sees how many coworkers are outside and opens the team in one cli
     { name: "teamDiscovery:discoveryNudge", args: { team_id: teamId } },
   ]);
   expect(container.textContent).toContain(
-    "7 people with @littlebird.ai addresses use codecast but aren't on Littlebird.",
+    "7 people with @littlebird.ai addresses use swarm but aren't on Littlebird.",
   );
   const notices = testToasts();
   await click(container, "Let them find it");

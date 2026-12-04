@@ -2,7 +2,7 @@
 
 import { autoUpdateLock, useDevicePolicy } from "../../../lib/managedPolicy";
 import { Cpu, RefreshCw } from "lucide-react";
-import { selfUpdateBlocked } from "@codecast/convex/convex/lib/deviceUpdate";
+import { selfUpdateBlocked } from "@swarm/convex/convex/lib/deviceUpdate";
 import { useInboxStore } from "../../../store/inboxStore";
 import { Switch } from "../../../components/ui/switch";
 import { Button } from "../../../components/ui/button";
@@ -18,10 +18,10 @@ import { useDaemonHealth } from "../../../hooks/useDaemonHealth";
 import { describeDaemonHealth } from "../../../lib/daemonHealthCopy";
 
 /**
- * Daemon: the codecast daemon on one machine. What version it runs, whether it
+ * Daemon: the swarm daemon on one machine. What version it runs, whether it
  * is healthy, and whether it may update itself. With automatic update off, a
  * machine takes a new release only when you press Update here or run
- * `cast update` there, so nothing about it changes between those moments.
+ * `swarm update` there, so nothing about it changes between those moments.
  */
 export default function DaemonPage() {
   const panel = useDeviceSettingsPanel();
@@ -86,9 +86,9 @@ function StatusSection({ d }: { d: Device }) {
 
 function versionLine(d: Device): string {
   if (!d.cli_version)
-    return "This machine's CLI does not report its version. Run cast update there.";
+    return "This machine's CLI does not report its version. Run swarm update there.";
   if (d.update_required)
-    return `Below the minimum version codecast supports. Update it so every feature keeps working${d.update_available ? `; v${d.update_available} is out` : ""}.`;
+    return `Below the minimum version swarm supports. Update it so every feature keeps working${d.update_available ? `; v${d.update_available} is out` : ""}.`;
   if (d.update_available) return `v${d.update_available} is available.`;
   return "Up to date.";
 }
@@ -129,10 +129,10 @@ function UpdatesSection({
           forced
             ? forced.message
             : !known
-              ? "This machine's CLI always updates itself. Update it once with cast update to get this switch."
+              ? "This machine's CLI always updates itself. Update it once with swarm update to get this switch."
               : auto
-                ? "On. New releases install on their own, and codecast refreshes its hooks and CLAUDE.md sections to match."
-                : "Off. A new release installs only when you press Update here or run cast update on the machine. Each change it makes still shows in Harness."
+                ? "On. New releases install on their own, and swarm refreshes its hooks and CLAUDE.md sections to match."
+                : "Off. A new release installs only when you press Update here or run swarm update on the machine. Each change it makes still shows in Harness."
         }
       >
         <Switch

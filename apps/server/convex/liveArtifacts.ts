@@ -1,6 +1,6 @@
 // Live artifacts: boards, sheets and dashboards (docs rows of those types)
 // whose content is a set of keyed elements, edited at once by people in the
-// browser and agent sessions through `cast board|sheet|data`.
+// browser and agent sessions through `swarm board|sheet|data`.
 //
 // One write path: applyBatchCore (lib/liveArtifactWrite.ts). It validates the
 // ops against the product's spec, folds each onto the element's stored row
@@ -55,7 +55,7 @@ import {
   specForCli,
   type ArtifactOp,
   type ElementState,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 
 const { vLayer, vPosition } = liveArtifactValidators;
 
@@ -1082,7 +1082,7 @@ export async function readLiveElements(
     }));
 }
 
-// ── Remote product verbs (`cast data query ...`) ────────────────────────────
+// ── Remote product verbs (`swarm data query ...`) ────────────────────────────
 
 /** Resolve and check a remote verb's caller; the route runs the action after. */
 export const remoteCaller = internalQuery({
@@ -1096,7 +1096,7 @@ export const remoteCaller = internalQuery({
     const spec = specForCli(args.cli);
     const verb = spec?.remote?.[args.verb];
     if (!spec || !verb)
-      throw new ConvexError(`cast ${args.cli} has no verb "${args.verb}"`);
+      throw new ConvexError(`swarm ${args.cli} has no verb "${args.verb}"`);
     const caller = await resolveCaller(ctx, args);
     let docId: Id<"docs"> | undefined;
     if (args.doc_id) {
@@ -1109,7 +1109,7 @@ export const remoteCaller = internalQuery({
         );
       docId = id;
     } else if (verb.needsDoc) {
-      throw new ConvexError(`usage: cast ${args.cli} ${verb.usage}`);
+      throw new ConvexError(`usage: swarm ${args.cli} ${verb.usage}`);
     }
     return {
       action: verb.action,

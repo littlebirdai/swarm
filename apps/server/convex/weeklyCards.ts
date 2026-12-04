@@ -1,4 +1,4 @@
-// The weekly card (@codecast/usage/weeklyCard): a person's Monday-to-Sunday
+// The weekly card (@swarm/usage/weeklyCard): a person's Monday-to-Sunday
 // week with coding agents, built from their own sessions, machines and token
 // counters, previewed in the app at /week and published through publicShare's
 // "card" kind. Staff only until it is reviewed (weeklyCardAllowed), and built
@@ -21,7 +21,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { workspaceKey } from "./lib/accessKeys";
 import { dayStartUtc } from "./lib/userSend";
-import { isKnownTimeZone } from "@codecast/time";
+import { isKnownTimeZone } from "@swarm/time";
 import {
   buildWeekCard,
   deviceKindOf,
@@ -31,7 +31,7 @@ import {
   type WeekCardSession,
   type WeekCardStats,
   type WeekWhich,
-} from "@codecast/usage/weeklyCard";
+} from "@swarm/usage/weeklyCard";
 
 const HOUR = 3_600_000;
 const PAGE = 150;

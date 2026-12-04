@@ -8,7 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import { currentTimeMillis } from "effect/Clock";
 import * as Effect from "effect/Effect";
 import { adjust, setTime } from "effect/testing/TestClock";

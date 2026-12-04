@@ -1,5 +1,5 @@
 // One commit on the phone, the twin of the web's /commit/<owner>/<repo>/<sha>:
-// what changed (message, counts, every file's diff) and who inside codecast
+// what changed (message, counts, every file's diff) and who inside swarm
 // made it happen (the session that wrote it, the pull request it belongs to,
 // the tasks it names), each one tap away. Reads the store; commits.webGet
 // feeds it and resolves an abbreviated sha.
@@ -13,28 +13,28 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { parsePatch } from "@codecast/convex/convex/fileChanges/patchParser";
-import { repoObjectGitHubUrl, repoObjectId } from "@codecast/entities";
-import { useRepoObject } from "@codecast/client-hooks/use-repo-object";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { parsePatch } from "@swarm/convex/convex/fileChanges/patchParser";
+import { repoObjectGitHubUrl, repoObjectId } from "@swarm/entities";
+import { useRepoObject } from "@swarm/client-hooks/use-repo-object";
 import {
   useSyncPullRequest,
   usePullRequest,
-} from "@codecast/client-hooks/use-sync-timeline";
-import { useSessionTrailer } from "@codecast/client-hooks/use-session-trailer";
-import { useEnsureCommitFiles } from "@codecast/client-hooks/use-ensure-commit-files";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
-import { PR_STATE_META, prStateKey } from "@codecast/client-models/pr-view";
-import { accentVar } from "@codecast/client-models/external-events";
+} from "@swarm/client-hooks/use-sync-timeline";
+import { useSessionTrailer } from "@swarm/client-hooks/use-session-trailer";
+import { useEnsureCommitFiles } from "@swarm/client-hooks/use-ensure-commit-files";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { commitCarriesDiffs } from "@swarm/pull-requests/commitDiffs";
+import { PR_STATE_META, prStateKey } from "@swarm/client-models/pr-view";
+import { accentVar } from "@swarm/client-models/external-events";
 import {
   splitCommitMessage,
   unwrapCommitBody,
-} from "@codecast/client-models/repo-view";
+} from "@swarm/client-models/repo-view";
 import {
   useInboxStore,
   useTrackedStore,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,

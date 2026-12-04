@@ -3,7 +3,7 @@
 import { copyToClipboard } from "../../../lib/utils";
 import { useMemo, useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import {
   Archive,
@@ -501,7 +501,7 @@ function removeMachines(gone: Device[]) {
 /**
  * Offered only once a machine is offline. The question says what removal costs:
  * nothing for a machine that is gone, and a cloud box keeps its instance, which
- * codecast never created and so never deletes.
+ * swarm never created and so never deletes.
  */
 function RemoveMachineButton({ d }: { d: Device }) {
   if (!canRemoveMachine(d)) return null;
@@ -713,7 +713,7 @@ function TeamMachineRow({ box }: { box: TeamMachine }) {
             <p className="mt-2 text-meta text-sol-text-dim">
               Pick it in the composer&apos;s machine row, or{" "}
               <code className="font-mono text-sol-text-muted">
-                cast spawn --device &quot;{box.label}&quot;
+                swarm spawn --device &quot;{box.label}&quot;
               </code>
               .
             </p>
@@ -792,14 +792,14 @@ export default function DevicesSettingsPage() {
         icon={MonitorSmartphone}
         description={
           <>
-            Machines running the codecast daemon. A session runs on exactly one
+            Machines running the swarm daemon. A session runs on exactly one
             device. New sessions and messages from your phone route to your
             most-recently-active laptop or desktop — a{" "}
             <span className="text-sol-violet">cloud box</span> only runs a
             session you explicitly move there, and wakes from sleep when you do.
             Share a machine with a team and teammates can start sessions on it
             too. A machine can be removed once it is offline; stop its daemon
-            with <code className="font-mono text-sol-text">cast stop</code>{" "}
+            with <code className="font-mono text-sol-text">swarm stop</code>{" "}
             first, or it lists itself again.
           </>
         }
@@ -825,7 +825,7 @@ export default function DevicesSettingsPage() {
               get the install command
             </button>
             . Already installed? Start it with{" "}
-            <code className="font-mono text-sol-text">cast start</code>.
+            <code className="font-mono text-sol-text">swarm start</code>.
           </div>
         ) : (
           current.map((d) => <DeviceRow key={d.device_id} d={d} />)

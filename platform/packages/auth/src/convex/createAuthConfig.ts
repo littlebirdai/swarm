@@ -67,7 +67,7 @@ export type AuthConfigParams = UserHooks & {
   };
   /** Omit to leave GitHub out. */
   github?: {
-    /** OAuth scopes, space separated. Codecast: "read:user user:email repo read:org". */
+    /** OAuth scopes, space separated. Swarm: "read:user user:email repo read:org". */
     scope: string;
     /** Which profile fields land on the user row. Default: id, email, name, image. */
     profile?: (profile: GitHubProfile, tokens: GitHubTokens) => Record<string, unknown>;

@@ -3,7 +3,7 @@ import { createDataContext, pathIsWithin, scopeByProject } from "./data";
 
 // Regression for the work-item privacy leak (ct-38419): resolveWorkspace used
 // to fall back to the caller's active_team_id when no directory mapping
-// matched, so `cast task create` from a private ("Only Me" = unmapped)
+// matched, so `swarm task create` from a private ("Only Me" = unmapped)
 // directory attached the task to the user's team — and team_id alone grants
 // every team member full read access to a task (canAccessTask has no privacy
 // gate). Directory mappings are now the whole rule: mapped → that team,
@@ -69,7 +69,7 @@ describe("createDataContext — work items follow directory→team privacy", () 
     expect(inserted[0].doc.team_id).toBe(UNION as any);
   });
 
-  // Regression (2026-08-30): the codecast checkout was mapped to a team deleted in
+  // Regression (2026-08-30): the swarm checkout was mapped to a team deleted in
   // April. The mapping survived, isTeamMember failed, and every task/plan/doc
   // command from the repo was Forbidden with no way to self-heal. A mapping to a
   // team that no longer exists is dangling data, not an access decision.
@@ -203,37 +203,35 @@ describe("createDataContext — work items follow directory→team privacy", () 
 
 describe("project scoping stops at a path boundary", () => {
   test("a sibling directory sharing the prefix is another project", () => {
-    expect(pathIsWithin("/repo/codecast-web", "/repo/codecast")).toBe(false);
-    expect(pathIsWithin("/repo/codecast", "/repo/codecast")).toBe(true);
-    expect(pathIsWithin("/repo/codecast/apps/web", "/repo/codecast")).toBe(
-      true,
-    );
+    expect(pathIsWithin("/repo/swarm-web", "/repo/swarm")).toBe(false);
+    expect(pathIsWithin("/repo/swarm", "/repo/swarm")).toBe(true);
+    expect(pathIsWithin("/repo/swarm/apps/web", "/repo/swarm")).toBe(true);
     // A worktree lives under its repository, and a trailing slash names the same directory.
     expect(
-      pathIsWithin("/repo/codecast/.codecast/worktrees/fix", "/repo/codecast/"),
+      pathIsWithin("/repo/swarm/.swarm/worktrees/fix", "/repo/swarm/"),
     ).toBe(true);
-    expect(pathIsWithin("/repo/codecast-web", "/repo/codecast/")).toBe(false);
+    expect(pathIsWithin("/repo/swarm-web", "/repo/swarm/")).toBe(false);
     expect(pathIsWithin("/anything", "/")).toBe(true);
   });
 
   test("scopeByProject keeps the project, its subdirectories and unplaced rows only", () => {
     const rows = [
-      { _id: "same", project_path: "/repo/codecast" },
-      { _id: "child", project_path: "/repo/codecast/apps/cli" },
-      { _id: "sibling", project_path: "/repo/codecast-web" },
+      { _id: "same", project_path: "/repo/swarm" },
+      { _id: "child", project_path: "/repo/swarm/apps/cli" },
+      { _id: "sibling", project_path: "/repo/swarm-web" },
       {
         _id: "by-root",
         project_path: "/elsewhere",
-        git_root: "/repo/codecast",
+        git_root: "/repo/swarm",
       },
       {
         _id: "sibling-root",
         project_path: "/elsewhere",
-        git_root: "/repo/codecast-web",
+        git_root: "/repo/swarm-web",
       },
       { _id: "unplaced" },
     ];
-    expect(scopeByProject(rows, "/repo/codecast").map((r) => r._id)).toEqual([
+    expect(scopeByProject(rows, "/repo/swarm").map((r) => r._id)).toEqual([
       "same",
       "child",
       "by-root",

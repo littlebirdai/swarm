@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { walkFiles } from "@codecast/ratchet";
+import { walkFiles } from "@swarm/ratchet";
 
 const ROOT = join(import.meta.dir, "../..");
 

@@ -22,7 +22,7 @@
 // blob that claims to be a builtin, a client id nobody can address.
 
 import { describe, expect, test } from "bun:test";
-import { manifestHash } from "@codecast/capabilities/capabilities";
+import { manifestHash } from "@swarm/capabilities/capabilities";
 import { makeFakeDb } from "./testDb";
 import { hashToken } from "./apiTokens";
 import {
@@ -613,7 +613,7 @@ describe("reportInventory", () => {
       await (reportInventory as any)._handler(c, {
         api_token: TOKEN,
         device_id: "dev_a",
-        scope_key: "/Users/ashot/src/codecast",
+        scope_key: "/Users/ashot/src/swarm",
         entries_json: inventory([SKILL]),
       }),
     ).toEqual({ status: "rejected", reason: "invalid_scope_key" });

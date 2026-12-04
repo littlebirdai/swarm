@@ -7,7 +7,7 @@
 
 import { useAction, useMutation } from "convex/react";
 import { useState } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { SlackLogo } from "../SlackLogo";
 import { useAnchorSpace } from "../../hooks/useSyncAnchorSpace";
 
@@ -65,7 +65,7 @@ export function SlackConnect({
           {channels.length === 0 ? (
             <p className="text-xs text-sol-text-dim leading-relaxed">
               Invite the bot to a channel in Slack, then run{" "}
-              <code>cast anchor link-channel &lt;id&gt;</code>. @mentions there
+              <code>swarm anchor link-channel &lt;id&gt;</code>. @mentions there
               wake {agentName}.
             </p>
           ) : (

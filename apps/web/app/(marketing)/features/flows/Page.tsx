@@ -201,10 +201,9 @@ export default function FlowsPage() {
               className="text-[16px] leading-7 max-w-lg"
               style={{ color: SOL.base1 }}
             >
-              Install codecast and open{" "}
-              <b style={{ color: SOL.base2 }}>Flows</b> in your workspace. The{" "}
-              <b style={{ color: SOL.base2 }}>Library</b> holds the standard
-              flows. Send the next change you finish through{" "}
+              Install swarm and open <b style={{ color: SOL.base2 }}>Flows</b>{" "}
+              in your workspace. The <b style={{ color: SOL.base2 }}>Library</b>{" "}
+              holds the standard flows. Send the next change you finish through{" "}
               <b style={{ color: LINE }}>Change</b>, and the Loop fills in as
               your team&apos;s work moves through it.
             </p>

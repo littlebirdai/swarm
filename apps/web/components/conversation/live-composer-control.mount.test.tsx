@@ -15,8 +15,8 @@ import {
   issueFakeToken,
 } from "../../store/__tests__/fixtures/fakeAuthToken";
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { db } from "../../store/persistence/db";
 import { setHydrating } from "../../store/persistence/hydration";

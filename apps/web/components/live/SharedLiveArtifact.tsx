@@ -3,8 +3,8 @@
 // and as the product's own text form otherwise.
 import { Suspense } from "react";
 import { useParams } from "next/navigation";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { describeElements, type ArtifactType } from "@codecast/artifacts";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { describeElements, type ArtifactType } from "@swarm/artifacts";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { AppLoader } from "../AppLoader";
 import { LIVE_SHARED_VIEWS } from "./registry";

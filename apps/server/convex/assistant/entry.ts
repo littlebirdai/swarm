@@ -1,10 +1,10 @@
 // How a hosted conversation starts and wakes (plan pl-840, build spec
 // docs/architecture/hosted-assistant.md "The turn"). A hosted conversation is
-// an ordinary conversations row with agent_type "codecast": the same privacy,
+// an ordinary conversations row with agent_type "swarm": the same privacy,
 // team and short id as any session a person starts, but no device ever
 // claims it and no daemon command is enqueued. Its turns run in this backend.
 //
-// Every producer of input (the composer, `cast send`, a routine firing, an
+// Every producer of input (the composer, `swarm send`, a routine firing, an
 // approval answered) goes through enqueuePendingMessage, which schedules
 // `wake` for a hosted conversation. `wake` is the one door into the turn
 // engine. It is scheduled, so it is also only as fast as the scheduler: the
@@ -26,7 +26,7 @@ import {
 } from "./turns";
 import { confirmEmailCode, sendEmailCode } from "../lib/emailProof";
 import { turnsIn } from "./input";
-import { TURN_DEADLINE_MS } from "@codecast/hosted-assistant/assistant";
+import { TURN_DEADLINE_MS } from "@swarm/hosted-assistant/assistant";
 
 /** Start a hosted conversation for the signed-in person, optionally with its
  *  first message, which is queued like any composer send and so wakes the

@@ -1,4 +1,4 @@
-// `cast vault save-signin <site>`: store a site's sign-in in the Vault, from
+// `swarm vault save-signin <site>`: store a site's sign-in in the Vault, from
 // the agent browser a person just signed in through, or (`--from-chrome`)
 // from the person's own Chrome on this laptop. The web's Save sign-in runs the
 // second through the `vault_capture_signin` daemon command, so the cookies go
@@ -12,8 +12,8 @@
 // say whose cookies it holds.
 
 import * as path from "node:path";
-import { RUN_ON_LAPTOP, askToRun } from "@codecast/decisions/commandRun";
-import { shellArg } from "@codecast/daemon/shellWords";
+import { RUN_ON_LAPTOP, askToRun } from "@swarm/decisions/commandRun";
+import { shellArg } from "@swarm/daemon/shellWords";
 import { apiPost, type PublishDeps } from "../castApi.js";
 import { OWN_LOGIN_REASON } from "../browser/credentials.js";
 import { refuseNavigation } from "../browser/siteGuard.js";
@@ -31,7 +31,7 @@ import {
   validatePayload,
   type SecretMeta,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   captureFromAgentBrowser,
   captureFromChrome,
@@ -109,7 +109,7 @@ export function saveTarget(
 }
 
 /**
- * The host a save names, refused the way `cast browser open` refuses it: not
+ * The host a save names, refused the way `swarm browser open` refuses it: not
  * a site, Google's own login, a public suffix, or a host the site policy
  * keeps the browser off (the refusal lands on the browser's audit trail).
  */
@@ -168,7 +168,7 @@ export function chromeSigninAsk(
     .join(" ");
   return {
     question: `Save your ${site} sign-in from Chrome to the Vault${o.personal ? " for you" : " for the team"}, so agents start signed in? Click Always Allow if your Mac asks for Keychain access.`,
-    command: `cast vault save-signin ${shellArg(site)} --from-chrome${flags ? ` ${flags}` : ""}`,
+    command: `swarm vault save-signin ${shellArg(site)} --from-chrome${flags ? ` ${flags}` : ""}`,
     ...(remote ? { on: RUN_ON_LAPTOP } : {}),
   };
 }
@@ -318,7 +318,7 @@ export const CAPTURE_SIGNIN_TIMEOUT_MS = 2 * 60 * 1000;
 
 /**
  * The web asked this laptop to save a site's sign-in out of the person's
- * Chrome. The work runs in a `cast vault save-signin --from-chrome` child:
+ * Chrome. The work runs in a `swarm vault save-signin --from-chrome` child:
  * the Keychain read and the sqlite copy block, and a daemon must not. The
  * child's last line is the outcome JSON (counts, the account name, or the
  * refusal sentence), never a cookie, and that is what the web reads back.

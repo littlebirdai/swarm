@@ -1,6 +1,6 @@
 /**
  * The dump is only worth reading if it is the CLI. So the parity checks run
- * against the real binary: `cast agent-context --json` is spawned once, with an
+ * against the real binary: `swarm agent-context --json` is spawned once, with an
  * empty HOME, and everything below is asserted about what it printed.
  *
  * Three claims, each one a way the surface and its description drift apart. A
@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { Command } from "commander";
 import { COMMAND_GROUPS, type GroupDeps } from "./commandGroups.js";
 import { activateGroup, registerGroupStubs } from "./commandGroupActivation.js";
@@ -73,7 +73,7 @@ describe("the live command surface", () => {
       const dumped = byPath.get(group.token);
       expect(
         dumped,
-        `cast ${group.token} is missing from the dump`,
+        `swarm ${group.token} is missing from the dump`,
       ).toBeDefined();
       expect(dumped!.aliases).toEqual([...(group.aliases ?? [])]);
       expect(dumped!.summary).toBe(group.description);
@@ -81,7 +81,7 @@ describe("the live command surface", () => {
 
       // The group as its own module registers it — the answer the dump must
       // match. A placeholder would have no children at all.
-      const program = new Command().name("cast").description("parity");
+      const program = new Command().name("swarm").description("parity");
       registerGroupStubs(program);
       const restoreEnv = patchEnv(PINNED_ENV);
       try {
@@ -93,15 +93,16 @@ describe("the live command surface", () => {
       const children = real.commands
         .map((child) => `${group.token} ${child.name()}`)
         .sort();
-      expect(dumped!.subcommands, `subcommands of cast ${group.token}`).toEqual(
-        children,
-      );
+      expect(
+        dumped!.subcommands,
+        `subcommands of swarm ${group.token}`,
+      ).toEqual(children);
     }
   }, 120_000);
 
   test("runsBare tells a group that runs something for an unknown word from one that only answers", () => {
-    // Bare `cast sync` uploads conversations and `cast hosts` lists through its
-    // default `ls`; `cast org` and `cast task` answer a word they lack with
+    // Bare `swarm sync` uploads conversations and `swarm hosts` lists through its
+    // default `ls`; `swarm org` and `swarm task` answer a word they lack with
     // "unknown command". The dry run guard reads this to tell the two apart.
     expect(byPath.get("sync")?.runsBare).toBe(true);
     expect(byPath.get("hosts")?.runsBare).toBe(true);
@@ -124,7 +125,7 @@ describe("the live command surface", () => {
 
 describe("buildAgentContext", () => {
   function fixture(): Command {
-    const program = new Command().name("cast").version("9.9.9");
+    const program = new Command().name("swarm").version("9.9.9");
     const task = program.command("task").description("Work items");
     task
       .command("ls")
@@ -163,7 +164,7 @@ describe("buildAgentContext", () => {
     const ls = built.commands.find((cmd) => cmd.command === "task ls")!;
     expect(ls.path).toEqual(["task", "ls"]);
     expect(ls.aliases).toEqual(["list"]);
-    expect(ls.usage).toBe("cast task ls [options] [query]");
+    expect(ls.usage).toBe("swarm task ls [options] [query]");
     expect(
       built.commands.find((cmd) => cmd.command === "task")!.subcommands,
     ).toEqual(["task drop", "task ls"]);
@@ -222,6 +223,6 @@ describe("buildAgentContext", () => {
       buildAgentContext(fixture(), "9.9.9"),
     );
     expect(summary).toContain("7 commands");
-    expect(summary).toContain("cast agent-context --json");
+    expect(summary).toContain("swarm agent-context --json");
   });
 });

@@ -1,8 +1,8 @@
 /**
- * What `cast cloud` reads off this laptop before anything moves: the folders
+ * What `swarm cloud` reads off this laptop before anything moves: the folders
  * recent sessions worked in, each repository's working folder as a sync
  * snapshot (cloud/syncSide.ts decides what travels, so a file skipped here
- * is skipped for the same reason `cast sync` skips it), the tools and
+ * is skipped for the same reason `swarm sync` skips it), the tools and
  * services sessions used (migrate/footprint.ts), the agent config the home
  * mirror ships (cloud/mirror), the logins the login bundle ships
  * (remote/agentAuth.ts), the variable names the login shell sets, and the
@@ -50,7 +50,7 @@ import {
 import {
   SYNC_SKIP_WORDS,
   type SyncSkipReason,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import type { Config } from "../../config/types.js";
 import { ParityLedger, parityKey } from "./parity.js";
 
@@ -136,7 +136,7 @@ export interface InventoryDeps {
   config: Config | null;
   userId?: string;
   deviceId?: string;
-  /** The target host's login setting (`cast hosts logins`); missing = every login. */
+  /** The target host's login setting (`swarm hosts logins`); missing = every login. */
   logins?: HostLogins;
   /** Carry only these folders (and the repositories they are in); everything else in the home still travels. */
   only?: string[];
@@ -299,7 +299,7 @@ export function recentSessionFolders(
 const STATE_DIRS = [
   ".claude",
   ".codex",
-  ".codecast",
+  ".swarm",
   ".gemini",
   ".grok",
   ".cursor",
@@ -393,7 +393,7 @@ const SKIP_DETAIL: Record<SyncSkipReason, { reason: string; fix?: string }> = {
   },
   media: {
     reason: `${SYNC_SKIP_WORDS.media}; stays on this laptop`,
-    fix: "list the path under [sync] always in .codecast/workspace.toml",
+    fix: "list the path under [sync] always in .swarm/workspace.toml",
   },
   binary: {
     reason:
@@ -401,11 +401,11 @@ const SKIP_DETAIL: Record<SyncSkipReason, { reason: string; fix?: string }> = {
   },
   large: {
     reason: "each over the 100 MB per-file limit",
-    fix: "list the path under [sync] always in .codecast/workspace.toml",
+    fix: "list the path under [sync] always in .swarm/workspace.toml",
   },
   total: {
     reason: "the largest untracked files, dropped to keep the carry under 1 GB",
-    fix: "list the path under [sync] always in .codecast/workspace.toml",
+    fix: "list the path under [sync] always in .swarm/workspace.toml",
   },
   live: {
     reason:
@@ -437,7 +437,7 @@ export function recordSkippedFiles(
         : d.reason;
     const fix =
       reason === "rebuilt" && !opts.installs
-        ? "add the install command under [host] run in .codecast/workspace.toml (cast hosts setup applies it)"
+        ? "add the install command under [host] run in .swarm/workspace.toml (swarm hosts setup applies it)"
         : d.fix;
     ledger.skip("files", `${repoName}: ${SYNC_SKIP_WORDS[reason]}`, why, {
       detail: `${list.length} path${list.length === 1 ? "" : "s"}${bytes ? `, ${formatBytes(bytes)}` : ""}`,
@@ -474,9 +474,9 @@ const MIRROR_REASON: Array<[RegExp, string, string, string?]> = [
     "remove the pattern from cloud_mirror_exclude, or name the path in cloud_mirror_include",
   ],
   [
-    /^codecast-owned path$/,
+    /^swarm-owned path$/,
     "codecast's own",
-    "codecast's own files; the host's cast writes its own",
+    "codecast's own files; the host's swarm writes its own",
   ],
   [
     /account data/,
@@ -497,7 +497,7 @@ const MIRROR_REASON: Array<[RegExp, string, string, string?]> = [
     /credential/,
     "credentials",
     "files holding credentials; logins travel through the login bundle, keys through the vault",
-    "store the key with cast vault, or name the file in cloud_mirror_include to carry it as it is",
+    "store the key with swarm vault, or name the file in cloud_mirror_include to carry it as it is",
   ],
   [
     /symlink/,
@@ -620,7 +620,7 @@ export function recordMirrorSkips(
 
 /** Names that belong to the session or the machine, never to the person's setup. */
 const MACHINE_ENV =
-  /^(PATH|MANPATH|INFOPATH|HOME|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|_|TERM|TERM_.*|COLORTERM|TMPDIR|LANG|LC_.*|SSH_.*|XPC_.*|__CF.*|__CFBundleIdentifier|COMMAND_MODE|MallocNanoZone|TMUX.*|ITERM.*|LaunchInstanceID|SECURITYSESSIONID|DISPLAY|CODECAST_.*|CLAUDE_CODE_.*|CLAUDECODE|ZSH|ZDOTDIR|HISTFILE|HISTSIZE|SAVEHIST|PS[1-4]|PROMPT.*|RPROMPT|LSCOLORS|LS_COLORS|LESS|PAGER|EDITOR|VISUAL|GIT_ASKPASS|VSCODE_.*|OSLogRateLimit|ORIGINAL_XDG_CURRENT_DESKTOP)$/;
+  /^(PATH|MANPATH|INFOPATH|HOME|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|_|TERM|TERM_.*|COLORTERM|TMPDIR|LANG|LC_.*|SSH_.*|XPC_.*|__CF.*|__CFBundleIdentifier|COMMAND_MODE|MallocNanoZone|TMUX.*|ITERM.*|LaunchInstanceID|SECURITYSESSIONID|DISPLAY|SWARM_.*|CLAUDE_CODE_.*|CLAUDECODE|ZSH|ZDOTDIR|HISTFILE|HISTSIZE|SAVEHIST|PS[1-4]|PROMPT.*|RPROMPT|LSCOLORS|LS_COLORS|LESS|PAGER|EDITOR|VISUAL|GIT_ASKPASS|VSCODE_.*|OSLogRateLimit|ORIGINAL_XDG_CURRENT_DESKTOP)$/;
 
 /** Names a Linux host has its own value for, or that only mean something on a Mac. */
 const MAC_ONLY_ENV =
@@ -745,7 +745,7 @@ export function personalListeners(
 
 /** Desktop apps and codecast's own processes listen too; they are not the person's services. */
 const APP_LISTENERS =
-  /^(cast|codecast|Codecast.*|Electron|Google|Chrome|Slack|Discord|Spotify|Dropbox|rapportd|ControlCe|ControlCenter|figma_age|Figma|Cursor|Code|Raycast|Notion|zoom|Linear|1Password|Tailscale|IPNExtension|Arc|Safari|WebKit|com\.apple.*|sharingd|identitys|AirPlayXP|Eaiden|Superhuman|Claude|ollama)/i;
+  /^(swarm|cast|codecast|Swarm.*|Electron|Google|Chrome|Slack|Discord|Spotify|Dropbox|rapportd|ControlCe|ControlCenter|figma_age|Figma|Cursor|Code|Raycast|Notion|zoom|Linear|1Password|Tailscale|IPNExtension|Arc|Safari|WebKit|com\.apple.*|sharingd|identitys|AirPlayXP|Eaiden|Superhuman|Claude|ollama)/i;
 
 export function runningContainers(run = defaultRun): string[] {
   const r = run("docker", ["ps", "--format", "{{.Names}} ({{.Image}})"], {
@@ -898,7 +898,7 @@ export async function readLaptopEnvironment(
         name,
         `could not read its working folder: ${(e as Error).message}`,
         {
-          fix: "fix the repository here (git status), then run cast cloud again",
+          fix: "fix the repository here (git status), then run swarm cloud again",
         },
       );
       continue;
@@ -949,7 +949,7 @@ export async function readLaptopEnvironment(
     if (stashes && !worktreeOf)
       ledger.skip("repo", `${name}: stashes`, "stashes are not carried", {
         detail: `${stashes}`,
-        fix: "apply and commit what you need, then run cast cloud again",
+        fix: "apply and commit what you need, then run swarm cloud again",
       });
     if (fs.existsSync(path.join(root, ".gitmodules")))
       ledger.skip(
@@ -998,7 +998,7 @@ export async function readLaptopEnvironment(
         `larger than ${formatBytes(FOLDER_MAX_BYTES)}, too big to copy as a folder`,
         {
           detail: formatBytes(bytes),
-          fix: `cast cloud --only ${name} carries it anyway`,
+          fix: `swarm cloud --only ${name} carries it anyway`,
         },
       );
       continue;
@@ -1029,7 +1029,7 @@ export async function readLaptopEnvironment(
         `ran ${t.count} times in sessions, but it was not installed by Homebrew or as a global npm or bun package, so a host cannot install the same thing`,
         {
           detail: tilde(t.path, home),
-          fix: "add its install command under [host] run in ~/.codecast/host.toml",
+          fix: "add its install command under [host] run in ~/.swarm/host.toml",
         },
       );
   }
@@ -1124,7 +1124,7 @@ export async function readLaptopEnvironment(
     );
     for (const name of heldBack)
       ledger.skip("login", name, "off for this host", {
-        fix: `cast hosts logins <host> --on ${name}`,
+        fix: `swarm hosts logins <host> --on ${name}`,
       });
     const ids = new Map(
       [...AGENT_AUTH_SOURCES, ...TOOL_AUTH_SOURCES].map((s) => [
@@ -1141,7 +1141,7 @@ export async function readLaptopEnvironment(
     for (const s of collected.skipped) {
       const fix =
         s.reason === "access token expired" || s.reason === "logged-out stub"
-          ? `run ${s.id} login on this laptop, then cast cloud again`
+          ? `run ${s.id} login on this laptop, then swarm cloud again`
           : undefined;
       ledger.skip("login", s.id, s.reason, fix ? { fix } : {});
     }
@@ -1156,7 +1156,7 @@ export async function readLaptopEnvironment(
       "login",
       "agent and tool logins",
       "this laptop is not signed in to codecast",
-      { fix: "cast login" },
+      { fix: "swarm login" },
     );
   }
 
@@ -1206,7 +1206,7 @@ export async function readLaptopEnvironment(
       "listening on this laptop; nothing starts it on the host",
       {
         detail: `port${ports.length === 1 ? "" : "s"} ${ports.join(", ")}`,
-        fix: "declare it under [host] services or [host] run in .codecast/workspace.toml",
+        fix: "declare it under [host] services or [host] run in .swarm/workspace.toml",
       },
     );
   }
@@ -1219,7 +1219,7 @@ export async function readLaptopEnvironment(
       "service",
       `container ${c}`,
       "a Docker container running on this laptop; the host does not start it",
-      { fix: "start it from [host] run in .codecast/workspace.toml" },
+      { fix: "start it from [host] run in .swarm/workspace.toml" },
     );
   }
   try {
@@ -1231,7 +1231,7 @@ export async function readLaptopEnvironment(
         "machine",
         `~/.ssh/${k}`,
         "private keys never leave this laptop; the host gets its own key for GitHub",
-        { fix: "cast hosts key <host> --grant" },
+        { fix: "swarm hosts key <host> --grant" },
       );
   } catch {
     /* no ~/.ssh */

@@ -89,7 +89,7 @@ export function __resetSyncActivityForTests(): void {
   _inflight.poll = 0;
 }
 
-// Read-only view for drivers (`cast app wait-settle`, the dev console). Always
+// Read-only view for drivers (`swarm app wait-settle`, the dev console). Always
 // on, like `__syncReplication`: a driver against a production build has no
 // store handle, and this is the one signal that says catch-up is quiet.
 if (typeof window !== "undefined") {

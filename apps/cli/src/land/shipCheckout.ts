@@ -1,5 +1,5 @@
 /**
- * `cast ship checkout`: land everything uncommitted in a shared checkout in
+ * `swarm ship checkout`: land everything uncommitted in a shared checkout in
  * one pass while the agents in it keep working (docs/architecture/ship-checkout.md).
  *
  *   plan   freeze the working tree, attribute each changed file to the
@@ -20,7 +20,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { execFileAsync, spawn, type ChildProcess } from "../proc.js";
-import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@codecast/blame";
+import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@swarm/blame";
 import {
   isCredentialFilePath,
   liveVendorToken,
@@ -55,7 +55,7 @@ const LAST_TEXT_CHARS = 600;
 
 export const DEFAULT_SHIP: ShipSpec = {
   mode: "pr",
-  check: "cast check",
+  check: "swarm check",
   tests: true,
   level: false,
   deploy: [],
@@ -132,8 +132,8 @@ export async function upstreamRef(root: string): Promise<string> {
 
 /**
  * The checkout's [ship] table. Read from the file alone: detection has nothing to say about shipping. Each step a
- * target of .codecast/deploy.toml names carries that target, so the ship records a deploy of it (deploys.md DP11);
- * a deploy.toml that cannot be read tags nothing and never stops a ship (`cast line deploy targets` reports it).
+ * target of .swarm/deploy.toml names carries that target, so the ship records a deploy of it (deploys.md DP11);
+ * a deploy.toml that cannot be read tags nothing and never stops a ship (`swarm line deploy targets` reports it).
  */
 export function shipSpec(root: string): ShipSpec {
   const file = path.join(root, MANIFEST_REL_PATH);
@@ -515,7 +515,7 @@ export async function validatePlan(
   const problems: string[] = [];
   if (plan.version !== PLAN_VERSION)
     problems.push(
-      `plan version ${plan.version}; this cast reads ${PLAN_VERSION}`,
+      `plan version ${plan.version}; this swarm reads ${PLAN_VERSION}`,
     );
   if ((await gitTry(root, ["cat-file", "-e", `${plan.tree}^{tree}`])) === null)
     problems.push(`frozen tree ${plan.tree.slice(0, 9)} is gone; plan again`);
@@ -582,7 +582,7 @@ export type PushChanges = {
 
 /**
  * Run a deploy step with a file it may fill with what its push put on its
- * target and took off it (`{ adds, drops, read_at }`, named in CAST_PUSH_CHANGES_FILE).
+ * target and took off it (`{ adds, drops, read_at }`, named in SWARM_PUSH_CHANGES_FILE).
  * The ship records the deploy, so these ride on its record; a step that
  * writes nothing reports nothing.
  */
@@ -594,7 +594,7 @@ export async function runDeployStep(
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-push-"));
   const file = path.join(dir, "changes.json");
   try {
-    const r = await run({ CAST_PUSH_CHANGES_FILE: file });
+    const r = await run({ SWARM_PUSH_CHANGES_FILE: file });
     // The step's push went out by now; the ship records the deploy only after its own push and later steps.
     const pushedAt = Date.now();
     let changes: PushChanges = {};
@@ -685,7 +685,7 @@ export function runShell(
   return new Promise((resolve) => {
     const child = spawn("/bin/bash", ["-c", command], {
       cwd,
-      env: { ...process.env, CAST_SHIP: "1", ...env },
+      env: { ...process.env, SWARM_SHIP: "1", ...env },
       ...(onChild ? { detached: true } : {}),
     });
     onChild?.(child);
@@ -714,7 +714,7 @@ export function runShell(
   });
 }
 
-/** The Codecast-Session trailer for a group's commit, when its session is team visible; else nothing. */
+/** The Swarm-Session trailer for a group's commit, when its session is team visible; else nothing. */
 export function trailerFor(group: Pick<ShipGroup, "session">): string {
   const conversationId = group.session?.conversation_id;
   if (!conversationId) return "";
@@ -850,7 +850,7 @@ function lock(gitDir: string): () => void {
     const holder = lockHolder(gitDir);
     if (holder !== null && holder !== process.pid)
       throw new Error(
-        `another cast ship (pid ${holder}) is shipping this checkout; wait for it`,
+        `another swarm ship (pid ${holder}) is shipping this checkout; wait for it`,
       );
     fs.writeFileSync(file, String(process.pid));
   }
@@ -950,8 +950,8 @@ export async function runPlan(
     await relabelCommits(root, upstreamSha, tip, out);
 
     // What the check and deploy commands may read: the upstream commit this
-    // pass replayed onto (cast check --changed-since $CAST_SHIP_BASE) and the tip.
-    const shipEnv = { CAST_SHIP_BASE: upstreamSha, CAST_SHIP_TIP: tip };
+    // pass replayed onto (swarm check --changed-since $SWARM_SHIP_BASE) and the tip.
+    const shipEnv = { SWARM_SHIP_BASE: upstreamSha, SWARM_SHIP_TIP: tip };
     const shippedPaths = [
       ...new Set(
         (
@@ -1117,7 +1117,7 @@ export async function runPlan(
       log(`deploying ${step.name}: ${step.run}`);
       const dirty = step.target ? await dirtyUnder(root, step.when) : 0;
       const r = await runDeployStep((env) =>
-        exec(step.run, root, log, { ...shipEnv, CAST_SHIP_TIP: tip, ...env }),
+        exec(step.run, root, log, { ...shipEnv, SWARM_SHIP_TIP: tip, ...env }),
       );
       out.deploys.push({
         name: step.name,
@@ -1178,7 +1178,7 @@ export async function runPlan(
       out.stage = "deploy";
       log(`deploying ${step.name}: ${step.run}`);
       const r = await runDeployStep((env) =>
-        exec(step.run, root, log, { ...shipEnv, CAST_SHIP_TIP: tip, ...env }),
+        exec(step.run, root, log, { ...shipEnv, SWARM_SHIP_TIP: tip, ...env }),
       );
       out.deploys.push({
         name: step.name,
@@ -1305,7 +1305,7 @@ async function shipAsPullRequest(
     .replace(/[-:]/g, "")
     .replace(/\..*/, "")
     .replace("T", "-");
-  const branch = `cast-ship/${stamp}`;
+  const branch = `swarm-ship/${stamp}`;
   const pushed = await gitPush(root, remote, `${tip}:refs/heads/${branch}`);
   if (!pushed.ok)
     return {
@@ -1320,7 +1320,7 @@ async function shipAsPullRequest(
       ? out.commits[0].message
       : `Ship ${out.commits.length} changes from the shared checkout`;
   const body = [
-    "Shipped by `cast ship checkout` from the shared checkout.",
+    "Shipped by `swarm ship checkout` from the shared checkout.",
     "",
     ...out.commits.map(
       (c) => `- ${c.message} (${c.files} file${c.files === 1 ? "" : "s"})`,

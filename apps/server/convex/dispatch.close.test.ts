@@ -16,7 +16,7 @@ import { closeSetsAsideOnServer, nestedGroupOf } from "./lib/closeAside";
 import {
   cascadeTakesDownRow,
   isClosedSession,
-} from "@codecast/inbox/closedSession";
+} from "@swarm/inbox/closedSession";
 
 setDefaultTimeout(60_000);
 
@@ -198,7 +198,7 @@ describe("closeSession stops what has nothing in flight", () => {
     expectClosed(await s.read());
   });
 
-  test("a codecast flow run it started (its own station sessions) does not hold it: it comes back when the run reports", async () => {
+  test("a swarm flow run it started (its own station sessions) does not hold it: it comes back when the run reports", async () => {
     const s = await setup();
     await s.t.run(async (ctx) => {
       const run = await ctx.db.insert("workflow_runs", {
@@ -1018,7 +1018,7 @@ describe("a closed session is not retired", () => {
     expect(conv.status).toBe("active");
   });
 
-  test("another session's `cast send` (wake: false) is accepted, queues, and revives it", async () => {
+  test("another session's `swarm send` (wake: false) is accepted, queues, and revives it", async () => {
     const s = await setup({ conv: { owner_device_id: "close-machine" } });
     await s.t.run(async (ctx) => {
       await ctx.db.insert("conversations", {
@@ -1053,7 +1053,7 @@ describe("a closed session is not retired", () => {
 });
 
 describe("nothing retires a closed session after the fact", () => {
-  test("the daemon's markSessionCompleted leaves it open, and a `cast send` with wake off is accepted and queued", async () => {
+  test("the daemon's markSessionCompleted leaves it open, and a `swarm send` with wake off is accepted and queued", async () => {
     const s = await setup({ conv: { owner_device_id: "close-machine" } });
     await s.t.run(async (ctx) => {
       await ctx.db.insert("conversations", {

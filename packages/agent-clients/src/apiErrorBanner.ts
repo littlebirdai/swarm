@@ -12,7 +12,7 @@
 // (e.g. "You've hit your usage limit on the free plan, so video generation is
 // paused…") from being mistaken for a banner.
 
-import { isCloudAgentCredentialCard } from "@codecast/agent-clients/cloudAgents";
+import { isCloudAgentCredentialCard } from "@swarm/agent-clients/cloudAgents";
 
 export type ApiErrorBannerKind =
   | "auth"
@@ -51,7 +51,7 @@ const CODEX_SAFETY_MESSAGE =
 // park was invisible: "You've hit your usage limit." — with the trailing period
 // — does not match LIMIT_BANNER_RE, and never would have.)
 //
-// Only the codes whose cure codecast implements are mapped. Everything else
+// Only the codes whose cure swarm implements are mapped. Everything else
 // falls through to the marked client-error path, which reads the prose and
 // stays kind "auth" or "error" exactly as before.
 const CODEX_ERROR_KIND: Readonly<Record<string, ApiErrorBannerKind>> = {
@@ -263,7 +263,7 @@ export function throttleBannerContent(
 }
 
 // The canonical limit-park banner. A provider that reports its quota park as a
-// CODE rather than in codecast's banner words (codex: usage_limit_exceeded)
+// CODE rather than in swarm's banner words (codex: usage_limit_exceeded)
 // gets rewritten into this form by the parser that saw the code, exactly as a
 // burst 429 is rewritten into the throttle form above. Downstream — the server
 // stamp, the recovery loop, the web card — then reads one shape for "the plan
@@ -443,7 +443,7 @@ export const CLIENT_ERROR_BANNER_PREFIX = "⚠ Turn stopped:";
 const CLIENT_AUTH_ERROR_RE =
   /\b(?:api[\s_-]?key|apikey|authenticat|unauthori[sz]|not logged in|\/login\b|invalid.{0,12}(?:key|token|credential)|missing.{0,20}(?:key|token|credential|api|location)|no .{0,16}(?:api key|credential)|credential|GOOGLE_VERTEX_LOCATION|location setting is missing|oauth|permission denied|forbidden|\b401\b|\b403\b)/i;
 
-// A codex plan-window park recorded BEFORE codecast learned to read the
+// A codex plan-window park recorded BEFORE swarm learned to read the
 // structured code (ct-49676). Those turns kept only the provider's prose,
 // wrapped in the marked client-error banner, so they classify as "error" and
 // no recovery ever looks at them; they do not heal on a re-classify either,

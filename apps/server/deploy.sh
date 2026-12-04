@@ -13,8 +13,8 @@ bash "$ROOT/scripts/lib/fork-guard.sh" "Swarm production deploys are paused. The
 # deploy inherits the utility QoS clamp and spends most of an hour in its
 # typecheck under load, holding the lock below that every other deploy waits
 # on (2026-10-02, 2026-10-04). The job reruns this script with
-# CAST_LAUNCHD_LABEL set, which skips this step.
-if [ "$(uname)" = "Darwin" ] && [ -z "${CAST_LAUNCHD_LABEL:-}" ] && [ -z "${DEPLOY_NO_INTERACTIVE:-}" ]; then
+# SWARM_LAUNCHD_LABEL set, which skips this step.
+if [ "$(uname)" = "Darwin" ] && [ -z "${SWARM_LAUNCHD_LABEL:-}" ] && [ -z "${DEPLOY_NO_INTERACTIVE:-}" ]; then
     exec bun "$ROOT/apps/cli/scripts/run-interactive.ts" -- "$PWD/deploy.sh" "$@"
 fi
 
@@ -79,9 +79,9 @@ trap 'restore_env; release_lock; [ -n "$OWN_CHANGES" ] && rm -f "$OWN_CHANGES"' 
 # Prod is self-hosted. The admin key comes from the vault when the shell does
 # not carry it: the macOS Interactive re-exec above keeps no credentials, and
 # this session's id survives it, so the vault's Ask first gate still applies.
-export CONVEX_SELF_HOSTED_URL="${CONVEX_SELF_HOSTED_URL:-https://convex.codecast.sh}"
+export CONVEX_SELF_HOSTED_URL="${CONVEX_SELF_HOSTED_URL:-https://convex.swarm.littlebird.ai}"
 WITH_KEY=()
-[ -z "${CONVEX_SELF_HOSTED_ADMIN_KEY:-}" ] && WITH_KEY=(cast vault run convex-admin-key --)
+[ -z "${CONVEX_SELF_HOSTED_ADMIN_KEY:-}" ] && WITH_KEY=(swarm vault run convex-admin-key --)
 
 # Read before the push, since the push ships what is on disk at that moment:
 # uncommitted edits to what the backend bundles (its functions, shared code,
@@ -94,10 +94,10 @@ DIRTY="$(git -C "$ROOT" status --porcelain -- apps/server/convex packages platfo
 # there. It warns and never refuses: the marker below carries the list, and
 # the server tells whoever's uncommitted push it was. Prod unreadable, the
 # push goes ahead without it.
-# Under `cast ship checkout` the ship names the file (CAST_PUSH_CHANGES_FILE),
+# Under `swarm ship checkout` the ship names the file (SWARM_PUSH_CHANGES_FILE),
 # reads it after this step and puts it on the deploy it records.
-if [ -n "${CAST_PUSH_CHANGES_FILE:-}" ]; then
-    CHANGES="$CAST_PUSH_CHANGES_FILE"
+if [ -n "${SWARM_PUSH_CHANGES_FILE:-}" ]; then
+    CHANGES="$SWARM_PUSH_CHANGES_FILE"
 else
     CHANGES="$(mktemp "${TMPDIR:-/tmp}/convex-push-changes.XXXXXX" 2>/dev/null)" || CHANGES=""
     OWN_CHANGES="$CHANGES"
@@ -105,7 +105,7 @@ fi
 if [ -z "$CHANGES" ] || ! ${WITH_KEY[@]+"${WITH_KEY[@]}"} bun scripts/prod-diff.ts --out "$CHANGES"; then
     echo "warning: could not read what this push changes on prod; pushing without that check" >&2
     # The ship still records where the push came from; with no lists in it, nobody reads it as "dropped nothing".
-    if [ -n "${CAST_PUSH_CHANGES_FILE:-}" ]; then echo '{}' > "$CAST_PUSH_CHANGES_FILE"; elif [ -n "$CHANGES" ]; then rm -f "$CHANGES"; fi
+    if [ -n "${SWARM_PUSH_CHANGES_FILE:-}" ]; then echo '{}' > "$SWARM_PUSH_CHANGES_FILE"; elif [ -n "$CHANGES" ]; then rm -f "$CHANGES"; fi
     CHANGES=""
 fi
 
@@ -127,20 +127,20 @@ MARK_DRY=""
 case " $* " in *" --dry-run "*) MARK_DRY="--dry-run" ;; esac
 MARK_EXTRA=()
 [ "$DIRTY" != "0" ] && MARK_EXTRA+=(--dirty "$DIRTY")
-# The machine it went out from and what it changed, for a cast that knows those flags (an older one records the rest).
-MARK_HELP="$(command -v cast >/dev/null 2>&1 && cast ship mark --help 2>/dev/null || true)"
+# The machine it went out from and what it changed, for a swarm that knows those flags (an older one records the rest).
+MARK_HELP="$(command -v swarm >/dev/null 2>&1 && swarm ship mark --help 2>/dev/null || true)"
 if [[ "$MARK_HELP" == *--changes* ]]; then
     MARK_EXTRA+=(--via deploy.sh)
     [ -n "$CHANGES" ] && MARK_EXTRA+=(--changes "$CHANGES")
 fi
-# A deploy codecast asked for (dp-N, run by the line-deploy graph) is finished with the sha that actually went out.
-[ -n "${CAST_DEPLOY_ID:-}" ] && MARK_EXTRA+=(--deploy "$CAST_DEPLOY_ID")
-if [ -n "${CAST_SHIP:-}" ] && [ -z "${CAST_DEPLOY_ID:-}" ]; then
-    # Under `cast ship checkout` the ship records this deploy after its push, with the sha it pushed (deploys.md DP11).
+# A deploy swarm asked for (dp-N, run by the line-deploy graph) is finished with the sha that actually went out.
+[ -n "${SWARM_DEPLOY_ID:-}" ] && MARK_EXTRA+=(--deploy "$SWARM_DEPLOY_ID")
+if [ -n "${SWARM_SHIP:-}" ] && [ -z "${SWARM_DEPLOY_ID:-}" ]; then
+    # Under `swarm ship checkout` the ship records this deploy after its push, with the sha it pushed (deploys.md DP11).
     echo "deploy marker left to the ship, which records it after the push" >&2
-elif ! command -v cast >/dev/null 2>&1; then
-    echo "warning: deploy marker skipped: cast is not on PATH" >&2
-elif CAST_HTTP_TIMEOUT_MS=15000 cast ship mark --surface backend --sha "$SHA" ${MARK_EXTRA[@]+"${MARK_EXTRA[@]}"} $MARK_DRY; then
+elif ! command -v swarm >/dev/null 2>&1; then
+    echo "warning: deploy marker skipped: swarm is not on PATH" >&2
+elif SWARM_HTTP_TIMEOUT_MS=15000 swarm ship mark --surface backend --sha "$SHA" ${MARK_EXTRA[@]+"${MARK_EXTRA[@]}"} $MARK_DRY; then
     :
 else
     echo "warning: deploy marker for backend at ${SHA:0:7} not recorded; the deploy itself succeeded" >&2

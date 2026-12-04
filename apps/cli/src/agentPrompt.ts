@@ -21,7 +21,7 @@ export async function runAgentPrompt(args: string[]): Promise<void> {
     else if (args[at] === "--subagent") subagent = true;
     else
       throw new Error(
-        "Usage: cast _agent-prompt [--from <session>] [--subagent] < prompt.txt",
+        "Usage: swarm _agent-prompt [--from <session>] [--subagent] < prompt.txt",
       );
   }
   const dir = defaultConfigDir();
@@ -39,8 +39,8 @@ export async function runAgentPrompt(args: string[]): Promise<void> {
       "CLAUDE_CODE_SESSION_ID",
       "CODEX_THREAD_ID",
       "CODEX_SESSION_ID",
-      "CODECAST_SESSION_ID",
-      "CODECAST_MANAGED_SESSION",
+      "SWARM_SESSION_ID",
+      "SWARM_MANAGED_SESSION",
     ]
       .map((key) => process.env[key])
       .filter((ref): ref is string => !!ref);

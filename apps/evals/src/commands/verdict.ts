@@ -1,5 +1,5 @@
 import { InvalidArgumentError } from "commander";
-import type { BatchVerdict, SkippedBatch } from "@codecast/evals-api/evalsApi";
+import type { BatchVerdict, SkippedBatch } from "@swarm/evals-api/evalsApi";
 import { fmt } from "@platform/cli-kit/colors";
 import { formatCost } from "@platform/cli-kit/format";
 import {
@@ -37,7 +37,7 @@ export type {
   VerdictRun,
 } from "@platform/evals/analysis";
 
-// Codecast's verdict: the pure verdict (@platform/evals/analysis verdict.ts)
+// Swarm's verdict: the pure verdict (@platform/evals/analysis verdict.ts)
 // bound to codecast's policy, a rep passes by repPassed and is judged on its
 // ruler (the index's, else read from its folder), plus the lines `check`
 // prints. `check`, `publish` and `line` read it, and the Evals UI shows it. A

@@ -12,7 +12,7 @@ const session = {
   status: "active",
   is_active: true,
   agent_type: "claude_code",
-  idle_summary: "Retire interactive walk in cast org apply, await typecheck",
+  idle_summary: "Retire interactive walk in swarm org apply, await typecheck",
   last_message_preview: "please fix the org apply walk",
   last_message_role: "user",
   message_count: 971,

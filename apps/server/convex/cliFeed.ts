@@ -39,7 +39,7 @@ export const feedForCLI = query({
     live_only: v.optional(v.boolean()),
     state: v.optional(v.string()),
     label: v.optional(v.string()),
-    // `cast feed -g`: every team the caller belongs to, rows labelled by team.
+    // `swarm feed -g`: every team the caller belongs to, rows labelled by team.
     // Unset, the feed reads one workspace: the named or mapped team, else the
     // active team, else personal.
     all_teams: v.optional(v.boolean()),

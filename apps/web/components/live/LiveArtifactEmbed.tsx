@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { X } from "lucide-react";
-import type { ArtifactType } from "@codecast/artifacts";
+import type { ArtifactType } from "@swarm/artifacts";
 import { useInboxStore } from "../../store/inboxStore";
 import { AppLoader } from "../AppLoader";
 import { ErrorBoundary } from "../ErrorBoundary";

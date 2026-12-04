@@ -1,5 +1,5 @@
 /* The Evals area: a lab bench. Colour and type only through the --ev-*
-   tokens (tokens.css), which resolve the host's theme: codecast's light,
+   tokens (tokens.css), which resolve the host's theme: swarm's light,
    .dark and .minimal-style all flow through them. Every class here is an
    ev-* rule; the views use no utility classes. */
 
@@ -15,7 +15,7 @@
   container-name: evals;
 }
 
-/* The ground the views were drawn on: a host without a CSS reset (codecast
+/* The ground the views were drawn on: a host without a CSS reset (swarm
    has Tailwind's preflight) would otherwise underline every link, pad every
    list and give every heading its browser margin. :where() keeps it at zero
    specificity, so every ev-* rule wins, and in a host that already resets

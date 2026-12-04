@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-org-tree";
+export * from "@swarm/client-hooks/use-sync-org-tree";

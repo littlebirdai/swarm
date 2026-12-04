@@ -3,7 +3,7 @@ import { useTeamRosterIdentity, useViewerIdentity } from "./use-team-roster";
 import type {
   SenderContext,
   SenderPerson,
-} from "@codecast/messages/message-sender";
+} from "@swarm/messages/message-sender";
 
 /** The roster, viewer and owner every sender lookup resolves against
  *  (lib/messageSender). Web's transcript and navigator and the phone's

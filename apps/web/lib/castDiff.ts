@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/cast-diff";
+export * from "@swarm/client-models/cast-diff";

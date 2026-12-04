@@ -13,7 +13,7 @@ import { snapshotProcessTable } from "../processTable.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../test-helpers/codecastDir.js";
+} from "../test-helpers/swarmDir.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { stillRunning } from "../test-helpers/processLiveness.js";
 import {

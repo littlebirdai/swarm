@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, CircleDashed, Loader2, RotateCcw, X } from "lucide-react";
 import { useInboxStore } from "../../store/inboxStore";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { activeTeamIdOf } from "../../lib/activeTeam";
 import { useDeployTargets } from "../../hooks/useSyncDeployTargets";
@@ -60,7 +60,7 @@ import {
   useDeployDetail,
   useSyncDeployDetail,
 } from "../../hooks/useDeployDetail";
-import type { DeployReach } from "@codecast/deploys/deployReach";
+import type { DeployReach } from "@swarm/deploys/deployReach";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import {
   changeGroups,
@@ -70,11 +70,8 @@ import {
   shownNames,
   type ChangeGroup,
 } from "./deployRecord";
-import type {
-  CommitCiState,
-  QueueGroup,
-} from "@codecast/deploys/deployTargets";
-import { entityRoute } from "@codecast/entities";
+import type { CommitCiState, QueueGroup } from "@swarm/deploys/deployTargets";
+import { entityRoute } from "@swarm/entities";
 import { ShareControl } from "../ShareControl";
 import { EntityIdPill } from "../EntityIdPill";
 import { PageHeader } from "../ui/page-header";
@@ -1226,7 +1223,7 @@ function SessionGroup({
         ) : (
           <span
             className="dpp-session dpp-dim"
-            title="Commits with no Codecast-Session trailer"
+            title="Commits with no Swarm-Session trailer"
           >
             Not from a session
             {authors.length ? (

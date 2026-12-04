@@ -1,1 +1,1 @@
-export * from "@codecast/ship/journey";
+export * from "@swarm/ship/journey";

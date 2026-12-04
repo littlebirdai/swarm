@@ -49,7 +49,7 @@ const base = {
   sentryDsn: "https://dsn@example.ingest.sentry.io/1",
   environment: "production" as const,
   platform: "mobile",
-  appName: "codecast",
+  appName: "swarm",
 };
 
 beforeEach(() => {
@@ -78,7 +78,7 @@ describe("initAnalytics (native)", () => {
       captureNetworkTelemetry: true,
     });
     expect(last(c.calls, "register")).toEqual([
-      { platform: "mobile", environment: "production", app: "codecast" },
+      { platform: "mobile", environment: "production", app: "swarm" },
     ]);
   });
 
@@ -99,7 +99,7 @@ describe("initAnalytics (native)", () => {
     expect(options.dsn).toBe(base.sentryDsn);
     expect(options.enabled).toBe(true);
     expect(options.tracesSampleRate).toBe(0.2);
-    expect(options.initialScope.tags).toEqual({ platform: "mobile", app: "codecast" });
+    expect(options.initialScope.tags).toEqual({ platform: "mobile", app: "swarm" });
   });
 });
 

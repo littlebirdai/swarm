@@ -1,1 +1,1 @@
-export * from "@codecast/org/org-fixture";
+export * from "@swarm/org/org-fixture";

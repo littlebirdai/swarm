@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/use-fenced-conversation";
+export * from "@swarm/client-models/use-fenced-conversation";

@@ -11,8 +11,8 @@ import { TEST_SCRATCH_DIRNAME } from "./daemon.js";
 import { processSessionFile } from "./claude-transcript-pass.js";
 import { subagentFinish } from "./subagent-links.js";
 import type { SyncService } from "./syncService.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 import { pollUntil } from "./test-helpers/pollUntil.js";
 
 const PARENT_SESSION = "b5d7a1d1-5362-43ef-c4a7-843fc340019c";

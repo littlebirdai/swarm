@@ -1,7 +1,7 @@
 "use client";
 // A connected app's own screen, framed in place (docs/architecture/
 // external-data.md X8, views): Union's rendering of a conversation, a person,
-// a call, a match or a need, where codecast would otherwise draw its own text.
+// a call, a match or a need, where swarm would otherwise draw its own text.
 //
 // The frame url carries a short-lived token the app mints for this one view
 // of this one id (convex sources/appViews.mint, through the connector's
@@ -31,7 +31,7 @@ import {
 } from "react";
 import { useAction } from "convex/react";
 import { AppWindow, ArrowUpRight, ChevronDown } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import {
   PRODUCT_VIEW_HOST_SOURCE,
@@ -40,7 +40,7 @@ import {
   parseProductViewMessage,
   type ProductViewHostMessage,
   type ProductViewRef,
-} from "@codecast/connectors/productView";
+} from "@swarm/connectors/productView";
 import { useInboxStore } from "../../../store/inboxStore";
 import { useActiveWorkspaceKey } from "../../../hooks/useWorkspaceCollection";
 import { useNearViewport } from "../../../hooks/useNearViewport";
@@ -253,7 +253,7 @@ export type ProductViewProps = {
   eager?: boolean;
   /** Draw nothing when no connected app declares the view (a surface that names views it cannot know exist). */
   hideWhenNone?: boolean;
-  /** Draw nothing unless the view frames: where the host already shows codecast's own text of the thing and a link
+  /** Draw nothing unless the view frames: where the host already shows swarm's own text of the thing and a link
    *  to it, a refusal adds nothing a reader can use. A missing grant still shows its Allow link: that one can be acted on. */
   hideWhenUnframed?: boolean;
   /** The fallback names the thing itself (a call read by its people, day and length): when the view cannot be framed it
@@ -291,7 +291,7 @@ export const ProductView = memo(function ProductView({
   const [height, setHeight] = useState<number | null>(null);
   const [frameError, setFrameError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
-  // A frame of codecast's own origin or site is never mounted: sandboxed with scripts and its own origin, it would
+  // A frame of swarm's own origin or site is never mounted: sandboxed with scripts and its own origin, it would
   // be this page's origin and could read it. The server refuses such a url (readViewToken); this is the second wall.
   const ownSite =
     !!mint?.ok &&
@@ -312,7 +312,7 @@ export const ProductView = memo(function ProductView({
         : !mint.ok
           ? mint.error
           : ownSite
-            ? "the view is on codecast's own site, which is never framed here"
+            ? "the view is on swarm's own site, which is never framed here"
             : frameError;
   const fellBack = !!why;
   // What the reader is told: the view could not be drawn. Why, in the connection's own terms, is for whoever set it up (the title).

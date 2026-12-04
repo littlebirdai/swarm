@@ -24,9 +24,7 @@ export async function prepareSdkApproval(
 ) {
   const id = spec.conversationId;
   if (!id) throw new Error("The approval policy needs a conversation.");
-  const key = attached
-    ? spec.env.CODECAST_APPROVAL_SDK_KEY
-    : crypto.randomUUID();
+  const key = attached ? spec.env.SWARM_APPROVAL_SDK_KEY : crypto.randomUUID();
   if (!key)
     throw new Error(
       "This provider host cannot reconnect to the approval policy.",
@@ -51,15 +49,15 @@ export async function prepareSdkApproval(
     ...spec,
     env: {
       ...spec.env,
-      CODECAST_APPROVAL_SDK_KEY: key,
-      CODECAST_CONVERSATION_ID: id,
-      CODECAST_RUN_ID: run.run_id,
+      SWARM_APPROVAL_SDK_KEY: key,
+      SWARM_CONVERSATION_ID: id,
+      SWARM_RUN_ID: run.run_id,
     },
   };
 }
 
 export async function endSdkApproval(spec: SdkLaunchSpec | undefined) {
-  const key = spec?.env.CODECAST_APPROVAL_SDK_KEY;
+  const key = spec?.env.SWARM_APPROVAL_SDK_KEY;
   if (!key) return;
   const host = hostRuns.get(key);
   if (!host) return;

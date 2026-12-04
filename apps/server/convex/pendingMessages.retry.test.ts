@@ -13,7 +13,7 @@ function world(status = "undeliverable", message = {}, conversation = {}) {
         {
           _id: "conv",
           user_id: "owner",
-          agent_type: "codecast",
+          agent_type: "swarm",
           has_pending_messages: false,
           ...conversation,
         },

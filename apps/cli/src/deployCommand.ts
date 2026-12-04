@@ -1,11 +1,11 @@
-// `cast deploy`: a release of this checkout's deploy targets (deployRelease.ts,
+// `swarm deploy`: a release of this checkout's deploy targets (deployRelease.ts,
 // docs/architecture/deploys.md DP15).
 
 import type { Command } from "commander";
 import {
   canRedeploySha,
   type DeployTarget,
-} from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/deployTargets";
 import { apiPost } from "./castApi.js";
 import { commandGroup, type GroupDeps } from "./commandGroups.js";
 
@@ -125,7 +125,7 @@ export function registerDeployCommand(program: Command, deps: GroupDeps): void {
         } = await import("./deployRelease.js");
         const { readLocalGitContext } = await import("./prCommand.js");
         const { deviceId } = await import("./remote/device.js");
-        const cwd = process.env.CODECAST_CWD || process.cwd();
+        const cwd = process.env.SWARM_CWD || process.cwd();
         const repository = readLocalGitContext(cwd).repository;
         if (!repository) {
           console.error(
@@ -136,7 +136,7 @@ export function registerDeployCommand(program: Command, deps: GroupDeps): void {
         const declared = await checkoutTargets(cwd);
         if (!declared.length) {
           console.error(
-            "This checkout declares no deploy targets. Add a [[target]] to .codecast/deploy.toml (docs: deploys.md DP10).",
+            "This checkout declares no deploy targets. Add a [[target]] to .swarm/deploy.toml (docs: deploys.md DP10).",
           );
           process.exit(1);
         }

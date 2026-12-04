@@ -162,8 +162,8 @@ test("entry invocation supports source, built JavaScript and compiled Bun withou
     args: [resolve("repo/dist/main.js"), "_worker", "probe"],
   });
   expect(
-    workerInvocation("probe", "/bin/cast", "/$bunfs/root/main.js"),
-  ).toEqual({ command: "/bin/cast", args: ["_worker", "probe"] });
+    workerInvocation("probe", "/bin/swarm", "/$bunfs/root/main.js"),
+  ).toEqual({ command: "/bin/swarm", args: ["_worker", "probe"] });
 });
 test("worker environment drops session/update preload markers without altering inherited permissions", () => {
   const env = workerEnv(
@@ -183,8 +183,8 @@ test("worker environment drops session/update preload markers without altering i
     PATH: "/path",
     CODEX_SANDBOX_NETWORK_DISABLED: "1",
     HOME: "/home",
-    CODECAST_WORKER: "1",
-    CODECAST_WORKER_PARENT_PID: "123",
+    SWARM_WORKER: "1",
+    SWARM_WORKER_PARENT_PID: "123",
   });
 });
 

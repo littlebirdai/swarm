@@ -1,7 +1,4 @@
-import {
-  internalHostRefusal,
-  isIpLiteral,
-} from "@codecast/network/internalHost";
+import { internalHostRefusal, isIpLiteral } from "@swarm/network/internalHost";
 import { emailDomain, type SsoProtocol } from "./sso-state";
 
 export const SSO_SIGN_IN_TTL_MS = 10 * 60 * 1000;

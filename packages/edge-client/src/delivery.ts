@@ -11,7 +11,7 @@ import {
   type DeliveryStartRequest,
   type PermitsNextRequest,
   type TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import * as Effect from "effect/Effect";
 import { isFailure } from "effect/Exit";
 import { makeUnsafe } from "effect/Semaphore";

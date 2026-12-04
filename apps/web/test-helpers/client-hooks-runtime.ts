@@ -1,4 +1,4 @@
-import { configureClientHooksRuntime } from "@codecast/client-hooks/runtime";
+import { configureClientHooksRuntime } from "@swarm/client-hooks/runtime";
 
 const web = () =>
   (

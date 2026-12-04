@@ -10,7 +10,7 @@ import {
   toInvocableList,
 } from "./inventory.js";
 import { buildFleetDiff } from "./fleetDiff.js";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 
 // One fixture tree shaped like a real machine: a HOME with user-scope skills,
 // commands, agents, plugins and MCP servers, plus a project carrying its own
@@ -489,7 +489,7 @@ describe("codex", () => {
             hooks: [
               {
                 type: "command",
-                command: "/x/.codecast/hooks/stable-feed-codex.sh",
+                command: "/x/.swarm/hooks/stable-feed-codex.sh",
                 additionalContextLimit: 0,
               },
             ],
@@ -563,7 +563,7 @@ describe("codex", () => {
     expect(hook).toMatchObject({ client: "codex", scope: "user" });
     expect(hook?.meta).toMatchObject({
       event: "SessionStart",
-      command: "/x/.codecast/hooks/stable-feed-codex.sh",
+      command: "/x/.swarm/hooks/stable-feed-codex.sh",
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseFailures } from "@codecast/line/ciFailures";
+import { parseFailures } from "@swarm/line/ciFailures";
 import { parseDeadline } from "./ciStation.js";
 import {
   BUN_LOG,
@@ -29,7 +29,7 @@ describe("parseFailures", () => {
   });
 
   test("bun test behind turbo's prefix and in colour", () => {
-    const log = `2026-11-20T10:00:00.0Z @codecast/web:test: \x1b[31merror:\x1b[0m boom\n2026-11-20T10:00:00.1Z @codecast/web:test: \x1b[31m(fail)\x1b[0m suite > case \x1b[2m[1.00ms]\x1b[0m`;
+    const log = `2026-11-20T10:00:00.0Z @swarm/web:test: \x1b[31merror:\x1b[0m boom\n2026-11-20T10:00:00.1Z @swarm/web:test: \x1b[31m(fail)\x1b[0m suite > case \x1b[2m[1.00ms]\x1b[0m`;
     expect(parseFailures("test-web", log)[0]).toMatchObject({
       test: "suite > case",
       assertion: "boom",
@@ -47,7 +47,7 @@ describe("parseFailures", () => {
   });
 
   test("tsc through turbo, and eslint's stylish output", () => {
-    const tsc = `2026-11-20T10:00:00.0Z @codecast/cli:typecheck: src/flowCommand.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.`;
+    const tsc = `2026-11-20T10:00:00.0Z @swarm/cli:typecheck: src/flowCommand.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.`;
     expect(parseFailures("typecheck", tsc)[0]).toMatchObject({
       test: "src/flowCommand.ts: TS2322 Type 'string' is not assignable to type 'number'.",
       file: "src/flowCommand.ts",

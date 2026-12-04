@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-app-offline";
+export * from "@swarm/client-hooks/use-app-offline";

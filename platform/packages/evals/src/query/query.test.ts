@@ -1,7 +1,7 @@
 /**
  * The shared handler over two products: a minimal one with rows and
  * surfaces alone (union's shape: no git, prompts, freezes, bisects or change
- * feed) and a full one (codecast's shape, with every source and its own
+ * feed) and a full one (swarm's shape, with every source and its own
  * extras). Every view answers from the rows with the product's own verdict
  * policy; a source left out turns its capability off and its routes 404.
  */

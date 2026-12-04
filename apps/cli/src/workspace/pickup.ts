@@ -1,5 +1,5 @@
 /**
- * `cast ws acquire <name> --from <session>`: pick up a teammate's working tree.
+ * `swarm ws acquire <name> --from <session>`: pick up a teammate's working tree.
  *
  * The daemon on the session's machine publishes the checkout's real tree to a
  * hidden ref on the repo's remote (wipSnapshot.ts, sweepWipSnapshots). Picking
@@ -15,7 +15,7 @@
  * has none, and then the session's last activity is the best we can say.
  */
 
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import { cliFetchRead } from "../cliHttp.js";
 import { resolveSiteUrl } from "../config/types.js";
 import {
@@ -108,7 +108,7 @@ export async function fetchPickupConversation(
       `session ${ref} is not shared with you; ask its owner to share it or pass it to you`,
     );
   if (data.error === "Unauthorized")
-    throw new PickupError("not signed in; run: cast auth");
+    throw new PickupError("not signed in; run: swarm auth");
   if (data.error || !data.conversation)
     throw new PickupError(
       `could not read session ${ref}: ${data.error ?? `HTTP ${resp.status}`}`,

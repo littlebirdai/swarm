@@ -1,4 +1,4 @@
-import { resolveConvexUrl } from "@codecast/network/convex-url";
+import { resolveConvexUrl } from "@swarm/network/convex-url";
 
 // The one definition of the Convex deployment URL for the web build:
 // localAuth (auth namespacing, Convex clients) and trustedImageOrigins (image trust set) both derive from it, and the latter
@@ -8,7 +8,7 @@ import { resolveConvexUrl } from "@codecast/network/convex-url";
 // The fallback is load-bearing: production builds don't set VITE_CONVEX_URL,
 // so a module that reads the raw env var instead of this constant compiles to
 // undefined in prod. That exact divergence shipped a trust set without the
-// Convex storage origin, gating every pasted screenshot and `cast image`
+// Convex storage origin, gating every pasted screenshot and `swarm image`
 // upload behind click-to-load.
 // Read lazily via the function where callers must see a test-stubbed env
 // (bun aliases import.meta.env to process.env, so a beforeAll stub lands

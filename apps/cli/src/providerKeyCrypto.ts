@@ -1,7 +1,7 @@
 // Daemon side of the web→daemon provider-key transport (pl-207, Phase 3). Holds a
 // persistent ECDH P-256 keypair, publishes the public half (for the heartbeat), and
 // decrypts a payload the web sealed to it. node:crypto here must match SubtleCrypto
-// on the web. See @codecast/provider-keys/providerKeyCrypto for the wire contract.
+// on the web. See @swarm/provider-keys/providerKeyCrypto for the wire contract.
 
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -11,7 +11,7 @@ import {
   PROVIDER_KEY_HKDF_INFO,
   PROVIDER_KEY_GCM_TAG_BYTES,
   type EncryptedProviderKeyPayload,
-} from "@codecast/provider-keys/providerKeyCrypto";
+} from "@swarm/provider-keys/providerKeyCrypto";
 import {
   readProviderKeyStore,
   writeProviderKeyStore,
@@ -91,7 +91,7 @@ export function decryptProviderKeyPayload(
 }
 
 /** Encrypt a key to a device public key — the exact operations SubtleCrypto performs
- *  on the web, in node. `cast devices key` seals with it, and the round-trip tests
+ *  on the web, in node. `swarm devices key` seals with it, and the round-trip tests
  *  run it against the real decrypt path with the real parameters. */
 export function encryptProviderKey(
   devicePublicKeyB64: string,

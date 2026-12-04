@@ -19,14 +19,14 @@ import {
   dashboard,
   type ArtifactOp,
   type ArtifactType,
-} from "@codecast/artifacts";
-import { SHEET_TEMPLATES } from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts";
+import { SHEET_TEMPLATES } from "@swarm/artifacts/sheets";
 import {
   BOARD_TEMPLATES,
   BOARD_TEMPLATE_ART,
   BOARD_TEMPLATE_LABELS,
   templateOps,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import { BOARD_ART_URLS } from "../components/boards/boardArtUrls";
 import type { ShortcutAction } from "../shortcuts";
 

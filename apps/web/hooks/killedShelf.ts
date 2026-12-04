@@ -1,6 +1,6 @@
 import type { ConvexReactClient } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, type InboxSession } from "../store/inboxStore";
 
 // The Closed shelf's one verb: page the next slice of the user's kills

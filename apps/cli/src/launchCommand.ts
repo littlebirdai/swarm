@@ -6,12 +6,12 @@
 // buildLaunchArgs is pure: it takes the already-resolved flag strings (permission
 // flags, default-param flags, model alias, effort) and returns the raw arg list.
 // getPermissionFlags / getDefaultParamFlags live here so the
-// TUI launch path and `cast exec` (print mode) share one mapping.
+// TUI launch path and `swarm exec` (print mode) share one mapping.
 import {
   findModelOption,
   type AgentClientId,
   localAgentClient,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   CLAUDE_EFFORT_LEVELS,
   CODEX_EFFORT_LEVELS,
@@ -19,8 +19,8 @@ import {
   MUSE_EFFORT_LEVELS,
   ANTIGRAVITY_EFFORT_LEVELS,
   PI_EFFORT_LEVELS,
-} from "@codecast/agent-clients/modelOptions";
-import { cloudAgentModel } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/modelOptions";
+import { cloudAgentModel } from "@swarm/agent-clients/cloudAgents";
 import { getAgentArgs, type Config } from "./config/types.js";
 import { stableClaudeBinary } from "./stableClaudeBinary.js";
 import { shellArg } from "./shellQuote.js";
@@ -223,7 +223,7 @@ export function permissionFlagsForMode(
   );
   if (mode.trim() !== "default") {
     throw new Error(
-      "--permission-mode in cast exec arguments is not allowed under the approval policy.",
+      "--permission-mode in swarm exec arguments is not allowed under the approval policy.",
     );
   }
   return agentType === "claude" ? "--permission-mode default" : null;
@@ -601,7 +601,7 @@ export function buildPrintArgs(input: PrintArgsInput): PrintArgsResult {
   }
   if (input.bare) {
     if (agentType === "claude")
-      assertApprovalLaunchFlags(agentType, ["--bare"], "cast exec arguments");
+      assertApprovalLaunchFlags(agentType, ["--bare"], "swarm exec arguments");
     else if (agentType === "opencode") args.push("--pure");
     else ignored.push("--bare");
   }

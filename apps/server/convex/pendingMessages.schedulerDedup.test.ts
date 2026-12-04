@@ -6,7 +6,7 @@ function world() {
   const conversation = {
     _id: "conv",
     user_id: "owner",
-    agent_type: "codecast",
+    agent_type: "swarm",
     session_id: "native",
     status: "active",
   };

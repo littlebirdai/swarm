@@ -1,10 +1,10 @@
 import { StyleSheet } from "react-native";
 import { useSyncExternalStore } from "react";
-import { MOBILE_TAB_BAR_STYLE } from "@codecast/render/mobileTabsStyle";
+import { MOBILE_TAB_BAR_STYLE } from "@swarm/render/mobileTabsStyle";
 import {
   MOBILE_CHIP_HEIGHT,
   MOBILE_CHIP_STYLE,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import { ModernPalettes } from "./modernPalette";
 import { SOLARIZED, type AppPalette } from "@platform/design/palettes";
 
@@ -21,7 +21,7 @@ export const Palettes: Record<ColorScheme, Palette> = {
 
 export { mixHex } from "@platform/design/palettes";
 
-/** Which palette and faces the app wears. `classic` is codecast's Solarized
+/** Which palette and faces the app wears. `classic` is swarm's Solarized
  *  and JetBrains Mono (shown as Mono); `modern` is the web's default Modern style: the
  *  default theme's palette (constants/modernPalette.ts) and Instrument Sans for the
  *  interface, with code-like text kept mono (constants/fonts.ts). Which one a

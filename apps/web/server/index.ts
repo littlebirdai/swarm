@@ -15,7 +15,7 @@ import {
 } from "./staticAssets";
 import { createResponsePolicy } from "./response-policy";
 import { CONVEX_URL } from "./convexUrl";
-import { MCP_ROUTES } from "@codecast/capabilities/agentAccess";
+import { MCP_ROUTES } from "@swarm/capabilities/agentAccess";
 import { mcpForwardHeaders } from "./mcpForward";
 import { frameCheckResponse } from "./frameCheck";
 
@@ -55,11 +55,12 @@ function phCapture(event: string, properties: Record<string, unknown> = {}) {
 registerHashedAssets(app, DIST_DIR);
 
 const BINARIES: Record<string, string> = {
-  "codecast-darwin-arm64": "https://dl.codecast.sh/codecast-darwin-arm64",
-  "codecast-darwin-x64": "https://dl.codecast.sh/codecast-darwin-x64",
-  "codecast-linux-arm64": "https://dl.codecast.sh/codecast-linux-arm64",
-  "codecast-linux-x64": "https://dl.codecast.sh/codecast-linux-x64",
-  "codecast-windows-x64.exe": "https://dl.codecast.sh/codecast-windows-x64.exe",
+  "swarm-darwin-arm64": "https://dl.swarm.littlebird.ai/swarm-darwin-arm64",
+  "swarm-darwin-x64": "https://dl.swarm.littlebird.ai/swarm-darwin-x64",
+  "swarm-linux-arm64": "https://dl.swarm.littlebird.ai/swarm-linux-arm64",
+  "swarm-linux-x64": "https://dl.swarm.littlebird.ai/swarm-linux-x64",
+  "swarm-windows-x64.exe":
+    "https://dl.swarm.littlebird.ai/swarm-windows-x64.exe",
 };
 
 // Under the desktop/ prefix, NOT the bucket root: that is where the release
@@ -76,7 +77,7 @@ const BINARIES: Record<string, string> = {
 // Railway build (1.1.119 downloaded as 1.1.118, 2026-09-24). The constant is
 // only the fallback when the feed cannot be read.
 const MAC_DMG_VERSION = "1.1.131";
-const DESKTOP_FEED = "https://dl.codecast.sh/desktop/latest-mac.yml";
+const DESKTOP_FEED = "https://dl.swarm.littlebird.ai/desktop/latest-mac.yml";
 let desktopLatest = { version: MAC_DMG_VERSION, at: 0 };
 async function latestDesktopVersion(): Promise<string> {
   if (Date.now() - desktopLatest.at < 60_000) return desktopLatest.version;
@@ -93,7 +94,7 @@ async function latestDesktopVersion(): Promise<string> {
   return desktopLatest.version;
 }
 const macDmgUrl = (version: string) =>
-  `https://dl.codecast.sh/desktop/Codecast-${version}-arm64.dmg`;
+  `https://dl.swarm.littlebird.ai/desktop/Swarm-${version}-arm64.dmg`;
 
 app.get("/api/health", async (c) =>
   c.json({
@@ -137,7 +138,7 @@ app.get("/download/:binary", (c) => {
   return c.redirect(url, 302);
 });
 
-// Per-channel install links: `curl -fsSL codecast.sh/i/<source> | sh` serves the
+// Per-channel install links: `curl -fsSL swarm.littlebird.ai/i/<source> | sh` serves the
 // same script as /install and records which channel handed the link out. A
 // terminal install never loads the site, so a UTM tag cannot carry the source.
 const INSTALL_SOURCE = /^[a-z0-9-]{1,32}$/;
@@ -187,10 +188,11 @@ app.get("/.well-known/apple-app-site-association", async (c) => {
 });
 
 // Published HTML artifacts: /a/<slug> is just the pretty alias — the document
-// itself (artifact HTML with the codecast bar injected) is served from the
-// Cloudflare edge (infra/artifact-edge worker at a.codecast.sh, which caches
+// itself (artifact HTML with the swarm bar injected) is served from the
+// Cloudflare edge (infra/artifact-edge worker at a.swarm.littlebird.ai, which caches
 // the Convex origin per-PoP). No wrapper, no SPA.
-const ARTIFACT_EDGE = process.env.ARTIFACT_EDGE_URL || "https://a.codecast.sh";
+const ARTIFACT_EDGE =
+  process.env.ARTIFACT_EDGE_URL || "https://a.swarm.littlebird.ai";
 app.get("/a/:slug", (c) => {
   const slug = c.req.param("slug");
   if (!/^[A-Za-z0-9]{6,32}$/.test(slug))
@@ -201,8 +203,8 @@ app.get("/a/:slug", (c) => {
   return c.redirect(`${ARTIFACT_EDGE}/${slug}${search}`, 302);
 });
 
-// Codecast for outside agents (docs/architecture/agent-mcp.md): the MCP server
-// and its OAuth endpoints answer on codecast.sh so the issuer and the resource
+// Swarm for outside agents (docs/architecture/agent-mcp.md): the MCP server
+// and its OAuth endpoints answer on swarm.littlebird.ai so the issuer and the resource
 // agents see are one origin. The Convex site serves them; this forwards the
 // request whole (method, auth, body) and hands the reply back unchanged. The
 // consent page, /oauth/authorize, is an app route and is not proxied.

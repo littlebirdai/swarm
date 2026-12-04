@@ -420,8 +420,8 @@ export function personEditSummary(edit: PersonEdit, who: string): string {
 }
 
 /**
- * Where a source a person names lives, from what they paste: a codecast short
- * id (ct-, cl-, sd-, a session's seven characters, doc:), a codecast link to
+ * Where a source a person names lives, from what they paste: a swarm short
+ * id (ct-, cl-, sd-, a session's seven characters, doc:), a swarm link to
  * one, a chat message link, a commit (repo@sha), or anything else as "other".
  */
 export function citationFromInput(

@@ -19,7 +19,7 @@ const inst = {
 
 test("--like copies region, network, key and profile; given options win", () => {
   expect(optionsLike({}, host, inst, "linux", "abc123")).toEqual({
-    name: "codecast-linux-abc123",
+    name: "swarm-linux-abc123",
     key: "/k.pem",
     keyName: "kp",
     subnet: "subnet-1",

@@ -4,7 +4,7 @@
  * Each person has their own Linux user, codecast login, Claude subscription
  * and daemon. Every daemon is a peer device, never a remote one: it signs in
  * on its own, creates its own worktrees, and no laptop pushes credentials to
- * it. `cast hosts provision <id> --shared` turns a host into one;
+ * it. `swarm hosts provision <id> --shared` turns a host into one;
  * `--add-user <linux-user>` adds a person.
  *
  * Every script here runs over ssh as the host's provisioning user, who has
@@ -16,11 +16,11 @@ import { REMOTE_BUNDLE_DIR } from "./castBundle.js";
 import { agentCliInstallScript } from "./provisionAgents.js";
 import { SHARED_HOST_MARKER } from "../remote/sharedHostGuard.js";
 import { DAEMON_WANTED_FILE } from "../systemdDaemonUnit.js";
-import { isLinuxUserName } from "@codecast/machines/teamHosts";
+import { isLinuxUserName } from "@swarm/machines/teamHosts";
 
 export { isLinuxUserName };
 
-export const USER_DAEMON_UNIT = "codecast-daemon-user@";
+export const USER_DAEMON_UNIT = "swarm-daemon-user@";
 
 export function isGitHubLogin(login: string): boolean {
   return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login);
@@ -63,7 +63,7 @@ def merge(path, apply):
         data = {}
     apply(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".codecast"
+    tmp = path + ".swarm"
     with open(tmp, "w") as f: json.dump(data, f, indent=2)
     os.chmod(tmp, 0o600)
     os.replace(tmp, path)
@@ -79,11 +79,11 @@ PY`;
 /**
  * The template unit that runs one person's daemon, and the path unit that
  * starts it, so nobody but the admin needs sudo. Both key on a file the person
- * owns, ~/.codecast/daemon.wanted: `cast login` and `cast start` create it and
- * the path unit starts the daemon; `cast stop` removes it, and the service's
+ * owns, ~/.swarm/daemon.wanted: `swarm login` and `swarm start` create it and
+ * the path unit starts the daemon; `swarm stop` removes it, and the service's
  * ExecCondition then keeps Restart= from reviving the daemon. Peer mode: no
- * CODECAST_REMOTE_DEVICE, and a Claude token the person puts in
- * ~/.codecast/claude.env reaches their sessions.
+ * SWARM_REMOTE_DEVICE, and a Claude token the person puts in
+ * ~/.swarm/claude.env reaches their sessions.
  */
 export function userDaemonUnits(): { service: string; path: string } {
   return {
@@ -91,18 +91,18 @@ export function userDaemonUnits(): { service: string; path: string } {
 Description=codecast daemon for %i (shared host)
 After=network-online.target
 Wants=network-online.target
-ConditionPathExists=/home/%i/.codecast/config.json
+ConditionPathExists=/home/%i/.swarm/config.json
 [Service]
 # Checked before every start, Restart= ones included (a Condition= is not):
-# without the wanted file the daemon stays down after \`cast stop\`.
-ExecCondition=/usr/bin/test -e /home/%i/.codecast/${DAEMON_WANTED_FILE}
+# without the wanted file the daemon stays down after \`swarm stop\`.
+ExecCondition=/usr/bin/test -e /home/%i/.swarm/${DAEMON_WANTED_FILE}
 User=%i
-Environment=CODECAST_CLOUD=1
+Environment=SWARM_CLOUD=1
 Environment=HOME=/home/%i
 Environment=PATH=${userToolPath("/home/%i")}
-EnvironmentFile=-/home/%i/.codecast/claude.env
+EnvironmentFile=-/home/%i/.swarm/claude.env
 WorkingDirectory=/home/%i
-ExecStart=/home/%i/.local/bin/cast _daemon
+ExecStart=/home/%i/.local/bin/swarm _daemon
 Restart=always
 RestartSec=5
 KillMode=process
@@ -112,7 +112,7 @@ WantedBy=multi-user.target
     path: `[Unit]
 Description=start the codecast daemon for %i while they want it running
 [Path]
-PathExists=/home/%i/.codecast/${DAEMON_WANTED_FILE}
+PathExists=/home/%i/.swarm/${DAEMON_WANTED_FILE}
 Unit=${USER_DAEMON_UNIT}%i.service
 [Install]
 WantedBy=paths.target
@@ -160,7 +160,7 @@ export function sharedHostSetupScript(): string {
   const units = userDaemonUnits();
   return `set -euo pipefail
 ${markerAdminScript()}
-for cfg in /home/*/.codecast/config.json; do
+for cfg in /home/*/.swarm/config.json; do
   [ -e "$cfg" ] || continue
   u=$(stat -c %U "$cfg"); w="$(dirname "$cfg")/${DAEMON_WANTED_FILE}"
   [ -e "$w" ] || { sudo install -m 600 -o "$u" -g "$(id -gn "$u")" /dev/null "$w" && echo "wanted $u"; }
@@ -207,7 +207,7 @@ function accountStep(user: string, owner?: string): string {
   const record = `${MEMBER_OWNERS_DIR}/${user}`;
   return `if id -u ${user} >/dev/null 2>&1; then
   owner=$(sudo cat ${record} 2>/dev/null || true)
-  if [ -z "$owner" ] && sudo grep -Eq '"user_id"[[:space:]]*:[[:space:]]*"${owner}"' /home/${user}/.codecast/config.json 2>/dev/null; then owner=${owner}; fi
+  if [ -z "$owner" ] && sudo grep -Eq '"user_id"[[:space:]]*:[[:space:]]*"${owner}"' /home/${user}/.swarm/config.json 2>/dev/null; then owner=${owner}; fi
   [ "$owner" = ${owner} ] || { echo "the Linux user ${user} on this machine belongs to someone else" >&2; exit 1; }
   case " $(id -nG ${user}) " in *" sudo "*|*" admin "*|*" wheel "*|*" root "*) echo "the Linux user ${user} on this machine is an administrator" >&2; exit 1;; esac
 else
@@ -253,7 +253,7 @@ echo "keys=$(printf '%s\\n' "$keys" | grep -c . || true)"`
 ${accountStep(user, opts.owner)}
 [ "$(getent passwd ${user} | cut -d: -f6)" = /home/${user} ] || { echo "${user}'s home is not /home/${user}" >&2; exit 1; }
 sudo usermod -U -e '' ${user} 2>/dev/null || true
-sudo install -d -m 700 -o ${user} -g ${user} /home/${user}/.codecast
+sudo install -d -m 700 -o ${user} -g ${user} /home/${user}/.swarm
 ${keys}
 echo ADD-USER-ROOT-OK`;
 }
@@ -266,13 +266,13 @@ echo ADD-USER-ROOT-OK`;
 export function removeUserRootScript(user: string): string {
   if (!isLinuxUserName(user)) throw new Error(`not a Linux user name: ${user}`);
   return `set -euo pipefail
-sudo rm -f /home/${user}/.codecast/${DAEMON_WANTED_FILE}
+sudo rm -f /home/${user}/.swarm/${DAEMON_WANTED_FILE}
 sudo systemctl disable --now ${USER_DAEMON_UNIT}${user}.path 2>/dev/null || true
 sudo systemctl stop ${USER_DAEMON_UNIT}${user}.service 2>/dev/null || true
 # Their sessions too: a removed member's tmux and agents would keep spending the box.
 sudo pkill -KILL -u ${user} 2>/dev/null || true
 sudo usermod -L -e 1 ${user} 2>/dev/null || true
-sudo rm -f /home/${user}/.codecast/config.json /home/${user}/.ssh/authorized_keys
+sudo rm -f /home/${user}/.swarm/config.json /home/${user}/.ssh/authorized_keys
 echo REMOVE-USER-OK`;
 }
 
@@ -297,13 +297,13 @@ cd "$HOME"
 ${ownPath}
 [ -x "$HOME/.bun/bin/bun" ] || (curl -fsSL https://bun.sh/install | bash) >/dev/null 2>&1
 "$HOME/.bun/bin/bun" --version >/dev/null
-# One cast on the box: the admin's bundle when the box runs one (provisioned
+# One swarm on the box: the admin's bundle when the box runs one (provisioned
 # from source), on this person's own bun, so they follow its updates;
 # otherwise the published release.
 if [ -f ${REMOTE_BUNDLE_DIR}/index.js ]; then
   mkdir -p "$HOME/.local/bin"
-  printf '#!/usr/bin/env bash\\nexec "$HOME/.bun/bin/bun" ${REMOTE_BUNDLE_DIR}/index.js "$@"\\n' > "$HOME/.local/bin/cast.next"
-  chmod 755 "$HOME/.local/bin/cast.next" && mv -f "$HOME/.local/bin/cast.next" "$HOME/.local/bin/cast"
+  printf '#!/usr/bin/env bash\\nexec "$HOME/.bun/bin/bun" ${REMOTE_BUNDLE_DIR}/index.js "$@"\\n' > "$HOME/.local/bin/swarm.next"
+  chmod 755 "$HOME/.local/bin/swarm.next" && mv -f "$HOME/.local/bin/swarm.next" "$HOME/.local/bin/swarm"
 else
 (
 ${hostReleaseScript("linux", false)}
@@ -315,7 +315,7 @@ ${claudeFirstRunScript()}
 echo ADD-USER-SELF-OK`;
 }
 
-/** Turn on the person's daemon: it starts as soon as their `cast login` lands. */
+/** Turn on the person's daemon: it starts as soon as their `swarm login` lands. */
 export function enableUserDaemonScript(user: string): string {
   if (!isLinuxUserName(user)) throw new Error(`not a Linux user name: ${user}`);
   return `set -euo pipefail
@@ -328,7 +328,7 @@ export function teammateSteps(user: string, address: string): string[] {
   return [
     `ssh ${user}@${address}`,
     "claude setup-token        # open the URL it prints, sign in with YOUR Claude account, copy the sk-ant-oat token",
-    `read -rsp 'Claude token: ' t && (umask 077; printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\\n' "$t" > ~/.codecast/claude.env); echo`,
-    "cast login <token>         # codecast → Settings → CLI → Generate token; the daemon starts on its own",
+    `read -rsp 'Claude token: ' t && (umask 077; printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\\n' "$t" > ~/.swarm/claude.env); echo`,
+    "swarm login <token>         # codecast → Settings → CLI → Generate token; the daemon starts on its own",
   ];
 }

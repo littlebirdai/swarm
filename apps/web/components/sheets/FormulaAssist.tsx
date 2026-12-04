@@ -11,7 +11,7 @@ import {
   argIndexFor,
   argLabel,
   type FnCategory,
-} from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/sheets";
 import type { FormulaAssist } from "./useFormulaAssist";
 import "./formulaAssist.css";
 

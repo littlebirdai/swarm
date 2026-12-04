@@ -1,10 +1,10 @@
 import { ConvexError, v } from "convex/values";
-import { sha256Hex } from "@codecast/edge-contract/sha256";
-import { brokerConnectionServes } from "@codecast/connectors/mcp-broker-state";
+import { sha256Hex } from "@swarm/edge-contract/sha256";
+import { brokerConnectionServes } from "@swarm/connectors/mcp-broker-state";
 import {
   BROKER_CAPABILITY_PREFIX,
   isBrokerCapability,
-} from "@codecast/connectors/mcp-broker-upstream";
+} from "@swarm/connectors/mcp-broker-upstream";
 import {
   action,
   internalMutation,

@@ -4,7 +4,7 @@ import {
   approvalFormFields,
   validApprovalFormContent,
   type ApprovalFormValue,
-} from "@codecast/policy/approval-form";
+} from "@swarm/policy/approval-form";
 import { useInboxStore } from "../../store/inboxStore";
 import {
   promptAnswererLabel,

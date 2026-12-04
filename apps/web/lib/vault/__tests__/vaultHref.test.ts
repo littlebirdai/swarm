@@ -39,7 +39,7 @@ describe("filesHref", () => {
 describe("isFilesPath", () => {
   test("claims /files and the old /vault Files links, never the bare Vault", () => {
     // The CLI printed /vault?f=… into sessions and notes, and entity links
-    // write real codecast URLs into markdown files, so those stay Files. A
+    // write real swarm URLs into markdown files, so those stay Files. A
     // bare /vault is the team Vault now.
     expect(isFilesPath("/vault?f=a.md")).toBe(true);
     expect(isFilesPath("/vault?view=graph")).toBe(true);

@@ -9,7 +9,7 @@ import {
   HEARTBEAT_ALIVE_MS,
   type WorkState,
 } from "./inboxFilters";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import {
   armedTriggerHomeLoader,
   isArmedTriggerHome,
@@ -17,7 +17,7 @@ import {
 } from "./dormancy";
 
 // The one work-state classifier for every CLI surface that lists sessions
-// (`cast feed` and the stable-context FEED, `cast search`, `cast context` file
+// (`swarm feed` and the stable-context FEED, `swarm search`, `swarm context` file
 // matches). It reuses the exact inbox classifier so the CLI never re-implements
 // the rule. The managed row is cached per conversation; the only extra DB cost
 // is the awaiting_input read, gated to a live, non-idle session (the sole case
@@ -26,7 +26,7 @@ import {
 const MANAGED_STALE_MS = 60 * 1000;
 
 // Where a session sorts on a CLI surface that ranks sessions an agent may
-// message (`cast search`, `cast context`), below relevance: 0 = its prompt
+// message (`swarm search`, `swarm context`), below relevance: 0 = its prompt
 // cache is still warm, 1 = the cache expired (a message rebuilds the whole
 // context), 2 = retired (killed or completed). Old sessions keep their seat,
 // since their history is worth reading; they only sort below recent ones.
@@ -95,7 +95,7 @@ export function cliSessionClassifier(ctx: any, now: number) {
     // at its enrichment boundary (see trustedAgentStatus). A live daemon that
     // finished re-asserts its last "working" on every heartbeat; without this
     // the feed pins the session in WORKING forever even though the inbox /
-    // `cast monitor` (which read the coerced value) long since moved it to
+    // `swarm monitor` (which read the coerced value) long since moved it to
     // needs-input. The heartbeatAlive leg uses the same 90s window as the inbox
     // maps (NOT the stricter 60s live window above) so both surfaces coerce
     // identically. The coerced status is returned so a displayed `agent_status`
@@ -170,7 +170,7 @@ export function cliSessionClassifier(ctx: any, now: number) {
 
   // The liveness fields a CLI session row ships, in the shape formatStateBadge
   // reads: live + coerced status, work state, and the two retirement stamps.
-  // `cast sessions -w` reads is_killed to emit a kill as a DEPARTURE from the
+  // `swarm sessions -w` reads is_killed to emit a kill as a DEPARTURE from the
   // watched set rather than a work-state transition.
   const rowFields = async (conv: any) => {
     const managed = await managedFor(conv);

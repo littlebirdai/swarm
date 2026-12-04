@@ -1,4 +1,4 @@
-import { makeFacade } from "@codecast/effect-kit/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import type {
   CloseOutcome,
   OpenOutcome,
@@ -6,7 +6,7 @@ import type {
   ProviderEventIterator,
   ResumeSpec,
   StartSpec,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -26,7 +26,7 @@ import {
 } from "./options";
 
 class FacadeScope extends Context.Service<FacadeScope, Scope.Scope>()(
-  "@codecast/provider-adapter/FacadeScope",
+  "@swarm/provider-adapter/FacadeScope",
 ) {}
 
 const facadeScopeLayer = Layer.effect(FacadeScope, Effect.scope);

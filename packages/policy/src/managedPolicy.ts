@@ -1,10 +1,10 @@
 // Managed policy: what an organization's IT admin locks on the devices and in
-// the workspace of a team, for companies that deploy codecast through an MDM
+// the workspace of a team, for companies that deploy swarm through an MDM
 // (Jamf, Kandji, Intune, Mosyle, ...).
 //
 // A policy reaches a device from two sources:
 //   - the MDM configuration profile, which macOS writes to
-//     /Library/Managed Preferences/sh.codecast.plist (Linux:
+//     /Library/Managed Preferences/ai.littlebird.swarm.plist (Linux:
 //     /etc/codecast/managed.json, same keys). Read by the CLI and daemon.
 //   - the team's policy, set by a team admin on the web. The server enforces it
 //     for anything in the team's workspace and for every device enrolled in the
@@ -17,7 +17,7 @@
 // which keys exist. PURE isomorphic data and functions: no Node or DOM APIs.
 
 /** The preference domain the profile payload targets. */
-export const MANAGED_PROFILE_DOMAIN = "sh.codecast";
+export const MANAGED_PROFILE_DOMAIN = "ai.littlebird.swarm";
 /** Where macOS puts a device-wide managed profile for that domain. */
 export const MANAGED_PREFS_MAC_PATH = `/Library/Managed Preferences/${MANAGED_PROFILE_DOMAIN}.plist`;
 /** The per-user copy macOS writes for a user-scoped profile. */
@@ -55,9 +55,9 @@ export type RestrictionKey = Extract<
 export interface TeamPolicy {
   /** No published pages and no public share links. */
   public_sharing_disabled?: boolean;
-  /** Agents may not drive a browser (cast browser). */
+  /** Agents may not drive a browser (swarm browser). */
   browser_control_disabled?: boolean;
-  /** Agents may not drive desktop apps (cast computer). */
+  /** Agents may not drive desktop apps (swarm computer). */
   computer_control_disabled?: boolean;
   /** No cloud hosts: no --cloud sessions, no cloud mirror. */
   cloud_hosts_disabled?: boolean;
@@ -409,7 +409,7 @@ export function isEnrollmentToken(value: unknown): value is string {
 
 /** What a person reads about a machine its team's admins removed (CLI status, doctor). */
 export const removedDeviceMessage = (team: string) =>
-  `${team}'s admins removed this machine. Ask them to allow it again, then run cast mdm enroll.`;
+  `${team}'s admins removed this machine. Ask them to allow it again, then run swarm mdm enroll.`;
 
 /** POST /cli/enroll: a managed device announces itself to its team. */
 export interface EnrollRequest {
@@ -482,7 +482,7 @@ function plistValue(value: unknown, indent: string): string {
   return `${indent}<string>${xmlEscape(String(value))}</string>`;
 }
 
-/** An app the profile pre-approves for Accessibility (cast computer). */
+/** An app the profile pre-approves for Accessibility (swarm computer). */
 export interface AccessibilityGrant {
   identifier: string;
   identifierType: "bundleID" | "path";
@@ -515,7 +515,7 @@ export function buildMobileconfig(input: MobileconfigInput): string {
       PayloadVersion: 1,
       PayloadIdentifier: `${input.identifier}.settings`,
       PayloadUUID: input.uuids[1],
-      PayloadDisplayName: "Codecast settings",
+      PayloadDisplayName: "Swarm settings",
       ...settings,
     },
   ];
@@ -525,7 +525,7 @@ export function buildMobileconfig(input: MobileconfigInput): string {
       PayloadVersion: 1,
       PayloadIdentifier: `${input.identifier}.privacy`,
       PayloadUUID: input.uuids[2],
-      PayloadDisplayName: "Codecast privacy permissions",
+      PayloadDisplayName: "Swarm privacy permissions",
       Services: {
         Accessibility: input.accessibility.map((g) => ({
           Identifier: g.identifier,
@@ -541,7 +541,7 @@ export function buildMobileconfig(input: MobileconfigInput): string {
     PayloadVersion: 1,
     PayloadIdentifier: input.identifier,
     PayloadUUID: input.uuids[0],
-    PayloadDisplayName: `Codecast for ${input.teamName}`,
+    PayloadDisplayName: `Swarm for ${input.teamName}`,
     PayloadOrganization: input.teamName,
     PayloadScope: "System",
     PayloadContent: payloads,

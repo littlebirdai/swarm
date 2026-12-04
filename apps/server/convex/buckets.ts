@@ -116,7 +116,7 @@ export function matchBucketByName<
 // Resolve a label (bucket) name to the set of conversation ids the user filed
 // under it. Labels are per-user, so this is always "my" filing regardless of
 // whose conversations the caller goes on to filter. Used by the CLI read
-// surface (cast search/feed/sessions --label).
+// surface (swarm search/feed/sessions --label).
 export async function resolveLabelConvIds(
   ctx: QueryCtx,
   userId: Id<"users">,
@@ -253,7 +253,7 @@ export async function resolveOrCreateBucket(
 // session changes only the caller's own view. That makes the bar "can the
 // caller see it", not "does the caller own it": owner (including assigned
 // owners) or team visibility. Share-link viewers ("shared") stay read-only.
-// Every label write — web dispatch, V2 receipts, `cast label` — goes through
+// Every label write — web dispatch, V2 receipts, `swarm label` — goes through
 // this one predicate so the surfaces cannot drift.
 export async function canFileConversation(
   ctx: QueryCtx | MutationCtx,
@@ -606,8 +606,8 @@ export const webAssignV2 = mutation({
 });
 
 // ── CLI surface (api_token authenticated) ─────────────────────────────────────
-// `cast label …`. The ref may resolve to ANY session the caller can file
-// (canFileConversation), same bar as `cast send`/rename.
+// `swarm label …`. The ref may resolve to ANY session the caller can file
+// (canFileConversation), same bar as `swarm send`/rename.
 
 async function requireCliUser(
   ctx: QueryCtx | MutationCtx,

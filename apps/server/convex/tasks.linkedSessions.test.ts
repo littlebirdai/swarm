@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { linkedSessionsFor } from "./lib/taskEnrich";
 import { makeFakeDb } from "./testDb";
 
-// `cast task show/context` list a task's sessions by short id. The set is the
+// `swarm task show/context` list a task's sessions by short id. The set is the
 // union of the task's own `conversation_ids` (sessions that claimed it) and
 // the `conversation_id` on each comment (sessions that only reported on it):
 // a task filed from the web and worked by agents has an empty

@@ -1,7 +1,7 @@
-// Part of the shared evals wire contract (codecast docs/architecture/evals-ui.md):
+// Part of the shared evals wire contract (swarm docs/architecture/evals-ui.md):
 // what each neutral endpoint takes and answers (section 3.4). Generic over the
 // product's row, so a product keeps its own row and adds its own fields to a
-// response by intersection (codecast: RunResponse<RunRow> & { calls, agents,
+// response by intersection (swarm: RunResponse<RunRow> & { calls, agents,
 // guard, ... }). PURE isomorphic data: no Node or DOM APIs.
 
 import type { EvalFlip } from "./evalResult";
@@ -64,7 +64,7 @@ export interface SurfaceOverview {
   /** The reps behind the strip as faint dots, one per status and pixel row of score (scored reps only): the wall's resolution, not every rep. */
   dots: Array<{ batch: string; at: string; score: number | null; status: RunRowStatus }>;
   latest: BatchVerdict | null;
-  /** Where the surface stands against its sources, in the product's word for it (codecast: StalenessWord). */
+  /** Where the surface stands against its sources, in the product's word for it (swarm: StalenessWord). */
   staleness?: string | null;
   /** This surface's model and judge spend per day over the last 30 days; the wall sums it over its own window, as it does the total. */
   spendByDay: SpendDay[];
@@ -83,7 +83,7 @@ export type MovedEvent = { at: string; surface: string | null } & (
   | { kind: "bisect"; id: string; outcome: BisectAnswer["kind"] | null }
 );
 
-/** The wall. `M` is a product's own "What moved" kinds (codecast: sim failures). */
+/** The wall. `M` is a product's own "What moved" kinds (swarm: sim failures). */
 export interface OverviewResponse<M = never> {
   cadence: string;
   surfaces: SurfaceOverview[];
@@ -319,7 +319,7 @@ export interface RunResponse<R extends RunRowCore = RunRowCore> {
   rubric: RunRubric | null;
   /** What this kind of rep never has, left out of its page rather than drawn empty (union: a simulation answers nothing and runs on no one model). */
   without?: Array<"reply" | "model">;
-  /** Trouble the run recorded, shown in its header. Codecast sends none: a crash is its log tail. */
+  /** Trouble the run recorded, shown in its header. Swarm sends none: a crash is its log tail. */
   problems?: RunProblem[];
   sends: RunSendView[];
   /** The judge's call. A product that keeps only what the judge said sends an empty prompt, and the page shows the reply as the judge's words. */
@@ -408,7 +408,7 @@ export interface ChangesQuery {
   since: number;
 }
 
-/** What changed since a cursor. A product adds its own changed things by intersection (codecast: sim jobs). */
+/** What changed since a cursor. A product adds its own changed things by intersection (swarm: sim jobs). */
 export interface ChangesResponse<R extends RunRowCore = RunRowCore> {
   cursor: number;
   runs: R[];

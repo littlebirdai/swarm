@@ -5,8 +5,8 @@ import {
   isSubagentConversation,
   isAgentTeamWorker,
   nestParentIdOf,
-} from "@codecast/convex/convex/ccAccountsShared";
-import { isUnderRole, roleLeadIdsOf } from "@codecast/inbox/inboxProjection";
+} from "@swarm/convex/convex/ccAccountsShared";
+import { isUnderRole, roleLeadIdsOf } from "@swarm/inbox/inboxProjection";
 
 export function hoistNestedUnderParent(
   list: InboxSession[],

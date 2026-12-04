@@ -15,7 +15,7 @@ export type BrowserSource =
   // `session` is the agent session the page was offered by (the chip on the
   // session header, ct-51075). It rides the path as `s=` so the desktop's
   // native view can record who the pane is for: that is what lets that
-  // session's `cast browser` find and drive this exact view over the app's
+  // session's `swarm browser` find and drive this exact view over the app's
   // CDP port (apps/desktop/browserPanes.js). A pane the human opened by
   // hand has none, and no agent may claim it.
   | { kind: "url"; url: string; session?: string }
@@ -194,12 +194,12 @@ export function addressParts(url: string): { host: string; rest: string } {
 // Embed mode: the app, framed inside one of its own panes
 // ---------------------------------------------------------------------------
 //
-// A pane can be pointed at codecast itself — someone types the address, an
-// agent offers a codecast link, a published page links back. Framed as it
+// A pane can be pointed at swarm itself — someone types the address, an
+// agent offers a swarm link, a published page links back. Framed as it
 // stands, the app draws its whole shell a second time: a nav rail, a tab bar
 // and a session rail, nested inside a pane of the app they belong to.
 //
-// So a framed codecast route carries a flag, and the shell that reads it
+// So a framed swarm route carries a flag, and the shell that reads it
 // renders the route alone. The flag rides the URL because the iframe's `src`
 // is the only channel that exists before the framed document boots.
 
@@ -207,8 +207,8 @@ export const EMBED_PARAM = "embed";
 
 /** Hosts that serve this same app. `window.location.origin` covers the usual
  *  case; these two cover the cross-environment one, so a prod link framed on a
- *  local checkout is still codecast inside codecast. */
-const APP_HOSTS = new Set(["codecast.sh", "local.codecast.sh"]);
+ *  local checkout is still swarm inside codecast. */
+const APP_HOSTS = new Set(["swarm.littlebird.ai", "local.swarm.littlebird.ai"]);
 
 /** True when this address is served by the app doing the framing. */
 export function isAppOrigin(url: string): boolean {
@@ -228,7 +228,7 @@ export function isAppOrigin(url: string): boolean {
   return APP_HOSTS.has(u.hostname.toLowerCase());
 }
 
-/** The in-app path an absolute codecast URL names (path, query and hash), or
+/** The in-app path an absolute swarm URL names (path, query and hash), or
  *  null for any other address. A prod link read on a local checkout or in the
  *  desktop app is still a place in this app, not a page to leave for. */
 export function appPathOf(url: string): string | null {
@@ -278,7 +278,7 @@ export function withoutEmbedFlag(url: string): string {
   });
 }
 
-/** What a frame actually loads. A codecast route gets the flag; every other
+/** What a frame actually loads. A swarm route gets the flag; every other
  *  address is loaded exactly as it was given. */
 export function paneSrc(url: string): string {
   return isAppOrigin(url) ? withEmbedFlag(url) : url;
@@ -294,7 +294,7 @@ export function paneSrc(url: string): string {
  */
 export const PANE_EMBED: boolean = ((
   globalThis as Record<string, unknown>
-).__codecastPaneEmbed ??=
+).__swarmPaneEmbed ??=
   typeof window !== "undefined" &&
   !!window.location &&
   new URLSearchParams(window.location.search).get(EMBED_PARAM) ===
@@ -342,7 +342,7 @@ export function keepEmbedFlagOnUrl(history?: HistoryLike): void {
 if (PANE_EMBED) keepEmbedFlagOnUrl();
 
 /** A window's document title: the surface it is on, then the thing it shows,
- *  "Codecast Inbox | Fix the auth race". Window switchers list windows by this
+ *  "Swarm Inbox | Fix the auth race". Window switchers list windows by this
  *  title, so it names what the window shows. A pane's page gives the bare
  *  thing: the pane strip reads it, and the strip already says which app it is
  *  in. */
@@ -353,8 +353,8 @@ export function appDocumentTitle(
 ): string {
   if (embedded) return thing || surface;
   return thing && thing !== surface
-    ? `Codecast ${surface} | ${thing}`
-    : `Codecast ${surface}`;
+    ? `Swarm ${surface} | ${thing}`
+    : `Swarm ${surface}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -367,8 +367,8 @@ export function appDocumentTitle(
 // this the gesture would navigate the frame away from the page it shows.
 
 export type PaneMessage =
-  | { type: "codecast:open-pane"; source: BrowserSource }
-  | { type: "codecast:open-beside"; path: string };
+  | { type: "swarm:open-pane"; source: BrowserSource }
+  | { type: "swarm:open-beside"; path: string };
 
 type PaneWindow = {
   parent:
@@ -396,7 +396,7 @@ export function hasPaneHost(
  *
  * The message goes only to an app origin: the framing window when Chrome names
  * it and it serves this app (a prod page framed on a local checkout), else this
- * document's own origin. A foreign site that frames a codecast page hears
+ * document's own origin. A foreign site that frames a swarm page hears
  * nothing.
  */
 export function postToPaneHost(
@@ -422,15 +422,15 @@ export function readPaneMessage(
     return null;
   const data = event.data as Record<string, unknown> | null;
   if (!data || typeof data !== "object") return null;
-  if (data.type === "codecast:open-beside") {
+  if (data.type === "swarm:open-beside") {
     const path = data.path;
     return typeof path === "string" &&
       path.startsWith("/") &&
       !path.startsWith("//")
-      ? { type: "codecast:open-beside", path }
+      ? { type: "swarm:open-beside", path }
       : null;
   }
-  if (data.type === "codecast:open-pane") {
+  if (data.type === "swarm:open-pane") {
     const source = data.source as Record<string, unknown> | null;
     if (
       source?.kind === "watch" &&
@@ -438,7 +438,7 @@ export function readPaneMessage(
       source.sessionUuid
     ) {
       return {
-        type: "codecast:open-pane",
+        type: "swarm:open-pane",
         source: { kind: "watch", sessionUuid: source.sessionUuid },
       };
     }
@@ -448,7 +448,7 @@ export function readPaneMessage(
       DEVICE_ID.test(source.deviceId)
     ) {
       return {
-        type: "codecast:open-pane",
+        type: "swarm:open-pane",
         source: { kind: "screen", deviceId: source.deviceId },
       };
     }
@@ -467,7 +467,7 @@ export function readPaneMessage(
         ? source.session
         : undefined;
     return {
-      type: "codecast:open-pane",
+      type: "swarm:open-pane",
       source: session ? { kind: "url", url, session } : { kind: "url", url },
     };
   }

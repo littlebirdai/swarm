@@ -1,4 +1,4 @@
-// The headers codecast.sh sends when it forwards an MCP or OAuth request to the
+// The headers swarm.littlebird.ai sends when it forwards an MCP or OAuth request to the
 // Convex site (docs/architecture/agent-mcp.md). The request goes on whole,
 // except: host and content-length belong to the new hop, any inbound copy of
 // the caller-address headers is dropped (a client must never set them), and the
@@ -7,7 +7,7 @@ import {
   MCP_CALLER_IP_HEADER,
   MCP_CALLER_SIG_HEADER,
   signCallerAddress,
-} from "@codecast/capabilities/agentAccess";
+} from "@swarm/capabilities/agentAccess";
 
 export async function mcpForwardHeaders(
   inbound: Headers,

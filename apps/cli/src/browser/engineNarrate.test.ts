@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -17,7 +17,7 @@ fs.writeFileSync(
 fs.chmodSync(fake, 0o755);
 let restoreEnv: () => void;
 beforeAll(() => {
-  restoreEnv = patchEnv({ CAST_BROWSER_ENGINE: fake });
+  restoreEnv = patchEnv({ SWARM_BROWSER_ENGINE: fake });
 });
 afterAll(() => {
   restoreEnv();

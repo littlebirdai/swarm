@@ -7,16 +7,16 @@ import type {
   RuntimeCapability,
   RuntimeConfiguration,
   StructuredFailure,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   agentSupportsExecutionTransport,
   parseExecutionAgentClientId,
-} from "@codecast/agent-clients/agentClients";
-import type { DeliverySteerJournal, SteerJournal } from "@codecast/delivery";
+} from "@swarm/agent-clients/agentClients";
+import type { DeliverySteerJournal, SteerJournal } from "@swarm/delivery";
 import type {
   DeliveryReceiptJournal,
   DeliveryReceiptRecord,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import type { RuntimeHandle } from "./types.js";
 import { ExecutionCoordinatorError } from "./types.js";
 import { atomicWriteFile } from "../atomicWrite.js";

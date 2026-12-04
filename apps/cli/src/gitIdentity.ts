@@ -33,7 +33,7 @@ const execFileAsync = promisify(execFile);
 /** The device key's path relative to HOME — the SAME path on every machine,
  * so the host git setup (cloud/hostGit.ts) mints into the file this module
  * publishes through the heartbeat. */
-export const DEVICE_GIT_KEY_REL = ".codecast/git/id_ed25519";
+export const DEVICE_GIT_KEY_REL = ".swarm/git/id_ed25519";
 const GIT_DIR = path.join(defaultConfigDir(), "git");
 const KEY_PATH = path.join(GIT_DIR, "id_ed25519");
 
@@ -63,7 +63,7 @@ export function deviceGitPubkey(): string | undefined {
  * so a long label does not overflow the listing.
  */
 export function deviceKeyComment(deviceLabel: string): string {
-  return `codecast-${deviceLabel.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 60)}`;
+  return `swarm-${deviceLabel.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 60)}`;
 }
 
 /**

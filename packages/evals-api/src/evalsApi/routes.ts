@@ -1,7 +1,7 @@
 // Part of the Evals UI's wire contract (docs/architecture/evals-ui.md). Every
 // party imports it through ../evalsApi.ts. The route table every party
 // dispatches on, and the bridge's line protocol (sections 3.4 and 3.5). The
-// neutral routes and the bridge come from @platform/evals/contract; codecast
+// neutral routes and the bridge come from @platform/evals/contract; swarm
 // re-keys the routes whose answers it widens (an override must be assignable
 // to the neutral answer, so the two cannot drift) and adds its own (the run
 // file, patches, search, starting and stopping a bisect, the sim). PURE isomorphic

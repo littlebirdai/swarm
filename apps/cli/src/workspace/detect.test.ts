@@ -289,7 +289,7 @@ describe("detectProject — no browser by detection", () => {
     touch("package.json", "{}");
     touch("bun.lock");
     touch("vite.config.ts", "");
-    touch(".codecast/workspace.toml", "[browser]\nenabled = true\n");
+    touch(".swarm/workspace.toml", "[browser]\nenabled = true\n");
     expect(resolveManifest(tmpDir).browser.enabled).toBe(true);
   });
 });

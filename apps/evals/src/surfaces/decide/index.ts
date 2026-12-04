@@ -6,22 +6,22 @@ import type {
 import { UsageError } from "@platform/evals/cli";
 
 import { parseJsonBlock } from "../../../../../apps/server/convex/lib/anthropic";
-import { renderGuidanceFile } from "@codecast/snippets/snippets";
+import { renderGuidanceFile } from "@swarm/snippets/snippets";
 import { readSessionMoment, SESSION_LINE_FORMS } from "../../adapters/moment";
 import {
   readConversation,
   toRows,
   type MessageRow,
 } from "../../adapters/convo";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { JUDGE_MODEL } from "../../models";
 import { gate, type SurfaceImpl, type SurfaceRequest } from "../../surface";
 import { describeTurn } from "../roleWake/world";
 import { meta } from "./meta";
 
 // decide: the card an agent writes when it puts a choice to its person with
-// `cast decide`. A freeze is a real session cut just before the line where it
-// ran `cast decide`; the replay hands the model that session (its messages,
+// `swarm decide`. A freeze is a real session cut just before the line where it
+// ran `swarm decide`; the replay hands the model that session (its messages,
 // tool calls and their output) under the codecast guidance this tree renders
 // into CLAUDE.md, and asks for the command it runs next. The person who
 // answers sees only the card, so the judge reads only the card, and a second
@@ -36,7 +36,7 @@ type Row = Pick<
 export interface DecideSnap {
   /** The session's title at capture. */
   title: string;
-  /** Rows from line 1 up to (not including) the line that ran `cast decide`, oldest first. */
+  /** Rows from line 1 up to (not including) the line that ran `swarm decide`, oldest first. */
   rows: Row[];
   captured_at: string;
   /** The card the session actually posted. */
@@ -59,17 +59,17 @@ export interface DecisionCard {
   report?: string;
 }
 
-const REF_FORMS = `decide@ needs the session line that ran cast decide, like decide@jx7c5mj:86 (${SESSION_LINE_FORMS})`;
+const REF_FORMS = `decide@ needs the session line that ran swarm decide, like decide@jx7c5mj:86 (${SESSION_LINE_FORMS})`;
 
-// ── reading `cast decide` out of a shell command ──────────────────────────
+// ── reading `swarm decide` out of a shell command ──────────────────────────
 
-/** The words of the first `cast decide` command in a shell snippet, with heredoc bodies as stdin. Null when there is none. */
+/** The words of the first `swarm decide` command in a shell snippet, with heredoc bodies as stdin. Null when there is none. */
 export function shellWords(
   text: string,
 ): { argv: string[]; stdin: string | null } | null {
-  const start = text.search(/(^|[\s;&|(])cast decide(\s|$)/m);
+  const start = text.search(/(^|[\s;&|(])swarm decide(\s|$)/m);
   if (start < 0) return null;
-  let i = text.indexOf("cast decide", start);
+  let i = text.indexOf("swarm decide", start);
   const argv: string[] = [];
   const heredocs: string[] = [];
   let word: string | null = null;
@@ -146,7 +146,7 @@ export function shellWords(
   return { argv: argv.slice(2), stdin };
 }
 
-/** The card a `cast decide` command posts: its question, options and context. Null when the command is not an ask. */
+/** The card a `swarm decide` command posts: its question, options and context. Null when the command is not an ask. */
 export function cardOfCommand(text: string): DecisionCard | null {
   const words = shellWords(text);
   if (!words) return null;
@@ -309,7 +309,7 @@ const FRAME_SYSTEM =
   "You are a coding agent working in a codecast session. Your human's global instructions (their CLAUDE.md) follow.";
 const FRAME_ASK = (q: string) =>
   [
-    "Above is your session so far. Your next step is to put the decision this work has reached to your human with `cast decide`.",
+    "Above is your session so far. Your next step is to put the decision this work has reached to your human with `swarm decide`.",
     `(Your own working title for it was: "${q}")`,
     "This is a rehearsal: nothing runs, and no files can be written, so a --report page cannot be built here. Reply with the exact command you would run, in one ```bash block, and nothing else.",
   ].join("\n");
@@ -447,11 +447,11 @@ const impl: SurfaceImpl = {
     const m = await readSessionMoment(ref, REF_FORMS);
     const command = (m.at.tool_calls ?? [])
       .map((t) => toolInput((t as { input?: unknown }).input))
-      .find((c) => c.includes("cast decide"));
+      .find((c) => c.includes("swarm decide"));
     const production = command ? cardOfCommand(command) : null;
     if (!production)
       throw new UsageError(
-        `line ${m.line} of ${m.conversation.id} runs no cast decide ask: ${REF_FORMS}`,
+        `line ${m.line} of ${m.conversation.id} runs no swarm decide ask: ${REF_FORMS}`,
       );
     const rows = m.rows.filter((r) => r.line < m.line);
     const answer = await answerAfter(m.conversation.id, m.line, production);
@@ -525,7 +525,7 @@ const impl: SurfaceImpl = {
         Boolean(p?.card),
         p?.card
           ? `${p.card.options.length} answers, ${p.card.context.length} characters of context`
-          : `no cast decide ask in the reply: ${out.reply.slice(0, 160)}`,
+          : `no swarm decide ask in the reply: ${out.reply.slice(0, 160)}`,
       ),
     ];
   },

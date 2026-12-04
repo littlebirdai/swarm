@@ -13,7 +13,7 @@ import * as collabRegistry from "./client-sync-registry.collab";
 import { MOVE_SYNC_COLLECTIONS } from "./client-sync-registry.moves";
 import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
 import { DATA_SCOPE } from "./client-sync-registry.scope";
-import { thinPullRequestRow, thinTaskRow } from "@codecast/inbox/detail-rows";
+import { thinPullRequestRow, thinTaskRow } from "@swarm/inbox/detail-rows";
 export {
   DATA_SCOPE,
   EPHEMERAL_SLOT_SCOPE,
@@ -307,7 +307,7 @@ export const CLIENT_SYNC_REGISTRY = {
     sync: { isDelta: true, altKey: "slug" },
     feeds: ["teamKit.webListTeamKitItems"],
   },
-  // What codecast changed in each device's agent harness (CLAUDE.md, hooks,
+  // What swarm changed in each device's agent harness (CLAUDE.md, hooks,
   // ~/.claude/settings.json), for Settings > Harness. Server truth about a
   // machine's disk, so not localFirst. Delta: the feed is scoped to the device
   // on screen, and switching devices must not wipe the other one's cached
@@ -375,7 +375,7 @@ export const CLIENT_SYNC_REGISTRY = {
   },
   ...ORG_SYNC_COLLECTIONS,
   ...POOL_SYNC_COLLECTIONS,
-  // The decision queue (cast decide). Answering is local-first: the action
+  // The decision queue (swarm decide). Answering is local-first: the action
   // flips status on the draft and the resolution fields ride the generic
   // patch rail to the session_decisions table. Everything structural
   // (question, options, context) is server-owned and stays undispatchable.
@@ -759,7 +759,7 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "savedViews", idKind: "convex" },
     feeds: ["savedViews.webList"],
   },
-  // Codecast mods (lib/mods, plan pl-839): every mod the viewer can see, with
+  // Swarm mods (lib/mods, plan pl-839): every mod the viewer can see, with
   // the bundle each one runs. Persisted so an enabled mod starts at boot from
   // the cache, offline included. Snapshot: webList is the complete visible set.
   mods: {
@@ -805,7 +805,7 @@ export const CLIENT_SYNC_REGISTRY = {
   // initiatives.webList returns the complete visible set of the workspace, so
   // a row absent from a push is gone. A workspace holds tens of them, which is
   // why they ride one live query and not the sync log. The row is raw
-  // (@codecast/goals/initiative): progress, leads and sub initiatives are
+  // (@swarm/goals/initiative): progress, leads and sub initiatives are
   // derived at render. A create paints a stub keyed by `client_key`; the
   // server row that carries the same key supersedes it.
   initiatives: {
@@ -1019,7 +1019,7 @@ export const CLIENT_SYNC_REGISTRY = {
   },
   // Issue sync sources (issue_sync_sources, docs/architecture/issue-sync.md
   // S1.3): the Linear teams/projects and GitHub repos a workspace imports,
-  // one row per codecast project. listSources returns the COMPLETE visible
+  // one row per swarm project. listSources returns the COMPLETE visible
   // set, so snapshot — absence means the source was removed.
   //
   // localFirst: pause/resume, the delegation settings and remove all flip the
@@ -1028,7 +1028,7 @@ export const CLIENT_SYNC_REGISTRY = {
   // `addSource` takes no client key, so an add's optimistic stub has no altKey
   // to supersede onto; the next snapshot carries the real row and drops the
   // stub, which is the same convergence by a slower door.
-  // Agent definitions and chains (settings > Agent library, `cast agent`).
+  // Agent definitions and chains (settings > Agent library, `swarm agent`).
   // A workspace's complete set rides one snapshot query each; the upsert
   // stamps a client_key so an optimistic stub supersedes onto its row.
   agentDefinitions: {
@@ -1930,7 +1930,7 @@ export const CLIENT_SYNC_REGISTRY = {
     unprotectedFields: ["deleted_here_at"],
     feeds: ["callRecordings.webCallRecordings"],
   },
-  // The pictures of a call on public links (`cast call snap --share`), one row
+  // The pictures of a call on public links (`swarm call snap --share`), one row
   // per picture keyed by its share id, each carrying its transcript_id: the
   // call page lists them under its share control. Fed by the same answer as
   // the call's files (webCallRecordings `frame_shares`), the call's complete
@@ -1974,7 +1974,7 @@ export const CLIENT_SYNC_REGISTRY = {
     writtenBy: ["meetingBots"],
   },
   // Outside agents connected to the viewer's account over MCP
-  // (mcpAuth.listConnections): OAuth grants and cast tokens seen reading
+  // (mcpAuth.listConnections): OAuth grants and swarm tokens seen reading
   // through /mcp. Snapshot: the answer is the whole set, so a disconnected one
   // is gone on the next push. Read only on Settings › Connected agents, which
   // feeds it; Disconnect drops the row on the draft (store/agentConnectionsSlice.ts).

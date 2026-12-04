@@ -1,4 +1,4 @@
-# Codecast
+# Swarm
 
 ## Working directory
 
@@ -14,21 +14,21 @@ Work directly in the main checkout. Other sessions may have uncommitted work in 
 To add a library, use the steps below.
 
 1. Make a directory under `packages/` with a `package.json`.
-2. Set `name` to `@codecast/<name>`.
+2. Set `name` to `@swarm/<name>`.
 3. Set `exports` or `main` to the entry point.
 4. Put the source in `src/` and the tests in `test/`.
 5. Extend `../tsconfig/library.json` in the library's `tsconfig.json`.
 6. Add the library as a `workspace:*` dependency of each workspace that imports it.
 7. Run `bun install` to update the lockfile.
-8. Run `cast check packages/<name>` to check the library.
+8. Run `swarm check packages/<name>` to check the library.
 
-`cast check packages/<name>` checks one library with its own `tsconfig.json`, which uses `src/` and `test/` as the roots. `cast check packages` checks all libraries together; keep it for a full check.
+`swarm check packages/<name>` checks one library with its own `tsconfig.json`, which uses `src/` and `test/` as the roots. `swarm check packages` checks all libraries together; keep it for a full check.
 
 CI and the source walkers find the new library automatically.
 
 `tests/` contains test suites that use more than one package. Each suite with a `package.json` is a workspace member.
 
-The suites in `tests/fork/`, `tests/jsonl-fidelity/` and `tests/harness-conformance/` use live data. All three require `CODECAST_RUN_LIVE_TESTS=1` and use the `test:live` script. The fork suite uses the deployment in the local Codecast config. The JSONL fidelity suite reads local session transcripts. The harness conformance suite runs the installed `claude`, `codex` and `grok` binaries through the owned provider adapters and spends provider tokens; `packages/provider-adapter/README.md` describes its exit codes.
+The suites in `tests/fork/`, `tests/jsonl-fidelity/` and `tests/harness-conformance/` use live data. All three require `SWARM_RUN_LIVE_TESTS=1` and use the `test:live` script. The fork suite uses the deployment in the local Swarm config. The JSONL fidelity suite reads local session transcripts. The harness conformance suite runs the installed `claude`, `codex` and `grok` binaries through the owned provider adapters and spends provider tokens; `packages/provider-adapter/README.md` describes its exit codes.
 
 `platform/` is a generated mirror. Do not change its structure by hand.
 
@@ -40,15 +40,15 @@ In Swarm, there is no canonical `~/src/platform` to copy from. Thus, Swarm owns 
 2. Run the tests of the mirrored packages: `scripts/vendor-platform.sh --test`.
 3. Run `scripts/vendor-platform.sh --write-manifest`, and commit the manifest with the change.
 
-A new copy from the canonical repository will overwrite the changes that Swarm made. Swarm passes the freeze paths for attribution into `@platform/evals` (`freezePointerPath`, `freezeDirs`) and changes `@platform/engine` in two ways: it keeps the writes made before the dispatch or the outbox binds in a capped queue in memory only (`PreBindQueueFullError`, `PreBindAccountUnknownError`, `PreBindWriteDiscardedError`, `OutboxTooStaleError`; see `docs/architecture/client-dispatch-outbox.md`), and it uses the outbox drop callback to recover archived documents. The rest of this section describes the setup of Codecast.
+A new copy from the canonical repository will overwrite the changes that Swarm made. Swarm passes the freeze paths for attribution into `@platform/evals` (`freezePointerPath`, `freezeDirs`) and changes `@platform/engine` in two ways: it keeps the writes made before the dispatch or the outbox binds in a capped queue in memory only (`PreBindQueueFullError`, `PreBindAccountUnknownError`, `PreBindWriteDiscardedError`, `OutboxTooStaleError`; see `docs/architecture/client-dispatch-outbox.md`), and it uses the outbox drop callback to recover archived documents. The rest of this section describes the setup of Swarm.
 
 `platform/packages/` is a GENERATED mirror of the shared `@platform/*` packages whose canonical home is `~/src/platform`. Never edit it by hand: change the canonical copy, then run `scripts/vendor-platform.sh` to refresh the mirror (`--check` reports drift). The script also purges bun's `node_modules/.bun/@platform+*` copies and `apps/web/node_modules/.vite` and reinstalls, because bun keeps serving the stale copy and vite the stale module graph otherwise. A running dev server restarts itself when that cache disappears (`plugins/depsCacheGuard.ts`); never delete the cache under a live server without that plugin, or every dep it has not served yet answers 504 "Outdated Optimize Dep". The mirror exists because Railway, the CLI release workflow and the desktop build all run from a fresh clone, so every `@platform` dep must point inside the checkout (`file:../../platform/packages/<name>`), never at `~/src/platform`. The package set is derived from the workspace `package.json` files, so adopting a new platform package is one dep line plus a rerun. A real vendor run also rewrites `platform/package.json`, the mirror's own workspace root generated from the canonical repo's root, `platform/tsconfig.base.json`, the base every mirrored tsconfig extends, and `platform/vendor-manifest.txt`, a content hash per mirrored package and of those root files; commit them with the mirror. CI cannot run `--check`, because a runner has no `~/src/platform`, so the `test-platform` job runs `--check-manifest` instead: it re-hashes the mirror against that manifest and re-reads the dep lines the mirror was generated from, which catches a hand-edited mirror, a package adopted without a rerun, and a dep pointing outside the checkout. The same job runs `scripts/vendor-platform.sh --test`: it installs the mirror once as that workspace, the way the canonical repo installs, so a package's `@platform` peer resolves to its mirrored sibling rather than npm and the shared test tooling sits at the root; then it runs every mirrored package's own `bun test` and names each red one. The repo's own lockfile never sees the mirror's workspace.
 
 ## Typechecking
 
-Typecheck with `cast check`; never run `tsc --noEmit` yourself. This tree's programs are listed in `.codecast/check.toml`: `cli`, `cli-tests`, `cli-e2e`, `web`, `web-mount`, `convex-schema`, `convex`, `convex-tests`, `mobile`, `sim`, `evals`, `playground`, `packages` and `relay`. `cast check` runs all 14, and `cast check web` runs one. To check one library, pass its directory: `cast check packages/edge-client` builds a small program of about 0.5 GB, while `cast check packages` builds all libraries at about 1.3 GB. A fresh `tsc` for each session builds the same program again every time: thirty of them across two repos on 2026-09-17 put this machine into swap and stalled everything on it, Chrome's extension included. Run test files directly (`bun test <file>`), and keep whole suite runs rare, because they are the other load the machine cannot absorb in parallel. `cast install check` adds the full command reference to your global instructions.
+Typecheck with `swarm check`; never run `tsc --noEmit` yourself. This tree's programs are listed in `.swarm/check.toml`: `cli`, `cli-tests`, `cli-e2e`, `web`, `web-mount`, `convex-schema`, `convex`, `convex-tests`, `mobile`, `sim`, `evals`, `playground`, `packages` and `relay`. `swarm check` runs all 14, and `swarm check web` runs one. To check one library, pass its directory: `swarm check packages/edge-client` builds a small program of about 0.5 GB, while `swarm check packages` builds all libraries at about 1.3 GB. A fresh `tsc` for each session builds the same program again every time: thirty of them across two repos on 2026-09-17 put this machine into swap and stalled everything on it, Chrome's extension included. Run test files directly (`bun test <file>`), and keep whole suite runs rare, because they are the other load the machine cannot absorb in parallel. `swarm install check` adds the full command reference to your global instructions.
 
-A watcher built while other sessions were editing several packages keeps checking the half-written tree it first saw: it reports "has no exported member 'X'" for exports present on disk (once 9 errors in `cli` and 25 in `mobile` while `convex` was clean on the same files). When a check is red with errors nobody wrote, confirm the code on disk, then run `cast check <project> --fresh` before changing anything.
+A watcher built while other sessions were editing several packages keeps checking the half-written tree it first saw: it reports "has no exported member 'X'" for exports present on disk (once 9 errors in `cli` and 25 in `mobile` while `convex` was clean on the same files). When a check is red with errors nobody wrote, confirm the code on disk, then run `swarm check <project> --fresh` before changing anything.
 
 ## Effect 4
 
@@ -84,9 +84,9 @@ retry limits and delays.
 Expose services and layers on the package's `/effect` subpath for use inside the
 Effect zone. When plain callers need the package, expose a Promise facade at
 the package root with plain TypeScript inputs and outputs. Use `makeFacade`
-from `@codecast/effect-kit/effect` to run calls on one `ManagedRuntime`, forward
+from `@swarm/effect-kit/effect` to run calls on one `ManagedRuntime`, forward
 each caller's abort signal, and release layer resources on disposal. Use
-`it.effect` from `@codecast/effect-kit/effect/testing` for scoped Bun tests with
+`it.effect` from `@swarm/effect-kit/effect/testing` for scoped Bun tests with
 `TestClock`.
 
 ## Lint
@@ -113,14 +113,14 @@ Keep history flat — rebase, never merge. Pull with `git pull --rebase` (never 
 
 ## Convex deploys
 
-Swarm production backend deploys are paused. The manual **Deploy Swarm backend** workflow is the only production path and runs on GitHub-hosted CI from the current tip of `main`. See [Swarm production backend](docs/architecture/deploys.md#swarm-production-backend) for the environment and inventory gates. The rest of this section describes Codecast's setup. In Swarm, `apps/server/deploy.sh` refuses, `cast ship` runs no backend deploy, and the dev watcher only pushes to dev or local deployments.
+Swarm production backend deploys are paused. The manual **Deploy Swarm backend** workflow is the only production path and runs on GitHub-hosted CI from the current tip of `main`. See [Swarm production backend](docs/architecture/deploys.md#swarm-production-backend) for the environment and inventory gates. The rest of this section describes Swarm's setup. In Swarm, `apps/server/deploy.sh` refuses, `swarm ship` runs no backend deploy, and the dev watcher only pushes to dev or local deployments.
 
 Convex deploys push whole-tree snapshots: a tree behind origin/main doesn't just lack new code — it DELETES newer functions and routes from prod on push (three separate prod outages on 2026-07-15).
 
-- Deploy ONLY via `apps/server/deploy.sh`. It fetches the `codecast-sh/codecast` remote (`scripts/convex-base-remote.sh` picks it: `$CONVEX_FRESHNESS_REMOTE`, else whichever remote fetches codecast-sh/codecast, else origin, so a fork clone's stale origin never passes), hard-fails if the tree is behind its main (naming the missing commits), moves the repo-root `.env.local` aside for the deploy (its `CONVEX_DEPLOYMENT=anonymous` pointer hijacks the CLI away from prod) and restores it after, and holds a lock (`.git/convex-deploy.lock`) so overlapping runs wait instead of pushing out of order. **Raw `npx convex deploy` is banned.**
+- Deploy ONLY via `apps/server/deploy.sh`. It fetches the remote that `scripts/convex-base-remote.sh` names (in Swarm this is always `origin`), hard-fails if the tree is behind its main (naming the missing commits), moves the repo-root `.env.local` aside for the deploy (its `CONVEX_DEPLOYMENT=anonymous` pointer hijacks the CLI away from prod) and restores it after, and holds a lock (`.git/convex-deploy.lock`) so overlapping runs wait instead of pushing out of order. **Raw `npx convex deploy` is banned.**
 - The dev watcher pushes to prod the same way. It is `apps/server/scripts/gated-push.ts` (behind `bun run dev`), never a raw `convex dev`: a push waits for 3s of quiet in `convex/`, refuses a tree behind origin/main, runs the whole-program typecheck, pushes once, and pushes again if files moved under it. A raw `convex dev` bundles the tree and typechecks the disk afterwards, so two saves seconds apart shipped a `ReferenceError` to prod on 2026-09-21. `dev.sh` refuses to start the pusher from a stale tree and prints the pull instruction (web keeps running; it starts automatically after the pull). Don't start it by hand from `apps/server`.
 - A clean `git status` is NOT a freshness check — deploy only from a tree that is a superset of origin/main. If you're testing unpushed functions, push them early: any other superset deploy reverts whatever isn't on origin/main.
-- Every push is recorded, and says what it drops. Before pushing, both paths run `apps/server/scripts/prod-diff.ts`, which reads prod (read-only) and prints each function, route, index and table prod has that the tree lacks, next to the recorded push that put it there (`cast ship added-by`); the push goes ahead regardless. A `deploy.sh` push is a deploy (`cast line deploy show dp-N`) carrying its machine, uncommitted file count and what it added and dropped. A dev watcher push is not a deploy: it is a dev push, kept apart from deploys (one per person, machine and commit until the next deploy), and the Deploys page and `cast line deploy targets` show it as uncommitted work running on top of the live deploy. When a push drops what someone else's uncommitted or watcher push added, that person gets a `failed` notification (not when a later clean deploy whose diff read prod after their push kept the work, and at most once per dropper and kind of push in six hours): commit and push the work, then redeploy, or let it go. `deploy.sh` reads the diff before the Convex CLI's own typecheck, so a push another machine makes during a long typecheck is not in that list. Recording needs a cast that knows `cast ship mark --via`; with an older one the watcher records nothing and `deploy.sh` records the push without its changes.
+- Every push is recorded, and says what it drops. Before pushing, both paths run `apps/server/scripts/prod-diff.ts`, which reads prod (read-only) and prints each function, route, index and table prod has that the tree lacks, next to the recorded push that put it there (`swarm ship added-by`); the push goes ahead regardless. A `deploy.sh` push is a deploy (`swarm line deploy show dp-N`) carrying its machine, uncommitted file count and what it added and dropped. A dev watcher push is not a deploy: it is a dev push, kept apart from deploys (one per person, machine and commit until the next deploy), and the Deploys page and `swarm line deploy targets` show it as uncommitted work running on top of the live deploy. When a push drops what someone else's uncommitted or watcher push added, that person gets a `failed` notification (not when a later clean deploy whose diff read prod after their push kept the work, and at most once per dropper and kind of push in six hours): commit and push the work, then redeploy, or let it go. `deploy.sh` reads the diff before the Convex CLI's own typecheck, so a push another machine makes during a long typecheck is not in that list. Recording needs a `swarm` CLI that knows `swarm ship mark --via`; with an older one the watcher records nothing and `deploy.sh` records the push without its changes.
 
 ### Deploy convex BEFORE you push
 
@@ -143,7 +143,7 @@ Swarm release paths stay disabled until Swarm has its own release targets.
 Cut CLI releases from CI. No laptop needs the signing certificate.
 
 ```bash
-gh workflow run cut-cli-release.yml -R codecast-sh/codecast
+gh workflow run cut-cli-release.yml -R littlebirdai/swarm
 ```
 
 The workflow builds all five binaries on a macOS runner, signs the darwin ones with the Developer ID certificate, uploads staging objects to R2, and dispatches "Finalize pre-uploaded CLI release". Finalize verifies hashes, publishes `latest.json`, commits the version bump, tags, and creates the GitHub release. Pass `-f dry_run=true` to build, sign, and verify without publishing anything.
@@ -173,9 +173,9 @@ Two separate fields, and conflating them is the bug class this replaced.
 
 ## Writing for users (docs, blog posts, marketing pages)
 
-Read `docs/brand/facts.md` before claiming anything about codecast in public, and `docs/brand/voice.md` for how it should sound. When a fact in facts.md has gone stale, fix it in the same change.
+Read `docs/brand/facts.md` before claiming anything about swarm in public, and `docs/brand/voice.md` for how it should sound. When a fact in facts.md has gone stale, fix it in the same change.
 
-Most people use codecast through the app (web, desktop, phone), not the CLI. User-facing writing describes a feature the way they meet it: the screen, the menu, the button, what it shows and what happens next, with screenshots of the real UI. A CLI command can appear as a small aside for people who script or for agents, never as the spine of a piece, its section headings, or its main illustrations. When a feature has a UI, show the UI; when it is CLI-only today, say so plainly rather than presenting terminal output as the experience.
+Most people use swarm through the app (web, desktop, phone), not the CLI. User-facing writing describes a feature the way they meet it: the screen, the menu, the button, what it shows and what happens next, with screenshots of the real UI. A CLI command can appear as a small aside for people who script or for agents, never as the spine of a piece, its section headings, or its main illustrations. When a feature has a UI, show the UI; when it is CLI-only today, say so plainly rather than presenting terminal output as the experience.
 
 ## UI conventions
 
@@ -191,7 +191,7 @@ Most people use codecast through the app (web, desktop, phone), not the CLI. Use
 
 **Keyboard keys always render as `<KeyCap>`** (`components/KeyboardShortcutsHelp.tsx`) — never as plain text or unicode glyphs in the surrounding font (no `⌥K`, `↵ select`, `esc back` as bare strings in hints, footers, or tooltips). Use `isMac` from `shortcuts/` for the modifier name and `formatShortcutParts` when rendering a registered shortcut.
 
-**The phone app never opens a codecast web page** (Ashot, 2026-11-19). Opening one, in the in-app browser sheet or Safari, does not work for the reader: they land signed out, lose their place, or see nothing. Every codecast destination the phone can reach (a notification, a push, a pill, a search hit, a share link, a menu item) opens a native screen. When something has no phone screen, build the screen in the same change; never add `openWebPage`, `openInAppBrowser` or an "Open on the web" item as the answer. Notification and push taps both resolve through `mobileNotificationRoute` (`apps/mobile/lib/linkRoutes.ts`), which maps the web's `notificationHref` to a screen, so a new notification type gets a phone route there and a case in `lib/linkRoutes.test.ts`. The browser is only for pages that are not ours (an outside site, an OAuth sign-in).
+**The phone app never opens a swarm web page** (Ashot, 2026-11-19). Opening one, in the in-app browser sheet or Safari, does not work for the reader: they land signed out, lose their place, or see nothing. Every swarm destination the phone can reach (a notification, a push, a pill, a search hit, a share link, a menu item) opens a native screen. When something has no phone screen, build the screen in the same change; never add `openWebPage`, `openInAppBrowser` or an "Open on the web" item as the answer. Notification and push taps both resolve through `mobileNotificationRoute` (`apps/mobile/lib/linkRoutes.ts`), which maps the web's `notificationHref` to a screen, so a new notification type gets a phone route there and a case in `lib/linkRoutes.test.ts`. The browser is only for pages that are not ours (an outside site, an OAuth sign-in).
 
 **Mobile: `Text`/`TextInput` come from `apps/mobile/components/Themed`, never from `react-native`.** The Themed wrappers are what apply JetBrains Mono app-wide (web parity) and map `fontWeight` to the correct bundled face (`constants/fonts.ts`) — a raw RN `Text` renders San Francisco, and a custom `fontFamily` + `fontWeight` pair silently falls back to the system font on iOS. Nav-level styles (`headerTitleStyle`, `tabBarLabelStyle`) can't use the wrapper: give them an explicit face from `Mono` (e.g. `Mono.semiBold`) and no `fontWeight`.
 
@@ -207,17 +207,17 @@ Most people use codecast through the app (web, desktop, phone), not the CLI. Use
 
 ## Render gallery (every transcript rendering in one conversation)
 
-`apps/web/lib/renderGallery.ts` is one conversation that holds a row of every kind a transcript draws: each user-row kind the classifier returns, markdown blocks and all four phone table layouts, every fence, references alone on a line, each tool family, every `cast` command card, failure banners, compaction progress, workflow events and system subtypes. Both apps draw it, so a renderer change is checked against everything at once, and web against mobile side by side.
+`apps/web/lib/renderGallery.ts` is one conversation that holds a row of every kind a transcript draws: each user-row kind the classifier returns, markdown blocks and all four phone table layouts, every fence, references alone on a line, each tool family, every `swarm` command card, failure banners, compaction progress, workflow events and system subtypes. Both apps draw it, so a renderer change is checked against everything at once, and web against mobile side by side.
 
 - **Look at it.** Open any conversation, then `bun apps/web/scripts/render-gallery.ts --web` (your cast browser tab) or `--mobile [metro port]` (the app on a simulator). The rows go into the local store only and never reach the server; `--clear` removes them. On a simulator, the store shots build (`apps/mobile/store-shots/relaunch.sh`) gives a fixture conversation to load it into.
-- **Keep it complete.** When a renderer learns something new (a row kind, fence, tool card, `cast` card, banner, system subtype), add its row to the gallery in the same change. `apps/web/lib/__tests__/renderGallery.test.ts` fails when the classifier, `renderFence`, the tool families, the `cast` card categories, the system subtypes either app checks, or the failure-banner kinds name something the gallery lacks; `apps/mobile/lib/markdown.test.ts` fails when its tables stop covering every phone layout. Fix the gallery, never the test.
+- **Keep it complete.** When a renderer learns something new (a row kind, fence, tool card, `swarm` card, banner, system subtype), add its row to the gallery in the same change. `apps/web/lib/__tests__/renderGallery.test.ts` fails when the classifier, `renderFence`, the tool families, the `swarm` card categories, the system subtypes either app checks, or the failure-banner kinds name something the gallery lacks; `apps/mobile/lib/markdown.test.ts` fails when its tables stop covering every phone layout. Fix the gallery, never the test.
 - **Build rows with the real producers.** Use a wire format's builder (`formatSessionMessage`, `formatDecisionAnswer`, the banner prefixes, …) when one exists, so the gallery follows the format when it changes.
 
 ## Store (inboxStore)
 
 ### Where the store lives
 
-The shared store is the library `@codecast/client-store` (`packages/client-store/src/`). The web app and the phone app both use it. The files at the old `apps/web/store/*` paths re-export the library, so existing imports continue to work. Change the store in the library, not in the re-export files.
+The shared store is the library `@swarm/client-store` (`packages/client-store/src/`). The web app and the phone app both use it. The files at the old `apps/web/store/*` paths re-export the library, so existing imports continue to work. Change the store in the library, not in the re-export files.
 
 The library contains no platform code: no web app import, no `import.meta`, no browser storage driver and no Effect. `packages/client-store/test/source-boundary.test.ts` enforces this. The store reads two platform adapters:
 
@@ -316,7 +316,7 @@ A list row holds what a list draws. The fields only an opened object draws live 
 
 ### Dev console access
 
-Every build, dev and prod, exposes the store as `window.__inboxStore` (end of `packages/client-store/src/inbox-store.ts`). Use it from the browser console (or `cast browser eval` when verifying) to inspect state or drive flows that have no URL of their own — e.g. fire an in-app deep-link to a message:
+Every build, dev and prod, exposes the store as `window.__inboxStore` (end of `packages/client-store/src/inbox-store.ts`). Use it from the browser console (or `swarm browser eval` when verifying) to inspect state or drive flows that have no URL of their own — e.g. fire an in-app deep-link to a message:
 
 ```js
 __inboxStore.getState().sessions; // inspect
@@ -333,7 +333,7 @@ Raw `setState` writes to `currentSessionId`/`pendingNavigateId` are reverted by 
 Typing in the composer stays as cheap as typing in a bare text field, with the
 cache a busy account holds (thousands of sessions). `apps/web/scripts/typing-guard.sh`
 holds the budget and runs before every ship that touches web, shared or platform
-code (`.codecast/workspace.toml`) and in CI: a keystroke into a box with text
+code (`.swarm/workspace.toml`) and in CI: a keystroke into a box with text
 commits React once, writes nothing to the store, changes nothing in the DOM
 tree and reads no layout. React rewrites a controlled textarea's text node on
 every change, and on a page of `:has()` rules that re-styles the page (60 ms a
@@ -360,7 +360,7 @@ A compiled component keeps whatever it computed from the same props, state, cont
 
 ## Prompt evals (`evals`)
 
-`./evals` replays the prod prompts in this tree against frozen codecast
+`./evals` replays the prod prompts in this tree against frozen swarm
 moments and grades the replies. The loop: freeze a moment, run `check` for a
 baseline, edit the prompt, `check` again. `./evals --help` and each
 command's `--help` carry the details; `./evals doctor` says what is missing.

@@ -7,8 +7,8 @@ import {
   HOSTED_AGENT_TYPE,
   HOSTED_TITLE_MAX_CHARS,
   promptTitle,
-} from "@codecast/hosted-assistant/assistant";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/hosted-assistant/assistant";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import type { MutationCtx } from "../functions";
 import type { Doc, Id } from "../_generated/dataModel";
 import { insertStartedConversation } from "../conversationLifecycle";

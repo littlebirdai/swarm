@@ -121,7 +121,7 @@ export const JOB_AREAS: Record<string, Area[]> = {
     "packages",
     "platform",
   ],
-  // The shell requires @platform/desktop and @codecast/desktop-contract.
+  // The shell requires @platform/desktop and @swarm/desktop-contract.
   "test-electron": ["electron", "platform"],
   "test-cli-worker-windows": ["cli", "packages", "platform", "extension"],
 };
@@ -141,7 +141,7 @@ export const GATED_JOBS = Object.keys(JOB_AREAS);
  * flag rather than earning one, because the areas that make a job worth running
  * do not change when the job stops being required.
  *
- * `computer-macos` builds and exercises the `cast computer` helper, which needs
+ * `computer-macos` builds and exercises the `swarm computer` helper, which needs
  * a Mac and a Swift toolchain, and runs the cli test files whose cases skip
  * anywhere but darwin. It becomes a gate — moved into JOB_AREAS and into
  * verify — after ten green runs in a row (ct-49523).

@@ -11,16 +11,16 @@ import {
   closeInFlightReason,
   type InFlightFacts,
   type InFlightReason,
-} from "@codecast/inbox/closedSession";
-import { rowHeartbeatAliveAt } from "@codecast/inbox/inboxProjection";
-import { isLoopFresh, type LoopState } from "@codecast/sessions/loopState";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+} from "@swarm/inbox/closedSession";
+import { rowHeartbeatAliveAt } from "@swarm/inbox/inboxProjection";
+import { isLoopFresh, type LoopState } from "@swarm/sessions/loopState";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import {
   isBlockedConversation,
   isCurrentBlock,
   nestParentIdOf,
-} from "@codecast/convex/convex/ccAccountsShared";
-import { sessionLiveAt } from "@codecast/inbox/session-liveness";
+} from "@swarm/convex/convex/ccAccountsShared";
+import { sessionLiveAt } from "@swarm/inbox/session-liveness";
 
 export type CloseFacts = {
   /** Why it is in flight, itself ("nested": a member of its nested group), or null. */
@@ -29,7 +29,7 @@ export type CloseFacts = {
   role: boolean;
   /** Armed triggers that inject into it. */
   triggers: number;
-  /** A codecast flow run it started, with station sessions of its own, that
+  /** A swarm flow run it started, with station sessions of its own, that
    *  has not reported yet. */
   waitingOnRun: boolean;
 };

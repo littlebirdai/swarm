@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import {
   buildLaunchArgs,
   buildPrintArgs,
@@ -18,7 +18,7 @@ import {
   classifyLivePaneFor,
   isAntigravityTrustDialog,
 } from "./tmuxPaneState.js";
-import { sessionProcessGrepToken } from "@codecast/session-process";
+import { sessionProcessGrepToken } from "@swarm/session-process";
 import { buildBlankLaunchArgs, classifyStartedPane } from "./daemon.js";
 import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 import { planTrustPromptStep } from "./pane-input-guard.js";
@@ -58,7 +58,7 @@ describe("launch", () => {
   );
 
   test.each(["bypass", "plan", "acceptEdits"])(
-    "F rejects the %s permission override for cast exec",
+    "F rejects the %s permission override for swarm exec",
     (mode) => {
       expect(() => permissionFlagsForMode("antigravity", mode, "")).toThrow(
         "--permission-mode",
@@ -93,7 +93,7 @@ describe("launch", () => {
     expect(unknownEffort.binaryArgs).toEqual([]);
   });
 
-  test("cast exec: -p takes the prompt as its value, resume is --conversation", () => {
+  test("swarm exec: -p takes the prompt as its value, resume is --conversation", () => {
     const { binaryArgs, ignored } = buildPrintArgs({
       agentType: "antigravity",
       prompt: "say hi",

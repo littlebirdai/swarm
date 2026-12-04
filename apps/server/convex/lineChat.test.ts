@@ -17,7 +17,7 @@ import {
   lineFenceGuide,
   lineFenceHint,
   LINE_WIDGETS,
-} from "@codecast/line/lineChat";
+} from "@swarm/line/lineChat";
 import { askCore } from "./decisionThread";
 
 // A conversation with a project's line (line-workspace.md LW4): a session of
@@ -185,7 +185,7 @@ describe("the frame", () => {
     const brief = lineChatBrief(project(tables), "agentwatch");
     for (const w of LINE_WIDGETS) expect(brief).toContain(`\`${w}\``);
     expect(brief).toContain(lineFenceGuide("pj-aq", "agentwatch"));
-    expect(brief).toContain("cast workflow runs --task");
+    expect(brief).toContain("swarm workflow runs --task");
     expect(brief).toContain("/Users/ashot/src/union");
   });
 });

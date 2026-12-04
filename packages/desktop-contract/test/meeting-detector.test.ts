@@ -9,7 +9,7 @@ import {
   detectMeetingApps,
   startedApps,
   decideOffer,
-} from "@codecast/desktop-contract/meeting-detector";
+} from "@swarm/desktop-contract/meeting-detector";
 
 // A slice of real `ps -Ao comm=` output from a mac, kept verbatim in shape:
 // full paths, helper processes, and the FaceTime XPC services that run whether

@@ -9,7 +9,7 @@
 //     fixed.
 //   change_landed: a task's change reached the default branch (tasks.landed).
 //
-// Decisions are not here: `cast decide ls --answered-since` is their read.
+// Decisions are not here: `swarm decide ls --answered-since` is their read.
 //
 // Paging: two sources, each with its own cursor and each at most `limit` rows
 // a page (plus the rest of its last millisecond), so a page's size is bounded

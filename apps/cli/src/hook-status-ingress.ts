@@ -28,7 +28,7 @@ import {
   isSpoolableStatus,
   isSafeStatusSessionId,
 } from "./statusSpool.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { defaultConfigDir } from "./config/configDir.js";
 import { log } from "./daemon-log.js";
 import { hookServerHost } from "./hook-server-host.js";
@@ -236,7 +236,7 @@ export function admitHookPost(
   return verdict.decision === "accept";
 }
 
-// Where codecast-status.sh drops a pending AskUserQuestion's full tool_input, keyed by
+// Where swarm-status.sh drops a pending AskUserQuestion's full tool_input, keyed by
 // session id. The buffered turn isn't in the JSONL yet, so this sidecar is the only
 // full-fidelity source for the question while it waits to be answered.
 export const ASK_INPUT_DIR = path.join(CONFIG_DIR, "ask-input");
@@ -282,7 +282,7 @@ export let hookServerPort = 0;
 // loopback WebSocket. An unauthenticated socket that spawns shells would be
 // remote code execution for any page the user visits. The daemon keeps this
 // token on disk (loopbackIdentity.ts) so a restart does not invalidate an open
-// panel; `cast daemon rotate-token` replaces it. Being on disk makes it state
+// panel; `swarm daemon rotate-token` replaces it. Being on disk makes it state
 // rather than a module constant: read it through terminalToken().
 export let loopbackIdentity: LoopbackIdentity | null = null;
 
@@ -351,7 +351,7 @@ export function refuseHookIngress(
 
 // --- Live usage from a session's statusLine command ---
 // Claude Code hands every turn's rate-limit windows to the statusLine command,
-// and codecast-statusline.sh posts them here (see statuslineHook.ts). That is a
+// and swarm-statusline.sh posts them here (see statuslineHook.ts). That is a
 // reading per turn where the OAuth usage endpoint gives one per five minutes,
 // so it is what auto-switch gets to see when an account is burning down fast.
 //
@@ -499,7 +499,7 @@ export function handleHookIngressHttp(
     }
 
     // Both status paths below build a file path out of this id.
-    // `session_id=../config` would write over ~/.codecast/config.json. Session
+    // `session_id=../config` would write over ~/.swarm/config.json. Session
     // ids are uuids, so anything that is not a plain id is a caller trying
     // something. Checking here covers the gate's deferred write and
     // persistHookStatus alike.

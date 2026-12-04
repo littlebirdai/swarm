@@ -1,4 +1,4 @@
-// `cast signal` (the-line-end-to-end.md LE3): the argument rules and what each
+// `swarm signal` (the-line-end-to-end.md LE3): the argument rules and what each
 // verb posts. The transport is faked at globalThis.fetch, never the module, so
 // the real command shapes the request.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -122,7 +122,7 @@ describe("formatSignalList", () => {
     expect(formatSignalList([row], 120_000)).toBe(
       "sg-4  sentry/bug  Checkout throws  → ct-9 (same key, reopened it; 2m ago)  key e1",
     );
-    expect(formatSignalList([])).toContain("cast signal add");
+    expect(formatSignalList([])).toContain("swarm signal add");
   });
 
   test("a list the limit cut says so; a whole one says nothing", () => {
@@ -140,7 +140,7 @@ describe("formatSignalList", () => {
   });
 });
 
-describe("cast signal on the wire", () => {
+describe("swarm signal on the wire", () => {
   const SITE = "https://x.test";
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
   let answer: (path: string) => any = () => ({});
@@ -148,7 +148,7 @@ describe("cast signal on the wire", () => {
   const realLog = console.log;
   const realError = console.error;
   const realExit = process.exit;
-  const realCwd = process.env.CODECAST_CWD;
+  const realCwd = process.env.SWARM_CWD;
   let logs: string[] = [];
   const deps = {
     getCliEndpoint: () => ({ siteUrl: SITE, apiToken: "t" }),
@@ -161,14 +161,14 @@ describe("cast signal on the wire", () => {
     const program = new Command();
     program.exitOverride();
     registerSignalCommand(program, deps);
-    await program.parseAsync(["node", "cast", "signal", ...argv]);
+    await program.parseAsync(["node", "swarm", "signal", ...argv]);
   }
 
   beforeEach(() => {
     calls.length = 0;
     logs = [];
     answer = () => ({});
-    process.env.CODECAST_CWD = "/repo";
+    process.env.SWARM_CWD = "/repo";
     globalThis.fetch = (async (
       url: string | URL | Request,
       init: RequestInit,
@@ -193,8 +193,8 @@ describe("cast signal on the wire", () => {
     console.log = realLog;
     console.error = realError;
     process.exit = realExit;
-    if (realCwd === undefined) delete process.env.CODECAST_CWD;
-    else process.env.CODECAST_CWD = realCwd;
+    if (realCwd === undefined) delete process.env.SWARM_CWD;
+    else process.env.SWARM_CWD = realCwd;
   });
 
   test("add posts the typed signal with the directory and the session", async () => {
@@ -315,7 +315,7 @@ describe("cast signal on the wire", () => {
   test("move with neither findings nor a key posts nothing and shows the form", async () => {
     await expect(run("move", "--to", "ct-9")).rejects.toThrow(/exit 1/);
     expect(calls).toHaveLength(0);
-    expect(logs.join("\n")).toContain("cast signal move sg-12");
+    expect(logs.join("\n")).toContain("swarm signal move sg-12");
   });
 
   test("ls --fingerprint asks the server for that one key in the workspace", async () => {
@@ -397,12 +397,12 @@ describe("cast signal on the wire", () => {
   test("without --project, add sends the repo profile's [line] project as a default and takes its team; ls stays workspace wide", async () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), "signal-profile-"));
     fs.mkdirSync(path.join(repo, ".git"));
-    fs.mkdirSync(path.join(repo, ".codecast"));
+    fs.mkdirSync(path.join(repo, ".swarm"));
     fs.writeFileSync(
-      path.join(repo, ".codecast", "line.toml"),
+      path.join(repo, ".swarm", "line.toml"),
       `[line]\nteam = "Union"\nproject = "Agent Quality"\n`,
     );
-    process.env.CODECAST_CWD = repo;
+    process.env.SWARM_CWD = repo;
     answer = (path) =>
       path === "/cli/teams"
         ? { teams: [{ _id: "team1", name: "Union" }], user_id: "u1" }
@@ -441,12 +441,12 @@ describe("cast signal on the wire", () => {
   test("--team naming another workspace drops the profile's default project; naming the profile's team keeps it", async () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), "signal-profile-"));
     fs.mkdirSync(path.join(repo, ".git"));
-    fs.mkdirSync(path.join(repo, ".codecast"));
+    fs.mkdirSync(path.join(repo, ".swarm"));
     fs.writeFileSync(
-      path.join(repo, ".codecast", "line.toml"),
+      path.join(repo, ".swarm", "line.toml"),
       `[line]\nteam = "Union"\nproject = "Agent Quality"\n`,
     );
-    process.env.CODECAST_CWD = repo;
+    process.env.SWARM_CWD = repo;
     answer = (path) =>
       path === "/cli/teams"
         ? { teams: [{ _id: "team1", name: "Union" }], user_id: "u1" }
@@ -492,12 +492,12 @@ describe("cast signal on the wire", () => {
   test("a malformed profile stops the write with the profile's own error", async () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), "signal-profile-"));
     fs.mkdirSync(path.join(repo, ".git"));
-    fs.mkdirSync(path.join(repo, ".codecast"));
+    fs.mkdirSync(path.join(repo, ".swarm"));
     fs.writeFileSync(
-      path.join(repo, ".codecast", "line.toml"),
+      path.join(repo, ".swarm", "line.toml"),
       `[line]\nprojet = "Agent Quality"\n`,
     );
-    process.env.CODECAST_CWD = repo;
+    process.env.SWARM_CWD = repo;
     await expect(
       run("add", "--source", "person", "--kind", "bug", "--title", "x"),
     ).rejects.toThrow(/exit 1/);

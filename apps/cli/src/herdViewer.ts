@@ -15,11 +15,11 @@ export async function claimHerdViewer(
   const file = `${socketPath}.viewer`;
   const unlock = await acquireFileLock(`${file}.lock`, {
     waitMs: 1000,
-    describe: "cast herd",
+    describe: "swarm herd",
   });
   try {
     if (await herdViewerAlive(socketPath))
-      throw new Error("cast herd is already open");
+      throw new Error("swarm herd is already open");
     await fs.writeFile(file, String(process.pid), { mode: 0o600 });
   } finally {
     unlock();

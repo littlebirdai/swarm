@@ -227,7 +227,7 @@ deadline; stopping the runtime cancels outstanding send timers.
 
 ## Election
 
-`navigator.locks.request("codecast-sync-host:<schema>:<principal>")`: the first holder is
+`navigator.locks.request("swarm-sync-host:<schema>:<principal>")`: the first holder is
 host, release on window death promotes the next in line. Web Locks and
 BroadcastChannel are both per-origin and shared across Electron windows of one
 session partition, so desktop and multi-tab web use the same mechanism.
@@ -239,8 +239,8 @@ lands. Where the Locks API is missing (React Native,
 SSR, old engines) the window is host with no transport, which is today's behavior.
 
 Both names carry the account the window acts for (the principal the stored
-JWT names, `lib/authPrincipal.ts`): `codecast-replication-v1:<schema>:<principal>` and
-`codecast-sync-host:<schema>:<principal>`. A host and its followers therefore share one
+JWT names, `lib/authPrincipal.ts`): `swarm-replication-v1:<schema>:<principal>` and
+`swarm-sync-host:<schema>:<principal>`. A host and its followers therefore share one
 account by construction, and a window that just signed in as someone else can
 never take a snapshot, an update or a mut from the previous account's host.
 `<schema>` is `CACHE_SCHEMA_VERSION`: after a deploy, windows run different
@@ -271,7 +271,7 @@ when one was entered. The auth subtree remounts per principal epoch
 (`lib/authRoot.tsx`), so the provider re-reads storage. A token rotated for
 the same user is not a boundary: nothing above runs.
 
-The disk cache (`codecast-store`) belongs to one account, named on disk by an
+The disk cache (`swarm-store`) belongs to one account, named on disk by an
 owner stamp (`meta.cacheOwner`, written when a window confirms the owner and
 right after every purge, a signed-out tombstone when the purge left an
 account) and by the server-confirmed user row (`meta.currentUser`). Hydration

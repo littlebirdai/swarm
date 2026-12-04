@@ -22,18 +22,18 @@ import {
 
 // AudioSession from the guarded native module (null on a binary that lacks it).
 const audioSession = () => getLivekit()?.AudioSession ?? null;
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { convex } from "../convex";
-import { CALL_HEARTBEAT_MS } from "@codecast/calls/callRoomKeys";
-import { localTranscribeLanguages } from "@codecast/calls/transcribeLanguage";
+import { CALL_HEARTBEAT_MS } from "@swarm/calls/callRoomKeys";
+import { localTranscribeLanguages } from "@swarm/calls/transcribeLanguage";
 import {
   createCallSessionController,
   type CallSessionPhase,
   type CallSessionSnapshot,
   type CallTrackSource,
   isCallSessionActive,
-} from "@codecast/calls/call-session-controller";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/calls/call-session-controller";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 
 export type CallPhase = CallSessionPhase;
 
@@ -42,8 +42,8 @@ export type CallSnapshot = CallSessionSnapshot & {
   speakerOn: boolean;
 };
 
-const MIC_DENIED = "Microphone access is off — allow it in Settings › Codecast";
-const CAMERA_DENIED = "Camera access is off — allow it in Settings › Codecast";
+const MIC_DENIED = "Microphone access is off — allow it in Settings › Swarm";
+const CAMERA_DENIED = "Camera access is off — allow it in Settings › Swarm";
 
 const TRACK_SOURCE: Record<CallTrackSource, Track.Source> = {
   microphone: Track.Source.Microphone,

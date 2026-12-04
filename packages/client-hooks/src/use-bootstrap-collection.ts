@@ -14,7 +14,7 @@
 // (docs/architecture/sync-host.md), so it neither subscribes nor bootstraps.
 import { useEffect, useRef, useState } from "react";
 import { useConvex } from "convex/react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { mapSlots } from "./sim-slot";
 import { useIsSyncHost } from "./use-sync-role";
 

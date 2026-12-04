@@ -17,8 +17,8 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { isConvexId } from "@codecast/entities";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { isConvexId } from "@swarm/entities";
 import { Text as RNText } from "@/components/Themed";
 import { CHROME_FONT_CAP, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono, uiFace } from "@/constants/fonts";
@@ -34,33 +34,33 @@ import {
   objectStyles,
 } from "@/components/objects/ObjectParts";
 import type FontAwesome from "@expo/vector-icons/FontAwesome";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
 import {
   useTriggers,
   useTriggerRuns,
-} from "@codecast/client-hooks/use-sync-triggers";
+} from "@swarm/client-hooks/use-sync-triggers";
 import {
   ARMED_STATUSES,
   isTriggerTerminal,
   taskDisplayTitle,
   triggerEndWords,
   type TaskRow,
-} from "@codecast/client-models/trigger-tasks";
+} from "@swarm/client-models/trigger-tasks";
 import {
   describeTaskCadence,
   fmtClock,
   fmtDuration,
   readableTimes,
   triggerEventLabel,
-} from "@codecast/triggers/trigger-cadence";
+} from "@swarm/triggers/trigger-cadence";
 import {
   triggerArmLedger,
   triggerRunNowLedger,
-} from "@codecast/client-models/work/start-ledgers";
-import { ledgerLines } from "@codecast/team/role-online";
-import { useRunCost } from "@codecast/client-hooks/use-run-cost";
+} from "@swarm/client-models/work/start-ledgers";
+import { ledgerLines } from "@swarm/team/role-online";
+import { useRunCost } from "@swarm/client-hooks/use-run-cost";
 
 type Trigger = TaskRow & { requested_run_source?: string };
 type Verb = "pause" | "resume" | "runNow" | "cancel" | "reactivate";

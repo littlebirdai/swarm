@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { useQueryNoThrow } from "./useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { MentionItem } from "../lib/mentionItem";
-import { matchHandle, memberHandle } from "@codecast/chat";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { matchHandle, memberHandle } from "@swarm/chat";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 import { convBucketMap } from "../store/inbox/state/bucket-lookup";
 import { agentStatusAt, sessionAwakeAt } from "../lib/liveness";
@@ -355,7 +355,7 @@ export function buildMentionItems(
         isBot: !!m.is_bot,
       };
     }),
-    // People in the team's Slack workspace with no codecast account. One
+    // People in the team's Slack workspace with no swarm account. One
     // already matched to a teammate is that teammate's own entry above, and so
     // is one whose handle a teammate answers to: the send resolves the roster
     // first and reaches Slack only when no teammate matches.
@@ -364,7 +364,7 @@ export function buildMentionItems(
           .filter(
             (p) =>
               p.team_id === scope.teamId &&
-              !p.codecast_user_id &&
+              !p.swarm_user_id &&
               !!p.handle &&
               !matchHandle(teamMembersOf(s), p.handle),
           )

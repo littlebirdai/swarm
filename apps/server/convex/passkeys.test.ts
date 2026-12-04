@@ -21,14 +21,15 @@ import { androidAppOrigin, originsFor } from "./passkeys";
 import {
   isPresenceRequired,
   type PresenceAction,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 
 setDefaultTimeout(60_000);
 
 const api = anyApi as any;
 const KEY_ENV = "CONNECTION_SECRETS_KEY";
 const ANA_TOKEN = "a".repeat(64);
-const ORIGIN = "https://codecast.sh";
+const ORIGIN = "https://swarm.littlebird.ai";
+const LOCAL = "https://local.swarm.littlebird.ai";
 const STRIPE = "sk_" + "live_51HsecretVALUEdoNotLeak9876";
 
 let previousKey: string | undefined;
@@ -201,9 +202,7 @@ test("the first passkey enrolls with no grant and confirms at once; a second spe
     "Touch ID added: MacBook Touch ID",
     "Touch ID added: YubiKey",
   ]);
-  expect(addedNotices.every((n: any) => n.actor_name === "Codecast")).toBe(
-    true,
-  );
+  expect(addedNotices.every((n: any) => n.actor_name === "Swarm")).toBe(true);
   // The spent grant does not let a third in.
   expect(
     isPresenceRequired(
@@ -333,9 +332,7 @@ test("a first passkey confirms at once, and removing it takes Touch ID like any 
   expect(removedNotices.map((n: any) => n.message)).toContain(
     "Touch ID removed: Mine",
   );
-  expect(removedNotices.every((n: any) => n.actor_name === "Codecast")).toBe(
-    true,
-  );
+  expect(removedNotices.every((n: any) => n.actor_name === "Swarm")).toBe(true);
   const removedMails = await scheduledMails(t, "sendPasskeyRemoved");
   expect(removedMails).toHaveLength(1);
   expect(removedMails[0].args[0]).toMatchObject({
@@ -367,7 +364,7 @@ test("the local dev origins take no ceremony on a deployment that has not opted 
   const auth = await softAuthenticator();
   await enroll(as(ana), auth);
   const live = await askFirstSecret(t, as, ana, acme);
-  for (const origin of ["https://local.codecast.sh", "http://localhost:3200"]) {
+  for (const origin of [LOCAL, "http://localhost:3200"]) {
     expect(
       (
         await as(ana).action(api.passkeys.presenceBegin, {
@@ -376,18 +373,17 @@ test("the local dev origins take no ceremony on a deployment that has not opted 
           origin,
         })
       ).error,
-    ).toMatch(/runs on https:\/\/codecast.sh only/);
+    ).toMatch(/runs on https:\/\/swarm.littlebird.ai only/);
     expect(
       (await as(ana).action(api.passkeys.registrationBegin, { origin })).error,
-    ).toMatch(/runs on https:\/\/codecast.sh only/);
+    ).toMatch(/runs on https:\/\/swarm.littlebird.ai only/);
   }
-  // An assertion made on local.codecast.sh for a challenge begun on the web is refused.
   const begun = await as(ana).action(api.passkeys.presenceBegin, {
     action: "reveal",
     target: live,
     origin: ORIGIN,
   });
-  const local = await auth.assert(begun.options, "https://local.codecast.sh");
+  const local = await auth.assert(begun.options, LOCAL);
   expect(
     (
       await t.action(api.passkeys.presenceFinish, {
@@ -419,17 +415,17 @@ test("the phone app runs the ceremony itself: iOS answers as the web's origin, A
   expect(android).toBe(
     "android:apk-key-hash:-bnaVWoiKriUQLOR_86KlXPIk3u6Lkz3TyLVuk4dooU",
   );
-  expect(originsFor("codecast.sh")).toEqual([ORIGIN, android]);
+  expect(originsFor("swarm.littlebird.ai")).toEqual([ORIGIN, android]);
   expect(originsFor("localhost")).toEqual([]);
   const auth = await softAuthenticator();
   // The phone names no origin: the ceremony is the web's relying party.
   const begun = await as(ana).action(api.passkeys.registrationBegin, {});
-  expect(begun.options.rp.id).toBe("codecast.sh");
+  expect(begun.options.rp.id).toBe("swarm.littlebird.ai");
   expect(
     await t.action(api.passkeys.registrationFinish, {
       challenge_id: begun.challenge_id,
       response: await auth.register(begun.options, android),
-      name: "Codecast on Pixel 9",
+      name: "Swarm on Pixel 9",
     }),
   ).toMatchObject({ first: true });
   for (const origin of [android, ORIGIN]) {
@@ -996,7 +992,7 @@ test("pressing Run on a run card opens a Touch ID challenge naming the command, 
     session_id: "sess-ana-1",
     question: "List tasks?",
     options: [],
-    run: "cast task ls -q 'Inline CLI approval'",
+    run: "swarm task ls -q 'Inline CLI approval'",
   });
   const id = String(asked.id);
   const { finished, begun, grant } = await confirm(
@@ -1014,7 +1010,7 @@ test("pressing Run on a run card opens a Touch ID challenge naming the command, 
         challenge_id: begun.challenge_id,
       })
     ).label,
-  ).toBe("cast task ls -q 'Inline CLI approval'");
+  ).toBe("swarm task ls -q 'Inline CLI approval'");
   await as(ana).mutation(api.sessionDecisions.resolve, {
     decision_id: id,
     status: "answered",
@@ -1036,7 +1032,7 @@ test("pressing Run on a run card opens a Touch ID challenge naming the command, 
     session_id: "sess-ana-1",
     question: "Again?",
     options: [],
-    run: "cast task ls",
+    run: "swarm task ls",
   });
   expect(
     (

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describeConnectorError } from "@codecast/client-models/connector-return";
+import { describeConnectorError } from "@swarm/client-models/connector-return";
 import { useClientRuntime } from "./runtime";
 
 export function useConnectGesture() {

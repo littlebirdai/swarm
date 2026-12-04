@@ -10,7 +10,7 @@ import {
   TEAM_FEATURES,
   workspaceFeatureEnabled,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import {
   attachedAvailability,
   createFeatureGuard,
@@ -19,7 +19,7 @@ import {
 
 type DbCtx = { db: any };
 
-/** codecast's catalog as a @platform/flags catalog. The descriptors are the
+/** swarm's catalog as a @platform/flags catalog. The descriptors are the
  *  shared table verbatim — `snippets` rides along as an extra field, which is
  *  what the snippet fan out below reads. */
 export const TEAM_FEATURE_CATALOG = defineFeatures(TEAM_FEATURES);

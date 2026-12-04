@@ -159,7 +159,7 @@ export async function collectNetworkStatus(
         await response.body?.cancel();
         return {
           status: "error",
-          detail: "reachable; authentication rejected — run cast auth",
+          detail: "reachable; authentication rejected — run swarm auth",
           httpStatus,
         };
       }
@@ -227,7 +227,7 @@ export function daemonConnectionStatus(
   ) {
     return {
       status: "unknown",
-      detail: "unknown (daemon state stale or missing) — run cast restart",
+      detail: "unknown (daemon state stale or missing) — run swarm restart",
     };
   }
   if (state?.connected === undefined)

@@ -2,7 +2,7 @@
 // table (EvalsViewRoutes) answered from a product's sources and verdict
 // policy. A request for any other route answers 404, so a product answers its
 // own routes first and hands the rest here. It runs wherever the product's
-// rows are: codecast's api child, a browser over a REST adapter (union), a
+// rows are: swarm's api child, a browser over a REST adapter (union), a
 // local server (eaiden), a test.
 
 import type { VerdictRun } from '../analysis';

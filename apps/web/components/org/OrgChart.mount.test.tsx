@@ -1,5 +1,5 @@
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { api } from "@codecast/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { afterEach, expect, test } from "bun:test";
 import { act } from "react";
 import { mountWeb } from "../../test-helpers/mountWeb";
@@ -26,7 +26,7 @@ const meNode = `person:${ME}`;
 const parent = { kind: "user", user_id: ME } as const;
 const org: OrgTree = {
   ...ORG_FIXTURE,
-  workspace: { kind: "team", id: teamId, name: "Codecast" },
+  workspace: { kind: "team", id: teamId, name: "Swarm" },
 };
 
 let graph: ReturnType<typeof standInForOrgGraph> | undefined;

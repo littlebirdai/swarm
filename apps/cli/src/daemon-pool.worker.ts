@@ -2,7 +2,7 @@ import { heapStats } from "bun:jsc";
 import {
   DEFAULT_WORKER_POOL_CONFIG,
   type WorkerMessage,
-} from "@codecast/edge-supervisor/worker-pool-types";
+} from "@swarm/edge-supervisor/worker-pool-types";
 import {
   decodeWorkerBody,
   encodeWorkerBody,

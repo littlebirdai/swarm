@@ -1,8 +1,8 @@
 // API tokens: mint, hash, verify, revoke, and the device binding.
 //
 // The logic lives in @platform/auth/convex — it was extracted from this file.
-// What stays here is codecast's: the change-tracking function builders, the
-// analytics funnel events, and the two extra fields `cast login` needs back
+// What stays here is swarm's: the change-tracking function builders, the
+// analytics funnel events, and the two extra fields `swarm login` needs back
 // from a setup-token exchange.
 //
 // The export names below are the module's public surface. Convex resolves
@@ -113,8 +113,8 @@ type ApiTokenFunctions = {
 
 // Funnel: the callers of createToken are the /auth/cli authorize page (and
 // managedDevices.completeEnrollment, the same page for a managed device), so a
-// mint there IS a completed browser-based `cast auth`; a setup-token exchange
-// is a completed `cast login <token>`.
+// mint there IS a completed browser-based `swarm auth`; a setup-token exchange
+// is a completed `swarm login <token>`.
 export const apiTokenEvents: NonNullable<
   ApiTokenDefinitionParams["onEvent"]
 > = async (ctx, event) => {
@@ -142,7 +142,7 @@ export const {
   internalMutation,
   internalQuery,
   onEvent: apiTokenEvents,
-  // `cast login` needs the team and the deployment it just joined, alongside
+  // `swarm login` needs the team and the deployment it just joined, alongside
   // the token it exchanged for.
   exchangeExtras: async (ctx, userId) => {
     const user = await ctx.db.get(userId);

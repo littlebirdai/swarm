@@ -153,7 +153,7 @@ const run = (over: Partial<LoopJudgeRunRow>): LoopJudgeRunRow => ({
   ...over,
 });
 
-/** Codecast judging: one extractor, one live judge, its runs, and the finding it filed. */
+/** Swarm judging: one extractor, one live judge, its runs, and the finding it filed. */
 function momentsRows(): LoopRows {
   const filed = sig({
     _id: "j1",
@@ -175,13 +175,13 @@ function momentsRows(): LoopRows {
     extractors: [
       {
         kind: "conversation",
-        path: ".codecast/moments/conversation.ts",
+        path: ".swarm/moments/conversation.ts",
         version: "aaaaaaaaaaaaaaaa",
         published_at: NOW - 9 * D,
       },
       {
         kind: "conversation",
-        path: ".codecast/moments/conversation.ts",
+        path: ".swarm/moments/conversation.ts",
         version: "bbbbbbbbbbbbbbbb",
         published_at: NOW - D,
       },
@@ -218,7 +218,7 @@ function momentsRows(): LoopRows {
         _id: "jg1",
         name: "comms",
         version: "0123456789abcdef0123",
-        path: ".codecast/judges/comms.md",
+        path: ".swarm/judges/comms.md",
         moment_kind: "conversation",
         model: "claude-haiku-5-5",
         mode: "live",
@@ -386,7 +386,7 @@ describe("bring findings: the product's own judges are steps", () => {
   });
 });
 
-describe("bring moments: codecast's extractors and judges are steps", () => {
+describe("bring moments: swarm's extractors and judges are steps", () => {
   const loop = buildLoopSteps(momentsRows());
 
   test("observe and judge steps, with their kind, where they run, and their version", () => {
@@ -402,14 +402,14 @@ describe("bring moments: codecast's extractors and judges are steps", () => {
       kind: "script",
       where: "product",
       version: "bbbbbbb",
-      file: ".codecast/moments/conversation.ts",
+      file: ".swarm/moments/conversation.ts",
     });
     expect(loop.steps["judge:comms"]).toMatchObject({
       kind: "call",
       where: "codecast",
       mode: "live",
       version: "0123456",
-      file: ".codecast/judges/comms.md",
+      file: ".swarm/judges/comms.md",
       source: "judge:comms",
     });
     expect(
@@ -447,7 +447,7 @@ describe("bring moments: codecast's extractors and judges are steps", () => {
     expect(j.health.costUsd).toBeCloseTo(0.003);
   });
 
-  test("a codecast judge's filed finding is not mistaken for a product judge", () => {
+  test("a swarm judge's filed finding is not mistaken for a product judge", () => {
     expect(
       Object.keys(loop.steps).some((id) => id.startsWith("product:")),
     ).toBe(false);

@@ -1,4 +1,4 @@
-// `cast auth` registered requests (F34/F51/F80): the CLI registers its nonce
+// `swarm auth` registered requests (F34/F51/F80): the CLI registers its nonce
 // with the hash of a verifier before opening the browser. A relayed token goes
 // only to a claim carrying that verifier, a registered request takes one fresh
 // deposit, the desktop exchange refuses registered nonces, and the Authorize
@@ -40,7 +40,7 @@ async function setup() {
   const claim = async (body: Record<string, unknown>) =>
     (await post("/cli/claim-auth", body)).json();
   // What the page does on Authorize: mint, then relay (the localhost POST fails).
-  const authorize = async (nonce = NONCE, urlDevice = "Codecast Desktop") => {
+  const authorize = async (nonce = NONCE, urlDevice = "Swarm Desktop") => {
     const { token } = await asVictim.mutation(api.apiTokens.createToken, {
       name: urlDevice,
     });
@@ -54,7 +54,7 @@ async function setup() {
   return { t, victim, asVictim, post, register, claim, authorize };
 }
 
-describe("registered cast auth requests", () => {
+describe("registered swarm auth requests", () => {
   test("the relayed token goes only to the holder of the verifier", async () => {
     const { victim, register, claim, authorize } = await setup();
     expect((await register()).status).toBe(200);
@@ -118,7 +118,7 @@ describe("registered cast auth requests", () => {
     // Signed-out callers learn nothing.
     expect(await t.query(api.cliAuth.requestInfo, { nonce: NONCE })).toBeNull();
 
-    await authorize(NONCE, "Codecast Desktop");
+    await authorize(NONCE, "Swarm Desktop");
     const relayRow = await t.run(
       async (ctx) => (await ctx.db.query("cli_auth_requests").first())!,
     );

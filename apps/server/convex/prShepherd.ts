@@ -327,8 +327,7 @@ function outstandingThreads(
   // A reply we mirrored to GitHub is the author speaking, whatever GitHub calls
   // the account it went out under.
   const isAuthor = (c: any) =>
-    !!c.codecast_origin ||
-    (!!prAuthor && c.author_github_username === prAuthor);
+    !!c.swarm_origin || (!!prAuthor && c.author_github_username === prAuthor);
 
   const out: any[] = [];
   for (const bucket of threads.values()) {
@@ -502,7 +501,7 @@ export const wake = internalMutation({
     reason: v.string(),
     detail: v.optional(v.string()),
     attempt: v.optional(v.number()),
-    // A review's GitHub id. When codecast already handed that review to the
+    // A review's GitHub id. When swarm already handed that review to the
     // owning session as a message, this wake has nothing left to say.
     unless_delivered_review: v.optional(v.number()),
   },

@@ -5,7 +5,7 @@
 // and what waits on you in its header. Under it, what each version of the line delivered (LE14). The project's
 // expectations have their own tab (components/expectations/ExpectationsTab).
 import { useMemo, type ReactNode } from "react";
-import type { PublishedLineProfile } from "@codecast/line/lineProfile";
+import type { PublishedLineProfile } from "@swarm/line/lineProfile";
 import { useInboxStore } from "../../store/inboxStore";
 import { isCause } from "../../lib/lineFlow";
 import { lineSettingsHref } from "../../lib/lineSettings";
@@ -70,7 +70,7 @@ function ProjectFrame({ app, ws }: { app: ReactNode; ws: LineWorkspaceModel }) {
         </div>
       )}
 
-      {/* Versions of codecast's steps: only a project that runs it has any; no section, no note, for one that does not. */}
+      {/* Versions of swarm's steps: only a project that runs it has any; no section, no note, for one that does not. */}
       {!empty && versions.length > 0 && <Versions versions={versions} />}
     </div>
   );
@@ -84,7 +84,7 @@ const usd = (n: number | null) =>
 function Versions({ versions }: { versions: LineVersion[] }) {
   return (
     <ReportSection
-      title="Versions of codecast's steps"
+      title="Versions of swarm's steps"
       aside="each time its steps changed, what changed and what the runs after it delivered, newest first"
     >
       {/* Ten columns: a narrow pane scrolls them sideways rather than pushing Billed and List price past the page. */}

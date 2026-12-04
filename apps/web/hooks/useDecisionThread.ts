@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-decision-thread";
+export * from "@swarm/client-hooks/use-decision-thread";

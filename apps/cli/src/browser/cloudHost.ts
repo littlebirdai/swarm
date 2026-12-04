@@ -38,7 +38,7 @@ import {
   sshIdentity,
   type RemoteHost,
 } from "../remote/session-move.js";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import {
   hostProvider,
   hostSleeps,
@@ -51,7 +51,7 @@ import {
   tailnetDialAddress,
   type TailnetRecord,
 } from "../cloud/tailnet.js";
-import type { WakePhase } from "@codecast/cloud-hosts/cloudHostReport";
+import type { WakePhase } from "@swarm/cloud-hosts/cloudHostReport";
 import type { HostLogins } from "../remote/agentAuth.js";
 import type { HostFacts, HostInspection } from "../hosts/providers/types.js";
 
@@ -62,8 +62,8 @@ export type HostState = "running" | "stopped" | "pending" | "missing";
 export interface CloudHost {
   /** Stable id: an EC2 instance id, or a Scaleway server uuid. */
   id: string;
-  /** codecast: an EC2 machine in codecast's own account (`cast cloud`), woken and stopped through the backend. */
-  provider: "aws" | "scaleway-mac" | "codecast" | "namespace";
+  /** codecast: an EC2 machine in codecast's own account (`swarm cloud`), woken and stopped through the backend. */
+  provider: "aws" | "scaleway-mac" | "swarm" | "namespace";
   region: string;
   profile?: string;
   platform?: "linux" | "darwin";
@@ -89,7 +89,7 @@ export interface CloudHost {
   /** The job this host's daemon is kept for (devices.reserved_for), as last read
    *  from the server by openCloudHosts. Automatic host picks skip it. */
   reservedFor?: string;
-  /** The host's git device key (~/.codecast/git/id_ed25519.pub), as last read by the host git setup. */
+  /** The host's git device key (~/.swarm/git/id_ed25519.pub), as last read by the host git setup. */
   gitPubkey?: string;
   /** What the host's key could do against the origin last probed (cloud/hostGit.ts). */
   gitAccess?: HostGitAccessRecord;
@@ -97,33 +97,33 @@ export interface CloudHost {
   gitAppAccess?: HostGitAccessRecord;
   /** When a host with no push access last had its key added to GitHub automatically (cloud/prepare.ts). */
   gitAutoGrantAt?: number;
-  /** The human turned the SSH agent bridge on (`cast hosts forward-agent`). Missing = off. */
+  /** The human turned the SSH agent bridge on (`swarm hosts forward-agent`). Missing = off. */
   forwardAgent?: boolean;
-  /** Which of this laptop's logins the daemon, prepare and provision push here (`cast hosts logins`). Missing = every login: hosts registered before the setting. A new host starts with NEW_HOST_LOGINS. */
+  /** Which of this laptop's logins the daemon, prepare and provision push here (`swarm hosts logins`). Missing = every login: hosts registered before the setting. A new host starts with NEW_HOST_LOGINS. */
   logins?: HostLogins;
-  /** Laptop folders the human approved for this host (`cast hosts reach`), mounted there at the same path while both are up (cloud/reach.ts). */
+  /** Laptop folders the human approved for this host (`swarm hosts reach`), mounted there at the same path while both are up (cloud/reach.ts). */
   reach?: import("../cloud/reach.js").ReachFolder[];
-  /** The idle watchdog version `cast hosts provision` last installed (provisionLinux.ts). */
+  /** The idle watchdog version `swarm hosts provision` last installed (provisionLinux.ts). */
   watchdogVersion?: number;
   /** Several people share this host, each with their own Linux user, logins
-   * and peer daemon (browser/sharedHost.ts). Set by `cast hosts provision --shared`. */
+   * and peer daemon (browser/sharedHost.ts). Set by `swarm hosts provision --shared`. */
   shared?: boolean;
   /** Refuse cookie carries into this host's browser (a host shared with
    * teammates). Default: allowed. Set by hand in hosts.json today; a CLI
    * switch must write it through patchHost. Read by cloud/browserSync.ts. */
   browserSync?: boolean;
-  /** Allow a whole cookie jar carry (`cast browser sync --all` on the host)
+  /** Allow a whole cookie jar carry (`swarm browser sync --all` on the host)
    * into this host. Default: refused, because any process on the host can ask
    * for one, and the laptop cannot prove the listener is the managed Chrome.
    * Set by hand in hosts.json. Read by cloud/browserSync.ts. */
   browserSyncAll?: boolean;
   /** Sessions on this host drive the laptop's own Chrome while the laptop is
-   *  up (cloud/browserLink.ts). Missing = on; `cast browser extension revoke
-   *  --host` sets false, `cast browser extension link --host` sets true. */
+   *  up (cloud/browserLink.ts). Missing = on; `swarm browser extension revoke
+   *  --host` sets false, `swarm browser extension link --host` sets true. */
   laptopBrowser?: boolean;
-  /** Sessions on this host may drive this laptop's apps through `cast
+  /** Sessions on this host may drive this laptop's apps through `swarm
    *  computer --on laptop` (computer/remoteGrant.ts). Missing = off; only the
-   *  person grants it, on the laptop (`cast computer remote grant`). */
+   *  person grants it, on the laptop (`swarm computer remote grant`). */
   laptopComputer?: import("../computer/remoteGrant.js").ComputerHostGrant;
 }
 
@@ -146,7 +146,9 @@ export function resolveCloudHost(hostArg?: string): CloudHost {
   if (hostArg) {
     const named = hosts.find((h) => h.id === hostArg);
     if (!named)
-      throw new Error(`no cloud host ${hostArg} is registered (cast hosts ls)`);
+      throw new Error(
+        `no cloud host ${hostArg} is registered (swarm hosts ls)`,
+      );
     return named;
   }
   return defaultHostOf(hosts);
@@ -161,7 +163,7 @@ function defaultHostOf(hosts: CloudHost[]): CloudHost {
   throw new Error(
     hosts.length
       ? `every registered cloud host is reserved for one job (${hosts.map((h) => `${h.id}: ${h.reservedFor}`).join(", ")}); name one to use it anyway`
-      : "no cloud host is registered — cast hosts add <instance-id> --key <pem>, then cast hosts provision",
+      : "no cloud host is registered — swarm hosts add <instance-id> --key <pem>, then swarm hosts provision",
   );
 }
 
@@ -236,7 +238,7 @@ export function writeHosts(hosts: CloudHost[]): void {
   fs.renameSync(tmp, p);
 }
 
-/** What a host registered from now on starts with: cloud and database credentials stay on the laptop until turned on (`cast hosts logins`). */
+/** What a host registered from now on starts with: cloud and database credentials stay on the laptop until turned on (`swarm hosts logins`). */
 export const NEW_HOST_LOGINS: HostLogins = {
   off: ["aws", "kube", "pgpass", "netrc", "git-credentials"],
 };
@@ -267,7 +269,7 @@ function sleepSync(ms: number): void {
  *
  * Every other writer used to spread an entry it read at entry time, and
  * `ensureUp` reads its entry before a boot wait of up to three minutes plus
- * the ssh wait: a `cast hosts forward-agent --off` typed during that window
+ * the ssh wait: a `swarm hosts forward-agent --off` typed during that window
  * was silently reverted to on by the address write that followed, and a
  * fresh gitAccess dropped the same way. Re-reading inside a `wx` lockfile
  * and merging only the patch removes the lost-update window rather than
@@ -352,7 +354,7 @@ export function hostState(host: CloudHost): HostFacts {
 }
 
 /**
- * Everything `cast hosts ls` needs about one machine, in as few AWS calls as
+ * Everything `swarm hosts ls` needs about one machine, in as few AWS calls as
  * it can be had: state and address and the bill, from a single
  * describe-instances plus one describe-volumes.
  *

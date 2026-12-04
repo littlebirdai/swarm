@@ -34,7 +34,7 @@ import type { Plugin } from "vite";
  * accurate without generating one.
  */
 
-const PLUGIN_NAME = "codecast-store-hmr";
+const PLUGIN_NAME = "swarm-store-hmr";
 export const STORE_FILE = "client-store/src/inbox-store.ts";
 
 // The action config, verbatim from the module. Everything between these two is

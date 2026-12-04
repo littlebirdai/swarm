@@ -3,7 +3,7 @@
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { channelAgentRows, channelMemberIds } from "./chatAccess";
-import { isSilentAgentRow } from "@codecast/chat";
+import { isSilentAgentRow } from "@swarm/chat";
 
 type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 
@@ -27,7 +27,7 @@ export async function dmAnchorFor(
 }
 
 // A person's line at the top of a direct message answers whatever the other
-// side said last there. When that was a session's line (`cast chat dm`), the
+// side said last there. When that was a session's line (`swarm chat dm`), the
 // line goes back to that session, the way a reply in that line's thread does:
 // a DM reads as one conversation, and nobody answers a question in its thread.
 // A DM with a role's bot is the anchor's (every line there wakes it), a DM

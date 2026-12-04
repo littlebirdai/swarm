@@ -52,7 +52,7 @@ export type ShipEvent = {
   version?: string;
   sha: string;
   at: number;
-  /** `release` for bumps and tags, `deploy` for `cast ship mark`. */
+  /** `release` for bumps and tags, `deploy` for `swarm ship mark`. */
   kind: "release" | "deploy";
   /** The deploy object a deploy marker recorded (dp-N, deploys.md), which the live strip opens. */
   deploy?: string;

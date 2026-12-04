@@ -1,7 +1,7 @@
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { MOVE_FILES_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {

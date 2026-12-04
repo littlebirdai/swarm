@@ -4,8 +4,8 @@ import { track } from "../lib/analytics";
 import { detectInstallOs, type InstallOs } from "../lib/visitorPlatform";
 
 const INSTALL_COMMANDS = {
-  unix: "curl -fsSL codecast.sh/install | sh",
-  windows: 'powershell -c "irm codecast.sh/install.ps1 | iex"',
+  unix: "curl -fsSL swarm.littlebird.ai/install | sh",
+  windows: 'powershell -c "irm swarm.littlebird.ai/install.ps1 | iex"',
 };
 
 /** `compact` is the slim strip the landing hero sets above its film: smaller tabs, body and copy button. */
@@ -63,8 +63,8 @@ export function InstallTabs({
         <a
           href={
             platform === "unix"
-              ? "https://codecast.sh/install"
-              : "https://codecast.sh/install.ps1"
+              ? "https://swarm.littlebird.ai/install"
+              : "https://swarm.littlebird.ai/install.ps1"
           }
           target="_blank"
           rel="noopener noreferrer"
@@ -152,8 +152,8 @@ export function InstallTabs({
           className="px-4 pb-3 text-xs"
           style={{ backgroundColor: "#002b36", color: "#586e75" }}
         >
-          Also via <code>brew install codecast-sh/tap/codecast</code> or{" "}
-          <code>npm install -g @codecast-sh/cli</code>
+          Also via <code>brew install swarm-sh/tap/swarm</code> or{" "}
+          <code>npm install -g @swarm-sh/cli</code>
         </div>
       )}
       {platform === "windows" && (
@@ -161,7 +161,7 @@ export function InstallTabs({
           className="px-4 pb-3 text-xs"
           style={{ backgroundColor: "#002b36", color: "#586e75" }}
         >
-          Runs in PowerShell. Installs codecast into WSL (Windows Subsystem for
+          Runs in PowerShell. Installs swarm into WSL (Windows Subsystem for
           Linux) and sets WSL up first if needed.
         </div>
       )}

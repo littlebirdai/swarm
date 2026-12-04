@@ -5,12 +5,12 @@
  * GitHub knows a repository's branches; only a machine knows its checkouts. So
  * this row has no GitHub twin: each checkout publishes its own, and the pages
  * read every checkout's row together. It names every worktree git lists, says
- * who manages it (`cast ws`, Claude Code, or a plain `git worktree add`), adds
- * what `cast ws` recorded for the ones it manages (state, ports, the sessions
+ * who manages it (`swarm ws`, Claude Code, or a plain `git worktree add`), adds
+ * what `swarm ws` recorded for the ones it manages (state, ports, the sessions
  * that acquired them) and the sessions running in each one right now.
  *
  * The row travels as a RepoMirror with one row and no commits, so the daemon
- * and `cast ws` both publish it through the ordinary ingestLocalRepo call.
+ * and `swarm ws` both publish it through the ordinary ingestLocalRepo call.
  */
 import { createHash } from "node:crypto";
 import * as path from "node:path";
@@ -28,7 +28,7 @@ import {
   type WorktreeEntry,
   type WorktreeManager,
   type WorktreesPayload,
-} from "@codecast/machines/worktrees";
+} from "@swarm/machines/worktrees";
 import {
   listStates,
   type PersistedWorkspaceState,
@@ -52,7 +52,7 @@ export interface WorktreeMirrorOptions {
    * checkout (reportGitStates), so an occupied worktree is never read twice.
    */
   sessions?: Array<{ conversationId: string; cwd: string; dirty?: boolean }>;
-  /** A session uuid `cast ws acquire` recorded, to its conversation id. */
+  /** A session uuid `swarm ws acquire` recorded, to its conversation id. */
   resolveSession?: (sessionId: string) => string | undefined;
   now?: () => number;
 }
@@ -72,7 +72,7 @@ export async function mainRootFor(
 }
 
 export function worktreeManagerFor(worktreePath: string): WorktreeManager {
-  if (worktreePath.includes("/.codecast/worktrees/")) return "codecast";
+  if (worktreePath.includes("/.swarm/worktrees/")) return "codecast";
   if (worktreePath.includes("/.claude/worktrees/")) return "claude";
   return "git";
 }
@@ -100,11 +100,11 @@ export function parseWorktreeList(
 }
 
 /**
- * What `cast ws` recorded for a repository's worktrees, each with the root its
- * record lives under. That root is the checkout `cast ws acquire` ran in, and
+ * What `swarm ws` recorded for a repository's worktrees, each with the root its
+ * record lives under. That root is the checkout `swarm ws acquire` ran in, and
  * it is not always the main one: an agent working in its own worktree makes
  * worktrees under that, and their records sit there (2 of this repository's 35).
- * A folder under `.codecast/worktrees` can also have no record at all, when it
+ * A folder under `.swarm/worktrees` can also have no record at all, when it
  * was made with a plain `git worktree add` (14 of the 35); it then has no
  * state and no ports, and the page says so.
  */
@@ -236,7 +236,7 @@ export async function buildWorktreeMirror(
   // a session is in them. Everything else is few and worth knowing about, the
   // release and integration checkouts most of all.
   // The budget goes to the worktrees someone is looking at first: the main
-  // checkout, then occupied ones, then the ones `cast ws` manages. A repository
+  // checkout, then occupied ones, then the ones `swarm ws` manages. A repository
   // with 300 worktrees (union-mobile here) spent it on the first 40 listed and
   // left an occupied one "not inspected".
   const priority = (w: WorktreeEntry) =>
@@ -324,7 +324,7 @@ const PUBLISH_BUDGET_MS = 5000;
 
 /**
  * Publish a repository's worktrees now, from a command that just changed one
- * (`cast ws acquire`, `heal`, `destroy`), so the pages show it at once instead
+ * (`swarm ws acquire`, `heal`, `destroy`), so the pages show it at once instead
  * of at the daemon's next sweep. Best effort within a small budget: the
  * command's own work is done, and the sweep repairs a publish that missed.
  */

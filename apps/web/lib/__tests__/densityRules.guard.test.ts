@@ -99,7 +99,7 @@ describe("a reference in prose sits in the text line", () => {
   });
 });
 
-// A transcript's tool, `cast` and system rows (Modern, the default style) are
+// A transcript's tool, `swarm` and system rows (Modern, the default style) are
 // one 20px line with 2px above and below: 24px, the smallest target a stacked
 // row can be (WCAG 2.5.8). The 12px parts sit on the 13px verb's baseline in
 // an 18px box, so mixing sizes never stretches the line to 21px.

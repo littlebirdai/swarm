@@ -1,7 +1,7 @@
 // The app's own address bar (components/AppAddressBar.tsx): what a typed or
 // pasted address means, and whether the bar is open.
 //
-// Anything that names a place in codecast opens in the app, whichever copy of
+// Anything that names a place in swarm opens in the app, whichever copy of
 // the app the link came from: a prod link pasted into the desktop app or a
 // local checkout, a bare path, a short id. Any other web address opens in a
 // browser pane beside the work, so nothing typed here leaves the app.
@@ -11,7 +11,7 @@ import {
   entityRoute,
   entityTypeFromId,
   normalizeEntityType,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import {
   appPathOf,
   normalizeUrl,

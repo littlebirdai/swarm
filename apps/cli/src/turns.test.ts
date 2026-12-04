@@ -32,7 +32,7 @@ const msgs = [
 ];
 
 describe("labelTurns", () => {
-  test("each snapshot closes the turn whose ask precedes it, in cast read numbering", () => {
+  test("each snapshot closes the turn whose ask precedes it, in swarm read numbering", () => {
     const turns = labelTurns([row("b", 4000), row("a", 2000)], msgs);
     expect(
       turns.map((t) => [t.index, t.row.sha, t.askLine, t.lastLine]),

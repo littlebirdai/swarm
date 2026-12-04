@@ -1,13 +1,13 @@
 import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
-import { TURN_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
+import { TURN_PROJECTION_VERSION } from "@swarm/session-contract/turn-projection";
 import { purgeAccountPass } from "./accountDelete";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   parseClaimResponse,
   parseEventsAppendResponse,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import {
   boot,

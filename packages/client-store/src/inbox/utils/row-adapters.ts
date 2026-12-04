@@ -1,8 +1,8 @@
-import { isConvexId } from "@codecast/entities";
-import { isForeignSession } from "@codecast/org/live-entities";
-import { liveFactsOf } from "@codecast/inbox/session-liveness";
+import { isConvexId } from "@swarm/entities";
+import { isForeignSession } from "@swarm/org/live-entities";
+import { liveFactsOf } from "@swarm/inbox/session-liveness";
 import type { InboxSession } from "../../inbox-store";
-import { isOrphanOrSubagent } from "@codecast/inbox/inboxMembership";
+import { isOrphanOrSubagent } from "@swarm/inbox/inboxMembership";
 import {
   type WorkingSetRow,
   isAssignedAwayFromViewer,
@@ -12,8 +12,8 @@ import {
   placeProjectableRow,
   deriveLiveAt,
   inboxEpoch,
-} from "@codecast/inbox/inboxProjection";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/inbox/inboxProjection";
+import type { WorkState } from "@swarm/sessions/workState";
 
 export function workingSetRowOf(s: InboxSession): WorkingSetRow {
   return {

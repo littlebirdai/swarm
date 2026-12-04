@@ -1,4 +1,4 @@
-// A `cast task ls` / `ready` / `overview` row as the server judged it:
+// A `swarm task ls` / `ready` / `overview` row as the server judged it:
 // tasks.list attaches `ready` and `open_blockers` (blockersHoldingBack's entries,
 // task-graph.md TG1), so a row whose blockers finished is not tagged blocked.
 // The labels are written here, so a time wait reads in this machine's zone.
@@ -9,7 +9,7 @@ import {
   blockerLabel,
   type Blocker,
   type WaitLabelOptions,
-} from "@codecast/tasks/graph";
+} from "@swarm/tasks/graph";
 
 type ListedTask = {
   status?: string;
@@ -34,7 +34,7 @@ export function listedBlockers(
   );
 }
 
-/** Whether `cast task ready` would list it. */
+/** Whether `swarm task ready` would list it. */
 export function listedReady(t: ListedTask): boolean {
   return t.ready ?? (t.status === "open" && listedBlockers(t).length === 0);
 }

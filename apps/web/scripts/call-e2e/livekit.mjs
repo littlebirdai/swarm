@@ -32,7 +32,7 @@ process.env.NODE_ENV ||= "production";
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const CONVEX_DIR = resolve(HERE, "../../../server");
 const KEYS = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"];
-export const ENV_CACHE = join(tmpdir(), "codecast-call-e2e", "livekit.env");
+export const ENV_CACHE = join(tmpdir(), "swarm-call-e2e", "livekit.env");
 
 function parseEnvLines(text) {
   const out = {};

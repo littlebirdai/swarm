@@ -1,4 +1,4 @@
-import { walkSources } from "@codecast/test-helpers/walkSources";
+import { walkSources } from "@swarm/test-helpers/walkSources";
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";

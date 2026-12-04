@@ -1,4 +1,4 @@
-// Relay half of `cast auth`: polls the backend for a token the web page
+// Relay half of `swarm auth`: polls the backend for a token the web page
 // deposited because it couldn't reach our localhost listener (CLI on a remote
 // machine — see convex/cliAuth.ts). Runs alongside AuthServer.waitForCallback;
 // whichever path delivers first wins.

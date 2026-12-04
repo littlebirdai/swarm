@@ -1,9 +1,9 @@
-// `cast doctor`'s multi-client self-test section.
+// `swarm doctor`'s multi-client self-test section.
 //
 // For every INSTALLED client (its binary is on PATH) this runs a cheap, offline,
 // model-free probe of the per-client machinery the daemon relies on, so a drift
 // between a client's registry descriptor and the code that consumes it fails here
-// — as a fast `cast doctor` red — instead of as a mystery in a live session.
+// — as a fast `swarm doctor` red — instead of as a mystery in a live session.
 //
 // Sub-checks, none of which spend a model turn, touch the network, or need the
 // daemon:
@@ -37,7 +37,7 @@ import {
   type AgentClientId,
   type LocalAgentClientId,
   type AgentClientDescriptor,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { parseTranscriptFor } from "./parser.js";
 import { SessionWatcher } from "./sessionWatcher.js";
 import {

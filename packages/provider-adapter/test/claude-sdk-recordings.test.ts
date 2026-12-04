@@ -3,13 +3,13 @@ import { expect } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseCanonicalEvent, type EdgeJson } from "@codecast/edge-contract";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { parseCanonicalEvent, type EdgeJson } from "@swarm/edge-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
 import type {
   ProviderEventIterator,
   SteerRequest,
-} from "@codecast/provider-contract";
-import { waitFor } from "@codecast/test-helpers/waitFor";
+} from "@swarm/provider-contract";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";

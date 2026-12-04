@@ -5,7 +5,7 @@ import { v } from "convex/values";
 import { enqueueStartSession, resolveOwnerDevice } from "./devices";
 import { cloudSeedArg } from "./cloudPlacement";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { forkSeedClientId } from "@codecast/sessions/forkSeed";
+import { forkSeedClientId } from "@swarm/sessions/forkSeed";
 import { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { enqueuePendingMessage } from "./pendingMessages";
@@ -16,7 +16,7 @@ import {
   canSessionBecomeAgent,
   agentForksFromAnyMessage,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { canOwnerOrTeamAccess, resolveCreationPrivacy } from "./privacy";
 import { previewText } from "./lib/conversationChildHelpers";
 import { conversationForShareToken } from "./lib/share-link-life.rules";
@@ -170,11 +170,11 @@ export const forkFromMessage = mutation({
     message_uuid: v.optional(v.string()),
     api_token: v.optional(v.string()),
     session_id: v.optional(v.string()),
-    // The branch's seed prompt (cast fork "<direction>"). It titles the new
+    // The branch's seed prompt (swarm fork "<direction>"). It titles the new
     // row (sibling branches otherwise all read "Fork: <parent title>") and is
     // queued to the branch as the human's own next turn: raw text, no sender,
     // stamped with a fork-seed client_id so the web can mark it (see
-    // @codecast/sessions/forkSeed). Enqueued in this same transaction
+    // @swarm/sessions/forkSeed). Enqueued in this same transaction
     // so a retried fork can never seed twice or create a branch nobody seeds.
     direction: v.optional(v.string()),
     target_agent_type: v.optional(
@@ -190,7 +190,7 @@ export const forkFromMessage = mutation({
         v.literal("antigravity"),
       ),
     ),
-    // `cast fork --cloud`: the branch runs on the cloud host, in a worktree the
+    // `swarm fork --cloud`: the branch runs on the cloud host, in a worktree the
     // CLI already acquired there. Routing goes to that device, the row and the
     // daemon args carry the worktree as project path, and the JSONL-copy fast
     // path is off (the parent's transcript is not on that machine — the
@@ -332,7 +332,7 @@ export const forkFromMessage = mutation({
     const daemonAgentType = localAgentTypeOf(agentType);
     // Refuse up front what the daemon could not honor, so no row is written for
     // a branch that would never carry its history: a fork into a client whose
-    // transcript codecast cannot rebuild, or a mid-history fork on a client that
+    // transcript swarm cannot rebuild, or a mid-history fork on a client that
     // can only copy its whole context (native fork). The UI hides these
     // affordances from the same registry facts; this is the API's guard.
     const targetLabel = AGENT_CLIENTS[daemonAgentType].displayName;

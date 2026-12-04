@@ -74,15 +74,15 @@ describe("PublishedPageEmbed header actions", () => {
 
   test("open points at the public share URL, not the serving origin", () => {
     const html = markup("my-page");
-    expect(html).toContain('href="https://codecast.sh/a/my-page"');
-    expect(html).not.toContain('href="https://convex.codecast.sh');
+    expect(html).toContain('href="https://swarm.littlebird.ai/a/my-page"');
+    expect(html).not.toContain('href="https://convex.swarm.littlebird.ai');
   });
 });
 
 const written: string[] = [];
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/inbox",
+  url: "https://swarm.littlebird.ai/inbox",
 });
 const restoreGlobals = replaceGlobals({
   window: Object.assign(dom.window, { innerWidth: 1400 }),
@@ -131,14 +131,14 @@ describe("PublishedPageEmbed copy", () => {
     ) as HTMLButtonElement;
     expect(btn).toBeTruthy();
     await act(() => btn.click());
-    expect(written).toEqual(["https://codecast.sh/a/my-page"]);
+    expect(written).toEqual(["https://swarm.littlebird.ai/a/my-page"]);
     expect(toasts.events().filter(({ kind }) => kind === "error")).toEqual([]);
     await toasts.clear();
     await act(() => root.unmount());
   });
 });
 
-// The frame opens short; a page that declares <meta name="codecast:height">
+// The frame opens short; a page that declares <meta name="swarm:height">
 // opens at the height it asked for, never past its own content.
 describe("PublishedPageEmbed height", () => {
   test("opens at 420, or at the page's declared height, and Expand doubles it", async () => {
@@ -161,7 +161,7 @@ describe("PublishedPageEmbed height", () => {
         act(() => {
           dom.window.dispatchEvent(
             new dom.window.MessageEvent("message", {
-              data: { type: "codecast:height", height, preferred },
+              data: { type: "swarm:height", height, preferred },
               source: frame.contentWindow,
             }),
           );
@@ -308,7 +308,7 @@ describe("PublishedPageEmbed notes", () => {
       );
       await act(() => toggle.click());
       expect(sent.at(-1)).toMatchObject({
-        type: "codecast:notes",
+        type: "swarm:notes",
         pinMode: true,
         notes: [],
       });
@@ -327,13 +327,13 @@ describe("PublishedPageEmbed notes", () => {
         });
       // Another window cannot write into the batch.
       await fromFrame(
-        { type: "codecast:note-add", point: { x: 0.5, y: 0.5 } },
+        { type: "swarm:note-add", point: { x: 0.5, y: 0.5 } },
         window,
       );
       expect(useInboxStore.getState().getReviewComments("conv-1")).toEqual([]);
 
       await fromFrame({
-        type: "codecast:note-add",
+        type: "swarm:note-add",
         point: { x: 0.25, y: 0.4 },
         snippet: "Needs you now",
       });
@@ -347,7 +347,7 @@ describe("PublishedPageEmbed notes", () => {
         },
       });
       expect(note.quote).toBe(
-        'Published page "Published page" (https://codecast.sh/a/notes-page), at "Needs you now"',
+        'Published page "Published page" (https://swarm.littlebird.ai/a/notes-page), at "Needs you now"',
       );
       expect(sent.at(-1)).toMatchObject({
         editing: note.id,
@@ -355,7 +355,7 @@ describe("PublishedPageEmbed notes", () => {
       });
 
       await fromFrame({
-        type: "codecast:note-body",
+        type: "swarm:note-body",
         id: note.id,
         body: " fix this first ",
       });
@@ -364,7 +364,7 @@ describe("PublishedPageEmbed notes", () => {
       );
       expect(container.querySelector("[aria-pressed]")!.textContent).toBe("1");
 
-      await fromFrame({ type: "codecast:note-remove", id: note.id });
+      await fromFrame({ type: "swarm:note-remove", id: note.id });
       expect(useInboxStore.getState().getReviewComments("conv-1")).toEqual([]);
       expect(sent.at(-1)).toMatchObject({ notes: [], editing: null });
     } finally {

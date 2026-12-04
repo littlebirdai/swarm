@@ -1,5 +1,5 @@
 // Run as its own process (daemon.liveness-terminal.e2e.test.ts), which hands it
-// a scratch CODECAST_DIR: the daemon reads it once, at module load.
+// a scratch SWARM_DIR: the daemon reads it once, at module load.
 //
 // The shape this pins: a session codecast once resumed into its own tmux is
 // still a managed row on the server after the person resumed it by hand in
@@ -19,10 +19,7 @@ import { defaultConfigDir } from "../config/configDir.js";
 
 const dir = defaultConfigDir();
 // Never write a registry claim into the human's own config dir.
-assert.ok(
-  dir.startsWith(tmpdir()),
-  `scratch CODECAST_DIR expected, got ${dir}`,
-);
+assert.ok(dir.startsWith(tmpdir()), `scratch SWARM_DIR expected, got ${dir}`);
 const { cacheSessionProcess, getCachedSessionProcess } =
   await import("../daemon.js");
 const { reconcileSessionLiveness } = await import("../resource-governor.js");

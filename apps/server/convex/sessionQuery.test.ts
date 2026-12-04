@@ -3,8 +3,8 @@ import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
 import { hashToken } from "@platform/auth/convex";
 import schema from "./schema";
-import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@codecast/blame";
-import { parseSessionQuery } from "@codecast/search/sessionQuery";
+import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@swarm/blame";
+import { parseSessionQuery } from "@swarm/search/sessionQuery";
 import { narrowByOperators, OPERATOR_LIMITS } from "./sessionQuerySearch";
 import {
   fileQueryPrefixes,
@@ -30,8 +30,8 @@ describe("sessionQueryCore", () => {
   });
 
   test("a worktree checkout names the folder that holds its siblings", () => {
-    expect(worktreeContainer("/r/.codecast/worktrees/fix-auth")).toBe(
-      "/r/.codecast/worktrees/",
+    expect(worktreeContainer("/r/.swarm/worktrees/fix-auth")).toBe(
+      "/r/.swarm/worktrees/",
     );
     expect(worktreeContainer("/r/.claude/worktrees/a/b")).toBe(
       "/r/.claude/worktrees/",
@@ -242,7 +242,7 @@ describe("operator search end to end", () => {
       ] as const) {
         await ctx.db.insert("commits", {
           sha: sha + "0".repeat(30),
-          message: `squash: unrelated subject\n\n${SESSION_TRAILER_KEY}: ${sessionTrailerValue(String(named), "https://codecast.sh")}`,
+          message: `squash: unrelated subject\n\n${SESSION_TRAILER_KEY}: ${sessionTrailerValue(String(named), "https://swarm.littlebird.ai")}`,
           author_name: "v",
           author_email: "v@x.com",
           timestamp: now - 100000,
@@ -510,7 +510,7 @@ describe("operator search at volume", () => {
         }
         // A pile of worktrees that sorts before an old checkout, one of which edited src/wt.ts.
         for (let i = 0; i < 30; i++) {
-          const root = `/Users/v/a/.codecast/worktrees/w${String(i).padStart(2, "0")}`;
+          const root = `/Users/v/a/.swarm/worktrees/w${String(i).padStart(2, "0")}`;
           const c = await conv(`Worktree task ${i}`, {
             git_root: root,
             project_path: root,

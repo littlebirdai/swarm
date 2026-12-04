@@ -1,4 +1,4 @@
-// Who is in a chat room, on both of its sides. A room's codecast audience is
+// Who is in a chat room, on both of its sides. A room's swarm audience is
 // its member rows (private, DM) or the whole team (public, agents); a Slack
 // mirror adds the Slack channel's own roster. The member panel renders one
 // list from both, joined through the Slack people mapping, so a teammate who is
@@ -9,7 +9,7 @@ import type { ChatSlackLinkRow, ChatSlackPersonRow } from "../store/chatSlice";
 
 /** One side of one person. "team": in by being on the team (a public room),
  *  so there is nothing to toggle. "none": they have no identity on that side
- *  (no codecast account, or not matched to a Slack person). */
+ *  (no swarm account, or not matched to a Slack person). */
 export type RosterSide = "in" | "out" | "team" | "none";
 
 export type RosterRow = {
@@ -40,7 +40,7 @@ export function buildChannelRoster(opts: {
     slackById.set(p.slack_user_id, p);
     // A teammate with several Slack accounts is represented by the one in
     // the channel, so their row says "in" rather than offering an invite.
-    const uid = p.codecast_user_id ? String(p.codecast_user_id) : null;
+    const uid = p.swarm_user_id ? String(p.swarm_user_id) : null;
     if (uid && (!slackByUser.has(uid) || inSlack.has(p.slack_user_id)))
       slackByUser.set(uid, p);
   }
@@ -92,7 +92,7 @@ export function buildChannelRoster(opts: {
       if (seenSlack.has(sid)) continue;
       const sp = slackById.get(sid);
       // Mapped to a teammate the roster above already placed.
-      if (sp?.codecast_user_id && seenUsers.has(String(sp.codecast_user_id)))
+      if (sp?.swarm_user_id && seenUsers.has(String(sp.swarm_user_id)))
         continue;
       rows.push({
         key: `s:${sid}`,

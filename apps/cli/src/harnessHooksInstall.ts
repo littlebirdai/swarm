@@ -1,7 +1,7 @@
 // Install and remove the codecast hooks listed in HARNESS_HOOKS
-// (@codecast/agent-clients/harnessHooks). This is the only place that registers them, so
+// (@swarm/agent-clients/harnessHooks). This is the only place that registers them, so
 // the one switch that governs them (`hooks_enabled`) is checked in one place:
-// setup, `cast update`, the automatic update, and the daemon's refresh after
+// setup, `swarm update`, the automatic update, and the daemon's refresh after
 // a self update all come through `syncHarnessHooks`.
 //
 // Loaded lazily by index.ts (bench/bootGraph.guard.test.ts): the hook scripts
@@ -13,8 +13,8 @@ import {
   HARNESS_HOOKS,
   harnessHookWanted,
   type HarnessHook,
-} from "@codecast/agent-clients/harnessHooks";
-import { snippetBySlug } from "@codecast/snippets/snippets";
+} from "@swarm/agent-clients/harnessHooks";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import {
   installOwnedHook,
   removeOwnedHook,
@@ -22,7 +22,7 @@ import {
   removeOwnedStatusLine,
 } from "./capabilities/hooks.js";
 import { removeHarnessFile, writeHarnessFile } from "./harness.js";
-import { CODECAST_STATUS_HOOK } from "./statusHook.js";
+import { SWARM_STATUS_HOOK } from "./statusHook.js";
 import { SESSION_REGISTER_HOOK } from "./sessionRegisterHook.js";
 import { THREAD_STATE_HOOK } from "./threadStateHook.js";
 import {
@@ -33,7 +33,7 @@ import {
 } from "./taskContextHook.js";
 import { USER_PROMPT_HOOK, USER_PROMPT_HOOK_FILE } from "./userPromptHook.js";
 import {
-  CODECAST_STATUSLINE_HOOK,
+  SWARM_STATUSLINE_HOOK,
   STATUSLINE_HOOK_FILE,
 } from "./statuslineHook.js";
 import {
@@ -43,12 +43,12 @@ import {
 import { claudeConfigDirs } from "./claudeConfigDirs.js";
 
 const SCRIPTS: Record<string, string> = {
-  "codecast-status.sh": CODECAST_STATUS_HOOK,
+  "swarm-status.sh": SWARM_STATUS_HOOK,
   "session-register.sh": SESSION_REGISTER_HOOK,
   "thread-state.sh": THREAD_STATE_HOOK,
   [TASK_CONTEXT_HOOK_FILE]: TASK_CONTEXT_HOOK,
   [USER_PROMPT_HOOK_FILE]: USER_PROMPT_HOOK,
-  [STATUSLINE_HOOK_FILE]: CODECAST_STATUSLINE_HOOK,
+  [STATUSLINE_HOOK_FILE]: SWARM_STATUSLINE_HOOK,
   [SESSION_TRAILER_HOOK_FILE]: SESSION_TRAILER_HOOK,
 };
 
@@ -65,7 +65,7 @@ const CODEX_TWINS: Record<string, { install: () => void; remove: () => void }> =
 // Retired: its Bash edit capture moved into the daemon. The entries come out
 // of settings.json; the script stays as a no-op so an entry some other copy of
 // settings.json still holds finds a file instead of failing the tool call.
-const RETIRED_SHELL_CHANGES = "codecast-shell-changes.sh";
+const RETIRED_SHELL_CHANGES = "swarm-shell-changes.sh";
 const RETIRED_SHELL_CHANGES_EVENTS = [
   "PreToolUse",
   "PostToolUse",

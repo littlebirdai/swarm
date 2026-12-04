@@ -2,13 +2,13 @@
 // it came from, and how the list's tabs, filters, groups and sorts read those
 // facts. The Decisions page and Flows' For you both arrange their rows here,
 // so the two lists agree on every row's owner, group and order. Pure.
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import {
   decisionOwnerOf,
   type DecisionOwnerRef,
-} from "@codecast/decisions/decisionAreas";
-import { byImpact } from "@codecast/decisions/decisionImpact";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
+} from "@swarm/decisions/decisionAreas";
+import { byImpact } from "@swarm/decisions/decisionImpact";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
 
 type Row = Pick<
   SessionDecisionItem,
@@ -399,7 +399,7 @@ export type DecisionGroup<T> = {
 
 /**
  * The rows as the list draws them: the tab, then the filters, ordered, then
- * grouped on one or two axes (a pair is one header, "Ashot · Codecast"). Groups
+ * grouped on one or two axes (a pair is one header, "Ashot · Swarm"). Groups
  * run in the order of their first row, so the group holding the most urgent
  * decision leads; the Team view by owner always draws the Unassigned group,
  * even empty, so nobody reads its absence as a hole.

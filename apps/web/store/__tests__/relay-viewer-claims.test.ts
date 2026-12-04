@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { RelayEvent } from "@codecast/relay-client";
+import type { RelayEvent } from "@swarm/relay-client";
 import {
   applyRelayViewerSignal,
   applyRelayViewerStatus,

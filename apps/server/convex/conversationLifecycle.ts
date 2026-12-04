@@ -19,18 +19,18 @@ import {
 import {
   checkoutInUseMessage,
   posixRepoBasename,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import {
   stampConversationHide,
   type PlainConversationFields,
 } from "./lib/sessionStatusWriter";
-import { HISTORY_IMPORT_INBOX_MS } from "@codecast/inbox/inboxProjection";
+import { HISTORY_IMPORT_INBOX_MS } from "@swarm/inbox/inboxProjection";
 import { Doc, Id } from "./_generated/dataModel";
 import { checkRateLimit } from "./rateLimit";
 import { internal } from "./_generated/api";
 import { stampRunConversation } from "./lib/agentTaskRows";
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
 import { isSessionOwner } from "./sessionOwners";
 import {
   resolveCreationPrivacy,
@@ -213,7 +213,7 @@ export const createConversation = mutation({
       if (movedTo) {
         const shortId = movedTo.short_id ?? movedTo._id.toString().slice(0, 7);
         throw new Error(
-          `Session moved to another account as ${shortId}; run \`cast pull ${shortId}\` to bring it back here`,
+          `Session moved to another account as ${shortId}; run \`swarm pull ${shortId}\` to bring it back here`,
         );
       }
     }
@@ -590,7 +590,7 @@ export const createQuickSession = mutation({
     isolated: v.optional(v.boolean()),
     worktree_name: v.optional(v.string()),
     // "Run in the cloud": the row is parked on this remote device until a local
-    // daemon prepares the host and places it (cloud_spawn → cast cloud start).
+    // daemon prepares the host and places it (cloud_spawn → swarm cloud start).
     cloud_device_id: v.optional(v.string()),
     // With cloud_device_id: its own worktree on the host (absent = isolated)
     // or the host's main checkout (shared; refused up front when another

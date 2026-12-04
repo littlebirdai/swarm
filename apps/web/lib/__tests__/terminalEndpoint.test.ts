@@ -183,7 +183,7 @@ describe("getTerminalEndpoint", () => {
   test("the force-relay dev override makes every pane look remote", async () => {
     // Without it the relay transport is untestable on a single machine: the
     // loopback probe always wins.
-    store.set("CAST_TERM_FORCE_RELAY", "1");
+    store.set("SWARM_TERM_FORCE_RELAY", "1");
     session.set("cast_term_endpoint", JSON.stringify(THIS_MACHINE));
     probeAnswers(true);
     expect(await getTerminalEndpoint(noDevices)).toBeNull();
@@ -305,14 +305,14 @@ describe("a pane on a cloud host this laptop manages", () => {
   test("the relay dev switch still forces the relay", async () => {
     const host = { port: 50003, token: "host-tok", deviceId: "cloud-c" };
     const calls = loopback({ hostPort: 50003, forwardTo: 60003 });
-    store.set("CAST_TERM_FORCE_RELAY", "1");
+    store.set("SWARM_TERM_FORCE_RELAY", "1");
     try {
       expect(
         await getTerminalEndpoint(hostAndHere(host), { deviceId: "cloud-c" }),
       ).toBeNull();
       expect(calls.some((c) => c.includes("/term/forward"))).toBe(false);
     } finally {
-      store.delete("CAST_TERM_FORCE_RELAY");
+      store.delete("SWARM_TERM_FORCE_RELAY");
     }
   });
 });

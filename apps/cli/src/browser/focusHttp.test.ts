@@ -29,8 +29,8 @@ const tab = (id: string, over: Partial<FocusTab> = {}): FocusTab => ({
 describe("tabId", () => {
   test("prints the 8-char prefix the web parses back", () => {
     expect(shortTabId(T2)).toBe("4A2CDC7E");
-    expect(tabLine(T2, "next: cast browser snapshot")).toBe(
-      "tab 4A2CDC7E — next: cast browser snapshot",
+    expect(tabLine(T2, "next: swarm browser snapshot")).toBe(
+      "tab 4A2CDC7E — next: swarm browser snapshot",
     );
     expect(tabLine(T2)).toBe("tab 4A2CDC7E");
   });

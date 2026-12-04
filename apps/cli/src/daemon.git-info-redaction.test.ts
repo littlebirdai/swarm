@@ -8,7 +8,7 @@ import { setKnownValuesForTest } from "./known-value-redaction.js";
 
 // getGitInfo's diff and status go to the server as conversation_git_diffs,
 // which team viewers read. A Vault value written into a tracked file
-// (`cast vault get x > config.json`) was uploaded there in plain text while
+// (`swarm vault get x > config.json`) was uploaded there in plain text while
 // the same value in a tool result came out redacted.
 
 const VALUE = "zz-vault-value-9f3k2m8q7w";

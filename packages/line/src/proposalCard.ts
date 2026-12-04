@@ -5,7 +5,7 @@
 // real conversation that shows it, and what is risked. The proposal's full
 // document stays beside it for whoever wants to read it.
 //
-// A words node writes the fields (agentwatch-trial/proposal-words.md), `cast
+// A words node writes the fields (agentwatch-trial/proposal-words.md), `swarm
 // card proposal` validates them into a file, and a gate's card attribute
 // names that file (cardFile.ts readGateCard).
 import {
@@ -15,7 +15,7 @@ import {
   type CardOverturns,
   type RiskClass,
 } from "./changeCard";
-import { receivedWords } from "@codecast/ingest/moments";
+import { receivedWords } from "@swarm/ingest/moments";
 
 export interface ProposalCase {
   /** The finding (sg-N) the case comes from. */
@@ -60,14 +60,14 @@ export type ProposalAudience = (typeof PROPOSAL_AUDIENCES)[number];
 /** The answer the proposal's author recommends, keyed like the gate's options: Build it, Revise, Not now. */
 export const PROPOSAL_VERDICTS = ["build", "revise", "wait"] as const;
 export type ProposalVerdict = (typeof PROPOSAL_VERDICTS)[number];
-/** The gate option each verdict answers (agentwatch-trial.cast proposal_gate: [A] Build it, [R] Revise, [D] Not now). */
+/** The gate option each verdict answers (agentwatch-trial.swarm proposal_gate: [A] Build it, [R] Revise, [D] Not now). */
 export const PROPOSAL_VERDICT_KEY: Record<ProposalVerdict, string> = {
   build: "A",
   revise: "R",
   wait: "D",
 };
 
-/** What the run's proof station showed, copied from its prove.json by `cast card proposal --prove`: code-written, never the author's. */
+/** What the run's proof station showed, copied from its prove.json by `swarm card proposal --prove`: code-written, never the author's. */
 export interface ProposalProof {
   /** "replay": a real conversation's step replayed on main; "test": a code test; anything else as the station named it. */
   rung: string;
@@ -159,9 +159,9 @@ export interface ProposalCard {
   overturns?: CardOverturns;
   /** The project expectation the miss breaks, by id, when that line's own words describe it; null when none does. Absent on older cards, which show the case finding's subject. */
   rule?: string | null;
-  /** What the run's proof station showed. A line run's card always carries it (`cast card proposal --prove`); absent only on older cards. */
+  /** What the run's proof station showed. A line run's card always carries it (`swarm card proposal --prove`); absent only on older cards. */
   proof?: ProposalProof;
-  /** Each other waiting card whose fix changes the same code, with how the two interact; `cast card proposal --task` refuses a card that leaves one out. */
+  /** Each other waiting card whose fix changes the same code, with how the two interact; `swarm card proposal --task` refuses a card that leaves one out. */
   alongside?: ProposalAlongside[];
 }
 
@@ -182,7 +182,7 @@ export const isProposalCard = (x: unknown): boolean =>
 /**
  * Every problem with a proposal card, each naming its field, so the node that
  * wrote it can fix exactly that. `line`: the card a line run is about to show
- * (`cast card proposal`, a recard), which must carry its recommendation and
+ * (`swarm card proposal`, a recard), which must carry its recommendation and
  * its proof; cards stored before both existed still read.
  */
 export function validateProposalCard(
@@ -250,7 +250,7 @@ export function validateProposalCard(
       )
         err(
           "case.quote",
-          "holds only codecast's marks; quote a line someone received, or set case to null",
+          "holds only swarm's marks; quote a line someone received, or set case to null",
         );
       text("case.missing", c.case.missing, MAX_FEW_WORDS);
       if (
@@ -317,7 +317,7 @@ export function validateProposalCard(
   if (c.proof === undefined && opts.line)
     err(
       "proof",
-      "required: the proof station's rung and outcome (cast card proposal --prove <prove.json>)",
+      "required: the proof station's rung and outcome (swarm card proposal --prove <prove.json>)",
     );
   if (
     c.proof !== undefined &&

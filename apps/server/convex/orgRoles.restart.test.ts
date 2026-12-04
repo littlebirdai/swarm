@@ -13,12 +13,12 @@ import {
   standingConversationOf,
 } from "./orgRoles";
 import { performUndo } from "./orgChanges";
-import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
-import { HEAD_OF_PEOPLE_HANDLE } from "@codecast/org/orgLead";
+import { isBootstrapPrompt } from "@swarm/messages/machineMessages";
+import { HEAD_OF_PEOPLE_HANDLE } from "@swarm/org/orgLead";
 import { HEAD_INBOX_TITLE, ROLE_AGENDA_TITLE } from "./lib/orgRoutine";
 import { queueOrder } from "./lib/sessionQueue";
 
-// `cast role restart` (org-roles-standing.md T4): plain restarts the standing
+// `swarm role restart` (org-roles-standing.md T4): plain restarts the standing
 // session in place; `--fresh` starts a new one seeded like a first standing
 // session and retires the old.
 
@@ -164,7 +164,7 @@ async function lead(ctx: any) {
 const live = (t: any) =>
   !["cancelled", "completed", "failed"].includes(t.status);
 
-describe("cast role restart --fresh", () => {
+describe("swarm role restart --fresh", () => {
   test("seats a new conversation with a pending opening and retires the old seat without adopting the project's session", async () => {
     const { ctx, tables } = world();
     const role = await lead(ctx);
@@ -238,7 +238,7 @@ describe("cast role restart --fresh", () => {
   test("the new seat runs and bills on the old seat's runner, not on the admin who restarted it", async () => {
     const { ctx, tables } = world();
     const role = await lead(ctx);
-    // The seat moved to another account since it was seated (cast role move).
+    // The seat moved to another account since it was seated (swarm role move).
     tables.conversations.find((c) => c._id === "mine")!.user_id = RUNNER;
     await performRestartRole(ctx, ME as any, {
       role_id: String(role._id),
@@ -357,7 +357,7 @@ describe("cast role restart --fresh", () => {
         t.schedule_type === "recurring" &&
         String(t.role_id) === String(role._id),
     )!;
-    // A person's cancel (cast trigger cancel) completes the trigger.
+    // A person's cancel (swarm trigger cancel) completes the trigger.
     check.status = "completed";
     await performRestartRole(ctx, ME as any, {
       role_id: String(role._id),
@@ -534,7 +534,7 @@ describe("cast role restart --fresh", () => {
         role_id: String(role._id),
         fresh: true,
       }),
-    ).rejects.toThrow(/Runner.*cast role move @infra/);
+    ).rejects.toThrow(/Runner.*swarm role move @infra/);
     expect(tables.anchors.find((a) => a._id === anchorId)!.status).not.toBe(
       "decommissioned",
     );

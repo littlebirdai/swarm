@@ -1,5 +1,5 @@
 import { type ProcRow, descendantRows } from "./processTable.js";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 import { isRecognizedAgentComm } from "./sessionProcessMatcher.js";
 import { redactSecrets } from "./redact.js";
 import { TerminalHoldError } from "./terminalHold.js";
@@ -260,7 +260,7 @@ function assertPromptAbsent(
 }
 
 // The check every paste runs before it touches the pane, whoever wrote the
-// message: a person in the composer or a session's cast send. The pane does
+// message: a person in the composer or a session's swarm send. The pane does
 // not care who is typing, and keying this on the author is how a typed
 // message pasted into a dialog that had just refused a session message
 // (2026-09-15). Card answers (polls) never reach this: they answer the dialog.

@@ -16,7 +16,7 @@ import {
   validHeaderValue,
   type GuardedFetch,
   type HostLookup,
-} from "@codecast/ext-runner/isolation";
+} from "@swarm/ext-runner/isolation";
 import {
   checkExec,
   checkFs,
@@ -246,9 +246,9 @@ export async function serveHostCall(
     }
     case "codecast.call": {
       if (!adapters.codecast)
-        throw new Error("No codecast adapter on this machine");
+        throw new Error("No swarm adapter on this machine");
       if (typeof args[0] !== "string" || !args[0])
-        throw new Error("Malformed codecast call");
+        throw new Error("Malformed swarm call");
       return json(
         await adapters.codecast(
           {

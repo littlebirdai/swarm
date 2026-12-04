@@ -4,14 +4,14 @@
 // conversation already began with, so the sheet and the home never drift and
 // day two does not look like day one. Someone new gets starters that ask them
 // for the details; someone back gets whole asks, a routine among them.
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   LANE_COPY,
   firstAsks,
   type MailAbilities,
-} from "@codecast/client-models/simple/lane";
-import { ASKS } from "@codecast/client-models/simple/assistant-asks";
+} from "@swarm/client-models/simple/lane";
+import { ASKS } from "@swarm/client-models/simple/assistant-asks";
 
 /** Starters stop being offered once the person has this many conversations
  *  with the assistant: by then they know what to ask. */

@@ -29,20 +29,20 @@ import {
 
 describe("stripEnvPrefix", () => {
   test("strips several assignments, including quoted values", () => {
-    expect(stripEnvPrefix('FOO=1 BAR="a b" cast task ready')).toBe(
-      "cast task ready",
+    expect(stripEnvPrefix('FOO=1 BAR="a b" swarm task ready')).toBe(
+      "swarm task ready",
     );
   });
 
   test("strips an `env` prefix with -u flags and assignments", () => {
-    expect(stripEnvPrefix("env -u CLAUDECODE FOO=1 cast send jx7a6xc hi")).toBe(
-      "cast send jx7a6xc hi",
-    );
+    expect(
+      stripEnvPrefix("env -u CLAUDECODE FOO=1 swarm send jx7a6xc hi"),
+    ).toBe("swarm send jx7a6xc hi");
   });
 
   test("does not eat an assignment-looking word past the command start", () => {
-    expect(stripEnvPrefix("cast config browser_capture=off")).toBe(
-      "cast config browser_capture=off",
+    expect(stripEnvPrefix("swarm config browser_capture=off")).toBe(
+      "swarm config browser_capture=off",
     );
   });
 
@@ -61,24 +61,24 @@ describe("stripEnvPrefix", () => {
 
   test("still strips a quoted list assignment that has a command after it", () => {
     const list = Array.from({ length: 40 }, (_, i) => `'event_${i}'`).join(",");
-    expect(stripEnvPrefix(`T="${list}" cast task ready`)).toBe(
-      "cast task ready",
+    expect(stripEnvPrefix(`T="${list}" swarm task ready`)).toBe(
+      "swarm task ready",
     );
   });
 });
 
 describe("parseCastCommandString with env prefixes", () => {
-  test("an env-prefixed cast browser command still parses as a cast row", () => {
+  test("an env-prefixed swarm browser command still parses as a swarm row", () => {
     const parsed = parseCastCommandString(
-      "CAST_BROWSER_LEGACY=1 cast browser open example.com",
+      "SWARM_BROWSER_LEGACY=1 swarm browser open example.com",
     );
     expect(parsed?.category).toBe("browser");
     expect(parsed?.subcommand).toBe("open");
-    expect(parsed?.fullCmd).toBe("cast browser open example.com");
+    expect(parsed?.fullCmd).toBe("swarm browser open example.com");
   });
 
   test("cd prefix and env prefix compose", () => {
-    const parsed = parseCastCommandString("cd /repo && FOO=1 cast task ready");
+    const parsed = parseCastCommandString("cd /repo && FOO=1 swarm task ready");
     expect(parsed?.category).toBe("task");
   });
 
@@ -89,77 +89,77 @@ describe("parseCastCommandString with env prefixes", () => {
 
 describe("stripCdPrefix", () => {
   test.each([";", "&&"])("strips a cd prefix followed by %s", (separator) => {
-    expect(stripCdPrefix(`cd /repo ${separator} cast task ready`)).toBe(
-      "cast task ready",
+    expect(stripCdPrefix(`cd /repo ${separator} swarm task ready`)).toBe(
+      "swarm task ready",
     );
   });
 
   test("does not strip a `cd` that isn't a leading prefixed command", () => {
     // No `;`/`&&` separator — not a prefix, so leave it alone.
-    expect(stripCdPrefix('cast doc create "cd into the dir"')).toBe(
-      'cast doc create "cd into the dir"',
+    expect(stripCdPrefix('swarm doc create "cd into the dir"')).toBe(
+      'swarm doc create "cd into the dir"',
     );
   });
 });
 
 describe("parseCastCommandString", () => {
-  test("parses a bare `cast send`", () => {
+  test("parses a bare `swarm send`", () => {
     expect(
-      parseCastCommandString('cast send jx7a6xc "coordinating on the header"'),
+      parseCastCommandString('swarm send jx7a6xc "coordinating on the header"'),
     ).toEqual({
       category: "send",
       subcommand: "jx7a6xc",
       args: '"coordinating on the header"',
-      fullCmd: 'cast send jx7a6xc "coordinating on the header"',
-      raw: 'cast send jx7a6xc "coordinating on the header"',
+      fullCmd: 'swarm send jx7a6xc "coordinating on the header"',
+      raw: 'swarm send jx7a6xc "coordinating on the header"',
     });
   });
 
   test("parses through a leading `cd <dir>;` prefix (the outbound-card regression)", () => {
-    // Agents prefix `cast send` with a cd into the repo; the card must still render.
+    // Agents prefix `swarm send` with a cd into the repo; the card must still render.
     const raw =
-      'cd /Users/ashot/src/codecast; cast send jx7a6xc "Coordinating on the header"';
+      'cd /Users/ashot/src/codecast; swarm send jx7a6xc "Coordinating on the header"';
     expect(parseCastCommandString(raw)).toEqual({
       category: "send",
       subcommand: "jx7a6xc",
       args: '"Coordinating on the header"',
-      fullCmd: 'cast send jx7a6xc "Coordinating on the header"',
+      fullCmd: 'swarm send jx7a6xc "Coordinating on the header"',
       raw,
     });
   });
 
   test("parses through a leading `cd <dir> &&` prefix", () => {
-    const r = parseCastCommandString("cd /repo && cast read jx70ntf 12:20");
+    const r = parseCastCommandString("cd /repo && swarm read jx70ntf 12:20");
     expect(r).toEqual({
       category: "read",
       subcommand: "jx70ntf",
       args: "12:20",
-      fullCmd: "cast read jx70ntf 12:20",
-      raw: "cd /repo && cast read jx70ntf 12:20",
+      fullCmd: "swarm read jx70ntf 12:20",
+      raw: "cd /repo && swarm read jx70ntf 12:20",
     });
   });
 
   test("parses through a `bash -c` wrapper", () => {
-    const r = parseCastCommandString(`bash -c 'cast task done ct-123'`);
+    const r = parseCastCommandString(`bash -c 'swarm task done ct-123'`);
     expect(r).toEqual({
       category: "task",
       subcommand: "done",
       args: "ct-123",
-      fullCmd: "cast task done ct-123",
-      raw: `bash -c 'cast task done ct-123'`,
+      fullCmd: "swarm task done ct-123",
+      raw: `bash -c 'swarm task done ct-123'`,
     });
   });
 
   test("parses through a `bash -c` wrapper with an inner cd prefix", () => {
     const r = parseCastCommandString(
-      `bash -c "cd /repo; cast plan show pl-77"`,
+      `bash -c "cd /repo; swarm plan show pl-77"`,
     );
     expect(r).toEqual({
       category: "plan",
       subcommand: "show",
       args: "pl-77",
-      fullCmd: "cast plan show pl-77",
-      raw: `bash -c "cd /repo; cast plan show pl-77"`,
+      fullCmd: "swarm plan show pl-77",
+      raw: `bash -c "cd /repo; swarm plan show pl-77"`,
     });
   });
 
@@ -169,7 +169,7 @@ describe("parseCastCommandString", () => {
     expect(parseCastCommandString("")).toBeNull();
   });
 
-  test("does not treat `castle` as `cast` (word boundary)", () => {
+  test("does not treat `castle` as `swarm` (word boundary)", () => {
     expect(parseCastCommandString("castle build")).toBeNull();
   });
 });
@@ -177,127 +177,125 @@ describe("parseCastCommandString", () => {
 describe("splitShellSegments", () => {
   test("splits on pipes, semicolons and newlines", () => {
     expect(
-      splitShellSegments(
-        "cast browser shot | tail -1; sleep 2\ncast browser read",
-      ),
-    ).toEqual(["cast browser shot", "tail -1", "sleep 2", "cast browser read"]);
+      splitShellSegments("swarm feed | tail -1; sleep 2\nswarm ls"),
+    ).toEqual(["swarm feed", "tail -1", "sleep 2", "swarm ls"]);
   });
 
   test("drops redirects and their targets, file descriptor included", () => {
     expect(
-      splitShellSegments('cast browser do "click e13" 2>&1 | tail -1'),
-    ).toEqual(['cast browser do "click e13"', "tail -1"]);
-    expect(splitShellSegments("cast read jx7a6xc > /tmp/out.txt")).toEqual([
-      "cast read jx7a6xc",
+      splitShellSegments('swarm browser do "click e13" 2>&1 | tail -1'),
+    ).toEqual(['swarm browser do "click e13"', "tail -1"]);
+    expect(splitShellSegments("swarm read jx7a6xc > /tmp/out.txt")).toEqual([
+      "swarm read jx7a6xc",
     ]);
   });
 
   test("an operator inside a quoted message body never splits the command", () => {
     expect(
-      splitShellSegments(`cast send jx7a6xc "ship it; then tell me | ok"`),
-    ).toEqual([`cast send jx7a6xc "ship it; then tell me | ok"`]);
+      splitShellSegments(`swarm send jx7a6xc "ship it; then tell me | ok"`),
+    ).toEqual([`swarm send jx7a6xc "ship it; then tell me | ok"`]);
   });
 
   test("keeps a heredoc body with the command that opened it", () => {
     const raw =
-      "cast send jx7a6xc - <<'EOF'\nfirst | line\nsecond; line\nEOF\necho done";
+      "swarm send jx7a6xc - <<'EOF'\nfirst | line\nsecond; line\nEOF\necho done";
     expect(splitShellSegments(raw)).toEqual([
-      "cast send jx7a6xc - <<'EOF'\nfirst | line\nsecond; line\nEOF",
+      "swarm send jx7a6xc - <<'EOF'\nfirst | line\nsecond; line\nEOF",
       "echo done",
     ]);
   });
 
   test("command substitution stays inside its word", () => {
     expect(
-      splitShellSegments('cast doc create "$(basename /a/b; echo x)"'),
-    ).toEqual(['cast doc create "$(basename /a/b; echo x)"']);
+      splitShellSegments('swarm doc create "$(basename /a/b; echo x)"'),
+    ).toEqual(['swarm doc create "$(basename /a/b; echo x)"']);
   });
 });
 
 describe("stripTimeoutPrefix", () => {
   test("strips the guard and its flags", () => {
-    expect(stripTimeoutPrefix("timeout 90 cast browser shot")).toBe(
-      "cast browser shot",
+    expect(stripTimeoutPrefix("timeout 90 swarm browser shot")).toBe(
+      "swarm browser shot",
     );
-    expect(stripTimeoutPrefix("gtimeout 2.5s cast browser read")).toBe(
-      "cast browser read",
+    expect(stripTimeoutPrefix("gtimeout 2.5s swarm browser read")).toBe(
+      "swarm browser read",
     );
-    expect(stripTimeoutPrefix("timeout -k 5 30 cast browser click #e1")).toBe(
-      "cast browser click #e1",
+    expect(stripTimeoutPrefix("timeout -k 5 30 swarm browser click #e1")).toBe(
+      "swarm browser click #e1",
     );
   });
 
   test("leaves a command that only mentions a timeout alone", () => {
-    expect(stripTimeoutPrefix("cast browser click --timeout 30")).toBe(
-      "cast browser click --timeout 30",
+    expect(stripTimeoutPrefix("swarm browser click --timeout 30")).toBe(
+      "swarm browser click --timeout 30",
     );
   });
 });
 
 describe("parseCastCommandString through shell furniture", () => {
   // The transcript rows that rendered as raw shell instead of browser cards:
-  // every one of them wraps `cast browser` in a timeout guard and a pipe.
+  // every one of them wraps `swarm browser` in a timeout guard and a pipe.
   test("timeout guard plus a trimming pipe still reads as a browser row", () => {
     expect(
       parseCastCommandString(
-        'timeout 90 cast browser do "click e13" "wait 3000" 2>&1 | tail -1',
+        'timeout 90 swarm browser do "click e13" "wait 3000" 2>&1 | tail -1',
       ),
     ).toEqual({
       category: "browser",
       subcommand: "do",
       args: '"click e13" "wait 3000"',
-      fullCmd: 'cast browser do "click e13" "wait 3000"',
+      fullCmd: 'swarm browser do "click e13" "wait 3000"',
       // The expanded row still shows every command the agent actually ran.
-      raw: 'timeout 90 cast browser do "click e13" "wait 3000" 2>&1 | tail -1',
+      raw: 'timeout 90 swarm browser do "click e13" "wait 3000" 2>&1 | tail -1',
     });
   });
 
-  test("a trailing chained command does not hide the cast command", () => {
+  test("a trailing chained command does not hide the swarm command", () => {
     const raw =
-      'timeout 60 cast browser click "button[aria-label^=Remove]" 2>&1 | tail -1; sleep 2';
+      'timeout 60 swarm browser click "button[aria-label^=Remove]" 2>&1 | tail -1; sleep 2';
     expect(parseCastCommandString(raw)).toEqual({
       category: "browser",
       subcommand: "click",
       args: '"button[aria-label^=Remove]"',
-      fullCmd: 'cast browser click "button[aria-label^=Remove]"',
+      fullCmd: 'swarm browser click "button[aria-label^=Remove]"',
       raw,
     });
   });
 
-  test("the first cast command in the line wins", () => {
+  test("the first swarm command in the line wins", () => {
     const r = parseCastCommandString(
-      "timeout 90 cast browser open example.com\ntimeout 40 cast browser shot",
+      "timeout 90 swarm browser open example.com\ntimeout 40 swarm browser shot",
     );
     expect(r?.subcommand).toBe("open");
     expect(r?.args).toBe("example.com");
   });
 
-  test("a cast command downstream of a pipe is still found", () => {
-    const r = parseCastCommandString("echo hi | cast send jx7a6xc -");
+  test("a swarm command downstream of a pipe is still found", () => {
+    const r = parseCastCommandString("echo hi | swarm send jx7a6xc -");
     expect(r).toEqual({
       category: "send",
       subcommand: "jx7a6xc",
       args: "-",
-      fullCmd: "cast send jx7a6xc -",
-      raw: "echo hi | cast send jx7a6xc -",
+      fullCmd: "swarm send jx7a6xc -",
+      raw: "echo hi | swarm send jx7a6xc -",
     });
   });
 
   test("a target flag before the verb keeps the verb readable", () => {
-    const r = parseCastCommandString("cast browser --clone do --keep-going -");
+    const r = parseCastCommandString("swarm browser --clone do --keep-going -");
     expect(r?.subcommand).toBe("do");
     expect(r?.args).toBe("--clone --keep-going -");
   });
 
   test("a flag that is itself the command still reads as one", () => {
-    const r = parseCastCommandString('cast state --status done "shipped"');
+    const r = parseCastCommandString('swarm state --status done "shipped"');
     expect(r?.subcommand).toBe("");
     expect(r?.args).toBe('--status done "shipped"');
   });
 
-  test("a mention of cast inside another command's argument is not a cast row", () => {
+  test("a mention of swarm inside another command's argument is not a swarm row", () => {
     expect(
-      parseCastCommandString('grep -n "cast browser open" src/x.ts'),
+      parseCastCommandString('grep -n "swarm browser open" src/x.ts'),
     ).toBeNull();
     expect(parseCastCommandString("timeout 30 npm run build")).toBeNull();
   });
@@ -479,10 +477,10 @@ describe("extractSendBody", () => {
   });
 
   test("a chained command after the closing quote does not poison a literal send", () => {
-    // Real-world shape: `cast send <id> "…"; cast disown <id> 2>/dev/null | tail -1`
+    // Real-world shape: `swarm send <id> "…"; swarm disown <id> 2>/dev/null | tail -1`
     expect(
       extractSendBody(
-        '"Nothing from me blocks it."; cast disown jx7av85 2>/dev/null | tail -1',
+        '"Nothing from me blocks it."; swarm disown jx7av85 2>/dev/null | tail -1',
       ),
     ).toEqual({
       body: "Nothing from me blocks it.",
@@ -513,7 +511,7 @@ describe("extractSendBody", () => {
   });
 
   test("full pipeline: heredoc send parses through parseCastCommandString", () => {
-    const raw = "cast send jx7c6zk - <<'EOF'\nline one\nline two\nEOF";
+    const raw = "swarm send jx7c6zk - <<'EOF'\nline one\nline two\nEOF";
     const parsed = parseCastCommandString(raw)!;
     expect(parsed.category).toBe("send");
     expect(parsed.subcommand).toBe("jx7c6zk");
@@ -526,15 +524,15 @@ describe("extractSendBody", () => {
 
 describe("unwrapShellCommand", () => {
   test("unwraps single- and double-quoted bash -c", () => {
-    expect(unwrapShellCommand(`bash -c 'cast feed'`)).toBe("cast feed");
-    expect(unwrapShellCommand(`/bin/sh -c "cast sessions"`)).toBe(
-      "cast sessions",
+    expect(unwrapShellCommand(`bash -c 'swarm feed'`)).toBe("swarm feed");
+    expect(unwrapShellCommand(`/bin/sh -c "swarm sessions"`)).toBe(
+      "swarm sessions",
     );
   });
 
   test("returns the command unchanged when not wrapped", () => {
-    expect(unwrapShellCommand("cast send jx7a6xc hi")).toBe(
-      "cast send jx7a6xc hi",
+    expect(unwrapShellCommand("swarm send jx7a6xc hi")).toBe(
+      "swarm send jx7a6xc hi",
     );
   });
 });
@@ -640,11 +638,11 @@ describe("extractVaultArgs", () => {
   test("a request stays out of the folded receipt; other verbs fold", () => {
     expect(
       isVaultRequestCastCommand(
-        parseCastCommandString("cast secrets request figma --kind signin"),
+        parseCastCommandString("swarm secrets request figma --kind signin"),
       ),
     ).toBe(true);
     expect(
-      isVaultRequestCastCommand(parseCastCommandString("cast vault get figma")),
+      isVaultRequestCastCommand(parseCastCommandString("swarm vault get fig")),
     ).toBe(false);
   });
 
@@ -759,7 +757,7 @@ describe("extractCastBodyParts", () => {
     ]);
   });
 
-  test("cast state renders as its own row, never a body block", () => {
+  test("swarm state renders as its own row, never a body block", () => {
     expect(
       extractCastBodyParts("state", "", '--status done "Shipped and verified"'),
     ).toEqual([]);
@@ -984,7 +982,7 @@ describe("buildBrowserRowMap", () => {
   });
 });
 
-describe("cast browser do steps", () => {
+describe("swarm browser do steps", () => {
   test("splits quoted and bare steps and drops the do flags", () => {
     expect(
       extractBrowserDoSteps(
@@ -1128,7 +1126,7 @@ describe("extractDecideArgs", () => {
 
   test("an ask: quoted question, options with consequences, heredoc context", () => {
     const out = parse(
-      `cast decide "Which schema wins?" -o "Frontmatter wins :: stable ids" -o "Path wins" --context -  <<'EOF'\nThe daemon writes ids from the path.\n\nEither side can be authoritative.\nEOF`,
+      `swarm decide "Which schema wins?" -o "Frontmatter wins :: stable ids" -o "Path wins" --context -  <<'EOF'\nThe daemon writes ids from the path.\n\nEither side can be authoritative.\nEOF`,
     );
     expect(out.verb).toBe("ask");
     expect(out.question).toBe("Which schema wins?");
@@ -1145,7 +1143,7 @@ describe("extractDecideArgs", () => {
 
   test("an advisory ask carries a 0-based default and an inline context", () => {
     const out = parse(
-      `cast decide "Back off or switch keys?" -o "Back off" -o "Switch keys" --advisory --default 2 --context "429s for 4m."`,
+      `swarm decide "Back off or switch keys?" -o "Back off" -o "Switch keys" --advisory --default 2 --context "429s for 4m."`,
     );
     expect(out.advisory).toBe(true);
     expect(out.defaultOption).toBe(1);
@@ -1153,21 +1151,21 @@ describe("extractDecideArgs", () => {
   });
 
   test("a shell-expanded context is a recipe, not the delivered text", () => {
-    const out = parse(`cast decide "Q?" -o A -o B --context "$(cat notes.md)"`);
+    const out = parse(`swarm decide "Q?" -o A -o B --context "$(cat n.md)"`);
     expect(out.context).toBeNull();
     expect(out.question).toBe("Q?");
   });
 
   test("a report path is kept", () => {
     expect(
-      parse(`cast decide "Drop it?" -o Yes -o No --report drop-analysis.html`)
+      parse(`swarm decide "Drop it?" -o Yes -o No --report drop-analysis.html`)
         .report,
     ).toBe("drop-analysis.html");
   });
 
   test("edit with an id and a new context", () => {
     const out = parse(
-      `cast decide edit k57abcdefghijklmnopqrstuv --context - <<'EOF'\nNew facts.\nEOF`,
+      `swarm decide edit k57abcdefghijklmnopqrstuv --context - <<'EOF'\nNew facts.\nEOF`,
     );
     expect(out.verb).toBe("edit");
     expect(out.decisionId).toBe("k57abcdefghijklmnopqrstuv");
@@ -1177,7 +1175,7 @@ describe("extractDecideArgs", () => {
 
   test("edit without an id: --question and --blocking", () => {
     const out = parse(
-      `cast decide edit --question "Merge or rebase?" --blocking`,
+      `swarm decide edit --question "Merge or rebase?" --blocking`,
     );
     expect(out.decisionId).toBeUndefined();
     expect(out.question).toBe("Merge or rebase?");
@@ -1185,53 +1183,53 @@ describe("extractDecideArgs", () => {
   });
 
   test("cancel and its aliases", () => {
-    expect(parse("cast decide cancel").verb).toBe("cancel");
-    expect(parse("cast decide rm k57abcdefghijklmnopqrstuv")).toMatchObject({
+    expect(parse("swarm decide cancel").verb).toBe("cancel");
+    expect(parse("swarm decide rm k57abcdefghijklmnopqrstuv")).toMatchObject({
       verb: "cancel",
       decisionId: "k57abcdefghijklmnopqrstuv",
     });
   });
 
   test("ls parses to the list verb with nothing else", () => {
-    expect(parse("cast decide ls")).toMatchObject({ verb: "ls", options: [] });
+    expect(parse("swarm decide ls")).toMatchObject({ verb: "ls", options: [] });
   });
 
   test("show, answer and recommend name one decision and the choice, never a question", () => {
-    expect(parse("cast decide show sd-494")).toMatchObject({
+    expect(parse("swarm decide show sd-494")).toMatchObject({
       verb: "show",
       ref: "sd-494",
       question: null,
     });
-    expect(parse("cast decide show sd-494 --json")).toMatchObject({
+    expect(parse("swarm decide show sd-494 --json")).toMatchObject({
       verb: "show",
       ref: "sd-494",
     });
-    expect(parse("cast decide answer sd-494 1")).toMatchObject({
+    expect(parse("swarm decide answer sd-494 1")).toMatchObject({
       verb: "answer",
       ref: "sd-494",
       choice: "1",
     });
-    expect(parse(`cast decide answer sd-12 "2>1>3"`)).toMatchObject({
+    expect(parse(`swarm decide answer sd-12 "2>1>3"`)).toMatchObject({
       verb: "answer",
       ref: "sd-12",
       choice: "2>1>3",
     });
-    expect(parse("cast decide answer sd-12 --form k=v")).toMatchObject({
+    expect(parse("swarm decide answer sd-12 --form k=v")).toMatchObject({
       verb: "answer",
       ref: "sd-12",
       choice: "form",
     });
-    expect(parse("cast decide recommend sd-7 2 --note -")).toMatchObject({
+    expect(parse("swarm decide recommend sd-7 2 --note -")).toMatchObject({
       verb: "recommend",
       ref: "sd-7",
       choice: "2",
     });
     expect(
-      isDecideCastCommand(parseCastCommandString("cast decide show sd-494")),
+      isDecideCastCommand(parseCastCommandString("swarm decide show sd-494")),
     ).toBe(false);
     expect(
       isDecideCastCommand(
-        parseCastCommandString("cast decide answer sd-494 1"),
+        parseCastCommandString("swarm decide answer sd-494 1"),
       ),
     ).toBe(true);
   });
@@ -1239,25 +1237,25 @@ describe("extractDecideArgs", () => {
   test("an ask or edit is a decide cast; ls is not", () => {
     expect(
       isDecideCastCommand(
-        parseCastCommandString(`cast decide "Q?" -o A -o B --context why`),
+        parseCastCommandString(`swarm decide "Q?" -o A -o B --context why`),
       ),
     ).toBe(true);
     expect(
       isDecideCastCommand(
-        parseCastCommandString("cast decide edit --question Q"),
+        parseCastCommandString("swarm decide edit --question Q"),
       ),
     ).toBe(true);
-    expect(isDecideCastCommand(parseCastCommandString("cast decide ls"))).toBe(
+    expect(isDecideCastCommand(parseCastCommandString("swarm decide ls"))).toBe(
       false,
     );
     expect(
-      isDecideCastCommand(parseCastCommandString("cast send jx7abcd hi")),
+      isDecideCastCommand(parseCastCommandString("swarm send jx7abcd hi")),
     ).toBe(false);
     expect(isDecideCastCommand(null)).toBe(false);
   });
 
   test("an unquoted question folds the first word back out of the subcommand slot", () => {
-    const out = parse("cast decide Ship -o Yes -o No --context why");
+    const out = parse("swarm decide Ship -o Yes -o No --context why");
     expect(out.verb).toBe("ask");
     expect(out.question).toBe("Ship");
     expect(out.options.map((o) => o.label)).toEqual(["Yes", "No"]);
@@ -1272,14 +1270,14 @@ describe("browserTabOf", () => {
   });
   const cast = (command: string) => parseCastCommandString(command);
 
-  test("names the tab a cast browser row printed, with the page it was on", () => {
-    const tool = bash("t1", "cast browser open https://example.com/x");
+  test("names the tab a swarm browser row printed, with the page it was on", () => {
+    const tool = bash("t1", "swarm browser open https://example.com/x");
     const output =
       "✓ Example\n  https://example.com/x\n  tab 4A2CDC7E (real Chrome, via the extension)";
     expect(
       browserTabOf(
         tool,
-        cast("cast browser open https://example.com/x"),
+        cast("swarm browser open https://example.com/x"),
         output,
         {},
       ),
@@ -1291,12 +1289,12 @@ describe("browserTabOf", () => {
   });
 
   test("inherits the tab and page from the carry-forward map when the row is silent", () => {
-    const tool = bash("t2", "cast browser find 'Sign in'");
+    const tool = bash("t2", "swarm browser find 'Sign in'");
     const carried = { t2: { tabId: "4A2CDC7E", url: "https://example.com/x" } };
     expect(
       browserTabOf(
         tool,
-        cast("cast browser find 'Sign in'"),
+        cast("swarm browser find 'Sign in'"),
         "found #e3",
         carried,
       ),
@@ -1306,12 +1304,12 @@ describe("browserTabOf", () => {
       url: "https://example.com/x",
     });
     expect(
-      browserTabOf(tool, cast("cast browser find 'Sign in'"), "found #e3", {}),
+      browserTabOf(tool, cast("swarm browser find 'Sign in'"), "found #e3", {}),
     ).toEqual({ kind: "cast", tabId: null, url: null });
   });
 
   test("a piped row that lost its tab footer still offers the session's tab, with the page it opened", () => {
-    const command = `cd ~/src/family && timeout 110 cast browser open "https://www.amazon.com/dp/0399167900" 2>&1 | grep -oE "error: [^(]*" | head -1`;
+    const command = `cd ~/src/family && timeout 110 swarm browser open "https://www.amazon.com/dp/0399167900" 2>&1 | grep -oE "error: [^(]*" | head -1`;
     expect(browserTabOf(bash("t5", command), cast(command), "", {})).toEqual({
       kind: "cast",
       tabId: null,
@@ -1319,11 +1317,11 @@ describe("browserTabOf", () => {
     });
   });
 
-  test("ignores cast rows outside the browser, and plain shell", () => {
+  test("ignores swarm rows outside the browser, and plain shell", () => {
     expect(
       browserTabOf(
-        bash("t3", "cast task ready"),
-        cast("cast task ready"),
+        bash("t3", "swarm task ready"),
+        cast("swarm task ready"),
         "tab 4A2CDC7E",
         {},
       ),
@@ -1361,25 +1359,25 @@ describe("browserTabOf", () => {
 describe("sayTextOf", () => {
   const say = (cmd: string) => sayTextOf(parseCastCommandString(cmd));
   test("a quoted argument, its quoting undone", () => {
-    expect(say(`cast say "Shipped the fix."`)).toBe("Shipped the fix.");
-    expect(say(`cast say 'It'\\''s done'`)).toBe("It's done");
-    expect(say(`cast say "two\nlines"`)).toBe("two\nlines");
+    expect(say(`swarm say "Shipped the fix."`)).toBe("Shipped the fix.");
+    expect(say(`swarm say 'It'\\''s done'`)).toBe("It's done");
+    expect(say(`swarm say "two\nlines"`)).toBe("two\nlines");
   });
   test("bare words join", () => {
-    expect(say("cast say hello world")).toBe("hello world");
+    expect(say("swarm say hello world")).toBe("hello world");
   });
   test("a heredoc body, past a cd and before the next command", () => {
     expect(
-      say("cd /x && cast say - <<'EOF'\n| a | b |\n|---|---|\nEOF\necho done"),
+      say("cd /x && swarm say - <<'EOF'\n| a | b |\n|---|---|\nEOF\necho done"),
     ).toBe("| a | b |\n|---|---|");
-    expect(say("cast say - <<'EOF' 2>&1\nFair point.\n\n**Bold**\nEOF")).toBe(
+    expect(say("swarm say - <<'EOF' 2>&1\nFair point.\n\n**Bold**\nEOF")).toBe(
       "Fair point.\n\n**Bold**",
     );
   });
   test("nothing for an empty say or another command", () => {
-    expect(say("cast say")).toBeNull();
-    expect(say("cast say -")).toBeNull();
-    expect(say(`cast send jx7abcd "hi"`)).toBeNull();
+    expect(say("swarm say")).toBeNull();
+    expect(say("swarm say -")).toBeNull();
+    expect(say(`swarm send jx7abcd "hi"`)).toBeNull();
   });
 });
 
@@ -1389,12 +1387,12 @@ describe("isFlowObjectCastCommand", () => {
       isFlowObjectCastCommand(parseCastCommandString(cmd));
     expect(
       is(
-        `cd /tmp/app && cast flow edit change add lint --after check --run "bun run lint"`,
+        `cd /tmp/app && swarm flow edit change add lint --after check --run "bun run lint"`,
       ),
     ).toBe(true);
-    expect(is("cast flow pipeline")).toBe(true);
-    expect(is("cast flow run change")).toBe(true);
-    expect(is("cast flow show change")).toBe(false);
-    expect(is("cast flow ls")).toBe(false);
+    expect(is("swarm flow pipeline")).toBe(true);
+    expect(is("swarm flow run change")).toBe(true);
+    expect(is("swarm flow show change")).toBe(false);
+    expect(is("swarm flow ls")).toBe(false);
   });
 });

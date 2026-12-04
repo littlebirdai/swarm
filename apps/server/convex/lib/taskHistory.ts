@@ -5,7 +5,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { storeList } from "@codecast/tasks/graphHistory";
+import { storeList } from "@swarm/tasks/graphHistory";
 
 /** Who made a change: a person, an agent (a role's session) or the system,
  *  and the session it came from. */
@@ -21,7 +21,7 @@ export const byUser = (userId: Id<"users">): TaskChangeBy => ({
   actor_type: "user",
 });
 
-/** A change codecast made on its own: a wait settling, an edge cut. */
+/** A change swarm made on its own: a wait settling, an edge cut. */
 export const bySystem: TaskChangeBy = { actor_type: "system" };
 
 /** One field change: [field, old, new]. */

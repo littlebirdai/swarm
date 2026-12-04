@@ -3,8 +3,8 @@
 // it. The Branches grid, the web pill and the phone pill read a pull request
 // through this, so one pull request says the same thing everywhere. Pure, with
 // relative imports only.
-import { checkLabel, checkOutcome } from "@codecast/pull-requests/prRefs";
-import type { ChangeFacts } from "@codecast/line/change-lifecycle";
+import { checkLabel, checkOutcome } from "@swarm/pull-requests/prRefs";
+import type { ChangeFacts } from "@swarm/line/change-lifecycle";
 
 /** A pull request as the `pullRequests` collection holds it, with its checks when a detail row was laid on. */
 export type ChangePullRequest = {
@@ -18,7 +18,7 @@ export type ChangePullRequest = {
   merge_commit_sha?: string;
   merged_at?: number;
   closed_at?: number;
-  /** Codecast's row time: every sync bumps it, so it says nothing about anyone's work. */
+  /** Swarm's row time: every sync bumps it, so it says nothing about anyone's work. */
   updated_at: number;
   created_at?: number;
   /** When its files were last read: on open and on every push to its head. */

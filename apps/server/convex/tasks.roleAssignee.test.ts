@@ -647,12 +647,12 @@ describe("a person assigning a task to a role tells it", () => {
     const c = await setup([task(7, { title: "Fix the pricing copy" })]);
     await c.update({ short_id: "ct-7", assignee: "@ads" });
     expect(await c.read("pending_messages")).toHaveLength(1);
-    // codecast's envelope, never bare: bare, the role's thread painted it as
+    // swarm's envelope, never bare: bare, the role's thread painted it as
     // its host's own typed words.
     expect((await c.read("pending_messages"))[0]).toMatchObject({
       conversation_id: c.standingAds,
       content:
-        '<session-message from="unknown" name="codecast">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
+        '<session-message from="unknown" name="swarm">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
       status: "pending",
     });
   });
@@ -672,7 +672,7 @@ describe("a person assigning a task to a role tells it", () => {
     ]);
   });
 
-  // `cast route` files the task for the role and says how to answer in the
+  // `swarm route` files the task for the role and says how to answer in the
   // same notice: a second wake beside it cost the role a turn per request.
   test("a routed task is one line, from the session that routed it, with the routing note", async () => {
     const c = await setup([]);
@@ -713,7 +713,7 @@ describe("a person assigning a task to a role tells it", () => {
     );
     expect(rows).toHaveLength(1);
     expect(rows[0].content).toBe(
-      '<session-message from="unknown" name="codecast">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
+      '<session-message from="unknown" name="swarm">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
     );
   });
 
@@ -724,7 +724,7 @@ describe("a person assigning a task to a role tells it", () => {
   });
 });
 
-describe("cast task ls --chain", () => {
+describe("swarm task ls --chain", () => {
   const board = (c: RoleWorld) => [
     task(1, { assignee: c.owner }),
     task(2, { assignee: c.growth }),

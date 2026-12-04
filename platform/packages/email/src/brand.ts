@@ -2,7 +2,7 @@
 // the app that sends the email. Apps pass one Brand object; nothing in this
 // package reads app specific values from anywhere else.
 
-/** Colors the renderer inlines. The default is codecast's Solarized warm set. */
+/** Colors the renderer inlines. The default is swarm's Solarized warm set. */
 export interface BrandPalette {
   // Light (default) theme
   bodyBg: string;
@@ -38,7 +38,7 @@ export interface BrandPalette {
   };
 }
 
-/** Solarized warm light palette, mirrored from codecast's web globals.css. */
+/** Solarized warm light palette, mirrored from swarm's web globals.css. */
 export const palette: BrandPalette = {
   bodyBg: "#eee8d5",
   cardBg: "#fdf6e3",
@@ -74,9 +74,9 @@ export const monoStack =
   "'JetBrains Mono','SF Mono',SFMono-Regular,ui-monospace,Menlo,Consolas,'Liberation Mono',monospace";
 
 export interface Brand {
-  /** Product name as written in copy and the From header, e.g. "Codecast". */
+  /** Product name as written in copy and the From header, e.g. "Swarm". */
   name: string;
-  /** Product URL without a trailing slash, e.g. "https://codecast.sh". */
+  /** Product URL without a trailing slash, e.g. "https://swarm.littlebird.ai". */
   url: string;
   /** One line under the footer and in the plain text part. */
   tagline: string;
@@ -98,7 +98,7 @@ export interface Brand {
 /** A Brand with every optional field filled in. */
 export interface ResolvedBrand extends Required<Brand> {
   logo: { glyph: string; text: string };
-  /** Host of `url`, e.g. "codecast.sh"; the footer link label and sign up site. */
+  /** Host of `url`, e.g. "swarm.littlebird.ai"; the footer link label and sign up site. */
   host: string;
 }
 

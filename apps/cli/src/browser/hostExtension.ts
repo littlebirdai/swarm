@@ -1,8 +1,8 @@
 /**
- * The Codecast extension inside a cloud host's own Chrome.
+ * The Swarm extension inside a cloud host's own Chrome.
  *
  * A host has no human to install the extension from the Web Store and click
- * Pair, so cast does both itself, through the debugging port it already holds
+ * Pair, so swarm does both itself, through the debugging port it already holds
  * on the Chrome it launched (managedBrowser.ts):
  *
  *   1. Load. Branded Chrome ignores `--load-extension` since 137, and Mac
@@ -45,7 +45,7 @@ function payloadPath(): string {
     : fileURLToPath(new URL(extensionTar, import.meta.url));
 }
 
-/** apps/browser-extension beside this file, when cast runs from a source checkout. */
+/** apps/browser-extension beside this file, when swarm runs from a source checkout. */
 function sourceExtensionDir(): string | null {
   const dir = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -110,7 +110,7 @@ export async function loadHostExtension(
   dir = hostExtensionDir(),
 ): Promise<string> {
   if (!dir)
-    throw new Error("this cast carries no copy of the Codecast extension");
+    throw new Error("this swarm carries no copy of the Swarm extension");
   const conn = await CdpConnection.fromPort(port);
   try {
     const { id } = await conn.send<{ id: string }>(
@@ -239,7 +239,7 @@ export async function readyHostChrome(
       ok: false,
       reason:
         inst.hostExtension ??
-        "this Chrome was started before cast carried the extension; it gets it on its next start",
+        "this Chrome was started before swarm carried the extension; it gets it on its next start",
     };
   // A profile paired before reconnects on its own within seconds of the load.
   if (readBridgeState()?.hostChrome) {
@@ -250,7 +250,7 @@ export async function readyHostChrome(
   // Marked before the extension connects, so no process in between reads
   // the pairing as a human's Chrome (real.ts hostHasNoHumanChrome).
   writeBridgeState({ ...(readBridgeState() ?? bridge), hostChrome: true });
-  note("pairing the Codecast extension in this host's Chrome…");
+  note("pairing the Swarm extension in this host's Chrome…");
   await pairHostExtension(inst.port, bridge.port, mintPairingCode(null));
   status = await waitForExtension(bridge, 20_000);
   return status.extensionConnected

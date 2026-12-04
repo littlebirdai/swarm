@@ -17,7 +17,7 @@ test.each([false, true])(
     put("sudo", 'exec "$@"');
     put("sleep", "exit 0");
     put(
-      "cast",
+      "swarm",
       'test "$1" = stop\necho stop-daemon >> "$HOME/events"\nrm "$HOME/standalone"',
     );
     put(
@@ -37,12 +37,12 @@ esac`,
     fs.writeFileSync(path.join(home, "proc/10/comm"), "tmux: server\n");
     const script = daemonUnitScript()
       .replaceAll(
-        "/etc/systemd/system/codecast-daemon.service",
+        "/etc/systemd/system/swarm-daemon.service",
         path.join(home, "unit"),
       )
-      .replaceAll("/usr/local/bin/cast", path.join(bin, "cast"))
+      .replaceAll("/usr/local/bin/swarm", path.join(bin, "swarm"))
       .replace(
-        "/sys/fs/cgroup/system.slice/codecast-daemon.service/cgroup.procs",
+        "/sys/fs/cgroup/system.slice/swarm-daemon.service/cgroup.procs",
         path.join(home, "procs"),
       )
       .replace("/proc/$p/comm", `${home}/proc/$p/comm`)

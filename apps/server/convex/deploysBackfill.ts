@@ -6,7 +6,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./functions";
 import { normalizeRepository } from "./lib/gitRefs";
-import { normalizeDeployTarget } from "@codecast/line/deploys";
+import { normalizeDeployTarget } from "@swarm/line/deploys";
 import { recordDeployMarker, type DeployMarker } from "./deploys";
 import { closeSuperseded, supersededNote, urlFields } from "./lib/deployRows";
 import {
@@ -122,7 +122,7 @@ export async function markerOfEvent(
     ...(e.repository ? { repository: e.repository } : {}),
     source:
       e.data?.source_name ??
-      (e.source === "codecast" ? "cast ship mark" : e.source),
+      (e.source === "swarm" ? "swarm ship mark" : e.source),
     ...(e.source_id ? { source_id: e.source_id } : {}),
     event_id: e._id,
     ...(actor

@@ -136,7 +136,7 @@ provider process must establish which resources it can close for its run.
 
 ## Adapter tests
 
-Import `providerConformance` from `@codecast/provider-contract/test` in a
+Import `providerConformance` from `@swarm/provider-contract/test` in a
 Bun test. Supply a fresh adapter with a controllable provider or pane for each
 case. Feed events through the provider boundary and supply their expected
 canonical records. Report the effects that reach the provider and the

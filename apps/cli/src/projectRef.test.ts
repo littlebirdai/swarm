@@ -19,12 +19,12 @@ const PROJECTS: ProjectLike[] = [
   {
     _id: "sd7dqnq9hny1dtzy83as2av4z18c9z2z",
     short_id: "sd-14",
-    title: "Codecast: Product",
+    title: "Swarm: Product",
   },
   {
     _id: "sd75q66m97st2ak4anybb8jwdh8c8ktw",
     short_id: "sd-15",
-    title: "Codecast: Ops & Growth",
+    title: "Swarm: Ops & Growth",
   },
 ];
 
@@ -61,12 +61,12 @@ describe("matchProject", () => {
   });
 
   it("reports every candidate when a substring matches several", () => {
-    const result = matchProject(PROJECTS, "Codecast");
+    const result = matchProject(PROJECTS, "Swarm");
     expect(result.kind).toBe("ambiguous");
     if (result.kind !== "ambiguous") throw new Error("expected ambiguous");
     expect(result.matches.map((p) => p.title)).toEqual([
-      "Codecast: Product",
-      "Codecast: Ops & Growth",
+      "Swarm: Product",
+      "Swarm: Ops & Growth",
     ]);
   });
 

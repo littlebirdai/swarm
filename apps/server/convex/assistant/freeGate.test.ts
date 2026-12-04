@@ -18,7 +18,7 @@ import schema from "../schema";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { enqueuePendingMessage } from "../pendingMessages";
-import { FREE_DAILY_CEILING_USD } from "@codecast/hosted-assistant/assistant";
+import { FREE_DAILY_CEILING_USD } from "@swarm/hosted-assistant/assistant";
 import { setPlan } from "../lib/wallet";
 import { allModules as modules, loadPiAi } from "../testModules.testkit";
 import { leaseTurn, turnDeps } from "./turns";
@@ -250,7 +250,7 @@ describe("the Free gate", () => {
     const s = await view(t, second.conversationId);
     expect(s.conversation?.hosted_stop).toBe("limit");
     expect(s.messages.at(-1)?.content).toContain(
-      "already has a Free plan on another Codecast account",
+      "already has a Free plan on another Swarm account",
     );
 
     // A paid plan pays its own way, so the mailbox no longer matters.

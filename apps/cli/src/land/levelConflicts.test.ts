@@ -1,6 +1,6 @@
 // The merge files a level conflict's writer is handed, and the brief a raced
 // level sends at once. Real git (a bare origin, a shared checkout, a clone that
-// pushes upstream work) inside an isolated CODECAST_DIR and HOME; attribution
+// pushes upstream work) inside an isolated SWARM_DIR and HOME; attribution
 // is faked to name the writer. The held conflict's ask is checkoutReport's.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -34,7 +34,7 @@ beforeAll(() => {
   for (const [k, v] of Object.entries({
     ...ENV,
     HOME: sandbox,
-    CODECAST_DIR: path.join(sandbox, ".codecast"),
+    SWARM_DIR: path.join(sandbox, ".swarm"),
   })) {
     saved[k] = process.env[k];
     process.env[k] = v;
@@ -64,14 +64,14 @@ let worlds = 0;
 /** An opted-in shared checkout where a session edited a.txt and b.txt; attribution is faked from `writers`. */
 function world() {
   const n = ++worlds;
-  process.env.CODECAST_DIR = path.join(sandbox, `.codecast-${n}`);
+  process.env.SWARM_DIR = path.join(sandbox, `.codecast-${n}`);
   const base = path.join(sandbox, `w${n}`);
   const seed = path.join(base, "seed");
   fs.mkdirSync(seed, { recursive: true });
   sh(seed, "init", "-q", "-b", "main");
   write(seed, "a.txt", A);
   write(seed, "b.txt", "b\n");
-  write(seed, ".codecast/workspace.toml", "[ship]\nlevel = true\n");
+  write(seed, ".swarm/workspace.toml", "[ship]\nlevel = true\n");
   sh(seed, "add", "-A");
   sh(seed, "commit", "-qm", "base");
   execFileSync("git", [
@@ -273,7 +273,7 @@ describe("a level that raced a writer", () => {
     const stale = path.join(gitDir, "codecast", "level-stale", "a.txt");
     const body = sent[0].body;
     expect(body).toStartWith(
-      '<session-message from="codecast" name="level sweep">',
+      '<session-message from="swarm" name="level sweep">',
     );
     expect(body).toContain(`moved to upstream ${to.slice(0, 9)}`);
     expect(body).toContain("would revert that change");

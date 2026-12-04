@@ -3,7 +3,7 @@
 // segment as a frame holding its own steps; the routes off that path (a stop,
 // a loop back) in words under the step they leave; and a run's state on each
 // step. Pure: FlowDiagram draws it, and the Flows view, the `flow` fence and a
-// `cast flow run` card all read a flow through it.
+// `swarm flow run` card all read a flow through it.
 import {
   foldFlow,
   segmentTopOf,
@@ -12,7 +12,7 @@ import {
   type FlowNodeIn,
   type FlowStation,
   type FlowStationKind,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import { edgeWords } from "./line-model";
 
 export type StepState = "idle" | "done" | "current" | "stopped";

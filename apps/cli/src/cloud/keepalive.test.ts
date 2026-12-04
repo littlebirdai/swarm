@@ -252,7 +252,7 @@ describe("host keepalive leases", () => {
   });
 });
 
-describe("cast hosts keepalive", () => {
+describe("swarm hosts keepalive", () => {
   test.each([
     "missing probe",
     "missing watchdog",
@@ -302,9 +302,9 @@ describe("cast hosts keepalive", () => {
     const home = path.join(path.dirname(options.idleHomePath), "devbox-home");
     fs.writeFileSync(options.idleHomePath, `${home}\n`);
     const lease = createHostKeepalive("1", options);
-    expect(fs.readdirSync(path.join(home, ".codecast/host-keepalive"))).toEqual(
-      [lease.id],
-    );
+    expect(fs.readdirSync(path.join(home, ".swarm/host-keepalive"))).toEqual([
+      lease.id,
+    ]);
     expect(fs.existsSync(configDir)).toBe(false);
   });
 
@@ -345,7 +345,7 @@ describe("cast hosts keepalive", () => {
 
   test.each([
     ["root HOME", "/root", false],
-    ["alternate CODECAST_DIR", "/home/ubuntu", true],
+    ["alternate SWARM_DIR", "/home/ubuntu", true],
   ] as const)(
     "the actual default writer targets the installed watchdog with %s",
     async (_, home, alternateConfig) => {
@@ -371,12 +371,12 @@ describe("cast hosts keepalive", () => {
         env: {
           ...process.env,
           HOME: home,
-          CODECAST_DIR: alternateConfig ? configDir : "",
-          CODECAST_REMOTE_DEVICE: "",
+          SWARM_DIR: alternateConfig ? configDir : "",
+          SWARM_REMOTE_DEVICE: "",
         },
       });
       const { lease, directories, permissions, writes } = JSON.parse(stdout);
-      const dir = "/home/ubuntu/.codecast/host-keepalive";
+      const dir = "/home/ubuntu/.swarm/host-keepalive";
       expect(directories).toEqual([
         { dir, options: { recursive: true, mode: 0o700 } },
       ]);
@@ -400,7 +400,7 @@ describe("cast hosts keepalive", () => {
     const script = `import { createHostKeepalive } from ${JSON.stringify(modulePath)}; createHostKeepalive("1", ${JSON.stringify(options)});`;
     await expect(
       exec(process.execPath, ["--eval", script], {
-        env: { ...process.env, CODECAST_REMOTE_DEVICE: "1" },
+        env: { ...process.env, SWARM_REMOTE_DEVICE: "1" },
       }),
     ).rejects.toThrow("/etc/cast-idle-minutes");
     expect(fs.existsSync(options.configDir)).toBe(false);

@@ -8,16 +8,16 @@ import {
 } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { isViewersWorkflow, lineWorkflowStubId } from "../lineWorkflowSlice";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import {
   editStation,
   forkShippedLine,
   stationDiffs,
-} from "@codecast/line/line-stations";
+} from "@swarm/line/line-stations";
 
 const s = () => useInboxStore.getState() as any;
 const SERVER = "w".repeat(32);
-const project = { _id: "j".repeat(32), short_id: "pj-1", title: "Codecast" };
+const project = { _id: "j".repeat(32), short_id: "pj-1", title: "Swarm" };
 
 let calls: Array<[string, unknown[]]> = [];
 const owner = {};

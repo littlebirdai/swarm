@@ -1,22 +1,22 @@
 // The two macOS grants that let an agent drive other apps on this Mac —
 // Accessibility and Screen Recording — read and opened through the cast CLI.
 //
-// They do not belong to Codecast. macOS keys a TCC grant to a code signature
+// They do not belong to Swarm. macOS keys a TCC grant to a code signature
 // and a path together, so the grant is asked for by one small signed app with
-// a fixed identity, `codecast computer` (sh.codecast.computer), and survives
-// every Codecast release. The desktop app's job is only to show the human what
+// a fixed identity, `swarm computer` (ai.littlebird.swarm.computer), and survives
+// every Swarm release. The desktop app's job is only to show the human what
 // that app is granted and to open the right System Settings pane when they ask.
 //
 // Nothing here calls an accessibility or a screen API. If the shell asked,
 // macOS would record the answer against the shell, and the desktop app would
 // hold a grant it has no business holding. Every read runs
-// `cast computer permissions --json`, which launches the helper as its own
+// `swarm computer permissions --json`, which launches the helper as its own
 // responsible process so the helper answers about itself; the one gesture runs
-// `cast computer permissions --open-settings`, which is the helper's own
+// `swarm computer permissions --open-settings`, which is the helper's own
 // window and the only thing in this file that may take the screen.
 //
 // The readiness vocabulary is the shared one (lib/osPermissions.ts):
-//   granted — codecast computer has it
+//   granted — swarm computer has it
 //   off     — it does not; System Settings is the only way in, so the row
 //             offers that button whether the grant was denied or never asked
 //   n/a     — no such grant here (not macOS)
@@ -30,7 +30,7 @@ const { execFile } = require("node:child_process");
 
 const {
   COMPUTER_PERMISSION_KINDS: COMPUTER_KINDS,
-} = require("@codecast/desktop-contract/os-permissions");
+} = require("@swarm/desktop-contract/os-permissions");
 
 // The kind the renderer names → the grant the CLI names.
 const PERMISSION_ID = {
@@ -43,27 +43,27 @@ const PERMISSION_ID = {
 // about to answer.
 const READ_TIMEOUT_MS = 45_000;
 
-// Where `cast` installs itself. The shell is launched from Finder, whose PATH
+// Where `swarm` installs itself. The shell is launched from Finder, whose PATH
 // is /usr/bin:/bin:/usr/sbin:/sbin, so the install directories are checked by
 // name first and the bare command is the last resort.
-const CLI_CANDIDATES = ["/opt/homebrew/bin/cast", "/usr/local/bin/cast"];
-const CLI_HOME_CANDIDATES = [".local/bin/cast", ".codecast/bin/cast"];
+const CLI_CANDIDATES = ["/opt/homebrew/bin/swarm", "/usr/local/bin/swarm"];
+const CLI_HOME_CANDIDATES = [".local/bin/swarm", ".swarm/bin/swarm"];
 
-// CODECAST_CLI names an executable that behaves like `cast`. It exists for a
+// SWARM_CLI names an executable that behaves like `swarm`. It exists for a
 // desktop run from source, where the CLI is a bun entry rather than a binary.
 function resolveCli({
   env = process.env,
   home = os.homedir(),
   exists = fs.existsSync,
 } = {}) {
-  if (env.CODECAST_CLI) return env.CODECAST_CLI;
+  if (env.SWARM_CLI) return env.SWARM_CLI;
   for (const rel of CLI_HOME_CANDIDATES) {
     const candidate = path.join(home, rel);
     if (exists(candidate)) return candidate;
   }
   for (const candidate of CLI_CANDIDATES)
     if (exists(candidate)) return candidate;
-  return "cast";
+  return "swarm";
 }
 
 function statusToReadiness(status) {
@@ -83,7 +83,7 @@ function unknownAll() {
   return { computerAccessibility: "unknown", computerScreen: "unknown" };
 }
 
-// `cast computer` prints its result as JSON on stdout and its failures the
+// `swarm computer` prints its result as JSON on stdout and its failures the
 // same way, with `ok: false` and a code — so a non-zero exit still carries the
 // answer, and the exit status alone is never the account of what happened.
 function runCli({ cli, args, timeout }) {

@@ -1,6 +1,6 @@
 // A role's standing session fails over on its own when its host stops serving
 // it while work waits (ct-93807). The sweep reads every active role's standing
-// session, judges its host (quiet past ROLE_FAILOVER_QUIET_MS, a cast version
+// session, judges its host (quiet past ROLE_FAILOVER_QUIET_MS, a swarm version
 // below the floor, a frozen daemon, a pane that refused input after its
 // automatic restart), and when wakes or messages are queued for it, moves it
 // to the healthiest always-on machine its owner can run it on, through the
@@ -20,8 +20,8 @@ import {
   cloudHostBootable,
   deviceWakesOnUse,
   isReservedDevice,
-} from "@codecast/cloud-hosts/cloudPlacement";
-import { chainHeadOf } from "@codecast/org/orgAssignee";
+} from "@swarm/cloud-hosts/cloudPlacement";
+import { chainHeadOf } from "@swarm/org/orgAssignee";
 import {
   ROLE_FAILOVER_QUIET_MS,
   moveBackRefusal,
@@ -30,7 +30,7 @@ import {
   roleMoveBackState,
   type RoleFailover,
   type RoleFailoverReason,
-} from "@codecast/org/roleFailover";
+} from "@swarm/org/roleFailover";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { LOOP_FREEZE_ALERT_MS } from "./daemonLogs";
 import { getSystemConfig } from "./systemConfig";

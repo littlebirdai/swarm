@@ -49,7 +49,7 @@ const GIT_MS = 30_000;
 
 beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), "evals-state-"));
-  process.env.CODECAST_EVALS_HOME = join(repo, ".home");
+  process.env.SWARM_EVALS_HOME = join(repo, ".home");
 });
 
 /** The scratch checkout the git cases read: two sources in one commit. */
@@ -63,7 +63,7 @@ function initRepo() {
   git("commit", "-qm", "one");
 }
 afterEach(() => {
-  delete process.env.CODECAST_EVALS_HOME;
+  delete process.env.SWARM_EVALS_HOME;
 });
 
 describe("source hashes at HEAD", () => {

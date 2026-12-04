@@ -1,5 +1,5 @@
-import { extractSessionImages } from "@codecast/convex/convex/sessionImages";
-import { stripPastedContent } from "@codecast/messages/machineMessages";
+import { extractSessionImages } from "@swarm/convex/convex/sessionImages";
+import { stripPastedContent } from "@swarm/messages/machineMessages";
 
 export type PromptImage = {
   media_type: string;

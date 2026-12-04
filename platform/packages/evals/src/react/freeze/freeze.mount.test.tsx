@@ -1,6 +1,6 @@
 /**
  * The Freeze group, mounted in happy-dom over the real query handler behind
- * localTransport, under a base path that is not codecast's. A freeze page
+ * localTransport, under a base path that is not swarm's. A freeze page
  * opens on the pair either side of the newest break, paints the label,
  * production's reply, the moment and its cut, every rep and the prompt that
  * changed between the two cards, and the reader repicks and swaps the pair;
@@ -58,7 +58,7 @@ const R = await import('..');
 // and the two default cards saw different prompts.
 
 const BASE = '/lab';
-/** Every link the views should draw, under a base that is not codecast's. */
+/** Every link the views should draw, under a base that is not swarm's. */
 const P = evalsPaths(BASE).href;
 const SURFACE = 'settle';
 const BREAKS = 'aa11bb22-0000-4000-8000-000000000001';

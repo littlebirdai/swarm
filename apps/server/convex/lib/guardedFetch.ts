@@ -1,8 +1,8 @@
 // A fetch from our servers to a URL someone else chose (a mod's API call, a
-// deploy target's live reader). Convex runs these from inside codecast's
+// deploy target's live reader). Convex runs these from inside swarm's
 // network, beside services and the cloud metadata endpoint, so before any
 // request leaves:
-//   - the URL's literal host must be public (@codecast/network/internalHost);
+//   - the URL's literal host must be public (@swarm/network/internalHost);
 //   - a host name must resolve, and every address it resolves to must be
 //     public, so a public name pointing at 10.x is refused. Convex actions
 //     cannot resolve DNS themselves, so names are resolved over DNS-over-HTTPS;
@@ -15,7 +15,7 @@ import {
   internalAddressRefusal,
   internalHostRefusal as literalHostRefusal,
   isIpLiteral,
-} from "@codecast/network/internalHost";
+} from "@swarm/network/internalHost";
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 /** A host name's addresses, [] when it has none, or null when no resolver answered. */
@@ -23,7 +23,7 @@ export type Resolver = (host: string) => Promise<string[] | null>;
 
 /** The deployment's own hosts, from the env Convex sets. */
 export function ownHosts(): string[] {
-  const out = ["convex.codecast.sh"];
+  const out = ["convex.swarm.littlebird.ai"];
   for (const name of [
     "CONVEX_SITE_URL",
     "CONVEX_CLOUD_URL",
@@ -133,7 +133,7 @@ export async function fetchTargetRefusal(
 /** A URL refused as one inside our own network. Its message names the host and why, never anything the server read. */
 export class RefusedHostError extends Error {
   constructor(reason: string) {
-    super(`not reachable from codecast's servers: ${reason}`);
+    super(`not reachable from swarm's servers: ${reason}`);
     this.name = "RefusedHostError";
   }
 }

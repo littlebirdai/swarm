@@ -158,7 +158,7 @@ describe("emitSkillFrontmatter", () => {
   });
 
   test("the description goes through the SHARED sanitizer — spied, not re-tested", async () => {
-    const sanitizer = await import("@codecast/ingest/sanitizeText");
+    const sanitizer = await import("@swarm/ingest/sanitizeText");
     const spy = spyOn(sanitizer, "sanitizeForeignText");
     try {
       const { emitSkillFrontmatter } = await import("./skills.js");

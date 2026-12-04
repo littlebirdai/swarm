@@ -239,10 +239,10 @@ describe("staleTmuxServerKillPlan", () => {
 // neighbours that carry the same tokens without being a daemon.
 const daemonTable = parseProcessTable(`
  59965     1 /Users/ashot/.bun/bin/bun /Users/ashot/src/codecast/apps/cli/src/daemon.ts _daemon
- 59966     1 node /Users/x/.codecast/dist/daemon.js
+ 59966     1 node /Users/x/.swarm/dist/daemon.js
  59967     1 /Users/x/.local/bin/codecast -- _daemon
- 59968     1 /Users/x/.local/bin/cast _daemon
- 70001     1 /bin/sh /Users/x/.codecast/daemon-launcher.sh
+ 59968     1 /Users/x/.local/bin/swarm _daemon
+ 70001     1 /bin/sh /Users/x/.swarm/daemon-launcher.sh
  70002     1 /Users/x/.local/bin/codecast _watchdog
  70003     1 /Users/x/.local/bin/codecast _worker probe
  70004  1234 bun /Users/x/src/codecast/apps/cli/src/index.ts sessions
@@ -250,16 +250,16 @@ const daemonTable = parseProcessTable(`
  70006  1234 bun test src/daemon.pid.test.ts
  70007     1 nginx: master process /opt/homebrew/bin/nginx -g daemon off;
  70008     1 /usr/sbin/distnoted daemon
- 70009  1234 /Users/x/.local/bin/cast send jx7c6zk restart the _daemon now
- 70010  1234 /Users/x/.local/bin/cast task create fix _daemon crash
- 70011  1234 /Users/x/.local/bin/cast blame apps/cli/src/daemon.ts
+ 70009  1234 /Users/x/.local/bin/swarm send jx7c6zk restart the _daemon now
+ 70010  1234 /Users/x/.local/bin/swarm task create fix _daemon crash
+ 70011  1234 /Users/x/.local/bin/swarm blame apps/cli/src/daemon.ts
 `);
 
 // Interpreter flags before the entry point are normal, so they must not hide
 // a daemon from the sweep.
 const flaggedDaemonTable = parseProcessTable(`
  80001     1 /Users/x/.bun/bin/bun --smol /Users/x/src/codecast/apps/cli/src/daemon.ts _daemon
- 80002     1 node --enable-source-maps /Users/x/.codecast/dist/daemon.js
+ 80002     1 node --enable-source-maps /Users/x/.swarm/dist/daemon.js
  80003     1 /Users/x/.bun/bin/bun run /Users/x/src/codecast/apps/cli/src/daemon.ts _daemon
 `);
 
@@ -275,9 +275,9 @@ describe("agentAncestor", () => {
     50: [
       40,
       "/bin/bash",
-      "/bin/bash -c cast vault save-signin x --from-chrome",
+      "/bin/bash -c swarm vault save-signin x --from-chrome",
     ],
-    40: [30, "/Users/x/.co", "/Users/x/.codecast/bin/claude --session-id abc"],
+    40: [30, "/Users/x/.co", "/Users/x/.swarm/bin/claude --session-id abc"],
     30: [1, "tmux", "tmux new-session -d"],
     60: [55, "/bin/zsh", "-zsh"],
     55: [
@@ -285,7 +285,7 @@ describe("agentAncestor", () => {
       "Terminal",
       "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal",
     ],
-    70: [65, "cast", "cast vault save-signin x --from-chrome"],
+    70: [65, "swarm", "swarm vault save-signin x --from-chrome"],
     65: [40, "bun", "bun /Users/x/src/codecast/apps/cli/src/daemon.ts"],
     80: [75, "/bin/sh", "/bin/sh -c x"],
     75: [
@@ -303,7 +303,7 @@ describe("agentAncestor", () => {
     expect(agentAncestor(50, rowOf)).toEqual({
       pid: 40,
       bin: "claude",
-      args: "/Users/x/.codecast/bin/claude --session-id abc",
+      args: "/Users/x/.swarm/bin/claude --session-id abc",
     });
     expect(agentAncestor(80, rowOf)?.bin).toBe("claude");
   });
@@ -334,7 +334,7 @@ describe("isDaemonCommand", () => {
 
   // ps flattens quoting, so a message body arrives as bare argv tokens. Before
   // the argv position test these three matched and the sweep killed them.
-  test("rejects a cast command whose own arguments mention the daemon", () => {
+  test("rejects a swarm command whose own arguments mention the daemon", () => {
     for (const pid of [70009, 70010, 70011]) {
       const row = daemonTable.find((p) => p.pid === pid)!;
       expect(isDaemonCommand(row.command)).toBe(false);

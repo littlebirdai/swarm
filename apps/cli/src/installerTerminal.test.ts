@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const installer =
-  process.env.CAST_INSTALLER_TEST_SCRIPT ??
+  process.env.SWARM_INSTALLER_TEST_SCRIPT ??
   resolve(import.meta.dir, "../../../apps/web/public/install.sh");
 const driver = join(import.meta.dir, "test-helpers/installerTerminal.py");
 const homes: string[] = [];
@@ -33,13 +33,13 @@ interface ManifestFault {
 }
 
 interface PathSetup {
-  /** A Windows-side `cast` WSL sees on the PATH it appends: the npm launcher, or another program. */
+  /** A Windows-side `swarm` WSL sees on the PATH it appends: the npm launcher, or another program. */
   windowsCast?: "npm" | "other";
-  /** An unrelated `cast` later on the PATH, which no new shell reaches before ours. */
+  /** An unrelated `swarm` later on the PATH, which no new shell reaches before ours. */
   laterCast?: boolean;
 }
 
-const RELEASE_HOST = "https://dl.codecast.sh";
+const RELEASE_HOST = "https://dl.swarm.littlebird.ai";
 
 /** The platform key install.sh will compute on this machine. */
 function platformKey() {
@@ -55,13 +55,13 @@ function install(
   fault: ManifestFault = {},
   paths: PathSetup = {},
 ) {
-  const home = mkdtempSync(join(tmpdir(), "cast installer "));
+  const home = mkdtempSync(join(tmpdir(), "swarm installer "));
   homes.push(home);
   const bin = join(home, "bin");
   mkdirSync(bin);
   if (existingLogin) {
-    mkdirSync(join(home, ".codecast"));
-    writeFileSync(join(home, ".codecast/config.json"), "{}");
+    mkdirSync(join(home, ".swarm"));
+    writeFileSync(join(home, ".swarm/config.json"), "{}");
   }
   const resultPath = join(home, "result.json");
   const binary = join(home, "prompt");
@@ -88,7 +88,7 @@ writeFileSync(process.env.INSTALL_TEST_RESULT, JSON.stringify(result));
   const key = platformKey();
   const manifestPath = join(home, "latest.json");
   const entry = {
-    url: `${fault.foreignUrl ? "https://mirror.example.net" : RELEASE_HOST}/cli/releases/v9.9.9/abc/codecast-${key}`,
+    url: `${fault.foreignUrl ? "https://mirror.example.net" : RELEASE_HOST}/cli/releases/v9.9.9/abc/swarm-${key}`,
     sha256: fault.wrongDigest ? "00".repeat(32) : digest,
   };
   writeFileSync(
@@ -125,15 +125,15 @@ exit 1
     { mode: 0o755 },
   );
   const extraPath: string[] = [];
-  const windowsCast = join(home, "mnt/c/nvm4w/nodejs/cast");
+  const windowsCast = join(home, "mnt/c/nvm4w/nodejs/swarm");
   if (paths.windowsCast) {
     mkdirSync(join(home, "mnt/c/nvm4w/nodejs"), { recursive: true });
     // The POSIX launcher npm writes on Windows next to cast.cmd.
     const target =
       paths.windowsCast === "npm"
-        ? "node_modules/@codecast-sh/cli/bin/codecast.js"
+        ? "node_modules/@swarm-sh/cli/bin/swarm.js"
         : "node_modules/other-cast/cli.js";
-    for (const name of ["cast", "codecast"]) {
+    for (const name of ["swarm", "codecast"]) {
       writeFileSync(
         join(home, "mnt/c/nvm4w/nodejs", name),
         `#!/bin/sh\nexec node  "$basedir/${target}" "$@"\n`,
@@ -142,7 +142,7 @@ exit 1
     }
     extraPath.push(join(home, "mnt/c/nvm4w/nodejs"));
   }
-  const laterCast = join(home, "later/cast");
+  const laterCast = join(home, "later/swarm");
   if (paths.laterCast) {
     mkdirSync(join(home, "later"));
     writeFileSync(laterCast, "#!/bin/sh\n", { mode: 0o755 });
@@ -151,7 +151,7 @@ exit 1
   const env = {
     HOME: home,
     PATH: [bin, "/usr/bin", "/bin", ...extraPath].join(":"),
-    CAST_INSTALLER_WINDOWS_MOUNT: join(home, "mnt"),
+    SWARM_INSTALLER_WINDOWS_MOUNT: join(home, "mnt"),
     SHELL: "/bin/sh",
     TERM: "xterm-256color",
     TMPDIR: home,
@@ -180,7 +180,7 @@ exit 1
   expect(terminal.status, terminal.output).toBe(faulted ? 1 : 0);
   return {
     ...terminal,
-    installed: existsSync(join(home, ".local/bin/cast")),
+    installed: existsSync(join(home, ".local/bin/swarm")),
     windowsCastKept: existsSync(windowsCast),
     laterCastKept: existsSync(laterCast),
     result: existsSync(resultPath)
@@ -221,7 +221,7 @@ describe.skipIf(process.platform === "win32" || !Bun.which("python3"))(
       expect(result.installed).toBe(true);
       expect(result.result).toBeNull();
       expect(result.output).toContain(
-        "Run 'cast auth' to authenticate and start syncing.",
+        "Run 'swarm auth' to authenticate and start syncing.",
       );
     }, 30_000);
 
@@ -243,19 +243,19 @@ describe.skipIf(process.platform === "win32" || !Bun.which("python3"))(
     test("a manifest that names a binary on another host is refused before download", () => {
       const result = install("headless", "", false, { foreignUrl: true });
       expect(result.installed).toBe(false);
-      expect(result.output).toContain("outside https://dl.codecast.sh");
+      expect(result.output).toContain("outside https://dl.swarm.littlebird.ai");
     }, 30_000);
 
-    test("a Windows npm cast seen from WSL is named with its uninstall command, never deleted", () => {
+    test("a Windows npm swarm seen from WSL is named with its uninstall command, never deleted", () => {
       const result = install("headless", "", false, {}, { windowsCast: "npm" });
       expect(result.installed).toBe(true);
       expect(result.windowsCastKept).toBe(true);
-      expect(result.output).toContain("Windows has its own cast in");
-      expect(result.output).toContain("npm uninstall -g @codecast-sh/cli");
+      expect(result.output).toContain("Windows has its own swarm in");
+      expect(result.output).toContain("npm uninstall -g @swarm-sh/cli");
       expect(result.output.match(/Windows has its own/g)?.length).toBe(1);
     }, 30_000);
 
-    test("another Windows cast gets the warning without the npm command", () => {
+    test("another Windows swarm gets the warning without the npm command", () => {
       const result = install(
         "headless",
         "",
@@ -264,11 +264,11 @@ describe.skipIf(process.platform === "win32" || !Bun.which("python3"))(
         { windowsCast: "other" },
       );
       expect(result.windowsCastKept).toBe(true);
-      expect(result.output).toContain("Windows has its own cast in");
+      expect(result.output).toContain("Windows has its own swarm in");
       expect(result.output).not.toContain("npm uninstall");
     }, 30_000);
 
-    test("a cast that no new shell reaches before ours is left alone", () => {
+    test("a swarm that no new shell reaches before ours is left alone", () => {
       const result = install("headless", "", false, {}, { laterCast: true });
       expect(result.laterCastKept).toBe(true);
       expect(result.output).not.toContain("Removing stale install");

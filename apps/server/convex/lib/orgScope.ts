@@ -12,7 +12,7 @@
 // listed; `planProjectOf` carries that edge for every plan the caller touches.
 
 import { Id } from "../_generated/dataModel";
-import { keepsReportsInside } from "@codecast/org/orgLead";
+import { keepsReportsInside } from "@swarm/org/orgLead";
 
 export type Scope = { project_ids: Id<"projects">[]; plan_ids: Id<"plans">[] };
 export type ScopeIds = { project_ids: string[]; plan_ids: string[] };

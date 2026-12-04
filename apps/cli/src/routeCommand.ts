@@ -1,4 +1,4 @@
-// `cast route "<request>"` (docs/architecture/org-staffing.md S35): where a
+// `swarm route "<request>"` (docs/architecture/org-staffing.md S35): where a
 // request lands, by the one rule, and why. Scripts and systems outside
 // codecast use the same door as `POST /cli/route`. A request the rule cannot
 // place is read by the semantic router; when it is not confident, the choices
@@ -54,7 +54,7 @@ export function routeLines(r: RouteCliResult): string[] {
         ),
       );
       out.push(
-        `${c.dim}Pick one with: cast route --to @<handle> "<the request>"${c.reset}`,
+        `${c.dim}Pick one with: swarm route --to @<handle> "<the request>"${c.reset}`,
       );
     }
     return out;
@@ -101,10 +101,10 @@ export function registerRouteCommand(
       "after",
       `
 Examples:
-  cast route "Warm the three new sender domains before Monday"
-  cast route --to @cold-email "Warm the three new sender domains"
-  cast route --plan pl-54 --dry "Add the bounce report to the daily check"
-  cast route - --json <<'EOF'
+  swarm route "Warm the three new sender domains before Monday"
+  swarm route --to @cold-email "Warm the three new sender domains"
+  swarm route --plan pl-54 --dry "Add the bounce report to the daily check"
+  swarm route - --json <<'EOF'
   ...a longer request...
   EOF
 

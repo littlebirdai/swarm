@@ -55,7 +55,7 @@ function seed(opts: {
           since: NOW - 1000,
           by: OWNER,
           judge: {
-            graph: "/g/judge.cast",
+            graph: "/g/judge.swarm",
             cwd: "/g",
             name: "agentwatch_trial_judge",
             ...(opts.decides ? { decides: ROLE } : {}),

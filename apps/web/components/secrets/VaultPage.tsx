@@ -28,7 +28,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { type SecretKind, type SecretMeta } from "@codecast/secrets/secrets";
+import { type SecretKind, type SecretMeta } from "@swarm/secrets/secrets";
 import {
   useLinkedSecret,
   useSecrets,
@@ -81,7 +81,7 @@ type Fit = "narrow" | "medium" | "wide";
 const fitFor = (width: number): Fit =>
   width < 720 ? "narrow" : width < 1120 ? "medium" : "wide";
 
-const REQUEST_LINE = 'cast vault request stripe-test --why "…"';
+const REQUEST_LINE = 'swarm vault request stripe-test --why "…"';
 
 const keyOf = (r: SecretMeta) => r.short_id || r._id;
 

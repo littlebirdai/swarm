@@ -8,10 +8,13 @@ describe("scrubSecretPaths", () => {
       ["/share/abc123def", "/share/:token"],
       ["/share/abcdef", "/share/:token"],
       [
-        "https://codecast.sh/meet/g0lden?x=1#y",
-        "https://codecast.sh/meet/:token?x=1#y",
+        "https://swarm.littlebird.ai/meet/g0lden?x=1#y",
+        "https://swarm.littlebird.ai/meet/:token?x=1#y",
       ],
-      ["https://codecast.sh/a/pub-slug", "https://codecast.sh/a/:token"],
+      [
+        "https://swarm.littlebird.ai/a/pub-slug",
+        "https://swarm.littlebird.ai/a/:token",
+      ],
       [
         'a:href="/join/inv1te"nth-child="2"',
         'a:href="/join/:token"nth-child="2"',

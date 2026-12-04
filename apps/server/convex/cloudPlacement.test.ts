@@ -132,7 +132,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
             platform,
             local_project_roots: [
               platform === "darwin"
-                ? "/Users/codecast/work/app"
+                ? "/Users/swarm/work/app"
                 : "/home/ubuntu/work/app",
             ],
           },
@@ -184,7 +184,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
         {
           ...base(),
           conv: blankRow({
-            worktree_path: "/home/ubuntu/work/app/.codecast/worktrees/x",
+            worktree_path: "/home/ubuntu/work/app/.swarm/worktrees/x",
           }),
         },
       ),
@@ -196,7 +196,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
     expect(
       await cloudPlacementNeeded(
         { db },
-        { ...base(), paths: ["/home/ubuntu/work/app/.codecast/worktrees/x"] },
+        { ...base(), paths: ["/home/ubuntu/work/app/.swarm/worktrees/x"] },
       ),
     ).toBeNull();
     expect(
@@ -210,7 +210,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
         {
           ...host(),
           platform: "darwin",
-          local_project_roots: ["/Users/codecast/work/app"],
+          local_project_roots: ["/Users/swarm/work/app"],
         },
         laptop(),
       ],
@@ -220,7 +220,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
         { db: macDb },
         {
           ...base(),
-          paths: ["/Users/codecast/work/app/.codecast/worktrees/x"],
+          paths: ["/Users/swarm/work/app/.swarm/worktrees/x"],
         },
       ),
     ).toBeNull();
@@ -718,7 +718,7 @@ describe("reissueStrandedCloudSpawns — a laptop's offline→online catch-up", 
         blankRow({
           _id: "placed",
           owner_device_id: "host",
-          worktree_path: "/home/ubuntu/work/app/.codecast/worktrees/x",
+          worktree_path: "/home/ubuntu/work/app/.swarm/worktrees/x",
         }),
         blankRow({
           _id: "refused",

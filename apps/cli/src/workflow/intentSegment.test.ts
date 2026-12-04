@@ -1,6 +1,6 @@
-// The intent segment (intent.cast, flows.md FL4) composed into a flow and run
-// offline: a fake `cast` on PATH answers the asker and the diff and runs the
-// real `cast flow intent-verify` code (intentCommands.intentVerify) against a fake server,
+// The intent segment (intent.swarm, flows.md FL4) composed into a flow and run
+// offline: a fake `swarm` on PATH answers the asker and the diff and runs the
+// real `swarm flow intent-verify` code (intentCommands.intentVerify) against a fake server,
 // which also stands in for the model. Only a model answer that clears, and a
 // server that accepts its citation, reach Cleared; everything else reaches Ask.
 import {
@@ -13,7 +13,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -21,7 +21,7 @@ import { spawnSync } from "child_process";
 import { parseWorkflowSource, validateWorkflow } from "./parser";
 import { expandScriptVars, lineRunDir, runWorkflow } from "./runner";
 import { BUILTIN_WORKFLOW_TEMPLATES } from "./templates";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-intent-");
 setDefaultTimeout(60_000);
 
@@ -113,7 +113,7 @@ describe("the intent segment", () => {
     fs.mkdirSync(bin);
     // The fake cast: canned answers for the reads, the real check for `flow intent-verify`.
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/usr/bin/env bun
 const fs = require("fs");
 const args = process.argv.slice(2);
@@ -177,7 +177,7 @@ console.error("fake cast: unplanned " + verb); process.exit(9);
   });
 
   const runDir = () => lineRunDir(repo, "intentcase-ct-7");
-  /** Freeze a change for the run, as `cast flow run` does; `conversation` is its session, absent from a plain shell. */
+  /** Freeze a change for the run, as `swarm flow run` does; `conversation` is its session, absent from a plain shell. */
   const freeze = (conversation: string | null, branch = "fix-deploys") => {
     fs.mkdirSync(runDir(), { recursive: true });
     fs.writeFileSync(
@@ -506,7 +506,7 @@ console.error("fake cast: unplanned " + verb); process.exit(9);
         "read.json": read,
       }),
     ).toBe(
-      `_head="$(cat '/r'/intent-head)" && cast flow intent-verify 'run_1' --cite 'jx7lead':'115' --quote 'it'\\''s; rm -rf /' --head "$_head" --record '/r'/intent.json`,
+      `_head="$(cat '/r'/intent-head)" && swarm flow intent-verify 'run_1' --cite 'jx7lead':'115' --quote 'it'\\''s; rm -rf /' --head "$_head" --record '/r'/intent.json`,
     );
   });
 });

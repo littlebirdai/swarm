@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `cast computer` verification on a real Mac (A7, ct-49523).
+ * `swarm computer` verification on a real Mac (A7, ct-49523).
  *
  * The design leaves two things to measurement rather than argument, and both
  * need a machine with the helper granted, which no unit test can have. This
@@ -22,11 +22,11 @@
  * plumbing the CI lane and a human setting the feature up need:
  *
  *   build      compile + sign the helper and write its tar (and an unpacked
- *              .app, for CODECAST_COMPUTER_HELPER_APP); --fast builds debug
+ *              .app, for SWARM_COMPUTER_HELPER_APP); --fast builds debug
  *              for this machine's arch only
  *   install    put a built tar at the fixed path
  *   dev        build --fast, install, and stop the running helper: the local
- *              edit loop (needs CODECAST_SIGN_IDENTITY to keep the grant)
+ *              edit loop (needs SWARM_SIGN_IDENTITY to keep the grant)
  *   status     read the helper's own grants without opening any window
  *   cli        run the from-source CLI with a built payload staged in
  *
@@ -120,7 +120,7 @@ function build(args: string[]): { tar: string; app: string } {
   if (size === 0) fail("swift is not on PATH, so there is nothing to verify");
 
   // Unpack a copy beside the tar: the e2e suites take a bundle path in
-  // CODECAST_COMPUTER_HELPER_APP, not a tar.
+  // SWARM_COMPUTER_HELPER_APP, not a tar.
   const unpacked = path.join(path.dirname(tar), "unpacked");
   fs.rmSync(unpacked, { recursive: true, force: true });
   fs.mkdirSync(unpacked, { recursive: true });
@@ -203,7 +203,7 @@ function chmodTree(root: string): void {
 /**
  * The helper's own grants, by one named route, with no window opened.
  *
- * `cast computer permissions` cannot be used for this twice over: it always goes
+ * `swarm computer permissions` cannot be used for this twice over: it always goes
  * through `openPermissionSettings`, which puts System Settings and a helper
  * window on the human's screen whenever a grant is missing (ct-49667), and its
  * 5-second poll is shorter than the helper's own answer time (ct-49671).
@@ -261,7 +261,7 @@ async function confirmSwap(args: string[]): Promise<boolean> {
       "\n  SKIPPED - nothing is granted yet, so there is no grant to survive anything.",
     );
     console.log(
-      "  Grant Accessibility to `codecast computer` in System Settings, then rerun.",
+      "  Grant Accessibility to `swarm computer` in System Settings, then rerun.",
     );
     return true;
   }
@@ -324,7 +324,7 @@ async function confirmSwap(args: string[]): Promise<boolean> {
       "\n  PASS - new bytes at the same path, same identity, grant intact.",
     );
     console.log(
-      "  Confirm by eye that System Settings shows one `codecast computer` row, not two.",
+      "  Confirm by eye that System Settings shows one `swarm computer` row, not two.",
     );
     return true;
   }
@@ -364,7 +364,7 @@ async function confirmRoute(): Promise<boolean> {
       "\n  INCONCLUSIVE - the helper is not granted, so every route answers not-granted for the same reason.",
     );
     console.log(
-      "  Grant Accessibility to `codecast computer` only (NOT to your terminal), then rerun.",
+      "  Grant Accessibility to `swarm computer` only (NOT to your terminal), then rerun.",
     );
     return true;
   }
@@ -387,7 +387,7 @@ async function confirmRoute(): Promise<boolean> {
     "  inheritance is still happening and the STATUS PROBE alone moves to `open -n`",
   );
   console.log(
-    "  (CODECAST_COMPUTER_PERMISSION_ROUTE=open); the socket helper stays on the disclaimed spawn.",
+    "  (SWARM_COMPUTER_PERMISSION_ROUTE=open); the socket helper stays on the disclaimed spawn.",
   );
   return false;
 }
@@ -423,7 +423,7 @@ function cli(tarPath: string, argv: string[]): number {
 
 const [verb = "confirm", ...rest] = process.argv.slice(2);
 if (process.platform !== "darwin" && verb !== "help")
-  fail("cast computer runs on macOS only");
+  fail("swarm computer runs on macOS only");
 
 switch (verb) {
   case "build":
@@ -437,13 +437,13 @@ switch (verb) {
     // An ad hoc signature is a different app to TCC, so installing one silently
     // revokes both grants until a signed build replaces it. The team identity
     // comes from the keychain when the environment does not name one.
-    if (!process.env.CODECAST_SIGN_IDENTITY) {
+    if (!process.env.SWARM_SIGN_IDENTITY) {
       const identity = keychainSigningIdentity();
       if (!identity)
         fail(
-          "dev needs the Developer ID signing identity (set CODECAST_SIGN_IDENTITY); an ad hoc build would revoke the helper's grants",
+          "dev needs the Developer ID signing identity (set SWARM_SIGN_IDENTITY); an ad hoc build would revoke the helper's grants",
         );
-      process.env.CODECAST_SIGN_IDENTITY = identity;
+      process.env.SWARM_SIGN_IDENTITY = identity;
     }
     const built = build(["--fast", ...rest]);
     await install(built.tar, { version: flag(rest, "version") });
@@ -457,7 +457,7 @@ switch (verb) {
         /* already gone */
       }
     }
-    console.log("helper restarted on the next cast computer command");
+    console.log("helper restarted on the next swarm computer command");
     break;
   }
   case "install":

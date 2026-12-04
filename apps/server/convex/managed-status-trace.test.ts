@@ -71,21 +71,21 @@ const cases = [
   },
   {
     name: "hosted seed",
-    counts: [5, 1243, 4, 988, 7],
+    counts: [5, 1240, 4, 988, 7],
     route: "hosted",
     before: null,
     after: "working",
   },
   {
     name: "hosted unmarked",
-    counts: [6, 1617, 3, 870, 5],
+    counts: [6, 1614, 3, 870, 5],
     route: "hosted",
     before: "idle",
     after: "working",
   },
   {
     name: "hosted existing",
-    counts: [10, 2660, 3, 807, 14],
+    counts: [10, 2642, 3, 804, 14],
     route: "hosted",
     before: "working",
     after: "idle",
@@ -106,7 +106,7 @@ for (const scenario of cases) {
       const user = await rows.user();
       const conversationId = await rows.conversation(user, {
         session_id: "status-trace",
-        agent_type: hosted ? "codecast" : "claude_code",
+        agent_type: hosted ? "swarm" : "claude_code",
         activity: { text: "Reading", tool: "Read", at },
       });
       if (scenario.before) {

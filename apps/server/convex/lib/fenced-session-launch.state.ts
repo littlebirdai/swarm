@@ -4,28 +4,28 @@ import {
   type AdmissionRoute,
 } from "./session-admission.state";
 import { isCounted } from "./session-nesting.rules";
-import { deviceWakesOnUse } from "@codecast/cloud-hosts/cloudPlacement";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { deviceWakesOnUse } from "@swarm/cloud-hosts/cloudPlacement";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import {
   AGENT_MODEL_CONFIG,
   findModelOption,
   fromConvexAgentType,
   modelAgentKey,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   OWNED_RUNTIMES,
   isOwnedAgent,
   isValidWorktreeName,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { ownDevice } from "../devices";
 import { DEVICE_ONLINE_MS, pathUnderRoot } from "../deviceRouting";
 import { activeTokenProfile } from "../ccAccountsShared";
 import { findSharedCheckoutOccupant, parkOnCloudHost } from "../cloudPlacement";
-import { checkoutInUseMessage } from "@codecast/cloud-hosts/cloudWorkspace";
-import type { AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+import { checkoutInUseMessage } from "@swarm/cloud-hosts/cloudWorkspace";
+import type { AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 import { initializeFencedExecutionInDb } from "../executionBindings";
 import { enqueuePendingMessage } from "../pendingMessages";
 import { requestRemoteWake } from "../cloudWake";

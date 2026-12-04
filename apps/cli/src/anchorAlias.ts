@@ -1,10 +1,10 @@
 // The word anchor leaves the product (docs/architecture/org-staffing.md S12,
 // S22): the workspace's agent is its root role, its anchors row carries
-// `org_role_id`, and every `cast anchor` verb but `say` is an alias of the
+// `org_role_id`, and every `swarm anchor` verb but `say` is an alias of the
 // role verb. This maps a verb to the role route it forwards to, so the CLI
 // says so once and does the role thing.
 
-import { HEAD_OF_PEOPLE_HANDLE } from "@codecast/org/orgLead";
+import { HEAD_OF_PEOPLE_HANDLE } from "@swarm/org/orgLead";
 export { HEAD_OF_PEOPLE_HANDLE };
 
 export type AnchorVerb = "create" | "ls" | "wake" | "brief" | "rm";
@@ -50,12 +50,12 @@ export function headForward(
     body.message = extra.message ?? "";
     if (extra.from_session) body.from_session = extra.from_session;
   }
-  // `cast anchor rm` asks for the agent to go. Retiring the Head of People keeps its
+  // `swarm anchor rm` asks for the agent to go. Retiring the Head of People keeps its
   // standing session by default (S16), which would leave the assistant
   // running while the CLI says it was retired, so this door names the choice.
   if (verb === "rm") body.standing_session = "retire";
   return {
-    note: `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE})${route ? ` · forwarding to cast ${roleVerb} ${HEAD_OF_PEOPLE_HANDLE}` : ` · use cast ${roleVerb} ${verb === "ls" ? HEAD_OF_PEOPLE_HANDLE : ""}`.trimEnd()}`,
+    note: `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE})${route ? ` · forwarding to swarm ${roleVerb} ${HEAD_OF_PEOPLE_HANDLE}` : ` · use swarm ${roleVerb} ${verb === "ls" ? HEAD_OF_PEOPLE_HANDLE : ""}`.trimEnd()}`,
     roleVerb,
     route,
     body,

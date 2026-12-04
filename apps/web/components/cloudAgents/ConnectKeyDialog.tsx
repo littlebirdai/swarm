@@ -16,8 +16,8 @@ import { ExternalLink } from "lucide-react";
 import {
   CLOUD_AGENT_PROVIDERS,
   type CloudAgentProviderId,
-} from "@codecast/agent-clients/cloudAgents";
-import { getProviderKeySpec } from "@codecast/provider-keys/providerKeys";
+} from "@swarm/agent-clients/cloudAgents";
+import { getProviderKeySpec } from "@swarm/provider-keys/providerKeys";
 import { useVerifiedKeySubmit } from "../../lib/useProviderKeyCommand";
 import { Spinner, Step } from "../MintTokenDialog";
 import { Button } from "../ui/button";
@@ -54,7 +54,7 @@ const KEY_SETUP: Record<KeyProviderId, KeySetupCopy> = {
     description: (machine) => (
       <>
         Cursor Cloud sessions run on Cursor's machines against your GitHub
-        repos. Codecast drives them from {machine} with a Cursor API key.
+        repos. Swarm drives them from {machine} with a Cursor API key.
       </>
     ),
     open: "Open Cursor's API keys page, signed in to the Cursor account the agents should run on.",
@@ -70,9 +70,9 @@ const KEY_SETUP: Record<KeyProviderId, KeySetupCopy> = {
   codex_api: {
     description: (machine) => (
       <>
-        Codex sessions on the OpenAI Agents API run on OpenAI's machines.
-        Codecast drives them from {machine} with an OpenAI API key, which other
-        tools on that machine that use one (opencode, pi) use too.
+        Codex sessions on the OpenAI Agents API run on OpenAI's machines. Swarm
+        drives them from {machine} with an OpenAI API key, which other tools on
+        that machine that use one (opencode, pi) use too.
       </>
     ),
     open: "Open OpenAI's API keys page, in the organization and project the sessions should bill to.",
@@ -203,8 +203,8 @@ export function ConnectKeyDialog({
           )}
         </Step>
         <Step n={3} state={step3}>
-          Codecast checks the key with {vendor} on {machine} and keeps it there.
-          It crosses codecast's servers only sealed to that machine.
+          Swarm checks the key with {vendor} on {machine} and keeps it there. It
+          crosses swarm's servers only sealed to that machine.
           {checking && (
             <Spinner label={`checking with ${vendor}`} className="mt-1" />
           )}

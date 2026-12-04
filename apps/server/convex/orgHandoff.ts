@@ -2,7 +2,7 @@
 // A role's knowledge is its brief: notes plus the dated lines under "Where it
 // stands". When an area (a project or a plan) moves from one role to another
 // (a retire, a split, a scope edit, a hire that takes an area from a wider
-// role), codecast:
+// role), swarm:
 //
 //   1. copies the outgoing role's standing lines for the moved areas into
 //      each receiver's brief, marked "(from @outgoing)";
@@ -10,25 +10,25 @@
 //      its page says where the lines came from;
 //   3. arms one trigger on the outgoing role's standing session, run once in
 //      its own thread, to hand each receiver what the lines do not say, which
-//      lands with `cast role handoff @receiver -` (performHandoffWrite);
+//      lands with `swarm role handoff @receiver -` (performHandoffWrite);
 //   4. a retire that moved the area waits for that handoff, up to a deadline,
 //      before decommissioning (orgRoles.performRetireRole reads
 //      `handing_over.retire`; the sweep below closes handoffs past deadline).
 //
-// The move itself is read from the one ownership rule (@codecast/org/orgLead
+// The move itself is read from the one ownership rule (@swarm/org/orgLead
 // ownerOf): a snapshot of who owns each area before the write, and who after.
 
 import { internalMutation, mutation } from "./functions";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { ownerOf, type OwnedWork } from "@codecast/org/orgLead";
+import { ownerOf, type OwnedWork } from "@swarm/org/orgLead";
 import {
   parseStandingSection,
   standingLineFor,
   standingLineFrom,
   withStandingLines,
   type StandingLine,
-} from "@codecast/org/briefStanding";
+} from "@swarm/org/briefStanding";
 import { insertTask, applyRunNow } from "./agentTasks";
 import {
   ROLE_HANDOFF_TITLE_PREFIX,
@@ -386,7 +386,7 @@ export async function handOverAreaMoves(
   return out;
 }
 
-/** `cast role handoff @receiver -` from the outgoing role's own session (or
+/** `swarm role handoff @receiver -` from the outgoing role's own session (or
  *  an admin): the body lands in the receiver's brief as a dated section, the
  *  receiver is woken to read it, and the handoff to that receiver is done.
  *  When every receiver is done and a retire waits on it, the retire runs. */
@@ -456,7 +456,7 @@ export async function performHandoffWrite(
   );
   await ctx.db.patch(receiver._id, { succeeded, updated_at: now });
   await tellRole(ctx, receiver._id, {
-    content: `@${from.handle} handed over ${areas.length ? areas.join(", ") : "its area"} to you: read the "Handed over from @${from.handle}" section at the end of your brief (cast brief) and fold it into your lines.`,
+    content: `@${from.handle} handed over ${areas.length ? areas.join(", ") : "its area"} to you: read the "Handed over from @${from.handle}" section at the end of your brief (swarm brief) and fold it into your lines.`,
     client_id: `handoff:${from._id}:${receiver._id}:${now}`,
     from_user_id: userId,
   });

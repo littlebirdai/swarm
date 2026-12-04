@@ -1,11 +1,11 @@
-import { captureError } from "@codecast/analytics/track";
-import type { ConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { captureError } from "@swarm/analytics/track";
+import type { ConvexAgentType } from "@swarm/agent-clients/agentClients";
 import {
   isConvexId,
   type InboxSession,
   useInboxStore,
-} from "@codecast/client-store/inbox-store";
-import { isParkedDispatchError } from "@codecast/client-store/mutative-middleware";
+} from "@swarm/client-store/inbox-store";
+import { isParkedDispatchError } from "@swarm/client-store/mutative-middleware";
 import { withoutUndo } from "@platform/engine";
 
 export async function switchSessionAgent(

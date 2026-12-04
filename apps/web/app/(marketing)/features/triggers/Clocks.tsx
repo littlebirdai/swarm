@@ -202,7 +202,7 @@ export function Clocks() {
           <>
             The form: what to do, when (<b>now</b>, <b>in…</b>, <b>every…</b> or{" "}
             <b>on event</b>), which agent runs it, and whether it may change
-            anything. A trigger set here runs on your machine&apos;s codecast
+            anything. A trigger set here runs on your machine&apos;s swarm
             daemon.
           </>
         }

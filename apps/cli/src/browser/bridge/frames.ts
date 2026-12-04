@@ -191,7 +191,7 @@ export class TrafficMeter {
     this.flushIfDue();
   }
 
-  /** Bytes relayed to one client; `null` is a socket with no cast session. */
+  /** Bytes relayed to one client; `null` is a socket with no swarm session. */
   sent(session: string | null, bytes: number): void {
     const key = session ?? "(no session)";
     this.bySession.set(key, (this.bySession.get(key) ?? 0) + bytes);

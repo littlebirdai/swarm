@@ -17,7 +17,7 @@ import {
   memoryGist,
   PROJECT_MEMORY_SHOWN,
   type ProjectContext,
-} from "@codecast/projects/projectContext";
+} from "@swarm/projects/projectContext";
 
 type Ctx = { db: any };
 

@@ -1,5 +1,5 @@
 /**
- * A worktree marked held stays on its branch: `cast land` and /deploy report
+ * A worktree marked held stays on its branch: `swarm land` and /deploy report
  * it as "held" with its reason and never land or prune it.
  *
  * The marker lives in the tree's own git dir (`.git/worktrees/<name>/cast-held`),

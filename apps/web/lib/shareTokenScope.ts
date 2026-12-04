@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/share-token-scope";
+export * from "@swarm/sessions/share-token-scope";

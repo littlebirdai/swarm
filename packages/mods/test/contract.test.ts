@@ -169,7 +169,7 @@ describe("mod secrets and connectors", () => {
     expect(bad.ok).toBe(false);
   });
 
-  test("a secret's origins must be public hosts, since codecast's servers attach it; plain http to a public host is fine", () => {
+  test("a secret's origins must be public hosts, since swarm's servers attach it; plain http to a public host is fine", () => {
     for (const origin of [
       "http://169.254.169.254",
       "http://localhost:3210",
@@ -182,7 +182,7 @@ describe("mod secrets and connectors", () => {
         secrets: [{ name: "UNION_KEY", origins: [origin] }],
       });
       expect(check.ok ? [] : check.errors.join()).toContain(
-        "which codecast's servers do not call",
+        "which swarm's servers do not call",
       );
     }
     expect(

@@ -4,12 +4,9 @@ import {
   FOREIGN_TEXT_CAPS,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
-import {
-  foreignProse,
-  referenceGuidance,
-} from "@codecast/tasks/planForeignText";
-import { renderFencedTaskRecord } from "@codecast/tasks/foreignText";
+} from "@swarm/fence/fence";
+import { foreignProse, referenceGuidance } from "@swarm/tasks/planForeignText";
+import { renderFencedTaskRecord } from "@swarm/tasks/foreignText";
 import { blockAt } from "./test-helpers/sourceRegion";
 import { checkoutWords } from "./checkoutWords";
 import {

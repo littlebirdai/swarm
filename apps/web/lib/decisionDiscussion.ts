@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/decision-discussion";
+export * from "@swarm/client-models/decision-discussion";

@@ -2,7 +2,7 @@
 // goal the company is trying to reach, carried by an intentional set of
 // projects, with one owner who drives it. ONE definition of its values and its
 // synced row, read by the server validators (convex/initiatives.ts), the CLI
-// (`cast initiative`) and the web store, so no two surfaces name a different
+// (`swarm initiative`) and the web store, so no two surfaces name a different
 // status or health.
 //
 // The row is raw. Everything a page shows beside it is derived at render from
@@ -14,8 +14,8 @@
 // looks like, milestones, every reported number over time, open questions,
 // decisions taken, and the sources that say who stated the goal and where.
 
-import { matchHandle, memberHandle } from "@codecast/chat/handles";
-import { parseEntityUrl } from "@codecast/entities";
+import { matchHandle, memberHandle } from "@swarm/chat/handles";
+import { parseEntityUrl } from "@swarm/entities";
 import {
   bandWords,
   metricBand,
@@ -80,15 +80,15 @@ export type InitiativePriority = "p0" | "p1" | "p2" | "p3";
  * the target wherever the goal is read (the page, the health panel, the role
  * card and the review), so "on track" means against the target and not only
  * what the owner said. The value is reported the way a template's scoreboard
- * is (`cast initiative report in-N key=value --source`, the same
- * `recordScores` path as `cast org template report`), and lives in
+ * is (`swarm initiative report in-N key=value --source`, the same
+ * `recordScores` path as `swarm org template report`), and lives in
  * `scoreboard` under the metric's key with its source and date.
  */
 export type InitiativeMetric = {
   /** A slug (metricKeyOf(name)); the scoreboard's key. */
   key: string;
   name: string;
-  /** The number to reach, as written: "1000", "$50k", "< 5%", "at least 40", or a dated trajectory "at least 51.2%@2026-11-16 59.1%@2026-12-28" (@codecast/goals/metricStanding parseMetricTarget); any other words read as unknown. */
+  /** The number to reach, as written: "1000", "$50k", "< 5%", "at least 40", or a dated trajectory "at least 51.2%@2026-11-16 59.1%@2026-12-28" (@swarm/goals/metricStanding parseMetricTarget); any other words read as unknown. */
   target: string;
   /**
    * The live series it reads (a metric watch's short id, `mw-N`): its latest
@@ -102,7 +102,7 @@ export type InitiativeMetric = {
    * rest, and never the number a role climbs.
    */
   guardrail?: boolean;
-  /** Read over this many periods ("3w", "14d") rather than one value (@codecast/goals/metricStanding). */
+  /** Read over this many periods ("3w", "14d") rather than one value (@swarm/goals/metricStanding). */
   window?: string;
   /** Its noise model: "poisson", "binomial:<n or mw-N>", "aa:<sd>". With a window, met means the whole 80% band clears the target. */
   noise?: string;
@@ -467,7 +467,7 @@ const trimQuote = (text: string): string | undefined => {
 };
 
 const isWebAddress = (t: string): boolean => /^https?:\/\/\S+$/i.test(t);
-/** A codecast link or path read as the object it opens (a call, a doc, a session, a task, a plan), by the one url reader (packages/entities/src parseEntityUrl). */
+/** A swarm link or path read as the object it opens (a call, a doc, a session, a task, a plan), by the one url reader (packages/entities/src parseEntityUrl). */
 function readEntityAddress(
   href: string,
 ): Pick<IntentSource, "kind" | "ref"> | null {

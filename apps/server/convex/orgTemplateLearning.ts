@@ -8,7 +8,7 @@
 // A session is read in exactly one place, `performDigest`, an internal query
 // only the pass calls, and the opt-in is read there again. The role's brief
 // is read there too, for the rules in its playbook. What it returns
-// goes to the model and nowhere else: the pass's caller, Codecast's scheduled
+// goes to the model and nowhere else: the pass's caller, Swarm's scheduled
 // run, receives lessons that passed the leak check and counts.
 import { v } from "convex/values";
 import {
@@ -32,12 +32,12 @@ import { trustOf } from "./lib/orgCaps";
 import {
   isToolResultCarrier,
   parseUserMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import {
   compareVersions,
   type OrgTemplate,
-} from "@codecast/org-templates/orgTemplateManifest";
-import { readiness } from "@codecast/org-templates/orgTemplateState";
+} from "@swarm/org-templates/orgTemplateManifest";
+import { readiness } from "@swarm/org-templates/orgTemplateState";
 import {
   LEARNING,
   canaryVerdict,
@@ -54,17 +54,17 @@ import {
   type LearningDigest,
   type Redirect,
   type WorkspaceFacts,
-} from "@codecast/org-templates/orgTemplateLearning";
-import { parsePlaybook } from "@codecast/org/rolePlaybook";
+} from "@swarm/org-templates/orgTemplateLearning";
+import { parsePlaybook } from "@swarm/org/rolePlaybook";
 import {
-  CODECAST_TEMPLATE_ACCESS,
+  SWARM_TEMPLATE_ACCESS,
   callerWorkspace,
   enqueueBind,
   fileLessonRow,
   hostStepOf,
   performPublish,
   requireCaller,
-  requireCodecastPublisher,
+  requireSwarmPublisher,
   routineRows,
   stateOf,
   templateRow,
@@ -94,7 +94,7 @@ async function optInRow(ctx: Ctx, workspace: string): Promise<any> {
     .withIndex("by_workspace", (q: any) => q.eq("workspace", workspace))
     .first();
 }
-/** Whether a workspace lets Codecast learn from its template roles. No row is no. */
+/** Whether a workspace lets Swarm learn from its template roles. No row is no. */
 export async function learningEnabled(
   ctx: Ctx,
   workspace: string,
@@ -134,7 +134,7 @@ export async function performSetLearning(
   if (args.from_session) {
     const set = args.enabled ? "on" : "off";
     throw new Error(
-      `Turning learning ${set} is a person's choice: ask with cast decide "Turn template learning ${set} for this workspace?" --run "cast org template learning ${set}" and end your turn`,
+      `Turning learning ${set} is a person's choice: ask with swarm decide "Turn template learning ${set} for this workspace?" --run "swarm org template learning ${set}" and end your turn`,
     );
   }
   if (args.team_id) await requireTeamAdmin(ctx as any, userId, args.team_id);
@@ -152,16 +152,16 @@ export async function performSetLearning(
 
 // ── The pass ────────────────────────────────────────────────────────────────
 
-async function codecastTemplate(ctx: Ctx, templateId: string): Promise<any> {
-  const template = await templateRow(ctx, templateId, CODECAST_TEMPLATE_ACCESS);
+async function swarmTemplate(ctx: Ctx, templateId: string): Promise<any> {
+  const template = await templateRow(ctx, templateId, SWARM_TEMPLATE_ACCESS);
   if (!template)
     throw new Error(
-      `No Codecast template ${templateId}: the learning loop improves the templates Codecast publishes`,
+      `No Swarm template ${templateId}: the learning loop improves the templates Swarm publishes`,
     );
   return template;
 }
-/** A template's bound instances that run Codecast's release of it (a workspace's own template of the same id is its own). */
-async function codecastInstances(ctx: Ctx, templateId: string): Promise<any[]> {
+/** A template's bound instances that run Swarm's release of it (a workspace's own template of the same id is its own). */
+async function swarmInstances(ctx: Ctx, templateId: string): Promise<any[]> {
   const rows: any[] = await ctx.db
     .query("org_template_instances")
     .withIndex("by_template", (q: any) => q.eq("template_id", templateId))
@@ -171,7 +171,7 @@ async function codecastInstances(ctx: Ctx, templateId: string): Promise<any[]> {
     if (row.phase !== "ready" || !row.role_id) continue;
     if (
       (await visibleTemplate(ctx, templateId, row.workspace))?.workspace ===
-      CODECAST_TEMPLATE_ACCESS
+      SWARM_TEMPLATE_ACCESS
     )
       out.push(row);
   }
@@ -191,11 +191,9 @@ export async function performPassPlan(
   userId: Id<"users">,
   args: { template_id: string; now: number },
 ) {
-  await requireCodecastPublisher(ctx, userId);
-  await codecastTemplate(ctx, args.template_id);
-  const due = (
-    await optedIn(ctx, await codecastInstances(ctx, args.template_id))
-  )
+  await requireSwarmPublisher(ctx, userId);
+  await swarmTemplate(ctx, args.template_id);
+  const due = (await optedIn(ctx, await swarmInstances(ctx, args.template_id)))
     .filter((row) => (row.learning?.at ?? 0) <= args.now - MIN_INTERVAL_MS)
     .sort((a, b) => (a.learning?.at ?? 0) - (b.learning?.at ?? 0));
   return {
@@ -207,7 +205,7 @@ export async function performPassPlan(
   };
 }
 
-/** The instance as a pass may read it, or null: gone, retired, not Codecast's template, or its workspace is not opted in. */
+/** The instance as a pass may read it, or null: gone, retired, not Swarm's template, or its workspace is not opted in. */
 async function readable(
   ctx: Ctx,
   instanceId: Id<"org_template_instances">,
@@ -222,7 +220,7 @@ async function readable(
     return null;
   const template = await visibleTemplate(ctx, row.template_id, row.workspace);
   const release =
-    template?.workspace === CODECAST_TEMPLATE_ACCESS
+    template?.workspace === SWARM_TEMPLATE_ACCESS
       ? template.releases.find(
           (r: any) => r.version === row.version && r.digest === row.digest,
         )
@@ -515,8 +513,8 @@ async function learnStatus(ctx: Ctx, template: any, now: number) {
         q.eq("template_id", template.template_id),
       )
       .collect()
-  ).filter((l: any) => l.workspace === CODECAST_TEMPLATE_ACCESS);
-  const rows = await codecastInstances(ctx, template.template_id);
+  ).filter((l: any) => l.workspace === SWARM_TEMPLATE_ACCESS);
+  const rows = await swarmInstances(ctx, template.template_id);
   const reading = await optedIn(ctx, rows);
   const release = canaryOf(template);
   const followers = rows.filter((row) => row.update_policy === "canary");
@@ -630,24 +628,24 @@ export async function performLearnStatus(
   userId: Id<"users">,
   args: { template_id: string; now?: number },
 ) {
-  await requireCodecastPublisher(ctx, userId);
+  await requireSwarmPublisher(ctx, userId);
   return learnStatus(
     ctx,
-    await codecastTemplate(ctx, args.template_id),
+    await swarmTemplate(ctx, args.template_id),
     args.now ?? Date.now(),
   );
 }
-/** Whether the scheduled run has anything to do, across every template Codecast publishes: its precheck. */
+/** Whether the scheduled run has anything to do, across every template Swarm publishes: its precheck. */
 export async function performLearnDue(
   ctx: Ctx,
   userId: Id<"users">,
   args: { now?: number } = {},
 ) {
-  await requireCodecastPublisher(ctx, userId);
+  await requireSwarmPublisher(ctx, userId);
   const templates: any[] = await ctx.db
     .query("org_templates")
     .withIndex("by_workspace", (q: any) =>
-      q.eq("workspace", CODECAST_TEMPLATE_ACCESS),
+      q.eq("workspace", SWARM_TEMPLATE_ACCESS),
     )
     .collect();
   const out: Array<{ template_id: string; due: string[] }> = [];
@@ -674,8 +672,8 @@ export async function performRollout(
   userId: Id<"users">,
   args: { template_id: string },
 ) {
-  await requireCodecastPublisher(ctx, userId);
-  const template = await codecastTemplate(ctx, args.template_id);
+  await requireSwarmPublisher(ctx, userId);
+  const template = await swarmTemplate(ctx, args.template_id);
   const release = canaryOf(template);
   if (!release)
     throw new Error(
@@ -688,7 +686,7 @@ export async function performRollout(
     already_pending: 0,
     unreachable: 0,
   };
-  for (const row of (await codecastInstances(ctx, args.template_id)).filter(
+  for (const row of (await swarmInstances(ctx, args.template_id)).filter(
     (r) => r.update_policy === "canary",
   )) {
     if (
@@ -745,8 +743,8 @@ export async function performPromote(
   userId: Id<"users">,
   args: { template_id: string; now?: number },
 ) {
-  await requireCodecastPublisher(ctx, userId);
-  const template = await codecastTemplate(ctx, args.template_id);
+  await requireSwarmPublisher(ctx, userId);
+  const template = await swarmTemplate(ctx, args.template_id);
   const { canary } = await learnStatus(ctx, template, args.now ?? Date.now());
   if (!canary)
     throw new Error(`No canary release of ${args.template_id} to promote`);
@@ -758,7 +756,7 @@ export async function performPromote(
     (r: any) => r.version === canary.version && r.digest === canary.digest,
   );
   await performPublish(ctx, userId, {
-    as_codecast: true,
+    as_swarm: true,
     manifest: release.manifest,
     digest: release.digest,
     status: "stable",
@@ -837,7 +835,7 @@ export const fileLearned = internalMutation({
 });
 
 /**
- * One call of the pass for one template (Codecast's publishers only): each
+ * One call of the pass for one template (Swarm's publishers only): each
  * due instance is read, asked about and filed in its own transactions, a few
  * at a time. The answer carries the lessons that were filed and counts,
  * never a session's words and never which workspace taught what.

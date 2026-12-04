@@ -18,7 +18,7 @@
 // injected context block is skipped. Delivered-with-less-context beats
 // never-delivered, every time.
 
-import { wrapMentionContext } from "@codecast/messages/machineMessages";
+import { wrapMentionContext } from "@swarm/messages/machineMessages";
 import { entityMentionRegex, entityTypeFromId } from "./entityLinks";
 
 export interface ParsedMention {
@@ -48,7 +48,8 @@ export const MENTION_EXPAND_TIMEOUT_MS = 4000;
 
 export function parseEntityMentions(text: string): ParsedMention[] {
   const mentionRegex = entityMentionRegex({ requireId: true });
-  const docMentionLegacyRegex = /@\[([^\]]*?)\](?:\s*\(cast doc read (\w+)\))/g;
+  const docMentionLegacyRegex =
+    /@\[([^\]]*?)\](?:\s*\(swarm doc read (\w+)\))/g;
   const mentions: ParsedMention[] = [];
   let match: RegExpExecArray | null;
 

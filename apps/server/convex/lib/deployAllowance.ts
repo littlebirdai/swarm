@@ -9,4 +9,4 @@ export {
   deployAllowance,
   deployGrantOf,
   type DeployAllowance,
-} from "@codecast/deploys/deployAuthority";
+} from "@swarm/deploys/deployAuthority";

@@ -9,10 +9,10 @@
 //
 // A team-gated page (regulated data) opens only with its member token, which
 // ownerUnlock hands to the owner and the team's members; the relay adds it to
-// the page address on the way back. This is the gate page's "Open in Codecast".
+// the page address on the way back. This is the gate page's "Open in Swarm".
 
 import { useConvex, useConvexAuth, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useRef, useState } from "react";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useSearchParams, useRouter } from "next/navigation";

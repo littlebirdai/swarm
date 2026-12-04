@@ -1,6 +1,6 @@
 "use client";
 
-// "The agent found you a page." `cast browser pane <url>` writes one offer onto
+// "The agent found you a page." `swarm browser pane <url>` writes one offer onto
 // the session; this is where the reader meets it — a chip beside the session
 // title that opens the page in a pane next to the conversation, and a small
 // globe on the inbox card so an unread session says it has one waiting.
@@ -13,9 +13,9 @@
 
 import { useCallback } from "react";
 import { Globe, X } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
-import type { BrowserPaneOffer } from "@codecast/browser/browserPaneOffer";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
+import type { BrowserPaneOffer } from "@swarm/browser/browserPaneOffer";
 import { useInboxStore } from "../../store/inboxStore";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";

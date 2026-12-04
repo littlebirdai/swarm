@@ -13,7 +13,7 @@ import type { CharterPatch } from "./charterMeta";
 // into its own fresh container so roots never overlap.
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh",
+  url: "https://local.swarm.littlebird.ai",
   pretendToBeVisual: true,
 });
 const DOM_GLOBALS = [
@@ -80,7 +80,7 @@ async function setup() {
         <MemoryRouter>
           <CharterBlock
             kind="project"
-            title="Codecast: Product"
+            title="Swarm: Product"
             charter={{}}
             canEdit
             onChange={(p) => patches.push(p)}
@@ -330,7 +330,7 @@ describe("CharterBlock", () => {
       assert.equal(link.getAttribute("data-charter-ask"), "hire");
       assert.equal(
         link.getAttribute("href"),
-        `/org?compose=${encodeURIComponent("draft a charter for Codecast: Product")}`,
+        `/org?compose=${encodeURIComponent("draft a charter for Swarm: Product")}`,
       );
       assert.doesNotMatch(
         t.text(),
@@ -384,7 +384,7 @@ describe("CharterBlock", () => {
       assert.equal(link.getAttribute("data-charter-ask"), "ask");
       assert.equal(
         link.getAttribute("href"),
-        `/org?compose=${encodeURIComponent("draft a charter for Codecast: Product")}`,
+        `/org?compose=${encodeURIComponent("draft a charter for Swarm: Product")}`,
       );
       assert.doesNotMatch(t.text(), /none hired yet|Hire a/);
       await t.click(t.button("or write it"));

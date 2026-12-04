@@ -1,8 +1,8 @@
 // Part of the Evals UI's wire contract (docs/architecture/evals-ui.md). Every
 // party imports it through ../evalsApi.ts. The primitives, the analysis shapes,
 // the neutral part of the index row and the helpers over them live in
-// @platform/evals/contract and are re-exported here; codecast adds its own row
-// fields (CodecastRunFields), the guard's marks and the staleness words. PURE
+// @platform/evals/contract and are re-exported here; swarm adds its own row
+// fields (SwarmRunFields), the guard's marks and the staleness words. PURE
 // isomorphic data: no Node or DOM APIs.
 
 import {
@@ -80,8 +80,8 @@ export type StalenessWord = "fresh" | "stale" | "waiting" | "due" | "blocked";
 
 // ── The index (section 3.2) ─────────────────────────────────────────────────
 
-/** What codecast's index adds to the shared row. */
-export interface CodecastRunFields {
+/** What swarm's index adds to the shared row. */
+export interface SwarmRunFields {
   /** Declared sources hashed at HEAD (git ls-tree): what staleness reads. */
   sourceHash: string | null;
   guard: GuardCounts;
@@ -90,7 +90,7 @@ export interface CodecastRunFields {
 }
 
 /** One run folder under EVALS_HOME/runs, as EVALS_HOME/index/runs.jsonl holds it. A cache: always rebuildable from the folder. Its id is the folder name, `<surface>-<freeze8>-seed<rep>-<stamp>`. */
-export type RunRow = RunRowCore & CodecastRunFields;
+export type RunRow = RunRowCore & SwarmRunFields;
 
 const GUARD_KEYS: readonly (keyof GuardCounts)[] = [
   "served",
@@ -103,9 +103,9 @@ const GUARD_KEYS: readonly (keyof GuardCounts)[] = [
 const isNum = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 
-/** Every RunRow field in the order a problem list names them: the shared fields, with codecast's in the places they always stood. */
+/** Every RunRow field in the order a problem list names them: the shared fields, with swarm's in the places they always stood. */
 const RUN_ROW_FIELDS: Record<
-  keyof CodecastRunFields | keyof typeof RUN_ROW_CORE_FIELDS,
+  keyof SwarmRunFields | keyof typeof RUN_ROW_CORE_FIELDS,
   FieldSpec
 > = (() => {
   const fields: Record<string, FieldSpec> = {};
@@ -122,7 +122,7 @@ const RUN_ROW_FIELDS: Record<
   };
   fields.scoreVersions = "number";
   return fields as Record<
-    keyof CodecastRunFields | keyof typeof RUN_ROW_CORE_FIELDS,
+    keyof SwarmRunFields | keyof typeof RUN_ROW_CORE_FIELDS,
     FieldSpec
   >;
 })();

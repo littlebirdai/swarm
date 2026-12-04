@@ -14,8 +14,8 @@ import { join, relative } from "node:path";
 //
 // docs/architecture/*.md, CLAUDE.md and AGENTS.md name files, directories and
 // commands by repo path. Nothing failed when the code they named was renamed
-// or deleted, so the docs drifted silently: CLAUDE.md listed three `cast check`
-// programs while .codecast/check.toml had six. This test scans every doc for a
+// or deleted, so the docs drifted silently: CLAUDE.md listed three `swarm check`
+// programs while .swarm/check.toml had six. This test scans every doc for a
 // path rooted at one of the repo's top-level directories and fails on any that
 // no longer exists in the repo (tracked or untracked-but-not-ignored, so a
 // gitignored .env.local is not a repo file and a fresh clone agrees with a
@@ -46,7 +46,7 @@ const ROOTS = [
   "docs",
   "scripts",
   "platform",
-  ".codecast",
+  ".swarm",
   ".github",
 ];
 const MODULE_EXTENSIONS = [".ts", ".tsx", ".js", ".mjs", ".cjs"];
@@ -210,8 +210,8 @@ describe("doc references", () => {
     expect(problems).toEqual([]);
   }, 120_000);
 
-  test("the cast check programs CLAUDE.md names are the projects in .codecast/check.toml", () => {
-    const toml = readFileSync(join(REPO_ROOT, ".codecast/check.toml"), "utf8");
+  test("the swarm check programs CLAUDE.md names are the projects in .swarm/check.toml", () => {
+    const toml = readFileSync(join(REPO_ROOT, ".swarm/check.toml"), "utf8");
     const projects = toml
       .split("\n")
       .map((line) => line.replace(/#.*/, "").trim())
@@ -223,12 +223,12 @@ describe("doc references", () => {
       claude.match(/^## Typechecking\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ??
       "";
     const sentence =
-      section.match(/`\.codecast\/check\.toml`:([^.]*)\./)?.[1] ?? "";
+      section.match(/`\.swarm\/check\.toml`:([^.]*)\./)?.[1] ?? "";
     const named = [...sentence.matchAll(/`([\w-]+)`/g)].map((m) => m[1]);
 
     expect(projects.length).toBeGreaterThan(0);
     expect(named.sort()).toEqual([...projects].sort());
-    expect(section).toContain(`\`cast check\` runs all ${projects.length}`);
+    expect(section).toContain(`\`swarm check\` runs all ${projects.length}`);
   });
 
   test("the scanner reads paths the way docs write them", () => {
@@ -236,7 +236,7 @@ describe("doc references", () => {
       [
         "see `apps/cli/src/daemon.ts:42` and (docs/architecture/sync-host.md).",
         "the generated api under apps/server/convex/_generated/api.ts",
-        "any of packages/*, docs/<slug>.md, ~/.codecast/config.json, $HOME/.codecast/x",
+        "any of packages/*, docs/<slug>.md, ~/.swarm/config.json, $HOME/.swarm/x",
         "a route at apps/web/app/(marketing)/page.tsx and scripts/ci/ alone",
         "a relative ../../../scripts/sim.ts include",
       ].join("\n"),

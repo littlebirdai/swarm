@@ -8,7 +8,7 @@ import {
 // A standing session fails over on its own when its host goes quiet with work
 // waiting (ct-93807). The incident: a role's standing session ran on a
 // teammate's Mac, the Mac went quiet, four wakes sat undelivered until a
-// person ran `cast role move` by hand.
+// person ran `swarm role move` by hand.
 //
 //   moves       quiet past the threshold with a queued wake: the session moves
 //               to the owner's cloud host, the wake goes with it, the owner
@@ -36,7 +36,7 @@ import {
   moveBackRefusal,
   roleFailoverLine,
   roleMoveBackState,
-} from "@codecast/org/roleFailover";
+} from "@swarm/org/roleFailover";
 
 const MIN = 60_000;
 

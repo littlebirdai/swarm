@@ -3,7 +3,7 @@
 // another, guidance added to an inherited prompt, a prompt or script replaced,
 // a station that runs only when the change touches some paths, a station
 // skipped. The parser records each edit a variant makes (parser.ts inherit);
-// `cast flow edit` prints the ones it made as a ```flow {"edit": FlowEdit}
+// `swarm flow edit` prints the ones it made as a ```flow {"edit": FlowEdit}
 // fence the transcript draws (PL5).
 
 import type { FlowEdgeIn, FlowNodeIn } from "./flowPool";
@@ -42,11 +42,11 @@ export type FlowEditChange = {
   node?: string;
   /** add, skip: what the station is: an agent, a command, or a person's question. */
   who?: "agent" | "command" | "person";
-  /** Who made the edit: a `cast flow edit` command, the app, or a person writing the file. */
+  /** Who made the edit: a `swarm flow edit` command, the app, or a person writing the file. */
   by?: "command" | "app" | "hand";
 };
 
-/** What `cast flow edit` prints: the file it wrote, the graph it now builds, the edits it made. */
+/** What `swarm flow edit` prints: the file it wrote, the graph it now builds, the edits it made. */
 export type FlowEdit = {
   /** The flow's slug. */
   flow: string;

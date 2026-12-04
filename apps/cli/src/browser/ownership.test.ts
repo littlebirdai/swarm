@@ -175,7 +175,7 @@ describe("ownerKey", () => {
 
   test("a codecast conversation id wins over the tmux pane when Grok did not export a session id", () => {
     clearEnv();
-    process.env.CODECAST_CONVERSATION_ID = "jx7abc";
+    process.env.SWARM_CONVERSATION_ID = "jx7abc";
     process.env.TMUX_PANE = "%921";
     expect(ownerKey(() => null)).toBe("env:jx7abc");
   });

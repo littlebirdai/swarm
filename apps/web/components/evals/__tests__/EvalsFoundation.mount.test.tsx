@@ -1,10 +1,10 @@
 // The Evals foundation (U6): the fixture world answers every route in the
 // contract with contract-shaped values, the store turns each way the evals can
 // be out of reach into the right connection state, the shared shell
-// (@platform/evals/react) paints codecast's screen for each through codecast's
+// (@platform/evals/react) paints swarm's screen for each through swarm's
 // host, and the chart parts draw what they say they draw. The last block holds
 // the seam: another host's router and screens take over, no copy of a shared
-// view lives in codecast, and codecast's own sheets in the area read only the
+// view lives in swarm, and swarm's own sheets in the area read only the
 // --ev-* tokens the shared tokens.css declares.
 
 import { afterAll, describe, expect, it } from "bun:test";
@@ -12,19 +12,19 @@ import { act } from "react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { JSDOM } from "jsdom";
-import { formatUsd } from "@codecast/line/changeCardHtml";
+import { formatUsd } from "@swarm/line/changeCardHtml";
 import {
   EVALS_ROUTE_KEYS,
   matchEvalsRoute,
   runRowProblems,
   type EvalsRouteKey,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 import { evalsFixtureWorld, fixtureWorldNow } from "../__fixtures__/world";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals",
+  url: "https://local.swarm.littlebird.ai/evals",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({
@@ -331,7 +331,7 @@ describe("the store", () => {
   it("caches an answer by its request and moves the area when the child crashes mid-session", async () => {
     // The wiring the area's provider (CodecastEvalsProvider) hands its client: the store's cache and its failure rule.
     const client = createEvalsClient<
-      import("@codecast/evals-api/evalsApi").EvalsRoutes
+      import("@swarm/evals-api/evalsApi").EvalsRoutes
     >({
       transport: () => useEvalsStore.getState().transport,
       cache: evalsResourceCache,
@@ -365,7 +365,7 @@ describe("the shell", () => {
     {
       connection: "no-checkout" as const,
       unreachableReason: "none" as const,
-      text: "No codecast checkout has run ./evals on this machine",
+      text: "No swarm checkout has run ./evals on this machine",
     },
     {
       connection: "child-crashed" as const,
@@ -641,7 +641,7 @@ describe("the host seam", () => {
     expect(ours.filter((f) => shared.has(f.split("/").pop()!))).toEqual([]);
   });
 
-  it("reads colour and type in codecast's own sheets only through --ev-* tokens the shared tokens.css declares", () => {
+  it("reads colour and type in swarm's own sheets only through --ev-* tokens the shared tokens.css declares", () => {
     const tokens = readFileSync(join(REACT, "tokens.css"), "utf8").replace(
       /\/\*[\s\S]*?\*\//g,
       "",

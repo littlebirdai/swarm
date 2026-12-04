@@ -1,8 +1,8 @@
-// Codecast for outside agents (docs/architecture/agent-mcp.md). Spliced into
+// Swarm for outside agents (docs/architecture/agent-mcp.md). Spliced into
 // schema.ts as `...mcpTables`.
 //
 // A grant is its own row, never an api_tokens row: a CLI token authorizes every
-// `cast` mutation, and a read grant must not reach any of them. Tokens are
+// `swarm` mutation, and a read grant must not reach any of them. Tokens are
 // stored only as SHA-256 hashes (hashToken); plaintext exists only in the
 // response that hands it out.
 import { defineTable } from "convex/server";
@@ -60,7 +60,7 @@ export const mcpTables = {
     .index("by_previous_refresh_hash", ["previous_refresh_hash"])
     .index("by_refresh_expires", ["refresh_expires_at"]),
 
-  // A `cast` CLI token used as a bearer on /mcp, so a leaked token reading
+  // A `swarm` CLI token used as a bearer on /mcp, so a leaked token reading
   // through MCP shows on the Connected agents list. One row per token.
   mcp_bearer_reads: defineTable({
     user_id: v.id("users"),

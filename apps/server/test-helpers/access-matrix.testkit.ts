@@ -138,7 +138,7 @@ export async function seedAccessMatrix(t: TestConvex<typeof schema>) {
         source: "",
         nodes: [],
         edges: [],
-        file: "flow.cast",
+        file: "flow.swarm",
         files: [],
         graph_nodes: [],
         first_run_id: run,
@@ -239,7 +239,7 @@ export async function seedAccessMatrix(t: TestConvex<typeof schema>) {
       rows.opsEvents[place] = await db.insert("external_events", {
         ...ws,
         ...(p.team_id ? { team_id: p.team_id } : {}),
-        source: "codecast",
+        source: "swarm",
         kind: "new",
         title: `boom ${place}`,
         source_id,

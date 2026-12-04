@@ -12,13 +12,13 @@ import type {
   SimGridCell,
   SimRunResponse,
   SimSessionsResponse,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 import { evalsFixtureWorld } from "../__fixtures__/world";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals/sim",
+  url: "https://local.swarm.littlebird.ai/evals/sim",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({

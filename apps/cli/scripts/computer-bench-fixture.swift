@@ -331,7 +331,7 @@ final class Fixture: NSObject, NSApplicationDelegate, NSTableViewDataSource, NST
     private func watchCursor() {
         guard let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]],
               let panel = infos.first(where: {
-                  ($0[kCGWindowOwnerName as String] as? String ?? "").lowercased().contains("codecast computer") &&
+                  ($0[kCGWindowOwnerName as String] as? String ?? "").lowercased().contains("swarm computer") &&
                       ($0[kCGWindowAlpha as String] as? CGFloat ?? 0) > 0.01
               }),
               let panelBounds = (panel[kCGWindowBounds as String] as? NSDictionary).flatMap({ CGRect(dictionaryRepresentation: $0) })

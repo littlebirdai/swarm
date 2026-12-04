@@ -19,9 +19,9 @@ import type { Id } from "./_generated/dataModel";
 import { readReplayChunks } from "./lib/replayChunks";
 import { applyIssues } from "./lib/replayImport";
 import { replaysBucketFromEnv } from "./lib/r2";
-import { isFailedRequest } from "@codecast/replay/events";
-import { replayIssues, type ReplayIssue } from "@codecast/replay/issues";
-import type { ReplayProvider } from "@codecast/replay/replay";
+import { isFailedRequest } from "@swarm/replay/events";
+import { replayIssues, type ReplayIssue } from "@swarm/replay/issues";
+import type { ReplayProvider } from "@swarm/replay/replay";
 
 /** Recordings one call reads at most; a longer window continues from the returned cursor. */
 export const REGROUP_PAGE = 150;

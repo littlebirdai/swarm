@@ -11,7 +11,7 @@ import { mountWeb } from "../../test-helpers/mountWeb";
 import { EntityObjectCard } from "../EntityObjectCard";
 import { PRCard } from "../PRCard";
 import { PullRequestHoverContent } from "../RepoObjectHoverContent";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 
 const webGet = makeFunctionReference<"query">("pull_requests:webGet");
 const cap = DETAIL_ROW_CAPS.pullRequestDetails;

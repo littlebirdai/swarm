@@ -36,15 +36,15 @@ import {
   parseJsonBlock,
   type ModelCallResult,
   type ModelCallSpec,
-} from "@codecast/judges/modelCall";
-import { sendsThinkingOff } from "@codecast/agent-clients/modelOptions";
+} from "@swarm/judges/modelCall";
+import { sendsThinkingOff } from "@swarm/agent-clients/modelOptions";
 
-/** A saved profile's setup token (`cast accounts token <name>`): a fixed sign-in in a 0600 env file. */
+/** A saved profile's setup token (`swarm accounts token <name>`): a fixed sign-in in a 0600 env file. */
 export function profileToken(name: string): string {
   const file = accountTokenFilePath(name);
   if (!fs.existsSync(file))
     throw new Error(
-      `profile ${name} has no setup token; mint one with: cast accounts token ${name}`,
+      `profile ${name} has no setup token; mint one with: swarm accounts token ${name}`,
     );
   const m = fs
     .readFileSync(file, "utf8")
@@ -82,8 +82,8 @@ export function loginToken(): string {
 const DROP = new Set([
   "CLAUDECODE",
   "CLAUDE_CODE_ENTRYPOINT",
-  "CODECAST_LAUNCH_TOKEN",
-  "CODECAST_SESSION_ID",
+  "SWARM_LAUNCH_TOKEN",
+  "SWARM_SESSION_ID",
   "TMUX",
   "TMUX_PANE",
   "CLAUDE_CONFIG_DIR",

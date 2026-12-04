@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatAgentSwitchNotice } from "@codecast/agent-clients/agentSwitch";
+import { formatAgentSwitchNotice } from "@swarm/agent-clients/agentSwitch";
 import { messageAgentTypes, sameMessageAuthor } from "../messageAuthors";
 
 const reply = (id: string, timestamp: number, model?: string) => ({
@@ -71,10 +71,10 @@ describe("historical message authors", () => {
   test("the hosted assistant authors every reply, whatever model ran it", () => {
     const authors = messageAgentTypes(
       [reply("a", 1, "claude-haiku-4-5-20251001"), reply("b", 2, "gpt-5.5")],
-      "codecast",
+      "swarm",
     );
-    expect(authors.get("a")).toBe("codecast");
-    expect(authors.get("b")).toBe("codecast");
+    expect(authors.get("a")).toBe("swarm");
+    expect(authors.get("b")).toBe("swarm");
   });
 
   test("uses message model evidence when a paged window has no switch notice", () => {

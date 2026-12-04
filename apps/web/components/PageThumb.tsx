@@ -1,6 +1,6 @@
 "use client";
 // The thumbnail of a published page, wherever one is shown. The capture
-// `cast publish` took comes first; a page without one (markdown, a failed
+// `swarm publish` took comes first; a page without one (markdown, a failed
 // headless capture, a watch republish) frames the live page in preview mode,
 // laid out at the capture's 1200x630 and scaled to fit. Only a gated page,
 // whose content stays behind its gate, falls back to a glyph.

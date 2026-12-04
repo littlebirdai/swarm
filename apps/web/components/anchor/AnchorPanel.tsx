@@ -63,9 +63,9 @@ import {
   SESSION_ICON_RETRY_MS,
   isRoleIcon,
   roleMonogram,
-} from "@codecast/org/roleIcon";
+} from "@swarm/org/roleIcon";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { sessionPanePath, startPaneDrag } from "../../lib/stage";
 import { RoleOffer } from "../org/scope/RoleOffer";
 

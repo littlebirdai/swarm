@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";

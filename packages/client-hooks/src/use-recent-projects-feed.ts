@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvexSync } from "./use-convex-sync";
 

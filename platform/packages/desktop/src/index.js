@@ -1,4 +1,4 @@
-// @platform/desktop — codecast's Electron shell, parameterized.
+// @platform/desktop — swarm's Electron shell, parameterized.
 //
 // Main process: createDesktopApp(config). Renderer: the preload at
 // `@platform/desktop/preload` exposes createBridge's object on the configured

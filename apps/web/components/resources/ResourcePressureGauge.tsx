@@ -15,7 +15,7 @@ import {
   type ResourceIncident,
   type ResourcePoint,
   type ResourcePressure,
-} from "@codecast/machines/systemResources";
+} from "@swarm/machines/systemResources";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import {
   joinMachines,

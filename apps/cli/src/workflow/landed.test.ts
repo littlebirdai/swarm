@@ -379,7 +379,7 @@ test("a branch that merged main in lands with only its own commits' files", asyn
   ).toEqual({ sha: git(work, "rev-parse", "HEAD"), files: ["own/b.txt"] });
 });
 
-describe("cast flow landed", () => {
+describe("swarm flow landed", () => {
   const capture = async (opts: Parameters<typeof runLanded>[1]) => {
     const lines: string[] = [];
     const log = spyOn(console, "log").mockImplementation((l: string) => {
@@ -531,7 +531,7 @@ describe("recordMerge: the landed commit goes on the run as its merge", () => {
     return { posts, post };
   };
 
-  test("records it the way cast line merge does", async () => {
+  test("records it the way swarm line merge does", async () => {
     const s = server(null);
     expect(
       await recordMerge(
@@ -571,7 +571,7 @@ describe("recordMerge: the landed commit goes on the run as its merge", () => {
     ]);
   });
 
-  // The Merge station (cast line merge) records main's landed sha; Land finding the same commit records nothing more.
+  // The Merge station (swarm line merge) records main's landed sha; Land finding the same commit records nothing more.
   test("a run whose merge already names main's landed commit is not recorded twice", async () => {
     const s = server({ sha: git(work, "rev-parse", "ff") });
     const log = spyOn(console, "log").mockImplementation(() => {});
@@ -594,7 +594,7 @@ describe("recordMerge: the landed commit goes on the run as its merge", () => {
     expect(s.posts.map((p) => p.path)).toEqual(["/cli/workflow-runs/get"]);
   });
 
-  test("cast flow landed records the merge when it finds the change, and still exits 0 when the record fails", async () => {
+  test("swarm flow landed records the merge when it finds the change, and still exits 0 when the record fails", async () => {
     const s = server(null, "/cli/line/merge/record");
     const lines: string[] = [];
     const log = spyOn(console, "log").mockImplementation((l: string) => {

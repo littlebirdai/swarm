@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/calls/asr-pipe";
+export * from "@swarm/client-models/calls/asr-pipe";

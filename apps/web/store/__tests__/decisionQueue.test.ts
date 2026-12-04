@@ -1,6 +1,6 @@
 import "./fixtures/signedInPrincipal";
 import { describe, expect, it, beforeEach } from "bun:test";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   decisionQueueItems,
   findDecisionAnchorMessage,
@@ -70,7 +70,7 @@ describe("finding the ask in the transcript", () => {
     { _id: "m1", content: "let me think", timestamp: 10 },
     {
       _id: "m2",
-      content: `cast decide "Which schema wins?" -o …`,
+      content: `swarm decide "Which schema wins?" -o …`,
       timestamp: 20,
     },
     {
@@ -80,7 +80,7 @@ describe("finding the ask in the transcript", () => {
     },
     {
       _id: "m4",
-      content: `cast decide edit ${did} --context …`,
+      content: `swarm decide edit ${did} --context …`,
       timestamp: 40,
     },
   ];
@@ -98,7 +98,7 @@ describe("finding the ask in the transcript", () => {
         content: "",
         timestamp: 10,
         tool_calls: [
-          { id: "tu9", name: "Bash", input: `{"command":"cast decide …"}` },
+          { id: "tu9", name: "Bash", input: `{"command":"swarm decide …"}` },
         ],
       },
       {
@@ -121,7 +121,7 @@ describe("finding the ask in the transcript", () => {
           {
             id: "tu1",
             name: "Bash",
-            input: `{"command":"cast decide edit ${did}"}`,
+            input: `{"command":"swarm decide edit ${did}"}`,
           },
         ],
       },
@@ -136,7 +136,7 @@ describe("finding the ask in the transcript", () => {
         _id: "e1",
         timestamp: 5,
         tool_calls: [
-          { name: "Edit", input: `cast decide "Which schema wins?"` },
+          { name: "Edit", input: `swarm decide "Which schema wins?"` },
         ],
       },
       {
@@ -145,7 +145,7 @@ describe("finding the ask in the transcript", () => {
         tool_calls: [
           {
             name: "Bash",
-            input: `{"command":"cast decide \\"Which schema wins?\\" -o …"}`,
+            input: `{"command":"swarm decide \\"Which schema wins?\\" -o …"}`,
           },
         ],
       },

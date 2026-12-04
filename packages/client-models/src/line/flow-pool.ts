@@ -2,7 +2,7 @@
 // FL6): the flows the CLI ships (a generated snapshot, shippedFlows.generated.ts)
 // and the workflows pushed to the store (the viewer's own, and the flows
 // teammates published to the workspace's pool, workflows.webPool). Each reads through the one fold
-// (packages/flows/src/flowPool.ts) the CLI's `cast flow ls` uses, so both say
+// (packages/flows/src/flowPool.ts) the CLI's `swarm flow ls` uses, so both say
 // the same stations in the same order. Pure: no store, no React.
 import {
   flowBase,
@@ -17,13 +17,10 @@ import {
   type FlowEdgeIn,
   type FlowNodeIn,
   type PoolFlowSummary,
-} from "@codecast/flows/flowPool";
-import type { RepoFlow } from "@codecast/flows/repoFlows";
+} from "@swarm/flows/flowPool";
+import type { RepoFlow } from "@swarm/flows/repoFlows";
 import { SHIPPED_FLOWS } from "./shipped-flows.generated";
-import {
-  DEFAULT_LINE_SLUG,
-  DEFAULT_STEPS_LABEL,
-} from "@codecast/flows/lineSlug";
+import { DEFAULT_LINE_SLUG, DEFAULT_STEPS_LABEL } from "@swarm/flows/lineSlug";
 import {
   stationsOfNodes,
   type FlowStations,
@@ -40,7 +37,7 @@ export type ShippedFlow = PoolFlowSummary & {
 };
 
 export type AppFlow = ShippedFlow & {
-  /** `team`: published to a team's pool; `pushed`: the viewer's own; `repo`: the session's repository's own (`.codecast/flows`). */
+  /** `team`: published to a team's pool; `pushed`: the viewer's own; `repo`: the session's repository's own (`.swarm/flows`). */
   where: "shipped" | "pushed" | "team" | "repo";
   /** The pushed row, for a flow the team published. */
   workflowId: string | null;
@@ -143,7 +140,7 @@ export function pushedFlow(row: PushedFlowRow): AppFlow {
   };
 }
 
-/** The pool as `cast flow run` sees it in a repository (cli workflow/flowPool.ts poolFlows): the repository's own flows,
+/** The pool as `swarm flow run` sees it in a repository (cli workflow/flowPool.ts poolFlows): the repository's own flows,
  *  then each shipped flow they do not override, then each published one neither names. */
 // Every pill, fence and picker in a transcript asks for the pool over the
 // same store rows, each through its own memo with its own array; building it

@@ -7,7 +7,7 @@
 // site and a name, and reads back the command's outcome, a count and an
 // account name or the reason it failed.
 
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
@@ -18,16 +18,16 @@ import {
   Laptop,
   Loader2,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   SECRET_NAME_RE,
   keepsOwnLogin,
   signinName,
   signinSite,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
-import { peopleOf } from "@codecast/team/memberKind";
+} from "@swarm/secrets/secrets";
+import { peopleOf } from "@swarm/team/memberKind";
 import { useInboxStore } from "../../store/inboxStore";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
@@ -80,19 +80,19 @@ function terminalLine(host: string, name: string, team: Team): string {
   const where = team
     ? ` --team ${/^[\w.-]+$/.test(team.name) ? team.name : `"${team.name.replace(/"/g, '\\"')}"`}`
     : " --personal";
-  return `cast vault save-signin ${site} --from-chrome${name && name !== signinName(host) ? ` --name ${name}` : ""}${where}`;
+  return `swarm vault save-signin ${site} --from-chrome${name && name !== signinName(host) ? ` --name ${name}` : ""}${where}`;
 }
 
 /** The command's outcome in words a person can act on. */
 function captureFailure(error: string, laptop: string): string {
   if (error === "expired_ttl")
-    return `${laptop} never picked it up: is it asleep, or its codecast daemon stopped?`;
+    return `${laptop} never picked it up: is it asleep, or its swarm daemon stopped?`;
   if (/Unknown command/i.test(error))
-    return `codecast on ${laptop} is too old for this: run cast update there`;
+    return `codecast on ${laptop} is too old for this: run swarm update there`;
   return error;
 }
 
-/** `profile` is the Chrome profile a 0 count was read from (a laptop on an older codecast leaves it out). */
+/** `profile` is the Chrome profile a 0 count was read from (a laptop on an older swarm leaves it out). */
 type Checked = {
   host: string;
   cookies: number;
@@ -187,7 +187,7 @@ function useLaptopCommand<T>(check: boolean) {
       result = JSON.parse(data.result);
     } catch {
       failed =
-        "The laptop answered in a form this page does not read: update codecast there";
+        "The laptop answered in a form this page does not read: update swarm there";
     }
   }
   const waiting = !!sent && !result && !failed ? sent.laptop : null;

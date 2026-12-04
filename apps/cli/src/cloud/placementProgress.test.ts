@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
-import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
+import type { CloudPlacementProgress } from "@swarm/cloud-hosts/cloudPlacementProgress";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -92,7 +92,7 @@ test("every push lands in the local sink, token or not, and the saved copy outli
   });
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "placements-"));
-  const restoreEnv = patchEnv({ CAST_PLACEMENT_TIMINGS_DIR: dir });
+  const restoreEnv = patchEnv({ SWARM_PLACEMENT_TIMINGS_DIR: dir });
   try {
     savePlacementTimings("jx7abc123", { ...last, token: "secret-token" });
     savePlacementTimings("../escape", last);

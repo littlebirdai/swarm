@@ -23,10 +23,10 @@ import { meta } from "./meta";
 let home: string;
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "evals-anchor-"));
-  process.env.CODECAST_EVALS_HOME = home;
+  process.env.SWARM_EVALS_HOME = home;
 });
 afterEach(() => {
-  delete process.env.CODECAST_EVALS_HOME;
+  delete process.env.SWARM_EVALS_HOME;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -65,7 +65,7 @@ describe("turns after the opening", () => {
     const thread = fixtureSnap("thread-pass-or-answer");
     const wake = turnText(thread.turns![1]!);
     expect(wake).toContain("Mara replied in a thread you follow.");
-    expect(wake).toContain("cast chat reply cm7ph162 --pass");
+    expect(wake).toContain("swarm chat reply cm7ph162 --pass");
     expect(wake).toContain("within 10 minutes");
     expect(impl.describe(thread).map((m) => m.id)).toEqual([
       "opening",
@@ -126,7 +126,7 @@ describe("the world", () => {
     };
   };
 
-  test("both openings read the shared world; each seat's bare `cast brief` is its own", () => {
+  test("both openings read the shared world; each seat's bare `swarm brief` is its own", () => {
     expect(fixtureSnap("docs-role-opening").world).toBe("fernhill");
     expect(fixtureSnap("team-anchor-opening").world).toBe("fernhill");
     expect(brief("docs-role-opening")).toMatchObject({
@@ -135,7 +135,7 @@ describe("the world", () => {
     });
     // The workspace's agent speaks for no role, so prod answers its bare brief with an error.
     expect(brief("team-anchor-opening")).toEqual({
-      out: "Not inside a role's session: pass a handle (cast brief @handle)",
+      out: "Not inside a role's session: pass a handle (swarm brief @handle)",
       exit: "1",
     });
   });

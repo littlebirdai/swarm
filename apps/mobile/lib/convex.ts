@@ -3,8 +3,8 @@ import {
   isTrustedImageSrc as isTrustedImageSrcFor,
   isTrustedVideoSrc as isTrustedVideoSrcFor,
   resolveConvexUrl,
-} from "@codecast/network/convex-url";
-import { countingWebSocket } from "@codecast/network/socket-stats";
+} from "@swarm/network/convex-url";
+import { countingWebSocket } from "@swarm/network/socket-stats";
 import { ConvexReactClient } from "convex/react";
 import { STORE_SHOTS } from "./storeShots/flag";
 

@@ -29,7 +29,7 @@ import { statusRows } from "./status";
 // replays a real workspace and never leaves EVALS_HOME, not even as a set's
 // numbers, since a surface's summary names the workspace's own records.
 
-export const PUBLISH_TITLE = "Codecast evals";
+export const PUBLISH_TITLE = "Swarm evals";
 
 /**
  * Each surface's run set over its public freezes, as `check` reports it: the
@@ -161,11 +161,11 @@ export async function publishSite(opts: {
   ];
   if (opts.dry) {
     console.log(
-      `would run: cast ${args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`,
+      `would run: swarm ${args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`,
     );
     return { code: 0 };
   }
-  const r = spawnSync("cast", [...args, "--json"], {
+  const r = spawnSync("swarm", [...args, "--json"], {
     stdio: ["ignore", "pipe", "inherit"],
     encoding: "utf8",
   });

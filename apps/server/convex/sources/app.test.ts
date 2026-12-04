@@ -9,12 +9,12 @@ import * as app from "./app";
 import { appHttp } from "../lib/appHttp";
 import { encryptConnectionSecret } from "../tokenConnectors";
 import { hashToken } from "../apiTokens";
-import { publishedKeys } from "../lib/codecastSigning";
+import { publishedKeys } from "../lib/swarmSigning";
 import {
   generateSigningKey,
   pathAndQueryOf,
-  verifyCodecastRequest,
-} from "@codecast/connectors/codecastSignature";
+  verifySwarmRequest,
+} from "@swarm/connectors/swarmSignature";
 
 const h = (fn: any) => fn._handler;
 const KEY = "test-connection-secrets-key";
@@ -29,7 +29,7 @@ const MANIFEST = {
       name: "history.timeline",
       title: "Timeline",
       method: "GET",
-      path: "/codecast/history/{contact_id}",
+      path: "/swarm/history/{contact_id}",
       input: {
         type: "object",
         properties: {
@@ -39,14 +39,14 @@ const MANIFEST = {
         required: ["contact_id"],
       },
     },
-    { name: "invariants.list", method: "GET", path: "/codecast/invariants" },
-    { name: "jobs.failed", method: "GET", path: "/codecast/jobs/failed" },
+    { name: "invariants.list", method: "GET", path: "/swarm/invariants" },
+    { name: "jobs.failed", method: "GET", path: "/swarm/jobs/failed" },
   ],
   actions: [
     {
       name: "jobs.rerun",
       method: "POST",
-      path: "/codecast/jobs/{id}/rerun",
+      path: "/swarm/jobs/{id}/rerun",
       input: {
         type: "object",
         properties: { id: { type: "string" } },
@@ -58,7 +58,7 @@ const MANIFEST = {
     {
       name: "jobs.cancel",
       method: "POST",
-      path: "/codecast/jobs/{id}/cancel",
+      path: "/swarm/jobs/{id}/cancel",
       input: {
         type: "object",
         properties: { id: { type: "string" } },
@@ -175,7 +175,7 @@ async function world(
 
   const calls: Call[] = [];
   const routes: Record<string, (call: Call) => Response | Promise<Response>> = {
-    [`GET ${BASE}/codecast/manifest`]: () =>
+    [`GET ${BASE}/swarm/manifest`]: () =>
       Response.json(opts.manifest ?? MANIFEST),
     ...opts.routes,
   };
@@ -207,7 +207,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.CONNECTION_SECRETS_KEY;
-  delete process.env.CODECAST_SIGNING_KEY;
+  delete process.env.SWARM_SIGNING_KEY;
 });
 
 /** What an app's verifier does with a captured call: the published keys, its configured source, the request as sent. */
@@ -217,7 +217,7 @@ async function verifyCall(
   keys = publishedKeys().keys,
 ) {
   const headers = new Headers(call.init.headers as any);
-  return verifyCodecastRequest({
+  return verifySwarmRequest({
     method: String(call.init.method),
     pathAndQuery: pathAndQueryOf(call.url),
     body: (call.init.body as string | undefined) ?? undefined,
@@ -228,16 +228,15 @@ async function verifyCall(
 }
 
 describe("signed requests", () => {
-  test("every call carries codecast's signature for the source, beside the bearer secret when there is one", async () => {
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify(
+  test("every call carries swarm's signature for the source, beside the bearer secret when there is one", async () => {
+    process.env.SWARM_SIGNING_KEY = JSON.stringify(
       await generateSigningKey("k1"),
     );
     const w = await world({
       routes: {
-        [`POST ${BASE}/codecast/jobs/j1/rerun`]: () =>
-          Response.json({ ok: true }),
-        [`GET ${BASE}/codecast/invariants`]: () => Response.json([]),
-        [`GET ${BASE}/codecast/jobs/failed`]: () => Response.json([]),
+        [`POST ${BASE}/swarm/jobs/j1/rerun`]: () => Response.json({ ok: true }),
+        [`GET ${BASE}/swarm/invariants`]: () => Response.json([]),
+        [`GET ${BASE}/swarm/jobs/failed`]: () => Response.json([]),
       },
     });
     await app.refreshManifestFor(
@@ -265,10 +264,10 @@ describe("signed requests", () => {
     await app.pollSourceWatches(w.actionCtx(), w.source._id, w.fetchImpl);
     const me = { id: w.source.short_id, workspace: "team:team_1" };
     expect(w.calls.map((c) => c.url)).toEqual([
-      `${BASE}/codecast/manifest`,
-      `${BASE}/codecast/jobs/j1/rerun`,
-      `${BASE}/codecast/invariants`,
-      `${BASE}/codecast/jobs/failed`,
+      `${BASE}/swarm/manifest`,
+      `${BASE}/swarm/jobs/j1/rerun`,
+      `${BASE}/swarm/invariants`,
+      `${BASE}/swarm/jobs/failed`,
     ]);
     for (const c of w.calls) {
       expect(await verifyCall(c, me)).toMatchObject({
@@ -285,7 +284,7 @@ describe("signed requests", () => {
   });
 
   test("an app source added with --base-url connects with no secret in the same step, and is called signed only", async () => {
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify(
+    process.env.SWARM_SIGNING_KEY = JSON.stringify(
       await generateSigningKey("k1"),
     );
     delete process.env.CONNECTION_SECRETS_KEY;
@@ -293,7 +292,7 @@ describe("signed requests", () => {
       noConnection: true,
       create: { base_url: `${BASE}/` },
       routes: {
-        [`GET ${BASE}/codecast/history/c1`]: () => Response.json({ rows: [] }),
+        [`GET ${BASE}/swarm/history/c1`]: () => Response.json({ rows: [] }),
       },
     });
     const conn = w.db._tables.app_installations[0];
@@ -329,7 +328,7 @@ describe("signed requests", () => {
     }
   });
 
-  test("a signed connection sends nothing when codecast cannot sign", async () => {
+  test("a signed connection sends nothing when swarm cannot sign", async () => {
     const w = await world({ noConnection: true, create: { base_url: BASE } });
     const out = await app.refreshManifestFor(
       w.actionCtx("u1"),
@@ -339,20 +338,20 @@ describe("signed requests", () => {
     );
     expect(out).toMatchObject({
       ok: false,
-      error: expect.stringContaining("CODECAST_SIGNING_KEY"),
+      error: expect.stringContaining("SWARM_SIGNING_KEY"),
     });
     expect(w.calls).toHaveLength(0);
   });
 
-  test("an app that refuses the signature stops the source and says to name it in codecast.json", async () => {
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify(
+  test("an app that refuses the signature stops the source and says to name it in swarm.json", async () => {
+    process.env.SWARM_SIGNING_KEY = JSON.stringify(
       await generateSigningKey("k1"),
     );
     const w = await world({
       noConnection: true,
       create: { base_url: BASE },
       routes: {
-        [`GET ${BASE}/codecast/manifest`]: () =>
+        [`GET ${BASE}/swarm/manifest`]: () =>
           new Response("no", { status: 401 }),
       },
     });
@@ -363,7 +362,7 @@ describe("signed requests", () => {
       w.fetchImpl,
     );
     expect((out as any).error).toContain(
-      `must name ${w.source.short_id} (team:team_1) in its codecast.json`,
+      `must name ${w.source.short_id} (team:team_1) in its swarm.json`,
     );
     expect(w.db._tables.event_sources[0].status).toBe("error");
   });
@@ -409,7 +408,7 @@ describe("manifest", () => {
   test("the first call fetches and caches it with the bearer secret", async () => {
     const w = await world({
       routes: {
-        [`GET ${BASE}/codecast/history/c%2F9`]: () =>
+        [`GET ${BASE}/swarm/history/c%2F9`]: () =>
           Response.json({ rows: [{ $kind: "email" }] }),
       },
     });
@@ -430,8 +429,8 @@ describe("manifest", () => {
       text: '{"rows":[{"$kind":"email"}]}',
     });
     expect(w.calls.map((c) => c.url)).toEqual([
-      `${BASE}/codecast/manifest`,
-      `${BASE}/codecast/history/c%2F9?limit=3`,
+      `${BASE}/swarm/manifest`,
+      `${BASE}/swarm/history/c%2F9?limit=3`,
     ]);
     for (const c of w.calls)
       expect(header(c, "authorization")).toBe(`Bearer ${SECRET}`);
@@ -560,7 +559,7 @@ describe("read", () => {
   test("the actor header names the person and session; the audit stores no body", async () => {
     const w = await world({
       routes: {
-        [`GET ${BASE}/codecast/history/c1`]: () =>
+        [`GET ${BASE}/swarm/history/c1`]: () =>
           Response.json({ secret_row: "PII" }),
       },
     });
@@ -577,7 +576,7 @@ describe("read", () => {
       w.fetchImpl,
     );
     const call = w.calls.at(-1)!;
-    expect(header(call, "x-codecast-actor")).toBe(
+    expect(header(call, "x-swarm-actor")).toBe(
       "person=ada@acme.io; session=jx7abcd",
     );
     expect(header(call, "idempotency-key")).toBeNull();
@@ -595,7 +594,7 @@ describe("read", () => {
   test("a response over 256 KB is refused; a hang is cut off", async () => {
     const big = "x".repeat(300 * 1024);
     const w = await world({
-      routes: { [`GET ${BASE}/codecast/history/c1`]: () => new Response(big) },
+      routes: { [`GET ${BASE}/swarm/history/c1`]: () => new Response(big) },
     });
     const out = await app.appCall(
       w.actionCtx("u1"),
@@ -631,7 +630,7 @@ describe("read", () => {
   test("a redirect is not followed, so the secret never reaches another host", async () => {
     const w = await world({
       routes: {
-        [`GET ${BASE}/codecast/history/c1`]: () =>
+        [`GET ${BASE}/swarm/history/c1`]: () =>
           new Response(null, {
             status: 302,
             headers: { location: "https://evil.example/" },
@@ -694,8 +693,7 @@ describe("do", () => {
   test("an ungranted action is denied and audited, and never called", async () => {
     const w = await world({
       routes: {
-        [`POST ${BASE}/codecast/jobs/j1/rerun`]: () =>
-          Response.json({ ok: true }),
+        [`POST ${BASE}/swarm/jobs/j1/rerun`]: () => Response.json({ ok: true }),
       },
     });
     const out = await rerun(w);
@@ -712,8 +710,7 @@ describe("do", () => {
   test("a grant lets it run; the grant records who and how, and expires", async () => {
     const w = await world({
       routes: {
-        [`POST ${BASE}/codecast/jobs/j1/rerun`]: () =>
-          Response.json({ ok: true }),
+        [`POST ${BASE}/swarm/jobs/j1/rerun`]: () => Response.json({ ok: true }),
       },
     });
     await app.refreshManifestFor(
@@ -754,7 +751,7 @@ describe("do", () => {
   test("a high-risk, non-idempotent action needs yes and a key per call; the key is sent", async () => {
     const w = await world({
       routes: {
-        [`POST ${BASE}/codecast/jobs/j1/cancel`]: () =>
+        [`POST ${BASE}/swarm/jobs/j1/cancel`]: () =>
           Response.json({ ok: true }),
       },
     });
@@ -798,8 +795,7 @@ describe("do", () => {
   test("grants are a person's: an api token cannot grant or revoke, and an old token grant counts for nothing", async () => {
     const w = await world({
       routes: {
-        [`POST ${BASE}/codecast/jobs/j1/rerun`]: () =>
-          Response.json({ ok: true }),
+        [`POST ${BASE}/swarm/jobs/j1/rerun`]: () => Response.json({ ok: true }),
       },
     });
     await app.refreshManifestFor(
@@ -932,7 +928,7 @@ describe("do", () => {
         source: "union",
         action: "jobs.rerun",
       }),
-    ).rejects.toThrow(/cast connector refresh union/);
+    ).rejects.toThrow(/swarm connector refresh union/);
   });
 });
 
@@ -954,9 +950,8 @@ describe("watches", () => {
     ];
     const w = await world({
       routes: {
-        [`GET ${BASE}/codecast/invariants`]: () => Response.json(invariants),
-        [`GET ${BASE}/codecast/jobs/failed`]: () =>
-          Response.json({ rows: jobs }),
+        [`GET ${BASE}/swarm/invariants`]: () => Response.json(invariants),
+        [`GET ${BASE}/swarm/jobs/failed`]: () => Response.json({ rows: jobs }),
       },
     });
     await app.refreshManifestFor(
@@ -992,7 +987,7 @@ describe("watches", () => {
       1,
     );
     for (const c of w.calls.filter((c) => !c.url.endsWith("/manifest"))) {
-      expect(header(c, "x-codecast-actor")).toMatch(/^watch=(check|job):/);
+      expect(header(c, "x-swarm-actor")).toMatch(/^watch=(check|job):/);
     }
 
     // Not due again until the interval is up.
@@ -1025,10 +1020,9 @@ describe("watches", () => {
     const now = Date.now();
     const w = await world({
       routes: {
-        [`GET ${BASE}/codecast/invariants`]: () =>
+        [`GET ${BASE}/swarm/invariants`]: () =>
           new Response("boom", { status: 500 }),
-        [`GET ${BASE}/codecast/jobs/failed`]: () =>
-          Response.json({ nope: true }),
+        [`GET ${BASE}/swarm/jobs/failed`]: () => Response.json({ nope: true }),
       },
     });
     await app.refreshManifestFor(
@@ -1099,9 +1093,9 @@ describe("watches", () => {
     let status = 200;
     const w = await world({
       routes: {
-        [`GET ${BASE}/codecast/invariants`]: () =>
+        [`GET ${BASE}/swarm/invariants`]: () =>
           status === 200 ? Response.json([]) : new Response("no", { status }),
-        [`GET ${BASE}/codecast/jobs/failed`]: () =>
+        [`GET ${BASE}/swarm/jobs/failed`]: () =>
           status === 200 ? Response.json([]) : new Response("no", { status }),
       },
     });
@@ -1240,7 +1234,7 @@ describe("metric readers (reader watches)", () => {
       {
         name: "metrics.read",
         method: "GET",
-        path: "/codecast/metrics/read",
+        path: "/swarm/metrics/read",
         input: {
           type: "object",
           properties: { key: { type: "string" }, days: { type: "integer" } },
@@ -1265,7 +1259,7 @@ describe("metric readers (reader watches)", () => {
     const w = await world({
       manifest: METRIC_MANIFEST,
       routes: {
-        [`GET ${BASE}/codecast/metrics/read`]: () => Response.json(answer),
+        [`GET ${BASE}/swarm/metrics/read`]: () => Response.json(answer),
       },
     });
     const metrics = await import("../metrics");
@@ -1298,7 +1292,7 @@ describe("metric readers (reader watches)", () => {
       version: null,
     });
     // The args ride the query string, `days` too because the reader declares it.
-    const call = w.calls.find((c) => c.url.includes("/codecast/metrics/read"))!;
+    const call = w.calls.find((c) => c.url.includes("/swarm/metrics/read"))!;
     expect(new URL(call.url).searchParams.get("key")).toBe("dollars_per_intro");
     expect(new URL(call.url).searchParams.get("days")).toBe("30");
 

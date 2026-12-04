@@ -11,7 +11,7 @@ async function verifyGallery() {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh", pretendToBeVisual: true },
+    { url: "https://local.swarm.littlebird.ai", pretendToBeVisual: true },
   );
   for (const key of [
     "window",
@@ -56,7 +56,7 @@ async function verifyGallery() {
   } as any;
   const template = {
     template_id: "growth",
-    workspace: "codecast",
+    workspace: "swarm",
     name: "CMO",
     description: "One project CMO",
     latest: { version: "2.0.0", digest: "a".repeat(64) },

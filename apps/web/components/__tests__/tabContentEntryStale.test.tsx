@@ -69,7 +69,7 @@ const readState = mockInboxStore(() => state, {
   },
 });
 
-mock.module("@codecast/client-hooks/use-conversation-messages", () => ({
+mock.module("@swarm/client-hooks/use-conversation-messages", () => ({
   useConversationMessages: () => {},
 }));
 mock.module("@/app/inbox/page", () => ({

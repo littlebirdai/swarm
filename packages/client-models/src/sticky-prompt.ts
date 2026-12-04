@@ -11,16 +11,16 @@ import {
   cleanContent,
   isSystemMessage,
   commandExpansionName,
-} from "@codecast/render/conversation-processor";
+} from "@swarm/render/conversation-processor";
 import {
   cleanUserMessage,
   isBareNudge,
   isSpawnedTaskPrompt,
   vaultReadyName,
-} from "@codecast/render/session-message";
-import { isTurnInterruptionNotice } from "@codecast/messages/machineMessages";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { LRUCache } from "@codecast/render/lru-cache";
+} from "@swarm/render/session-message";
+import { isTurnInterruptionNotice } from "@swarm/messages/machineMessages";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { LRUCache } from "@swarm/render/lru-cache";
 
 // A slash command ("/model opus") and `!` bash mode are the human talking to
 // their client, not to the agent. Both are stored as tag soup
@@ -38,7 +38,7 @@ function isClientCommand(raw: string): boolean {
 
 // The text a sticky prompt header may show for a user message, or null when
 // the message is not the human's own ask: anything machinery delivered (a
-// trigger run, a cast send, a teammate broadcast), a spawned run's opening
+// trigger run, a swarm send, a teammate broadcast), a spawned run's opening
 // briefing, a bare nudge, a command aimed at the client, a decision answer
 // (a tap on a card, stored as "Decision: <label>", tagged or legacy), or the
 // line a filled Vault request wakes its session with. Every sticky

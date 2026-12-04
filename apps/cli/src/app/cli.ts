@@ -1,6 +1,6 @@
 /**
- * `cast app` — drive and verify the codecast app itself, the way a user would,
- * on top of `cast browser`. `cast browser` knows pages; this knows codecast:
+ * `swarm app` — drive and verify the codecast app itself, the way a user would,
+ * on top of `swarm browser`. `swarm browser` knows pages; this knows codecast:
  * which surface is which, what "signed in" and "settled" mean, which build is
  * loaded, and how to become a known account for a run.
  *
@@ -8,10 +8,10 @@
  *   - web (default): this session's tab in the managed Chrome, at --origin
  *     (local dev when it answers, else production).
  *   - --desktop: the Electron app over its own CDP port (opened by a
- *     from-source run, or by CODECAST_CDP_PORT on a packaged build).
+ *     from-source run, or by SWARM_CDP_PORT on a packaged build).
  *
  * Every verb attaches to that page over CDP and reads the app's own handles
- * (window.__CODECAST_BUILD, __syncActivity, __syncReplication, __navLog, and
+ * (window.__SWARM_BUILD, __syncActivity, __syncReplication, __navLog, and
  * __inboxStore), so nothing here scrapes the DOM for state.
  */
 import { Command } from "commander";
@@ -25,7 +25,7 @@ import {
   APP_SURFACES,
   findAppSurface,
   type AppSurface,
-} from "@codecast/entities/appSurfaces";
+} from "@swarm/entities/appSurfaces";
 import { didYouMean, nearMatches } from "../commandSuggestion.js";
 import {
   CdpConnection,
@@ -56,15 +56,15 @@ const OK = `${c.green}✓${c.reset}`;
 const BAD = `${c.red}✗${c.reset}`;
 const WARN = `${c.yellow}!${c.reset}`;
 
-const PROD_ORIGIN = "https://codecast.sh";
-const LOCAL_ORIGIN = "https://local.codecast.sh";
+const PROD_ORIGIN = "https://swarm.littlebird.ai";
+const LOCAL_ORIGIN = "https://local.swarm.littlebird.ai";
 const LOCAL_VITE_PORT = 3200;
 /** A full document load on local dev is a vite transform pass: give it this long to boot and settle. */
 const LOAD_SETTLE_MS = 45_000;
-const DESKTOP_CDP_PORT = Number(process.env.CODECAST_CDP_PORT || 9333);
+const DESKTOP_CDP_PORT = Number(process.env.SWARM_CDP_PORT || 9333);
 /** A page that is the codecast app: production, local dev through nginx, or vite directly. */
-const CODECAST_ORIGIN =
-  /^https?:\/\/((www\.|local\.)?codecast\.sh|localhost:\d+|127\.0\.0\.1:\d+)(\/|$)/;
+const SWARM_ORIGIN =
+  /^https?:\/\/((www\.|local\.)?swarm\.littlebird\.ai|localhost:\d+|127\.0\.0\.1:\d+)(\/|$)/;
 /** Chromeless desktop windows that are never the page a driver wants. */
 const DESKTOP_SIDE_WINDOWS =
   /\/(palette|people|call-panel|faces|meeting-offer|call-ring)(\?|$)/;
@@ -116,9 +116,9 @@ async function originFor(o: TargetOpts): Promise<string> {
       );
     return o.origin.replace(/\/+$/, "");
   }
-  if (process.env.CAST_APP_ORIGIN)
-    return process.env.CAST_APP_ORIGIN.replace(/\/+$/, "");
-  // The dev server `cast dev` runs for this checkout (a worktree, a cloud
+  if (process.env.SWARM_APP_ORIGIN)
+    return process.env.SWARM_APP_ORIGIN.replace(/\/+$/, "");
+  // The dev server `swarm dev` runs for this checkout (a worktree, a cloud
   // host): the tree being edited, on whatever port it was given.
   const { checkoutRoot, runningDevServer } =
     await import("../workspace/dev.js");
@@ -134,7 +134,7 @@ async function originFor(o: TargetOpts): Promise<string> {
 
 async function webTarget(o: TargetOpts, deps: PublishDeps): Promise<AppTarget> {
   const origin = await originFor(o);
-  // The same session key and the same real-or-clone choice `cast browser`
+  // The same session key and the same real-or-clone choice `swarm browser`
   // makes, so this is the very tab the session's other verbs drive.
   const session = engineSession(deps.detectCurrentSessionId);
   const real = isRealMode(
@@ -159,7 +159,7 @@ async function webTarget(o: TargetOpts, deps: PublishDeps): Promise<AppTarget> {
       const code = await runVerb("open", [`${origin}/inbox`], ctx, {
         quiet: true,
       });
-      if (code !== 0) die(`could not open ${origin}`, "cast browser start");
+      if (code !== 0) die(`could not open ${origin}`, "swarm browser start");
     },
   };
 }
@@ -175,24 +175,21 @@ async function desktopTarget(o: TargetOpts): Promise<AppTarget> {
       ? pages.find((t) => t.url.startsWith(o.origin!))
       : undefined;
     return (
-      wanted ??
-      pages.find((t) => CODECAST_ORIGIN.test(t.url)) ??
-      pages[0] ??
-      null
+      wanted ?? pages.find((t) => SWARM_ORIGIN.test(t.url)) ?? pages[0] ?? null
     );
   };
   const alive = await isCdpAlive(port);
   if (!alive) {
     die(
       `no desktop app answers on 127.0.0.1:${port}`,
-      "run it from source (cd apps/desktop && bun run dev) or set CODECAST_CDP_PORT on a packaged build",
+      "run it from source (cd apps/desktop && bun run dev) or set SWARM_CDP_PORT on a packaged build",
     );
   }
   const first = await pick();
   // Any Electron app can own this port (the mail app does, when it runs first);
   // a driver must know it has codecast before it drives anything.
   const all = await listTargets(port);
-  if (!all.some((t) => t.type === "page" && CODECAST_ORIGIN.test(t.url))) {
+  if (!all.some((t) => t.type === "page" && SWARM_ORIGIN.test(t.url))) {
     const seen =
       all
         .filter((t) => t.type === "page")
@@ -201,7 +198,7 @@ async function desktopTarget(o: TargetOpts): Promise<AppTarget> {
         .join(", ") || "no pages";
     die(
       `127.0.0.1:${port} is not the codecast desktop app (it shows ${seen})`,
-      "another app owns the port; run codecast with CODECAST_CDP_PORT=<free port> and pass the same env to cast app",
+      "another app owns the port; run codecast with SWARM_CDP_PORT=<free port> and pass the same env to swarm app",
     );
   }
   const origin =
@@ -415,9 +412,9 @@ const PROBE = `(() => {
     href: location.href,
     title: document.title,
     readyState: document.readyState,
-    build: w.__CODECAST_BUILD || null,
+    build: w.__SWARM_BUILD || null,
     devHandles: !!store,
-    electron: !!w.__CODECAST_ELECTRON__,
+    electron: !!w.__SWARM_ELECTRON__,
     rootRendered: !!(root && root.children.length > 0),
     crashed: boundary ? boundary.getAttribute("data-error-boundary") : null,
     signedIn: !!(jwtKey && localStorage.getItem(jwtKey)),
@@ -569,7 +566,7 @@ function cliConfig(): {
 
 /** The repo checkout that owns apps/server/run.sh, or null. */
 async function codecastCheckout(): Promise<string | null> {
-  const root = await repoRootFor(process.env.CODECAST_CWD || process.cwd());
+  const root = await repoRootFor(process.env.SWARM_CWD || process.cwd());
   if (root && fs.existsSync(path.join(root, "apps", "server", "run.sh")))
     return root;
   return null;
@@ -629,7 +626,7 @@ async function doctor(
     pr.build ? "pass" : "warn",
     pr.build
       ? `${short(pr.build.sha)} ${pr.build.mode}, built ${pr.build.builtAt}`
-      : "no build identity on the page (bundle predates window.__CODECAST_BUILD)",
+      : "no build identity on the page (bundle predates window.__SWARM_BUILD)",
   );
   if (pr.build && target.origin === LOCAL_ORIGIN) {
     const head = spawnSync("git", ["rev-parse", "HEAD"], {
@@ -663,7 +660,7 @@ async function doctor(
       ? pr.user
         ? `${pr.user.email ?? pr.user.name ?? "?"} (${pr.user.id})`
         : "token present (identity unreadable without dev handles)"
-      : "no auth token in localStorage — cast browser login, or cast app as-user <email>",
+      : "no auth token in localStorage — swarm browser login, or swarm app as-user <email>",
   );
   if (pr.user && cfg.user_id) {
     add(
@@ -716,7 +713,7 @@ async function doctor(
       ),
     );
   } else {
-    console.log(`\n  ${c.bold}cast app doctor${c.reset}\n`);
+    console.log(`\n  ${c.bold}swarm app doctor${c.reset}\n`);
     for (const k of checks) {
       const glyph = k.status === "pass" ? OK : k.status === "warn" ? WARN : BAD;
       console.log(`  ${glyph} ${k.name.padEnd(13)} ${k.detail}`);
@@ -751,11 +748,11 @@ function notSurfaceHint(typed: string): string {
     nearMatches(
       typed,
       APP_SURFACES.map((s) => s.name),
-    ).map((name) => `'cast app goto ${name}'`),
+    ).map((name) => `'swarm app goto ${name}'`),
   );
   return near
-    ? `${near} cast app surfaces lists them all.`
-    : "cast app surfaces lists them; or pass /path or a conversation id";
+    ? `${near} swarm app surfaces lists them all.`
+    : "swarm app surfaces lists them; or pass /path or a conversation id";
 }
 
 const SHORT_ID = /^[a-z0-9]{7,31}$/;
@@ -811,7 +808,7 @@ async function goto(
     } else {
       die(
         `"${what}" is not a surface, a path, or a conversation id`,
-        "cast app surfaces",
+        "swarm app surfaces",
       );
     }
     const mode = await go(at, target, route, o.reload);
@@ -865,7 +862,7 @@ async function goto(
       console.log(`  ${BAD} the navigation guard blocked the move: ${blocked}`);
     if (/\/login(\?|$)/.test(after.href))
       console.log(
-        `  ${BAD} landed on /login — not signed in (cast app as-user <email>)`,
+        `  ${BAD} landed on /login — not signed in (swarm app as-user <email>)`,
       );
     else if (!arrived)
       console.log(`  ${BAD} landed on ${landed}, not ${result.route}`);
@@ -929,7 +926,7 @@ async function sweep(
     list = names.map(
       (n) =>
         findAppSurface(n) ??
-        die(`"${n}" is not a surface`, "cast app surfaces"),
+        die(`"${n}" is not a surface`, "swarm app surfaces"),
     );
   }
 
@@ -939,11 +936,11 @@ async function sweep(
     if (!first.signedIn)
       die(
         "not signed in — a sweep of signed-in surfaces would only measure the login page",
-        "cast app as-user <email>",
+        "swarm app as-user <email>",
       );
     if (!o.json)
       console.log(
-        `\n  ${c.bold}cast app sweep${c.reset} ${fmt.muted(`${list.length} surfaces on ${target.label}`)}\n`,
+        `\n  ${c.bold}swarm app sweep${c.reset} ${fmt.muted(`${list.length} surfaces on ${target.label}`)}\n`,
       );
     for (const s of list) {
       const t0 = Date.now();
@@ -1040,7 +1037,7 @@ async function appWindows(target: AppTarget): Promise<{
     targets = await listTargets(DESKTOP_CDP_PORT);
   } else {
     const state = readState();
-    if (!state) die("no managed browser is running", "cast browser start");
+    if (!state) die("no managed browser is running", "swarm browser start");
     conn = state.wsUrl
       ? await CdpConnection.connect(state.wsUrl, 8000)
       : await CdpConnection.fromPort(state.port, 8000);
@@ -1059,7 +1056,7 @@ async function appWindows(target: AppTarget): Promise<{
   }
   if (!pages.length) {
     conn.close();
-    die(`no ${target.origin} window to sign in`, "cast app goto inbox first");
+    die(`no ${target.origin} window to sign in`, "swarm app goto inbox first");
   }
   let main = pages.findIndex((p) => !DESKTOP_SIDE_WINDOWS.test(p.url));
   if (main < 0) main = 0;
@@ -1089,7 +1086,7 @@ async function asUser(
 ): Promise<void> {
   const target = await targetFor(o, deps);
   const cfg = cliConfig();
-  const convexUrl = cfg.convex_url || "https://convex.codecast.sh";
+  const convexUrl = cfg.convex_url || "https://convex.swarm.littlebird.ai";
   const keys = authKeys(convexUrl);
   const landing = `${target.origin}/inbox`;
   const parked = `${target.origin}/robots.txt`;
@@ -1101,7 +1098,10 @@ async function asUser(
   } | null = null;
   if (!o.restore) {
     if (!who)
-      die("who? an email or a user id", "cast app as-user someone@example.com");
+      die(
+        "who? an email or a user id",
+        "swarm app as-user someone@example.com",
+      );
     const root = await codecastCheckout();
     if (!root)
       die(
@@ -1159,7 +1159,7 @@ async function asUser(
     const script = o.restore
       ? `(() => {
         const saved = localStorage.getItem("__castApp_savedAuth");
-        if (!saved) return { ok: false, reason: "nothing saved by a previous cast app as-user" };
+        if (!saved) return { ok: false, reason: "nothing saved by a previous swarm app as-user" };
         const pair = JSON.parse(saved);
         if (pair.jwt) localStorage.setItem(${JSON.stringify(keys.jwt)}, pair.jwt); else localStorage.removeItem(${JSON.stringify(keys.jwt)});
         if (pair.refresh) localStorage.setItem(${JSON.stringify(keys.refresh)}, pair.refresh); else localStorage.removeItem(${JSON.stringify(keys.refresh)});
@@ -1200,7 +1200,7 @@ async function asUser(
         ok: true,
         user: minted!.user,
         windows: pages.length,
-        restoredBy: "cast app as-user --restore",
+        restoredBy: "swarm app as-user --restore",
       }),
     );
   else {
@@ -1209,7 +1209,7 @@ async function asUser(
     );
     console.log(
       fmt.muted(
-        `  the previous identity is saved on the page — cast app as-user --restore puts it back`,
+        `  the previous identity is saved on the page — swarm app as-user --restore puts it back`,
       ),
     );
   }
@@ -1282,19 +1282,19 @@ export function registerAppCommand(program: Command, deps: PublishDeps): void {
       "after",
       `
 The loop: doctor (is this page worth driving?), goto a surface or conversation,
-wait-settle, then prove with cast browser (snapshot, get text, shot) or eval.
+wait-settle, then prove with swarm browser (snapshot, get text, shot) or eval.
 
-  cast app doctor                      origin, build, account, sync role, settled?
-  cast app goto tasks                  a surface by name (cast app surfaces lists them)
-  cast app goto jx7abcd                a conversation by short id, through the app's own guard
-  cast app wait-settle                 catch-up quiet, outbox empty
-  cast app sweep --json                every surface: rendered, no crash, no errors
-  cast app --desktop as-user demo@example.com    a known identity for the desktop run
-  cast app --desktop doctor            the same against the desktop app (from-source run, port 9333)
+  swarm app doctor                      origin, build, account, sync role, settled?
+  swarm app goto tasks                  a surface by name (swarm app surfaces lists them)
+  swarm app goto jx7abcd                a conversation by short id, through the app's own guard
+  swarm app wait-settle                 catch-up quiet, outbox empty
+  swarm app sweep --json                every surface: rendered, no crash, no errors
+  swarm app --desktop as-user demo@example.com    a known identity for the desktop run
+  swarm app --desktop doctor            the same against the desktop app (from-source run, port 9333)
 
 The web target is this session's tab in your own Chrome through the extension.
 A missing or disconnected extension never falls back to another browser; this is the same choice
-\`cast browser\` makes. as-user only re-signs the desktop app.
+\`swarm browser\` makes. as-user only re-signs the desktop app.
 `,
     );
 
@@ -1317,7 +1317,7 @@ A missing or disconnected extension never falls back to another browser; this is
 
   app
     .command("surfaces")
-    .description("The surfaces cast app goto accepts and sweep walks")
+    .description("The surfaces swarm app goto accepts and sweep walks")
     .option("--json", "as JSON")
     .option("--kind <kind>", "dashboard | standalone | settings")
     .action((o) => surfaces(o));
@@ -1331,7 +1331,7 @@ A missing or disconnected extension never falls back to another browser; this is
   )
     .argument(
       "<what>",
-      "surface name (cast app surfaces), /path, or conversation id",
+      "surface name (swarm app surfaces), /path, or conversation id",
     )
     .option("--timeout <ms>", "settle timeout", "15000")
     .option("--reload", "full document load instead of in-app navigation")

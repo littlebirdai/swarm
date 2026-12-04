@@ -11,11 +11,11 @@ import {
   validateTokens,
   type OrgTemplate,
   type TemplateTool,
-} from "@codecast/org-templates/orgTemplateManifest";
+} from "@swarm/org-templates/orgTemplateManifest";
 
 // The manifest's types, validator and tokens live in shared, read by the CLI,
 // the server and the web alike; this module is the release folder on disk.
-export * from "@codecast/org-templates/orgTemplateManifest";
+export * from "@swarm/org-templates/orgTemplateManifest";
 export type TemplateArtifact = {
   manifest: OrgTemplate;
   hash: string;
@@ -182,7 +182,7 @@ export function readArtifact(root: string): TemplateArtifact {
       if (stat.isSymbolicLink()) throw new Error(`Symlink refused: ${rel}`);
       if (rel === "INSTANCES.toml" || rel === ".git") continue;
       if (
-        entry.name === ".codecast" ||
+        entry.name === ".swarm" ||
         entry.name === ".env" ||
         (entry.name.startsWith(".env.") && !entry.name.endsWith(".example"))
       )
@@ -217,7 +217,7 @@ export function releaseRoot(
     throw new Error("Invalid release identity");
   return path.join(
     dir,
-    ".codecast",
+    ".swarm",
     "org-templates",
     "releases",
     artifact.id,

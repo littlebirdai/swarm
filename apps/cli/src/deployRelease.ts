@@ -1,20 +1,17 @@
 // A release (docs/architecture/deploys.md DP15): send every deploy target main
 // has moved past, in the order the targets declare, and wait until each is live.
 //
-//   cast deploy                 every `release` target main moved past, and the `push` targets it waits on
-//   cast deploy cli mobile      those targets, whatever their policy
-//   cast deploy --files ...     only the targets these files touch (a change flow's Deploy stage)
+//   swarm deploy                 every `release` target main moved past, and the `push` targets it waits on
+//   swarm deploy cli mobile      those targets, whatever their policy
+//   swarm deploy --files ...     only the targets these files touch (a change flow's Deploy stage)
 //
-// The checkout's .codecast/deploy.toml is the authority for what each target is
+// The checkout's .swarm/deploy.toml is the authority for what each target is
 // and how it goes out; the server says what runs on each (its live deploy).
 // Every send is a deploy object (dp-N) running the shipped line-deploy graph, the
 // same path as a target's Deploy button, so each one shows on the Deploys page
 // with its steps. Nothing here names a project's tools.
 
-import {
-  releaseOrder,
-  type DeployTarget,
-} from "@codecast/deploys/deployTargets";
+import { releaseOrder, type DeployTarget } from "@swarm/deploys/deployTargets";
 import {
   holds,
   targetState,
@@ -64,7 +61,7 @@ export async function planRelease(input: ReleaseInput): Promise<PlanStep[]> {
   for (const n of named)
     if (!input.declared.some((t) => t.name === n))
       throw new Error(
-        `No target ${n} in this checkout's .codecast/deploy.toml (it declares ${input.declared.map((t) => t.name).join(", ") || "none"})`,
+        `No target ${n} in this checkout's .swarm/deploy.toml (it declares ${input.declared.map((t) => t.name).join(", ") || "none"})`,
       );
   const out: PlanStep[] = [];
   for (const t of releaseOrder(input.declared)) {
@@ -98,14 +95,14 @@ export async function planRelease(input: ReleaseInput): Promise<PlanStep[]> {
           "skip",
           t.policy === "auto"
             ? "the server sends it when CI on main is green"
-            : `goes out on a press: cast deploy ${t.name}`,
+            : `goes out on a press: swarm deploy ${t.name}`,
         ),
       );
       continue;
     }
     if (!row) {
       out.push(
-        step("skip", "not published: cast line deploy targets --publish"),
+        step("skip", "not published: swarm line deploy targets --publish"),
       );
       continue;
     }
@@ -323,7 +320,7 @@ export async function runRelease(
   return Promise.all(plan.map(start));
 }
 
-/** The plan in words, for `cast deploy --dry-run` and before a release starts. */
+/** The plan in words, for `swarm deploy --dry-run` and before a release starts. */
 export function formatPlan(sha: string, plan: PlanStep[]): string {
   const width = Math.max(...plan.map((s) => s.target.length), 6);
   const word = { send: "send", wait: "wait", skip: "skip" };

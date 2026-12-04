@@ -1,5 +1,5 @@
 // Which Claude or Codex account a session is spending. Distinct from the
-// machine's current login and from the Codecast user who owns the session.
+// machine's current login and from the Swarm user who owns the session.
 // A cloud session billed to an API key names no plan account.
 
 import { planAgentType } from "./accountUsageChip";

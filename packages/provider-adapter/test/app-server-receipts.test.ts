@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { it } from "@codecast/effect-kit/effect/testing";
-import type { ProviderEvent } from "@codecast/provider-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
+import type { ProviderEvent } from "@swarm/provider-contract";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -156,7 +156,7 @@ it.effect("an accepted provider item commits before emitting one receipt", () =>
       fake.waitObserved((items) => items.length === 1),
     );
     const clientId = fake.observed()[0]?.message.params?.clientUserMessageId;
-    expect(clientId).toBe("codecast-delivery:delivery");
+    expect(clientId).toBe("swarm-delivery:delivery");
     yield* Effect.promise(() =>
       fake.wrote({
         frame: {

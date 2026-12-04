@@ -24,7 +24,7 @@ import {
   useRepoFlows,
 } from "../../../hooks/useRepoFlows";
 import { appPool, linesFirst, type AppFlow } from "../../../lib/line/flowPool";
-import { defaultFlowOf, takesSessionChange } from "@codecast/flows/flowPool";
+import { defaultFlowOf, takesSessionChange } from "@swarm/flows/flowPool";
 import {
   asksBeforeLand,
   journeyOf,
@@ -416,7 +416,7 @@ function PoolPicker({
 }) {
   const workflows = usePoolFlowRows();
   const teamSlug = useTeamDefaultFlowSlug();
-  // The session's checkout's own flows come first, as `cast flow run` takes them there.
+  // The session's checkout's own flows come first, as `swarm flow run` takes them there.
   const remote = useInboxStore((s) =>
     sessionRemoteOf(s as any, conversationId),
   );

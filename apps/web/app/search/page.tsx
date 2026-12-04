@@ -26,9 +26,9 @@ import {
 } from "../../components/ui/context-menu";
 import { SessionMenuItems } from "../../components/menus/ObjectContextMenus";
 import { useInboxStore, type InboxSession } from "../../store/inboxStore";
-import { searchedTermsText } from "@codecast/search/terms";
+import { searchedTermsText } from "@swarm/search/terms";
 import { copyToClipboard, shareOrigin } from "../../lib/utils";
-import { SESSION_QUERY_OPERATORS } from "@codecast/search/sessionQuery";
+import { SESSION_QUERY_OPERATORS } from "@swarm/search/sessionQuery";
 import { useSessionQueryAutocomplete } from "../../hooks/useSessionQuerySuggestions";
 import { SessionQuerySuggestList } from "../../components/SessionQuerySuggestList";
 import { FeatureUpsell } from "../../components/agentFeatures/FeatureUpsell";
@@ -744,7 +744,7 @@ export default function SearchPage() {
                   <KeyCap size="xs">↵</KeyCap>
                 </span>
               </p>
-              {/* The operators `cast search` reads too; the URL keeps the
+              {/* The operators `swarm search` reads too; the URL keeps the
                   whole query, so a narrowed view is a link. */}
               <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-1.5 pt-2">
                 {SESSION_QUERY_OPERATORS.map((o) => (

@@ -2,7 +2,7 @@
  * The Surface group, mounted in happy-dom over the shared query handler
  * behind localTransport. Two products: union's shape (rows, surfaces and a
  * gate its backend decided; no pass mark, no model or judge on record, no
- * bisects, commits or prompts) and a full one with codecast's header fields,
+ * bisects, commits or prompts) and a full one with swarm's header fields,
  * bisects, a change feed and a host's own What moved kind. The wall sorts the
  * worse surface first and hides what the product cannot answer; a surface
  * shows its gate as data, its header as far as the product fills it, and
@@ -98,7 +98,7 @@ function unionProduct(recorded = false) {
 
 const SIM_MOVED = { at: NIGHT(3), surface: null, kind: 'sim-failure', scenario: 'two-tabs' };
 
-/** A full product: codecast's header fields, freezes, bisects, a change feed and a host kind in What moved. */
+/** A full product: swarm's header fields, freezes, bisects, a change feed and a host kind in What moved. */
 function fullProduct() {
   const rows = rowsFor('settle', true, { model: 'claude-sonnet-5-5', judgeModel: 'claude-haiku-5', promptSha: 'p1' });
   const surfaces = [{ id: 'settle', title: 'Settle', route: 'call', model: 'claude-sonnet-5-5' }];
@@ -108,7 +108,7 @@ function fullProduct() {
     surfaces: () => surfaces,
     info: () => ({ criteria: 'The reply settles the thread without asking again.', sources: ['prompts/settle.md'], reps: { check: 3 }, maxUsdPerRep: 0.05 }),
     freezes: { counts: async () => () => ({ public: 2, private: 1 }), get: async () => null },
-    // Every rep rendered one prompt (promptSha p1): one epoch on record, as codecast's surfaces carry.
+    // Every rep rendered one prompt (promptSha p1): one epoch on record, as swarm's surfaces carry.
     prompts: { files: () => [], text: () => null, size: () => null },
     bisects: { summaries: () => [running], running: () => 'bis-1', get: () => null },
     changes: {},
@@ -117,7 +117,7 @@ function fullProduct() {
   return createEvalsHandler(src, policy);
 }
 
-/** A server from before capabilities: /health names none, so every panel draws (codecast today). */
+/** A server from before capabilities: /health names none, so every panel draws (swarm today). */
 function withoutCapabilities(handle: ReturnType<typeof createEvalsHandler>) {
   return async (req: EvalsBridgeRequest) => {
     const reply = await handle(req);
@@ -190,7 +190,7 @@ describe('the wall', () => {
     expect(m.q('[data-ev-strip] [data-ev-passmark]')).toBeNull();
     expect(m.q('.ev-wall-row--spend')!.textContent).not.toContain('judge');
     expect(m.q('[data-ev-spend-strip]')!.getAttribute('aria-label')).toBe('Spend per day');
-    // A nightly cadence is counted in nights, and the cadence filter is codecast's until the host names its own.
+    // A nightly cadence is counted in nights, and the cadence filter is swarm's until the host names its own.
     expect(m.q('[data-ev-wall-row="outreach"]')!.textContent).toContain('vs 3 nights');
     expect(m.q('[data-evals-page]')!.textContent).toContain('By hand');
     // No bisects: no foot and no attribute key, and b does nothing.
@@ -231,7 +231,7 @@ describe('the wall', () => {
     expect(own.textContent).toContain('sim two-tabs broke');
     expect(own.getAttribute('href')).toBe('/lab/sim');
     expect(own.querySelector('[data-test-mark]')).not.toBeNull();
-    // Route and model chips, as codecast draws them.
+    // Route and model chips, as swarm draws them.
     expect(m.q('.ev-wall-route')!.textContent).toBe('call');
     expect(m.q('.ev-wall-model')!.textContent).toContain('sonnet-5-5');
     expect(m.q('.ev-wall-keys')!.textContent).toContain('attribute');
@@ -341,7 +341,7 @@ describe('a surface', () => {
     await m.unmount();
   });
 
-  it("shows a full product's header as codecast does: route, model, freezes, reps and cost cap, criteria, the 0.7 mark and every key", async () => {
+  it("shows a full product's header as swarm does: route, model, freezes, reps and cost cap, criteria, the 0.7 mark and every key", async () => {
     const { went, host } = recordingHost({ useSearchParams: () => new URLSearchParams(`batch=${NIGHT(3)}`) });
     const m = await mount(
       <R.EvalsProvider transport={localTransport(withoutCapabilities(fullProduct()))} host={host}>

@@ -1,7 +1,7 @@
 // User-editable binding settings: defaults merge, a legacy-id rename map, and
 // overrides-only persistence with the storage injected. Pure logic — no fs, no
 // electron — so the app shell (desktop main process, web settings page) owns
-// the I/O. Generalized from codecast's electron shortcutSettings.js, whose
+// the I/O. Generalized from swarm's electron shortcutSettings.js, whose
 // migration taught the two rules encoded here:
 //
 // - A persisted value equal to a retired id's historical default is a frozen

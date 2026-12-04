@@ -40,7 +40,7 @@ import { reconcileLiveClaudeGate } from "./heartbeat-fields.js";
 const CONFIG_DIR = defaultConfigDir();
 
 // Per-account usage snapshots: probe the OAuth usage API for the active login
-// and every saved profile with a live token, cache to ~/.codecast/cc-usage.json.
+// and every saved profile with a live token, cache to ~/.swarm/cc-usage.json.
 // The next heartbeat picks the file change up via the payload's mtime-keyed
 // cache, so the web's meters follow within a beat. Primary devices only —
 // remotes have no profile inventory of their own.

@@ -1,1 +1,1 @@
-export * from "@codecast/calls/excerpt-label";
+export * from "@swarm/calls/excerpt-label";

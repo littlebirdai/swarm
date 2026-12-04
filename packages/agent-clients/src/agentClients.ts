@@ -17,7 +17,7 @@
 // later phases wire them up and fold the daemon's branch sites into registry
 // lookups.
 
-import type { CapabilityKind } from "@codecast/capabilities/capabilities";
+import type { CapabilityKind } from "@swarm/capabilities/capabilities";
 import type { ModelOption } from "./modelOptions";
 import { ANTIGRAVITY_CLIENT } from "./antigravityClient";
 import {
@@ -43,9 +43,9 @@ import {
 } from "./modelOptions";
 
 /** The single named union for a supported agent client — the daemon's
- *  agent-type spelling and the registry key. Every id but `codecast` is a
- *  local CLI a daemon launches (LocalAgentClientId); `codecast` is the hosted
- *  assistant, whose turns run in codecast's backend (plan pl-840). */
+ *  agent-type spelling and the registry key. Every id but `swarm` is a
+ *  local CLI a daemon launches (LocalAgentClientId); `swarm` is the hosted
+ *  assistant, whose turns run in swarm's backend (plan pl-840). */
 export type AgentClientId =
   | "claude"
   | "codex"
@@ -56,13 +56,13 @@ export type AgentClientId =
   | "grok"
   | "muse"
   | "antigravity"
-  | "codecast";
+  | "swarm";
 
 /** The clients a daemon launches, watches and drives through a pane. */
-export type LocalAgentClientId = Exclude<AgentClientId, "codecast">;
+export type LocalAgentClientId = Exclude<AgentClientId, "swarm">;
 
 /** Runtime transports that may create/deliver for a fenced execution binding.
- *  `hosted` is codecast's own backend: no device, no binding, no daemon. */
+ *  `hosted` is swarm's own backend: no device, no binding, no daemon. */
 export type AgentExecutionTransport =
   | "tmux"
   | "app-server"
@@ -72,7 +72,7 @@ export type AgentExecutionTransport =
   | "hosted";
 
 /**
- * How a client runs non-interactively — the `cast exec` / `claude -p` analog.
+ * How a client runs non-interactively — the `swarm exec` / `claude -p` analog.
  * Data only; the CLI's `buildPrintArgs` maps unified flags onto these tokens.
  */
 export interface AgentPrintMode {
@@ -102,7 +102,7 @@ export type ConvexAgentType =
   | "grok"
   | "muse"
   | "antigravity"
-  | "codecast";
+  | "swarm";
 
 const CONVEX_BY_ID: Record<AgentClientId, ConvexAgentType> = {
   claude: "claude_code",
@@ -114,7 +114,7 @@ const CONVEX_BY_ID: Record<AgentClientId, ConvexAgentType> = {
   grok: "grok",
   muse: "muse",
   antigravity: "antigravity",
-  codecast: "codecast",
+  swarm: "swarm",
 };
 
 /** Client id → Convex spelling (`claude` → `claude_code`). */
@@ -129,7 +129,7 @@ export function toConvexAgentType(id: AgentClientId): ConvexAgentType {
  * model helpers can route through this one function without a behavior change.
  *
  * `opencode` (phase 1), `pi` (phase 2), `grok`, `muse` and the hosted
- * `codecast` are first-class clients with their own descriptors and map to
+ * `swarm` are first-class clients with their own descriptors and map to
  * themselves; everything unrecognized falls through the `default` case to
  * `claude`.
  */
@@ -153,8 +153,8 @@ export function fromConvexAgentType(
       return "muse";
     case "antigravity":
       return "antigravity";
-    case "codecast":
-      return "codecast";
+    case "swarm":
+      return "swarm";
     default:
       return "claude";
   }
@@ -191,7 +191,7 @@ function formatUnknownAgentType(value: unknown): string {
  * Compatibility aliases are exhaustive and explicit. In particular, `cowork`
  * remains an intentional alias for the Claude client, while nullish and unknown
  * values fail closed instead of entering the historical Claude fallback. The
- * hosted `codecast` client is refused too: nothing on a machine executes it.
+ * hosted `swarm` client is refused too: nothing on a machine executes it.
  */
 export function parseExecutionAgentClientId(
   agentType: unknown,
@@ -241,7 +241,7 @@ export interface AgentClientCapabilities {
   /** The daemon watches the tmux pane for structured prompts (permission /
    *  AskUserQuestion) for this client. */
   panePromptMonitoring: boolean;
-  /** codecast can branch a conversation from a message into a LIVE session that
+  /** swarm can branch a conversation from a message into a LIVE session that
    *  actually carries the copied history: claude/codex via a local JSONL copy,
    *  opencode via its serve sidecar (`forkApi`). Absent for clients with no fork
    *  mechanism (cursor, gemini, pi) — there the server-side message copy would
@@ -255,13 +255,13 @@ export interface AgentClientCapabilities {
    *  server the client simply can't fork here (honest degradation), NOT a fallback
    *  to claude-style transcript-file copying. */
   forkApi?: boolean;
-  /** codecast can WRITE this client's transcript from the server's message copy
+  /** swarm can WRITE this client's transcript from the server's message copy
    *  and resume it (claude/codex/pi JSONL writers, grok's session bundle; gemini
    *  rides claude's). This is
    *  what lets the daemon rebuild history it does not hold locally: a fork from
    *  any earlier message, a switch INTO this client mid-session, and a resume on
    *  a device that never ran the session. Absent for clients whose session state
-   *  codecast cannot fabricate (cursor's SQLite store) — there a mid-history
+   *  swarm cannot fabricate (cursor's SQLite store) — there a mid-history
    *  fork or a switch into the client is refused up front, never stamped on the
    *  row and left for the daemon to fail. */
   reconstitute?: boolean;
@@ -490,10 +490,10 @@ export interface AgentClientCommon {
   agentFileTargets?: AgentFileTargets;
 }
 
-/** A client that runs in codecast's backend: no binary, no pane, no
+/** A client that runs in swarm's backend: no binary, no pane, no
  *  transcript on disk, nothing a daemon resumes. Only the common facts. */
 export interface HostedAgentClientDescriptor extends AgentClientCommon {
-  id: "codecast";
+  id: "swarm";
 }
 
 /** Everything the daemon, convex, and web need to know about one local
@@ -521,7 +521,7 @@ export interface AgentClientDescriptor extends AgentClientCommon {
   typedComposerInput?: { newlineKey: string; idleOnly?: boolean };
   /**
    * How this client runs non-interactively (print / exec / run). Required: a
-   * new client must say how `cast exec` invokes it. `flag` is `-p` on the main
+   * new client must say how `swarm exec` invokes it. `flag` is `-p` on the main
    * binary; `subcommand` is `codex exec` / `opencode run`. `promptAsValue` is
    * for flags that take the prompt as their own argument (`grok -p "…"`,
    * `gemini -p "…"`) rather than a positional after the flag.
@@ -683,7 +683,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // Why: Claude Code 2.1.277+ (remote flag tengu_virtual_pancake) wraps a
     // paste long enough to collapse into a "[Pasted text]" chip in
     // <pasted_content> and tells the model to act on it only where the user's
-    // own words outside the block ask, so a long message sent from codecast
+    // own words outside the block ask, so a long message sent from swarm
     // reached the agent as third party text it would not act on. Typed input
     // is never wrapped (2.1.289: an 81-line typed message arrived whole). A
     // typed lone key answers a permission dialog where a paste is refused
@@ -767,7 +767,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // Codex's documented user skills path IS the cross-client dir (`$HOME/.agents/
     // skills` in its lookup order), so `user` and `shared` are the same string —
     // `~/.codex/skills` exists on real machines but is undocumented legacy, treated
-    // read-only. Hooks: codecast already writes ~/.codex/hooks.json (schema mirrors
+    // read-only. Hooks: swarm already writes ~/.codex/hooks.json (schema mirrors
     // claude's settings.json matcher groups — installStableHookCodex,
     // stableContext.ts:350). No agentsDir (subagent format unverified) and no
     // pluginSettings (marketplaces are OpenAI-operated; no third-party registration
@@ -896,7 +896,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // an OPTIONAL richer transport (opencodeServer.ts):
     //  - forkApi: `POST /session/:id/fork` mints a real forkable `ses_*` id from the
     //    shared SQLite DB — works for any session regardless of which process created
-    //    it (verified live). This is the branch codecast uses for opencode forks; a
+    //    it (verified live). This is the branch swarm uses for opencode forks; a
     //    synthetic copy id would not resume, so without a reachable server opencode
     //    fork is simply unavailable rather than falling back to file copying.
     //  - liveEvents: `GET /event` streams live state/permission events, but the bus
@@ -946,7 +946,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // Launch-time model choice via `--model <provider/model>` plus `--thinking`
     // riding the effort slot; the picker offers the device's live inventory
     // (dynamic). Mid-session switching stays pi's own Ctrl+P / `/model` UI, which
-    // codecast cannot drive without pi's RPC channel — the active model is TRACKED
+    // swarm cannot drive without pi's RPC channel — the active model is TRACKED
     // from the transcript (model_change entries + each assistant message's `model`).
     modelConfig: PI_MODEL,
     // reconstitute: the daemon writes pi's session JSONL (header + parentId chain)
@@ -1204,11 +1204,11 @@ export const LOCAL_AGENT_CLIENTS: Record<
  *  No model picker: the person's plan picks the model (packages/hosted-assistant/src/assistant).
  *  No fork or reconstitute: the history is the server's own and no local
  *  client can take it over. */
-export const HOSTED_AGENT_CLIENTS: { codecast: HostedAgentClientDescriptor } = {
-  codecast: {
-    id: "codecast",
-    displayName: "Cast",
-    convexId: "codecast",
+export const HOSTED_AGENT_CLIENTS: { swarm: HostedAgentClientDescriptor } = {
+  swarm: {
+    id: "swarm",
+    displayName: "Swarm",
+    convexId: "swarm",
     // Off the developer's agent row until pinned. It still shows wherever it
     // is the default agent (an account with no machine), because a picker
     // always keeps the agent in use (pinnedPickerOptions `keep`).
@@ -1279,7 +1279,7 @@ export function localAgentTypeOf(
   agentType: string | null | undefined,
 ): LocalAgentClientId {
   const id = fromConvexAgentType(agentType);
-  if (id === "codecast") throw new HostedAgentClientError(id);
+  if (id === "swarm") throw new HostedAgentClientError(id);
   return id;
 }
 
@@ -1396,7 +1396,7 @@ export function modelAgentKey(agentType: string | undefined): AgentClientId {
   return fromConvexAgentType(agentType);
 }
 
-/** Whether codecast can fork a conversation for this client into a live session
+/** Whether swarm can fork a conversation for this client into a live session
  *  that carries the copied history (claude/codex/opencode). Gates the fork UI so a
  *  client with no fork mechanism (cursor/gemini/pi) never shows a control that
  *  fabricates a context-less session. Accepts a convex agent_type (claude_code)
@@ -1407,7 +1407,7 @@ export function agentSupportsFork(agentType: string | undefined): boolean {
   );
 }
 
-/** Whether codecast can rebuild this client's transcript from the server copy
+/** Whether swarm can rebuild this client's transcript from the server copy
  *  (`capabilities.reconstitute`). A switch INTO the client on a session that
  *  already has history, a cross-agent fork into it, and a resume on a device
  *  that never ran it all need this; refusing early keeps the row's agent_type
@@ -1454,14 +1454,14 @@ export function agentForksNatively(agentType: string | undefined): boolean {
 }
 
 /**
- * How codecast can express one capability kind for one client:
+ * How swarm can express one capability kind for one client:
  *
  *   native       the client's own CLI manages the kind end to end; the driver
  *                invokes it (`claude mcp add`, `codex mcp add`) instead of
  *                hand-editing the client-owned config file.
- *   write        codecast writes the bytes itself into a declared target
+ *   write        swarm writes the bytes itself into a declared target
  *                (skills dir, instruction file, agents dir, hooks file).
- *   render       codecast renders a small declarative manifest and the client
+ *   render       swarm renders a small declarative manifest and the client
  *                fetches/installs the bytes on its own (claude plugins:
  *                `enabledPlugins` + `extraKnownMarketplaces` in settings.json).
  *   unsupported  no verified way in — the UI must hide the control, exactly

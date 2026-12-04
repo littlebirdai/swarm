@@ -1,7 +1,7 @@
 /**
  * Social card images for the marketing routes: one 1200x630 PNG per SEO route
  * in the site's Solarized-light palette, each in one accent color with the
- * one-color codecast mark. A route with a picture (a feature page's hero,
+ * one-color swarm mark. A route with a picture (a feature page's hero,
  * captured by scripts/capture-og-art.ts into scripts/og-art; a blog cover; the
  * landing hero) shows it on a panel of that color beside its name; any other
  * route sets its heading large beside the mark, drawn huge in that color.
@@ -137,7 +137,7 @@ const GRID = {
   backgroundSize: "36px 36px",
 };
 
-/** The one-color codecast mark, `width` wide. */
+/** The one-color swarm mark, `width` wide. */
 function markSvg(mark, width, color) {
   const [, , w, hgt] = mark.viewBox.split(" ").map(Number);
   return {
@@ -165,7 +165,7 @@ function brand(mark) {
         color: SOL.base03,
         letterSpacing: "-0.02em",
       },
-      "codecast",
+      "swarm",
     ),
   );
 }
@@ -218,7 +218,7 @@ function urlKey(path, color, maxWidth) {
         overflow: "hidden",
         textOverflow: "ellipsis",
       },
-      `codecast.sh${path === "/" ? "" : path}`,
+      `swarm.littlebird.ai${path === "/" ? "" : path}`,
     ),
     h("div", { color, flexShrink: 0 }, "→"),
   );
@@ -359,9 +359,9 @@ function artCard({ path, heading, mark, art, color, section }) {
   );
 }
 
-/** "Codecast vs Paradev (formerly Superset)" -> { rival: "Paradev", aside: "formerly Superset" }. */
+/** "Swarm vs Paradev (formerly Superset)" -> { rival: "Paradev", aside: "formerly Superset" }. */
 function rivalOf(heading) {
-  const m = heading.match(/^Codecast vs (.+?)(?: \((.+)\))?$/);
+  const m = heading.match(/^Swarm vs (.+?)(?: \((.+)\))?$/);
   return m && { rival: m[1], aside: m[2] ?? null };
 }
 
@@ -388,7 +388,7 @@ function textCard({ path, heading, description, mark, color, section }) {
               color: SOL.base03,
               letterSpacing: "-0.04em",
             },
-            "Codecast",
+            "Swarm",
           ),
           h(
             "div",

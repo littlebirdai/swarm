@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { codexApprovalHook } from "@codecast/provider-adapter";
+import { codexApprovalHook } from "@swarm/provider-adapter";
 import {
   scenes,
   type Frame,

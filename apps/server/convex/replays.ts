@@ -1,6 +1,6 @@
 // Session replays (docs/architecture/external-data.md X5). A replay is a
 // manifest row here and gzipped chunks of ReplayEvent JSON in the private
-// codecast-replays R2 bucket. This module owns the row: the stub a chunk
+// swarm-replays R2 bucket. This module owns the row: the stub a chunk
 // upload or an error's replay_id opens, the manifest update a `replay` ingest
 // item carries, the link from a recording to the error groups that happened
 // in it, the cached text timeline assembled from the chunks, and the import
@@ -44,12 +44,12 @@ import {
   VENDOR_CONVERTER_VERSION,
   VENDOR_REFRESH_WHYS,
   needsVendorImport,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import {
   replayShape,
   SHAPE_VERSION,
   type ReplayMatch,
-} from "@codecast/replay/list";
+} from "@swarm/replay/list";
 import {
   REPLAY_DOM_WINDOW,
   REPLAY_FRAME_PATH,
@@ -59,7 +59,7 @@ import {
   replayPlayerUrl,
   type ReplayDomChunkMeta,
   type ReplayPlayerLink,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { mintReplayCap, replayCapKey } from "./lib/replayCap";
 import {
   patchReplay,
@@ -747,7 +747,7 @@ export const openImport = internalMutation({
         args.started_at ?? Date.now(),
         { capped: false },
       ))!;
-    // A recording new to codecast is part of what the source sent, on the day it was recorded (ingest countLanded).
+    // A recording new to swarm is part of what the source sent, on the day it was recorded (ingest countLanded).
     if (!known)
       await patchSourceStats(ctx, source, (s) =>
         countLanded(s, [{ at: row.started_at, n: 1 }], Date.now()),
@@ -927,7 +927,7 @@ export const deferVendorRefresh = internalMutation({
 
 // ── Reads (web and CLI) ──
 
-/** The workspace's newest recordings: the Ops page's replay list and `cast replay ls` (/cli/replays/list). */
+/** The workspace's newest recordings: the Ops page's replay list and `swarm replay ls` (/cli/replays/list). */
 export const list = query({
   args: {
     ...scopeArgs,
@@ -1037,7 +1037,7 @@ export const webGetReplay = query({
 });
 
 /**
- * `cast replay show|repro`: the detail plus the chunk keys, which the
+ * `swarm replay show|repro`: the detail plus the chunk keys, which the
  * /cli/replays/get route swaps for URLs signed at request time
  * (signReplayChunks). Internal so the keys never reach a client unsigned.
  */

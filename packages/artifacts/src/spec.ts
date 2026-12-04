@@ -53,7 +53,7 @@ export type VerbResult = {
 };
 
 /**
- * A product CLI verb: `cast <cli> <verb> <doc> [args...]`. Pure: it reads the
+ * A product CLI verb: `swarm <cli> <verb> <doc> [args...]`. Pure: it reads the
  * current view and its arguments (and stdin, when `stdin` is set) and returns
  * ops. Throw an Error with a usage message on bad input.
  */
@@ -68,11 +68,11 @@ export type ArtifactSpec = {
   type: ArtifactType;
   /** Doc-type label ("Board"). */
   label: string;
-  /** The CLI group: `cast board`, `cast sheet`, `cast data`. */
+  /** The CLI group: `swarm board`, `swarm sheet`, `swarm data`. */
   cli: string;
   /** Every element kind this product writes. The server refuses any other kind. */
   kinds: readonly string[];
-  /** A compact text form of the artifact an agent can reason over (`cast <cli> read`). */
+  /** A compact text form of the artifact an agent can reason over (`swarm <cli> read`). */
   describe(view: ArtifactView): string;
   /** Where an agent's cursor goes after it writes these keys. */
   presenceFor?(
@@ -132,7 +132,7 @@ export type ArtifactSpec = {
       action: string;
     }
   >;
-  /** Lines appended to `cast <cli> --help` and to the brief an asked agent gets: how to write this product well. */
+  /** Lines appended to `swarm <cli> --help` and to the brief an asked agent gets: how to write this product well. */
   agentGuide: string;
 };
 

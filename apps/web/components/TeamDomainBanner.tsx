@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Users, X } from "lucide-react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { useInboxStore } from "../store/inboxStore";
 
 const DISMISS_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * A coworker's team is on codecast and open to the person's work domain
+ * A coworker's team is on swarm and open to the person's work domain
  * (convex/teamDiscovery.ts): name it and let them ask to join. An address not
  * yet proven learns only that a team may be waiting, and proves it here with
  * a code. Dismissed for a week at a time.
@@ -120,7 +120,7 @@ export function TeamDomainBanner() {
     body = open.map((t) => (
       <span key={t._id} className="flex items-center gap-3">
         <span className="text-sm text-sol-text">
-          <span className="font-medium">{t.name}</span> is on codecast (
+          <span className="font-medium">{t.name}</span> is on swarm (
           {t.member_count} {t.member_count === 1 ? "person" : "people"} from @
           {found.domain}).
         </span>

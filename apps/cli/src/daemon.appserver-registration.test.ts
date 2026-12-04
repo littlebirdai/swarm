@@ -79,7 +79,7 @@ describe("Codex app-server transcript ownership", () => {
     // thread/fork timed out, the parent guard is gone, the file has never been read:
     // its replayed history must not become new messages.
     const importFile =
-      "codecast-fork-2026-09-04T20-18-31-22b96cbf-2460-426a-8334-9cf6838815c1.jsonl";
+      "swarm-fork-2026-09-04T20-18-31-22b96cbf-2460-426a-8334-9cf6838815c1.jsonl";
     expect(isImportBornCodexRolloutFirstSight(0, importFile)).toBe(true);
     // Already positioned: appends after the pin are real turns.
     expect(isImportBornCodexRolloutFirstSight(6747184, importFile)).toBe(false);
@@ -184,7 +184,7 @@ describe("Codex history import routing", () => {
       "utf8",
     );
     const start = source.indexOf('case "kill_session":');
-    const end = source.indexOf("cast hibernate", start);
+    const end = source.indexOf("swarm hibernate", start);
     const body = source.slice(start, end);
     expect(body).toContain("parsed.switch_agent === true");
     expect(body).toContain("killConversationBackendsForAgentSwitch");

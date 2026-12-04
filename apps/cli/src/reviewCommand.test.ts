@@ -4,7 +4,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { Command } from "commander";
-import { captureAnchor } from "@codecast/comments";
+import { captureAnchor } from "@swarm/comments";
 import { placeComments } from "./codeAnchorLocal";
 import {
   fileDiffIdentity,
@@ -239,7 +239,7 @@ async function run(...args: string[]) {
       }),
       detectCurrentSessionId: () => "sess-current",
     });
-    await program.parseAsync(["node", "cast", "review", ...args]);
+    await program.parseAsync(["node", "swarm", "review", ...args]);
   } finally {
     console.log = realLog;
   }
@@ -249,13 +249,13 @@ async function run(...args: string[]) {
 beforeEach(() => {
   dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "cast-review-")));
   envBackup = {
-    CODECAST_DIR: process.env.CODECAST_DIR,
-    CODECAST_CWD: process.env.CODECAST_CWD,
+    SWARM_DIR: process.env.SWARM_DIR,
+    SWARM_CWD: process.env.SWARM_CWD,
     HOME: process.env.HOME,
   };
-  process.env.CODECAST_DIR = path.join(dir, ".codecast");
+  process.env.SWARM_DIR = path.join(dir, ".swarm");
   process.env.HOME = dir;
-  process.env.CODECAST_CWD = dir;
+  process.env.SWARM_CWD = dir;
   git(["init", "-q", "-b", "main"], dir);
   git(["config", "user.email", "t@example.com"], dir);
   git(["config", "user.name", "T"], dir);
@@ -278,7 +278,7 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-describe("cast review lifecycle", () => {
+describe("swarm review lifecycle", () => {
   test("add, ls, send, rm", async () => {
     await run("add", "api.ts:2", "this leaks on the error path");
     await run("add", "api.ts:file", "the module needs a test");

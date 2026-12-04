@@ -44,7 +44,7 @@ async function setup(figures: Figures = {}) {
     const user = await ctx.db.insert("users", {});
     const conversation = await ctx.db.insert("conversations", {
       user_id: user,
-      agent_type: "codecast",
+      agent_type: "swarm",
       session_id: "hosted",
       status: "active",
       message_count: 0,
@@ -739,7 +739,7 @@ describe("mine", () => {
     const other = await t.run((ctx) =>
       ctx.db.insert("conversations", {
         user_id: user,
-        agent_type: "codecast",
+        agent_type: "swarm",
         session_id: "hosted-2",
         status: "active",
         message_count: 0,

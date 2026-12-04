@@ -1,18 +1,18 @@
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/Themed";
 import { themedStyles } from "@/constants/Theme";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { submitApprovalAnswer } from "@codecast/client-store/approval-card-actions";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { submitApprovalAnswer } from "@swarm/client-store/approval-card-actions";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   PERMISSION_CARD_COPY,
   PERMISSION_CARD_STYLE,
   permissionSourceTags,
   removalCountLabel,
   type PermissionRemoval,
-} from "@codecast/render/permissionCardStyle";
+} from "@swarm/render/permissionCardStyle";
 
 type Permission = {
   _id: Id<"pending_permissions">;

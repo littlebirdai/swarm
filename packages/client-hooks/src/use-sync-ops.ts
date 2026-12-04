@@ -4,10 +4,10 @@
 // store/clientSyncRegistry.ts; nothing under app/ or components/ subscribes to
 // these queries directly.
 import { useMemo, useState } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { GROUP_RULES } from "@codecast/ingest/ingest";
-import { isConvexId, useInboxStore } from "@codecast/client-store/inbox-store";
-import type { SyncOpts } from "@codecast/client-store/inbox-store";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { GROUP_RULES } from "@swarm/ingest/ingest";
+import { isConvexId, useInboxStore } from "@swarm/client-store/inbox-store";
+import type { SyncOpts } from "@swarm/client-store/inbox-store";
 import {
   useSyncCollection,
   type SyncCollectionResult,
@@ -27,8 +27,8 @@ import type {
   OpsSample,
   OpsSource,
   OpsWatch,
-} from "@codecast/ingest/ops-types";
-import { type ReplayMatch, type ReplaySort } from "@codecast/replay/list";
+} from "@swarm/ingest/ops-types";
+import { type ReplayMatch, type ReplaySort } from "@swarm/replay/list";
 import { useWatchEffect } from "./use-watch-effect";
 
 const api = _api as any;

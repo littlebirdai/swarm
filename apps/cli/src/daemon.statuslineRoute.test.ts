@@ -6,7 +6,7 @@
 // good one lands under the right account.
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import * as os from "node:os";
@@ -70,7 +70,7 @@ async function cacheSettles(session = 41, weekly = 62): Promise<void> {
 
 function seedUsage(): void {
   fs.writeFileSync(
-    path.join(home, ".codecast", "cc-usage.json"),
+    path.join(home, ".swarm", "cc-usage.json"),
     JSON.stringify({
       accounts: {
         "uuid-union": {
@@ -86,15 +86,15 @@ function seedUsage(): void {
 beforeEach(async () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-statusline-route-"));
   restoreEnv = patchEnv({ HOME: home });
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "cc-accounts.json"),
+    path.join(home, ".swarm", "cc-accounts.json"),
     JSON.stringify({
       profiles: { union: { uuid: "uuid-union", email: "u@x.com" } },
     }),
   );
   fs.writeFileSync(
-    path.join(home, ".codecast", "cc-active.json"),
+    path.join(home, ".swarm", "cc-active.json"),
     JSON.stringify({ key: "uuid-active", since: 1 }),
   );
   server = http.createServer((req, res) => handleStatusLinePost(req, res));
@@ -202,11 +202,11 @@ describe("/hook/statusline", () => {
 });
 
 // The script's stamps moved out of $TMPDIR, where the system swept them, into
-// ~/.codecast, where nothing does. One tiny file per session would otherwise
+// ~/.swarm, where nothing does. One tiny file per session would otherwise
 // stay forever on a machine that runs agents all day.
 describe("stale statusline stamps", () => {
   test("the sweep takes the old ones, keeps the live ones, and follows no link", async () => {
-    const dir = path.join(home, ".codecast", STATUSLINE_STAMP_DIR);
+    const dir = path.join(home, ".swarm", STATUSLINE_STAMP_DIR);
     fs.mkdirSync(dir, { recursive: true });
     const stale = path.join(dir, "stale");
     const live = path.join(dir, "live");

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { Command } from "commander";
-import { orgLogEntryLine, type OrgLogEntry } from "@codecast/org/orgChange";
+import { orgLogEntryLine, type OrgLogEntry } from "@swarm/org/orgChange";
 import { orgLogFixture } from "../../../apps/web/components/org/history/orgLogFixture";
 import { registerOrgInitCommands, type OrgInitDeps } from "./orgInit";
 import { refuseOrgUndo, showOrgLog } from "./orgHistoryRun";
@@ -13,7 +13,7 @@ const deps: OrgInitDeps = {
     team === "personal" ? { kind: "personal" } : { kind: "team", id: "team-a" },
   workspaceArgs: (ws) => (ws.kind === "team" ? { team_id: ws.id } : {}),
   workspaceLabel: (ws) => (ws.kind === "team" ? "Acme" : "personal"),
-  webUrl: () => "https://codecast.sh/",
+  webUrl: () => "https://swarm.littlebird.ai/",
   callingSession: () => "session-a",
   realCwd: () => "/tmp",
 };
@@ -158,7 +158,7 @@ describe("org history commands", () => {
     expect(() => refuseOrgUndo(deps)).toThrow("exit 1");
     expect(lines.join("\n")).toContain("Sessions cannot undo org changes");
     expect(lines.join("\n")).toContain("Open History");
-    expect(lines.join("\n")).toContain("https://codecast.sh/org");
+    expect(lines.join("\n")).toContain("https://swarm.littlebird.ai/org");
     expect(lines.join("\n")).not.toContain("sh//org");
   });
 });

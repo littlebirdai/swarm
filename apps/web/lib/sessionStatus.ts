@@ -13,7 +13,7 @@
 //
 // Where the old surfaces disagreed (the inbox audit's INBOX-1), this settles it:
 //   - A turn that ended with something for the person (an open question or
-//     permission prompt, a pending `cast decide`, the agent's declared block,
+//     permission prompt, a pending `swarm decide`, the agent's declared block,
 //     or the settle classifier reading an ask in its last message) is Needs
 //     you everywhere. The board used to call those FINISHED; it now bands by
 //     the rail's placement.
@@ -31,9 +31,9 @@ import {
   DEAD_AGENT_STATUSES,
   deriveLiveAt,
   isExitAfterDone,
-} from "@codecast/inbox/inboxProjection";
-import { type WorkState } from "@codecast/sessions/workState";
-import type { PlanState } from "@codecast/tasks/planState";
+} from "@swarm/inbox/inboxProjection";
+import { type WorkState } from "@swarm/sessions/workState";
+import type { PlanState } from "@swarm/tasks/planState";
 import { agentStatusAt, liveFactsOf } from "./liveness";
 import { apiErrorBadge } from "./apiErrorBadge";
 import { sessionStartupState } from "./sessionLifecycle";
@@ -269,7 +269,7 @@ export type StatusLive = {
   blocked?: boolean;
   /** A hosted turn ended on a stop notice (lib/hostedNotice). */
   stopped?: boolean;
-  /** A pending `cast decide` (or a hosted approval) waits on the person. */
+  /** A pending `swarm decide` (or a hosted approval) waits on the person. */
   asking?: boolean;
 };
 

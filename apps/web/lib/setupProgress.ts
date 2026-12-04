@@ -1,10 +1,10 @@
-// How far a person has opted into codecast, as one ordered list of steps.
+// How far a person has opted into swarm, as one ordered list of steps.
 // Every opt-in surface (the sidebar meter, its checklist, the nudge strip)
 // reads this one model, so a step is "done" by the same rule everywhere and
 // the order of what we ask for is declared once.
 //
 // The order is by value: data (sign-in cohorts, 2026-10-06) says people stay
-// when a teammate is on codecast with them and a repo flows to the team, so
+// when a teammate is on swarm with them and a repo flows to the team, so
 // those come right after connecting a computer.
 
 import type { PermissionReadiness } from "./osPermissions";
@@ -153,7 +153,7 @@ export function nextStep(steps: SetupStep[]): SetupStep | null {
 }
 
 /** The steps that are worth a strip across the top of the app, in order:
- *  the ones that turn codecast from a personal log into the team's view. */
+ *  the ones that turn swarm from a personal log into the team's view. */
 export const NUDGE_STEPS: SetupStepKey[] = [
   "team",
   "invite",

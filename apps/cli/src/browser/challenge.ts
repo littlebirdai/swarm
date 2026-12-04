@@ -448,9 +448,9 @@ export const CHALLENGE_WAIT_MS = 15_000;
 export const CHALLENGE_POLL_MS = 1_000;
 
 /** How long to wait for a challenge that clears itself
- *  (CAST_BROWSER_CHALLENGE_WAIT_MS, 0 to 60000). */
+ *  (SWARM_BROWSER_CHALLENGE_WAIT_MS, 0 to 60000). */
 export function challengeWaitMs(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env.CAST_BROWSER_CHALLENGE_WAIT_MS;
+  const raw = env.SWARM_BROWSER_CHALLENGE_WAIT_MS;
   const v = Number(raw);
   return raw !== undefined &&
     raw !== "" &&
@@ -528,7 +528,7 @@ export function challengeReport(o: ChallengeOutcome): string {
   return (
     `${where} is showing a ${o.vendor} security check that needs a person (${o.signal}${waited}). ` +
     `Do not try to solve it, retry or reload. Hand it to the human with ` +
-    `\`cast browser handoff "complete the security check" --show\` and end your turn; it wakes you when they are done. ` +
+    `\`swarm browser handoff "complete the security check" --show\` and end your turn; it wakes you when they are done. ` +
     `Then carry on through click and type only: scripted clicks and requests are what brought the check.`
   );
 }

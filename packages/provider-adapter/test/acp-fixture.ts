@@ -19,11 +19,11 @@ import type {
   ResumeSpec,
   SessionScope,
   SteerRequest,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import {
   type ProviderEffect,
   type ProviderFixture,
-} from "@codecast/provider-contract/test";
+} from "@swarm/provider-contract/test";
 import {
   createProviderAdapter,
   type AcpOwnedSession,

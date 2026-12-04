@@ -145,7 +145,7 @@ describe("loopback identity file", () => {
     expect(modeOf(hookPortFile(dir))).toBe("600");
   });
 
-  // The bench reads both files on every run. If the format drifts, `cast bench
+  // The bench reads both files on every run. If the format drifts, `swarm bench
   // daemon` silently loses its authenticated routes, so the contract is a test.
   test("the bench's reader accepts what we write", () => {
     const dir = tmpConfigDir();

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
+import { TURN_STARTER_PROJECTION_VERSION } from "@swarm/session-contract/turn-projection";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { boot, setupRunLease, start } from "../test-helpers/run-lease.testkit";

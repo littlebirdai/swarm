@@ -13,7 +13,7 @@ import type {
   CommitRef,
   SimFailureResult,
   SimResult,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 import { SIM_SOURCES } from "../../../../apps/web/store/__tests__/sim/history";
 import type { AttributionGit } from "../history/attribution";
@@ -39,19 +39,19 @@ import { bisectPaths, readSteps, requestStop } from "./state";
 let home: string;
 let sim: string;
 const saved = {
-  home: process.env.CODECAST_EVALS_HOME,
-  sim: process.env.CODECAST_SIM_HOME,
+  home: process.env.SWARM_EVALS_HOME,
+  sim: process.env.SWARM_SIM_HOME,
 };
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "evals-simbisect-"));
   sim = mkdtempSync(join(tmpdir(), "sim-home-"));
-  process.env.CODECAST_EVALS_HOME = home;
-  process.env.CODECAST_SIM_HOME = sim;
+  process.env.SWARM_EVALS_HOME = home;
+  process.env.SWARM_SIM_HOME = sim;
 });
 afterAll(() => {
   for (const [k, v] of [
-    ["CODECAST_EVALS_HOME", saved.home],
-    ["CODECAST_SIM_HOME", saved.sim],
+    ["SWARM_EVALS_HOME", saved.home],
+    ["SWARM_SIM_HOME", saved.sim],
   ] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;

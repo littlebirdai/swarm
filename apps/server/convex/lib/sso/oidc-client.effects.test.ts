@@ -56,7 +56,7 @@ describe("IdP fetches apply the SSO endpoint rule", () => {
               codeVerifier: "v",
               clientId: "id",
               clientSecret: "secret",
-              redirectUri: "https://convex.codecast.test/cb",
+              redirectUri: "https://convex.swarm.test/cb",
             },
           ),
         ),

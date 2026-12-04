@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import type { PermissionOutcome } from "@codecast/decisions/commandRun";
+import type { PermissionOutcome } from "@swarm/decisions/commandRun";
 import { Text } from "@/components/Themed";
 import { useTheme } from "@/constants/Theme";
 

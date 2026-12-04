@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-machine-switch-state";
+export * from "@swarm/client-hooks/use-machine-switch-state";

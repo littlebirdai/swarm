@@ -19,7 +19,7 @@ service_user='${user}'
 service_home='/Users/${user}'
 marker="$service_home/.codecast-managed-login"
 if dscl . -read "/Users/$service_user" >/dev/null 2>&1; then
-  sudo test -f "$marker" || { echo 'That login already exists and is not managed by Codecast; choose another service username' >&2; exit 1; }
+  sudo test -f "$marker" || { echo 'That login already exists and is not managed by Swarm; choose another service username' >&2; exit 1; }
 else
   next_uid=501
   while dscl . -search /Users UniqueID "$next_uid" | grep -q .; do next_uid=$((next_uid + 1)); done
@@ -28,7 +28,7 @@ else
   sudo dscl . -create "/Users/$service_user" PrimaryGroupID 20
   sudo dscl . -create "/Users/$service_user" NFSHomeDirectory "$service_home"
   sudo dscl . -create "/Users/$service_user" UserShell /bin/zsh
-  sudo dscl . -create "/Users/$service_user" RealName 'Codecast remote service'
+  sudo dscl . -create "/Users/$service_user" RealName 'Swarm remote service'
   sudo dscl . -create "/Users/$service_user" Password '*'
   sudo mkdir -p "$service_home"
   sudo touch "$marker"
@@ -146,15 +146,15 @@ export type MacDesktop = "live" | "at-boot" | "password-unknown";
 
 /**
  * Make the login sessions run as the Mac's desktop: the console session
- * loginwindow starts at boot. `cast computer` drives apps only inside a
+ * loginwindow starts at boot. `swarm computer` drives apps only inside a
  * desktop session and a headed browser paints only there, so a session login
  * with none has neither. Autologin needs the login's password in
  * /etc/kcpassword, so this sets one only where nobody else holds it: a login
- * Codecast created, or one with no password at all. A login with a password
+ * Swarm created, or one with no password at all. A login with a password
  * of its own is left alone and reported.
  *
- * The password Codecast sets is kept in the login's own
- * ~/.codecast/desktop-password, because the one step macOS reserves for a
+ * The password Swarm sets is kept in the login's own
+ * ~/.swarm/desktop-password, because the one step macOS reserves for a
  * person (switching on the helper's Accessibility and Screen Recording, on a
  * machine that never had them) is done over Screen Sharing as this login.
  * The rest keeps the desktop usable unattended: no first-login Setup
@@ -173,7 +173,7 @@ export function macDesktopScript(
 sudo -n true
 user='${user}'
 uid=$(id -u "$user")
-pwfile="/Users/$user/.codecast/desktop-password"
+pwfile="/Users/$user/.swarm/desktop-password"
 current=$(sudo defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || true)
 managed=$(sudo test -f "/Users/$user/.codecast-managed-login" && echo yes || true)
 # A managed login without its password file came from the public base image,
@@ -196,7 +196,7 @@ if [ "$current" != "$user" ] || { [ -n "$managed" ] && ! sudo test -s "$pwfile";
   sudo chown root:wheel /etc/kcpassword
   sudo chmod 600 /etc/kcpassword
   sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser "$user"
-  sudo -H -u "$user" mkdir -p "/Users/$user/.codecast"
+  sudo -H -u "$user" mkdir -p "/Users/$user/.swarm"
   printf '%s' '${password}' | sudo -H -u "$user" tee "$pwfile" >/dev/null
   sudo chmod 600 "$pwfile"
   [ -z "$current" ] || [ "$current" = "$user" ] || echo "MAC-DESKTOP-PREVIOUS $current"
@@ -209,7 +209,7 @@ for key in LastSeenCloudProductVersion LastPreLoginTasksPerformedVersion; do sud
 for key in LastSeenBuddyBuildVersion LastPreLoginTasksPerformedBuild; do sudo -H -u "$user" defaults write com.apple.SetupAssistant "$key" "$build"; done
 sudo -H -u "$user" defaults write com.apple.SetupAssistant LastPrivacyBundleVersion 9999
 sudo -H -u "$user" defaults -currentHost write com.apple.screensaver idleTime -int 0
-sudo -H -u "$user" python3 - "/Users/$user/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist" "file://$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "/Users/$user/.codecast/computer/${HELPER_APP_BASENAME}/")" <<'PY'
+sudo -H -u "$user" python3 - "/Users/$user/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist" "file://$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "/Users/$user/.swarm/computer/${HELPER_APP_BASENAME}/")" <<'PY'
 ${SCREEN_CAPTURE_APPROVAL}
 PY
 sudo pmset -a sleep 0 displaysleep 0

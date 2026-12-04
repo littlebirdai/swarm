@@ -4,7 +4,7 @@
  * Codex Cloud has no public API. Its tasks are read and driven over the
  * private `chatgpt.com/backend-api/wham` API that OpenAI's own CLI uses
  * (verified live, docs/proposals/codex-cloud-spike-findings.md), with the
- * machine's own `codex login` from ~/.codex/auth.json. Codecast only READS
+ * machine's own `codex login` from ~/.codex/auth.json. Swarm only READS
  * that login: refreshing it would rotate the refresh token out from under the
  * person's running codex, so an expired token is a "sign in to Codex" card.
  *
@@ -20,14 +20,14 @@
  * renders whole when it ends.
  *
  * The core (watcher.ts, sessions.ts) does the rest, under
- * ~/.codecast/codex-cloud/<task id>/, synced as a codex session.
+ * ~/.swarm/codex-cloud/<task id>/, synced as a codex session.
  */
 import {
   CLOUD_AGENT_BRANCH_SEPARATOR,
   CLOUD_AGENT_PROVIDERS,
   cloudAgentRootId,
-} from "@codecast/agent-clients/cloudAgents";
-import { peggedWindow, planTypeLabel } from "@codecast/usage/usageLimits";
+} from "@swarm/agent-clients/cloudAgents";
+import { peggedWindow, planTypeLabel } from "@swarm/usage/usageLimits";
 import { readActiveCodexAuth } from "../codexAccounts.js";
 import {
   codexAccessExpired,
@@ -1065,7 +1065,7 @@ function taskVersion(task: WhamTask): string {
 // ── Adapter ──────────────────────────────────────────────────────────────────
 
 export interface CodexCloudAdapterOptions {
-  /** ~/.codex/auth.json (or CODECAST_CODEX_HOME's), or null when there is none. Read only, never written. */
+  /** ~/.codex/auth.json (or SWARM_CODEX_HOME's), or null when there is none. Read only, never written. */
   readAuth?: () => string | null;
   /** Run the machine's own `codex login` (a utility tmux pane). */
   runLogin?: (

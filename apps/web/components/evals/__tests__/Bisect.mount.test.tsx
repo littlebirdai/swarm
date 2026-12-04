@@ -20,7 +20,7 @@ import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals/bisect",
+  url: "https://local.swarm.littlebird.ai/evals/bisect",
   pretendToBeVisual: true,
 });
 const DOM_GLOBAL =
@@ -47,7 +47,7 @@ const { ConvexProvider } = await import("convex/react");
 // Session pills resolve through Convex; the marketing stub answers every query with nothing.
 const { heroConvexStub } =
   await import("../../../app/(marketing)/heroFly/convexStub");
-const { matchEvalsRoute } = await import("@codecast/evals-api/evalsApi");
+const { matchEvalsRoute } = await import("@swarm/evals-api/evalsApi");
 const { useEvalsStore } = await import("../../../store/evalsStore");
 const { evalsFixtureWorld } = await import("../__fixtures__/world");
 const { attributionPairs, fixtureBisect } =
@@ -69,16 +69,16 @@ const { BisectListView } = await import("@platform/evals/react");
 const { CommitPanelView } = await import("@platform/evals/react");
 const { codecastEvalsHost, CodecastEvalsProvider } = await import("../host");
 type EvalsHost = import("@platform/evals/react").EvalsHost;
-type CommitResponse = import("@codecast/evals-api/evalsApi").CommitResponse;
+type CommitResponse = import("@swarm/evals-api/evalsApi").CommitResponse;
 const { BisectPlanPanel } = await import("@platform/evals/react");
 const { BisectNewPage } = await import("@platform/evals/react");
 const { BisectPage } = await import("@platform/evals/react");
 const { BisectListPage } = await import("@platform/evals/react");
-type Attribution = import("@codecast/evals-api/evalsApi").Attribution;
-type BisectResponse = import("@codecast/evals-api/evalsApi").BisectResponse;
-type BisectPlan = import("@codecast/evals-api/evalsApi").BisectPlan;
+type Attribution = import("@swarm/evals-api/evalsApi").Attribution;
+type BisectResponse = import("@swarm/evals-api/evalsApi").BisectResponse;
+type BisectPlan = import("@swarm/evals-api/evalsApi").BisectPlan;
 type BisectListResponse =
-  import("@codecast/evals-api/evalsApi").BisectListResponse;
+  import("@swarm/evals-api/evalsApi").BisectListResponse;
 
 // A loaded machine renders a DiffView in seconds, and the case search walks the world.
 setDefaultTimeout(120_000);
@@ -115,7 +115,7 @@ beforeAll(() => {
   const answers = localTransport(world.handle, "fixture");
   const transport = {
     kind: "fixture" as const,
-    async send(req: import("@codecast/evals-api/evalsApi").EvalsBridgeRequest) {
+    async send(req: import("@swarm/evals-api/evalsApi").EvalsBridgeRequest) {
       if (req.method === "POST") posts.push({ path: req.path, body: req.body });
       else gets.push({ path: req.path, query: req.query });
       const route = matchEvalsRoute(req.method, req.path);
@@ -997,7 +997,7 @@ describe("one bisect", () => {
     // The trailer shows as the session pill, never as a raw line or link in the body.
     const commitText =
       result.querySelector("[data-evb-commit]")!.textContent ?? "";
-    expect(commitText).not.toContain("Codecast-Session");
+    expect(commitText).not.toContain("Swarm-Session");
     expect(commitText).not.toContain("https://");
     await unmount();
   });
@@ -1005,11 +1005,11 @@ describe("one bisect", () => {
   it("reads a commit's session from its trailer value as git log hands it over", () => {
     const id = "jx747bn5qcccdv5asr8jrk3n9d8fj2j0";
     const read = codecastEvalsHost.commitSession!;
-    expect(read.id(`https://codecast.sh/conversation/${id}`)).toBe(id);
+    expect(read.id(`https://swarm.littlebird.ai/conversation/${id}`)).toBe(id);
     expect(read.id(id)).toBe(id);
     // A short id is a prefix that can collide, so it names nothing, as blame reads it.
     expect(read.id("jx747bn")).toBeNull();
-    expect(read.strip(`Fix it\n\nCodecast-Session: ${id}`)).toBe("Fix it");
+    expect(read.strip(`Fix it\n\nSwarm-Session: ${id}`)).toBe("Fix it");
   });
 
   it("names a commit's session only through a host that reads one, and shows the message whole otherwise", async () => {
@@ -1038,11 +1038,11 @@ describe("one bisect", () => {
         .querySelector("[data-test-pill]")!
         .getAttribute("data-test-pill"),
     ).toBe(codecastEvalsHost.commitSession!.id(data.commit.session!));
-    expect(reading.container.textContent).not.toContain("Codecast-Session");
+    expect(reading.container.textContent).not.toContain("Swarm-Session");
     await reading.unmount();
     const plain = await render(undefined);
     expect(plain.container.querySelector("[data-test-pill]")).toBeNull();
-    expect(plain.container.textContent).toContain("Codecast-Session");
+    expect(plain.container.textContent).toContain("Swarm-Session");
     await plain.unmount();
   });
 

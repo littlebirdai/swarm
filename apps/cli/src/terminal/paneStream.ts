@@ -6,7 +6,7 @@ import {
   targetSession,
   withTmuxSession,
 } from "../tmuxRoute.js";
-import { TMUX_SESSION_SOCKET_PREFIX } from "@codecast/daemon/sshAttach";
+import { TMUX_SESSION_SOCKET_PREFIX } from "@swarm/daemon/sshAttach";
 import {
   PANE_CAPTURE_INTERVAL_MS,
   PANE_CLIPBOARD_MAINTAIN_MS,
@@ -18,11 +18,11 @@ import {
   PANE_TYPING_INTERVAL_MS,
   PANE_TYPING_WINDOW_MS,
   isValidPaneTarget,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import {
   TERMINAL_MAX_CLIPBOARD_BYTES,
   TERMINAL_MAX_SCREEN_BYTES,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 
 export interface PaneSnapshot {
   frame: string;
@@ -183,7 +183,7 @@ export function fitScreen(text: string): string {
 }
 
 /** A server user option holding the set-clipboard value the bridge replaced. */
-const CLIPBOARD_WAS = "@codecast-set-clipboard-was";
+const CLIPBOARD_WAS = "@swarm-set-clipboard-was";
 
 /** Between a lone Esc and the bytes after it: past the escape-sequence wait of the TUIs this serves. */
 const ESCAPE_GAP_MS = 60;

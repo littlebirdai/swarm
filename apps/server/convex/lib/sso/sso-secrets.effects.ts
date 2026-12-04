@@ -1,8 +1,8 @@
 import { decryptRefreshToken, encryptRefreshToken } from "../../googleOAuth";
 import { connectionKey } from "../../tokenConnectors";
 
-export const SSO_CLIENT_SECRET_HKDF_INFO = "codecast-team-sso-client-secret-v1";
-export const SSO_REQUEST_SECRETS_HKDF_INFO = "codecast-sso-sign-in-request-v1";
+export const SSO_CLIENT_SECRET_HKDF_INFO = "swarm-team-sso-client-secret-v1";
+export const SSO_REQUEST_SECRETS_HKDF_INFO = "swarm-sso-sign-in-request-v1";
 const FEATURE = "Enterprise SSO";
 
 export type SsoRequestSecrets = { code_verifier: string; nonce: string };

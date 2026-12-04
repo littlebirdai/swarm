@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/replication-key-groups";
+export * from "@swarm/client-store/replication-key-groups";

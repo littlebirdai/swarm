@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as http from "node:http";
-import { FRAME_SHARE_REFUSED_WORDS } from "@codecast/calls/callRecordings";
+import { FRAME_SHARE_REFUSED_WORDS } from "@swarm/calls/callRecordings";
 import { installCommandFor, installHintFor } from "./proc.js";
 import {
   callVideoSpans,
@@ -108,14 +108,18 @@ describe("parseSnapTarget", () => {
 
   test("a pasted call page link names its moment", () => {
     const id = "k57abcdefghijklmnopqrstuvwxyz012";
-    expect(parseSnapTarget(`https://codecast.sh/calls/${id}?t=754`)).toEqual({
+    expect(
+      parseSnapTarget(`https://swarm.littlebird.ai/calls/${id}?t=754`),
+    ).toEqual({
       call: id,
       moment: { kind: "time", atMs: s(754) },
     });
     expect(
-      parseSnapTarget(`https://codecast.sh/calls/${id}?turns=15-25`),
+      parseSnapTarget(`https://swarm.littlebird.ai/calls/${id}?turns=15-25`),
     ).toEqual({ call: id, moment: { kind: "line", from: 15, to: 25 } });
-    expect(parseSnapTarget("https://codecast.sh/tasks/ct-1")).toBeNull();
+    expect(
+      parseSnapTarget("https://swarm.littlebird.ai/tasks/ct-1"),
+    ).toBeNull();
   });
 
   test("anything else is refused", () => {
@@ -134,7 +138,7 @@ describe("parseSnapTarget", () => {
     }
   });
 
-  test("the moment as its own word: lines the way `cast call cl-42 15:25` reads them, anything else a time", () => {
+  test("the moment as its own word: lines the way `swarm call cl-42 15:25` reads them, anything else a time", () => {
     const line = (from: number, to = from) => ({
       kind: "line" as const,
       from,
@@ -658,7 +662,7 @@ function harness(
       return route === "/cli/calls/get" ? (recs ? theCall : null) : recs;
     },
     resolveCallId: async (ref: string) => (ref === "k57" ? "k57call" : ref),
-    baseUrl: "https://codecast.sh",
+    baseUrl: "https://swarm.littlebird.ai",
     ffmpeg,
     scratch: (name: string) => path.join(dir, name),
     share: async (file: string, recordingId: string, alt: string) => {
@@ -724,7 +728,7 @@ describe("snapCall", () => {
     });
     // The link opens on the picture: Ana's screen, not the room.
     expect(f.call_url).toBe(
-      "https://codecast.sh/calls/cl-42?t=131&view=screen:u_ana",
+      "https://swarm.littlebird.ai/calls/cl-42?t=131&view=screen:u_ana",
     );
     // The probe looks back from the moment; the grab reads from where the
     // probe did and picks the frame it found (a millisecond early, onto that
@@ -757,7 +761,7 @@ describe("snapCall", () => {
     expect(strict.message).toContain(
       "Screens recorded: 2:00-3:40 Ana's screen",
     );
-    expect(strict.message).toContain("cast call snap cl-42@2:00 --screen");
+    expect(strict.message).toContain("swarm call snap cl-42@2:00 --screen");
     expect(
       (await snapCall("cl-42@2:11", { screen: true }, h.deps)).frames[0].kind,
     ).toBe("screen");
@@ -913,9 +917,9 @@ describe("snapCall", () => {
     const strict = await refusal(snapCall("cl-42", { screen: true }, h.deps));
     expect(strict.code).toBe("not_live");
     expect(strict.message).toBe(
-      "A shared screen in cl-42 is being recorded, and its own picture can be read once the recording is saved. For the call as it is now, with the share in it, drop --screen: cast call snap cl-42",
+      "A shared screen in cl-42 is being recorded, and its own picture can be read once the recording is saved. For the call as it is now, with the share in it, drop --screen: swarm call snap cl-42",
     );
-    expect(strict.details.try).toEqual(["cast call snap cl-42"]);
+    expect(strict.details.try).toEqual(["swarm call snap cl-42"]);
     h.cleanup();
   });
 
@@ -1043,7 +1047,7 @@ describe("snapCall", () => {
     expect(outside.message).toContain(
       "Recorded: 0:50-5:50 the room, 2:00-3:40 Ana's screen",
     );
-    expect(outside.message).toContain("cast call snap cl-42@5:48");
+    expect(outside.message).toContain("swarm call snap cl-42@5:48");
 
     const noLine = await refusal(snapCall("cl-42:9", {}, h.deps));
     expect(noLine.code).toBe("no_line");
@@ -1057,7 +1061,7 @@ describe("snapCall", () => {
     const none = harness(recordings({}, []));
     const notRecorded = await refusal(snapCall("cl-42:2", {}, none.deps));
     expect(notRecorded.code).toBe("not_recorded");
-    expect(notRecorded.message).toContain("cast call cl-42 2");
+    expect(notRecorded.message).toContain("swarm call cl-42 2");
     expect(
       (
         await refusal(
@@ -1352,7 +1356,7 @@ describe("snapCall", () => {
     expect(shownTimes("no frames")).toEqual([]);
   });
 
-  test("the moment as a second word, the way an agent types it after `cast call cl-42 15:25`", async () => {
+  test("the moment as a second word, the way an agent types it after `swarm call cl-42 15:25`", async () => {
     const h = harness(recordings());
     expect((await snapCall("cl-42", {}, h.deps, "2")).frames[0].ref).toBe(
       "cl-42@2:11",
@@ -1375,14 +1379,14 @@ describe("snapCall", () => {
         "could be lines 2-4 or the time 2:04: write cl-42:2-4 for the lines, or cl-42@2:04 for the time.",
       );
       expect(err.details.try).toEqual([
-        "cast call snap cl-42:2-4",
-        "cast call snap cl-42@2:04",
+        "swarm call snap cl-42:2-4",
+        "swarm call snap cl-42@2:04",
       ]);
     }
     // Lines the call does not have: still the time hint, never "no line".
     const far = await refusal(snapCall("cl-42:12:34", {}, h.deps));
     expect(far.code).toBe("ambiguous_moment");
-    expect(far.details.try).toContain("cast call snap cl-42@12:34");
+    expect(far.details.try).toContain("swarm call snap cl-42@12:34");
     // Nothing read from the server or the recording before refusing.
     expect(h.calls).toHaveLength(0);
     h.cleanup();
@@ -1550,15 +1554,15 @@ describe("snapCall", () => {
     const err = await refusal(snapCall("cl-42", {}, h.deps));
     expect(err.code).toBe("not_live");
     expect(err.message).toContain(
-      "cast call snap cl-42@1:04, or a transcript line: cast call snap cl-42:2",
+      "swarm call snap cl-42@1:04, or a transcript line: swarm call snap cl-42:2",
     );
     expect(err.details.try).toEqual([
-      "cast call snap cl-42@1:04",
-      "cast call snap cl-42:2",
+      "swarm call snap cl-42@1:04",
+      "swarm call snap cl-42:2",
     ]);
     for (const cmd of err.details.try!) {
       const res = await snapCall(
-        cmd.replace("cast call snap ", ""),
+        cmd.replace("swarm call snap ", ""),
         {},
         h.deps,
       );
@@ -1653,11 +1657,11 @@ describe("snapCall", () => {
     // The nearest filmed line beside it, for an agent stepping by line.
     expect(outside.details.nearest_line).toBe("cl-42:4");
     expect(outside.details.try).toEqual([
-      "cast call snap cl-42@5:48",
-      "cast call snap cl-42:4",
+      "swarm call snap cl-42@5:48",
+      "swarm call snap cl-42:4",
     ]);
     expect(outside.message).toContain(
-      "Nearest: cast call snap cl-42@5:48. Nearest filmed line: cast call snap cl-42:4.",
+      "Nearest: swarm call snap cl-42@5:48. Nearest filmed line: swarm call snap cl-42:4.",
     );
     expect(
       outside.details.recorded?.map((r) => [r.kind, r.shows, r.from, r.to]),
@@ -1674,9 +1678,9 @@ describe("snapCall", () => {
       nearest: "cl-42@2:00",
       nearest_line: "cl-42:2",
       try: [
-        "cast call snap cl-42@2:00 --screen",
-        "cast call snap cl-42:2 --screen",
-        "cast call snap cl-42@1:00",
+        "swarm call snap cl-42@2:00 --screen",
+        "swarm call snap cl-42:2 --screen",
+        "swarm call snap cl-42@1:00",
       ],
     });
     h.cleanup();
@@ -1779,11 +1783,11 @@ describe("snapCall", () => {
   test("a public share link is refused with where to find the call's own reference", async () => {
     const h = harness(recordings());
     const err = await refusal(
-      snapCall("https://codecast.sh/share/call/abc123", {}, h.deps),
+      snapCall("https://swarm.littlebird.ai/share/call/abc123", {}, h.deps),
     );
     expect(err.code).toBe("bad_target");
     expect(err.message).toContain("is a public share link");
-    expect(err.details.try).toEqual(["cast calls"]);
+    expect(err.details.try).toEqual(["swarm calls"]);
     h.cleanup();
   });
 });
@@ -2153,7 +2157,7 @@ describe("the spellings an agent arrives with", () => {
     expect(parseSnapTarget("cl-107@4m05s")).toEqual(at(s(245)));
     expect(parseSnapTarget("cl-107", "4m05s")).toEqual(at(s(245)));
     expect(parseSnapTarget("cl-107@0")).toEqual(at(0));
-    // A bare number as a second word is still a line, as `cast call cl-42 15` reads it.
+    // A bare number as a second word is still a line, as `swarm call cl-42 15` reads it.
     expect(parseSnapTarget("cl-107", "15")).toEqual({
       call: "cl-107",
       moment: { kind: "line", from: 15, to: 15 },
@@ -2162,20 +2166,24 @@ describe("the spellings an agent arrives with", () => {
 
   test("a link's t is read in any time spelling, and one that is no time is refused, never taken for now", async () => {
     const id = "k57abcdefghijklmnopqrstuvwxyz012";
-    expect(parseSnapTarget(`https://codecast.sh/calls/${id}?t=12:34`)).toEqual({
-      call: id,
-      moment: { kind: "time", atMs: s(754) },
-    });
-    expect(parseSnapTarget(`https://codecast.sh/calls/${id}#t=754`)).toEqual({
+    expect(
+      parseSnapTarget(`https://swarm.littlebird.ai/calls/${id}?t=12:34`),
+    ).toEqual({
       call: id,
       moment: { kind: "time", atMs: s(754) },
     });
     expect(
-      parseSnapTarget(`https://codecast.sh/calls/${id}?t=soon`),
+      parseSnapTarget(`https://swarm.littlebird.ai/calls/${id}#t=754`),
+    ).toEqual({
+      call: id,
+      moment: { kind: "time", atMs: s(754) },
+    });
+    expect(
+      parseSnapTarget(`https://swarm.littlebird.ai/calls/${id}?t=soon`),
     ).toBeNull();
     const h = harness(recordings());
     const err = await refusal(
-      snapCall("https://codecast.sh/calls/cl-42?t=soon", {}, h.deps),
+      snapCall("https://swarm.littlebird.ai/calls/cl-42?t=soon", {}, h.deps),
     );
     expect(err.code).toBe("bad_target");
     expect(err.message).toContain(
@@ -2191,7 +2199,7 @@ describe("refusals name only commands they carry", () => {
   const named = (message: string) =>
     [
       ...message.matchAll(
-        /cast calls?(?: (?:snap|--[a-z]+|cl-\d+(?:[@:]\d+(?:[:-]\d+)*)?|\d+))*/g,
+        /swarm calls?(?: (?:snap|--[a-z]+|cl-\d+(?:[@:]\d+(?:[:-]\d+)*)?|\d+))*/g,
       ),
     ].map((m) => m[0]);
 
@@ -2258,7 +2266,7 @@ describe("refusals name only commands they carry", () => {
       [lateRoom, "cl-42:1", { screen: true }],
       [base, "cl-42:2:04", {}],
       [base, "cl-42:1:02:03", {}],
-      [base, "https://codecast.sh/share/call/abc", {}],
+      [base, "https://swarm.littlebird.ai/share/call/abc", {}],
       [null, "cl-42:2", {}],
     ];
     for (const [recs, target, opts] of cases) {
@@ -2298,12 +2306,12 @@ describe("refusals name only commands they carry", () => {
     // with the warning that it is other words, and the line's own words end it.
     expect(err.message).toBe(
       "Line 1 was said at 1:00, before cl-42 was being recorded. Recorded: 1:40-6:40 the room, 2:00-3:40 Ana's screen. " +
-        "Nearest filmed line: cast call snap cl-42:2. Nearest: cast call snap cl-42@1:40. That moment is not line 1: other words are being said there. Its own words: cast call cl-42 1.",
+        "Nearest filmed line: swarm call snap cl-42:2. Nearest: swarm call snap cl-42@1:40. That moment is not line 1: other words are being said there. Its own words: swarm call cl-42 1.",
     );
     expect(err.details.try).toEqual([
-      "cast call snap cl-42:2",
-      "cast call snap cl-42@1:40",
-      "cast call cl-42 1",
+      "swarm call snap cl-42:2",
+      "swarm call snap cl-42@1:40",
+      "swarm call cl-42 1",
     ]);
     const after = harness(recordings({}, [{ ...room, duration_ms: s(5) }]));
     expect(
@@ -2320,9 +2328,9 @@ describe("refusals name only commands they carry", () => {
     const lookup = async () => {
       throw Object.assign(
         new Error(
-          `No recent call matches "42"; did you mean cl-42? \`cast calls\` lists them`,
+          `No recent call matches "42"; did you mean cl-42? \`swarm calls\` lists them`,
         ),
-        { code: "not_found", try: ["cast call cl-42", "cast calls"] },
+        { code: "not_found", try: ["swarm call cl-42", "swarm calls"] },
       );
     };
     const err = await refusal(
@@ -2330,8 +2338,8 @@ describe("refusals name only commands they carry", () => {
     );
     expect(err.code).toBe("not_found");
     expect(err.details.try).toEqual([
-      "cast call snap cl-42@2:11",
-      "cast calls",
+      "swarm call snap cl-42@2:11",
+      "swarm calls",
     ]);
     h.cleanup();
   });
@@ -2344,7 +2352,7 @@ describe("refusals name only commands they carry", () => {
     const err = await refusal(snapCall("cl-42", { composite: true }, h.deps));
     expect(err.code).toBe("not_ready");
     expect(err.details).toMatchObject({
-      try: ["cast call snap cl-42 --composite"],
+      try: ["swarm call snap cl-42 --composite"],
       retry_after_s: 60,
     });
     h.cleanup();
@@ -2691,10 +2699,10 @@ describe("which lines were filmed", () => {
 
   test("a snap is offered only where a finished file covers it", () => {
     expect(snapHint("cl-42", spans, { atMs: s(150) })).toBe(
-      "cast call snap cl-42@2:30",
+      "swarm call snap cl-42@2:30",
     );
     expect(snapHint("cl-42", spans, { atMs: s(150.5) })).toBe(
-      "cast call snap cl-42@2:30.5",
+      "swarm call snap cl-42@2:30.5",
     );
     expect(snapHint("cl-42", spans, { atMs: s(400) })).toBeNull();
     expect(snapHint("cl-42", [], { atMs: s(150) })).toBeNull();
@@ -2705,7 +2713,7 @@ describe("which lines were filmed", () => {
         fromMs: s(131),
         toMs: s(172),
       }),
-    ).toBe("cast call snap cl-42:2-3");
+    ).toBe("swarm call snap cl-42:2-3");
     expect(
       snapHint("cl-42", spans, {
         from: 9,
@@ -2729,7 +2737,7 @@ describe("which lines were filmed", () => {
       }),
     ).toEqual({
       note: "Not recorded at that moment. Nearest recorded: ",
-      command: "cast call snap cl-42@5:48",
+      command: "swarm call snap cl-42@5:48",
       nearest: "cl-42@5:48",
     });
     expect(
@@ -2763,7 +2771,7 @@ describe("which lines were filmed", () => {
       }),
     ).toEqual({
       note: "These lines were recorded and are still saving. Once Record is stopped and the file lands: ",
-      command: "cast call snap cl-42:2-3",
+      command: "swarm call snap cl-42:2-3",
       nearest: null,
     });
     // No video at all, said only when the server answered.
@@ -2801,7 +2809,7 @@ describe("moments between seconds", () => {
       moment: { kind: "time", atMs: 150_250 },
     });
     expect(
-      parseSnapTarget("https://codecast.sh/calls/k57call?t=150.5"),
+      parseSnapTarget("https://swarm.littlebird.ai/calls/k57call?t=150.5"),
     ).toEqual({ call: "k57call", moment: { kind: "time", atMs: 150_500 } });
     expect(snapMomentRef("cl-117", 150_500)).toBe("cl-117@2:30.5");
     expect(snapMomentRef("cl-117", 150_000)).toBe("cl-117@2:30");
@@ -2848,7 +2856,7 @@ describe("a frame's link opens on its picture", () => {
     const res = await snapCall("cl-42@2:30", { composite: true }, h.deps);
     expect(res.frames[0].kind).toBe("composite");
     expect(res.frames[0].call_url).toBe(
-      "https://codecast.sh/calls/cl-42?t=150",
+      "https://swarm.littlebird.ai/calls/cl-42?t=150",
     );
     h.cleanup();
   });
@@ -2856,7 +2864,7 @@ describe("a frame's link opens on its picture", () => {
   test("a pasted link copied on someone's screen snaps that screen", async () => {
     expect(
       parseSnapTarget(
-        "https://codecast.sh/calls/k57call?t=150&view=screen:guest%3Ax",
+        "https://swarm.littlebird.ai/calls/k57call?t=150&view=screen:guest%3Ax",
       )?.view,
     ).toEqual({ screen: true, identity: "guest:x" });
     const plain = harness(two());
@@ -2865,7 +2873,7 @@ describe("a frame's link opens on its picture", () => {
     plain.cleanup();
     const h = harness(two());
     const res = await snapCall(
-      "https://codecast.sh/calls/k57call?t=150&view=screen:guest%3Ax",
+      "https://swarm.littlebird.ai/calls/k57call?t=150&view=screen:guest%3Ax",
       {},
       h.deps,
     );
@@ -2874,7 +2882,7 @@ describe("a frame's link opens on its picture", () => {
       shows: "Kim's screen (guest)",
     });
     expect(res.frames[0].call_url).toBe(
-      "https://codecast.sh/calls/cl-42?t=150&view=screen:guest%3Ax",
+      "https://swarm.littlebird.ai/calls/cl-42?t=150&view=screen:guest%3Ax",
     );
     h.cleanup();
   });
@@ -2957,7 +2965,9 @@ describe("part of a frame", () => {
     });
     const out = formatSnapResult(res);
     expect(out).toContain("2880x1800");
-    expect(out).toContain("Text small? cast call snap cl-42:2 --crop top-left");
+    expect(out).toContain(
+      "Text small? swarm call snap cl-42:2 --crop top-left",
+    );
     // One line per snap: the full --crop grammar is in --help and in the
     // refusal of a --crop it cannot read, not repeated under every frame.
     expect(out).not.toContain(CROP_FORMS);
@@ -3198,7 +3208,7 @@ describe("a stalled share with a citation that renders it", () => {
       at_ms: s(98),
       shown_at_ms: 97_200,
       citation_matches: true,
-      call_url: "https://codecast.sh/calls/cl-42?t=98",
+      call_url: "https://swarm.littlebird.ai/calls/cl-42?t=98",
     });
     expect(f.cite_instead).toBeUndefined();
     expect(f.notes[0]).toBe(
@@ -3285,7 +3295,7 @@ describe("text on a wide frame", () => {
     ).toBe(true);
     const out = formatSnapResult(res);
     expect(out).toContain(
-      "Text on a shared screen small? cast call snap cl-42:1-2 --tiles 2x1 for the whole frame in overlapping parts at full size, or --crop around the share.",
+      "Text on a shared screen small? swarm call snap cl-42:1-2 --tiles 2x1 for the whole frame in overlapping parts at full size, or --crop around the share.",
     );
     expect(out.split("small?").length - 1).toBe(1);
     // A 4K screen is offered the finer grid.
@@ -3293,14 +3303,14 @@ describe("text on a wide frame", () => {
     const four = await snapCall("cl-42:2", {}, big.deps);
     expect(four.frames[0].suggested_tiles).toBe("3x3");
     expect(formatSnapResult(four)).toContain(
-      "Text small? cast call snap cl-42:2 --crop top-left, or --tiles 3x3",
+      "Text small? swarm call snap cl-42:2 --crop top-left, or --tiles 3x3",
     );
     h.cleanup();
     big.cleanup();
   });
 });
 
-describe("cast call offers what was shown", () => {
+describe("swarm call offers what was shown", () => {
   test("each filmed stretch's range snap, and a shared screen's first", () => {
     const spans = callVideoSpans({
       recordings: recordings().recordings,
@@ -3310,8 +3320,8 @@ describe("cast call offers what was shown", () => {
     // The room's entry says --composite: a bare snap of those lines prefers
     // the share that overlaps it, and the reader picking the room wants faces.
     expect(spanSnaps("cl-42", spans, segments)).toEqual([
-      "cast call snap cl-42:1-4 --composite",
-      "cast call snap cl-42:2-4",
+      "swarm call snap cl-42:1-4 --composite",
+      "swarm call snap cl-42:2-4",
     ]);
     // With no share over it, the room's snap needs no flag.
     const roomOnly = callVideoSpans({
@@ -3320,10 +3330,10 @@ describe("cast call offers what was shown", () => {
       server_now: T + min(20),
     });
     expect(spanSnaps("cl-42", roomOnly, segments)).toEqual([
-      "cast call snap cl-42:1-4",
+      "swarm call snap cl-42:1-4",
     ]);
     expect(bestSpanSnap("cl-42", spans, segments)).toBe(
-      "cast call snap cl-42:2-4",
+      "swarm call snap cl-42:2-4",
     );
     // A stretch with one line is offered as that line, not as a range.
     expect(bestSpanSnap("cl-42", spans, segments.slice(0, 1))).toBeNull();
@@ -3395,22 +3405,22 @@ describe("cast call offers what was shown", () => {
     const off = await refusal(snapCall("cl-42:3", { screen: true }, late.deps));
     expect(off.code).toBe("no_screen");
     expect(off.message).toBe(
-      "Nobody shared a screen while cl-42 was recorded. Nearest filmed line: cast call snap cl-42:4. Nearest: cast call snap cl-42@3:00. That moment is not line 3: other words are being said there. Its own words: cast call cl-42 3.",
+      "Nobody shared a screen while cl-42 was recorded. Nearest filmed line: swarm call snap cl-42:4. Nearest: swarm call snap cl-42@3:00. That moment is not line 3: other words are being said there. Its own words: swarm call cl-42 3.",
     );
     expect(off.details.try).toEqual([
-      "cast call snap cl-42:4",
-      "cast call snap cl-42@3:00",
-      "cast call cl-42 3",
+      "swarm call snap cl-42:4",
+      "swarm call snap cl-42@3:00",
+      "swarm call cl-42 3",
     ]);
     late.cleanup();
     const room = harness(recordings({}, [recordings().recordings[0]]));
     const on = await refusal(snapCall("cl-42:2", { screen: true }, room.deps));
     expect(on.message).toBe(
-      "Nobody shared a screen while cl-42 was recorded. For the room, drop --screen: cast call snap cl-42:2. Its own words: cast call cl-42 2.",
+      "Nobody shared a screen while cl-42 was recorded. For the room, drop --screen: swarm call snap cl-42:2. Its own words: swarm call cl-42 2.",
     );
     expect(on.details.try).toEqual([
-      "cast call snap cl-42:2",
-      "cast call cl-42 2",
+      "swarm call snap cl-42:2",
+      "swarm call cl-42 2",
     ]);
     room.cleanup();
   });

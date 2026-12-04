@@ -1,7 +1,7 @@
-// What every `cast` invocation pays before it does anything.
+// What every `swarm` invocation pays before it does anything.
 //
 // ES imports are hoisted, so a single static `import` of a command group in
-// index.ts is paid by `cast --help`, by `cast send`, and by a typo — none of
+// index.ts is paid by `swarm --help`, by `swarm send`, and by a typo — none of
 // which will ever run that group. commandGroups.ts exists to keep those groups
 // behind a dynamic `import()`, and this guard is what keeps them there: it
 // walks the static import graph from each entry and fails by name, with the
@@ -11,7 +11,7 @@
 // `import { registerBrowserCommand } from "./browser/cli.js"` in index.ts
 // again — the direct way. Or a leaf module index.ts already loads grows an
 // import of a group module, and the whole group arrives sideways; that is how
-// the daemon ended up carrying `cast state` and `cast publish` before ct-49546.
+// the daemon ended up carrying `swarm state` and `swarm publish` before ct-49546.
 //
 // The ceilings are the same idea one level up, and they sit AT the last
 // measurement so the graph can only shrink. A change that lifts one should say
@@ -114,9 +114,9 @@ describe("command groups stay off the boot graph", () => {
       // dynamic imports and it came back to 190 against a measured 187/2,628 KB.
       //
       // Now 188 files and 2,663 KB, re-measured on the tree that finally wires
-      // `cast computer` and `cast guide` (ct-49848, ct-49849). Neither costs
+      // `swarm computer` and `swarm guide` (ct-49848, ct-49849). Neither costs
       // anything here: both are COMMAND_GROUPS entries, so assertOffGraph above
-      // is what proves they are absent, and `cast computer setup` (ct-49790)
+      // is what proves they are absent, and `swarm computer setup` (ct-49790)
       // arrives with them for free — setup.ts is reached through run.ts, two
       // dynamic imports deep, so the file COUNT did not move when it landed.
       // The KB did, by 2: A10's longer doctor lines and setup guidance are prose
@@ -160,9 +160,9 @@ describe("command groups stay off the boot graph", () => {
       // 209 files and 2,867 KB after ct-49905, which is the first time these
       // numbers have come DOWN since the landing. Three clusters index.ts
       // imported eagerly now load inside the command that uses them:
-      // codexAccounts.ts and codexResetCredit.ts inside `cast accounts codex
+      // codexAccounts.ts and codexResetCredit.ts inside `swarm accounts codex
       // reset-credit`, and statuslineHook.ts with capabilities/hooks.ts inside
-      // `installStatusLineHook` and `cast uninstall`. Neither is a COMMAND_GROUPS
+      // `installStatusLineHook` and `swarm uninstall`. Neither is a COMMAND_GROUPS
       // entry: a group is a whole verb, and these are individual symbols used by
       // one action apiece, so a dynamic import at the use site is the same
       // laziness without a placeholder command nobody would name.
@@ -182,13 +182,13 @@ describe("command groups stay off the boot graph", () => {
       // files use) and three contracts the shared barrel now carries
       // (agentDefinitions, forkSeed, liveActivity). The command-only modules the
       // sweep added load at their use sites instead: forkFanout.ts inside
-      // `cast fork`, orgTarget.ts inside the org verbs that resolve a target.
+      // `swarm fork`, orgTarget.ts inside the org verbs that resolve a target.
       //
       // 216 files, 2,998 KB and 301 after the 2026-09-14 release, down from the
       // 218 / 3,020 / 303 the second cut pinned. toolKinds.ts is a split of
       // packages/render/src/toolCall.ts (its family classifiers, no new reach) and
       // sits on both graphs where toolCall.ts already was. orgInit.ts registers
-      // the `cast org init` verbs; their bodies, the analyzer prompt and the
+      // the `swarm org init` verbs; their bodies, the analyzer prompt and the
       // proposal contract it embeds load inside each action (orgInitRun.ts).
       // browser/desktopPaneRegistry.ts is the daemon's own record of the
       // desktop panes it pins, read by the watch source that feeds them.
@@ -200,7 +200,7 @@ describe("command groups stay off the boot graph", () => {
       // registrar (its verb bodies load inside each action, like orgInit), and the
       // unattended contract the shared barrel now exports.
       //
-      // 3,032 KB at the same 218 files after ct-51367: the `cast chat slack`
+      // 3,032 KB at the same 218 files after ct-51367: the `swarm chat slack`
       // verbs (the two way Slack mirror of team chat) are 11 KB of code in
       // index.ts itself, reaching nothing new. Code, not reach, again.
       //
@@ -220,7 +220,7 @@ describe("command groups stay off the boot graph", () => {
       // codexAccounts.ts so that bundle does not drag the codex usage cluster
       // off this graph; packages/cloud-hosts/src/cloudPlacement.ts and cloudWorkspace.ts
       // then came through the contracts barrel. The rest of the bytes are the cloud
-      // placement, seed and `cast git-credential` fast path code written into
+      // placement, seed and `swarm git-credential` fast path code written into
       // files already here (cloud/cli.ts, cloud/prepare.ts, cloud/transfer.ts,
       // hosts/cli.ts, fastPath.ts, index.ts). The credential helper's own module
       // stays off this graph: it is a COMMAND_GROUPS entry that fastPath reaches
@@ -231,7 +231,7 @@ describe("command groups stay off the boot graph", () => {
       //
       // 247 after the 2026-09-19 landing: eleven leaves, each work the command
       // tree itself does rather than a group arriving sideways. The three Claude
-      // Code hook handlers with their shared hookJson.ts (cast runs them as
+      // Code hook handlers with their shared hookJson.ts (swarm runs them as
       // hooks, so index.ts dispatches them), initiativeCommand.ts with its
       // packages/goals/src/initiative.ts (the initiative line formatters index.ts renders)
       // and the four org/idle/handoff contracts the tree reads directly.
@@ -239,10 +239,10 @@ describe("command groups stay off the boot graph", () => {
       // hookIdentity.ts (node and atomicWrite only), and session-move.ts copies
       // worktree files through workspace/copyFiles.ts.
       // 263 after sync exclusions: syncScope.ts reads its folder lists through
-      // @codecast/team/syncPlan (no imports), the rule the settings page
-      // and `cast sharing` read too.
+      // @swarm/team/syncPlan (no imports), the rule the settings page
+      // and `swarm sharing` read too.
       // 262 after the 2026-09-30 cloud agents landing, which had pushed it to 280.
-      // Its new leaves stay: the `cast sync` verb registrar cloud/syncCli.ts
+      // Its new leaves stay: the `swarm sync` verb registrar cloud/syncCli.ts
       // (bodies load inside each action), packages/search/src for the operator help
       // text, cloudAgents/transcript.ts under parser.ts, cloud/gitOrigin.ts under
       // gitPlane.ts, cloud/mirror/bundle.ts and seven contracts through the
@@ -250,7 +250,7 @@ describe("command groups stay off the boot graph", () => {
       // remote/session-move.ts, which dragged the whole session move cluster
       // (12 files) onto every command; the read now lives in ccKeychain.ts beside
       // the item names it reads. The usage poll loads cloudAgents/http.ts and
-      // usageRetry.ts when it runs, and `cast doctor` loads doctor.ts (5 files).
+      // usageRetry.ts when it runs, and `swarm doctor` loads doctor.ts (5 files).
       // One leaf arrived: cliVersion.ts, the version read update.ts and the
       // harness ledger share, so the worker runtime no longer loads the updater.
       // Plus cloudAgents/apiError.ts, the provider error reader transcript.ts
@@ -258,12 +258,12 @@ describe("command groups stay off the boot graph", () => {
       // Plus packages/search/src/levenshtein.ts, the edit distance commandSuggestion.ts
       // shares with the convex sim backend. It is a subpath import, not part of
       // the contracts barrel, so the daemon graph does not carry it.
-      // Plus the `cast doc` drafting verbs: docDraftingCommand.ts, a registrar
+      // Plus the `swarm doc` drafting verbs: docDraftingCommand.ts, a registrar
       // whose bodies load inside each action, and shared/docs/drafting.ts, a
       // pure leaf with the constants its help text names.
       // Re-measured at 324 files and 4462 KB on 2026-10-15, after two weeks no
       // run reached this case and the graph had grown to 420 and 5668 KB. Two
-      // cuts brought it down: `cast line` became a command group (lineCommand.ts,
+      // cuts brought it down: `swarm line` became a command group (lineCommand.ts,
       // 80 files of line profile, moments, trials, dissolves and judges), and
       // taskGraphCommands.ts stopped importing shq from remote/session-move.ts,
       // which had put the session move cluster back on every command (17 files).
@@ -317,7 +317,7 @@ describe("command groups stay off the boot graph", () => {
       // (shellQuote.ts); config/storedConfig.ts (writeConfig's write, split out
       // of index.ts) and tmuxFleetInventory.ts (split out of tmux.ts). The
       // 1,961-line packages/org/src/orgProposal.ts and its three leaves arrived with
-      // them for one `cast role authority` validator and went back behind an
+      // them for one `swarm role authority` validator and went back behind an
       // import() in that action.
       // 347 the same day: commandGroupActivation.ts, the placeholder and
       // activation code split out of commandGroups.ts for its max-lines cap.
@@ -346,7 +346,7 @@ describe("command groups stay off the boot graph", () => {
       // 358 on 2026-11-13, two leaves: serverError.ts (an 8-line, import-free
       // reader of the server's sentence out of a Convex error, which castApi.ts
       // shows) and docReads.ts (the per-process doc read bases the doc commands
-      // share; it reads only fs, path and codecastDir.ts, already here).
+      // share; it reads only fs, path and swarmDir.ts, already here).
       // 359 the same day: sessionSummaryExtract.ts, split out of formatter.ts for
       // its max-lines cap, no new code. 360 the same day: packages/inbox/src/inboxMembership.ts,
       // the membership identity rules split out of packages/inbox/src/inboxProjection.ts
@@ -417,7 +417,7 @@ describe("command groups stay off the boot graph", () => {
       // already on this graph (resumeCommand.ts, sessionProcessMatcher.ts,
       // packages/decisions/src/decisionAnswers.ts), adding their headers and imports, and
       // ccAccounts.ts grew; still under the 4406 this pass started from.
-      // 4380 on 2026-10-27: `cast workflow resume --current-flow` in index.ts
+      // 4380 on 2026-10-27: `swarm workflow resume --current-flow` in index.ts
       // (+0.25), which moves a failed run onto its flow's current version.
       // 4380 on 2026-10-27: the timeline group's one help line in
       // commandGroups.ts (ct-70247); timelineCommand.ts loads lazily.
@@ -426,7 +426,7 @@ describe("command groups stay off the boot graph", () => {
       // 4397 on 2026-10-28: goals and projects read live numbers from metric
       // series. packages/goals/src/initiative.ts (+6.4: series readings, pace, the
       // metric spec, the value formatter) and packages/org/src/rolePlaybook.ts (+5:
-      // the Experiments section and the climbing guidance `cast brief` prints),
+      // the Experiments section and the climbing guidance `swarm brief` prints),
       // folded into files already here rather than two new leaves.
       // 4400 on 2026-10-28: managed devices (MDM). packages/policy/src/managedPolicy.ts
       // (+2: each policy's refusal words and the removed-device message) and
@@ -457,7 +457,7 @@ describe("command groups stay off the boot graph", () => {
       // 4520 later on 2026-11-08: growth in files already here, no new leaf
       // (index.ts +0.6 for the help text overhaul, tmux.ts +0.2,
       // packages/inbox/src/inboxFields.ts and packages/snippets/src/snippets.ts +0.2 each).
-      // 4522 on 2026-11-08: `cast sessions -w --until` in index.ts (+1.4, the
+      // 4522 on 2026-11-08: `swarm sessions -w --until` in index.ts (+1.4, the
       // option, its help line and the exit check in the watch loop; its parser,
       // sessionsUntil.ts, loads lazily) and packages/inbox/src/inboxProjection.ts (+0.6,
       // hibernated rows file by their verdict instead of as dormant).
@@ -474,7 +474,7 @@ describe("command groups stay off the boot graph", () => {
       // 4635 after rebasing both passes onto main's 4525. The second pass of that work: index.ts grew by 30 KB
       // more (help, examples and refusals across the trigger, task, workflow,
       // session and read declarations), commandSuggestion.ts (+2), formatter.ts
-      // (+6, the read and search footers), usageCommand.ts (+3), @codecast/time
+      // (+6, the read and search footers), usageCommand.ts (+3), @swarm/time
       // (+3), castApi.ts (+2, isOlderBackendRefusal) and under 2 KB each across
       // workState, sessionAsk, resolveWorkspace and the send and parking modules.
       // 4637 on 2026-11-10: packages/inbox/src/inboxProjection.ts (+0.4, commandsSession,
@@ -485,7 +485,7 @@ describe("command groups stay off the boot graph", () => {
       // split into stableContextHooks.ts, both still loaded), the remote browser
       // watch relay's packages/browser/src/browserStream.ts (+4.7), tasks/planState.ts
       // (+2.9), castInvocation.ts (+2.1) and writeBudgetBackoff.ts (+2), less
-      // formatter.ts's cast decisions and patterns formatters, which moved
+      // formatter.ts's swarm decisions and patterns formatters, which moved
       // behind the dynamic import in formatKnowledge.ts. 4654 with Tailscale direct
       // links: syncService.ts (+1.3, the folder, transcript, transfer and peer-link
       // calls) and daemonCommands.ts (+0.6, export_folder and export_session).
@@ -494,11 +494,11 @@ describe("command groups stay off the boot graph", () => {
       // 4666 on 2026-11-13: the doc read bases and stale-doc checks (docReads.ts
       // +4.2, index.ts +6.3) and search qualifiers in formatter.ts (+3.4), with
       // serverError.ts (+0.3); formatter.ts's split took some of it back.
-      // 4667 on 2026-11-14: `cast read --queued` (index.ts +0.4: the flag, its
-      // help line and the pointer in cast kill's output; the handler is lazy).
+      // 4667 on 2026-11-14: `swarm read --queued` (index.ts +0.4: the flag, its
+      // help line and the pointer in swarm kill's output; the handler is lazy).
       // 4700 (2026-11-14, from 4667): the prototype batch, measured one patch at a
       // time against fc5339c41: send receipts +10 (arrival states, intent, the
-      // messaging snippet), cast run +9 (the [run] manifest table, the run group),
+      // messaging snippet), swarm run +9 (the [run] manifest table, the run group),
       // check-exit +3 (exit codes, hint line), delivery ids +2, source_uuid +1.
       // 4712 (2026-11-14): the 122-commit deploy after b398c827c, mostly shared
       // contracts the CLI already loaded: machineMessages +7, projectContext +7
@@ -519,7 +519,7 @@ describe("command groups stay off the boot graph", () => {
       // 4755 (2026-11-17): the decisions command's --touching, --files and
       // --supersedes options in index.ts +2 (decisionsTouching.ts itself loads
       // on demand), usageLimits.ts +1, commandGroups.ts and snippets.ts +1 each.
-      // 4757 the same day: the `cast guide sim` text in snippets.ts (the rotate
+      // 4757 the same day: the `swarm guide sim` text in snippets.ts (the rotate
       // verb and its paragraph); the verb loads simstream.ts on demand.
       // 4784 the same day: packages/goals/src/metricStanding.ts +25 (a goal metric read
       // over a window with a noise band: the bands, the detectable change and the
@@ -528,8 +528,8 @@ describe("command groups stay off the boot graph", () => {
       // --goal-ref in index.ts, the goal's Predictions lines in
       // initiativeCommand.ts and ground's prediction field in goalsBrief.ts; the
       // grammar and the judge (predictedEffect.ts) load on demand.
-      // 4790 the same day (ct-96178): `cast env`, its group help line in
-      // commandGroups.ts and `cast goal envs` in index.ts +2; the bodies load
+      // 4790 the same day (ct-96178): `swarm env`, its group help line in
+      // commandGroups.ts and `swarm goal envs` in index.ts +2; the bodies load
       // dynamically (envCommand.ts).
       // 4799 (2026-11-18): the 24-commit deploy of 5c90e42b0, measured against
       // 4292f45cc: orgUnplacedLines.ts +4 (the unplaced-work lines a role brief
@@ -544,10 +544,10 @@ describe("command groups stay off the boot graph", () => {
       // periods' own spread, ratio pooling and the periods read (+9), then the
       // narrow target grammar, dated trajectories and the predicate's left-out
       // numbers (+7). 4818 the same day: cohort periods a reader dates itself,
-      // definition versions, and `cast metrics points rm` (+3). 4820 the same
-      // day: `cast metrics redefine`, a failing source named on a window (+2).
+      // definition versions, and `swarm metrics points rm` (+3). 4820 the same
+      // day: `swarm metrics redefine`, a failing source named on a window (+2).
       // 4830 on 2026-11-18, measured with all of pl-1049 on main: the climb's
-      // and env cases' command-group lines and `cast goal envs`, prediction
+      // and env cases' command-group lines and `swarm goal envs`, prediction
       // readability lines in initiativeCommand.ts (+10); bodies load on demand.
       // 4839 the same day (+9): sessions codecast launched sync outside the
       // selected folders (the launch record in syncScope.ts +4), sync lists read
@@ -559,7 +559,7 @@ describe("command groups stay off the boot graph", () => {
       // antigravityTranscript.ts +8 (the parser parser.ts dispatches to, as it
       // does museTranscript.ts), its model options +2, and its launch, resume,
       // process and scan branches +3; main had shrunk by 16 since the last pin.
-      // 4841 the same day: `cast typed`'s command-group line (+1); its body
+      // 4841 the same day: `swarm typed`'s command-group line (+1); its body
       // loads on demand (typedCommand.ts).
       // 4845 the same day: antigravityTranscript.ts maps agy's tool calls onto
       // Bash/Read/Edit/Write/WebSearch/Agent (+3), and agent-clients/src/agentPins.ts,
@@ -736,7 +736,7 @@ describe("command groups stay off the boot graph", () => {
       // approval answer words commandRun.ts and assistant.ts share (e2056d25b).
       // 578 that evening: tmuxLiveness.ts, a leaf split out for unsticking a session whose pane is gone.
       // 579 the same day: browser/deadline.ts, the one wall-clock budget for a
-      // `cast browser` verb (a leaf over colors.js). runEngine reads what is
+      // `swarm browser` verb (a leaf over colors.js). runEngine reads what is
       // left of it synchronously before each engine run, so it cannot load
       // behind import(); in the daemon no budget is armed and it costs nothing.
       // 580 on 2026-11-09: imagePayload.ts (as on the index.ts graph above) and
@@ -769,8 +769,8 @@ describe("command groups stay off the boot graph", () => {
       // inbox, read by the daemon's create paths and its repair of leaked rows.
       // 601 on 2026-11-14: imageDownscale.ts and browser/formatBytes.ts, leaves
       // split out so screenshot writers load less, no new code;
-      // browser/codecastMachine.ts, describe/start/stop for a host on codecast's
-      // account (`cast cloud`); packages/projects/src/projectContext.ts and
+      // browser/swarm-machine.ts, describe/start/stop for a host on codecast's
+      // account (`swarm cloud`); packages/projects/src/projectContext.ts and
       // tasks/resumeSources.ts, read by stable context (the leaf keeps the task
       // graph's 12 files off this graph). 603 the same day: museTranscript.ts and
       // packages/messages/src/sendArrival.ts, max-lines splits, no new code. 604 on

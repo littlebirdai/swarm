@@ -18,7 +18,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { X, RotateCw } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useTabActive } from "../../hooks/usePagePresence";
 import { deviceDisplayName } from "../DeviceBadge";
@@ -302,12 +302,12 @@ function SplitBody({
                 <button
                   onClick={tabActions.reopen}
                   disabled={tabActions.state.kind === "busy"}
-                  title={`Reopen ${tab?.url || lastPage?.url} in the cast browser, as this session, then stream it here`}
+                  title={`Reopen ${tab?.url || lastPage?.url} in the swarm browser, as this session, then stream it here`}
                   className="px-2 py-0.5 rounded border border-sol-yellow/50 text-sol-yellow hover:border-sol-yellow transition-colors disabled:opacity-60"
                 >
                   {tabActions.state.kind === "busy"
                     ? "Reopening…"
-                    : "Reopen in cast browser"}
+                    : "Reopen in swarm browser"}
                 </button>
               )}
               {failed.canRetry && (

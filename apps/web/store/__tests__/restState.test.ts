@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { STATUS_TRUST_TTL_MS } from "@codecast/sessions/agentStatus";
+import { STATUS_TRUST_TTL_MS } from "@swarm/sessions/agentStatus";
 import { type InboxSession } from "../inboxStore";
 import { classifySession } from "../inbox/utils/session-classify";
 import { orderSections, placeSections } from "./placeTestHarness";
@@ -7,7 +7,7 @@ import { orderSections, placeSections } from "./placeTestHarness";
 // The settled sections split by WHO ACTS NEXT: a blocked settle is Needs You,
 // a delivered one is Done, one parked on a machine wake is Dormant. These pin
 // the client mirror of classifyWorkState's restState arm (the shared module):
-// the same sources, the same precedence, so the web inbox and `cast sessions`
+// the same sources, the same precedence, so the web inbox and `swarm sessions`
 // file the same session under the same word.
 // A live clock: the chokepoint runs the trust-TTL staleness net against
 // Date.now(), so a fixed past timestamp would file every row as stale/settled.
@@ -39,7 +39,7 @@ const cat = (sessions: Record<string, InboxSession>) =>
 
 // The rest verdict is the shared classifyWorkState restState arm, read through
 // classifySession (the adapter): the same sources, the same precedence, so the
-// web inbox and `cast sessions` file the same session under the same word.
+// web inbox and `swarm sessions` file the same session under the same word.
 const sessionRestState = (s: InboxSession) => classifySession(s).rest;
 
 describe("the rest verdict (classifySession.rest over the shared classifier)", () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
-import { sessionMachine, type SessionFact } from "@codecast/session-contract";
+import { sessionMachine, type SessionFact } from "@swarm/session-contract";
 import { api, internal } from "./_generated/api";
 import {
   asUser,
@@ -83,7 +83,7 @@ async function observeStatus(scenario: keyof typeof legacy) {
     const user = await rows.user({ emailVerificationTime: 1 });
     const conversationId = await rows.conversation(user, {
       session_id: session,
-      agent_type: pin ? "claude_code" : "codecast",
+      agent_type: pin ? "claude_code" : "swarm",
       title: "Status fixture",
       ...(scenario === "start turn" ? { hosted_stop: "budget" } : {}),
       ...(pin
@@ -102,7 +102,7 @@ async function observeStatus(scenario: keyof typeof legacy) {
     if (scenario === "queue") {
       for (let i = 0; i < 2; i++) {
         const other = await rows.conversation(user, {
-          agent_type: "codecast",
+          agent_type: "swarm",
         });
         await db.insert("assistant_turns", {
           ...turn,

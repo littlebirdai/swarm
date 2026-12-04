@@ -1,15 +1,15 @@
 // Env case sets (pl-1049 ct-96179; design "Goals that agents can climb" §4
-// Split, §6): an env's dev and held cases kept by codecast, versioned, so a
+// Split, §6): an env's dev and held cases kept by swarm, versioned, so a
 // run or a climb works on any machine, not only the one that built them.
 //
-// Both splits come in through `cast env cases put <env> --split dev|held
-// --file <json>` and reach a run the same way: `cast env run <env> --split
+// Both splits come in through `swarm env cases put <env> --split dev|held
+// --file <json>` and reach a run the same way: `swarm env run <env> --split
 // <split>` fetches the live set into a private file, names it to the runner
-// in CODECAST_ENV_CASES, and deletes it after the run. Every fetch is an
+// in SWARM_ENV_CASES, and deletes it after the run. Every fetch is an
 // access-log row (who, session, task, when).
 //
 // Dev is readable by design: anyone in the workspace may fetch it
-// (`cast env cases get`) and a dev run has no rules beyond that. Held is
+// (`swarm env cases get`) and a dev run has no rules beyond that. Held is
 // sealed: no CLI command or web view prints a held case, a held run needs a
 // committed tree whose runner is the base's, its attempt is filed against its
 // own fetch with hashed ids and scores only (packages/goals/src/envs.ts), and the
@@ -39,13 +39,13 @@ export const isCaseSetSplit = (x: unknown): x is CaseSetSplit =>
   x === "dev" || x === "held";
 
 /** The environment variable that names the case-set file a runner reads, on either split. */
-export const CASES_FILE_ENV = "CODECAST_ENV_CASES";
+export const CASES_FILE_ENV = "SWARM_ENV_CASES";
 
 /** A case as stored and as the runner reads it: its id and the opaque payload the runner needs. */
 export type SetCase = { id: string; payload: unknown };
-/** What `cast env cases put` reads: the cases, an optional label, and opaque meta the runner needs (a split seed, a calibration). */
+/** What `swarm env cases put` reads: the cases, an optional label, and opaque meta the runner needs (a split seed, a calibration). */
 export type CaseSetInput = { label?: string; meta?: unknown; cases: SetCase[] };
-/** What the runner reads from CODECAST_ENV_CASES. */
+/** What the runner reads from SWARM_ENV_CASES. */
 export type CaseSetFile = {
   env: string;
   split: CaseSetSplit;
@@ -55,7 +55,7 @@ export type CaseSetFile = {
   cases: SetCase[];
 };
 
-/** A case set's standing, as the env's page and `cast env show` print it: never a case. */
+/** A case set's standing, as the env's page and `swarm env show` print it: never a case. */
 export type EnvCaseSetStanding = {
   version: string;
   size: number;

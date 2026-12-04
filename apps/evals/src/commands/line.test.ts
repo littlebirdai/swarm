@@ -140,7 +140,7 @@ describe("pinMissingImports: a tool file reading a workspace package", () => {
     const pkg = join(wt, "apps", "evals");
     const shared = (exports: string[]) =>
       JSON.stringify({
-        name: "@codecast/line",
+        name: "@swarm/line",
         exports: Object.fromEntries(
           exports.map((e) => [`./${e}`, `./${e}.ts`]),
         ),
@@ -163,29 +163,29 @@ describe("pinMissingImports: a tool file reading a workspace package", () => {
     put(own, "node_modules/kit/x.ts", "export const kit = 4;\n");
     // node_modules as borrowNodeModules leaves them: the workspace link is each side's own copy, the installed package the checkout's.
     for (const side of [wt, own]) {
-      mkdirSync(join(side, "apps/evals/node_modules/@codecast"), {
+      mkdirSync(join(side, "apps/evals/node_modules/@swarm"), {
         recursive: true,
       });
       symlinkSync(
         join(side, "packages/line"),
-        join(side, "apps/evals/node_modules/@codecast/line"),
+        join(side, "apps/evals/node_modules/@swarm/line"),
       );
       symlinkSync(
         join(own, "node_modules/kit"),
         join(side, "apps/evals/node_modules/kit"),
       );
     }
-    put(pkg, "src/a.ts", "import { fresh } from '@codecast/line/fresh';\n");
-    put(pkg, "src/b.ts", "import { kept } from '@codecast/line/old';\n");
+    put(pkg, "src/a.ts", "import { fresh } from '@swarm/line/fresh';\n");
+    put(pkg, "src/b.ts", "import { kept } from '@swarm/line/old';\n");
     put(
       pkg,
       "src/c/d.ts",
-      "import {\n  kept,\n  added,\n} from '@codecast/line/old';\n",
+      "import {\n  kept,\n  added,\n} from '@swarm/line/old';\n",
     );
     put(
       pkg,
       "src/e.ts",
-      "import { kit } from 'kit/x';\nimport type { Gone } from '@codecast/line/gone';\n",
+      "import { kit } from 'kit/x';\nimport type { Gone } from '@swarm/line/gone';\n",
     );
     for (const f of ["src/a.ts", "src/b.ts", "src/c/d.ts", "src/e.ts"])
       put(own, join("apps/evals", f), "");
@@ -204,10 +204,10 @@ describe("pinMissingImports: a tool file reading a workspace package", () => {
       `import {\n  kept,\n  added,\n} from '${ours("packages/line/old.ts")}';\n`,
     );
     expect(readFileSync(join(pkg, "src/b.ts"), "utf8")).toBe(
-      "import { kept } from '@codecast/line/old';\n",
+      "import { kept } from '@swarm/line/old';\n",
     );
     expect(readFileSync(join(pkg, "src/e.ts"), "utf8")).toBe(
-      "import { kit } from 'kit/x';\nimport type { Gone } from '@codecast/line/gone';\n",
+      "import { kit } from 'kit/x';\nimport type { Gone } from '@swarm/line/gone';\n",
     );
   });
 });
@@ -290,11 +290,11 @@ describe("prepareTreeAt", () => {
     const repo = mkdtempSync(join(tmpdir(), "line-tree-repo-"));
     const home = mkdtempSync(join(tmpdir(), "line-tree-home-"));
     const saved = {
-      root: process.env.CODECAST_EVALS_REPO_ROOT,
-      home: process.env.CODECAST_EVALS_HOME,
+      root: process.env.SWARM_EVALS_REPO_ROOT,
+      home: process.env.SWARM_EVALS_HOME,
     };
-    process.env.CODECAST_EVALS_REPO_ROOT = repo;
-    process.env.CODECAST_EVALS_HOME = home;
+    process.env.SWARM_EVALS_REPO_ROOT = repo;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       git(repo, "init", "-q");
       put(repo, "packages/app/prompt.ts", "v1\n");
@@ -329,8 +329,8 @@ describe("prepareTreeAt", () => {
       expect(git(repo, "worktree", "list").split("\n")).toHaveLength(1);
     } finally {
       for (const [k, v] of [
-        ["CODECAST_EVALS_REPO_ROOT", saved.root],
-        ["CODECAST_EVALS_HOME", saved.home],
+        ["SWARM_EVALS_REPO_ROOT", saved.root],
+        ["SWARM_EVALS_HOME", saved.home],
       ] as const) {
         if (v === undefined) delete process.env[k];
         else process.env[k] = v;
@@ -354,20 +354,20 @@ describe("borrowNodeModules", () => {
       "convex dependency\n",
     );
     put(root, "packages/fresh/index.ts", "fresh today\n");
-    mkdirSync(join(root, "apps/web/node_modules/@codecast"), {
+    mkdirSync(join(root, "apps/web/node_modules/@swarm"), {
       recursive: true,
     });
     symlinkSync(
       "../../../../apps/server",
-      join(root, "apps/web/node_modules/@codecast/convex"),
+      join(root, "apps/web/node_modules/@swarm/convex"),
     );
     symlinkSync(
       join(root, "packages/line"),
-      join(root, "apps/web/node_modules/@codecast/line"),
+      join(root, "apps/web/node_modules/@swarm/line"),
     );
     symlinkSync(
       "../../../../packages/fresh",
-      join(root, "apps/web/node_modules/@codecast/fresh"),
+      join(root, "apps/web/node_modules/@swarm/fresh"),
     );
     symlinkSync(
       join(root, "node_modules/react"),
@@ -381,15 +381,15 @@ describe("borrowNodeModules", () => {
     borrowNodeModules(root, wt);
     const read = (rel: string) =>
       readFileSync(join(wt, "apps/web/node_modules", rel), "utf8");
-    expect(read("@codecast/convex/index.ts")).toBe("convex then\n");
+    expect(read("@swarm/convex/index.ts")).toBe("convex then\n");
     expect(
       readFileSync(
         join(wt, "apps/server/node_modules/convex/index.js"),
         "utf8",
       ),
     ).toBe("convex dependency\n");
-    expect(read("@codecast/line/index.ts")).toBe("shared then\n");
-    expect(read("@codecast/fresh/index.ts")).toBe("fresh today\n");
+    expect(read("@swarm/line/index.ts")).toBe("shared then\n");
+    expect(read("@swarm/fresh/index.ts")).toBe("fresh today\n");
     expect(realpathSync(join(wt, "apps/web/node_modules/react"))).toBe(
       realpathSync(join(root, "node_modules/react")),
     );

@@ -1,10 +1,7 @@
 // A worktree, found and described. Pure, so the repository page, the pill in
 // prose and the conversation header agree on which worktree a reference means
 // and on how its condition reads.
-import {
-  worktreeOfPath,
-  type WorktreeEntry,
-} from "@codecast/machines/worktrees";
+import { worktreeOfPath, type WorktreeEntry } from "@swarm/machines/worktrees";
 import type { RepoCheckout } from "../../hooks/useRepoBrowse";
 
 export type WorktreeRef = {
@@ -16,7 +13,7 @@ export type FoundWorktree = { worktree: WorktreeEntry; checkout: RepoCheckout };
 
 /**
  * The worktree a reference means. A path is exact, so it wins; a home relative
- * path (`~/src/app/.codecast/worktrees/x`) matches by its tail. A branch or a
+ * path (`~/src/app/.swarm/worktrees/x`) matches by its tail. A branch or a
  * bare name can repeat across machines, and the viewer's own checkouts are
  * listed first, so the first match is the nearest one.
  */
@@ -115,8 +112,8 @@ const GROUPS: Array<Omit<WorktreeGroup, "worktrees">> = [
   },
   {
     key: "codecast",
-    label: "Codecast worktrees",
-    hint: "Under .codecast/worktrees. cast ws gives the ones it made their own env files, ports and setup",
+    label: "Swarm worktrees",
+    hint: "Under .swarm/worktrees. swarm ws gives the ones it made their own env files, ports and setup",
   },
   {
     key: "claude",

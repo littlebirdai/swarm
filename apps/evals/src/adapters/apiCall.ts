@@ -15,12 +15,12 @@ import type { SurfaceRequest } from "../surface";
 // cheap model included), which a replay through Claude Code cannot match.
 // It writes the files a harness --call run writes, so readCallRun reads both.
 
-const KEYCHAIN_SERVICE = "codecast-evals-anthropic-key";
+const KEYCHAIN_SERVICE = "swarm-evals-anthropic-key";
 
 let cachedKey: string | null | undefined;
 
 /**
- * The evals' API key: CODECAST_EVALS_ANTHROPIC_KEY, else the macOS keychain
+ * The evals' API key: SWARM_EVALS_ANTHROPIC_KEY, else the macOS keychain
  * item; none in test mode, or when the variable is `none` (calls then go
  * through the harness's Claude Code login, as on a machine with no key).
  * Never ANTHROPIC_API_KEY, which a harness child would read and bill agent
@@ -30,7 +30,7 @@ export function evalsApiKey(): string | null {
   // A test run never reaches the API, whatever key the machine holds.
   if (testMode()) return null;
   if (cachedKey !== undefined) return cachedKey;
-  const fromEnv = process.env.CODECAST_EVALS_ANTHROPIC_KEY?.trim();
+  const fromEnv = process.env.SWARM_EVALS_ANTHROPIC_KEY?.trim();
   if (fromEnv === "none") return (cachedKey = null);
   if (fromEnv) return (cachedKey = fromEnv);
   if (process.platform !== "darwin") return (cachedKey = null);

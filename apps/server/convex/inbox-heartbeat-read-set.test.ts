@@ -4,11 +4,11 @@ import {
   rowHeartbeatAliveAt,
   LIVE_INBOX_LEASE_END,
   deriveLiveAt,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import {
   HEARTBEAT_ALIVE_MS,
   HEARTBEAT_FLUSH_INTERVAL_MS,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { conversationSessionsBeatingSince } from "./lib/sessionHeartbeat";
 import { recordDocuments } from "../test-helpers/document-reads.testkit";
 import { api, internal } from "./_generated/api";

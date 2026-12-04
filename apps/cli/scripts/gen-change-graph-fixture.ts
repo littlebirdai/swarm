@@ -3,8 +3,8 @@
 // flow's source, parsed with its segments expanded as the web's shipped snapshot is (shippedFlows.ts), plus each
 // station's timeout, which the run card turns into a deadline, and whether an exit is the machine's.
 //
-//   bun apps/cli/scripts/gen-change-graph-fixture.ts [path/to/change.cast]
-//   git show <ref>:apps/cli/src/workflow/templates/change.cast > /tmp/change.cast   # a flow another branch holds
+//   bun apps/cli/scripts/gen-change-graph-fixture.ts [path/to/change.swarm]
+//   git show <ref>:apps/cli/src/workflow/templates/change.swarm > /tmp/change.swarm   # a flow another branch holds
 import * as fs from "fs";
 import * as path from "path";
 import { parseWorkflowSource } from "../src/workflow/parser";
@@ -12,7 +12,7 @@ import { parseWorkflowSource } from "../src/workflow/parser";
 const root = path.resolve(import.meta.dir, "../../..");
 const src = fs.readFileSync(
   process.argv[2] ??
-    path.join(root, "apps/cli/src/workflow/templates/change.cast"),
+    path.join(root, "apps/cli/src/workflow/templates/change.swarm"),
   "utf8",
 );
 const FIELDS = [

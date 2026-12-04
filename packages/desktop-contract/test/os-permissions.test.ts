@@ -6,7 +6,7 @@ import {
   asReadiness,
   authorizationStatusToReadiness,
   mediaStatusToReadiness,
-} from "@codecast/desktop-contract/os-permissions";
+} from "@swarm/desktop-contract/os-permissions";
 
 test("the shell reads four kinds of its own and two of the computer helper", () => {
   expect([...OS_PERMISSION_KINDS]).toEqual([

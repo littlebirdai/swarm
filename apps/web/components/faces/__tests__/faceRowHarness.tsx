@@ -51,7 +51,7 @@ mock.module("../../../hooks/useMissingSessionRow", () => ({
 }));
 
 const realChatSync = await import("../../../hooks/useChatSync");
-mock.module("@codecast/client-hooks/use-chat-sync", () => ({
+mock.module("@swarm/client-hooks/use-chat-sync", () => ({
   ...realChatSync,
   useChannelMessagesSync: () => ({}),
   useThreadSync: () => ({ loading: false, unavailable: false }),
@@ -130,7 +130,7 @@ export const { faceRowSize, floatingRowSize } =
 export const { EngagementCard } = await import("../EngagementCard");
 export const { walkieStageWords } = await import("../../../hooks/useWalkie");
 export const { useInboxStore } = await import("../../../store/inboxStore");
-export const { dmKeyFor } = await import("@codecast/chat");
+export const { dmKeyFor } = await import("@swarm/chat");
 export const { activeTeamIdOf } = await import("../../../lib/activeTeam");
 export const faceChat = await import("../../../lib/chat/faceChat");
 

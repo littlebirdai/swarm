@@ -5,7 +5,7 @@
 // (sessionDecisions:listForUser), so its feeder writes the store the way the
 // server's rows do. Mobile's Metro reaches this file, so imports stay relative.
 
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import type { AcmePart } from "./parts";
 import { MIN, PEOPLE, TEAM_ID, WORKSPACE, cid, session } from "./world";
 
@@ -232,10 +232,10 @@ export const RETRIES_TRANSCRIPT = (now: number) => [
       "Splitting it in two. One worker reads how the big providers retry, the other writes tests that pin down what our delivery path does today.",
     tool_calls: [
       call("hero-rt-tc1", "Bash", {
-        command: `cast spawn --subagent -- "Research how Stripe, GitHub and Shopify retry failed webhooks: schedule, cap, and when they give up."`,
+        command: `swarm spawn --subagent -- "Research how Stripe, GitHub and Shopify retry failed webhooks: schedule, cap, and when they give up."`,
       }),
       call("hero-rt-tc2", "Bash", {
-        command: `cast spawn --subagent -- "Write tests for src/billing/deliver.ts that pin down what happens on a 5xx, a 429 and a timeout."`,
+        command: `swarm spawn --subagent -- "Write tests for src/billing/deliver.ts that pin down what happens on a 5xx, a 429 and a timeout."`,
       }),
     ],
     tool_results: [
@@ -275,7 +275,7 @@ export const RETRIES_TRANSCRIPT = (now: number) => [
     content: "",
     tool_calls: [
       call("hero-rt-tc3", "Bash", {
-        command: `cast decide "${BACKOFF.question}" -o "${BACKOFF.options[0].label} :: ${BACKOFF.options[0].description}" -o "${BACKOFF.options[1].label} :: ${BACKOFF.options[1].description}" --context - <<'EOF'\n${BACKOFF_CONTEXT}\nEOF`,
+        command: `swarm decide "${BACKOFF.question}" -o "${BACKOFF.options[0].label} :: ${BACKOFF.options[0].description}" -o "${BACKOFF.options[1].label} :: ${BACKOFF.options[1].description}" --context - <<'EOF'\n${BACKOFF_CONTEXT}\nEOF`,
       }),
     ],
     tool_results: [result("hero-rt-tc3", "Queued decision sd-4101")],

@@ -1,4 +1,4 @@
-// `cast flow ci`: the change flow's CI station. It parks on a pull request's
+// `swarm flow ci`: the change flow's CI station. It parks on a pull request's
 // CI and writes the verdict as ci.json. Green is GitHub's own: every workflow
 // run on the head concluded success (GitHub already accounts for
 // continue-on-error and for jobs that gate on others) and every check from
@@ -20,7 +20,7 @@ import {
   jobFailures,
   type CiFailure,
   type NamedFailure,
-} from "@codecast/line/ciFailures";
+} from "@swarm/line/ciFailures";
 
 export type Gh = (args: string[]) => { code: number; out: string };
 
@@ -90,7 +90,7 @@ const JOB_PASSED = new Set(["success", "skipped", "neutral"]);
 // A run whose every job was skipped concludes skipped: nothing in it failed.
 const RUN_PASSED = JOB_PASSED;
 // Always CI, whatever the line profile says: the workflows, and codecast's own config (the line profile among it).
-const ALWAYS_CI = [".github/**", ".codecast/**"];
+const ALWAYS_CI = [".github/**", ".swarm/**"];
 // The events whose runs on the head are the change's CI.
 const CI_EVENTS = new Set(["pull_request", "pull_request_target", "push"]);
 const POLL_MS = 30_000;
@@ -967,7 +967,7 @@ type CliPost = (
 ) => Promise<any>;
 
 /**
- * `cast flow ci`. Waiting lines go to stderr, and to the run's card when the station is named, so the station's
+ * `swarm flow ci`. Waiting lines go to stderr, and to the run's card when the station is named, so the station's
  * output (stdout) is the summary alone, which the brief back to the subject quotes. With nowhere to write
  * ci.json, the verdict prints on stdout above the summary. `station` overrides the station's own options (a
  * test's fake gh and clock).

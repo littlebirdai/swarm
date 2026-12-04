@@ -1,5 +1,5 @@
 // A project's expectations (docs/architecture/the-line-model.md LM5) and the
-// proposals that change them. Shapes: @codecast/line/expectations.
+// proposals that change them. Shapes: @swarm/line/expectations.
 //
 // Access is the project's: `workspace` is copied from the project row at
 // write time and every read checks the project itself (canAccessProject), so
@@ -7,7 +7,7 @@
 // team_id is routing only.
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { CITATION_KINDS } from "@codecast/line/expectations";
+import { CITATION_KINDS } from "@swarm/line/expectations";
 
 const citation = v.object({
   kind: v.union(...CITATION_KINDS.map((k) => v.literal(k))),
@@ -84,7 +84,7 @@ export const expectationTables = {
   // A proposed change (xp-N): additions, edits and retirements, each with
   // its sources, written against one version. Applied by a person (the CLI,
   // or the card it put in their queue), or on its own when it only adds
-  // lines in a person's own quoted words (@codecast/line/expectations autoApplies). `since`/`until` are the window of team context it was
+  // lines in a person's own quoted words (@swarm/line/expectations autoApplies). `since`/`until` are the window of team context it was
   // read from: the routine's cursor is the newest `until`.
   expectation_proposals: defineTable({
     short_id: v.string(),

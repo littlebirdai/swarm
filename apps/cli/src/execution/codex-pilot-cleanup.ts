@@ -5,8 +5,8 @@ import {
   OWNED_RUNTIMES,
   type OwnedAgent,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
-import type { ClaimGrant } from "@codecast/edge-client";
+} from "@swarm/agent-clients/executionBinding";
+import type { ClaimGrant } from "@swarm/edge-client";
 import {
   EDGE_PROTOCOL_VERSION as v,
   parseMoveSourceStoppedResponse,
@@ -15,12 +15,12 @@ import {
   STEER_BATON_CAPABILITY,
   parseClaimResponse,
   type EdgeParseResult,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   ProviderAdapterClient,
   ProviderOwnedSession,
-} from "@codecast/provider-adapter";
-import type { StartSpec } from "@codecast/provider-contract";
+} from "@swarm/provider-adapter";
+import type { StartSpec } from "@swarm/provider-contract";
 import type { OwnedAccount } from "./provider-env.js";
 import { TerminalEventRejected } from "../terminal/terminal-lifecycle.js";
 import {

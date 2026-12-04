@@ -1,4 +1,4 @@
-// The intent check's two cast routes, mounted by http.ts through cliRoute.
+// The intent check's two swarm routes, mounted by http.ts through cliRoute.
 import { internal } from "../_generated/api";
 import {
   citeRef,
@@ -16,8 +16,8 @@ const typedStepOf =
       ...(state === undefined ? {} : { state }),
     });
 
-// POST /cli/sessions/originator (`cast flow asker`): who started a session's line of work and what people typed
-// along it, its chain up to the originator and each typed line with its provenance, numbered as `cast read` numbers it.
+// POST /cli/sessions/originator (`swarm flow asker`): who started a session's line of work and what people typed
+// along it, its chain up to the originator and each typed line with its provenance, numbered as `swarm read` numbers it.
 export async function originatorRoute(ctx: any, body: any) {
   const { api_token, conversation_id, task, run_id } = body;
   if (typeof api_token !== "string" || typeof conversation_id !== "string")
@@ -34,7 +34,7 @@ export async function originatorRoute(ctx: any, body: any) {
   });
 }
 
-// POST /cli/intent/verify (`cast flow intent-verify`, the intent segment): whether the line or card answer a read
+// POST /cli/intent/verify (`swarm flow intent-verify`, the intent segment): whether the line or card answer a read
 // cited is the run starter's own word to ship, checked in code (verifyCitation, verifyCardCitation); the model that
 // chose it decides nothing here. It writes nothing to the run: a flow composing the segment routes on the answer and
 // its intent.json.

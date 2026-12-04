@@ -1,6 +1,6 @@
 // Which third-party vendors a regulated team's data (HIPAA, plan pl-990) may
-// reach. Whether Codecast holds a signed BAA with a vendor is a fact about
-// Codecast, not about any team, so it lives here in code and changes through
+// reach. Whether Swarm holds a signed BAA with a vendor is a fact about
+// Swarm, not about any team, so it lives here in code and changes through
 // review like any other change. A regulated team's content reaches a vendor
 // only when the vendor is in BAA_COVERED_VENDORS; until then every feature
 // that would send it there is off for that team. Teams that hold no regulated
@@ -35,13 +35,13 @@ export const VENDORS = {
 } as const;
 
 export type Vendor = keyof typeof VENDORS;
-/** A vendor that receives a team's content from Codecast's own account, so it needs Codecast's BAA. */
+/** A vendor that receives a team's content from Swarm's own account, so it needs Swarm's BAA. */
 export type ContentVendor = {
   [V in Vendor]: (typeof VENDORS)[V]["receives"] extends "content" ? V : never;
 }[Vendor];
 
 /**
- * Vendors Codecast holds a signed BAA with. Add a vendor only once its BAA is
+ * Vendors Swarm holds a signed BAA with. Add a vendor only once its BAA is
  * signed and filed (task ct-87100); adding it turns its features back on for
  * every regulated team.
  */

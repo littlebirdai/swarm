@@ -19,29 +19,26 @@ import {
   inWorkingSet,
   isWorkingSetWindow,
   type WorkingSetWindow,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import {
   anyOverlayActive,
   collectInboxOverlayDeps,
   isOverlayAffected,
   type InboxOverlayState,
-} from "@codecast/client-store/inbox-overlays";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { placeInboxRows } from "@codecast/client-store/inbox/view/place-inbox-rows";
+} from "@swarm/client-store/inbox-overlays";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { placeInboxRows } from "@swarm/client-store/inbox/view/place-inbox-rows";
 import {
   projectReplicaInbox,
   type PlaceInboxState,
-} from "@codecast/client-store/inbox/view/placement-model";
-import { type SessionsProjectionSlot } from "@codecast/client-store/inbox/state/held-overlay-facts";
+} from "@swarm/client-store/inbox/view/placement-model";
+import { type SessionsProjectionSlot } from "@swarm/client-store/inbox/state/held-overlay-facts";
 import {
   lastSyncApplyMono,
   monotonicNow,
   syncInflightCount,
-} from "@codecast/client-store/sync-activity";
-import type {
-  CodecastEventName,
-  CodecastEventProps,
-} from "@codecast/analytics";
+} from "@swarm/client-store/sync-activity";
+import type { SwarmEventName, SwarmEventProps } from "@swarm/analytics";
 
 // Simulation tracing is a bun only switch. The browser has no `process`, and
 // a bare read threw inside the compare tick, so the tick that should heal a
@@ -400,14 +397,14 @@ export function emptyHeartbeatCounters(): InboxHeartbeatCounters {
 export type InboxDigestComparerIO = {
   /** The surface label the event catalog accepts, not a free string: every
    *  event below carries it, so a wider type here would fail at each call. */
-  platform: CodecastEventProps<"inbox_drift">["platform"];
+  platform: SwarmEventProps<"inbox_drift">["platform"];
   /** The typed catalog emitter (lib/analytics `track`). Typed as the catalog
    *  itself so an event this file emits must exist in it with matching props
    *  (ct-49565); a looser signature here would silently opt the whole comparer
    *  out of that check. */
-  track: <N extends CodecastEventName>(
+  track: <N extends SwarmEventName>(
     event: N,
-    properties: CodecastEventProps<N>,
+    properties: SwarmEventProps<N>,
   ) => void;
   /** Hydrate exactly these ids into the store (the missing-bodies heal). */
   fetchByIds: (ids: string[]) => Promise<void>;

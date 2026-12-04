@@ -7,7 +7,7 @@
 // idempotency key per press.
 import { useState } from "react";
 import { Play } from "lucide-react";
-import type { JsonSchema } from "@codecast/connectors/appConnector";
+import type { JsonSchema } from "@swarm/connectors/appConnector";
 import { ConsequentialSwitch } from "../consequential/ConsequentialSwitch";
 import { schemaParams } from "./appsModel";
 import type { AppRunner, ManifestCheck, RunOutcome } from "./appRunner";
@@ -203,7 +203,7 @@ export function EntryRun({
 }
 
 /**
- * An app source whose manifest codecast has not read: what the app must
+ * An app source whose manifest swarm has not read: what the app must
  * serve, the last reason the read failed, and a press to read it again now.
  */
 export function NoManifest({
@@ -248,10 +248,10 @@ export function NoManifest({
       </div>
       <dl className="ops-kv">
         <dt>Serve</dt>
-        <dd className="ops-mono">GET /codecast/manifest</dd>
+        <dd className="ops-mono">GET /swarm/manifest</dd>
         {source.short_id && (
           <>
-            <dt>codecast.json</dt>
+            <dt>swarm.json</dt>
             <dd className="ops-mono">names {source.short_id}</dd>
           </>
         )}

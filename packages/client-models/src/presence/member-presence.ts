@@ -3,12 +3,12 @@
 // the fleet counts derived from sessions already in the store. Kept React-free
 // so it's unit-testable under bun, mirroring fleetBands.ts. The React half is
 // PresenceBadge.tsx, which paints what this module decides.
-import { type InboxSession } from "@codecast/client-store/inbox-store";
+import { type InboxSession } from "@swarm/client-store/inbox-store";
 import { fleetBandFor, type FleetBandOpts } from "../fleet-bands";
 import { memberDisplayName as liveMemberDisplayName } from "../live-entities";
 import { matchScore } from "../mention-ranking";
 import type { FaceState } from "../faces/face-state";
-import { isPerson } from "@codecast/team/memberKind";
+import { isPerson } from "@swarm/team/memberKind";
 
 export type PresenceState = "active" | "idle" | "away" | "offline";
 /** What a badge draws. "busy" is the manual status, not a heartbeat state. */

@@ -511,7 +511,7 @@ describe("F1 scope rules", () => {
     });
   });
 
-  test("`cast role scope` resolves refs by short id and title", async () => {
+  test("`swarm role scope` resolves refs by short id and title", async () => {
     const db = fixtures();
     const role = await roleWithScope(db, "growth", {
       project_ids: [],

@@ -16,7 +16,7 @@ import {
   callMomentHref,
   parseCallMomentParam,
   parseCallViewParam,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 
 const FULL = "k57abcdefghijklmnopqrstuvwxyz012";
 
@@ -117,25 +117,31 @@ describe("call moments", () => {
     );
     expect(entityRoute("call", "cl-42:3-4")).toBe("/calls/cl-42?turns=3-4");
     expect(buildEntityUrl("call", "cl-42@754s")).toBe(
-      "https://codecast.sh/calls/cl-42?t=754&view=screen",
+      "https://swarm.littlebird.ai/calls/cl-42?t=754&view=screen",
     );
   });
 
   test("a pasted link at a time becomes the moment", () => {
-    expect(parseEntityUrl("https://codecast.sh/calls/cl-42?t=754")).toEqual({
+    expect(
+      parseEntityUrl("https://swarm.littlebird.ai/calls/cl-42?t=754"),
+    ).toEqual({
       type: "call",
       id: "cl-42@12:34",
     });
     expect(
-      parseEntityUrl("https://codecast.sh/calls/cl-42?t=754&view=screen"),
+      parseEntityUrl(
+        "https://swarm.littlebird.ai/calls/cl-42?t=754&view=screen",
+      ),
     ).toEqual({ type: "call", id: "cl-42@12:34" });
-    expect(parseEntityUrl(`https://codecast.sh/calls/${FULL}?t=30`)).toEqual({
+    expect(
+      parseEntityUrl(`https://swarm.littlebird.ai/calls/${FULL}?t=30`),
+    ).toEqual({
       type: "call",
       id: `${FULL}@0:30`,
     });
     // Turns are the more specific place when a link names both.
     expect(
-      parseEntityUrl("https://codecast.sh/calls/cl-42?turns=3-4&t=754"),
+      parseEntityUrl("https://swarm.littlebird.ai/calls/cl-42?turns=3-4&t=754"),
     ).toEqual({ type: "call", id: "cl-42:3-4" });
   });
 

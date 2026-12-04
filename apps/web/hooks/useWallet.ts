@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-wallet";
+export * from "@swarm/client-hooks/use-wallet";

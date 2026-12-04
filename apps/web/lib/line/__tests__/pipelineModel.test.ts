@@ -136,11 +136,11 @@ describe("pipeline model on the real flows", () => {
         (st) => !st.side.some((r) => r.outcome === "Back to the line"),
       ),
     ).toBe(true);
-    // Watch is codecast's own step, not a command of the profile.
+    // Watch is swarm's own step, not a command of the profile.
     expect(m.release.marks.watch.passes).toBeUndefined();
   });
 
-  test("The example repo's Deploy waits for the deploy and sends none; codecast's release steps differ by target", () => {
+  test("The example repo's Deploy waits for the deploy and sends none; swarm's release steps differ by target", () => {
     expect(pipelineModel(example).change.marks.deploy).toMatchObject({
       waits: true,
     });
@@ -202,7 +202,7 @@ describe("what is on the pipeline now", () => {
       run({
         _id: "b",
         current_node_id: "review",
-        project_path: "/w/codecast/.codecast/worktrees/x",
+        project_path: "/w/codecast/.swarm/worktrees/x",
       }),
       run({
         _id: "c",
@@ -329,7 +329,7 @@ describe("what is on the pipeline now", () => {
     expect(here.size).toBe(0);
   });
 
-  test("a deploy codecast sends draws on the release lane at its running step", () => {
+  test("a deploy swarm sends draws on the release lane at its running step", () => {
     const going = deploy({
       _id: "g",
       short_id: "dp-8",
@@ -412,7 +412,7 @@ describe("what is on the pipeline now", () => {
     expect(m.release.outside).toBeNull();
   });
 
-  test("a deploy sent outside codecast says so instead of drawing passed steps", () => {
+  test("a deploy sent outside swarm says so instead of drawing passed steps", () => {
     const gh = deploy({
       _id: "g",
       short_id: "dp-9",
@@ -428,6 +428,22 @@ describe("what is on the pipeline now", () => {
       deploy: "dp-9",
       outside: true,
     });
+
+    const swarmDeploy = deploy({
+      _id: "s",
+      short_id: "dp-10",
+      status: "running",
+      live_at: null,
+      created_at: 21,
+      source: "swarm",
+    });
+    const swarmModel = pipelineModel(
+      example,
+      [],
+      [targetRow({})],
+      [swarmDeploy],
+    );
+    expect(swarmModel.release.outside).toBe("outside this flow");
   });
 });
 

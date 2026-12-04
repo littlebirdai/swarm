@@ -5,18 +5,18 @@
 // (`regulated_data`) sends Slack no transcript content (message text, session
 // titles, tool output, summaries, call transcripts) until a team admin records
 // that its Slack plan is covered by a BAA (`slack_baa_confirmed`). Until then a
-// post carries one neutral line and a link back into Codecast, and nothing
+// post carries one neutral line and a link back into Swarm, and nothing
 // else: no blocks, no author name (an agent's name is its session title), no
 // unfurl. slackSends.guard.test.ts fails a content write anywhere else.
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
-import type { TeamPolicy } from "@codecast/policy/managedPolicy";
+import type { TeamPolicy } from "@swarm/policy/managedPolicy";
 import { slackApi, type SlackResp } from "./slackApi";
 
 export type SlackContentMethod = "chat.postMessage" | "chat.update";
 
-/** Whose data a post carries, and where in Codecast a reader finds it. */
+/** Whose data a post carries, and where in Swarm a reader finds it. */
 export type SlackSendScope = {
   team_id: Id<"teams"> | null | undefined;
   open_url: string;
@@ -31,7 +31,7 @@ export function slackMayCarryContent(
 
 /** The neutral line a regulated team's post carries in place of its content. */
 export function linkOnlyText(openUrl: string): string {
-  return `New activity in Codecast: <${openUrl}|Open in Codecast>`;
+  return `New activity in Swarm: <${openUrl}|Open in Swarm>`;
 }
 
 // Only what places the post (channel, thread, the message an update edits)

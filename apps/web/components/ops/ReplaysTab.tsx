@@ -47,9 +47,9 @@ import {
   type ReplayPeopleSort,
   type ReplayPerson,
   type ReplaySort,
-} from "@codecast/replay/list";
-import { formatReplayTime } from "@codecast/replay/events";
-import { routeOf } from "@codecast/replay/issues";
+} from "@swarm/replay/list";
+import { formatReplayTime } from "@swarm/replay/events";
+import { routeOf } from "@swarm/replay/issues";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import {
@@ -1502,7 +1502,7 @@ function ListSkeleton({ bare = false }: { bare?: boolean }) {
   return bare ? body : <div className="ops-pad">{body}</div>;
 }
 
-/** The setting that makes a recorder keep a recording with each error (codecast.config.json, packages/connectors/src/codecastConfig.ts). */
+/** The setting that makes a recorder keep a recording with each error (swarm.json, packages/connectors/src/swarmConfig.ts). */
 const REPLAY_ON_ERROR_CONFIG = `"replay": { "dom": "onError" }`;
 
 /**
@@ -1542,7 +1542,7 @@ function RecorderFeeder({
         <button
           type="button"
           className="rp-config"
-          title={`Copy for codecast.config.json: ${REPLAY_ON_ERROR_CONFIG}`}
+          title={`Copy for swarm.json: ${REPLAY_ON_ERROR_CONFIG}`}
           onClick={() =>
             void copyText(REPLAY_ON_ERROR_CONFIG, "Config line copied")
           }
@@ -1667,7 +1667,7 @@ function ReplaysEmpty({ sources }: { sources: OpsSource[] }) {
           {(["posthog", "sentry", "sdk"] as const).map((p) => (
             <Link key={p} href={sourceConnectHref(p)} className="rp-provider">
               <ProviderIcon provider={p} className="w-4 h-4" />
-              {p === "sdk" ? "Codecast recorder" : SOURCE_PROVIDER_LABEL[p]}
+              {p === "sdk" ? "Swarm recorder" : SOURCE_PROVIDER_LABEL[p]}
             </Link>
           ))}
         </div>
@@ -1675,7 +1675,7 @@ function ReplaysEmpty({ sources }: { sources: OpsSource[] }) {
       <details className="rp-cli">
         <summary>From the terminal</summary>
         <code className="ops-mono">
-          cast replay import --source &lt;name&gt; --since 30d
+          swarm replay import --source &lt;name&gt; --since 30d
         </code>
       </details>
     </div>

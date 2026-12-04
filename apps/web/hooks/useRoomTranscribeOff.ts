@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-room-transcribe-off";
+export * from "@swarm/client-hooks/use-room-transcribe-off";

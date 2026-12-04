@@ -2,7 +2,7 @@ import "../lib/store-persistence-web";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { convexToJson, type Value } from "convex/values";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   getFunctionName,
   type FunctionReference,

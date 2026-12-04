@@ -27,7 +27,7 @@ Rejected:
   for almost nobody.
 - **Exposing the daemon's loopback server on the tailnet.** It serves a shell,
   the vault and the file browser behind one bearer token. Never.
-- **Embedding tsnet / a codecast control plane.** Running a network product.
+- **Embedding tsnet / a swarm control plane.** Running a network product.
 
 ## Grant protocol
 
@@ -97,7 +97,7 @@ tracked in git or not (`.env*`, `id_*`, `*.pem`, `*.key`, `*.p12`,
 
 The requester files the transcript under the slug of its own resume cwd and
 rewrites the source's home, cwd and project folder in it (and in every
-`.jsonl` under the session folder) the way `cast remote move` does
+`.jsonl` under the session folder) the way `swarm remote move` does
 (`relocateTranscript`). It stages beside the projects dir, never inside the
 watched tree, maps the session to the conversation before the file lands,
 and never replaces a transcript already there. An answer naming another

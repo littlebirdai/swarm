@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-repo-object";
+export * from "@swarm/client-hooks/use-repo-object";

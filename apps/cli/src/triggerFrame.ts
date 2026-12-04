@@ -10,7 +10,7 @@ import {
   precheckMessageBlock,
   triggerLifecycleInstructions,
   runResultThreadOf,
-} from "@codecast/triggers/triggerLifecycle";
+} from "@swarm/triggers/triggerLifecycle";
 
 export function buildTriggerFrame(task: any, now: number): string {
   const parts: string[] = [];
@@ -51,7 +51,7 @@ export function buildTriggerFrame(task: any, now: number): string {
   if (task.context_summary) {
     const convId = task.originating_conversation_id;
     // A session's short id is the first 7 chars of its Convex id: the handle
-    // that resolves in `cast read` and renders as a session reference.
+    // that resolves in `swarm read` and renders as a session reference.
     parts.push(
       `Context from originating session${convId ? ` (${convId.toString().slice(0, 7)})` : ""}:`,
     );
@@ -81,14 +81,14 @@ export function buildTriggerFrame(task: any, now: number): string {
       `- Your summary will be posted as a message in the originating conversation thread.`,
     );
     parts.push(
-      `- When done, run: cast trigger complete ${handle} --summary - <<'EOF'   (your full response to post in the thread on the lines after it, then EOF alone on a line)`,
+      `- When done, run: swarm trigger complete ${handle} --summary - <<'EOF'   (your full response to post in the thread on the lines after it, then EOF alone on a line)`,
     );
     parts.push(
       `- Write the summary as if you are replying directly to the user in their conversation.`,
     );
   } else {
     parts.push(
-      `- When done, run: cast trigger complete ${handle} --summary - <<'EOF'   (what was done on the lines after it, then EOF alone on a line)`,
+      `- When done, run: swarm trigger complete ${handle} --summary - <<'EOF'   (what was done on the lines after it, then EOF alone on a line)`,
     );
   }
   // Only when a real short id exists: telling an agent to quote a 32-char id
@@ -99,7 +99,7 @@ export function buildTriggerFrame(task: any, now: number): string {
     );
   }
   parts.push(
-    `- To look again later (a check that is not ready yet), add --again-in 30m (or --again-at 06:00) to the completion: the trigger fires once more then. A running trigger cannot be rescheduled with cast trigger update.`,
+    `- To look again later (a check that is not ready yet), add --again-in 30m (or --again-at 06:00) to the completion: the trigger fires once more then. A running trigger cannot be rescheduled with swarm trigger update.`,
   );
   parts.push(
     `- The completion is this run's declaration of who acts next. A clean one says nobody: the run stays out of the user's inbox and the summary carries the outcome. If a human must act, add --needs-attention: for a spawned worker this wakes its parent, which handles the ask. The worker stays nested under that parent; do not create an independent inbox thread.`,
@@ -107,11 +107,11 @@ export function buildTriggerFrame(task: any, now: number): string {
   const lifecycle = triggerLifecycleInstructions(task);
   if (lifecycle) parts.push(lifecycle);
   parts.push(
-    '- To set a follow-up trigger: cast trigger add "..." --in <time>',
+    '- To set a follow-up trigger: swarm trigger add "..." --in <time>',
   );
   if (task.originating_conversation_id) {
     parts.push(
-      `- Run \`cast read ${task.originating_conversation_id.toString().slice(0, 7)}\` for full original context`,
+      `- Run \`swarm read ${task.originating_conversation_id.toString().slice(0, 7)}\` for full original context`,
     );
   }
 

@@ -1,1 +1,1 @@
-export * from "@codecast/render/image-placeholder";
+export * from "@swarm/render/image-placeholder";

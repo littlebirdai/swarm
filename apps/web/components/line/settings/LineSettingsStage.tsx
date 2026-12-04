@@ -2,7 +2,7 @@
 // The line's settings as a page of the /line app (line-journeys.md LJ8.7): the
 // gear opens the settings of the line drawn in the header, in the same
 // workspace, with the app's nav and switchers around it. Settings live on a
-// project (its `.codecast/line.toml`), so the page resolves the line to the
+// project (its `.swarm/line.toml`), so the page resolves the line to the
 // project that runs it. A line two projects run asks which; with no line known
 // yet, the page lists the lines the header's switcher lists.
 import Link from "next/link";

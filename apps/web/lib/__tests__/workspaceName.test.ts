@@ -16,7 +16,7 @@ describe("workspaceNameOf", () => {
     ).toBe("littlebird");
     expect(
       workspaceNameOf({
-        git_root: "/Users/r/x/codecast/.codecast/worktrees/fix",
+        git_root: "/Users/r/x/codecast/.swarm/worktrees/fix",
       }),
     ).toBe("codecast");
     expect(

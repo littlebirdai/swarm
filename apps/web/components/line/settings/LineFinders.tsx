@@ -9,7 +9,7 @@ import {
   type LineFinderInput,
   type LineProfileEdit,
   type PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import { isBuiltInSource, type SenseSource } from "../../../lib/lineFlow";
 import {
   groupingWords,

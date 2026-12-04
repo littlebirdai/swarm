@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   BATON_CONVERTED_START_REASON,
   TAKEOVER_FENCE_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import { start } from "../test-helpers/run-lease.testkit";
 import {

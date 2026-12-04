@@ -1,6 +1,6 @@
 /**
  * The Run group, mounted in happy-dom over a real handler behind
- * localTransport: a product that keeps freezes and run folders (codecast's
+ * localTransport: a product that keeps freezes and run folders (swarm's
  * shape) and one with rows alone (union's). The run page draws a scored rep
  * (gates failing first, checks, floors, history, the judge, landing on the
  * address's gate); an unscored rep's rubric as the rows it will be held to;
@@ -78,7 +78,7 @@ const freezePage = (runs: RunRowCore[]): Omit<FreezeResponse, 'epochs'> => ({
   runs: runs.filter((r) => r.freezeId === FREEZE),
 });
 
-/** Codecast's shape: freezes, run folders and a change feed. */
+/** Swarm's shape: freezes, run folders and a change feed. */
 const fullSources: EvalsSources = {
   rows: async () => rows,
   surfaces: () => SURFACES,

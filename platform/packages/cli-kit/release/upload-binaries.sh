@@ -1,7 +1,7 @@
 #!/bin/bash
 # Upload the five binaries to R2, write latest.json (sha256 per platform), write
 # the npm shim's checksums.json, and warm the CDN. Ported from the upload half of
-# codecast's packages/cli/scripts/deploy.sh. Run from the CLI package directory
+# swarm's packages/cli/scripts/deploy.sh. Run from the CLI package directory
 # after build-binaries.sh.
 #
 # Usage: upload-binaries.sh <version> [--no-prewarm]

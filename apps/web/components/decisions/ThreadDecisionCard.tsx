@@ -19,7 +19,7 @@ import { SessionDecisionCard, type Size } from "../SessionDecisionCard";
  * the visit it was made in: the pane outlives the thread it shows, so leaving
  * the thread drops it and a return starts from the first ask, as ever.
  *
- * A permission ask (`cast decide --run`) is never one of the asks stepped to
+ * A permission ask (`swarm decide --run`) is never one of the asks stepped to
  * here: in a thread it is its own card in the transcript, with the command it
  * runs, and it comes up there once the asks ahead of it are answered.
  */
@@ -32,7 +32,7 @@ export function ThreadDecisionCard({
   scrollToMessage,
 }: {
   conversationId: string;
-  /** The thread's open `cast decide` asks, in the order they are answered. */
+  /** The thread's open `swarm decide` asks, in the order they are answered. */
   asks: readonly QueueItem[];
   /** The queue's own item, shown when the thread has no authored ask. */
   fallback?: QueueItem | null;

@@ -98,7 +98,7 @@ export function createLibraryResolver(root: string) {
     workspaceDirectories(root, "packages"),
   );
   return (spec: string): string | null =>
-    spec.startsWith("@codecast/")
+    spec.startsWith("@swarm/")
       ? (workspaceImport(libraries, spec)?.target ?? null)
       : null;
 }

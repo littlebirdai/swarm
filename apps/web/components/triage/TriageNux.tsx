@@ -27,7 +27,7 @@ import {
 
 import { useMountEffect } from "../../hooks/useMountEffect";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
-// The intro tour: four screens that teach the codecast loop — cards arrive,
+// The intro tour: four screens that teach the swarm loop — cards arrive,
 // the inbox sorts them by who acts next, and you clear them with one
 // keystroke each. The last screen is a practice inbox wired to the REAL
 // chords: aria-modal suspends the app's own shortcut dispatch, so the same
@@ -587,7 +587,7 @@ export function TriageNux() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="How codecast works"
+      aria-label="How swarm works"
       className="fixed inset-0 z-[10050] flex items-center justify-center p-4"
     >
       <div

@@ -13,7 +13,7 @@ import {
   CALL_SIZES,
   CALL_WINDOW_SIZES,
   LEGACY_FLOAT_SIZES,
-} from "@codecast/desktop-contract/call-window-policy";
+} from "@swarm/desktop-contract/call-window-policy";
 
 // A live call is at stake in every one of these, and the shell is the only
 // side that can see the windows, so the rule is pinned here rather than
@@ -239,10 +239,10 @@ test("the anchor is the corner's screen point, and hanging a size from it lands 
 
 // Window switchers list the voice window by name, and it wears every shape.
 test("the voice window is named for the shape it is in", () => {
-  assert.equal(callWindowTitle("panel"), "Codecast Call");
-  assert.equal(callWindowTitle("float"), "Codecast Faces");
-  assert.equal(callWindowTitle("wall"), "Codecast People");
-  assert.equal(callWindowTitle("idle"), "Codecast Voice");
+  assert.equal(callWindowTitle("panel"), "Swarm Call");
+  assert.equal(callWindowTitle("float"), "Swarm Faces");
+  assert.equal(callWindowTitle("wall"), "Swarm People");
+  assert.equal(callWindowTitle("idle"), "Swarm Voice");
   for (const size of LEGACY_FLOAT_SIZES)
-    assert.equal(callWindowTitle(size), "Codecast Faces", size);
+    assert.equal(callWindowTitle(size), "Swarm Faces", size);
 });

@@ -16,11 +16,11 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { toast } from "sonner";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { Input } from "../ui/input";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
@@ -464,7 +464,7 @@ export function SetupFlow({ mode }: { mode: SetupFlowMode }) {
         heading="Connect your agents"
         description={
           solo
-            ? "Sessions from this computer sync, and your agents learn to use Codecast."
+            ? "Sessions from this computer sync, and your agents learn to use Swarm."
             : "Sessions from this computer sync, and agents learn to use everything you just turned on."
         }
         onSkip={agents.allChosen ? undefined : () => leaveAgents()}
@@ -529,7 +529,7 @@ export function SetupFlow({ mode }: { mode: SetupFlowMode }) {
       heading="Invite your team"
       description="Anyone who opens the link joins with every feature you turned on."
       onContinue={finish}
-      continueLabel={welcome ? "Open Codecast" : "Open team"}
+      continueLabel={welcome ? "Open Swarm" : "Open team"}
       enterAdvances
     >
       {teamId ? (

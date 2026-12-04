@@ -3,8 +3,8 @@
 // value or another error lands on its row), or 30s pass.
 import { useState } from "react";
 import { useCoarseNow } from "./use-coarse-now";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { OpsWatch } from "@codecast/ingest/ops-types";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { OpsWatch } from "@swarm/ingest/ops-types";
 
 const WAIT_MS = 30_000;
 

@@ -1,11 +1,11 @@
-// Typo recovery for `cast <unknown>`. The rule that shapes this: the failure
-// path is what agents read, and an agent that mistypes `cast stat` must never
-// be handed `cast stop` to run. So a suggestion is only ever a sibling at the
+// Typo recovery for `swarm <unknown>`. The rule that shapes this: the failure
+// path is what agents read, and an agent that mistypes `swarm stat` must never
+// be handed `swarm stop` to run. So a suggestion is only ever a sibling at the
 // level the unknown token sits on, and a destructive command (the table in
 // destructiveCommands.ts) is offered only when the typed token is a near-miss
 // of that very command. ct-49545.
 
-import { levenshtein } from "@codecast/search/levenshtein";
+import { levenshtein } from "@swarm/search/levenshtein";
 import { isDestructivePath } from "./destructiveCommands.js";
 
 /** How far a typo may sit from a command before it stops being a typo of it. */
@@ -128,7 +128,7 @@ export function nearMatches(
 
 /**
  * The one "did you mean" line, or null for no matches. Pass the matches as
- * they should be typed: quoted whole commands (`'cast guide browser'`), or
+ * they should be typed: quoted whole commands (`'swarm guide browser'`), or
  * bare names where the match is not a command (an event name, a config key).
  */
 export function didYouMean(matches: readonly string[]): string | null {
@@ -159,7 +159,7 @@ export function suggestCommands(
         return {
           key: [...prefix, node.name].join(" "),
           // A two-letter alias (`in` for goal) is too short to be a typo of
-          // anything: `unin` is two edits from it and was offered `cast goal`.
+          // anything: `unin` is two edits from it and was offered `swarm goal`.
           tokens: [
             node.name,
             ...(node.aliases ?? []).filter((alias) => alias.length > 2),
@@ -179,20 +179,20 @@ export function suggestCommands(
  */
 /**
  * Commands agents reach for under another name, keyed by the words typed, and
- * where each lives. The typo ranking knows only spelling, so `cast whoami`
- * got nothing and `cast deploys` was offered `cast replay`.
+ * where each lives. The typo ranking knows only spelling, so `swarm whoami`
+ * got nothing and `swarm deploys` was offered `swarm replay`.
  */
 const COMMAND_INTENTS: Record<string, string> = {
   whoami:
-    "'cast auth status' (this machine's sign-in), 'cast teams members' (the people you work with)",
-  "daemon status": "'cast status' (daemon, connection and sync)",
-  deploys: "'cast ship mark --surface <name>' (record a deploy)",
+    "'swarm auth status' (this machine's sign-in), 'swarm teams members' (the people you work with)",
+  "daemon status": "'swarm status' (daemon, connection and sync)",
+  deploys: "'swarm ship mark --surface <name>' (record a deploy)",
   conflicts:
-    "'cast similar --file <path>' (sessions that touched the same file)",
+    "'swarm similar --file <path>' (sessions that touched the same file)",
   "doc comments":
-    "'cast doc show <id> -c' (read a doc's comments; 'cast doc comment <id> \"…\"' adds one)",
+    "'swarm doc show <id> -c' (read a doc's comments; 'swarm doc comment <id> \"…\"' adds one)",
   "task comments":
-    "'cast task show <id> --only comments' (-c for all of them; 'cast task comment' adds one)",
+    "'swarm task show <id> --only comments' (-c for all of them; 'swarm task comment' adds one)",
 };
 
 /** The intent line for what was typed, matching its first one or two words. */
@@ -217,12 +217,12 @@ export function unknownCommandNextStep(
   );
   const lines = [
     ...(suggestions.length
-      ? [didYouMean(suggestions.map((path) => `'cast ${path}'`))!]
+      ? [didYouMean(suggestions.map((path) => `'swarm ${path}'`))!]
       : []),
     // `hooks` is one edit from `hosts`, and still the agent wanted the setting.
     ...(mentioned.length
       ? [
-          `${suggestions.length ? "Or" : "Next step"}: these commands mention '${mentions.typed}': ${mentioned.map((path) => `'cast ${path}'`).join(", ")}`,
+          `${suggestions.length ? "Or" : "Next step"}: these commands mention '${mentions.typed}': ${mentioned.map((path) => `'swarm ${path}'`).join(", ")}`,
         ]
       : []),
   ];
@@ -234,7 +234,7 @@ const MAX_MENTIONS = 4;
 
 /**
  * When no command name is near the typed word, the siblings whose description
- * mentions it as a word: an agent guessing `cast hooks` or `cast watchers` is
+ * mentions it as a word: an agent guessing `swarm hooks` or `swarm watchers` is
  * looking for a thing, and the commands that manage it say so. Destructive
  * commands are never offered this way.
  */
@@ -272,7 +272,7 @@ function unresolved(root: readonly CommandNode[], operands: readonly string[]) {
 
 /**
  * The same next step for a command that takes its verb as a positional
- * (`cast decide shwo`, `cast stack lss`): `verbs` are its subcommands, `path`
+ * (`swarm decide shwo`, `swarm stack lss`): `verbs` are its subcommands, `path`
  * the command words before them. Null when the typed word is near none.
  */
 export function verbTypoNextStep(
@@ -306,8 +306,8 @@ export function commandTree(parent: CommanderLike): CommandNode[] {
   }));
 }
 
-// The one line a command gets in its parent's command list (`cast --help`,
-// `cast accounts --help`). A command's description is often several
+// The one line a command gets in its parent's command list (`swarm --help`,
+// `swarm accounts --help`). A command's description is often several
 // paragraphs, with its own examples and subcommand tables, written for the
 // command's own --help. Printed whole in a list, commander re-wraps those
 // hard-broken lines into the description column and the root help ran past

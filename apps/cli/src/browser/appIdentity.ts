@@ -7,13 +7,13 @@ import { browserHome } from "./profile.js";
 import { isRemoteDevice } from "../remote/device.js";
 import iconAsset from "./assets/cast-agent-chrome.png" with { type: "file" };
 
-declare const CODECAST_MAC_ICON_HELPER: string;
+declare const SWARM_MAC_ICON_HELPER: string;
 
 export function shouldBrandBrowser(
   binary: string,
   headless: boolean,
   platform = process.platform,
-  override = process.env.CODECAST_CHROMIUM,
+  override = process.env.SWARM_CHROMIUM,
 ): boolean {
   return (
     platform === "darwin" &&
@@ -33,9 +33,9 @@ export function prepareBrowserApp(
   // Chrome.app: minutes on a cloud Mac's cold disk, past the helper's timeout.
   if (!shouldBrandBrowser(binary, headless) || isRemoteDevice())
     return unchanged;
-  if (typeof CODECAST_MAC_ICON_HELPER !== "string" || !CODECAST_MAC_ICON_HELPER)
+  if (typeof SWARM_MAC_ICON_HELPER !== "string" || !SWARM_MAC_ICON_HELPER)
     return unchanged;
-  const helper = Buffer.from(CODECAST_MAC_ICON_HELPER, "base64");
+  const helper = Buffer.from(SWARM_MAC_ICON_HELPER, "base64");
   const icon = fs.readFileSync(
     path.isAbsolute(iconAsset)
       ? iconAsset

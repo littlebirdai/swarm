@@ -286,7 +286,7 @@ crons.interval(
 );
 
 crons.interval(
-  // Expired `cast auth` relay deposits (browser couldn't reach the CLI and the
+  // Expired `swarm auth` relay deposits (browser couldn't reach the CLI and the
   // CLI never claimed). Revokes the orphaned token along with the row.
   "sweep expired cli auth relays",
   { minutes: 15 },
@@ -375,7 +375,7 @@ crons.interval(
 
 crons.interval(
   // Who is in each mirrored Slack workspace. Without this the people table
-  // only learns somebody when they speak, and a codecast mention of a quiet
+  // only learns somebody when they speak, and a swarm mention of a quiet
   // teammate or an agent posts to Slack as plain text instead of paging them.
   "refresh slack workspace people",
   { hours: 24 },

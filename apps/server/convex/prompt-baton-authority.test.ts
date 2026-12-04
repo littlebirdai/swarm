@@ -4,7 +4,7 @@ import { expect, setSystemTime, test } from "bun:test";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

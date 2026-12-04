@@ -14,7 +14,7 @@ import {
   SESSION_PROJECT_MAX_DEPTH,
   projectParentIdOf,
   sessionProjectId,
-} from "@codecast/sessions/sessionProject";
+} from "@swarm/sessions/sessionProject";
 
 // Only the database: the dispatch side effects hand a narrower ctx than a
 // whole query or mutation.

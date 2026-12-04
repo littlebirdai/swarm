@@ -464,7 +464,7 @@ function SettingsTab({ on }: { on: PartId | null }) {
       <Part id="perms" on={on} className="p-2.5 -mx-1">
         <div className="flex items-center mb-2">
           <span className="text-[13px] font-semibold" style={{ color: INK }}>
-            Permissions outside codecast
+            Permissions outside swarm
           </span>
           <span
             className="ml-auto rounded-md border px-2 py-0.5 font-mono text-meta"

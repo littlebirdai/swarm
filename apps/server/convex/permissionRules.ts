@@ -1,4 +1,4 @@
-// Codecast's own permission rules (lib/permissionRules.ts): the daemon checks
+// Swarm's own permission rules (lib/permissionRules.ts): the daemon checks
 // a tool call here before it opens a card, and a person sees and removes the
 // approvals they kept from Settings.
 import { v } from "convex/values";
@@ -6,7 +6,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import {
   permissionRuleKey,
   permissionRuleLabel,
-} from "@codecast/policy/permissionRules";
+} from "@swarm/policy/permissionRules";
 import { mutation, query } from "./functions";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 import type { Id } from "./_generated/dataModel";

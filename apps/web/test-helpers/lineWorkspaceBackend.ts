@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { pending, type testConvex } from "./testConvex";
 
 export function holdLineWorkspaceFeeds(backend: ReturnType<typeof testConvex>) {

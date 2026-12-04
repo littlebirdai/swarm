@@ -1,6 +1,6 @@
 #!/bin/bash
 # After upload-binaries.sh: publish the GitHub release, the npm shim and the
-# Homebrew formula. Ported from the tail of codecast's deploy.sh. Every step is
+# Homebrew formula. Ported from the tail of swarm's deploy.sh. Every step is
 # non fatal by design: R2 plus the minimum version switch is the real release;
 # these are mirrors that install the GitHub release assets.
 # Usage: publish-mirrors.sh <version>

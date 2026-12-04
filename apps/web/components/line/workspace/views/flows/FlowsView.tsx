@@ -50,7 +50,7 @@ import {
   CHANGE_FLOW_SLUG,
   defaultFlowOf,
   takesSessionChange,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import {
   changesAnything,
   libraryEntry,
@@ -81,7 +81,7 @@ import { FlowExplorer } from "../../../widgets/FlowStationPanel";
 import { FlowRunCard } from "../../../widgets/FlowFence";
 import { ConsequentialSwitch } from "../../../../consequential/ConsequentialSwitch";
 import { EntityIdPill } from "../../../../EntityIdPill";
-import { SESSION_SHORT_ID_RE } from "@codecast/chat";
+import { SESSION_SHORT_ID_RE } from "@swarm/chat";
 import type { LineViewProps } from "../types";
 import "./flows.css";
 
@@ -134,7 +134,7 @@ function FlowsHome(props: LineViewProps) {
           ))}
         </ul>
       </section>
-      {/* The flows the team's sessions ran (Claude Code workflows, `cast flow run`), each one Save from the library. */}
+      {/* The flows the team's sessions ran (Claude Code workflows, `swarm flow run`), each one Save from the library. */}
       {sessions.answered ? (
         <SessionShelf
           flows={sessions.flows}

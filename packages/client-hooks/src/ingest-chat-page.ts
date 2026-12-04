@@ -1,12 +1,12 @@
 import type { ConvexReactClient } from "convex/react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import type {
   ChatMessageRow,
   ChatReactionRow,
-} from "@codecast/client-store/chat-slice";
-import { isConvexId } from "@codecast/entities";
+} from "@swarm/client-store/chat-slice";
+import { isConvexId } from "@swarm/entities";
 import { prefetchStorageImageUrls } from "./use-storage-image-url";
-import { attachmentKind } from "@codecast/client-store/chat-types";
+import { attachmentKind } from "@swarm/client-store/chat-types";
 
 /** One page of a channel, at the server's own default. The live page and the
  *  background prefetch ask with the same args, so the client can answer one

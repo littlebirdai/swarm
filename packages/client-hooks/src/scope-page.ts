@@ -2,16 +2,16 @@
 // F3): a standing agent's state in role words, the colour a feed row's state
 // earns, which feed links the SPA does not own, and which scope a role's
 // queries read. Kept out of the components so they test without React.
-import { isWholeWorkspaceRole } from "@codecast/org/orgLead";
-import type { WorkState } from "@codecast/sessions/workState";
-import type { InitiativeHealth } from "@codecast/goals/initiative";
-import { getStoreRuntime } from "@codecast/client-store/store-runtime";
-import { HEALTH_COLOR } from "@codecast/org/initiative-colors";
-import { ORG_STATE_META } from "@codecast/client-models/org/org-meta";
-import { FEED_KINDS, type FeedKind } from "@codecast/org/scope-types";
+import { isWholeWorkspaceRole } from "@swarm/org/orgLead";
+import type { WorkState } from "@swarm/sessions/workState";
+import type { InitiativeHealth } from "@swarm/goals/initiative";
+import { getStoreRuntime } from "@swarm/client-store/store-runtime";
+import { HEALTH_COLOR } from "@swarm/org/initiative-colors";
+import { ORG_STATE_META } from "@swarm/client-models/org/org-meta";
+import { FEED_KINDS, type FeedKind } from "@swarm/org/scope-types";
 import type { ScopeRef } from "./use-scope-queries";
-import type { OrgAnchor, OrgRole, OrgTree } from "@codecast/org/org-types";
-import { isHeadOfPeopleRole } from "@codecast/org/org-staffing-types";
+import type { OrgAnchor, OrgRole, OrgTree } from "@swarm/org/org-types";
+import { isHeadOfPeopleRole } from "@swarm/org/org-staffing-types";
 
 /** The seat a scope page opens on, by the id in its address: a role by short
  *  id or row id, or "workspace" for the root. `anchor` is the seat's anchor
@@ -261,7 +261,7 @@ export function groupHands<T extends { state: WorkState; updated_at: number }>(
 
 /** The task a hand is bound to: the session row's own pointer when the store
  *  has the row, else the task that lists the session among its conversations
- *  (`cast task start` writes both). Null when the hand is bound to nothing. */
+ *  (`swarm task start` writes both). Null when the hand is bound to nothing. */
 export function boundTaskOf<
   T extends { _id: string; conversation_ids?: string[] },
 >(

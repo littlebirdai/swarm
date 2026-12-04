@@ -1,5 +1,5 @@
 /**
- * `cast hosts team`: team machines (docs/architecture/team-machines.md), a
+ * `swarm hosts team`: team machines (docs/architecture/team-machines.md), a
  * Linux box a team owns where every member runs as their own Linux user,
  * daemon and Claude login.
  *
@@ -19,7 +19,7 @@ import {
   formatTeamHostMarker,
   isLinuxUserName,
   type TeamHostJoinStep,
-} from "@codecast/machines/teamHosts";
+} from "@swarm/machines/teamHosts";
 import { readTeamHostMarker } from "./teamMarker.js";
 import { fmt, icons } from "../colors.js";
 import { convexClient } from "../remote/convexClient.js";
@@ -98,7 +98,7 @@ async function backend() {
   } catch {
     die(
       "not signed in on this machine",
-      "run cast auth (or cast login - with a setup token where there is no browser)",
+      "run swarm auth (or swarm login - with a setup token where there is no browser)",
     );
   }
 }
@@ -126,7 +126,7 @@ function pickMachine(all: Machine[], needle: string): Machine {
       `no team machine named "${needle}"`,
       all.length
         ? `yours: ${all.map((m) => `"${m.name}"`).join(", ")}`
-        : "none on your teams yet: the box's admin runs `cast hosts team register` there",
+        : "none on your teams yet: the box's admin runs `swarm hosts team register` there",
     );
   die(
     `"${needle}" matches ${loose.length} team machines: ${loose.map((m) => `"${m.name}" (${m.team_name})`).join(", ")}`,
@@ -293,7 +293,7 @@ export async function applyMemberChange(
     }
     // A Linux user signed in as someone else is theirs: never hand it to this member.
     const owner = runBash(
-      `sudo cat /home/${user}/.codecast/config.json 2>/dev/null || true`,
+      `sudo cat /home/${user}/.swarm/config.json 2>/dev/null || true`,
       { timeoutMs: 30_000 },
     ).trim();
     if (owner) {
@@ -332,13 +332,13 @@ export async function applyMemberChange(
     // on the box. The member signs in to the backend this daemon talks to.
     const convexUrl = adminConvexUrl();
     runBash(
-      `export PATH=${userToolPath(`/home/${user}`)}\nexport CODECAST_NO_AUTOSTART=1\n${convexUrl ? `export CONVEX_URL=${JSON.stringify(convexUrl)}\n` : ""}cast login - <<'VOUCHER' >/dev/null\n${claim.voucher}\nVOUCHER`,
+      `export PATH=${userToolPath(`/home/${user}`)}\nexport SWARM_NO_AUTOSTART=1\n${convexUrl ? `export CONVEX_URL=${JSON.stringify(convexUrl)}\n` : ""}swarm login - <<'VOUCHER' >/dev/null\n${claim.voucher}\nVOUCHER`,
       { asUser: user, timeoutMs: 120_000 },
     );
     await report({ step: "daemon" });
     // Their daemon runs while this file exists (sharedHost.ts userDaemonUnits); its first beat makes them ready.
     runBash(
-      `sudo install -m 600 -o ${user} -g ${user} /dev/null /home/${user}/.codecast/${DAEMON_WANTED_FILE}`,
+      `sudo install -m 600 -o ${user} -g ${user} /dev/null /home/${user}/.swarm/${DAEMON_WANTED_FILE}`,
       { timeoutMs: 30_000 },
     );
     log(`${user} is on the machine; their daemon is starting`);
@@ -366,7 +366,7 @@ async function signInHere(
   if (!row?.device_id || row.status !== "ready")
     die(
       `you are not on ${m.name} yet`,
-      `join first: cast hosts team join "${m.name}"`,
+      `join first: swarm hosts team join "${m.name}"`,
     );
   if (!row.online) die(`your daemon on ${m.name} is offline`);
   await b.client.mutation(b.api.accountSwitch.requestLoginFlow, {
@@ -421,7 +421,7 @@ async function signInHere(
     if (r?.login_flow?.status === "rejected")
       die(`the sign-in failed: ${r.login_flow.reason ?? "unknown"}`);
   }
-  die("the sign-in did not confirm in time", `check: cast hosts team ls`);
+  die("the sign-in did not confirm in time", `check: swarm hosts team ls`);
 }
 
 // ---------------------------------------------------------------------------
@@ -452,7 +452,7 @@ export function registerHostTeamCommand(hosts: Command): void {
         console.log("No team machines on your teams.");
         console.log(
           fmt.muted(
-            "  On a shared Linux box, its admin runs: cast hosts team register --team <team>",
+            "  On a shared Linux box, its admin runs: swarm hosts team register --team <team>",
           ),
         );
         return;
@@ -478,7 +478,7 @@ export function registerHostTeamCommand(hosts: Command): void {
           );
         }
         if (!myRow(m, me))
-          console.log(fmt.muted(`  join: cast hosts team join "${m.name}"`));
+          console.log(fmt.muted(`  join: swarm hosts team join "${m.name}"`));
         if (!m.admin_online)
           console.log(
             fmt.warning(
@@ -538,7 +538,7 @@ export function registerHostTeamCommand(hosts: Command): void {
       }
       const existing = readTeamHostMarker() ?? {};
       const linuxUser = os.userInfo().username;
-      const name = o.name ?? process.env.CODECAST_DEVICE_LABEL ?? os.hostname();
+      const name = o.name ?? process.env.SWARM_DEVICE_LABEL ?? os.hostname();
       const address = o.address ?? (await ec2PublicAddress());
       const r = await b.client.mutation(b.api.teamHosts.register, {
         api_token: b.token,
@@ -564,7 +564,7 @@ export function registerHostTeamCommand(hosts: Command): void {
       );
       console.log(
         fmt.muted(
-          `  teammates join from Settings → Team → Machines, or: cast hosts team join "${name}"`,
+          `  teammates join from Settings → Team → Machines, or: swarm hosts team join "${name}"`,
         ),
       );
     });
@@ -621,7 +621,7 @@ export function registerHostTeamCommand(hosts: Command): void {
           if (row.status === "failed")
             die(
               `the join failed: ${row.error ?? "unknown"}`,
-              `try again: cast hosts team join "${m.name}"`,
+              `try again: swarm hosts team join "${m.name}"`,
             );
           if (row.status === "ready" && row.online) {
             console.log(
@@ -630,7 +630,7 @@ export function registerHostTeamCommand(hosts: Command): void {
             if (row.claude_signed_in) return;
             if (!process.stdin.isTTY) {
               console.log(
-                fmt.muted(`  next: cast hosts team sign-in "${m.name}"`),
+                fmt.muted(`  next: swarm hosts team sign-in "${m.name}"`),
               );
               return;
             }
@@ -640,7 +640,7 @@ export function registerHostTeamCommand(hosts: Command): void {
         }
         die(
           "the join did not finish in 40 minutes",
-          "see where it stopped: cast hosts team ls",
+          "see where it stopped: swarm hosts team ls",
         );
       },
     );

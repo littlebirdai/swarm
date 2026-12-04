@@ -1,4 +1,4 @@
-// How `cast vault` prints a secret: its list row, its show page and its
+// How `swarm vault` prints a secret: its list row, its show page and its
 // earlier values. Pure over the metadata the server returns; command.ts reads
 // and registers.
 import { ago, until } from "../externalDataCli.js";
@@ -10,7 +10,7 @@ import {
   type SecretHealth,
   type SecretMeta,
   type SecretVersionMeta,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { gapLine, type VaultMap } from "./projectMap.js";
 
 const session = (id: string | undefined) => (id ? id.slice(0, 7) : undefined);
@@ -103,7 +103,7 @@ export function formatSecretLine(
     .join("  ");
 }
 
-/** The [vault] lines naming a secret the Vault does not hold, each with the request that fixes it; a required one (which stops run and cast dev) says so. */
+/** The [vault] lines naming a secret the Vault does not hold, each with the request that fixes it; a required one (which stops run and swarm dev) says so. */
 export function unmappedLines(
   map: VaultMap,
   rows: Pick<SecretMeta, "name">[],
@@ -164,13 +164,13 @@ export function formatShow(
     row(
       "2fa",
       s.has_otp
-        ? `seed stored  ${fmt.muted(`cast vault otp ${s.name}`)}`
+        ? `seed stored  ${fmt.muted(`swarm vault otp ${s.name}`)}`
         : undefined,
     ),
     row(
       "earlier",
       s.version_count
-        ? `${s.version_count} value${s.version_count === 1 ? "" : "s"}  ${fmt.muted(`cast vault restore ${s.name} lists them`)}`
+        ? `${s.version_count} value${s.version_count === 1 ? "" : "s"}  ${fmt.muted(`swarm vault restore ${s.name} lists them`)}`
         : undefined,
     ),
     row("note", s.note),
@@ -217,7 +217,7 @@ function signinExpiry(at: number | undefined, now: number): string {
   const date = new Date(at).toISOString().slice(0, 10);
   if (at <= now)
     return fmt.warning(
-      `expired ${ago(at, now)} (${date}): save it again with cast vault save-signin`,
+      `expired ${ago(at, now)} (${date}): save it again with swarm vault save-signin`,
     );
   const left = `${until(at, now)} (${date})`;
   return isExpiring(at, now) ? fmt.warning(left) : left;
@@ -241,7 +241,7 @@ export function formatVersions(
   );
   return [
     ...lines,
-    fmt.muted(`Put one back: cast vault restore ${name} <number>`),
+    fmt.muted(`Put one back: swarm vault restore ${name} <number>`),
   ].join("\n");
 }
 

@@ -4,9 +4,9 @@ Task ct-94271, plan pl-1034. Status: built (round 2); end to end green (round 3,
 Grant model decided by the person (2026-11-14): per host until revoked, `--session`
 for a narrower grant, all apps, a daily first-use notice.
 
-A session on a cloud host can run `cast computer` only against that host's own
+A session on a cloud host can run `swarm computer` only against that host's own
 desktop. This design lets it drive the person's laptop apps, once the person
-has allowed it. It reuses the route `cast browser` already uses to reach the
+has allowed it. It reuses the route `swarm browser` already uses to reach the
 laptop's Chrome and adds no new tunnel, port or discovery.
 
 ## What already exists (the browser route)
@@ -15,9 +15,9 @@ laptop's Chrome and adds no new tunnel, port or discovery.
   unshared cloud host that is up (`cloud/browserLink.ts`, `BrowserLinks`). That
   connection carries a reverse forward of the laptop's bridge port:
   `-R 127.0.0.1:<port>:127.0.0.1:<port>`. The host's loopback port then reaches
-  the laptop's bridge host (`cast browser bridge-host`, `browser/bridge/host.ts`).
+  the laptop's bridge host (`swarm browser bridge-host`, `browser/bridge/host.ts`).
 - **Discovery.** Over the same connection the laptop writes
-  `~/.codecast/browser/laptop-link.json` on the host: the port, a token minted
+  `~/.swarm/browser/laptop-link.json` on the host: the port, a token minted
   for that host alone, the host's registry id and the laptop's name
   (`bridge/laptopLink.ts`). The file goes away when the connection ends.
   Which laptop is this person's is answered by the link itself: only the
@@ -30,13 +30,13 @@ laptop's Chrome and adds no new tunnel, port or discovery.
   sweep closes a revoked host's live sockets. A host token reaches a small
   allowlist of routes (`HOST_CLIENT_ROUTES`) and a namespaced session
   (`host:<id>:<session>`).
-- **Choosing.** Every `cast browser` call on a remote device probes the link
+- **Choosing.** Every `swarm browser` call on a remote device probes the link
   inside 1.5 s (`probeLaptopLink`) and falls back to the host's own Chrome,
   printing one line when the choice changes (`switchNotice`).
 
 **Which laptop.** Each laptop forwards its bridge to its own host port,
 derived from its device id (`linkHostPort`: 42000 + sha256(device) mod 8000),
-and writes its own link file, `~/.codecast/browser/laptop-links/<device>.json`
+and writes its own link file, `~/.swarm/browser/laptop-links/<device>.json`
 (with `device` and `owner`, the user id it is signed in as). Before this, every
 laptop bound the bridge's own port number (41729) on the host, so a second
 laptop could never link. Each link also writes the legacy
@@ -63,7 +63,7 @@ A new WebSocket face on the bridge host: `ws://127.0.0.1:<port>/computer`. Same
 port, same reverse forward, same token, same `/healthz` proof. No new ssh
 connection or forward.
 
-- **One socket per CLI process.** The host's `cast computer` opens it on the
+- **One socket per CLI process.** The host's `swarm computer` opens it on the
   first request and keeps it for the life of the process. A `batch` of verbs
   runs over one socket. Nothing reconnects per call.
 - **Framing.** The bridge transport sent every frame as text, Buffers
@@ -86,7 +86,7 @@ connection or forward.
   is the helper's ordinary local client: it passes the helper's peer check
   because it runs as the installed cast binary, which is the binary the helper
   pins on its first handshake (`SocketHandshake.isAuthorizedPeer`). It may
-  launch the helper the way any local `cast computer` does (the bridge host is
+  launch the helper the way any local `swarm computer` does (the bridge host is
   a LaunchAgent in the person's GUI session). The helper socket is never
   forwarded and no remote byte reaches it unparsed: the bridge decodes each
   request, checks the method against an allowlist, and re-encodes it.
@@ -125,13 +125,13 @@ all, and a shared host never gets a link.
 
 Default: no cloud host may drive the laptop's apps. The proposed grant:
 
-- **Stored on the laptop**, on the host's entry in `~/.codecast/browser/hosts.json`:
+- **Stored on the laptop**, on the host's entry in `~/.swarm/browser/hosts.json`:
   `laptopComputer: { grantedAt, scope: "host" | { sessions: string[] }, expiresAt? }`.
   It sits beside `laptopBrowser`, the browser's existing per-host switch.
   Nothing about it lives on the host or the server, so the host cannot grant
   itself.
 - **Granted only by the person, on the laptop:**
-  `cast computer remote grant --host <id> [--session <id>…] [--for <duration>] [--apps <app>…]`. The
+  `swarm computer remote grant --host <id> [--session <id>…] [--for <duration>] [--apps <app>…]`. The
   command refuses when it runs inside an agent session (`sessionIdFromEnv`) and
   prints the card an agent should raise instead, built with the existing
   `askToRun(..., RUN_ON_LAPTOP)`. In the app, the person presses Run on that
@@ -139,9 +139,9 @@ Default: no cloud host may drive the laptop's apps. The proposed grant:
   env stripped (`run_cast`, `personEnv`). That is the "in the app" path. It
   goes through the existing decision card and needs no new backend.
 - **Revocable in one step**, by anyone, from anywhere on the laptop:
-  `cast computer remote revoke --host <id>`. Live sockets close within the sweep
+  `swarm computer remote revoke --host <id>`. Live sockets close within the sweep
   interval (seconds).
-- **Visible.** `cast computer remote` on the laptop lists each host's grant and
+- **Visible.** `swarm computer remote` on the laptop lists each host's grant and
   the last thing it did (from the bridge host log). The bridge host log
   records every remote verb: host, session, method, app. The first granted
   request from a host each day posts a macOS notification naming the revoke
@@ -160,15 +160,15 @@ Scope, expiry and an app list are separate entries in `GRANT_CHECKS`
 On the host:
 
 ```
-cast computer get-app-state --on laptop --app TextEdit
-cast computer click --on laptop --app TextEdit --element "Bold"
-cast computer do --on laptop --app TextEdit - < steps
-cast computer list-apps --on mbp-182          # several laptops linked: name or device id
+swarm computer get-app-state --on laptop --app TextEdit
+swarm computer click --on laptop --app TextEdit --element "Bold"
+swarm computer do --on laptop --app TextEdit - < steps
+swarm computer list-apps --on mbp-182          # several laptops linked: name or device id
 ```
 
 `--on` is a flag on every verb that talks to a helper (the guidance guard reads
 flags per verb), and `CAST_COMPUTER_ON=laptop` sets it for a whole session. It
-matches `cast decide --run --on laptop`. Without it, a host session drives its
+matches `swarm decide --run --on laptop`. Without it, a host session drives its
 own desktop exactly as today, and nothing is chosen automatically. On a machine
 that is not a remote device, `--on` is refused. `permissions` and `setup` never
 run remotely.
@@ -176,9 +176,9 @@ run remotely.
 On the laptop:
 
 ```
-cast computer remote                                    # each host: apps, chrome, last activity
-cast computer remote grant  --host <id> [--session <id>…] [--for 8h] [--apps …]
-cast computer remote revoke --host <id>
+swarm computer remote                                    # each host: apps, chrome, last activity
+swarm computer remote grant  --host <id> [--session <id>…] [--for 8h] [--apps …]
+swarm computer remote revoke --host <id>
 ```
 
 ## Failure messages
@@ -193,7 +193,7 @@ Each names what is missing and the one step that fixes it. All refusals carry th
 | Link file, `/healthz` unreachable                      | `<laptop> is not reachable over its link (off, asleep or offline)`                                                                                     |
 | Proof fails                                            | `<laptop> refused this host's key (revoked there)`, plus the Run card to link again                                                                    |
 | Bridge too old (no `/computer`)                        | `<laptop> runs a cast too old to share its apps: cast devices update <laptop>`                                                                         |
-| No grant                                               | `<laptop> has not let this host drive its apps. Ask your person:` plus the Run card for `cast computer remote grant --host <id>` on the laptop         |
+| No grant                                               | `<laptop> has not let this host drive its apps. Ask your person:` plus the Run card for `swarm computer remote grant --host <id>` on the laptop        |
 | Grant is session-scoped, different session             | `<laptop> let session <x> on this host drive its apps, not this one`, plus the card                                                                    |
 | Grant expired                                          | `this host's access to <laptop>'s apps expired <when>`, plus the card                                                                                  |
 | Helper not granted on the laptop                       | `remote_refused`: `<laptop>'s computer helper lacks <accessibility/screen recording>: cast devices setup <laptop> computer --start` (existing command) |
@@ -203,7 +203,7 @@ Each names what is missing and the one step that fixes it. All refusals carry th
 
 ## Latency
 
-Round 3, 2026-11-14: cloud host codecast-linux-mbp2-offload-2 (us-west-2) to
+Round 3, 2026-11-14: cloud host swarm-linux-mbp2-offload-2 (us-west-2) to
 MacBook-Pro-2's helper, TextEdit at the back, one socket held, n=20 per verb
 (`apps/cli/scripts/computer-remote-bench.ts`). Network RTT laptop to host: TCP connect
 p50 138 ms. The laptop's load average was 18 to 40 during the runs, so the
@@ -234,7 +234,7 @@ be a Convex change landed from the main tree.
 - `computer/remoteGrant.ts`: the grant, its checks, the method allowlist.
 - `computer/remoteServe.ts`: the laptop end on the bridge's `/computer` face.
 - `computer/remoteClient.ts`: the host end (`RemoteComputerClient`).
-- `computer/remoteCommands.ts`: `cast computer remote [grant|revoke]`.
+- `computer/remoteCommands.ts`: `swarm computer remote [grant|revoke]`.
 - `browser/bridge/host.ts`: the `/computer` upgrade, `hostAllowsBrowser`, and the wiring in `runBridgeHost`.
 - `browser/bridge/laptopLink.ts`, `cloud/browserLink.ts`: per-laptop link files and ports, `proveLaptopBridge`.
 - `browser/bridge/transport.ts`: binary frames on request.

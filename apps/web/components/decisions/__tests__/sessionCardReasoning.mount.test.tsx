@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { expect, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import type { QueueItem } from "../../../lib/decisionQueue";
@@ -356,7 +356,7 @@ test("scrolling up off the top of the sheet folds it and puts the thread on the 
           id: "t1",
           name: "Bash",
           input:
-            'cast decide "Run the one time root seat on prod now, or wait?"',
+            'swarm decide "Run the one time root seat on prod now, or wait?"',
         },
       ],
     }),

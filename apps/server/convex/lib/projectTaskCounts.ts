@@ -1,15 +1,15 @@
 import type { Id } from "../_generated/dataModel";
-import { isOnProjectBoard, type ProjectProgress } from "@codecast/tasks";
+import { isOnProjectBoard, type ProjectProgress } from "@swarm/tasks";
 import { heldKeysFor } from "./accessKeys";
 
 // Per-project task counts without reading the project's tasks. A project can
 // hold thousands of tasks (12k on prod), and counting them per list call read
-// tens of MB and timed out `cast project ls`. One project_task_counts row holds
+// tens of MB and timed out `swarm project ls`. One project_task_counts row holds
 // how many of a project's tasks sit in one (workspace, status) bucket; the write
 // interceptor (changeLog.ts) moves a task between buckets on every write, and a
 // reader sums the buckets whose workspace key it holds.
 //
-// Only rows the project's board shows are counted (@codecast/tasks
+// Only rows the project's board shows are counted (@swarm/tasks
 // isOnProjectBoard), so every surface prints the board's number.
 //
 // Backfill and live writes share one cursor (project_task_count_state): a task

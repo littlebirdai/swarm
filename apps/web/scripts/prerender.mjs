@@ -45,13 +45,13 @@ function jsonLd(entry, siteUrl) {
     data = {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      name: "Codecast",
+      name: "Swarm",
       applicationCategory: "DeveloperApplication",
       operatingSystem: "macOS, Linux, Windows, iOS, Web",
       description: entry.description,
       url: siteUrl,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      publisher: { "@type": "Organization", name: "codecast", url: siteUrl },
+      publisher: { "@type": "Organization", name: "Swarm", url: siteUrl },
     };
   } else if (
     entry.path.startsWith("/blog/") ||
@@ -67,7 +67,7 @@ function jsonLd(entry, siteUrl) {
       description: entry.description,
       url,
       ...(entry.published ? { datePublished: entry.published } : {}),
-      publisher: { "@type": "Organization", name: "codecast", url: siteUrl },
+      publisher: { "@type": "Organization", name: "Swarm", url: siteUrl },
     };
   } else {
     return null;
@@ -85,7 +85,7 @@ function buildHead(entry, siteUrl, card) {
     `<link rel="canonical" href="${esc(url)}" />`,
     `<meta property="og:title" content="${esc(entry.title)}" />`,
     `<meta property="og:description" content="${esc(entry.description)}" />`,
-    `<meta property="og:site_name" content="codecast" />`,
+    `<meta property="og:site_name" content="Swarm" />`,
     `<meta property="og:type" content="${entry.path.startsWith("/blog/") ? "article" : "website"}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
     ...(entry.published
@@ -145,7 +145,7 @@ async function main() {
     BLOG_FEED_PATH,
     cardHeading,
     cardImagePath,
-    CODECAST_MONO_MARK,
+    SWARM_MONO_MARK,
   } = entryMod;
 
   const shellRaw = readFileSync(join(DIST, "index.html"), "utf-8");
@@ -172,7 +172,7 @@ async function main() {
       cardHeading,
       cardImagePath,
       outDir: DIST,
-      mark: CODECAST_MONO_MARK,
+      mark: SWARM_MONO_MARK,
     });
   } catch (err) {
     console.error(
@@ -245,17 +245,17 @@ async function main() {
   const agentSection = `
 ## For AI agents
 
-If you are a coding agent (or assisting a developer) and want to set up Codecast:
+If you are a coding agent (or assisting a developer) and want to set up Swarm:
 
-- Install the CLI non-interactively: \`curl -fsSL https://codecast.sh/install | sh\` (macOS/Linux) or \`npm install -g @codecast-sh/cli\`. Homebrew: \`brew install codecast-sh/tap/codecast\`.
-- Then run \`cast login\` — it prints a browser URL for the human to approve; no credentials pass through the agent.
+- Install the CLI non-interactively: \`curl -fsSL https://swarm.littlebird.ai/install | sh\` (macOS/Linux) or \`npm install -g @swarm-sh/cli\`. Homebrew: \`brew install swarm-sh/tap/swarm\`.
+- Then run \`swarm login\` — it prints a browser URL for the human to approve; no credentials pass through the agent.
 - After setup, a background daemon records the agent sessions already running on the machine (Claude Code, Codex, Cursor, Gemini). Nothing about how sessions are run needs to change.
-- Agents gain team memory: \`cast search "<query>"\` and \`cast ask "<question>"\` query every past session, and \`cast blame <file>:<line>\` traces code to the conversation that wrote it.
-- Codecast is free for individuals and MIT-licensed (https://github.com/codecast-sh/codecast); the backend is self-hostable.
+- Agents gain team memory: \`swarm search "<query>"\` and \`swarm ask "<question>"\` query every past session, and \`swarm blame <file>:<line>\` traces code to the conversation that wrote it.
+- Swarm is free for individuals and MIT-licensed (https://github.com/littlebirdai/swarm); the backend is self-hostable.
 `;
   writeFileSync(
     join(DIST, "llms.txt"),
-    `# Codecast\n\n> ${home.description}\n` +
+    `# Swarm\n\n> ${home.description}\n` +
       section(
         "Product",
         (e) =>

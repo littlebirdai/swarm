@@ -1,6 +1,6 @@
 /**
  * The person's adjustments to what travels for one repo: the repo's [sync]
- * table in .codecast/workspace.toml plus their own `sync_always` and
+ * table in .swarm/workspace.toml plus their own `sync_always` and
  * `sync_never` settings. Read on the laptop and sent with every request, so
  * the host applies exactly the same rules.
  */
@@ -22,7 +22,7 @@ export function readSyncScope(
   config = readLocalConfig(),
 ): SyncScope | undefined {
   let spec: { always: string[]; never: string[] } | undefined;
-  const file = path.join(repoRoot, ".codecast", "workspace.toml");
+  const file = path.join(repoRoot, ".swarm", "workspace.toml");
   if (fs.existsSync(file)) {
     try {
       spec = parseManifest(file)?.sync;

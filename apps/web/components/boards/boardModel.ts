@@ -54,7 +54,7 @@ export const BOARD_SHORTCUT_SECTIONS: {
       ["Pen", ["P"]],
       ["Sticker", ["E"]],
       ["Comment", ["C"]],
-      ["Codecast object", ["O"]],
+      ["Swarm object", ["O"]],
       ["Place one (tool armed)", ["Enter"]],
       ["Keep tool on", ["Q"]],
       ["Ask agent", ["A"]],

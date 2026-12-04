@@ -27,7 +27,7 @@ import {
 import { readSessionMoment, SESSION_LINE_FORMS } from "../../adapters/moment";
 import { gate, type SurfaceImpl } from "../../surface";
 
-// `cast read <id> --ask "<question>"` replayed as prod runs it: the terms
+// `swarm read <id> --ask "<question>"` replayed as prod runs it: the terms
 // call, then the answer over the lines prod's own readRows, selectAskContext
 // and buildAskPrompt choose with those terms. The terms reply decides which
 // lines match, so the snapshot holds the asked-about session's rows, not a
@@ -50,7 +50,7 @@ export interface AskSnap {
   title: string;
   /** The asked-about session's rows when the question was asked, oldest first, each non-empty. */
   rows: Row[];
-  /** Where the question was asked, for a real `cast read --ask`. */
+  /** Where the question was asked, for a real `swarm read --ask`. */
   asked_in?: { conversation: string; line: number };
   approximate?: string[];
 }
@@ -107,7 +107,7 @@ export function citationCheck(
 /** The judge reads the question with a selection made from the question's own words, in this many characters. */
 export const JUDGE_CONTEXT_CHARS = 60_000;
 
-const REF_FORMS = `ask@ needs the session line holding a \`cast read <id> --ask "<question>"\` call, like ask@jx7c6zk:142 (${SESSION_LINE_FORMS})`;
+const REF_FORMS = `ask@ needs the session line holding a \`swarm read <id> --ask "<question>"\` call, like ask@jx7c6zk:142 (${SESSION_LINE_FORMS})`;
 
 const asMessage = (r: Row): AskMessage & { _id: string } => ({
   _id: r._id,
@@ -140,15 +140,15 @@ function commandsOf(row: Row): string[] {
 }
 
 /**
- * The first `cast read [<id>] ... --ask "<question>"` in some shell text:
+ * The first `swarm read [<id>] ... --ask "<question>"` in some shell text:
  * the session it asks about (null for the asking session itself, the way
- * `cast read --ask` and `cast read self --ask` read it) and the question.
+ * `swarm read --ask` and `swarm read self --ask` read it) and the question.
  */
 export function parseAskCall(
   text: string,
 ): { target: string | null; question: string } | null {
   const m =
-    /\bcast read((?:\s+(?!--ask\b)[^\s|;&]+)*)\s+--ask\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/.exec(
+    /\bswarm read((?:\s+(?!--ask\b)[^\s|;&]+)*)\s+--ask\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/.exec(
       text,
     );
   if (!m) return null;
@@ -189,7 +189,7 @@ const impl: SurfaceImpl = {
     const call = commandsOf(m.at).map(parseAskCall).find(Boolean);
     if (!call)
       throw new UsageError(
-        `line ${m.line} of ${m.conversation.id} has no \`cast read <id> --ask "<question>"\` call: ${REF_FORMS}`,
+        `line ${m.line} of ${m.conversation.id} has no \`swarm read <id> --ask "<question>"\` call: ${REF_FORMS}`,
       );
     if (call.target?.includes("$"))
       throw new UsageError(

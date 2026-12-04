@@ -1,20 +1,20 @@
 // The graphs a project's work actually runs (docs/architecture/line-map.md
 // LX5). A project's causes need not all run one graph: Union's Agent Quality
-// causes mostly run Union's own AgentWatch graph, the rest codecast's line.
+// causes mostly run Union's own AgentWatch graph, the rest swarm's line.
 // Every run records the graph it ran (its workflow row, workflow_name,
 // graph_nodes), so the graphs are read off the runs, never assumed. Pure: no
 // store, no React.
 //
 // Also here: what a station is for and who does it, in one plain sentence
 // each, for any graph's stations, and the shape a graph that is not
-// codecast's line takes on the map (its terminal steps folded into the map's
+// swarm's line takes on the map (its terminal steps folded into the map's
 // ends, its stations given a phase).
-import { DEFAULT_STEPS_LABEL } from "@codecast/flows/lineSlug";
-import { CARD_GATE_NODE_ID, LINE_END_NODES } from "@codecast/line/changeCard";
-import { DEFAULT_LINE_SLUG } from "@codecast/flows/lineSlug";
-import { isRepoLineSlug } from "@codecast/line/lineProfile";
+import { DEFAULT_STEPS_LABEL } from "@swarm/flows/lineSlug";
+import { CARD_GATE_NODE_ID, LINE_END_NODES } from "@swarm/line/changeCard";
+import { DEFAULT_LINE_SLUG } from "@swarm/flows/lineSlug";
+import { isRepoLineSlug } from "@swarm/line/lineProfile";
 import { choiceWords, stationWords, type LinePhaseKey } from "./run-report";
-import { PHASE_ORDER, guessPhase } from "@codecast/flows/linePhases";
+import { PHASE_ORDER, guessPhase } from "@swarm/flows/linePhases";
 import { knownName } from "./source-names";
 export { fileStepLabel, stepLabel } from "./run-report";
 
@@ -34,17 +34,17 @@ export type GraphRun = {
   updated_at: number;
 };
 
-/** codecast's own line: the shipped graph, a project's customized copy of it, or a repo's copy. */
-export const CODECAST_LINE = DEFAULT_LINE_SLUG;
+/** swarm's own line: the shipped graph, a project's customized copy of it, or a repo's copy. */
+export const SWARM_LINE = DEFAULT_LINE_SLUG;
 
 /** The graph a run ran exactly: its workflow slug, else its name. One process can have several of these (a trial, a second round). */
 export function graphVersionOf(
   run: Pick<GraphRun, "workflow_slug" | "workflow_name">,
 ): string {
   return (
-    (run.workflow_slug || run.workflow_name || CODECAST_LINE)
+    (run.workflow_slug || run.workflow_name || SWARM_LINE)
       .trim()
-      .toLowerCase() || CODECAST_LINE
+      .toLowerCase() || SWARM_LINE
   );
 }
 
@@ -53,15 +53,15 @@ const VERSION_WORD = /^(trial|r\d+|v\d+|round\d*|copy|test)$/;
 
 /**
  * The process a graph version belongs to: one key per process, whatever copy
- * or trial ran. Codecast's line in any form (a project's customized copy, a
- * repo's) is codecast's line; a known product's graph with only version words
+ * or trial ran. Swarm's line in any form (a project's customized copy, a
+ * repo's) is swarm's line; a known product's graph with only version words
  * after its name ("agentwatch-trial-r2") is that product's process, and one
  * naming another route ("agentwatch_trial_judge") is that route's own process
  * ("agentwatch-judge"), drawn with its own steps.
  */
 export function processKeyOf(version: string): string {
-  const v = version.trim().toLowerCase() || CODECAST_LINE;
-  if (isCodecastLine(v)) return CODECAST_LINE;
+  const v = version.trim().toLowerCase() || SWARM_LINE;
+  if (isCodecastLine(v)) return SWARM_LINE;
   const [first, ...rest] = v.split(/[-_\s]+/);
   if (!rest.length || !knownName(first)) return v;
   const route = rest.filter((w) => !VERSION_WORD.test(w));
@@ -75,11 +75,9 @@ export function graphKeyOf(
   return processKeyOf(graphVersionOf(run));
 }
 
-/** Whether a graph key is codecast's line in one of its forms. */
+/** Whether a graph key is swarm's line in one of its forms. */
 export const isCodecastLine = (key: string) =>
-  key === CODECAST_LINE ||
-  isRepoLineSlug(key) ||
-  key.startsWith(`${CODECAST_LINE}-`);
+  key === SWARM_LINE || isRepoLineSlug(key) || key.startsWith(`${SWARM_LINE}-`);
 
 /** A graph's name as a reader says it. */
 export function graphTitle(
@@ -89,9 +87,9 @@ export function graphTitle(
 ): string {
   // A flow that names itself (the graph's `label`) reads as written.
   if (label?.trim()) return label.trim();
-  if (key === CODECAST_LINE) return DEFAULT_STEPS_LABEL;
+  if (key === SWARM_LINE) return DEFAULT_STEPS_LABEL;
   if (isRepoLineSlug(key)) return "This repo's own steps";
-  if (key.startsWith(`${CODECAST_LINE}-`))
+  if (key.startsWith(`${SWARM_LINE}-`))
     return `${DEFAULT_STEPS_LABEL}, customized`;
   // A process is named for itself, never for the version its newest run happened to run.
   const version = name?.trim().toLowerCase().replace(/\s+/g, "-");
@@ -153,7 +151,7 @@ export function processName(
   };
 }
 
-/** The processes in the order a picker lists them, which never moves with a filter: codecast's line first, then by name. */
+/** The processes in the order a picker lists them, which never moves with a filter: swarm's line first, then by name. */
 export function graphPickOrder<G extends { key: string; title: string }>(
   graphs: ReadonlyArray<G>,
 ): G[] {
@@ -243,7 +241,7 @@ export function newestGraphByTask(
  * Which process each problem belongs to, the one rule every count reads: the
  * graph its newest run ran; a problem no run has taken yet, the graph its
  * project's runs mostly ran; with no project or no runs there, the first
- * process in the picker's order; with no runs at all, codecast's line.
+ * process in the picker's order; with no runs at all, swarm's line.
  * So every problem sits under exactly one process, and per-process counts sum
  * to the whole.
  */
@@ -272,7 +270,7 @@ export function processIndex(
   const fallback =
     graphPickOrder(
       [...overall.keys()].map((key) => ({ key, title: graphTitle(key) })),
-    )[0]?.key ?? CODECAST_LINE;
+    )[0]?.key ?? SWARM_LINE;
   const project = (id: string | null | undefined) =>
     (id ? ofProject.get(id) : undefined) ?? fallback;
   return {
@@ -363,7 +361,7 @@ export function projectGraphs(
 
 /** The graph to draw first: the one the URL names when the project runs it, else the one the person last picked
  *  (`last`), else the first in the picker's fixed order (graphPickOrder). Never the busiest: run counts move as
- *  runs load, and a default that follows them flips the process under the reader. With no runs at all, codecast's line. */
+ *  runs load, and a default that follows them flips the process under the reader. With no runs at all, swarm's line. */
 export function pickGraph(
   graphs: ReadonlyArray<ProjectGraph>,
   asked: string | null | undefined,
@@ -374,10 +372,10 @@ export function pickGraph(
     const key = want ? processKeyOf(want) : null;
     if (key && graphs.some((g) => g.key === key)) return key;
   }
-  return graphPickOrder(graphs)[0]?.key ?? CODECAST_LINE;
+  return graphPickOrder(graphs)[0]?.key ?? SWARM_LINE;
 }
 
-// ── a graph that is not codecast's line, ready for the map ───────────────────
+// ── a graph that is not swarm's line, ready for the map ───────────────────
 
 export type GraphNodeIn = {
   id: string;
@@ -442,7 +440,7 @@ export { guessPhase };
 /** A foreign graph as the map draws it: its terminal steps leave the station
  *  list and become the map's ends (`ends`, read by buildLineMap), and every
  *  station carries a phase. Watch and drop keep their stations, as on
- *  codecast's line. */
+ *  swarm's line. */
 export function graphForMap<N extends GraphNodeIn, E extends GraphEdgeIn>(
   nodes: ReadonlyArray<N>,
   edges: ReadonlyArray<E>,
@@ -530,7 +528,7 @@ export function stationWho(
   return "agent";
 }
 
-/** Steps common to repo lines that codecast's own line does not have. */
+/** Steps common to repo lines that swarm's own line does not have. */
 const MORE_DOES: Record<string, string> = {
   shared:
     "Loads the answers people already gave on earlier problems, so no one is asked twice",
@@ -600,7 +598,7 @@ export function gateOptions(
 }
 
 /** One plain sentence: what the station is for. On another graph (`foreign`)
- *  a step that shares an id with codecast's line may do something else
+ *  a step that shares an id with swarm's line may do something else
  *  (AgentWatch's dissolve is its first look), so its own instructions speak first. */
 export function stationPurpose(
   n: GraphNodeIn,

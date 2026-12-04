@@ -15,7 +15,7 @@ import {
 } from "../lib/daemonHealthCopy";
 import { useAppOffline } from "../hooks/useAppOffline";
 import { useInboxStore } from "../store/inboxStore";
-import { deviceDisplayName, isRemoteHost } from "@codecast/machines/deviceName";
+import { deviceDisplayName, isRemoteHost } from "@swarm/machines/deviceName";
 import { HoverCard } from "./ui/HoverCard";
 import { StatusPanelHeader, StatusPanelSection } from "./StatusPanel";
 import { useHooksReminderHidden } from "../lib/hooksReminder";
@@ -218,7 +218,7 @@ export function SessionDaemonChip({
 }
 
 /**
- * A quiet mark on a session whose machine has codecast's hooks turned off:
+ * A quiet mark on a session whose machine has swarm's hooks turned off:
  * that session's status and delivery run on slower fallbacks, so the header
  * says why and where to turn them back on. Never a pill and never pulsing: the
  * person may have turned them off on purpose, and they can hide the mark for
@@ -244,7 +244,7 @@ export function SessionHooksOffChip({
   const panel = (
     <div className="min-w-0">
       <StatusPanelHeader
-        kicker="Codecast hooks"
+        kicker="Swarm hooks"
         color="var(--sol-text-muted)"
         headline="Off on this machine"
       />
@@ -268,7 +268,7 @@ export function SessionHooksOffChip({
       <TopbarButton
         desktopOnly
         data-hooks-off
-        aria-label="Codecast hooks are off on this machine"
+        aria-label="Swarm hooks are off on this machine"
         onClick={(e: React.MouseEvent) => {
           e.stopPropagation();
           useInboxStore.getState().openSettingsModal("harness");

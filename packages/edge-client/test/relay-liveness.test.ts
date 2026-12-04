@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
-import { RELAY_SESSION_LIVENESS_CAPABILITY } from "@codecast/edge-contract";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { RELAY_SESSION_LIVENESS_CAPABILITY } from "@swarm/edge-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
 import {
   parseRelayClientFrame,
   type RelayClientFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import * as Effect from "effect/Effect";
 import { Random } from "effect/Random";
 import { adjust } from "effect/testing/TestClock";

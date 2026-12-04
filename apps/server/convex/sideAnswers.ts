@@ -6,7 +6,7 @@
 // effect lands here (askCore): it checks the question and the asker's access,
 // inserts a pending row keyed by the composer's client id, and schedules
 // `answer`. The answer is the same no-tools, cheap-model read as
-// `cast read <id> --ask` (sessionAsk.answerQuestion), run for the asker by
+// `swarm read <id> --ask` (sessionAsk.answerQuestion), run for the asker by
 // user id, and it patches the row answered or failed. The web reads the rows
 // through listForConversation into the sideAnswers store collection.
 //
@@ -36,7 +36,7 @@ import { ASK_MAX_QUESTION_CHARS } from "./lib/sessionAsk";
 import {
   SIDE_ANSWER_EXPIRE_MS,
   type SideAnswerRow,
-} from "@codecast/sessions/sessionAsk";
+} from "@swarm/sessions/sessionAsk";
 
 /** How many of a person's side answers on one conversation the panel holds. */
 export const SIDE_ANSWERS_LIMIT = 50;

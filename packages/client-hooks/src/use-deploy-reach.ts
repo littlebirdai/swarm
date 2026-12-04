@@ -5,10 +5,10 @@
 // lost access) removes the row, so the reader draws nothing. The collection is
 // capped like the detail collections (lib/detailRows): the reader pins its row.
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { DeployReach } from "@codecast/deploys/deployReach";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { cachedAt, pinDetailRows } from "@codecast/inbox/detail-rows";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { DeployReach } from "@swarm/deploys/deployReach";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { cachedAt, pinDetailRows } from "@swarm/inbox/detail-rows";
 import { useSyncCollection } from "./use-sync-collection";
 import { useWatchEffect } from "./use-watch-effect";
 

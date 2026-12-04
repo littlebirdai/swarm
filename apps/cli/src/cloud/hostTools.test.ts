@@ -296,7 +296,7 @@ describe("helper extraction from hook commands, shebangs and skill text", () => 
     expect(script).not.toContain("chmod +x");
   });
 
-  test("Codecast-owned hooks are installed by the host and their embedded code is not a portable tool requirement", () => {
+  test("Swarm-owned hooks are installed by the host and their embedded code is not a portable tool requirement", () => {
     write(
       home,
       ".claude/settings.json",
@@ -307,7 +307,7 @@ describe("helper extraction from hook commands, shebangs and skill text", () => 
               hooks: [
                 {
                   type: "command",
-                  command: "~/.claude/hooks/codecast-status.sh",
+                  command: "~/.claude/hooks/swarm-status.sh",
                 },
               ],
             },
@@ -317,7 +317,7 @@ describe("helper extraction from hook commands, shebangs and skill text", () => 
     );
     write(
       home,
-      ".claude/hooks/codecast-status.sh",
+      ".claude/hooks/swarm-status.sh",
       "#!/bin/bash\npython3 <<'PY'\nimport json\nresult = time.time()\nPY\n",
     );
     expect(scanMirroredHelpers({ laptopHome: home }).tools).toEqual([]);
@@ -482,16 +482,16 @@ describe("hostToolsScript shape", () => {
     expect(s).toContain("bun install -g @mariozechner/pi-coding-agent@0.73.1");
     expect(s).toContain("$HOME/.opencode/bin");
     expect(s).toContain(`"$HOME/.local/node-${NODE_22_VERSION}"`);
-    expect(s).toContain("$HOME/.codecast/host-tools.json");
+    expect(s).toContain("$HOME/.swarm/host-tools.json");
     expect(s).toContain('[ "$(uname -s)" = Linux ] || INSTALL=0');
     expect(s).not.toMatch(/sudo (apt|npm|bun|curl)/);
     expect(s).not.toMatch(/\$\{[A-Za-z_]+\.[A-Za-z_]/);
     expect(s).not.toContain("undefined");
     expect(s).toContain("command -v shellcheck");
-    // Every installer download is bounded, the stamp goes through an exclusive mktemp under a non-symlinked ~/.codecast, and the manifest is read back even without MCP checks.
+    // Every installer download is bounded, the stamp goes through an exclusive mktemp under a non-symlinked ~/.swarm, and the manifest is read back even without MCP checks.
     expect(s).not.toMatch(/curl (?!-fsSL --connect-timeout 10 --max-time 300)/);
-    expect(s).toContain('mktemp "$HOME/.codecast/.host-tools.json.XXXXXX"');
-    expect(s).toContain('[ -L "$HOME/.codecast" ]');
+    expect(s).toContain('mktemp "$HOME/.swarm/.host-tools.json.XXXXXX"');
+    expect(s).toContain('[ -L "$HOME/.swarm" ]');
     expect(s).not.toMatch(/\$\$\.tmp/);
     expect(hostToolsScript({ ...required, mcp: [] })).toContain(
       "__MCP_OVERRIDES__",
@@ -667,7 +667,7 @@ describe("the script run locally against a temp HOME (stubs on PATH, no network)
       },
     ]);
     expect(r.install).toBe(false);
-    const stamp = path.join(home, ".codecast", "host-tools.json");
+    const stamp = path.join(home, ".swarm", "host-tools.json");
     expect(fs.statSync(stamp).mode & 0o777).toBe(0o600);
     expect(
       parseHostToolsStamp(fs.readFileSync(stamp, "utf-8"))?.missing[0].tool,
@@ -944,7 +944,7 @@ trust_level = "trusted"
   });
 
   test("readMcpSources with registrations: the repo's and its worktrees' claude.json scopes, the repo's .mcp.json, and the root remap; retired registrations are ignored", () => {
-    const worktree = path.join(repo, ".codecast/worktrees/fix");
+    const worktree = path.join(repo, ".swarm/worktrees/fix");
     write(
       home,
       ".claude.json",
@@ -1049,7 +1049,7 @@ trust_level = "trusted"
 
   test("mcpChecks spells project definitions the way the mirror writes them on the host (roots remapped, home absolute), collapses identical worktree repeats, and keeps laptop_command laptop-side", () => {
     const proj = path.join(home, "src/repo");
-    const worktree = path.join(proj, ".codecast/worktrees/fix");
+    const worktree = path.join(proj, ".swarm/worktrees/fix");
     const sources: McpSources = {
       codex: {},
       claude: { global: { command: `${home}/bin/g` } },
@@ -1074,7 +1074,7 @@ trust_level = "trusted"
       "global@global",
       "other@/elsewhere/other",
       "native@/home/ubuntu/work/repo",
-      "native@/home/ubuntu/work/repo/.codecast/worktrees/fix",
+      "native@/home/ubuntu/work/repo/.swarm/worktrees/fix",
     ]);
     expect(checks[0]).toMatchObject({
       command: "/home/ubuntu/bin/g",
@@ -1088,7 +1088,7 @@ trust_level = "trusted"
       laptop_command: "~/src/repo/bin/native --data=~/data",
     });
     expect(checks[3]).toMatchObject({
-      command: "/home/ubuntu/work/repo/.codecast/worktrees/fix/bin/native",
+      command: "/home/ubuntu/work/repo/.swarm/worktrees/fix/bin/native",
     });
     expect(JSON.stringify(checks)).not.toContain(home);
     // Without a host home the spelling falls back to `~`, and the same definitions collapse the same way.
@@ -1096,7 +1096,7 @@ trust_level = "trusted"
       "~/bin/g",
       "npx",
       "/home/ubuntu/work/repo/bin/native",
-      "/home/ubuntu/work/repo/.codecast/worktrees/fix/bin/native",
+      "/home/ubuntu/work/repo/.swarm/worktrees/fix/bin/native",
     ]);
   });
 
@@ -1210,7 +1210,7 @@ trust_level = "trusted"
     );
   });
 
-  test("the host-side writer: 0600 under a 0700 ~/.codecast, exclusive temp, nothing left behind, a symlinked ~/.codecast refused, a planted temp never followed", () => {
+  test("the host-side writer: 0600 under a 0700 ~/.swarm, exclusive temp, nothing left behind, a symlinked ~/.swarm refused, a planted temp never followed", () => {
     process.env.HOME = home;
     const sh = (input: string) =>
       spawnSync(
@@ -1218,7 +1218,7 @@ trust_level = "trusted"
         ["-c", codecastFileWriteCommand("host-mcp-overrides.json")],
         { input, encoding: "utf-8", env: process.env },
       );
-    const file = path.join(home, ".codecast/host-mcp-overrides.json");
+    const file = path.join(home, ".swarm/host-mcp-overrides.json");
     expect(sh("first\n").status).toBe(0);
     expect(fs.readFileSync(file, "utf-8")).toBe("first\n");
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
@@ -1228,7 +1228,7 @@ trust_level = "trusted"
     fs.writeFileSync(marker, "untouched");
     fs.symlinkSync(
       marker,
-      path.join(home, ".codecast/.host-mcp-overrides.json.tmp"),
+      path.join(home, ".swarm/.host-mcp-overrides.json.tmp"),
     );
     expect(sh("second\n").status).toBe(0);
     expect(fs.readFileSync(file, "utf-8")).toBe("second\n");
@@ -1237,21 +1237,21 @@ trust_level = "trusted"
       ".host-mcp-overrides.json.tmp",
       "host-mcp-overrides.json",
     ]);
-    // A symlinked ~/.codecast is refused and the directory it points at gets nothing.
+    // A symlinked ~/.swarm is refused and the directory it points at gets nothing.
     const linked = path.join(dir, "linked-home");
     const outside = path.join(dir, "outside");
     fs.mkdirSync(linked);
     fs.mkdirSync(outside);
-    fs.symlinkSync(outside, path.join(linked, ".codecast"));
+    fs.symlinkSync(outside, path.join(linked, ".swarm"));
     const r = spawnSync(
       "/bin/sh",
       ["-c", codecastFileWriteCommand("host-mcp-overrides.json")],
       { input: "x", encoding: "utf-8", env: { ...process.env, HOME: linked } },
     );
     expect(r.status).toBe(3);
-    expect(r.stderr).toContain("symlinked ~/.codecast");
+    expect(r.stderr).toContain("symlinked ~/.swarm");
     expect(fs.readdirSync(outside)).toEqual([]);
-    // The tools script's own stamp goes through the same writer: with a symlinked ~/.codecast it still answers, and writes nothing outside.
+    // The tools script's own stamp goes through the same writer: with a symlinked ~/.swarm it still answers, and writes nothing outside.
     const script = hostToolsScript(
       {
         node: { minMajor: 20, install: NODE_22_VERSION, source: "x" },
@@ -1396,7 +1396,7 @@ trust_level = "trusted"
     expect(parseMcpLines("nothing")).toEqual({ resolved: new Map() });
   });
 
-  test("classifyMcp: an .app command is unsupported (with the cast browser hint for a computer-use server), an unresolved npx is missing_portable, a resolved command is ok", () => {
+  test("classifyMcp: an .app command is unsupported (with the swarm browser hint for a computer-use server), an unresolved npx is missing_portable, a resolved command is ok", () => {
     const checks = mcpChecks(
       {
         codex: {
@@ -1416,7 +1416,7 @@ trust_level = "trusted"
       ["own", "missing_portable"],
       ["sys", "ok"],
     ]);
-    expect(c[0]!.reason).toMatch(/\.app bundle.*cast browser/);
+    expect(c[0]!.reason).toMatch(/\.app bundle.*swarm browser/);
     expect(c[1]!.reason).toMatch(/launcher `npx` is not on the host yet/);
     expect(c[2]!.reason).toMatch(/~\/bin\/tool is not on the host/);
     expect(c[3]!.reason).toBeUndefined();
@@ -1571,7 +1571,7 @@ trust_level = "trusted"
     write(home, "bin/notexec", "x", 0o644);
     write(
       home,
-      ".codecast/host-mcp-overrides.json",
+      ".swarm/host-mcp-overrides.json",
       JSON.stringify({
         version: 1,
         codex: {

@@ -1,9 +1,9 @@
 /**
- * The actions behind `cast accounts share | unshare | devices | pool`
+ * The actions behind `swarm accounts share | unshare | devices | pool`
  * (declared in index.ts, loaded only when one runs): the account pool from the
  * shell. Each verb calls the server function the web's control calls
  * (accountPool.setAccountShares, setAccountDevices), the same way
- * `cast devices share` mirrors Settings > Machines.
+ * `swarm devices share` mirrors Settings > Machines.
  */
 
 import { fmt } from "./colors.js";
@@ -28,7 +28,9 @@ async function ownProfile(name: string) {
   const { die } = await devicesKit();
   const p = listProfiles().find((x) => x.name === name);
   if (!p)
-    return die(`no saved profile "${name}" on this machine (cast accounts ls)`);
+    return die(
+      `no saved profile "${name}" on this machine (swarm accounts ls)`,
+    );
   if (p.pool_share_id)
     return die(
       `"${name}" is a teammate's account from the pool; only the person who shared it can take it back`,
@@ -153,7 +155,7 @@ export async function unshareAccount(
 
 /** Which of your machines run on one of your accounts: all of them (--all),
  *  the named ones, or none named: only the machine that holds it. */
-/** Which machines a pool row reaches, as `cast accounts pool` names it. */
+/** Which machines a pool row reaches, as `swarm accounts pool` names it. */
 export function accountReach(row: {
   team_id?: unknown;
   device_ids?: string[] | null;
@@ -165,8 +167,8 @@ export function accountReach(row: {
     : "holder only";
 }
 
-/** What `cast accounts devices` does with its arguments. Naming no machine
- *  only reads: on 2026-11-22 a bare `cast accounts devices <profile>`, run to
+/** What `swarm accounts devices` does with its arguments. Naming no machine
+ *  only reads: on 2026-11-22 a bare `swarm accounts devices <profile>`, run to
  *  see where an account ran, narrowed it to the one machine holding it. */
 export function devicesIntent(
   needles: string[],
@@ -203,7 +205,7 @@ export async function accountDevices(
     );
     console.log(
       fmt.muted(
-        `  narrow: cast accounts devices ${name} <machine>…   holder only: --only-this-machine   undo: --all`,
+        `  narrow: swarm accounts devices ${name} <machine>…   holder only: --only-this-machine   undo: --all`,
       ),
     );
     return;
@@ -248,7 +250,7 @@ export async function printPool(o: { json?: boolean }): Promise<void> {
   if (rows.length === 0) {
     console.log(
       fmt.muted(
-        "No pooled accounts. An account joins once a machine of yours holds it with a setup-token: cast accounts token <profile>",
+        "No pooled accounts. An account joins once a machine of yours holds it with a setup-token: swarm accounts token <profile>",
       ),
     );
     return;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
-import { TEAM_FEATURES } from "@codecast/policy/teamFeatures";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
+import { TEAM_FEATURES } from "@swarm/policy/teamFeatures";
 import {
   isRecentlyShipped,
   newSnippetsFor,

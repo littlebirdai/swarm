@@ -91,7 +91,7 @@ export function axe(args: string[], opts?: { timeoutMs?: number }): RunResult {
       status: null,
       stdout: "",
       stderr:
-        "axe is not installed (brew install cameroncooke/axe/axe, or `cast hosts setup` on a cloud Mac)",
+        "axe is not installed (brew install cameroncooke/axe/axe, or `swarm hosts setup` on a cloud Mac)",
     };
   return run(bin, args, opts);
 }
@@ -180,7 +180,7 @@ export const DEFAULT_POOL_SIZE = 3;
 
 /**
  * The pool, created when this machine has none: `size` iPhones named
- * "Codecast 1…n" on the newest iOS runtime, written to ~/.codecast/sim/pool.json.
+ * "Swarm 1…n" on the newest iOS runtime, written to ~/.swarm/sim/pool.json.
  * Devices of that name that already exist are reused, so a lost pool file never
  * multiplies devices.
  */
@@ -189,7 +189,7 @@ export function ensurePool(size = DEFAULT_POOL_SIZE): PoolDevice[] {
   if (pool.length) return pool;
   if (!hasSimctl())
     throw new Error(
-      "no simulators on this machine: Xcode is not installed (on a cloud Mac, `cast hosts setup` installs it)",
+      "no simulators on this machine: Xcode is not installed (on a cloud Mac, `swarm hosts setup` installs it)",
     );
   const pick = pickIphone(listRuntimes());
   if (!pick)
@@ -199,7 +199,7 @@ export function ensurePool(size = DEFAULT_POOL_SIZE): PoolDevice[] {
   const existing = listDevices();
   const devices: PoolDevice[] = [];
   for (let i = 1; i <= size; i++) {
-    const name = `Codecast ${i}`;
+    const name = `Swarm ${i}`;
     const found = existing.find((d) => d.name === name && d.available);
     if (found) {
       devices.push({ udid: found.udid, name });

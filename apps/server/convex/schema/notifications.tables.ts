@@ -41,7 +41,7 @@ export const notificationTables = {
     chat_message_id: v.optional(v.id("chat_messages")),
     participant_id: v.optional(v.id("session_participants")),
     participant_requested_at: v.optional(v.number()),
-    // Deep link the notification opens (e.g. codecast.sh/a/<slug>?c=<comment>
+    // Deep link the notification opens (e.g. swarm.littlebird.ai/a/<slug>?c=<comment>
     // — the artifact page opens that comment thread). Takes precedence over
     // the entity_type route when present.
     link: v.optional(v.string()),

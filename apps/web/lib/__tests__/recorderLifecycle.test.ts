@@ -11,7 +11,7 @@
 // them are the whole point, so mocking any of the three would test nothing.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
-import { parseRoomKey } from "@codecast/calls/callRoomKeys";
+import { parseRoomKey } from "@swarm/calls/callRoomKeys";
 import {
   bindRecorder,
   getRecorderStatus,
@@ -396,7 +396,7 @@ describe("system audio (desktop loopback)", () => {
   // descriptor dance in beforeEach restores `window` to absent afterwards.
   const onDesktop = () =>
     Object.defineProperty(globalThis, "window", {
-      value: { __CODECAST_ELECTRON__: {} },
+      value: { __SWARM_ELECTRON__: {} },
       configurable: true,
       writable: true,
     });

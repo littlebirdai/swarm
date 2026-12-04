@@ -16,7 +16,7 @@ const DAY = 86_400_000;
 
 const brief: GoalsBrief = {
   workspace: "team:t1",
-  workspace_name: "Codecast",
+  workspace_name: "Swarm",
   initiatives: [
     {
       short_id: "in-12",
@@ -75,7 +75,7 @@ const brief: GoalsBrief = {
 
 describe("renderGoalsBrief", () => {
   test("prints initiatives by priority with metric refs, then project charters", () => {
-    expect(renderGoalsBrief(brief, { now: NOW })).toBe(`# Goals of Codecast
+    expect(renderGoalsBrief(brief, { now: NOW })).toBe(`# Goals of Swarm
 
 A goal_ref is a metric ref (\`in-N:key\`), a project's short id, \`line\`, or \`none\`.
 

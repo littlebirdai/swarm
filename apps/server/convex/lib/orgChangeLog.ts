@@ -5,7 +5,7 @@
 //
 // One gesture is one row however many cores it ran through: the outermost
 // core opens the row (`withOrgChange`), and what a nested core reports
-// (`noteOrgChange`) folds into it (@codecast/org/orgChange `mergeFact`). A core
+// (`noteOrgChange`) folds into it (@swarm/org/orgChange `mergeFact`). A core
 // called on its own, with no row open, writes a row of its own, so no door
 // can forget the log. The open row and the open batch ride the mutation's
 // ctx under a symbol.
@@ -27,7 +27,7 @@ import {
   type OrgOpenRow,
   type OrgPartyRef,
   type OrgSessionParent,
-} from "@codecast/org/orgChange";
+} from "@swarm/org/orgChange";
 import { personName } from "./sessionTell";
 import { computeWorkspaceKey } from "./access";
 import { capsFor, trustOf } from "./orgCaps";
@@ -305,7 +305,7 @@ function recordingDb(db: any, s: State): any {
   });
 }
 
-const LOG = Symbol.for("codecast.orgChangeLog");
+const LOG = Symbol.for("swarm.orgChangeLog");
 const stateOf = (ctx: any): State => (ctx[LOG] ??= { seq: new Map() });
 
 /** A role's boundary is its access key: a team role is the team's, a personal role its owner's. */

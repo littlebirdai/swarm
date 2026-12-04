@@ -5,7 +5,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { SessionModeToggles } from "./SessionModeToggles";
 import type { SessionMachine } from "../lib/sessionMachines";
-import { CLOUD_AGENT_PROVIDERS } from "@codecast/agent-clients/cloudAgents";
+import { CLOUD_AGENT_PROVIDERS } from "@swarm/agent-clients/cloudAgents";
 
 import { closeDomWindow } from "../test-helpers/domGlobals";
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -367,7 +367,7 @@ test("a problem no sign-in fixes (the provider changed, a limit, a workspace tha
     onToggleIsolated: () => {},
   };
   const sentence =
-    "Codex Cloud changed in a way codecast can't read yet. Syncing on Mac is paused and checks again every 5 minutes.";
+    "Codex Cloud changed in a way swarm can't read yet. Syncing on Mac is paused and checks again every 5 minutes.";
   const paused = mount(
     <SessionModeToggles
       {...props}

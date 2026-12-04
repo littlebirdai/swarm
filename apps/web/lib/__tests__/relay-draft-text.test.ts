@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   parseRelayClientFrame,
   parseRelayServerFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { relayDraftText } from "../relay-draft-text";
 
 const hub = { kind: "session", id: `viewer:${"c".repeat(32)}` } as const;

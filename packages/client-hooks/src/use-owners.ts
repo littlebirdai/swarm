@@ -20,12 +20,12 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { isConvexId } from "@codecast/entities";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
+import { isConvexId } from "@swarm/entities";
 import { useWatchEffect } from "./use-watch-effect";
 import { useQueryNoThrow } from "./use-query-no-throw";
-import { peopleOf } from "@codecast/team/memberKind";
+import { peopleOf } from "@swarm/team/memberKind";
 
 type OwnerInfo = {
   user_id: string;

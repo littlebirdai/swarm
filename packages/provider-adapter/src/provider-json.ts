@@ -1,4 +1,4 @@
-import type { EdgeJson } from "@codecast/edge-contract";
+import type { EdgeJson } from "@swarm/edge-contract";
 import * as Schema from "effect/Schema";
 
 export const json: Schema.Codec<EdgeJson> = Schema.suspend(() =>

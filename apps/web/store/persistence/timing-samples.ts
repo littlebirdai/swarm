@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/timing-samples";
+export * from "@swarm/persistence/timing-samples";

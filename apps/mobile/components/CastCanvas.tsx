@@ -56,7 +56,7 @@ function solTokensCss(): string {
 
 // A message whose ENTIRE body is raw HTML (emitted without the cast-canvas
 // fence) — web's looksLikeHtml twin, minus the DOMParser confirmation pass
-// (no DOM on RN). Codecast's own structured envelopes (skill/context/image and
+// (no DOM on RN). Swarm's own structured envelopes (skill/context/image and
 // hyphenated custom tags) are excluded by the tag regex.
 export function looksLikeHtmlMessage(content: string): boolean {
   const t = content.trim();

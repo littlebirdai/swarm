@@ -67,8 +67,8 @@ async function setup(
     const { registerBridgeCommands } = await import(${modulePath("commands.ts")});
     const program = new Command();
     registerBridgeCommands(program.command("browser"), { me: () => null });
-    await program.parseAsync(["bun", "cast", "browser", "extension", "setup", ...${JSON.stringify(args)}]);
-    if (globalThis.__openedFragment) (await import("node:fs")).writeFileSync(process.env.CODECAST_DIR + "/opened-fragment.json", JSON.stringify(globalThis.__openedFragment));
+    await program.parseAsync(["bun", "swarm", "browser", "extension", "setup", ...${JSON.stringify(args)}]);
+    if (globalThis.__openedFragment) (await import("node:fs")).writeFileSync(process.env.SWARM_DIR + "/opened-fragment.json", JSON.stringify(globalThis.__openedFragment));
   `;
   try {
     const stdout = join(dir, "stdout.log");
@@ -77,7 +77,7 @@ async function setup(
     writeFileSync(stderr, "");
     const proc = Bun.spawn([process.execPath, "--eval", script], {
       cwd: import.meta.dir,
-      env: { ...process.env, CODECAST_DIR: dir, NO_COLOR: "1" },
+      env: { ...process.env, SWARM_DIR: dir, NO_COLOR: "1" },
       stdout: Bun.file(stdout),
       stderr: Bun.file(stderr),
     });
@@ -164,7 +164,7 @@ test("--profile naming a profile without the extension sends that profile to the
   expect(out).toMatch(
     /OPENED_URL=\S+\/setup\/browser\S* PROFILE_ARGS=\["--profile-directory=Default"\]/,
   );
-  expect(out).toContain('cast browser extension setup --profile "personal"');
+  expect(out).toContain('swarm browser extension setup --profile "personal"');
 });
 
 test("several profiles: the pinned one is paired and the others are named", async () => {

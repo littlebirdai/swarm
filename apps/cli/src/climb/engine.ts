@@ -30,7 +30,7 @@ import type {
   EnvResult,
   EnvSplit,
   EnvStanding,
-} from "@codecast/goals/envs";
+} from "@swarm/goals/envs";
 import {
   CLIMB_AA_RUNS,
   baseMeanCases,
@@ -43,7 +43,7 @@ import {
   type ClimbBudget,
   type ClimbCard,
   type LevelNoise,
-} from "@codecast/goals/climb";
+} from "@swarm/goals/climb";
 import { parseEnvsText } from "../envDeclaration.js";
 import { parseLineProfileText, resolveLineProfile } from "../lineProfile.js";
 import {
@@ -223,10 +223,10 @@ const save = (dir: string, s: ClimbState) => writeSealed(dir, s);
 
 /** Every env the base declares, read at the base sha: what runs both sides and what candidates may not touch. */
 function baseDecls(root: string, base: string): EnvDeclaration[] {
-  const text = tryGit(root, ["show", `${base}:.codecast/envs.toml`]);
+  const text = tryGit(root, ["show", `${base}:.swarm/envs.toml`]);
   if (text === null)
     throw new ClimbStop(
-      `the base ${base.slice(0, 8)} declares no .codecast/envs.toml`,
+      `the base ${base.slice(0, 8)} declares no .swarm/envs.toml`,
       STOP.none,
     );
   return parseEnvsText(text);
@@ -247,7 +247,7 @@ const goalChecks = (
 
 /**
  * The repo's ceiling on what a climb of `goal` may spend, from
- * `.codecast/climb.toml` as committed at the base (so no station's edit, and
+ * `.swarm/climb.toml` as committed at the base (so no station's edit, and
  * no candidate's, moves it): `[goals."in-9".budget]` for one goal, else
  * `[budget]` for every goal, each with `usd` and `runs`. Null when the file
  * names none, and the climb's default holds.
@@ -257,14 +257,14 @@ export function repoCeiling(
   base: string,
   goal: string,
 ): { usd?: number; runs?: number } | null {
-  const text = tryGit(root, ["show", `${base}:.codecast/climb.toml`]);
+  const text = tryGit(root, ["show", `${base}:.swarm/climb.toml`]);
   if (!text) return null;
   let raw: any;
   try {
     raw = Bun.TOML.parse(text);
   } catch {
     throw new ClimbStop(
-      ".codecast/climb.toml at the base is not valid TOML",
+      ".swarm/climb.toml at the base is not valid TOML",
       STOP.none,
     );
   }
@@ -279,21 +279,21 @@ export function repoCeiling(
 
 export type PromoteMode = "line" | "experiment";
 /**
- * How the repo ships a promoted change, from `.codecast/climb.toml` at the
+ * How the repo ships a promoted change, from `.swarm/climb.toml` at the
  * base, `[promote] mode`: "line" files it as a task for the product's own
  * change line (a product that ships approved work live and runs a split test
  * only when a person asks), "experiment" puts a holdout experiment to a
  * person. Experiment when the file says nothing.
  */
 export function promoteMode(root: string, base: string): PromoteMode {
-  const text = tryGit(root, ["show", `${base}:.codecast/climb.toml`]);
+  const text = tryGit(root, ["show", `${base}:.swarm/climb.toml`]);
   if (!text) return "experiment";
   let raw: any;
   try {
     raw = Bun.TOML.parse(text);
   } catch {
     throw new ClimbStop(
-      ".codecast/climb.toml at the base is not valid TOML",
+      ".swarm/climb.toml at the base is not valid TOML",
       STOP.none,
     );
   }
@@ -301,7 +301,7 @@ export function promoteMode(root: string, base: string): PromoteMode {
   if (mode === undefined) return "experiment";
   if (mode !== "line" && mode !== "experiment")
     throw new ClimbStop(
-      `.codecast/climb.toml [promote] mode is "${mode}"; it is "line" or "experiment"`,
+      `.swarm/climb.toml [promote] mode is "${mode}"; it is "line" or "experiment"`,
       STOP.none,
     );
   return mode;
@@ -309,7 +309,7 @@ export function promoteMode(root: string, base: string): PromoteMode {
 
 /** The product's eval command as the line profile committed at the base names it: the gate no station or candidate can swap. */
 export function baseEvalCommand(root: string, base: string): string {
-  const text = tryGit(root, ["show", `${base}:.codecast/line.toml`]);
+  const text = tryGit(root, ["show", `${base}:.swarm/line.toml`]);
   if (!text) return "";
   try {
     return (
@@ -914,7 +914,7 @@ export function preflight(
     const d = declOf(decls, key);
     if (!d) {
       out.push(
-        `${key} (${what}) is not declared in .codecast/envs.toml at the base`,
+        `${key} (${what}) is not declared in .swarm/envs.toml at the base`,
       );
       return null;
     }
@@ -949,7 +949,7 @@ export function preflight(
     if (standings.find((x) => x.env === l.env)?.held) confirmable++;
     else
       out.push(
-        `${l.env} declares a held split but has no held set in codecast, so Confirm cannot run it (the product's runner puts one with cast env cases put ${l.env} --split held)`,
+        `${l.env} declares a held split but has no held set in codecast, so Confirm cannot run it (the product's runner puts one with swarm env cases put ${l.env} --split held)`,
       );
   }
   if (!confirmable && card.levels.some((l) => l.level !== "L0"))
@@ -1676,7 +1676,7 @@ export async function bindPromoted(
     );
   if (s.task && t.parent?.short_id !== s.task)
     throw new ClimbStop(
-      `${task} is not a subtask of the climb's task ${s.task} (cast task create --parent ${s.task})`,
+      `${task} is not a subtask of the climb's task ${s.task} (swarm task create --parent ${s.task})`,
       STOP.none,
     );
   s.promoted_task = task;

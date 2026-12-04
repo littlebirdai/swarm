@@ -4,7 +4,7 @@ import {
   asClaudeBackend,
   DEFAULT_CLAUDE_BACKEND,
   type ClaudeBackend,
-} from "@codecast/agent-clients/claudeBackend";
+} from "@swarm/agent-clients/claudeBackend";
 import { MINIMUM_CLAUDE_VERSION, versionAtLeast } from "./session.js";
 
 export type { ClaudeBackend };
@@ -15,7 +15,7 @@ export function chooseClaudeBackend(
 ): ClaudeBackend {
   return (
     asClaudeBackend(requested) ??
-    asClaudeBackend(env.CODECAST_CLAUDE_BACKEND) ??
+    asClaudeBackend(env.SWARM_CLAUDE_BACKEND) ??
     DEFAULT_CLAUDE_BACKEND
   );
 }

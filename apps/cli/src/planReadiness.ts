@@ -1,7 +1,7 @@
-// Which of a plan's tasks can start now, for `cast plan orchestrate`,
+// Which of a plan's tasks can start now, for `swarm plan orchestrate`,
 // `autopilot`, `status`, `wave` and the workflow runner's `ready_tasks`.
-// Readiness itself is graph.ts's (task-graph.md TG1), the same rule `cast task
-// ready` applies on the server, judged by @codecast/tasks planVerdicts, which the
+// Readiness itself is graph.ts's (task-graph.md TG1), the same rule `swarm task
+// ready` applies on the server, judged by @swarm/tasks planVerdicts, which the
 // plan's fenced task list reads too.
 //
 // Backlog counts as `open` (work not started) but is never ready: TG1 readies
@@ -17,8 +17,8 @@ import {
   type Readiness,
   type StatusOf,
   type WaitLabelOptions,
-} from "@codecast/tasks/graph";
-import { planVerdicts, type GraphOutside } from "@codecast/tasks/planVerdicts";
+} from "@swarm/tasks/graph";
+import { planVerdicts, type GraphOutside } from "@swarm/tasks/planVerdicts";
 
 export interface PlanReadiness<T> {
   statusOf: StatusOf;
@@ -148,7 +148,7 @@ export function stuckAdvice<T extends GraphTask & { short_id?: string }>(
     );
     return unread
       ? [
-          `${id}: a blocker this workspace cannot read; cast task show ${id} names it`,
+          `${id}: a blocker this workspace cannot read; swarm task show ${id} names it`,
         ]
       : [];
   });

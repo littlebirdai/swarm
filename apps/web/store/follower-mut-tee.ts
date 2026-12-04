@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/follower-mut-tee";
+export * from "@swarm/client-store/follower-mut-tee";

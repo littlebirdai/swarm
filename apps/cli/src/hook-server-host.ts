@@ -4,11 +4,11 @@ import type {
   ConversationCache,
   ClaudeSessionInfo,
 } from "./daemon-commands/dependencies.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type * as http from "http";
 import type { ConversationProjectInfo } from "./resumePlacement.js";
 import type { SyncService } from "./syncService.js";
-import type { SessionProcessFacade } from "@codecast/session-process";
+import type { SessionProcessFacade } from "@swarm/session-process";
 import type { Config } from "./config/types.js";
 import type { KeystrokeInference } from "./keystrokeInference.js";
 import type { PendingStatusPayload } from "./agent-status-send.js";

@@ -1,7 +1,7 @@
 // One commit.
 //
 // The page answers two questions at once: what changed, and who inside
-// codecast made it happen. The diff is the body; the header carries the join
+// swarm made it happen. The diff is the body; the header carries the join
 // (the session that wrote it, the tasks it names, the pull request it belongs
 // to) so a commit is never just a stranger's sha.
 //
@@ -16,8 +16,8 @@ import {
 } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { codeThreadRootKey } from "@codecast/comments";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { codeThreadRootKey } from "@swarm/comments";
 import {
   Check,
   ChevronLeft,
@@ -59,7 +59,7 @@ import {
 } from "../../../../../hooks/useLineComments";
 import { useCoarseNow } from "../../../../../hooks/useCoarseNow";
 import { useQueryNoThrow } from "../../../../../hooks/useQueryNoThrow";
-import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
+import { commitCarriesDiffs } from "@swarm/pull-requests/commitDiffs";
 import { useEnsureCommitFiles } from "../../../../../hooks/useEnsureCommitFiles";
 import { useWatchEffect } from "../../../../../hooks/useWatchEffect";
 import {
@@ -204,7 +204,7 @@ function CommitHeader({
 }) {
   const now = useCoarseNow(60_000);
   const family = useRepoFamily();
-  // The Codecast-Session trailer leaves the body and shows as the session pill
+  // The Swarm-Session trailer leaves the body and shows as the session pill
   // below, standing in for the commits table's link when ingest has none yet.
   const { message: shownMessage, session: trailerSession } = useSessionTrailer(
     commit.message,

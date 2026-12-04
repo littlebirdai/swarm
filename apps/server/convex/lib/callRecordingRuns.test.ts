@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { locateCallMoment } from "@codecast/calls/callRecordings";
+import { locateCallMoment } from "@swarm/calls/callRecordings";
 import {
   EGRESS_FINISHING_SAVE_TIMEOUT_MS,
   EGRESS_SAVE_TIMEOUT_MS,
@@ -633,7 +633,7 @@ describe("LiveKit's view onto a row", () => {
       "The recording stopped at LiveKit's time limit.",
     );
     const s3 =
-      "failed to upload: AccessDenied: Access Denied status code: 403, request id: 7f2a, host id: https://0123abcd.r2.cloudflarestorage.com/codecast-call-recordings/calls/k57x/1700-composite.mp4";
+      "failed to upload: AccessDenied: Access Denied status code: 403, request id: 7f2a, host id: https://0123abcd.r2.cloudflarestorage.com/swarm-call-recordings/calls/k57x/1700-composite.mp4";
     expect(plainEgressError(s3)).toEqual({
       error: "The video could not be saved to storage.",
       kind: "server",
@@ -657,7 +657,7 @@ describe("LiveKit's view onto a row", () => {
 
   test("a stored error from before the plain words is said plainly on the way out; plain words pass as they are", () => {
     const s3 =
-      "LiveKit: failed to upload: AccessDenied, host id: https://0123abcd.r2.cloudflarestorage.com/codecast-call-recordings/calls/k57x/a.mp4";
+      "LiveKit: failed to upload: AccessDenied, host id: https://0123abcd.r2.cloudflarestorage.com/swarm-call-recordings/calls/k57x/a.mp4";
     expect(plainStoredError(s3)).toBe(
       "The video could not be saved to storage.",
     );

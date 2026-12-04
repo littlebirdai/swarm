@@ -4,7 +4,7 @@ import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
 import * as flowMap from "./flowMap";
 import { foldRollup, recountFrom } from "./flowMap";
-import { FUNNEL_DAYS } from "@codecast/line/lineFunnel";
+import { FUNNEL_DAYS } from "@swarm/line/lineFunnel";
 import {
   DAY_MS,
   STALLED_MS,
@@ -14,7 +14,7 @@ import {
   utcDayKey,
   windowDays,
   type OutcomeTask,
-} from "@codecast/line/flowMap";
+} from "@swarm/line/flowMap";
 
 // The flow map (flowMap.ts): the hourly rollup of a workspace's sources and
 // problems, and the view the Flows page reads from it and from the live rows.

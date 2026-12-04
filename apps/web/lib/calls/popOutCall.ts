@@ -70,7 +70,7 @@ export async function popOutCall(
       setCallOutlivesWindow(false);
       toast.error("The desktop app needs an update for this", {
         description:
-          "This build cannot give a call its own window. Update Codecast and the call pops out into a real window.",
+          "This build cannot give a call its own window. Update Swarm and the call pops out into a real window.",
       });
     }
   } catch (err) {

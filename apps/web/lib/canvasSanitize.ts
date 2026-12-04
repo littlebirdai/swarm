@@ -1,6 +1,6 @@
 import createDOMPurify from "dompurify";
 import { isTrustedAbsoluteImageSrc } from "./trustedImageOrigins";
-import { sanitizeCanvasCss } from "@codecast/render/canvasCss";
+import { sanitizeCanvasCss } from "@swarm/render/canvasCss";
 
 // Sanitization policy for cast-canvas content (and all-HTML message bodies).
 // Conversations sync across a team, so canvases are untrusted. Two invariants:
@@ -8,7 +8,7 @@ import { sanitizeCanvasCss } from "@codecast/render/canvasCss";
 //   2. No third-party network egress — a canvas viewed by a teammate must not
 //      phone home. Remote images and CSS url() fetches would leak viewer IP +
 //      timing, so only data: URIs, same-document (#id) references, and images
-//      on our own trusted origins (Convex storage — where `cast image` uploads
+//      on our own trusted origins (Convex storage — where `swarm image` uploads
 //      and pasted transcript images live) survive.
 // Rendering happens in a Shadow DOM (see HtmlSnippet.tsx for why shadow +
 // sanitize beats an iframe).
@@ -87,7 +87,7 @@ function getPurify() {
     const el = node as Element;
     const tag = el.tagName?.toLowerCase();
     // Force links to open in a new tab without an opener, rather than hijacking
-    // the codecast SPA.
+    // the swarm SPA.
     if (tag === "a") {
       const href = takeHref(el);
       if (href && isSafeCanvasLink(href)) {

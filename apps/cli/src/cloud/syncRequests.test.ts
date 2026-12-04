@@ -7,7 +7,7 @@ import { requestPath } from "./syncCli";
 
 const where = {
   localRoot: "/Users/me/src/app",
-  remoteCwd: "/home/ubuntu/work/app/.codecast/worktrees/cloud-1",
+  remoteCwd: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1",
   home: "/Users/me",
   hostHome: "/home/ubuntu",
 };
@@ -16,7 +16,7 @@ describe("where a pulled path lands", () => {
   test("repo paths map between the laptop checkout and the cloud folder", () => {
     expect(mapPath("apps/web/.env.local", where)).toMatchObject({
       from: "/Users/me/src/app/apps/web/.env.local",
-      to: "/home/ubuntu/work/app/.codecast/worktrees/cloud-1/apps/web/.env.local",
+      to: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1/apps/web/.env.local",
       outside: false,
     });
     expect(mapPath("/Users/me/src/app/assets/", where)).toMatchObject({
@@ -60,8 +60,8 @@ describe("credential stores never travel", () => {
     expect(() =>
       mapPath("~/Library/Keychains/login.keychain-db", where),
     ).toThrow("is in ~/Library/Keychains");
-    expect(() => mapPath("~/.codecast/config.json", where)).toThrow(
-      "is in ~/.codecast",
+    expect(() => mapPath("~/.swarm/config.json", where)).toThrow(
+      "is in ~/.swarm",
     );
     expect(() => mapPath("~/.config", where)).toThrow("holds ~/.config/gh");
     expect(() => mapPath("~/Library", where)).toThrow("is in ~/Library");
@@ -69,7 +69,7 @@ describe("credential stores never travel", () => {
 
   test("a repo's own files and folders with a store's name still travel", () => {
     expect(mapPath(".aws/config", where)).toMatchObject({ outside: false });
-    expect(mapPath(".codecast/notes.md", where)).toMatchObject({
+    expect(mapPath(".swarm/notes.md", where)).toMatchObject({
       outside: false,
     });
     expect(mapPath("~/.sshconfig-notes/x", where)).toMatchObject({
@@ -106,8 +106,8 @@ describe("credential stores never travel", () => {
 
 describe("a path as the asking shell names it", () => {
   const host = {
-    cwd: "/home/ubuntu/work/app/.codecast/worktrees/cloud-1/apps/web",
-    repoRoot: "/home/ubuntu/work/app/.codecast/worktrees/cloud-1",
+    cwd: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1/apps/web",
+    repoRoot: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1",
     home: "/home/ubuntu",
   };
   test("relative to where it runs becomes relative to the repo", () => {
@@ -143,7 +143,7 @@ describe("what stayed behind, in a few lines", () => {
       "  2 dependency or build folders (node_modules/, web/node_modules/): rebuilt on each machine",
       "  b.mp4 (30 MB): audio or video, fetched when needed",
       "  a.mp4 (5 MB): audio or video, fetched when needed",
-      "  cast sync pull <path> brings any of these here",
+      "  swarm sync pull <path> brings any of these here",
     ]);
   });
 });

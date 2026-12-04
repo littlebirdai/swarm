@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { ORG_FIXTURE } from "@codecast/org/org-fixture";
+import { ORG_FIXTURE } from "@swarm/org/org-fixture";
 import type {
   OrgChange,
   OrgProposalChange,
-} from "@codecast/org/org-staffing-types";
+} from "@swarm/org/org-staffing-types";
 import { looksAfter, structureOf } from "./proposalStructure";
 
 let seq = 0;

@@ -301,7 +301,7 @@ export class LocalSandbox implements Sandbox {
 const childProcesses = new Map<string, ChildProcess>();
 
 function logPath(sessionName: string): string {
-  return `/tmp/codecast-agent-${sessionName}.log`;
+  return `/tmp/swarm-agent-${sessionName}.log`;
 }
 
 function whichSync(cmd: string): boolean {

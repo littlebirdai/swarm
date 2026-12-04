@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/view/inbox-favorites";
+export * from "@swarm/client-store/inbox/view/inbox-favorites";

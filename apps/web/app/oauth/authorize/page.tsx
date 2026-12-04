@@ -6,7 +6,7 @@
 import { useConvexAuth, useMutation } from "convex/react";
 import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useLocalAuth } from "../../../lib/localAuth";

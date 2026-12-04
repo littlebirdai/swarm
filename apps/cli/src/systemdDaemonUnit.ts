@@ -1,8 +1,8 @@
 /**
  * The system unit that supervises THIS user's daemon on Linux, when one does.
- * A provisioned host runs `codecast-daemon.service` (User=ubuntu); a shared box
- * may add a template (`codecast-daemon-user@.service`, User=%i) so each person
- * gets `codecast-daemon-user@<name>`. Starting, stopping and autostart go
+ * A provisioned host runs `swarm-daemon.service` (User=ubuntu); a shared box
+ * may add a template (`swarm-daemon-user@.service`, User=%i) so each person
+ * gets `swarm-daemon-user@<name>`. Starting, stopping and autostart go
  * through that unit: a daemon started beside it makes the unit's own copy exit
  * "already running" and the unit crash-loops, and another user's unit is never
  * ours to stop.
@@ -70,13 +70,11 @@ export function isTemplateInstance(unit: string): boolean {
   return /@[^@/]+\.service$/.test(unit);
 }
 
-/** CODECAST_NO_AUTOSTART=1: something else (a system unit, a container entrypoint) runs the daemon. */
+/** SWARM_NO_AUTOSTART=1: something else (a system unit, a container entrypoint) runs the daemon. */
 export function autostartDisabledByEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return (
-    env.CODECAST_NO_AUTOSTART === "1" || env.CODECAST_NO_AUTOSTART === "true"
-  );
+  return env.SWARM_NO_AUTOSTART === "1" || env.SWARM_NO_AUTOSTART === "true";
 }
 
 /** This process runs under a systemd service (INVOCATION_ID is set for every
@@ -99,7 +97,7 @@ export function supervisedBySystemdUnit(
 export const DAEMON_WANTED_FILE = "daemon.wanted";
 
 export function daemonWantedPath(home = os.homedir()): string {
-  return path.join(home, ".codecast", DAEMON_WANTED_FILE);
+  return path.join(home, ".swarm", DAEMON_WANTED_FILE);
 }
 
 /** Does the installed unit that runs `unit` start and stop on the wanted file? */

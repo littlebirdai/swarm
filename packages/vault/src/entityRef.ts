@@ -1,4 +1,4 @@
-// Codecast object references inside vault notes.
+// Swarm object references inside vault notes.
 //
 // A note lives on the user's disk, in their git repo, and they may also open it
 // in Obsidian, read it on GitHub, or edit it in vim. So the reference to a task
@@ -9,21 +9,21 @@
 // The form is therefore an ordinary markdown link to the public URL that already
 // addresses the object:
 //
-//   [Fix the sync clog](https://codecast.sh/tasks/ct-40561)
-//   [jx7dnj1](https://codecast.sh/conversation/jx7dnj1)
-//   [@ashot](https://codecast.sh/team/ashot)
+//   [Fix the sync clog](https://swarm.littlebird.ai/tasks/ct-40561)
+//   [jx7dnj1](https://swarm.littlebird.ai/conversation/jx7dnj1)
+//   [@ashot](https://swarm.littlebird.ai/team/ashot)
 //
-// Every reader in the world renders that as a working link. Codecast alone
+// Every reader in the world renders that as a working link. Swarm alone
 // recognizes the host and draws its own pill instead — the same pill a task id
 // gets in a conversation. Nothing is lost when the file leaves the app.
 //
 // The address vocabulary is NOT redefined here: `parseEntityUrl` (shared/
-// entities) already maps a codecast URL to `{ type, id }`, and `buildEntityUrl`
+// entities) already maps a swarm URL to `{ type, id }`, and `buildEntityUrl`
 // builds one. This module adds three things on top:
 //
 //   * people, who address by github username at /team/<name> and have no
 //     EntityType of their own,
-//   * ID-SHAPE VALIDATION, so `https://codecast.sh/tasks/somethingelse` stays a
+//   * ID-SHAPE VALIDATION, so `https://swarm.littlebird.ai/tasks/somethingelse` stays a
 //     plain link instead of becoming a pill for an object that cannot exist,
 //   * a scan over raw markdown, so the vault index can record which notes
 //     reference which objects without a server call.
@@ -43,7 +43,7 @@ import {
   REPLAY_REF_SOURCE,
   FLOW_REF_SOURCE,
   type EntityType,
-} from "@codecast/entities";
+} from "@swarm/entities";
 
 /** Object types a note may reference: every registered type, people included
  *  (a person is addressed by handle, `/org/@name`). */
@@ -188,7 +188,7 @@ function parsePersonHref(href: string): VaultEntityRef | null {
 
 /**
  * What object this href addresses, or null when it addresses none. Accepts
- * absolute codecast URLs, the dev/local origins, and path-only hrefs.
+ * absolute swarm URLs, the dev/local origins, and path-only hrefs.
  *
  * THE shared answer: the reading view, the live-preview editor and the index
  * all ask this one question, so a link can never be a pill in one view and
@@ -221,7 +221,7 @@ export function entityRefUrl(
 /**
  * The markdown a reference is written as. Link text carries the human-readable
  * name so the note still reads well in Obsidian, on GitHub, and in a plain
- * editor, where the URL is all codecast leaves behind.
+ * editor, where the URL is all swarm leaves behind.
  */
 export function entityRefMarkdown(
   ref: VaultEntityRef,
@@ -262,7 +262,7 @@ function mask(line: string, re: RegExp): string {
 }
 
 /**
- * Every codecast object reference in a note body, in document order.
+ * Every swarm object reference in a note body, in document order.
  *
  * Cheap by construction: two regex passes per line, fenced code and inline code
  * skipped, no parse tree. The index calls it once per file change, which is why

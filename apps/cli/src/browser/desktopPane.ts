@@ -1,12 +1,12 @@
 /**
- * The desktop pane as a `cast browser` target.
+ * The desktop pane as a `swarm browser` target.
  *
  * Three browsers can stand behind a session's verbs: the human's Chrome
  * through the extension bridge (bridge/real.ts), the managed clone, and — on
  * a machine running the codecast desktop app — the pane the human opened for
  * this session, driven over the app's own CDP port. This module is the third
  * one's policy, and it is the strictest of the three: a session may act only
- * on a pane the human opened FOR it (the offer, `cast browser pane <url>`),
+ * on a pane the human opened FOR it (the offer, `swarm browser pane <url>`),
  * and it may never open one. The registry (desktopPaneRegistry.ts) says which
  * pane that is; the engine drives it under a `-pane` session key
  * (engine.ts) pinned to the pane's exact target.
@@ -49,7 +49,7 @@ import {
 
 /** The one way a session gets a pane, said the same everywhere. */
 export const PANE_HOW_TO =
-  "offer one with `cast browser pane <url>` and wait for the human to open it — an agent never opens a pane itself";
+  "offer one with `swarm browser pane <url>` and wait for the human to open it — an agent never opens a pane itself";
 
 /** Appended to a tab line when the tab is the desktop app's pane. */
 export const PANE_TAB_NOTE = " (desktop pane, driven over the app's CDP port)";
@@ -103,7 +103,7 @@ export async function resolveDesktopPane(
     throw new DesktopPaneUnavailable(
       "no-app",
       "the desktop app is not running with its CDP port, so there is no pane to drive",
-      "from source the port is on by default; a packaged app needs CODECAST_CDP_PORT set",
+      "from source the port is on by default; a packaged app needs SWARM_CDP_PORT set",
     );
   }
   let live: LiveDesktopPane[];

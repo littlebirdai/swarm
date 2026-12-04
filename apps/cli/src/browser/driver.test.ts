@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -24,9 +24,9 @@ describe("openDriver verdicts", () => {
   let restoreEnv: (() => void) | undefined;
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-driver-"));
-    const codecastDir = path.join(home, ".codecast");
+    const codecastDir = path.join(home, ".swarm");
     fs.mkdirSync(codecastDir, { recursive: true });
-    restoreEnv = patchEnv({ HOME: home, CODECAST_DIR: codecastDir });
+    restoreEnv = patchEnv({ HOME: home, SWARM_DIR: codecastDir });
   });
   afterEach(() => {
     restoreEnv?.();
@@ -118,7 +118,7 @@ describe("wedge classification (recovery.ts)", () => {
     expect(err).toBeInstanceOf(TabUnresponsive);
     expect(isTabUnresponsive(err)).toBe(true);
     expect(err.message).toMatch(/did not respond/);
-    expect(err.message).toMatch(/cast browser close --tab TARGET12/);
+    expect(err.message).toMatch(/swarm browser close --tab TARGET12/);
     // Both attempts were made: a single slow answer is not proof of a wedge.
     expect(conn.calls.filter((c) => c === "S1:Page.enable").length).toBe(2);
   });

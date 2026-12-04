@@ -5,13 +5,13 @@
 import {
   buildBranches,
   type OrgLayoutView,
-} from "@codecast/client-models/org/org-layout";
+} from "@swarm/client-models/org/org-layout";
 import type {
   OrgPerson,
   OrgRole,
   OrgSession,
   OrgTree,
-} from "@codecast/org/org-types";
+} from "@swarm/org/org-types";
 
 type Branch = ReturnType<typeof buildBranches>[number];
 

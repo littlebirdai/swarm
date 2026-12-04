@@ -5,15 +5,15 @@ import {
   decideOutputId,
   isStickyWorthy,
 } from "./classify";
-import { formatTaskCommentMessage } from "@codecast/messages/machineMessages";
+import { formatTaskCommentMessage } from "@swarm/messages/machineMessages";
 
 describe("cleanStickyContent", () => {
   test("keeps an HTML comment the person typed, as the message body does", () => {
     expect(
       cleanStickyContent(
-        'add one line "<!-- codecast spike -->" at the end of README.md',
+        'add one line "<!-- swarm spike -->" at the end of README.md',
       ),
-    ).toBe('add one line "<!-- codecast spike -->" at the end of README.md');
+    ).toBe('add one line "<!-- swarm spike -->" at the end of README.md');
   });
 
   test("drops system wrappers around the prompt", () => {

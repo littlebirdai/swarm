@@ -3,7 +3,7 @@
 // "production"): what went out, who or what started it, when, and what
 // happened after. The line's deploy stage sends the shipped fixes waiting to
 // go out together in one deploy; a deploy the team's own path records (a
-// `cast ship mark`, a source's deploy item) is the same object. Pure types and
+// `swarm ship mark`, a source's deploy item) is the same object. Pure types and
 // rules here; the server, the CLI and the web all read them.
 import {
   carryingDeploys,
@@ -47,7 +47,7 @@ export function actionsRunKey(url: string | null | undefined): string | null {
 }
 
 /**
- * What started it. `person`: someone pressed Deploy (the Line page, `cast
+ * What started it. `person`: someone pressed Deploy (the Line page, `swarm
  * line deploy`). `role`, `schedule`, `count`: the line's own triggers
  * (`[line.deploy] trigger`). `outside`: the team's own deploy path, recorded
  * when its marker arrived (a deploy button elsewhere, a CI job, a laptop).
@@ -70,7 +70,7 @@ export {
   normalizeDeployTarget,
   type LineDeployProfile,
   type LineDeployTrigger,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 
 /**
  * How a deploy is known to carry a fix. `sent`: the line's deploy stage sent

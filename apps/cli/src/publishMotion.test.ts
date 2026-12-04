@@ -5,7 +5,7 @@ import * as path from "node:path";
 import {
   HYPERFRAMES_RUNTIME,
   MOTION_RENDER_MANIFEST,
-} from "@codecast/pages/castMotion";
+} from "@swarm/pages/castMotion";
 import {
   motionEntry,
   motionRenderArgs,

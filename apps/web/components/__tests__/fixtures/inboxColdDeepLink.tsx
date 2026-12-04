@@ -54,7 +54,7 @@ mock.module("convex/react", () => ({
   useQuery: () => undefined,
   useQueries: () => ({}),
 }));
-mock.module("@codecast/client-hooks/use-conversation-messages", () => ({
+mock.module("@swarm/client-hooks/use-conversation-messages", () => ({
   useConversationMessages: (id: string) => {
     messageSubscriptions.add(id);
     return { conversation: { _id: id, messages: [], is_own: false } };

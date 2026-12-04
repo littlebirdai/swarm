@@ -2,14 +2,14 @@ import {
   escapeTagAttr,
   stripInjectionNoise,
   unescapeTagAttr,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
-// --- Decision answers (cast decide) ------------------------------------------------
-// The human's answer to a `cast decide` question enters the session as a user
+// --- Decision answers (swarm decide) ------------------------------------------------
+// The human's answer to a `swarm decide` question enters the session as a user
 // message (store answerDecision). The first line is the answer the agent acts
 // on; the trailing tag names the decision it answers and repeats the question,
 // so the transcript explains itself and every surface can render the answer
-// against its ask (the web bubble links back to the `cast decide` call and
+// against its ask (the web bubble links back to the `swarm decide` call and
 // unfolds the options and context).
 //
 //   Decision: Keep vendored (current)
@@ -25,7 +25,7 @@ export interface DecisionAnswerMessage {
   question?: string;
   // The chosen option's label, or the free text the human typed.
   answer: string;
-  // What follows the tag: a `cast decide --run` answer carries the command's
+  // What follows the tag: a `swarm decide --run` answer carries the command's
   // result there (commandRun.ts runResultText).
   detail?: string;
 }

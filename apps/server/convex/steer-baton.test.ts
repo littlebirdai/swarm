@@ -125,11 +125,11 @@ test("a teammate drives a team session, and loses the baton when they leave the 
 });
 
 test("only the owner renews the baton of a hosted session", async () => {
-  const mate = await fixture("mate", { agent_type: "codecast" });
+  const mate = await fixture("mate", { agent_type: "swarm" });
   expect(
     await mate.as(mate.ids.holder).mutation(api.steerBaton.renew, mate.args),
   ).toEqual({ status: "stale" });
-  const owner = await fixture("owner", { agent_type: "codecast" });
+  const owner = await fixture("owner", { agent_type: "swarm" });
   expect(
     await owner.as(owner.ids.holder).mutation(api.steerBaton.renew, owner.args),
   ).toMatchObject({ status: "held" });

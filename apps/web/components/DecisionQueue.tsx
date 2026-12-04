@@ -21,7 +21,7 @@ import { setDecisionQueueCursor } from "../lib/decisionQueueCursor";
 // decision is "current") lives in lib/decisionQueue.
 //
 // The queue holds NO shadow state about what is answered: every resolution —
-// a `cast decide` row flipping, a poll answer, a dismissal — lands in the
+// a `swarm decide` row flipping, a poll answer, a dismissal — lands in the
 // store (answerDecision / resolveSessionQuestion), so the item leaves `queue`
 // in the same commit, and the rail's QUESTIONS section reads the identical
 // predicate. The only local state is WHICH item you are looking at, tracked

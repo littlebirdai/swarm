@@ -3,7 +3,7 @@
 // Several stores here follow the same three steps: read the whole file, change
 // one entry, write the whole file back. `cc-accounts.json` and
 // `codex-accounts.json` do it on every profile save; `provider-keys.json` does
-// it on every `cast keys set`. For that shape a read that fails "quietly" is the
+// it on every `swarm keys set`. For that shape a read that fails "quietly" is the
 // most destructive thing the code can do — returning an empty value does not
 // degrade the next write, it makes the next write a wipe of every entry the
 // caller did not touch.

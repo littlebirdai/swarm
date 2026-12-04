@@ -28,7 +28,7 @@ import { workspaceAnchorFor } from "./anchors";
 import {
   isToolResultCarrier,
   parseDecisionDiscussion,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 type Ctx = { db: any };
 type DecisionRow = Doc<"session_decisions">;

@@ -102,7 +102,7 @@ export function startsBlameRange(
 // ── Session blame ──
 //
 // Git blame names the commit behind each line. Session blame names the
-// codecast session behind it: the one whose edit wrote the line's text when
+// swarm session behind it: the one whose edit wrote the line's text when
 // the server found one, else the one that ran the commit. The server answers
 // per sha and per line text; folding that back onto the file's lines is pure
 // and happens here.
@@ -356,7 +356,7 @@ export function blameViaLabel(via: BlameVia): string {
     case "edit":
       return "wrote this line";
     case "trailer":
-      return "made this commit (named in its Codecast-Session trailer)";
+      return "made this commit (named in its Swarm-Session trailer)";
     case "nearby":
       return "wrote the lines around this one";
     case "commit":
@@ -714,9 +714,9 @@ export function toAppHref(standaloneHref: string): string {
 }
 
 /**
- * The in-app page a codecast pull request or commit link points INTO: its
+ * The in-app page a swarm pull request or commit link points INTO: its
  * view and fragment (`/r/o/r/pull/7/files#diff-a.ts:R3`), as the app route.
- * Null when the link names only the object, or is not a codecast link: the
+ * Null when the link names only the object, or is not a swarm link: the
  * object's own route is then the destination.
  */
 export function repoObjectDeepHref(
@@ -732,7 +732,7 @@ export function repoObjectDeepHref(
       return null;
     }
     if (
-      !/(^|\.)codecast\.sh$/i.test(u.hostname) &&
+      !/(^|\.)swarm\.littlebird\.ai$/i.test(u.hostname) &&
       !(typeof window !== "undefined" && u.origin === window.location.origin)
     )
       return null;

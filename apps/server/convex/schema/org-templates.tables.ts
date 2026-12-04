@@ -6,7 +6,7 @@ export const orgTemplateTables = {
   // A template is a role a person can hire more than once: the folder is its
   // release, this row is what the catalog and the hire form read. `workspace`
   // is the ACCESS key (lib/access): the publishing workspace's key, or the
-  // positive value "codecast" for a template every workspace may hire. An
+  // positive value "swarm" for a template every workspace may hire. An
   // absent or unknown key grants nothing.
   org_templates: defineTable({
     template_id: v.string(), // the manifest's slug, unique per publisher
@@ -211,7 +211,7 @@ export const orgTemplateTables = {
   // sees only its status, never the publisher's workspace.
   org_template_lessons: defineTable({
     template_id: v.string(),
-    workspace: v.string(), // ACCESS key of the publisher, or "codecast"
+    workspace: v.string(), // ACCESS key of the publisher, or "swarm"
     from_workspace: v.string(),
     instance_key: v.string(),
     release: v.object({ version: v.string(), digest: v.string() }),
@@ -246,7 +246,7 @@ export const orgTemplateTables = {
     .index("by_template_status", ["template_id", "status"])
     .index("by_instance", ["instance_key"]),
 
-  // A workspace's choice to let Codecast learn from its template roles (H12).
+  // A workspace's choice to let Swarm learn from its template roles (H12).
   // `workspace` is the ACCESS key of the workspace that chose; no row, or
   // `enabled: false`, means its sessions are never read by a learning pass.
   org_template_learning: defineTable({

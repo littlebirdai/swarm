@@ -14,7 +14,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -42,7 +42,7 @@ import {
 } from "./report";
 import { climbIo } from "../climbCommand";
 import { CARD, ENVS, RUNNER, VERSION } from "./dryrunFixture";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("climb-dry-state-");
 
 setDefaultTimeout(120_000);
@@ -184,9 +184,9 @@ describe("the climb's dry run", () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "climb-dry-"));
     repo = path.join(tmp, "repo");
     dir = path.join(tmp, "run", "climb");
-    fs.mkdirSync(path.join(repo, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repo, ".swarm"), { recursive: true });
     fs.mkdirSync(path.join(repo, "evals"));
-    fs.writeFileSync(path.join(repo, ".codecast/envs.toml"), ENVS);
+    fs.writeFileSync(path.join(repo, ".swarm/envs.toml"), ENVS);
     fs.writeFileSync(path.join(repo, "evals/run.mjs"), RUNNER);
     fs.writeFileSync(path.join(repo, "evals/grader.txt"), "grade strictly\n");
     // A grader module that imports an installed package: the climb holds that package still (protect.ts graderPackageDirs).
@@ -202,11 +202,11 @@ describe("the climb's dry run", () => {
       `[ "$FAKE_GATE" = hang ] && { echo "running the eval on the eval host"; sleep 60; }; [ "$FAKE_GATE" = void ] && { echo '{"void": true}' > "$run_dir/reps.json"; exit 0; }; [ "$FAKE_GATE" = worse ] && w=true || w=false; echo "{\\"worse\\": $w}" > "$run_dir/reps.json"\n`,
     );
     fs.writeFileSync(
-      path.join(repo, ".codecast/line.toml"),
+      path.join(repo, ".swarm/line.toml"),
       `[line.commands]\neval = "bash scripts/gate.sh"\n`,
     );
     fs.writeFileSync(
-      path.join(repo, ".codecast/climb.toml"),
+      path.join(repo, ".swarm/climb.toml"),
       `[guard]\ntimeout_s = 3\n`,
     );
     execFileSync("git", ["init", "-q", "-b", "main", repo]);
@@ -452,7 +452,7 @@ describe("the climb's dry run", () => {
         }),
       }),
     );
-    expect(() => readState(dir)).toThrow("changed outside cast climb");
+    expect(() => readState(dir)).toThrow("changed outside swarm climb");
     // With the key: the grader edit admitted and promoted, the budget raised. The replay derives all of it again.
     const grader = body.candidates.find(
       (c: any) => c.branch === "climb/grader",
@@ -588,14 +588,14 @@ describe("the climb's dry run", () => {
 
   test("the repo's committed climb.toml sets the ceiling a card may ask up to; an uncommitted edit moves nothing", async () => {
     fs.writeFileSync(
-      path.join(repo, ".codecast/climb.toml"),
+      path.join(repo, ".swarm/climb.toml"),
       `[budget]\nusd = 50\nruns = 100\n\n[goals."in-1".budget]\nusd = 400\nruns = 40\n`,
     );
     g("add", "-A");
     g("commit", "-q", "-m", "ceiling");
     base = g("rev-parse", "HEAD");
     fs.writeFileSync(
-      path.join(repo, ".codecast/climb.toml"),
+      path.join(repo, ".swarm/climb.toml"),
       `[budget]\nusd = 99999\nruns = 99999\n`,
     );
     const s = await gauge(io(), dir, {
@@ -646,7 +646,7 @@ describe("the climb's dry run", () => {
 
   test("a scoring level whose env names no protects is refused, since its runner's imports cannot show what grades", async () => {
     fs.writeFileSync(
-      path.join(repo, ".codecast/envs.toml"),
+      path.join(repo, ".swarm/envs.toml"),
       ENVS.replace(
         /cost_usd = 0\.25\nprotects = \["evals\/\*\*"\]/,
         "cost_usd = 0.25",
@@ -674,7 +674,7 @@ describe("the climb's dry run", () => {
       `echo '{"worse": false}' > "$run_dir/reps.json"\n`,
     );
     fs.writeFileSync(
-      path.join(repo, ".codecast/line.toml"),
+      path.join(repo, ".swarm/line.toml"),
       `[line.commands]\neval = "bun run eval"\n`,
     );
     g("add", "-A");
@@ -764,7 +764,7 @@ describe("the climb's dry run", () => {
   test("the repo's climb.toml at the base says how a promoted change ships", async () => {
     expect(promoteMode(repo, base)).toBe("experiment");
     fs.writeFileSync(
-      path.join(repo, ".codecast/climb.toml"),
+      path.join(repo, ".swarm/climb.toml"),
       `[promote]\nmode = "line"\n`,
     );
     g("add", "-A");
@@ -772,7 +772,7 @@ describe("the climb's dry run", () => {
     expect(promoteMode(repo, g("rev-parse", "HEAD"))).toBe("line");
     expect(promoteMode(repo, base)).toBe("experiment");
     fs.writeFileSync(
-      path.join(repo, ".codecast/climb.toml"),
+      path.join(repo, ".swarm/climb.toml"),
       `[promote]\nmode = "ab"\n`,
     );
     g("add", "-A");
@@ -843,7 +843,7 @@ describe("the climb's dry run", () => {
         opened.push(body.env);
         if (body.env === "fake/floor")
           throw new Error(
-            `${body.env} has no dev set in this workspace: the product's runner uploads one with cast env cases put ${body.env} --split dev --file <json>`,
+            `${body.env} has no dev set in this workspace: the product's runner uploads one with swarm env cases put ${body.env} --split dev --file <json>`,
           );
         return { read: "cr-1", version: "v1", size: 1 };
       }
@@ -901,7 +901,7 @@ describe("the climb's dry run", () => {
       { env: "fake/replay", level: "L2" },
     ];
     fs.writeFileSync(
-      path.join(repo, ".codecast/envs.toml"),
+      path.join(repo, ".swarm/envs.toml"),
       ENVS.replace(
         /key = "fake\/floor"([\s\S]*?)protects = \["evals\/\*\*"\]\n/,
         'key = "fake/floor"$1',
@@ -1131,7 +1131,7 @@ describe("the climb's dry run", () => {
       `import fs from "node:fs";\nfs.writeFileSync(process.env.run_dir + "/reps.json", JSON.stringify({ worse: false }));\n`,
     );
     fs.writeFileSync(
-      path.join(repo, ".codecast/line.toml"),
+      path.join(repo, ".swarm/line.toml"),
       `[line.commands]\neval = "bash $project_path/backend/scripts/eval/wrap.sh --name x -- bun scripts/gate.mjs eval"\n`,
     );
     g("add", "-A");
@@ -1157,7 +1157,7 @@ describe("the climb's dry run", () => {
     ).toContain("eval gate passed");
     // A command naming a script nothing reaches is refused, and says which.
     fs.writeFileSync(
-      path.join(repo, ".codecast/line.toml"),
+      path.join(repo, ".swarm/line.toml"),
       `[line.commands]\neval = "bash $project_path/backend/scripts/eval/wrap.sh -- bun scripts/nope.ts eval"\n`,
     );
     g("add", "-A");

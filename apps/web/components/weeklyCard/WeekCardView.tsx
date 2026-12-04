@@ -12,7 +12,7 @@ import {
   weekCardFigures,
   weekRangeLabel,
   type WeekCardStats,
-} from "@codecast/usage/weeklyCard";
+} from "@swarm/usage/weeklyCard";
 
 // Solarized dark, the product's own palette.
 const C = {
@@ -172,7 +172,7 @@ export function WeekCardView({
               backgroundColor: C.green,
             }}
           />
-          codecast
+          swarm
         </div>
       </div>
 
@@ -372,7 +372,7 @@ export function WeekCardView({
       >
         <div style={row({ color: C.muted, gap: 8 })}>
           Made with{" "}
-          <span style={{ color: C.text, fontWeight: 700 }}>Codecast</span>
+          <span style={{ color: C.text, fontWeight: 700 }}>Swarm</span>
         </div>
         <div style={row({ gap: 12 })}>
           <span style={{ color: C.green }}>$</span>

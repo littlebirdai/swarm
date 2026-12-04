@@ -16,7 +16,7 @@ describe("createFeatureGuard", () => {
     expect(await guard.has("nope", "chat")).toBe(false);
     expect(await guard.has(null, "chat")).toBe(false);
   });
-  it("require throws codecast's message", async () => {
+  it("require throws swarm's message", async () => {
     await expect(guard.require("t1", "chat")).resolves.toBeUndefined();
     await expect(guard.require("t2", "chat")).rejects.toThrow(
       "Team chat is not enabled for this team. A team admin can turn it on under Settings → Team.",

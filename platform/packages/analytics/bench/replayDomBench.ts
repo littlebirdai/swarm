@@ -3,9 +3,9 @@
 // synthetic one, or the app itself), it exposes window.__replayBench:
 //
 //   bun build bench/replayDomBench.ts --outfile /tmp/replay-bench.js --target browser --format iife --minify
-//   cast browser eval --file /tmp/replay-bench.js
-//   cast browser eval "await __replayBench.churn({ rows: 2000, iterations: 200 })"
-//   cast browser eval "await __replayBench.snapshot()"
+//   swarm browser eval --file /tmp/replay-bench.js
+//   swarm browser eval "await __replayBench.churn({ rows: 2000, iterations: 200 })"
+//   swarm browser eval "await __replayBench.snapshot()"
 //
 // churn() times a workload of app-like DOM churn (text updates, class
 // toggles, rows added and removed, a click and a keystroke per iteration)
@@ -20,7 +20,7 @@
 
 import { startReplay, type DomEvent, type ReplayRecorder } from "../src/replay";
 import { startDomRecording } from "../src/replayDom";
-import { gzipText, type CodecastSink } from "../src/codecast";
+import { gzipText, type SwarmSink } from "../src/swarm";
 
 const sink = {
   endpoint: "https://bench.invalid/ingest",
@@ -33,7 +33,7 @@ const sink = {
   replay: () => {},
   signReplayChunk: async () => null,
   captureError: () => {},
-} as unknown as CodecastSink;
+} as unknown as SwarmSink;
 
 type Mode = "none" | "semantic" | "dom";
 

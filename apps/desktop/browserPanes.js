@@ -33,7 +33,7 @@
 //
 // It is deliberately NOT the app's default session. A pane holds arbitrary
 // third-party pages, and they must never see the cookies, the storage or the
-// permission grants that belong to codecast itself.
+// permission grants that belong to swarm itself.
 const PANE_PARTITION = "persist:browser-pane";
 
 // The one channel name, in both directions: the renderer invokes it with a
@@ -44,7 +44,7 @@ const {
   BROWSER_PANE_CHANNEL: CHANNEL,
   BROWSER_PANE_CAPABILITIES_CHANNEL: CAPABILITIES_CHANNEL,
   appChannel,
-} = require("@codecast/desktop-contract/channels");
+} = require("@swarm/desktop-contract/channels");
 
 // The keys a page inside the view never gets to keep: they belong to the app
 // around it. Everything else — Cmd+C, Cmd+F, Cmd+Z, the page's own chords —
@@ -54,10 +54,10 @@ const {
 const APP_CHORD_KEYS = new Set(["l", "r", "k"]);
 
 // ---------------------------------------------------------------------------
-// The pane registry: how `cast browser` finds a pane on the app's CDP port.
+// The pane registry: how `swarm browser` finds a pane on the app's CDP port.
 //
 // The app already opens a Chrome DevTools Protocol port on loopback (main.js,
-// CODECAST_CDP_PORT; 9333 from source). Every WebContents in the app is a
+// SWARM_CDP_PORT; 9333 from source). Every WebContents in the app is a
 // target on that port, a pane's view included, so an agent can drive the very
 // view the human is looking at with no screencast and no second browser. What
 // the port does not say is WHICH target is which pane, or which session the
@@ -73,19 +73,19 @@ const APP_CHORD_KEYS = new Set(["l", "r", "k"]);
 // it carries this process's pid so a reader can tell a stale file from a live
 // app without dialing the port.
 //
-// No port, no file: a packaged app without CODECAST_CDP_PORT cannot be driven,
+// No port, no file: a packaged app without SWARM_CDP_PORT cannot be driven,
 // so it advertises nothing, and removes what an earlier run left behind.
 const REGISTRY_VERSION = 1;
 const REGISTRY_FILE = "desktop-panes.json";
 
-/** Where the CLI keeps browser state: `$CODECAST_DIR/browser`, else
- *  `~/.codecast/browser` (apps/cli/src/browser/profile.ts browserHome). */
+/** Where the CLI keeps browser state: `$SWARM_DIR/browser`, else
+ *  `~/.swarm/browser` (apps/cli/src/browser/profile.ts browserHome). */
 function defaultRegistryPath() {
   const os = require("os");
   const path = require("path");
   const root =
-    process.env.CODECAST_DIR ||
-    path.join(process.env.HOME || os.homedir(), ".codecast");
+    process.env.SWARM_DIR ||
+    path.join(process.env.HOME || os.homedir(), ".swarm");
   return path.join(root, "browser", REGISTRY_FILE);
 }
 
@@ -190,7 +190,7 @@ function isEmptyBounds(b) {
  * can be exercised without an Electron process (browserPanes.test.js).
  *
  * `isTrusted(webContents)` is the shell's own origin policy, passed in rather
- * than restated here: only a first-party codecast page may open a view, or any
+ * than restated here: only a first-party swarm page may open a view, or any
  * site could ask the shell to browse for it.
  */
 function createBrowserPanes({
@@ -268,7 +268,7 @@ function createBrowserPanes({
   /**
    * The pane session, made once. Its permission policy is a flat no: the pages
    * in here are third-party by definition, and the shell's baseline grants
-   * (main.js, BASELINE_PERMISSIONS) exist for first-party codecast origins —
+   * (main.js, BASELINE_PERMISSIONS) exist for first-party swarm origins —
    * a third-party origin is denied by that same policy. Saying it here, at the
    * session that only ever holds third-party pages, keeps the answer true even
    * if the baseline grows.
@@ -475,7 +475,7 @@ function createBrowserPanes({
   }
 
   // `session` is the agent session the human opened this pane for (the offer
-  // it came from, ct-51075), and it is what lets that session's `cast browser`
+  // it came from, ct-51075), and it is what lets that session's `swarm browser`
   // find its own view in the registry. A pane nobody offered has none, and no
   // agent may claim it.
   function create(host, { paneId, url, rect, visible, session: sessionKey }) {

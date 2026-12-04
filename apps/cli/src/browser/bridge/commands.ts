@@ -1,5 +1,5 @@
 /**
- * The `cast browser` commands that manage the real-Chrome bridge: `target`
+ * The `swarm browser` commands that manage the real-Chrome bridge: `target`
  * (which browser verbs act on by default), `extension setup|status|revoke`
  * (the host and its token), and the hidden `bridge-host` entry the host
  * process is started through.
@@ -7,12 +7,12 @@
  * Registered from BOTH drivers, the engine path (cliEngine.ts) and the
  * built-in driver (cli.ts), so there is one definition of each. Before this
  * lived here the engine path returned before these were registered, and
- * `cast browser extension status` answered "unknown command" on every machine
+ * `swarm browser extension status` answered "unknown command" on every machine
  * with the engine installed.
  */
 
 import type { Command } from "commander";
-import { agentSetupLines } from "@codecast/capabilities/agentToolSetup";
+import { agentSetupLines } from "@swarm/capabilities/agentToolSetup";
 import { fmt, icons } from "../../colors.js";
 import { realChromePid } from "../localChrome.js";
 import type { StartOptions } from "../managedBrowser.js";
@@ -103,14 +103,14 @@ export function targetFlags(cmd: Command): Command {
     )
     .option(
       "--browser <id>",
-      "The connected Chrome profile to open this session's tabs in (`cast browser extension status` lists ids); the session stays in it",
+      "The connected Chrome profile to open this session's tabs in (`swarm browser extension status` lists ids); the session stays in it",
     );
 }
 
 export const BROWSER_START_HELP = `
-Normal use: cast browser start connects to the human's Chrome through the extension.
+Normal use: swarm browser start connects to the human's Chrome through the extension.
 Missing pairing or a disconnected extension reports a recovery step and never
-launches a separate browser. Check the connection with cast browser extension status.`;
+launches a separate browser. Check the connection with swarm browser extension status.`;
 
 export async function prepareRealBrowserStart(
   opts: Partial<StartOptions> & { real?: boolean; clone?: boolean },
@@ -126,7 +126,7 @@ export async function prepareRealBrowserStart(
   );
   if (launchOptions.length) {
     throw new Error(
-      "browser launch options are unavailable in ordinary commands. Use `cast browser start` to connect to the human's Chrome.",
+      "browser launch options are unavailable in ordinary commands. Use `swarm browser start` to connect to the human's Chrome.",
     );
   }
   await requireRealBridge();
@@ -142,7 +142,7 @@ function printSetupCard(): void {
 /** A remote host's browser is its own Chrome, which every verb starts on demand: nothing to pair. */
 function printHostBrowser(): void {
   console.log(
-    `target: ${fmt.highlight("host")}${fmt.muted(" (this host's own Chrome, on the screen the session's browser view and `cast hosts vnc` show)")}`,
+    `target: ${fmt.highlight("host")}${fmt.muted(" (this host's own Chrome, on the screen the session's browser view and `swarm hosts vnc` show)")}`,
   );
   const choice = hostBrowserChoice();
   if (choice?.mode === "host")
@@ -153,21 +153,21 @@ function printHostBrowser(): void {
   const state = readBridgeState();
   if (ext.live)
     console.log(
-      `${OK} Codecast extension connected in this host's Chrome${state?.port ? fmt.muted(` (bridge on 127.0.0.1:${state.port})`) : ""}: handoff cards and the session's tab group work here`,
+      `${OK} Swarm extension connected in this host's Chrome${state?.port ? fmt.muted(` (bridge on 127.0.0.1:${state.port})`) : ""}: handoff cards and the session's tab group work here`,
     );
   else if (ext.reason)
     console.log(
-      `${WARN} driving this host's Chrome without the Codecast extension: ${ext.reason}`,
+      `${WARN} driving this host's Chrome without the Swarm extension: ${ext.reason}`,
     );
   else
     console.log(
       fmt.muted(
-        "  Codecast extension: not running yet; the next `cast browser open <url>` starts this host's Chrome with it, already paired",
+        "  Swarm extension: not running yet; the next `swarm browser open <url>` starts this host's Chrome with it, already paired",
       ),
     );
   console.log(
     fmt.muted(
-      "  `cast browser sync <site>` carries a login in from the owner's laptop Chrome",
+      "  `swarm browser sync <site>` carries a login in from the owner's laptop Chrome",
     ),
   );
 }
@@ -189,7 +189,7 @@ function printLaptopBrowser(): boolean {
 }
 
 /**
- * A host from a cast before build stamps (hostBuild.ts) answers /status with
+ * A host from a swarm before build stamps (hostBuild.ts) answers /status with
  * no build. No newer CLI replaces it on its own, since it has no /retire to
  * drain on, so it keeps running the old host (none of the host guardrails)
  * until it is stopped. Says so, with the step; null for a stamped host.
@@ -201,8 +201,8 @@ export function unstampedHostLine(
   if (s.build) return null;
   const stop = hostPid
     ? `\`kill ${hostPid}\``
-    : "stop the `cast browser bridge-host` process";
-  return `${WARN} the bridge host is from an older cast and is not replaced on its own: ${stop}, and the next \`cast browser\` command starts this one (the extension reconnects by itself, no re-pairing)`;
+    : "stop the `swarm browser bridge-host` process";
+  return `${WARN} the bridge host is from an older swarm and is not replaced on its own: ${stop}, and the next \`swarm browser\` command starts this one (the extension reconnects by itself, no re-pairing)`;
 }
 
 /** One line for a connected extension, the same wherever it is reported. */
@@ -257,8 +257,8 @@ function printProfileLines(
   console.log(
     fmt.muted(
       pinned
-        ? `  pair another profile, or make it the default: cast browser extension setup --profile "<name>"`
-        : `  no default yet: cast browser extension setup [--profile "<name>"] pairs a profile and makes it the default`,
+        ? `  pair another profile, or make it the default: swarm browser extension setup --profile "<name>"`
+        : `  no default yet: swarm browser extension setup [--profile "<name>"] pairs a profile and makes it the default`,
     ),
   );
 }
@@ -322,7 +322,7 @@ export function registerBridgeCommands(
           );
           console.log(
             fmt.muted(
-              "  `cast browser target real` returns this session to the human's Chrome",
+              "  `swarm browser target real` returns this session to the human's Chrome",
             ),
           );
           return;
@@ -332,7 +332,7 @@ export function registerBridgeCommands(
         );
         console.log(
           fmt.muted(
-            "  `cast browser extension status` checks the live connection",
+            "  `swarm browser extension status` checks the live connection",
           ),
         );
         return;
@@ -367,10 +367,10 @@ export function registerBridgeCommands(
       );
       if (!readBridgeState()?.token) {
         console.log(
-          `${WARN} the bridge is not set up yet — run \`cast browser extension setup\``,
+          `${WARN} the bridge is not set up yet — run \`swarm browser extension setup\``,
         );
         console.log(
-          `  Install Codecast from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
+          `  Install Swarm from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
         );
       }
     });
@@ -437,7 +437,7 @@ export function registerBridgeCommands(
             where ? [`--profile-directory=${where.dir}`] : [],
           );
           console.log(
-            `${WARN} Codecast is not installed in ${chosen ? `Chrome profile ${describeProfile(chosen)}` : "any Chrome profile"}`,
+            `${WARN} Swarm is not installed in ${chosen ? `Chrome profile ${describeProfile(chosen)}` : "any Chrome profile"}`,
           );
           console.log(
             `  ${opened ? "Opened" : "Open"} ${fmt.highlight(page)}${opened && where ? ` in ${describeProfile(where)}` : ""} and click ${fmt.highlight("Add to Chrome")}`,
@@ -449,8 +449,8 @@ export function registerBridgeCommands(
               ),
             );
           const rerun = o.profile
-            ? `cast browser extension setup --profile "${o.profile}"`
-            : "cast browser extension setup";
+            ? `swarm browser extension setup --profile "${o.profile}"`
+            : "swarm browser extension setup";
           if (!(process.stdin.isTTY && process.stdout.isTTY)) {
             console.log(
               `  Install it in the profile agents should work in, then run ${fmt.highlight(rerun)} again.`,
@@ -615,7 +615,7 @@ export function registerBridgeCommands(
               : "  Install the extension (one time):",
         );
         console.log(
-          `    1. Install Codecast from the Chrome Web Store: ${fmt.highlight(BRIDGE_STORE_URL)}`,
+          `    1. Install Swarm from the Chrome Web Store: ${fmt.highlight(BRIDGE_STORE_URL)}`,
         );
         console.log(
           `    2. ${chosen ? `Install it in ${describeProfile(chosen)}, the profile this pairs.` : "Use the same Chrome profile you want your agents to work in."} Chrome keeps the extension up to date.`,
@@ -635,7 +635,7 @@ export function registerBridgeCommands(
           );
         }
         console.log(
-          `    4. Check with ${fmt.highlight("cast browser extension status")}`,
+          `    4. Check with ${fmt.highlight("swarm browser extension status")}`,
         );
         console.log("");
         console.log(
@@ -645,7 +645,7 @@ export function registerBridgeCommands(
         );
         console.log(
           fmt.muted(
-            "  Revoke one profile with `cast browser extension revoke --profile <id>`, or everything with `cast browser extension revoke`.",
+            "  Revoke one profile with `swarm browser extension revoke --profile <id>`, or everything with `swarm browser extension revoke`.",
           ),
         );
       },
@@ -694,10 +694,10 @@ export function registerBridgeCommands(
       }
       if (!state?.token) {
         console.log(
-          `${fmt.muted(icons.dot)} not set up — \`cast browser extension setup\``,
+          `${fmt.muted(icons.dot)} not set up — \`swarm browser extension setup\``,
         );
         console.log(
-          `  Install Codecast from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
+          `  Install Swarm from ${fmt.highlight(BRIDGE_STORE_URL)} first.`,
         );
         printSetupCard();
         return;
@@ -741,16 +741,16 @@ export function registerBridgeCommands(
         );
       } else if (state.extensionSeenAt) {
         console.log(
-          `${WARN} extension not connected — it was paired before, so check Chrome is running with the extension enabled (reload it at chrome://extensions), or re-run \`cast browser extension setup\``,
+          `${WARN} extension not connected — it was paired before, so check Chrome is running with the extension enabled (reload it at chrome://extensions), or re-run \`swarm browser extension setup\``,
         );
       } else {
         console.log(
-          `${WARN} extension not connected — run \`cast browser extension setup\`; it hands the extension the current token`,
+          `${WARN} extension not connected — run \`swarm browser extension setup\`; it hands the extension the current token`,
         );
       }
       if (!s.extensionConnected) {
         console.log(
-          `  Install Codecast from ${fmt.highlight(BRIDGE_STORE_URL)} if it is not installed yet.`,
+          `  Install Swarm from ${fmt.highlight(BRIDGE_STORE_URL)} if it is not installed yet.`,
         );
         printSetupCard();
       }
@@ -795,7 +795,7 @@ export function registerBridgeCommands(
     .description(
       "Let a cloud host's sessions drive this laptop's Chrome while both are up (the default); --foreground holds the link here until Ctrl-C instead of leaving it to the daemon",
     )
-    .requiredOption("--host <id>", "The cloud host (cast hosts ls)")
+    .requiredOption("--host <id>", "The cloud host (swarm hosts ls)")
     .option(
       "--foreground",
       "Hold the link in this process, ignoring the host's watchdog version",
@@ -870,7 +870,7 @@ export function registerBridgeCommands(
     )
     .option(
       "--profile <id>",
-      "Revoke only this Chrome profile's key (`cast browser extension status` lists ids); every other profile keeps working",
+      "Revoke only this Chrome profile's key (`swarm browser extension status` lists ids); every other profile keeps working",
     )
     .action(async (o: { host?: string; profile?: string }) => {
       if (o.profile) {
@@ -888,7 +888,7 @@ export function registerBridgeCommands(
           if (legacy)
             die(
               `${o.profile} is still on the machine's shared token (an extension from before per-profile keys), which cannot be revoked alone`,
-              "update the extension and it moves to its own key on its next connect; or `cast browser extension revoke` cuts off every profile",
+              "update the extension and it moves to its own key on its next connect; or `swarm browser extension revoke` cuts off every profile",
             );
           die(
             `no paired Chrome profile "${o.profile}"`,
@@ -903,7 +903,7 @@ export function registerBridgeCommands(
         );
         console.log(
           fmt.muted(
-            `  to pair it again: cast browser extension setup${hit.record.dir ? ` --profile "${hit.record.dir}"` : ""}`,
+            `  to pair it again: swarm browser extension setup${hit.record.dir ? ` --profile "${hit.record.dir}"` : ""}`,
           ),
         );
         return;
@@ -916,13 +916,13 @@ export function registerBridgeCommands(
         const revoked = entry?.laptopComputer ? true : revokeHostClient(o.host);
         if (known) patchHost(o.host, { laptopBrowser: false });
         if (!known && !revoked)
-          die(`no cloud host ${o.host} holds a token here (cast hosts ls)`);
+          die(`no cloud host ${o.host} holds a token here (swarm hosts ls)`);
         console.log(
           `${OK} ${o.host} is cut off from this laptop's Chrome${revoked ? "; its live connections close within seconds" : ""}`,
         );
         console.log(
           fmt.muted(
-            `  to re-enable: cast browser extension link --host ${o.host}`,
+            `  to re-enable: swarm browser extension link --host ${o.host}`,
           ),
         );
         return;
@@ -934,12 +934,12 @@ export function registerBridgeCommands(
       );
       console.log(
         fmt.muted(
-          "  to re-enable: `cast browser extension setup` pairs a profile with a one-time code",
+          "  to re-enable: `swarm browser extension setup` pairs a profile with a one-time code",
         ),
       );
     });
 
-  // ensureBridgeHost (host.ts) respawns `cast browser bridge-host` detached,
+  // ensureBridgeHost (host.ts) respawns `swarm browser bridge-host` detached,
   // so this must exist on whichever driver is registered.
   const chrome = br
     .command("chrome")
@@ -962,7 +962,7 @@ export function registerBridgeCommands(
       );
       console.log(
         fmt.muted(
-          "  the extension reconnects on its own; `cast browser extension status` shows it",
+          "  the extension reconnects on its own; `swarm browser extension status` shows it",
         ),
       );
     });

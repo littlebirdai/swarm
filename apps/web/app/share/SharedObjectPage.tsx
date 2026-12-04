@@ -8,8 +8,8 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import type { FunctionReference } from "convex/server";
 import { useParams } from "react-router";
 import { Check, Link2, Unlink } from "lucide-react";
-import type { SharedObjectKind } from "@codecast/entities";
-import { formatDateFull, formatDateSmart } from "@codecast/time";
+import type { SharedObjectKind } from "@swarm/entities";
+import { formatDateFull, formatDateSmart } from "@swarm/time";
 import { AppLoader } from "../../components/AppLoader";
 import { MarkdownRenderer } from "../../components/tools/MarkdownRenderer";
 import { AvatarImg } from "../../lib/avatarCache";
@@ -127,9 +127,9 @@ export function SharedObjectPage<T>({
     <main className="share-page">
       <div className="share-progress" aria-hidden />
       <header className="share-bar">
-        <a className="share-mark" href="https://codecast.sh">
+        <a className="share-mark" href="https://swarm.littlebird.ai">
           <i aria-hidden />
-          codecast
+          swarm
         </a>
         <span className="share-kind">shared {noun}</span>
         <CopyPageLink />
@@ -143,8 +143,8 @@ export function SharedObjectPage<T>({
         <article className="share-col">{children(data)}</article>
       </div>
       <footer className="share-foot">
-        Shared from <a href="https://codecast.sh">Codecast</a>, where people and
-        their agents work in the open.
+        Shared from <a href="https://swarm.littlebird.ai">Swarm</a>, where
+        people and their agents work in the open.
       </footer>
     </main>
   );

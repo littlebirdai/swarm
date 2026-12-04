@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useAction, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { isConvexId } from "@codecast/entities";
-import { ownsConversationAccount } from "@codecast/client-models/live-entities";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { isConvexId } from "@swarm/entities";
+import { ownsConversationAccount } from "@swarm/client-models/live-entities";
 import { entityIdArgs, useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 import { useWatchEffect } from "./use-watch-effect";

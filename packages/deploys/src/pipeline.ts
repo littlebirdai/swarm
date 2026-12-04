@@ -2,11 +2,11 @@
 // flow a session's Ship runs in it, and the release flow every deploy of it
 // runs, each as the repository resolves it, with every station's own/inherited
 // mark, when it runs, who does it and what it runs; and the deploy targets a
-// release goes out to. The CLI builds it from a checkout (`cast flow pipeline`),
+// release goes out to. The CLI builds it from a checkout (`swarm flow pipeline`),
 // publishes it beside the repository's deploy targets (deploys.md DP10), and
 // the app draws it; all three read this one shape. Derived, never edited.
 
-import type { FlowEdgeIn, FlowNodeIn } from "@codecast/flows/flowPool";
+import type { FlowEdgeIn, FlowNodeIn } from "@swarm/flows/flowPool";
 import type { DeployTargetPolicy, DeployTargetRuns } from "./deployTargets";
 import type { LineDeployStep } from "./lineDeploy";
 
@@ -68,7 +68,7 @@ export type PipelineFlow = {
   label: string;
   /** The library flow it extends (its backbone), by slug; itself for a library flow run as it stands; null when the project wrote it whole. */
   base: string | null;
-  /** The file it was read from, repo-relative; null for a flow codecast ships or the team's pool holds. */
+  /** The file it was read from, repo-relative; null for a flow swarm ships or the team's pool holds. */
   file: string | null;
   /** The graph, segments expanded: what foldFlow and flowDiagram read. */
   graph: { nodes: FlowNodeIn[]; edges: FlowEdgeIn[] };

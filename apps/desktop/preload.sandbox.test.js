@@ -47,7 +47,7 @@ async function probe(prefs) {
   let preloadError = null;
   win.webContents.on("preload-error", (_e, _p, err) => { preloadError = err.message; });
   await win.loadURL("data:text/html,<p>probe</p>");
-  const bridge = await win.webContents.executeJavaScript("typeof window.__CODECAST_ELECTRON__");
+  const bridge = await win.webContents.executeJavaScript("typeof window.__SWARM_ELECTRON__");
   win.destroy();
   return { preloadError, bridge };
 }
@@ -59,7 +59,7 @@ app.whenReady().then(async () => {
 `;
 
 function runProbe(prefs) {
-  const dir = mkdtempSync(join(os.tmpdir(), "codecast-preload-probe-"));
+  const dir = mkdtempSync(join(os.tmpdir(), "swarm-preload-probe-"));
   const file = join(dir, "probe.js");
   writeFileSync(file, PROBE);
   const electron = require("electron");

@@ -1,5 +1,5 @@
 import { ConvexError } from "convex/values";
-import { draftTextNodes } from "@codecast/docs";
+import { draftTextNodes } from "@swarm/docs";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { packSnapshotContent } from "./docSnapshot";
@@ -82,7 +82,7 @@ export async function refuseUnsavedEdits(
   ctx: QueryCtx,
   doc: Doc<"docs">,
   live?: { unsaved: any | null; latest: any | null },
-  reread = `re-read it with \`cast doc show ${doc._id} --full\``,
+  reread = `re-read it with \`swarm doc show ${doc._id} --full\``,
 ): Promise<void> {
   const { unsaved, latest } = live ?? (await docLiveState(ctx, doc._id));
   const now = Date.now();
@@ -161,13 +161,13 @@ export async function writeDocBody(
   const now = Date.now();
   // How this caller reads the doc again; each writer names its own read.
   const reread =
-    opts.reread ?? `re-read it with \`cast doc show ${doc._id} --full\``;
+    opts.reread ?? `re-read it with \`swarm doc show ${doc._id} --full\``;
   const live = await docLiveState(ctx, doc._id);
   if (!opts.force) await refuseUnsavedEdits(ctx, doc, live, reread);
   if (!opts.force && opts.requireBase && opts.base === undefined) {
     throw docConflict(
       "no_base",
-      `This write does not say which version of "${doc.title}" it was computed from, so it could undo edits made since. Nothing was written. ${reread[0].toUpperCase()}${reread.slice(1)} and write again (an older cast needs \`cast update\` first).`,
+      `This write does not say which version of "${doc.title}" it was computed from, so it could undo edits made since. Nothing was written. ${reread[0].toUpperCase()}${reread.slice(1)} and write again (an older swarm needs \`swarm update\` first).`,
     );
   }
   if (
@@ -361,7 +361,7 @@ export function markdownToDoc(text: string): DocNode {
     const pc: DocNode[] = [];
     paraLines.forEach((pl, idx) => {
       if (idx > 0) pc.push({ type: "hardBreak" });
-      // Drafting spans (@codecast/docs drafting) open as live editor marks.
+      // Drafting spans (@swarm/docs drafting) open as live editor marks.
       pc.push(...draftTextNodes(pl));
     });
     if (pc.length > 0) content.push({ type: "paragraph", content: pc });

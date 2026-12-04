@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { makeFunctionReference } from "convex/server";
-import { rowHash, splitRows } from "@codecast/inbox/inboxSplit";
+import { rowHash, splitRows } from "@swarm/inbox/inboxSplit";
 import { testConvex } from "../../test-helpers/testConvex";
 import {
   queryInboxRecovery,

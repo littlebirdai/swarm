@@ -1,7 +1,7 @@
 // Part of the fixture world (../world.ts), which every caller imports. The
 // world as the shared handler reads a product (@platform/evals/query
 // EvalsSources), field for field as apps/evals/src/api/sources.ts hands
-// over codecast's real homes: the rows, the registry, the freezes, the run
+// over swarm's real homes: the rows, the registry, the freezes, the run
 // folders, git, the bisects and the sim. Every verdict, flip, epoch, ledger
 // and attribution a page shows is then the engine's own. Nothing here is real data.
 
@@ -13,7 +13,7 @@ import type {
   RunDiffEntry,
   RunRow,
   SimFailureMoved,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { bisectResponseOf, bisectSummaryOf } from "@platform/evals/analysis";
 import type { EvalsSources } from "@platform/evals/query";
 import { fixtureGit } from "./git";

@@ -7,7 +7,7 @@
 // lib/line/flowEditCard.ts; the phone draws the same one.
 import { memo, useContext, useMemo, useState } from "react";
 import Link from "next/link";
-import type { FlowEdit } from "@codecast/flows/flowEdit";
+import type { FlowEdit } from "@swarm/flows/flowEdit";
 import { FlowDiagram } from "./FlowDiagram";
 import { InlineDiff } from "../../InlineDiff";
 import { JourneyView } from "../../ship/Journey";
@@ -49,7 +49,7 @@ function useMadeAt(
   }, [conversationId, ref]);
 }
 
-/** `madeBy`: the tool call that printed the edit, when it is a `cast flow edit` card; else the message the fence is in.
+/** `madeBy`: the tool call that printed the edit, when it is a `swarm flow edit` card; else the message the fence is in.
  *  `dryRun`: `--dry-run` wrote nothing, so nothing ships; the card is the preview. */
 export const FlowEditCard = memo(function FlowEditCard({
   edit,

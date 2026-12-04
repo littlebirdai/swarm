@@ -24,9 +24,9 @@
 //     stage        the column it sits in; stages: every column it covers (a
 //                  product's own judge observes and judges, so it covers both)
 //     kind         session | call | script | person | product (supplied by the product)
-//     where        product | codecast
+//     where        product | swarm
 //     version      the newest version its results name ("v7", a blob sha, "12")
-//     mode         shadow | live for a codecast judge, else null
+//     mode         shadow | live for a swarm judge, else null
 //     health       { tone, words, day, week, spark, failed, right, wrong, costUsd }
 //     decisions    LoopDecision[], newest first
 //
@@ -36,19 +36,19 @@
 //     decided      in words; findings: what broke which expectation, how bad, the
 //                  quote, and the problem it reached
 //
-// Labels: a codecast judge's decision is a judge_runs row; a product judge's is
+// Labels: a swarm judge's decision is a judge_runs row; a product judge's is
 // the finding (a signals row); a grouping decision is the same finding at the
 // "group" step. The label store keys them by (subject id, step id).
-import { isExpectationId, type Expectation } from "@codecast/line/expectations";
-import type { JudgeFinding } from "@codecast/judges/judges";
-import type { LineFinderDecl } from "@codecast/line/lineProfile";
+import { isExpectationId, type Expectation } from "@swarm/line/expectations";
+import type { JudgeFinding } from "@swarm/judges/judges";
+import type { LineFinderDecl } from "@swarm/line/lineProfile";
 import { DAY, WEEK, perDay, type LineSignal } from "../line-flow";
-import type { LabelVerdict } from "@codecast/line/line-labels";
+import type { LabelVerdict } from "@swarm/line/line-labels";
 import { judgeName, sourceName } from "./source-names";
 
 // ── what it reads ────────────────────────────────────────────────────────────
 
-/** A finding as codecast holds it (signals): a product's, or a live codecast judge's (which carries `moment`). */
+/** A finding as swarm holds it (signals): a product's, or a live swarm judge's (which carries `moment`). */
 export type LoopSignal = LineSignal & { moment?: string };
 /** The project's current expectations document (project_expectations, highest version). */
 export type LoopExpectations = {
@@ -64,7 +64,7 @@ export type LoopExtractorRow = {
   published_at: number;
   source?: string;
 };
-/** A codecast judge as the product's repo published it (judges). */
+/** A swarm judge as the product's repo published it (judges). */
 export type LoopJudgeRow = {
   _id: string;
   name: string;
@@ -76,7 +76,7 @@ export type LoopJudgeRow = {
   published_at: number;
   removed_at?: number;
 };
-/** One codecast judge's run on one moment (judge_runs): that judge's decision. */
+/** One swarm judge's run on one moment (judge_runs): that judge's decision. */
 export type LoopJudgeRunRow = {
   _id: string;
   judge: string;
@@ -220,7 +220,7 @@ export type LoopStep = {
   purpose: string;
   version: string | null;
   mode: "shadow" | "live" | null;
-  /** The file it is read from in the product's repo, when codecast knows it. */
+  /** The file it is read from in the product's repo, when swarm knows it. */
   file: string | null;
   /** The signal source its findings carry, for a judge. */
   source: string | null;
@@ -269,7 +269,7 @@ const quoteOf = (md: string | undefined) => {
 /** A signal source as a reader says it: "union.invariant" reads "Union invariant", "sdk:union-errors" "Union errors". */
 export const sourceLabel = (source: string): string => sourceName(source);
 
-/** A codecast judge's findings are filed under source `judge:<name>` (packages/judges/src/judges.ts findingSignal). */
+/** A swarm judge's findings are filed under source `judge:<name>` (packages/judges/src/judges.ts findingSignal). */
 export const isCodecastJudgeSource = (source: string) =>
   source.startsWith("judge:");
 
@@ -278,7 +278,7 @@ export const productStepId = (source: string, judge?: string | null) =>
   `product:${source}${judge ? `/${judge}` : ""}`;
 
 /** The judge step a finding is a decision of, the step its label names
- *  (line_labels node_id): a product judge's step, or codecast's judge by name. */
+ *  (line_labels node_id): a product judge's step, or swarm's judge by name. */
 export const findingStepId = (s: Pick<LoopSignal, "source" | "judge">) =>
   isCodecastJudgeSource(s.source)
     ? `judge:${s.judge || s.source.slice("judge:".length)}`
@@ -295,9 +295,9 @@ export function findingJudgeLabel(s: {
   if (s.source === "person" || s.source === "lesson") return null;
   const own = isCodecastJudgeSource(s.source);
   const judge = s.judge || (own ? s.source.slice("judge:".length) : null);
-  // Every judge reads with its product (sourceNames judgeName), as its Find table row does: codecast's comms judge and
+  // Every judge reads with its product (sourceNames judgeName), as its Find table row does: swarm's comms judge and
   // AgentWatch's are two judges, never one name twice.
-  if (judge) return judgeName(own ? "Codecast" : sourceLabel(s.source), judge);
+  if (judge) return judgeName(own ? "Swarm" : sourceLabel(s.source), judge);
   return isExpectationId(s.subject)
     ? "Expectation check"
     : sourceLabel(s.source);
@@ -500,7 +500,7 @@ export function buildLoopSteps(rows: LoopRows): LoopSteps {
     decisions: [],
   });
 
-  // ── observe: codecast's extractors, run on the machine that published them ──
+  // ── observe: swarm's extractors, run on the machine that published them ──
   const extractorKinds = new Map<string, LoopExtractorRow>();
   for (const e of rows.extractors ?? []) {
     const had = extractorKinds.get(e.kind);
@@ -549,7 +549,7 @@ export function buildLoopSteps(rows: LoopRows): LoopSteps {
     });
   }
 
-  // ── judge: codecast's model-call judges ──
+  // ── judge: swarm's model-call judges ──
   const judgeByName = new Map<string, LoopJudgeRow>();
   for (const j of rows.judges ?? []) {
     const had = judgeByName.get(j.name);
@@ -590,7 +590,7 @@ export function buildLoopSteps(rows: LoopRows): LoopSteps {
       stages: ["judge"],
       kind: "call",
       where: "codecast",
-      label: judgeName("Codecast", name),
+      label: judgeName("Swarm", name),
       purpose:
         mode === "shadow"
           ? `Reads each ${j?.moment_kind ?? "moment"} against the expectations and keeps what breaks them, filing nothing while in shadow.`
@@ -818,7 +818,7 @@ type Labelled = (
   stepId: string,
 ) => { labels: LoopLabel[]; label: LoopLabel | null };
 
-/** A codecast judge's run as its decision: what it found in the moment, and the problems a live judge's findings reached. */
+/** A swarm judge's run as its decision: what it found in the moment, and the problems a live judge's findings reached. */
 function judgeRunDecision(
   r: LoopJudgeRunRow,
   stepId: string,

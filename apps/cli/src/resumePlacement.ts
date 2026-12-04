@@ -4,10 +4,7 @@
 // touches the filesystem, the sync service or tmux.
 
 import * as path from "node:path";
-import {
-  folderOnThisMachine,
-  folderUnderHome,
-} from "@codecast/team/folderLists";
+import { folderOnThisMachine, folderUnderHome } from "@swarm/team/folderLists";
 
 export const UNSAFE_PATH_RE = /[;|&`$(){}<>"\r\n\0]/;
 

@@ -1,11 +1,11 @@
 /**
- * Shared plumbing for the `cast browser` stress suites (soak.ts, fuzz.ts):
+ * Shared plumbing for the `swarm browser` stress suites (soak.ts, fuzz.ts):
  * the rig they run against, a seeded PRNG, a bounded CLI runner, a small CDP
  * client for the bridge and the rig Chrome, and the run directory.
  *
  * Everything acts on ONE rig brought up by scripts/browser-rig.ts (its
  * /tmp/cast-browser-rig/<name>/state.json and env). Nothing here reads the
- * human's ~/.codecast or talks to port 41729: the bridge port, token and HOME
+ * human's ~/.swarm or talks to port 41729: the bridge port, token and HOME
  * all come from the rig's own files, and `requireRig` refuses a rig whose
  * HOME is the real home.
  */
@@ -18,7 +18,7 @@ import { BRIDGE_DEFAULT_PORT } from "../../src/browser/bridge/protocol.ts";
 export const REPO = path.resolve(import.meta.dir, "../../../..");
 export const CLI_ENTRY = path.join(REPO, "apps/cli/src/main.ts");
 export const RIG_SCRIPT = path.join(REPO, "apps/cli/scripts/browser-rig.ts");
-const RIG_ROOT = process.env.CAST_RIG_ROOT || "/tmp/cast-browser-rig";
+const RIG_ROOT = process.env.SWARM_RIG_ROOT || "/tmp/cast-browser-rig";
 
 export const sleep = (ms: number) =>
   new Promise<void>((r) => setTimeout(r, ms));
@@ -142,7 +142,7 @@ export function rigBridge(rig: Rig): {
 } {
   return JSON.parse(
     fs.readFileSync(
-      path.join(rig.env.CODECAST_DIR, "browser", "bridge.json"),
+      path.join(rig.env.SWARM_DIR, "browser", "bridge.json"),
       "utf-8",
     ),
   );
@@ -159,8 +159,7 @@ export function sessionEnv(rig: Rig, session: string): NodeJS.ProcessEnv {
   return {
     ...env,
     ...rig.env,
-    CAST_SESSION_ID: session,
-    CODECAST_SESSION_ID: session,
+    SWARM_SESSION_ID: session,
   };
 }
 
@@ -378,7 +377,7 @@ export class CdpClient {
     ).json()) as any;
     return CdpClient.connect(v.webSocketDebuggerUrl);
   }
-  /** The bridge's CDP face as one cast session (or none: the human's own tooling). */
+  /** The bridge's CDP face as one swarm session (or none: the human's own tooling). */
   static bridge(
     port: number,
     token: string,
@@ -496,7 +495,7 @@ export function processTree(pid: number): string {
     .join("\n");
 }
 
-/** Evaluate an expression in the cast extension's service worker over the rig Chrome's own CDP port. */
+/** Evaluate an expression in the swarm extension's service worker over the rig Chrome's own CDP port. */
 export async function inWorker(
   cdpPort: number,
   extId: string,

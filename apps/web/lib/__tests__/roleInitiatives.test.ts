@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { roleInitiatives } from "../roleInitiatives";
-import type { InitiativeRow } from "@codecast/goals/initiative";
+import type { InitiativeRow } from "@swarm/goals/initiative";
 
 const row = (over: Partial<InitiativeRow>): InitiativeRow => ({
   _id: "i",

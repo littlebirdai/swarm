@@ -2,16 +2,16 @@
 // so the gallery's honesty rules are tested without a DOM: whether a card may
 // offer the hire, a routine's title before any answer exists, and its cadence
 // in words.
-import type { OrgTemplate } from "@codecast/org-templates/orgTemplateManifest";
+import type { OrgTemplate } from "@swarm/org-templates/orgTemplateManifest";
 import {
   EXECUTIVE_ASSISTANT_HANDLE,
   EXECUTIVE_ASSISTANT_NAME,
   HEAD_OF_PEOPLE_HANDLE,
   HEAD_OF_PEOPLE_NAME,
   isHeadOfPeopleRole,
-} from "@codecast/org/orgLead";
+} from "@swarm/org/orgLead";
 
-/** A role codecast itself offers at the top of the gallery (org-staffing.md
+/** A role swarm itself offers at the top of the gallery (org-staffing.md
  *  S6, S30): hired through its own path, never a template, and offered only
  *  while none stands. */
 export type BuiltinHire = {
@@ -121,17 +121,15 @@ export function cadenceWords(every: string): string {
 }
 
 /** The catalog a person picks from: one entry per template, the workspace's own
- *  copy over Codecast's, the same row the server's visibleTemplate reads. */
+ *  copy over Swarm's, the same row the server's visibleTemplate reads. */
 export function visibleCatalog(
   templates: CatalogTemplate[],
 ): CatalogTemplate[] {
   const own = new Set(
-    templates
-      .filter((t) => t.workspace !== "codecast")
-      .map((t) => t.template_id),
+    templates.filter((t) => t.workspace !== "swarm").map((t) => t.template_id),
   );
   return templates.filter(
-    (t) => t.workspace !== "codecast" || !own.has(t.template_id),
+    (t) => t.workspace !== "swarm" || !own.has(t.template_id),
   );
 }
 

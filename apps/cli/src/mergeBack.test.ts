@@ -56,7 +56,7 @@ beforeEach(() => {
   write(parent, "shared.txt", lines("shared line one", "shared line two"));
   git(parent, "add", "-A");
   git(parent, "commit", "-qm", "base");
-  worker = path.join(parent, ".codecast", "worktrees", "w1");
+  worker = path.join(parent, ".swarm", "worktrees", "w1");
   git(parent, "worktree", "add", "-q", "-b", "codecast/w1", worker);
 });
 

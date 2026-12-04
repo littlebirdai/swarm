@@ -16,26 +16,26 @@ test("channels map to electron-builder feed files", () => {
   expect(feedFileName("beta")).toBe("beta-mac.yml");
   expect(feedFileName("Alpha ")).toBe("alpha-mac.yml");
   expect(feedFileName("")).toBe("latest-mac.yml");
-  expect(feedUrlFor("https://dl.codecast.sh/desktop/", "latest")).toBe("https://dl.codecast.sh/desktop/latest-mac.yml");
-  expect(feedUrlFor("https://dl.codecast.sh/desktop", "beta")).toBe("https://dl.codecast.sh/desktop/beta-mac.yml");
+  expect(feedUrlFor("https://dl.swarm.littlebird.ai/desktop/", "latest")).toBe("https://dl.swarm.littlebird.ai/desktop/latest-mac.yml");
+  expect(feedUrlFor("https://dl.swarm.littlebird.ai/desktop", "beta")).toBe("https://dl.swarm.littlebird.ai/desktop/beta-mac.yml");
 });
 
 const FEED = `version: 1.1.94
 files:
-  - url: Codecast-1.1.94-arm64-mac.zip
+  - url: Swarm-1.1.94-arm64-mac.zip
     sha512: AbC123==
     size: 98765
     blockMapSize: 1234
-  - url: Codecast-1.1.94-arm64.dmg
+  - url: Swarm-1.1.94-arm64.dmg
     sha512: Dmg==
     size: 99999
-path: Codecast-1.1.94-arm64-mac.zip
+path: Swarm-1.1.94-arm64-mac.zip
 sha512: AbC123==
 releaseDate: '2026-08-20T00:00:00.000Z'
 `;
 
 test("parseFeed reads version, zip and its sha512 without a YAML parser", () => {
-  expect(parseFeed(FEED)).toEqual({ version: "1.1.94", zip: "Codecast-1.1.94-arm64-mac.zip", sha512: "AbC123==" });
+  expect(parseFeed(FEED)).toEqual({ version: "1.1.94", zip: "Swarm-1.1.94-arm64-mac.zip", sha512: "AbC123==" });
   expect(parseFeed("garbage")).toEqual({ version: undefined, zip: undefined, sha512: undefined });
   expect(parseFeed(FEED.replace(/\n/g, "\r\n")).sha512).toBe("AbC123==");
 });

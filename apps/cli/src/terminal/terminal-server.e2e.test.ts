@@ -27,9 +27,9 @@ const opts = (
 describe("originAllowed", () => {
   it("accepts the product origins and local dev servers", () => {
     for (const o of [
-      "https://codecast.sh",
-      "https://local.codecast.sh",
-      "https://local.3200.codecast.sh",
+      "https://swarm.littlebird.ai",
+      "https://local.swarm.littlebird.ai",
+      "https://local.3200.swarm.littlebird.ai",
       "http://localhost:3000",
       "http://127.0.0.1:5173",
     ])
@@ -38,8 +38,8 @@ describe("originAllowed", () => {
 
   it("refuses plain http on the product host, lookalike hosts, and no origin", () => {
     for (const o of [
-      "http://codecast.sh",
-      "https://codecast.sh.evil.com",
+      "http://swarm.littlebird.ai",
+      "https://swarm.littlebird.ai.evil.com",
       "https://evil.com",
       undefined,
       "",
@@ -56,7 +56,7 @@ describe("originAllowed", () => {
         return origin === "https://dev.example";
       },
     });
-    expect(originAllowed("https://codecast.sh", o)).toBe(true);
+    expect(originAllowed("https://swarm.littlebird.ai", o)).toBe(true);
     expect(seen).toEqual([]);
     expect(originAllowed("https://dev.example", o)).toBe(true);
     expect(originAllowed("https://other.example", o)).toBe(false);
@@ -79,14 +79,17 @@ describe("tokenMatches and authorizeLocalRequest", () => {
     expect(
       authorizeLocalRequest(
         req({
-          origin: "https://codecast.sh",
+          origin: "https://swarm.littlebird.ai",
           authorization: `Bearer ${TOKEN}`,
         }),
         opts(),
       ),
     ).toBe(true);
     expect(
-      authorizeLocalRequest(req({ origin: "https://codecast.sh" }), opts()),
+      authorizeLocalRequest(
+        req({ origin: "https://swarm.littlebird.ai" }),
+        opts(),
+      ),
     ).toBe(false);
     expect(
       authorizeLocalRequest(req({ authorization: `Bearer ${TOKEN}` }), opts()),
@@ -99,7 +102,7 @@ describe("tokenMatches and authorizeLocalRequest", () => {
     ).toBe(false);
     expect(
       authorizeLocalRequest(
-        req({ origin: "https://codecast.sh", authorization: TOKEN }),
+        req({ origin: "https://swarm.littlebird.ai", authorization: TOKEN }),
         opts(),
       ),
     ).toBe(false);
@@ -116,11 +119,17 @@ describe("tokenMatches and authorizeLocalRequest", () => {
     const req = (headers: Record<string, string>) =>
       ({ headers }) as unknown as http.IncomingMessage;
     expect(
-      authorizeLocalRequest(req({ origin: "https://codecast.sh" }), unset),
+      authorizeLocalRequest(
+        req({ origin: "https://swarm.littlebird.ai" }),
+        unset,
+      ),
     ).toBe(false);
     expect(
       authorizeLocalRequest(
-        req({ origin: "https://codecast.sh", authorization: "Bearer " }),
+        req({
+          origin: "https://swarm.littlebird.ai",
+          authorization: "Bearer ",
+        }),
         unset,
       ),
     ).toBe(false);
@@ -134,8 +143,10 @@ describe("corsHeaders", () => {
   });
 
   it("echoes an allowed origin and lists the vault write guard headers", () => {
-    const h = corsHeaders("https://local.codecast.sh", opts());
-    expect(h["Access-Control-Allow-Origin"]).toBe("https://local.codecast.sh");
+    const h = corsHeaders("https://local.swarm.littlebird.ai", opts());
+    expect(h["Access-Control-Allow-Origin"]).toBe(
+      "https://local.swarm.littlebird.ai",
+    );
     expect(h["Access-Control-Allow-Headers"]).toContain("If-Match");
     expect(h["Access-Control-Allow-Headers"]).toContain("X-Vault-Base-Mtime");
     expect(h["Access-Control-Allow-Private-Network"]).toBe("true");
@@ -215,7 +226,7 @@ describe("handleTerminalHttp", () => {
     }
   }
   const authed = {
-    Origin: "https://codecast.sh",
+    Origin: "https://swarm.littlebird.ai",
     Authorization: `Bearer ${TOKEN}`,
   };
 
@@ -223,18 +234,18 @@ describe("handleTerminalHttp", () => {
     await withServer(async (base) => {
       const pre = await fetch(`${base}/term/sessions`, {
         method: "OPTIONS",
-        headers: { Origin: "https://codecast.sh" },
+        headers: { Origin: "https://swarm.littlebird.ai" },
       });
       expect(pre.status).toBe(204);
       expect(pre.headers.get("access-control-allow-origin")).toBe(
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
       );
       expect(pre.headers.get("access-control-allow-private-network")).toBe(
         "true",
       );
 
       const noToken = await fetch(`${base}/term/sessions`, {
-        headers: { Origin: "https://codecast.sh" },
+        headers: { Origin: "https://swarm.littlebird.ai" },
       });
       expect(noToken.status).toBe(403);
       expect(await noToken.json()).toEqual({ error: "forbidden" });

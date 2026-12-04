@@ -1,7 +1,7 @@
-import { autonomyOn } from "@codecast/org/roleAutonomy";
-import { routineState } from "@codecast/org-templates/orgTemplateReadiness";
-import type { SetupNeed } from "@codecast/org-templates/orgTemplateState";
-import { answerProblem } from "@codecast/org-templates/orgTemplateManifest";
+import { autonomyOn } from "@swarm/org/roleAutonomy";
+import { routineState } from "@swarm/org-templates/orgTemplateReadiness";
+import type { SetupNeed } from "@swarm/org-templates/orgTemplateState";
+import { answerProblem } from "@swarm/org-templates/orgTemplateManifest";
 import {
   useState,
   type CSSProperties,
@@ -30,7 +30,7 @@ import {
 import {
   LEARNING_OPT_IN_LABEL,
   LEARNING_OPT_IN_SENTENCE,
-} from "@codecast/org-templates/orgTemplateLearning";
+} from "@swarm/org-templates/orgTemplateLearning";
 import { Button } from "../ui/button";
 import {
   ConsequentialSwitch,
@@ -290,7 +290,7 @@ export function TemplateSections({
                           {instance.handle ? `@${instance.handle}` : "the role"}{" "}
                           for it, or run there:{" "}
                           <code style={{ fontFamily: "var(--font-mono)" }}>
-                            cast org template instructions {instance.instance}{" "}
+                            swarm org template instructions {instance.instance}{" "}
                             setup:{s.id}
                           </code>
                         </p>
@@ -351,10 +351,10 @@ export function TemplateSections({
             </span>
             {autonomyOn(instance.trust)
               ? ""
-              : "; it reads and recommends inside codecast"}
+              : "; it reads and recommends inside swarm"}
           </li>
           <li data-template-authority={authority.length}>
-            Allowed outside codecast:{" "}
+            Allowed outside swarm:{" "}
             {authority.length
               ? authority
                   .map(
@@ -495,8 +495,8 @@ export function TemplateSections({
           </li>
           {instance.template?.workspace && (
             <li data-template-publisher={instance.template.workspace}>
-              {instance.template.workspace === "codecast"
-                ? "From Codecast's library"
+              {instance.template.workspace === "swarm"
+                ? "From Swarm's library"
                 : "This workspace's own copy"}
             </li>
           )}
@@ -831,7 +831,7 @@ function HostStep({
         ).filter((s) => purpose === "setup" || !s.bound);
   const typed = secrets.filter((s) => (values[s.key] ?? "").length > 0);
   const device = host?.device ?? null;
-  const cli = `cast org template bind ${instance.instance}${purpose === "update" ? ` --to ${instance.pending_upgrade?.to}` : secrets.length ? ` --secret ${secrets[0]!.key}=<path>` : ""}`;
+  const cli = `swarm org template bind ${instance.instance}${purpose === "update" ? ` --to ${instance.pending_upgrade?.to}` : secrets.length ? ` --secret ${secrets[0]!.key}=<path>` : ""}`;
   const run = async () => {
     if (!device || !host?.dir || busy) return;
     setBusy(true);
@@ -839,7 +839,7 @@ function HostStep({
     try {
       if (typed.length && !device.pubkey)
         throw new Error(
-          `${device.label} runs a codecast too old to receive a secret from here; update it there, or bind the secret from its terminal.`,
+          `${device.label} runs a swarm too old to receive a secret from here; update it there, or bind the secret from its terminal.`,
         );
       const sealed = await Promise.all(
         typed.map((s) => sealSecret(device.pubkey!, s.key, values[s.key]!)),
@@ -947,9 +947,8 @@ function HostStep({
               ))}
               {typed.length > 0 && !device.can_receive_secrets && (
                 <p className="text-meta text-sol-yellow">
-                  {device.label} runs a codecast too old to receive a secret
-                  from here. Update it there, or bind the secret from its
-                  terminal.
+                  {device.label} runs a swarm too old to receive a secret from
+                  here. Update it there, or bind the secret from its terminal.
                 </p>
               )}
             </div>

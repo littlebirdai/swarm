@@ -9,7 +9,7 @@ import {
   type LocalFolder,
 } from "../../../lib/fsBrowse";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
@@ -19,7 +19,7 @@ import {
   CLOUD_SESSION_SOURCES,
   cloudSessionSyncSettings,
   type CloudSessionSource,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import {
   GitBranch,
   Folder,
@@ -29,7 +29,7 @@ import {
   RefreshCw,
   Terminal,
 } from "lucide-react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   Dialog,
   DialogContent,
@@ -62,7 +62,7 @@ import {
   planSyncChange,
   type SyncChange,
   type SyncSettings,
-} from "@codecast/team/syncPlan";
+} from "@swarm/team/syncPlan";
 import { useShareSummaries } from "../../../hooks/useShareSummaries";
 import {
   describeMappingScope,
@@ -135,15 +135,15 @@ const CLOUD_SYNC_COPY: Record<CloudSessionSource, { on: string; off: string }> =
     },
     cursor: {
       on: "Cloud agents you run on cursor.com, in Slack or from Cursor sync here like local ones, and you can message them from codecast. Your daemon reads them with the Cursor API key on your machine (Settings → Provider keys).",
-      off: "Only the Cursor Cloud sessions you start from codecast sync here. The rest stay on cursor.com.",
+      off: "Only the Cursor Cloud sessions you start from swarm sync here. The rest stay on cursor.com.",
     },
     codex: {
       on: "Tasks you run on chatgpt.com/codex or with the Codex CLI sync here like local ones, and you can message them from codecast. Your daemon reads them with the Codex sign-in on your machine.",
-      off: "Only the Codex Cloud tasks you start from codecast sync here. The rest stay on chatgpt.com/codex.",
+      off: "Only the Codex Cloud tasks you start from swarm sync here. The rest stay on chatgpt.com/codex.",
     },
     codex_api: {
       on: "Every Agents API session on your OpenAI key's project syncs here, the ones other apps start on that key included, and you can message them from codecast. Your daemon reads them with the OpenAI API key on your machine (Settings → Provider keys).",
-      off: "Only the OpenAI Agents API sessions you start from codecast sync here. Sessions other apps start on your key stay with them.",
+      off: "Only the OpenAI Agents API sessions you start from swarm sync here. Sessions other apps start on your key stay with them.",
     },
   };
 
@@ -298,7 +298,7 @@ export default function SyncPage() {
     }
   };
 
-  // The daemon's own reading of the lists (@codecast/team/syncPlan).
+  // The daemon's own reading of the lists (@swarm/team/syncPlan).
   const isSynced = (path: string): boolean =>
     !!syncSettings && isFolderSyncing(syncSettings, path);
 
@@ -551,7 +551,7 @@ export default function SyncPage() {
     }
   };
 
-  // One write for a sync change, planned the way `cast sharing` plans it:
+  // One write for a sync change, planned the way `swarm sharing` plans it:
   // with every folder syncing, stopping a folder excludes it; with chosen
   // folders, it leaves the list. A folder above that still decides is said.
   const writeSyncChange = async (change: SyncChange) => {
@@ -1192,14 +1192,14 @@ export default function SyncPage() {
       >
         <div className="space-y-1 px-4 py-3 font-mono text-sm sm:px-5">
           <p>
-            <span className="text-sol-cyan">cast sharing</span>{" "}
+            <span className="text-sol-cyan">swarm sharing</span>{" "}
             <span className="text-sol-text-muted">
               - Everything on this page, in the terminal
             </span>
           </p>
           <p>
             <span className="text-sol-cyan">
-              cast sharing sync | unsync &lt;folder&gt;
+              swarm sharing sync | unsync &lt;folder&gt;
             </span>{" "}
             <span className="text-sol-text-muted">
               - Start or stop uploading a folder
@@ -1209,7 +1209,7 @@ export default function SyncPage() {
             <>
               <p>
                 <span className="text-sol-cyan">
-                  cast sharing share &lt;folder&gt; --team &lt;name&gt;
+                  swarm sharing share &lt;folder&gt; --team &lt;name&gt;
                 </span>{" "}
                 <span className="text-sol-text-muted">
                   - Share a folder with a team
@@ -1217,7 +1217,7 @@ export default function SyncPage() {
               </p>
               <p>
                 <span className="text-sol-cyan">
-                  cast sharing lock &lt;folder&gt;
+                  swarm sharing lock &lt;folder&gt;
                 </span>{" "}
                 <span className="text-sol-text-muted">
                   - Never share a folder

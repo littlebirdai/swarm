@@ -1,5 +1,5 @@
 /**
- * The bulk-migration runner: `cast migrate run <batch>`, started detached by
+ * The bulk-migration runner: `swarm migrate run <batch>`, started detached by
  * the executor daemon (migrate_sessions). Drives every row of the batch that
  * names this machine as its executor through the server rail in
  * convex/sessionMigrations.ts:
@@ -22,9 +22,9 @@
  *  - Sessions sharing one working tree push the tree once per host.
  */
 
-import { mapLimit } from "@codecast/async";
-import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
-import type { MoveRehearsal } from "@codecast/machines/moveRehearsal";
+import { mapLimit } from "@swarm/async";
+import { MID_TURN_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
+import type { MoveRehearsal } from "@swarm/machines/moveRehearsal";
 
 export type RowDirection = "to_cloud" | "to_local";
 
@@ -166,7 +166,7 @@ export interface RunnerIo {
   /** Why the cloud host could not run a Claude session now (it has no live
    *  login and this machine has none to give it), or null when it can. */
   hostLoginGap(deviceId: string): Promise<string | null>;
-  /** Why the cloud host's cast cannot be brought to this machine's version
+  /** Why the cloud host's swarm cannot be brought to this machine's version
    *  (hosts/updateHost castForPrepare installs it when behind), or null when
    *  it runs at least that version. */
   hostCastGap(deviceId: string): Promise<string | null>;
@@ -561,7 +561,7 @@ export async function migrateRow(
     if (small) {
       transfer = {
         ...transfer,
-        verification: `${transfer.verification}. This host is too small for the repo's real work: ${small}. Expect its whole-program typecheck (cast check) and dev server (cast dev) to run out of memory here; run them through a worker on a bigger machine (cast spawn --subagent) or ask for the host to be resized (cast hosts resize)`,
+        verification: `${transfer.verification}. This host is too small for the repo's real work: ${small}. Expect its whole-program typecheck (swarm check) and dev server (swarm dev) to run out of memory here; run them through a worker on a bigger machine (swarm spawn --subagent) or ask for the host to be resized (swarm hosts resize)`,
       };
     }
     io.log(`${tag}: ${transfer.verification}`);

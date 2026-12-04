@@ -1,4 +1,4 @@
-// Ported from codecast packages/cli/src/gatedSnippets.test.ts. The donor
+// Ported from swarm packages/cli/src/gatedSnippets.test.ts. The donor
 // resolved slugs against its catalog to read the machine's enabled flag; here
 // that lookup is the injected predicate.
 

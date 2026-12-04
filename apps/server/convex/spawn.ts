@@ -17,23 +17,23 @@ import {
   startSpawnedSession,
   type QueuedStart,
 } from "./subagentFleet";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
-import { resolveAgentLaunch } from "@codecast/agents/agentDefinitions";
-import type { AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
+import { resolveAgentLaunch } from "@swarm/agents/agentDefinitions";
+import type { AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 import {
   fromConvexAgentType,
   isHostedAgentType,
   toConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   normalizeSubagentCaps,
   type SubagentCaps,
-} from "@codecast/agent-clients/subagentFleet";
+} from "@swarm/agent-clients/subagentFleet";
 import {
   checkoutInUseMessage,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudWorkspace";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
 import { resolveDefinitionFor } from "./agentDefinitions";
 import {
   cloudSeedArg,
@@ -60,7 +60,7 @@ import {
   roleStartsOnItsOwn,
   roleTokensToday,
 } from "./lib/orgCaps";
-import { atCap } from "@codecast/org/orgCapacity";
+import { atCap } from "@swarm/org/orgCapacity";
 import {
   applyHandoffLink,
   findHandoffSource,
@@ -97,7 +97,7 @@ async function spawnsFromReservedDevice(
 }
 
 /**
- * Resolve a `cast spawn --device <value>` selector against the user's devices
+ * Resolve a `swarm spawn --device <value>` selector against the user's devices
  * (and, for id/label only, the team agent boxes they may target). The value is
  * whatever the human typed: a device_id, the stored label, a name a person
  * set, or the name the UI shows (deviceDisplayName — "Cloud Linux" for the
@@ -192,7 +192,7 @@ export async function resolveTaskSpawnDevice(
   return id;
 }
 
-// The create-and-start core shared by `cast spawn` and other "hand fresh work
+// The create-and-start core shared by `swarm spawn` and other "hand fresh work
 // to a new session" callers (e.g. sending a call transcript to a new agent):
 // conversation row + short_id, start_session enqueue, optional seeded first
 // turn over the pending-message rail.
@@ -220,7 +220,7 @@ export async function spawnSessionCore(
     ccAccount?: string;
     isolated?: boolean;
     worktreeName?: string;
-    // A worktree that already exists on the target device (`cast spawn
+    // A worktree that already exists on the target device (`swarm spawn
     // --cloud` acquires it over SSH before creating the row): stamped on the
     // row so the header and the host list show it from the first frame.
     worktree?: {
@@ -237,7 +237,7 @@ export async function spawnSessionCore(
         reason?: string;
       };
     };
-    // `cast spawn --cloud --shared`: the row is created PARKED on the host
+    // `swarm spawn --cloud --shared`: the row is created PARKED on the host
     // (owner = the host, cloud_placement pending, no start, no seed) as the
     // atomic claim of its main checkout — the CLI then prepares the host and
     // places the row with the prompt. Refused here, before any insert, when
@@ -257,16 +257,16 @@ export async function spawnSessionCore(
       parent_conversation_id: Id<"conversations">;
       is_subagent: true;
     } | null;
-    // `cast handoff --to` / handoff.start: the session this one continues. The
+    // `swarm handoff --to` / handoff.start: the session this one continues. The
     // child is born linked and bound to the source's task/plan, the source is
     // patched to point forward and its state pinned done (handoff.applyHandoffLink).
     handoffFrom?: any;
     prompt?: string;
-    // A resolved agent definition (`cast spawn --as`): the daemon applies its
+    // A resolved agent definition (`swarm spawn --as`): the daemon applies its
     // tool policy and system prompt at launch; agent/model/effort were folded
     // into the fields above by resolveSpawnDefinition.
     definition?: AgentDefinitionSpec;
-    // A worker under a parent (`cast spawn --subagent`): the machine it counts
+    // A worker under a parent (`swarm spawn --subagent`): the machine it counts
     // against and the limits from the spawner's config (subagentFleet.ts).
     fleet?: { device: string | null; caps: SubagentCaps };
     urgent?: boolean;
@@ -497,7 +497,7 @@ export async function resolveSpawnDefinition(
 }
 
 // createSessionFromCli — start a fresh, inbox-visible session and optionally
-// seed its first turn. The backend for `cast spawn`.
+// seed its first turn. The backend for `swarm spawn`.
 //
 // This is the api_token-authenticated sibling of conversations.createQuickSession
 // (the UI's "New Session" path): same team/privacy resolution + start_session
@@ -505,7 +505,7 @@ export async function resolveSpawnDefinition(
 // running session can hand fresh work to the human's inbox. By default it does
 // NOT set is_subagent / parent_conversation_id — that absence is what makes the
 // new session land in the inbox as a first-class card. With `parent_session`
-// (`cast spawn --subagent`) it stamps both, so the new session nests in the UI
+// (`swarm spawn --subagent`) it stamps both, so the new session nests in the UI
 // as a subagent row under its parent — a worker the parent session manages —
 // while still running on any agent backend (codex, gemini, …).
 export const createSessionFromCli = mutation({
@@ -529,7 +529,7 @@ export const createSessionFromCli = mutation({
     git_root: v.optional(v.string()),
     model: v.optional(v.string()),
     effort: v.optional(v.string()),
-    // Saved Claude account profile name (cast accounts token <name>); the
+    // Saved Claude account profile name (swarm accounts token <name>); the
     // daemon sources that account's setup-token into the launch env.
     cc_account: v.optional(v.string()),
     isolated: v.optional(v.boolean()),
@@ -541,7 +541,7 @@ export const createSessionFromCli = mutation({
     cloud_seed: v.optional(cloudSeedArg),
     // Local git root for team/privacy resolution when project_path is remote.
     privacy_path: v.optional(v.string()),
-    // `cast spawn --cloud --shared`: all three together park the row on the
+    // `swarm spawn --cloud --shared`: all three together park the row on the
     // host as the claim of its main checkout (see spawnSessionCore.cloudPark).
     cloud_device_id: v.optional(v.string()),
     cloud_workspace: v.optional(cloudWorkspaceValidator),
@@ -554,21 +554,21 @@ export const createSessionFromCli = mutation({
     // nested under it (see resolveSpawnParent).
     parent_session: v.optional(v.string()),
     spawner_session: v.optional(v.string()),
-    // `cast spawn --unattended`: nobody watches this run (isUnattendedConversation).
+    // `swarm spawn --unattended`: nobody watches this run (isUnattendedConversation).
     unattended: v.optional(v.boolean()),
-    // `cast spawn --as <name>`: a definition in the caller's workspace.
+    // `swarm spawn --as <name>`: a definition in the caller's workspace.
     definition: v.optional(v.string()),
     // The line's review station (the-line.md L3): a task short id. The new
     // session is stamped review_of_task_id, never org_role_id, and counts
     // against the caps of the role doing the task's work.
     review_for_task: v.optional(v.string()),
     title: v.optional(v.string()),
-    // `cast handoff --to` / handoff.start: any ref to a session the caller
+    // `swarm handoff --to` / handoff.start: any ref to a session the caller
     // runs or owns. The new session continues it: born with
     // handed_off_from_conversation_id and the source's task/plan binding, and
     // the source is patched forward and pinned done in this same mutation.
     handoff_from_session: v.optional(v.string()),
-    // `cast spawn --subagent`: the spawner's fleet limits from its config and
+    // `swarm spawn --subagent`: the spawner's fleet limits from its config and
     // the machine it runs on (subagentFleet.ts). Absent = the defaults.
     subagent_caps: v.optional(
       v.object({
@@ -725,7 +725,7 @@ export const createSessionFromCli = mutation({
         handoffFrom,
         prompt: asDef.prompt,
         // A worker joins the fleet when its spawner declares the fleet's limits
-        // (`cast spawn --subagent` always does). A workflow station's hand is
+        // (`swarm spawn --subagent` always does). A workflow station's hand is
         // nested under its run but paced by it, one station at a time, so it
         // never waits for a slot behind the machine's other workers.
         fleet:
@@ -742,7 +742,7 @@ export const createSessionFromCli = mutation({
           (args.merge_back ?? asDef.mergeBack ?? false),
       },
     );
-    // A cloud spawn (`cast spawn --cloud`) under a team policy with cloud
+    // A cloud spawn (`swarm spawn --cloud`) under a team policy with cloud
     // hosts off: refused after the insert, which the throw rolls back, so the
     // row's own workspace (resolved by the core) decides alongside the device.
     if (args.cloud_device_id || args.cloud_seed) {

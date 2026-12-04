@@ -5,7 +5,7 @@ import type {
   ResumeSpec,
   StartSpec,
   SteerRequest,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -100,8 +100,8 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   delete env.CLAUDE_CODE_SESSION_ID;
   env.CLAUDE_CODE_ENTRYPOINT = "sdk-ts";
   env.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE = "1";
-  env.CODECAST_CONVERSATION_ID = spec.session;
-  env.CODECAST_RUN_ID = options.approvalRunId ?? `fenced:${spec.run}`;
+  env.SWARM_CONVERSATION_ID = spec.session;
+  env.SWARM_RUN_ID = options.approvalRunId ?? `fenced:${spec.run}`;
   const appendSystemPrompt = [
     options.claudeProjectInstructions,
     settings.appendSystemPrompt,

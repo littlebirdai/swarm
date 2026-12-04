@@ -1,4 +1,4 @@
-// Color themes: the public surface people restyle codecast through, declared
+// Color themes: the public surface people restyle swarm through, declared
 // by a mod's manifest (`themes`) and applied by the web app's ThemeProvider.
 //
 // A theme is data, never CSS: a value per named token, for light and dark.
@@ -37,7 +37,7 @@ export type ThemeFontToken = (typeof THEME_FONT_TOKENS)[number];
 export type ThemeToken = ThemeColorToken | ThemeFontToken;
 export type ThemeMode = "light" | "dark";
 
-/** Every token is optional: what a theme leaves out keeps codecast's own value. */
+/** Every token is optional: what a theme leaves out keeps swarm's own value. */
 export type ThemePalette = Partial<Record<ThemeToken, string>>;
 
 /**
@@ -50,7 +50,7 @@ export type ThemePalette = Partial<Record<ThemeToken, string>>;
  */
 export type ThemeBackdrop = { tint?: number; glass?: number };
 
-/** A mode the theme leaves out shows codecast's own look in that mode. */
+/** A mode the theme leaves out shows swarm's own look in that mode. */
 export type ModTheme = {
   id: string;
   title: string;
@@ -68,7 +68,7 @@ const TOKENS: ReadonlySet<string> = new Set([
 ]);
 const FONTS: ReadonlySet<string> = new Set(THEME_FONT_TOKENS);
 
-/** The errors in a manifest's `themes`, worded for `cast mod build`; empty when it is good. */
+/** The errors in a manifest's `themes`, worded for `swarm mod build`; empty when it is good. */
 export function themeErrors(raw: unknown): string[] {
   if (!Array.isArray(raw)) return ["themes must be a list"];
   const errors: string[] = [];

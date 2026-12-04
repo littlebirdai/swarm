@@ -1,7 +1,7 @@
 import { seedPolicyDecisions } from "../test-helpers/approval-policy.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
-import { shellRequest } from "@codecast/policy/permissionRules";
+import { shellRequest } from "@swarm/policy/permissionRules";
 import schema from "./schema";
 
 setDefaultTimeout(60_000);

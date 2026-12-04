@@ -12,7 +12,7 @@ import type { VisualStyle } from "../ThemeProvider";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/inbox",
+  url: "https://swarm.littlebird.ai/inbox",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

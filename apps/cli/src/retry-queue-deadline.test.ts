@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import { withTranscriptDeadline } from "./workers/ingestDeadline.js";
 import { serializeTranscript } from "./workers/ingest-client.js";
 

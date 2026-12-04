@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { replaceGlobals } from "../test-helpers/globals";
 import { closeDomWindow } from "../test-helpers/domGlobals";
-import type { VaultInfo } from "@codecast/vault/vaultProtocol";
+import type { VaultInfo } from "@swarm/vault/vaultProtocol";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost",
@@ -201,7 +201,7 @@ test("an older daemon asks for an update rather than claiming the file is missin
   await update({ endpoint });
   const view = await mount();
   await answer(0, { error: "not found" }, 404);
-  expect(useVaultStore.getState().opError).toContain("Update Codecast");
+  expect(useVaultStore.getState().opError).toContain("Update Swarm");
   expect(view.routes).toEqual([]);
 });
 

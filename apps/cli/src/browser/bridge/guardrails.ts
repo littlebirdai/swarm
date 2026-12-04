@@ -1,7 +1,7 @@
 /**
  * What the bridge host refuses or narrows on the CDP face, for every client,
  * whatever engine or raw script it is. The verb-level checks in siteGuard.ts
- * bind only `cast browser`; anything holding the bridge token can speak CDP
+ * bind only `swarm browser`; anything holding the bridge token can speak CDP
  * directly, so the rules that protect the human's Chrome live here, in the
  * one process every client goes through.
  *
@@ -101,7 +101,7 @@ export function methodRefusal(method: string, params: any): string | null {
 }
 
 function refusal(method: string, why: string): string {
-  return `the cast bridge refuses ${method}: ${why}`;
+  return `the swarm bridge refuses ${method}: ${why}`;
 }
 
 /** Whether `scopeRefusal` needs the client's hosts for this call: a cookie call, or a storage call that names an origin (`DOMStorage.enable` names none). */
@@ -203,7 +203,7 @@ export function scopeRefusal(
     ? hosts.join(", ")
     : "none: its tabs show no web page";
   const outside = (what: string) =>
-    `the cast bridge refuses ${method} for ${what}: a client reaches only the cookies and storage of the sites its own tabs show (${scope})`;
+    `the swarm bridge refuses ${method} for ${what}: a client reaches only the cookies and storage of the sites its own tabs show (${scope})`;
   switch (method) {
     case "Network.getCookies": {
       const urls: unknown[] = Array.isArray(params?.urls) ? params.urls : [];

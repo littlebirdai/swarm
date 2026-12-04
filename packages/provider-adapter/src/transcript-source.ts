@@ -1,4 +1,4 @@
-import type { ObserveSpec, PaneInstance } from "@codecast/provider-contract";
+import type { ObserveSpec, PaneInstance } from "@swarm/provider-contract";
 import type { DurablePayload } from "./provider-events";
 
 export interface TranscriptFileIdentity {

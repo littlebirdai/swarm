@@ -31,7 +31,7 @@ import {
   DORMANT_CLAIM_TTL_MS,
   HEARTBEAT_ALIVE_MS,
   STATUS_TRUST_TTL_MS,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { PENDING_SEND_WORKING_TTL_MS } from "../inboxOverlays";
 import { LIVENESS_SUSPEND_GAP_MS } from "../../hooks/liveness-hold";
 
@@ -68,7 +68,7 @@ export type Facts = {
   /** conversations.has_pending_messages: a send the server holds, not yet delivered. */
   queued: boolean;
   lastRoleIsUser: boolean;
-  /** conversations.thread_state_status: the agent's `cast state --status`. */
+  /** conversations.thread_state_status: the agent's `swarm state --status`. */
   pin: Pin;
   stashedAt: number | null;
   pinnedAt: number | null;

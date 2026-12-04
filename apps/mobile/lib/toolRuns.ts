@@ -3,8 +3,8 @@ import {
   isPlanWriteToolCall,
   summarizeToolGroup,
   type ToolCallLike,
-} from "@codecast/render/toolCall";
-import { isSayToolCall } from "@codecast/client-models/conversation/classify";
+} from "@swarm/render/toolCall";
+import { isSayToolCall } from "@swarm/client-models/conversation/classify";
 
 /**
  * Runs of tool calls in a transcript, folded to one "N steps" row each, the
@@ -25,7 +25,7 @@ type RunMessage = {
   tool_calls?: (ToolCallLike & { id: string })[] | null;
 };
 
-/** Calls that draw their own card in the transcript; they stay visible and break a run. A `cast say` is the agent's words. */
+/** Calls that draw their own card in the transcript; they stay visible and break a run. A `swarm say` is the agent's words. */
 const CARD_TOOLS = new Set([
   "Task",
   "AskUserQuestion",

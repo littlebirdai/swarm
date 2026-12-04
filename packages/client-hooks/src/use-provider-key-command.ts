@@ -9,18 +9,18 @@
 import { useCallback, useRef, useState } from "react";
 import { useWatchEffect } from "./use-watch-effect";
 import { useMutation, useQuery } from "convex/react";
-import { captureError } from "@codecast/analytics/track";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { captureError } from "@swarm/analytics/track";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   CLOUD_AGENT_ACTIONS,
   cloudAgentPageUrl,
   type CloudAgentActionName,
   type CloudAgentLoginStateName,
-} from "@codecast/agent-clients/cloudAgents";
-import { getProviderKeySpec } from "@codecast/provider-keys/providerKeys";
-import { encryptProviderKey } from "@codecast/client-models/provider-key-crypto";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/agent-clients/cloudAgents";
+import { getProviderKeySpec } from "@swarm/provider-keys/providerKeys";
+import { encryptProviderKey } from "@swarm/client-models/provider-key-crypto";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 /** The fields of a machine these hooks read (listDevices' row is one); kept structural so the phone can call them without the web's device badge. */
 type Device = { device_id: string; online?: boolean; label?: string };
 
@@ -295,7 +295,7 @@ export function useCloudAgentLogin(provider: string, device: Device | null) {
   else if (checkCmd.unanswered)
     view = {
       state: "failed",
-      error: `${device?.label ?? "Your computer"} didn't answer. Check that codecast is running there, then check again.`,
+      error: `${device?.label ?? "Your computer"} didn't answer. Check that swarm is running there, then check again.`,
     };
   else if (!check || check.state === "pending") view = { state: "checking" };
   else if (check.state === "failed")
@@ -379,7 +379,7 @@ export function useCloudAgentAction(
       report.current({
         action,
         ok: false,
-        text: "The machine that hosts this session did not answer: it may be offline, or its codecast too old for this",
+        text: "The machine that hosts this session did not answer: it may be offline, or its swarm too old for this",
       });
     else if (outcome?.state === "done")
       report.current({

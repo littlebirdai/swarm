@@ -5,8 +5,8 @@
 // turn's claim (turns.ts begin) lets only one of the two run it.
 // Relative imports only: mobile reaches this file.
 import type { DispatchFn } from "@platform/engine";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { isConvexId, useInboxStore } from "@codecast/client-store/inbox-store";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { isConvexId, useInboxStore } from "@swarm/client-store/inbox-store";
 
 /** The dispatch actions that give a conversation input, with where each
  *  names it: the conversation id argument, or (a create) its result. */

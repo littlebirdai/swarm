@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-view-targets";
+export * from "@swarm/client-store/scope-view-targets";

@@ -60,7 +60,7 @@ function fixture(roleExtra: Record<string, any> = {}) {
   return { ctx, tables, db };
 }
 
-describe("cast spawn review_for_task", () => {
+describe("swarm spawn review_for_task", () => {
   test("the review hand is stamped review_of_task_id, carries no role, and counts against the role's cap", async () => {
     const { ctx, tables, db } = fixture();
     const result = await (createSessionFromCli as any)._handler(ctx, {

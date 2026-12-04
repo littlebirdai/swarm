@@ -8,13 +8,13 @@ import {
   orgProposalBlock,
   ORG_PROPOSAL_OPTIONS,
   type OrgRoleProposal,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   autonomyOn,
   autonomySentence,
   defaultTrustFor,
-} from "@codecast/org/roleAutonomy";
-import { keepsReportsInside } from "@codecast/org/orgLead";
+} from "@swarm/org/roleAutonomy";
+import { keepsReportsInside } from "@swarm/org/orgLead";
 import type { OrgInitDeps } from "./orgInit.js";
 import { acquireFileLock } from "./lockFile.js";
 import { sessionIdFromEnv } from "./sessionIdentity.js";
@@ -358,7 +358,7 @@ async function locked<T>(
   const release = await acquireFileLock(lock, {
     staleMs: Infinity,
     waitMs: 0,
-    describe: "cast org template",
+    describe: "swarm org template",
   });
   try {
     return await work();
@@ -1201,7 +1201,7 @@ async function releaseArtifact(
   });
   if (!found.storage_url)
     throw new Error(
-      `Release ${release.template_id}@${release.version} was published without its snapshot; publish it again (cast org template publish <folder>) or install from the folder`,
+      `Release ${release.template_id}@${release.version} was published without its snapshot; publish it again (swarm org template publish <folder>) or install from the folder`,
     );
   const response = await (deps.fetchUrl ?? fetch)(found.storage_url);
   if (!response.ok)
@@ -1241,7 +1241,7 @@ async function upgradeFromRecord(
   const receipt = readReceipt(options.dir, instance);
   if (receipt.upgrade)
     throw new Error(
-      "An upgrade is incomplete; rerun cast org template upgrade with its target release, or the original release to roll back",
+      "An upgrade is incomplete; rerun swarm org template upgrade with its target release, or the original release to roll back",
     );
   const workspace = boundary(receipt);
   let target: { version: string; digest: string } | undefined;
@@ -1485,7 +1485,7 @@ export async function listLessons(
     : await request(deps, "/cli/org/template/lessons", {
         template_id: target,
         ...(options.codecast
-          ? { as_codecast: true }
+          ? { as_swarm: true }
           : boundary(await currentWorkspace(deps, options))),
       });
   return options.status
@@ -1542,12 +1542,12 @@ export type PublishOptions = {
   reviewProject?: string;
   dryRun?: boolean;
 };
-/** Who publishes: Codecast, else the workspace the options name. Publish, yank and retire send the same. */
+/** Who publishes: Swarm, else the workspace the options name. Publish, yank and retire send the same. */
 async function publisherArgs(
   deps: OrgInitDeps,
   options: { team?: string; personal?: boolean; codecast?: boolean },
 ): Promise<Record<string, unknown>> {
-  if (options.codecast) return { as_codecast: true };
+  if (options.codecast) return { as_swarm: true };
   const workspace = (await currentWorkspace(deps, options)).workspace;
   return workspace?.kind === "team" ? { team_id: workspace.id } : {};
 }
@@ -1574,7 +1574,7 @@ async function uploadSnapshot(
 /**
  * Publish a release folder as a template (H1): the validated manifest, the
  * folder's digest and its snapshot, under the caller's workspace or as
- * Codecast. The changelog is the option, else the folder's CHANGELOG.md.
+ * Swarm. The changelog is the option, else the folder's CHANGELOG.md.
  */
 export async function publishTemplate(
   deps: OrgInitDeps,
@@ -1969,7 +1969,7 @@ async function adoptHiredInstance(
       : null;
   if (home && home !== dir)
     throw new Error(
-      `${instance} works on ${project.name}, whose checkout on this machine is ${home}, not ${dir}. Run: cast org template bind ${quoteTemplateArg(instance)} --dir ${quoteTemplateArg(home)}`,
+      `${instance} works on ${project.name}, whose checkout on this machine is ${home}, not ${dir}. Run: swarm org template bind ${quoteTemplateArg(instance)} --dir ${quoteTemplateArg(home)}`,
     );
   const role = (tree.roles ?? []).find((r: any) => r._id === row.role_id);
   if (!role) throw new Error("The hire's role is not in this workspace");
@@ -2101,7 +2101,7 @@ async function readStatus(
         : receipt.phase === "proposal"
           ? `Answer ${receipt.stack.decisionId}, then reconcile`
           : receipt.cutover && Object.keys(receipt.cutover).length
-            ? `A cutover is incomplete for ${Object.keys(receipt.cutover).join(", ")}; rerun cast org template cutover to finish it.`
+            ? `A cutover is incomplete for ${Object.keys(receipt.cutover).join(", ")}; rerun swarm org template cutover to finish it.`
             : "Ready routines are on; a paused one waits on what its readiness names, or on a person who paused it. External routines remain untouched.",
   };
 }
@@ -2131,7 +2131,7 @@ export async function templateInstructions(
     const words = setupWords(artifact, receipt, item, true);
     const whose =
       item.who === "human"
-        ? `A person's step: once it is done, mark it with cast org template setup ${quoteTemplateArg(instance)} ${quoteTemplateArg(item.id)} --done, or the person marks it on the role page.`
+        ? `A person's step: once it is done, mark it with swarm org template setup ${quoteTemplateArg(instance)} ${quoteTemplateArg(item.id)} --done, or the person marks it on the role page.`
         : "The role's own step.";
     return `${pinned}\nSetup step ${item.id}: ${words.title}${words.price ? ` (${words.price})` : ""}\n${whose}\n\n${words.guide ?? "This step has no written guide in the release."}`;
   }
@@ -2197,17 +2197,17 @@ export function activationInstructions(
   const seconds = row.interval_ms / 1000;
   if (!Number.isSafeInteger(seconds) || seconds <= 0)
     return {
-      note: "The live cadence cannot be represented exactly by cast trigger update; keep paused and review it manually.",
+      note: "The live cadence cannot be represented exactly by swarm trigger update; keep paused and review it manually.",
       commands: [],
     };
   const ref = quoteTemplateArg(row.short_id || row._id);
   const gate = row.precheck === "exit 1" ? " --precheck ''" : "";
   return {
-    note: "It turns on by itself at the next bind or status once it is ready. To turn it on by hand: cast org template activate, the role page's control, or these commands: keep it paused, set its first run one cadence out with --every (resume alone would run it at once, or a year out on an older install), verify paused state, no gate and the new runAt, then resume.",
+    note: "It turns on by itself at the next bind or status once it is ready. To turn it on by hand: swarm org template activate, the role page's control, or these commands: keep it paused, set its first run one cadence out with --every (resume alone would run it at once, or a year out on an older install), verify paused state, no gate and the new runAt, then resume.",
     commands: [
-      `cast trigger update ${ref} --every ${quoteTemplateArg(`${seconds}s`)}${gate}`,
-      `cast org template status ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)}`,
-      `cast trigger resume ${ref}`,
+      `swarm trigger update ${ref} --every ${quoteTemplateArg(`${seconds}s`)}${gate}`,
+      `swarm org template status ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)}`,
+      `swarm trigger resume ${ref}`,
     ],
   };
 }

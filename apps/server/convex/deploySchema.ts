@@ -1,7 +1,7 @@
 // Tables behind deploys as a first-class part of the system
 // (docs/architecture/deploys.md DP10 to DP14): each repository's declared
 // deploy targets, CI on its default branch per commit, and each pass of
-// `cast ship checkout`. Deploys themselves are the `deploys` table (schema.ts).
+// `swarm ship checkout`. Deploys themselves are the `deploys` table (schema.ts).
 //
 // Every row carries `workspace` (the access key, written at create) and
 // `team_id` (routing), as ingest rows do (CLAUDE.md, Workspace access vs
@@ -236,7 +236,7 @@ export const deployTables = {
       "payload.culprit_sha",
     ]),
 
-  // One pass of `cast ship checkout` (the /deploy path): what it committed,
+  // One pass of `swarm ship checkout` (the /deploy path): what it committed,
   // what it held back, and each deploy step's result, so a ship is visible
   // after its terminal is gone.
   ship_passes: defineTable({
@@ -358,7 +358,7 @@ export const deployTables = {
     .index("by_workspace_repository", ["workspace", "repository"]),
 
   // Who is sending a repository's before-merge deploys and landing them now
-  // (repoLeases.ts): a Merge station or `cast ship checkout`, on any machine.
+  // (repoLeases.ts): a Merge station or `swarm ship checkout`, on any machine.
   // One row per repository; a holder renews it while it works, and a row past
   // `expires_at` holds nothing.
   repo_leases: defineTable({

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { openBlockerLabels } from "@codecast/tasks/planVerdicts";
+import { openBlockerLabels } from "@swarm/tasks/planVerdicts";
 import {
   parkedNote,
   planReadiness,
@@ -129,8 +129,8 @@ describe("planReadiness", () => {
       "ct-2: blocked by ct-1, PR #6 merges (failed: closed without merging); ct-3: blocked by ct-99 (status unknown); ct-4: its parent could not be read; ct-6: blocked by ct-5; ct-7: blocked by ct-3",
     );
     expect(stuckAdvice(r)).toEqual([
-      "ct-2: remove it (cast task dep ct-2 --remove-blocked-by o/r#6) or replace it (add the new wait with cast task dep ct-2 --blocked-by; a wait on the same target takes the failed one's place), or change the approach, and say on the task what you decided.",
-      "ct-3: a blocker this workspace cannot read; cast task show ct-3 names it",
+      "ct-2: remove it (swarm task dep ct-2 --remove-blocked-by o/r#6) or replace it (add the new wait with swarm task dep ct-2 --blocked-by; a wait on the same target takes the failed one's place), or change the approach, and say on the task what you decided.",
+      "ct-3: a blocker this workspace cannot read; swarm task show ct-3 names it",
     ]);
   });
 

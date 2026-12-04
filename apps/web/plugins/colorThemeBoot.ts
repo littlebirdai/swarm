@@ -14,7 +14,7 @@ export const DEFAULT_THEME_GLOBAL = "__ccDefaultColorTheme";
 export function colorThemeBootPlugin(): Plugin {
   const vars = JSON.stringify(themeVarsByMode(DEFAULT_THEME));
   return {
-    name: "codecast-color-theme-boot",
+    name: "swarm-color-theme-boot",
     transformIndexHtml: {
       order: "pre",
       handler: () => [

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { SessionFact } from "@codecast/session-contract";
-import { sessionMachine } from "@codecast/session-contract";
+import type { SessionFact } from "@swarm/session-contract";
+import { sessionMachine } from "@swarm/session-contract";
 import { api } from "./_generated/api";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

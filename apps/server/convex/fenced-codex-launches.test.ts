@@ -5,11 +5,11 @@ import {
   registerFixtureBoot,
 } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import {
   parseCommandsNextResponse,
   STEER_BATON_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {

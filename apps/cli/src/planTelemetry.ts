@@ -1,8 +1,8 @@
-// The numbers `cast plan eval` sets side by side to compare plans run under
+// The numbers `swarm plan eval` sets side by side to compare plans run under
 // different messaging policies (convex/planLog.ts `telemetry`). Run the same
-// work as two plans, one per policy, then `cast plan eval <a> --compare <b>`.
+// work as two plans, one per policy, then `swarm plan eval <a> --compare <b>`.
 
-import { formatCount } from "@codecast/usage/weeklyCard";
+import { formatCount } from "@swarm/usage/weeklyCard";
 
 export type PlanTelemetry = {
   plan: string;

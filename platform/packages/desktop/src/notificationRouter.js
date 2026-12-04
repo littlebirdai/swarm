@@ -19,7 +19,7 @@
 //
 // The route table is the only app-specific part. `createNotificationRouter`
 // builds the policy for a given table; the module-level exports are bound to
-// codecast's table so its ported tests and its shell run unchanged.
+// swarm's table so its ported tests and its shell run unchanged.
 
 // Areas group routes that live on the same page family. Two paths in the same
 // area are "near" each other: a chat banner prefers a window already on chat.
@@ -32,7 +32,7 @@ const DEFAULT_AREA_PREFIXES = [
   ["call", ["/calls"]],
 ];
 
-// Pages whose entity lives in a query parameter rather than the path. Codecast's
+// Pages whose entity lives in a query parameter rather than the path. Swarm's
 // inbox tab names the conversation it shows as /inbox?s=<id> (the form the tab
 // store stamps on background tabs); a bare /inbox names none.
 const DEFAULT_ENTITY_QUERY_PARAMS = { inbox: "s" };
@@ -47,7 +47,7 @@ function tieBreak(a, b) {
 }
 
 // `windowBonus` and `preferredLeader` are the seam for an app that gives one
-// window a standing claim the route rules cannot express. Codecast's buddy list
+// window a standing claim the route rules cannot express. Swarm's buddy list
 // is the case they were written for: it IS the phone, so it answers every ring
 // and plays every sound whether or not the user is looking at it. Both default
 // to absent, which leaves the route rules and the focused-window rule exactly

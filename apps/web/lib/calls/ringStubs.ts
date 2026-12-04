@@ -1,1 +1,1 @@
-export * from "@codecast/calls/ring-stubs";
+export * from "@swarm/calls/ring-stubs";

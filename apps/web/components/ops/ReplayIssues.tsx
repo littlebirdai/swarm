@@ -2,7 +2,7 @@
 // linked issues with their fixes, and the person's other recordings.
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { ReplayEvent } from "@codecast/replay/replay";
+import type { ReplayEvent } from "@swarm/replay/replay";
 import { Copy, ExternalLink, Play, RotateCcw, Wand2 } from "lucide-react";
 import {
   REPLAY_ACTIVE_DEFAULT,
@@ -10,10 +10,10 @@ import {
   personKey,
   personLabel,
   resolveReplayFilter,
-} from "@codecast/replay/list";
-import { formatReplayTime, primaryFailure } from "@codecast/replay/events";
-import { routeOf } from "@codecast/replay/issues";
-import { toRepro } from "@codecast/replay/repro";
+} from "@swarm/replay/list";
+import { formatReplayTime, primaryFailure } from "@swarm/replay/events";
+import { routeOf } from "@swarm/replay/issues";
+import { toRepro } from "@swarm/replay/repro";
 import {
   useOpsReplays,
   useOpsReplayTally,

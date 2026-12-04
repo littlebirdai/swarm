@@ -69,12 +69,12 @@ export function convexSiteUrl(): string {
   return (
     process.env.SLACK_REDIRECT_BASE ||
     process.env.CONVEX_SITE_URL ||
-    "https://convex.codecast.sh"
+    "https://convex.swarm.littlebird.ai"
   );
 }
 
 export function webBaseUrl(): string {
-  return process.env.SITE_URL || "https://codecast.sh";
+  return process.env.SITE_URL || "https://swarm.littlebird.ai";
 }
 
 // Slack redirects back to the AUTHENTICATED web app (not the Convex callback), so
@@ -106,7 +106,7 @@ export function slackAuthorizeUrl(state: string, origin?: string): string {
 }
 
 // ── OAuth state signing (CSRF + binding integrity) ──────────────────────────
-// The install `state` names which codecast anchor/user the install binds to, so
+// The install `state` names which swarm anchor/user the install binds to, so
 // it must be tamper-proof: sign it with the app secret and check freshness on the
 // callback. Without this, a forged state could bind someone's workspace to the
 // attacker's anchor.

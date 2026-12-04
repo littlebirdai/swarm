@@ -1,7 +1,7 @@
 // A raw DevTools client for one page target: the smallest thing that
 // evaluates JS, listens for events and takes a screenshot. The engine's own
 // `eval` verb hangs under machine load; a WebSocket to the page never has.
-// After .codecast/perf/cdp.mjs, without the perf library.
+// After .swarm/perf/cdp.mjs, without the perf library.
 import { writeFileSync } from "node:fs";
 
 export async function listTargets(port) {

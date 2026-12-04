@@ -85,7 +85,7 @@ export const create = mutation({
 });
 
 /**
- * One recorded decision (`cast decisions add`, and an answered card gate,
+ * One recorded decision (`swarm decisions add`, and an answered card gate,
  * the-line-end-to-end.md LE12). The source session, when there is one, places
  * it: only a team visible session donates its team, so a private session's
  * routing team_id never becomes a team readable decision.

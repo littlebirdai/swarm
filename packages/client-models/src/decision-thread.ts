@@ -2,9 +2,9 @@
 // its rows as the shared comment components' Comments, a hand-off as an
 // event line, and the writes. The card, the decision page, the Threads page
 // and the phone read the same thread.
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { DecisionCommentRow } from "@codecast/client-store/decision-thread-types";
-import type { Comment } from "@codecast/comments/comment-thread";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { DecisionCommentRow } from "@swarm/client-store/decision-thread-types";
+import type { Comment } from "@swarm/comments/comment-thread";
 import { settleEchoedSend } from "./decision-discussion";
 
 /** "passed to Samvit" / "escalated to Armen and Ashot". */

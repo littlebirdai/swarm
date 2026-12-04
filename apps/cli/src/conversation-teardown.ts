@@ -5,7 +5,7 @@ import {
   persistedAppServerThreads,
   appServerConversations,
 } from "./transcript-pass-state.js";
-import { type ResourceProcess } from "@codecast/machines/systemResources";
+import { type ResourceProcess } from "@swarm/machines/systemResources";
 import { turnClaims } from "./stale-session-revive.js";
 import { type AppServerThreadEntry } from "./codexTurnRecovery.js";
 import {

@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { MESSAGING_SNIPPET } from "../snippets.js";
-import type { ModelCallSpec } from "@codecast/judges/modelCall";
+import type { ModelCallSpec } from "@swarm/judges/modelCall";
 import {
   insertUnderSection,
   runPromote,
@@ -87,7 +87,7 @@ function deps(
   };
 }
 
-describe("cast cap promote", () => {
+describe("swarm cap promote", () => {
   test("accepted lines land at their destination, declined and already-present ones stay put", async () => {
     const { home, repo, personal } = setup();
     const d = deps({

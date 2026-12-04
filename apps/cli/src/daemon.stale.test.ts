@@ -1,6 +1,6 @@
 import { daemonWorkersEnabled } from "./workers/bridge.js";
 import { afterAll, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -15,7 +15,7 @@ import { findStaleCursorSessions } from "./stale-session-revive.js";
 import { updateSyncRecord } from "./syncLedger.js";
 import { clearPosition, setPosition } from "./positionTracker.js";
 import { setSlowSyncFsThresholdForTests, setSlowSyncSink } from "./slowSync.js";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 
 const isolatedCodecastDir = isolateCodecastDir("daemon-sync-state-");
 afterAll(() => isolatedCodecastDir.restore());

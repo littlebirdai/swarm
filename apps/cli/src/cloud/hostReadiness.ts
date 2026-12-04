@@ -18,7 +18,7 @@ import {
   runEndsAt,
   runMinutesLeft,
   type HostReadiness,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import { RunLimitHoldError } from "../terminalHold.js";
 
 const FILES = [
@@ -101,7 +101,7 @@ export function readHostReadiness(
   const at = (name: string) => path.join(codecastDir, name);
   const out: HostReadiness = {
     at: now,
-    ...(castVersion ? { cast_version: castVersion } : {}),
+    ...(castVersion ? { swarm_version: castVersion } : {}),
   };
   const runLimit = readRunLimit(now, runFiles);
   if (runLimit) out.run_ends_at = runLimit.endsAt;

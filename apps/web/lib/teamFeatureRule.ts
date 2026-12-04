@@ -1,1 +1,1 @@
-export * from "@codecast/team/team-feature-rule";
+export * from "@swarm/team/team-feature-rule";

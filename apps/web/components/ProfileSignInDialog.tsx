@@ -11,10 +11,10 @@
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { KeyRound } from "lucide-react";
-import { LOGIN_FLOW_STALE_MS } from "@codecast/convex/convex/ccAccountsShared";
+import { LOGIN_FLOW_STALE_MS } from "@swarm/convex/convex/ccAccountsShared";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 import { useSettingsData } from "../hooks/useSyncSettings";
 import { useMountEffect } from "../hooks/useMountEffect";
@@ -192,7 +192,7 @@ function ProfileSignInDialog({
         <div className="space-y-3 text-xs leading-relaxed text-sol-text-muted">
           <ol className="space-y-2 rounded-md border border-sol-border bg-sol-bg-alt/60 p-3">
             <Step n={1} state={step1}>
-              Codecast runs{" "}
+              Swarm runs{" "}
               <code className="rounded bg-sol-bg px-1 py-px font-mono text-meta">
                 claude auth login
               </code>{" "}

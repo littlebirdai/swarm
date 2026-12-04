@@ -12,7 +12,7 @@ import {
 import { setRoomTranscribeOff } from "./calls";
 import { syncAgentFeeds } from "./transcripts";
 import { makeFakeDb } from "./testDb";
-import { characterOf } from "@codecast/org/sessionCharacter";
+import { characterOf } from "@swarm/org/sessionCharacter";
 
 // A session fed a live huddle is a participant in the room's chat: what it
 // answers at the end of a turn shows up there, and what people type there
@@ -437,7 +437,8 @@ describe("mirrorAgentTurn", () => {
           _id: "m5",
           conversation_id: "conv1",
           role: "assistant",
-          content: "Here's the page:\n\nhttps://codecast.sh/a/abcdefgh12",
+          content:
+            "Here's the page:\n\nhttps://swarm.littlebird.ai/a/abcdefgh12",
           timestamp: 5,
         },
         {

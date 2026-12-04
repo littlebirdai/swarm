@@ -34,7 +34,7 @@ import {
   dropRequestIds,
   normalizeErrorMessage,
   replayIssueFingerprint,
-} from "@codecast/signals/signalFingerprint";
+} from "@swarm/signals/signalFingerprint";
 import { isFailedRequest } from "./events";
 
 export const REPLAY_ISSUE_KINDS = ["error", "request", "rage_click"] as const;

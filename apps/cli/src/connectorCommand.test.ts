@@ -1,4 +1,4 @@
-// `cast connector` (external-data.md X8, X10): typed args, the manifest
+// `swarm connector` (external-data.md X8, X10): typed args, the manifest
 // listings, and what each verb posts.
 import { describe, expect, test } from "bun:test";
 import {
@@ -18,7 +18,7 @@ const MANIFEST = {
       name: "history.search",
       title: "Search history",
       method: "GET",
-      path: "/codecast/history",
+      path: "/swarm/history",
       input: {
         type: "object",
         properties: { q: { type: "string" }, limit: { type: "integer" } },
@@ -31,7 +31,7 @@ const MANIFEST = {
       name: "jobs.rerun",
       title: "Rerun a job",
       method: "POST",
-      path: "/codecast/jobs/rerun",
+      path: "/swarm/jobs/rerun",
       input: { type: "object", properties: { id: { type: "string" } } },
       idempotent: false,
       risk: "high",
@@ -95,7 +95,7 @@ describe("lines", () => {
   });
 });
 
-describe("cast connector on the wire", () => {
+describe("swarm connector on the wire", () => {
   const h = useCliHarness(
     "connector",
     async () =>

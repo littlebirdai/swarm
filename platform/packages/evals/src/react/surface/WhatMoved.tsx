@@ -1,7 +1,7 @@
 // "What moved" (docs/architecture/evals-ui.md section 4.1): the last events
 // across every surface, one clickable line each. A prompt epoch began, the
 // footing changed, freezes flipped, a bisect finished, or something of the
-// host's own kind happened (codecast: the Multiplayer sim caught a failure),
+// host's own kind happened (swarm: the Multiplayer sim caught a failure),
 // drawn by the host's wall slot. Props only; the wall hands in GET /overview's
 // `moved`.
 
@@ -55,7 +55,7 @@ function MovedMark({ e, own }: { e: MovedEvent; own: ReactNode }) {
   }
 }
 
-/** An event's kind: a shared one, or the host's own (codecast: sim-failure). */
+/** An event's kind: a shared one, or the host's own (swarm: sim-failure). */
 const kindOf = (e: { at: string }): string => (e as { kind?: string }).kind ?? "moved";
 
 /** `M` is the host's own kinds (OverviewResponse's second parameter), drawn through its wall slot. */

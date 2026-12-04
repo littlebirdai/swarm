@@ -48,14 +48,14 @@ export interface CreateHostOptions {
   maxRun?: string;
 }
 
-/** Idle minutes as `cast hosts provision --idle` takes them: a nonnegative whole number. */
+/** Idle minutes as `swarm hosts provision --idle` takes them: a nonnegative whole number. */
 export function checkIdleMinutes(idle: string): void {
   if (!/^\d+$/.test(idle) || !Number.isSafeInteger(Number(idle)))
     throw new Error("Idle minutes must be a nonnegative whole number");
 }
 
 /**
- * The `cast hosts provision` run that `add --provision` and `create` end in.
+ * The `swarm hosts provision` run that `add --provision` and `create` end in.
  * --idle rides along, so a new host never starts on the 20-minute default
  * and stops itself before it can be provisioned again with the limit wanted.
  */
@@ -90,7 +90,7 @@ export function createHostPlan(platform: string, options: CreateHostOptions) {
     );
   if (!/^ami-[a-f0-9]+$/.test(options.image ?? ""))
     throw new Error(
-      "Provide an AWS AMI id with --image, or capture a host first with cast hosts image",
+      "Provide an AWS AMI id with --image, or capture a host first with swarm hosts image",
     );
   if (
     !/^subnet-[a-f0-9]+$/.test(options.subnet) ||
@@ -151,7 +151,7 @@ export function createHostPlan(platform: string, options: CreateHostOptions) {
     .digest("hex");
   const tagsIndex = args.indexOf("--tag-specifications") + 1;
   const tags = JSON.parse(args[tagsIndex]!);
-  tags[0].Tags.push({ Key: "codecast-launch-token", Value: clientToken });
+  tags[0].Tags.push({ Key: "swarm-launch-token", Value: clientToken });
   args[tagsIndex] = JSON.stringify(tags);
   args.push("--client-token", clientToken);
   return {
@@ -190,7 +190,7 @@ export function optionsLike(
     );
   return {
     ...options,
-    name: options.name ?? `codecast-${platform}-${suffix}`,
+    name: options.name ?? `swarm-${platform}-${suffix}`,
     key: options.key ?? host.keyPath,
     keyName: options.keyName ?? inst.KeyName,
     subnet: options.subnet ?? inst.SubnetId,
@@ -210,7 +210,7 @@ export function registerHostCreateCommand(hosts: Command): void {
     )
     .option(
       "--like <host>",
-      "Copy region, network, key and profile from this registered host (cast hosts ls)",
+      "Copy region, network, key and profile from this registered host (swarm hosts ls)",
     )
     .option(
       "--name <name>",
@@ -218,7 +218,7 @@ export function registerHostCreateCommand(hosts: Command): void {
     )
     .option(
       "--image <ami>",
-      "Ubuntu 24.04 AMI of the instance type's architecture, or macOS AMI matching the dedicated host (default: the newest image from cast hosts image, else codecast's public base image; Canonical's arm64 Ubuntu for a Graviton type)",
+      "Ubuntu 24.04 AMI of the instance type's architecture, or macOS AMI matching the dedicated host (default: the newest image from swarm hosts image, else codecast's public base image; Canonical's arm64 Ubuntu for a Graviton type)",
     )
     .option("--key <path>", "Local SSH private key")
     .option("--key-name <name>", "Matching AWS key pair name")
@@ -246,10 +246,7 @@ export function registerHostCreateCommand(hosts: Command): void {
       "--dry-run",
       "Print the launch plan without creating or changing anything",
     )
-    .option(
-      "--no-provision",
-      "Register the instance without installing Codecast",
-    )
+    .option("--no-provision", "Register the instance without installing Swarm")
     .addOption(
       new Option(
         "--autoscaled",
@@ -282,7 +279,7 @@ export function registerHostCreateCommand(hosts: Command): void {
       if (given.like) {
         const like = readHosts().find((h) => h.id === given.like);
         if (!like)
-          throw new Error(`no registered host ${given.like} (cast hosts ls)`);
+          throw new Error(`no registered host ${given.like} (swarm hosts ls)`);
         options = optionsLike(
           given,
           like,
@@ -323,7 +320,7 @@ export function registerHostCreateCommand(hosts: Command): void {
               (imagePlatform === "linux" ? ubuntuImage(options) : null));
         if (!latest && !base)
           throw new Error(
-            "No codecast image yet: pass --image <ami>, or capture a prepared host with cast hosts image <id>",
+            "No codecast image yet: pass --image <ami>, or capture a prepared host with swarm hosts image <id>",
           );
         if (latest) {
           options.image = latest.id;
@@ -334,7 +331,7 @@ export function registerHostCreateCommand(hosts: Command): void {
           options.image = base!.id;
           fromBase = true;
           console.log(
-            `Launching from ${base!.name.startsWith("codecast-") ? "codecast's base image " : ""}${base!.name} (${base!.id})`,
+            `Launching from ${base!.name.startsWith("swarm-") ? "swarm's base image " : ""}${base!.name} (${base!.id})`,
           );
         }
       }
@@ -384,13 +381,13 @@ export function registerHostCreateCommand(hosts: Command): void {
         ) ?? [];
       if (existing.length > 1)
         throw new Error(
-          `More than one machine is named ${options.name}; use cast hosts add with its instance id`,
+          `More than one machine is named ${options.name}; use swarm hosts add with its instance id`,
         );
       let instance = existing[0];
       if (
         instance &&
         instance.Tags?.find(
-          (tag: { Key: string }) => tag.Key === "codecast-launch-token",
+          (tag: { Key: string }) => tag.Key === "swarm-launch-token",
         )?.Value !== plan.clientToken
       )
         throw new Error(
@@ -419,7 +416,7 @@ export function registerHostCreateCommand(hosts: Command): void {
           );
         if (arm)
           console.log(
-            "arm64 host: everything but a browser of its own (Google ships Chrome for x86_64 Linux only), so cast browser is unavailable there",
+            "arm64 host: everything but a browser of its own (Google ships Chrome for x86_64 Linux only), so swarm browser is unavailable there",
           );
         console.log(plan.billing);
         // A codecast image is another host's disk: the clone makes itself its own machine before its daemon starts.
@@ -480,7 +477,7 @@ export function registerHostCreateCommand(hosts: Command): void {
       };
       upsertHost(host);
       console.log(
-        `Registered ${host.id}. Resume setup with: cast hosts provision ${host.id}`,
+        `Registered ${host.id}. Resume setup with: swarm hosts provision ${host.id}`,
       );
       // The base image's desktop, grants and autologin belong to its managed login.
       if (options.provision !== false)

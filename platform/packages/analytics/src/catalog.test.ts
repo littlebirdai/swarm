@@ -119,7 +119,7 @@ describe("resolveOptOut", () => {
   });
 
   it("honours an app's own kill switch variable", () => {
-    expect(resolveOptOut({ env: { CODECAST_TELEMETRY_DISABLED: "1" }, extraVars: ["CODECAST_TELEMETRY_DISABLED"] }).optedOut).toBe(
+    expect(resolveOptOut({ env: { SWARM_TELEMETRY_DISABLED: "1" }, extraVars: ["SWARM_TELEMETRY_DISABLED"] }).optedOut).toBe(
       true,
     );
   });

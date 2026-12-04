@@ -270,9 +270,9 @@ describe("Slack callback and sign-in", () => {
 
   test.each([
     ["bad_state", "expired or was altered"],
-    ["wrong_user", "started by a different codecast account"],
+    ["wrong_user", "started by a different swarm account"],
     ["not_admin", "Only a team admin"],
-    ["workspace_taken", "connected to a different codecast team"],
+    ["workspace_taken", "connected to a different swarm team"],
     ["invalid_code", "has expired or was already used"],
     ["code_already_used", "This Slack link was already used"],
     ["wrong_workspace", "from the one this team uses"],

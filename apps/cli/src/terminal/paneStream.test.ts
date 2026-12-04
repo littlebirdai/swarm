@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { TERMINAL_MAX_SCREEN_BYTES } from "@codecast/relay-contract";
+import { TERMINAL_MAX_SCREEN_BYTES } from "@swarm/relay-contract";
 import { setKnownValuesForTest } from "../known-value-redaction.js";
 import {
   runPaneStream,
@@ -16,7 +16,7 @@ import {
   bytesToHex,
   hexToBytes,
   isValidPaneTarget,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 
 function snap(frame: string): PaneSnapshot {
   return { frame, cols: 80, rows: 24, cursorX: 3, cursorY: 5 };
@@ -108,12 +108,12 @@ describe("runPaneStream", () => {
       { value: "zz-pane-value-91c2", name: "zz-pane", vault: true },
     ]);
     const h = harness({
-      screens: ["$ cast vault get zz-pane\nzz-pane-value-91c2\n$ "],
+      screens: ["$ swarm vault get zz-pane\nzz-pane-value-91c2\n$ "],
       watchUntil: 1,
     });
     await h.run();
     expect(texts(h.frames)).toEqual([
-      "$ cast vault get zz-pane\n[redacted:known:zz-pane]\n$ ",
+      "$ swarm vault get zz-pane\n[redacted:known:zz-pane]\n$ ",
     ]);
   });
 

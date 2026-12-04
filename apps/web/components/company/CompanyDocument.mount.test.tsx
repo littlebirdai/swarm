@@ -1,7 +1,7 @@
 import { waitForPopupClose } from "../../test-helpers/waitForPopupClose";
 import { waitForDom } from "../../test-helpers/waitForDom";
 import { expectAbsent } from "../../test-helpers/domExpect";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { afterEach, spyOn, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import assert from "node:assert/strict";

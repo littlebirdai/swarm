@@ -6,7 +6,7 @@
  * opens with `?static`, so animated heroes show their finished frame.
  *
  * Rerun after a hero changes and commit the images (the build never captures:
- * Railway has no browser). Drives this session's cast browser tab.
+ * Railway has no browser). Drives this session's swarm browser tab.
  *
  * `--webp` instead writes the JPEG copy of every WebP picture a card names
  * (lib/seoRoutes.ts cardArt), since the card renderer reads PNG and JPEG only.

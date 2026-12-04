@@ -47,7 +47,7 @@ export function installMacCast(
           `The new Mac build did not report the expected version; the installed CLI is unchanged`,
         );
       const wrapper = `#!/usr/bin/env bash\n${MAC_HOST_PATH}\nexec bun ${shq(`${destination}/main.js`)} "$@"\n`;
-      const target = `${remoteHome(host)}/.local/bin/cast`;
+      const target = `${remoteHome(host)}/.local/bin/swarm`;
       // Every Mac this installs to is a host: keep its remote-device marker (remote/device.ts).
       remoteExec(
         host,

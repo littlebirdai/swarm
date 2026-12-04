@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useSyncCollection } from "./use-sync-collection";
@@ -12,7 +12,7 @@ import { useActiveWorkspaceKey } from "./use-workspace-collection";
 const api = _api as any;
 
 // sessionDecisions is the one home of every decision row the web holds: the
-// viewer's queue (cast decide: pending questions and a short window of
+// viewer's queue (swarm decide: pending questions and a short window of
 // resolved ones, listForUser) and the team's open line decisions
 // (listOpenForLines, while the Line page is open). Both send a row the same
 // way (convex decisionRowsForViewer), each prunes only the rows it answers

@@ -5,7 +5,7 @@ import {
   attachReviewToMessage,
   takeReviewBatch,
 } from "../../lib/reviewActions";
-import type { PendingComment } from "@codecast/comments/quote-format";
+import type { PendingComment } from "@swarm/comments/quote-format";
 
 // The composer's quote batch mirrored to its server record (lib/quoteDraftWire,
 // convex quoteDrafts.ts). The batch stays local and the composer's source; with

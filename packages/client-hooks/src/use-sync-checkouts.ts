@@ -5,8 +5,8 @@
 // (a private session's title must not ride a team row): read them from the
 // sessions the viewer holds, by conversation_id.
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { toldOf, type CheckoutRow } from "@codecast/machines/checkouts";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { toldOf, type CheckoutRow } from "@swarm/machines/checkouts";
 import { useSyncCollection } from "./use-sync-collection";
 import { useWorkspaceCollection } from "./use-workspace-collection";
 

@@ -1,21 +1,21 @@
-// A built card read back and held to its contract, for every reader: `cast
+// A built card read back and held to its contract, for every reader: `swarm
 // decide --card` and a gate node's card attribute. A change card
 // (packages/line/src/changeCard.ts) is what a decision rules on; a proposal
 // card (packages/line/src/proposalCard.ts) is the proposal gate's. Never
 // exits, so a runner can carry on without the card.
 import * as fs from "fs";
 import * as path from "path";
-import { validateChangeCard, type ChangeCard } from "@codecast/line/changeCard";
+import { validateChangeCard, type ChangeCard } from "@swarm/line/changeCard";
 import {
   isProposalCard,
   validateProposalCard,
   type ProposalCard,
-} from "@codecast/line/proposalCard";
+} from "@swarm/line/proposalCard";
 import {
   isJudgeFixCard,
   validateJudgeFixCard,
   type JudgeFixCard,
-} from "@codecast/judges/judgeFix";
+} from "@swarm/judges/judgeFix";
 
 function readJsonFile(file: string): { raw: unknown } | { error: string } {
   try {

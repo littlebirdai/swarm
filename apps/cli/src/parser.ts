@@ -1,4 +1,4 @@
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import { extractInlineImages } from "./inlineImage.js";
 import {
   parseMirrorTranscript,
@@ -11,15 +11,15 @@ import { parseMuseSessionFile } from "./museTranscript.js";
 export { parseMuseSessionFile, extractMuseCwd } from "./museTranscript.js";
 import { parseAntigravityTranscript } from "./antigravityTranscript.js";
 export { parseAntigravityTranscript } from "./antigravityTranscript.js";
-import type { CodexTurnError } from "@codecast/agent-clients/apiErrorBanner";
+import type { CodexTurnError } from "@swarm/agent-clients/apiErrorBanner";
 import {
   CLIENT_ERROR_BANNER_PREFIX,
   claudeAutoContinueBanner,
   isModelSwitchLimitBanner,
   isTransientRateLimit429,
   throttleBannerContent,
-} from "@codecast/agent-clients/apiErrorBanner";
-import { isAgentContextMessage } from "@codecast/messages/machineMessages";
+} from "@swarm/agent-clients/apiErrorBanner";
+import { isAgentContextMessage } from "@swarm/messages/machineMessages";
 
 type ContentBlock =
   | { type: "text"; text: string }
@@ -222,7 +222,7 @@ export function parseSessionLine(
 // imports. It exists for the model's context only — never show it to users.
 // New imports mark it isMeta (skipped by the generic meta-skip below); this prefix
 // guard also drops it from older JSONL files written before the flag existed.
-export const CODECAST_IMPORT_NOTICE_PREFIX = "[Codecast import]";
+export const SWARM_IMPORT_NOTICE_PREFIX = "[Codecast import]";
 
 /** A user turn codecast itself wrote into a rebuilt transcript (the trim notice,
  *  or OpenCode's whole-history import message). Context for the model only:
@@ -232,7 +232,7 @@ export const CODECAST_IMPORT_NOTICE_PREFIX = "[Codecast import]";
 export function isCodecastImportNotice(
   text: string | undefined | null,
 ): boolean {
-  return !!text && text.trimStart().startsWith(CODECAST_IMPORT_NOTICE_PREFIX);
+  return !!text && text.trimStart().startsWith(SWARM_IMPORT_NOTICE_PREFIX);
 }
 
 // Queued prompts sometimes carry leading terminal control bytes (e.g. \x01\x0b,
@@ -567,7 +567,7 @@ export function extractMessages(
               }
             }
             // A shell command can declare an image it just wrote (see
-            // inlineImage.ts). Lifting it here means a `cast browser shot`
+            // inlineImage.ts). Lifting it here means a `swarm browser shot`
             // renders in the thread exactly like an extension screenshot,
             // through the same images[] → upload → ToolBlock path.
             if (typeof toolResultContent === "string") {

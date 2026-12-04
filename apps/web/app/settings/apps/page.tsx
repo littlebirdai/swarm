@@ -26,7 +26,7 @@ import {
 import { modernPill } from "../../../components/ui/modernLook";
 
 /**
- * Settings > Apps: every way to run codecast beyond this browser tab. The app
+ * Settings > Apps: every way to run swarm beyond this browser tab. The app
  * that fits the device you are on comes first (lib/nativeApps), and inside the
  * desktop app the Mac card turns into a version readout.
  */
@@ -129,12 +129,12 @@ function MacSection() {
           onClick={() => openSettingsModal("desktop")}
         />
       )}
-      {/* Inverse of the sticky "Always open Codecast links in browser" opt-out
+      {/* Inverse of the sticky "Always open Swarm links in browser" opt-out
           from OpenInDesktopHandoff: the only place to turn the handoff back on. */}
       {hasUsedDesktop && (
         <SettingsRow
           label="Open links in desktop app"
-          description="Hand off codecast.sh pages from the browser to the desktop app"
+          description="Hand off swarm.littlebird.ai pages from the browser to the desktop app"
         >
           <Switch
             checked={!preferBrowser}

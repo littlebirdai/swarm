@@ -17,7 +17,7 @@ import type { InstanceState } from "./instance.js";
 import {
   authorizesTeardown,
   type LivenessVerdict,
-} from "@codecast/sessions/liveness";
+} from "@swarm/sessions/liveness";
 
 /** Raised when a tab's renderer will not answer, with the way out. */
 export class TabUnresponsive extends Error {
@@ -29,7 +29,7 @@ export class TabUnresponsive extends Error {
       `tab ${targetId.slice(0, 8)} did not respond (${detail}).\n` +
         `  Usually its renderer is blocked — a modal JavaScript dialog waiting on a click, or a script in a tight loop.\n` +
         `  It can also just be busy: this browser is shared with every other agent on the machine.\n` +
-        `  Try the command again first. If it keeps failing: cast browser close --tab ${targetId.slice(0, 8)}`,
+        `  Try the command again first. If it keeps failing: swarm browser close --tab ${targetId.slice(0, 8)}`,
     );
     this.name = "TabUnresponsive";
   }
@@ -168,6 +168,6 @@ export function livenessProblem(
   }
   return {
     message: "no managed browser is running",
-    hint: "start one with `cast browser start` (it clones your Chrome profile, so you stay logged in)",
+    hint: "start one with `swarm browser start` (it clones your Chrome profile, so you stay logged in)",
   };
 }

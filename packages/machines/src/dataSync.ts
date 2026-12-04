@@ -1,5 +1,5 @@
 // Data sync: folders under $HOME that every machine of a person shares, as a
-// repo declares them ([host] data in .codecast/workspace.toml). The rules both
+// repo declares them ([host] data in .swarm/workspace.toml). The rules both
 // sides hold: which folders may sync, which paths inside one, and the limits.
 // The server (convex/dataSync.ts) enforces them; the daemon
 // (apps/cli/src/dataSync) checks them first so it never sends a refusal.
@@ -13,7 +13,7 @@ export const DATA_SYNC_MAX_USER_BYTES = 2 * 1024 * 1024 * 1024;
 
 /**
  * Places a synced folder may never be: credentials, agent state the home
- * mirror owns, and codecast's own config. The first segment under $HOME, or
+ * mirror owns, and swarm's own config. The first segment under $HOME, or
  * a longer prefix.
  */
 const DENIED_PREFIXES = [
@@ -23,7 +23,7 @@ const DENIED_PREFIXES = [
   ".config/gcloud",
   ".kube",
   ".docker",
-  ".codecast",
+  ".swarm",
   ".claude",
   ".codex",
   ".gemini",

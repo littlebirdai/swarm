@@ -8,7 +8,7 @@
  * device row: the host heartbeats `host_readiness` (what is on its disk), and
  * the laptop that manages it reports `cloud_host` (AWS state, cost, saved
  * images, logins it held back, the last action). Actions go to that laptop
- * (store cloudHostAction → cloud_host_action), which runs `cast hosts ...`.
+ * (store cloudHostAction → cloud_host_action), which runs `swarm hosts ...`.
  */
 
 import type { ReactNode } from "react";
@@ -17,7 +17,7 @@ import type {
   CloudHostAction,
   CloudHostReport,
   HostReadiness,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import { useInboxStore } from "../../store/inboxStore";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { Button } from "../ui/button";
@@ -163,7 +163,7 @@ function SetupRow({ h, laptop }: { h?: HostReadiness; laptop: string }) {
         fix={
           <>
             Turn on the home mirror on {laptop}:{" "}
-            <Code>cast config cloud_mirror_enabled true</Code>
+            <Code>swarm config cloud_mirror_enabled true</Code>
           </>
         }
       >
@@ -179,7 +179,7 @@ function SetupRow({ h, laptop }: { h?: HostReadiness; laptop: string }) {
         fix={
           <>
             It finishes on the next push from {laptop}, or now with{" "}
-            <Code>cast hosts sync</Code>
+            <Code>swarm hosts sync</Code>
           </>
         }
       >
@@ -290,7 +290,7 @@ function HostSetupRow({ h }: { h?: HostReadiness }) {
         fix={
           <>
             Declare packages and services a repo needs in a <Code>[host]</Code>{" "}
-            table in <Code>.codecast/workspace.toml</Code>
+            table in <Code>.swarm/workspace.toml</Code>
           </>
         }
       >

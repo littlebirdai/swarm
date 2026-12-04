@@ -1,11 +1,11 @@
-// The intent segment's two commands (templates/intent.cast), hidden under `cast flow`:
+// The intent segment's two commands (templates/intent.cast), hidden under `swarm flow`:
 //
-//   cast flow asker <conversation> [--task ct-N] [--run <id>]
+//   swarm flow asker <conversation> [--task ct-N] [--run <id>]
 //     what the Read station reads (flowAsker.ts): who started a change's line
 //     of work, what people typed along it and their card answers, each with its
 //     provenance, so a person's own "ship it" can be told from a program's relay.
 //
-//   cast flow intent-verify <run> (--cite <session:line> | --card sd-N) --quote <words> --head <sha> --record <file>
+//   swarm flow intent-verify <run> (--cite <session:line> | --card sd-N) --quote <words> --head <sha> --record <file>
 //     whether the line or card answer the Read station cited is the run
 //     starter's own word to ship, checked by the server (/cli/intent/verify).
 //     It writes nothing to the run: on success it writes `record` (intent.json:

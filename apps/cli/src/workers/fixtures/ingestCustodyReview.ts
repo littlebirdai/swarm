@@ -7,10 +7,7 @@ import {
   withTranscriptDeadline,
   currentTranscriptDeadline,
 } from "../ingestDeadline.js";
-import {
-  HEARTBEAT_INTERVAL_MS,
-  heartbeatTick,
-} from "@codecast/transcript-ingest";
+import { HEARTBEAT_INTERVAL_MS, heartbeatTick } from "@swarm/transcript-ingest";
 import { getSyncRecord, updateSyncRecord } from "../../syncLedger.js";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));

@@ -29,31 +29,31 @@ import {
   SectionLabel,
   objectStyles,
 } from "@/components/objects/ObjectParts";
-import { compactAge } from "@codecast/sessions/thread-state-view";
+import { compactAge } from "@swarm/sessions/thread-state-view";
 import {
   ProposalBatchContext,
   ProposalBody,
 } from "@/components/org/ProposalCard";
 import { RoleFace } from "@/components/org/RoleFace";
 import { appAlert } from "@/lib/popups";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
-import { findEntityInStore } from "@codecast/client-models/live-entities";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
+import { findEntityInStore } from "@swarm/client-models/live-entities";
 import {
   batchSendWords,
   takeProposalAnswers,
-} from "@codecast/client-hooks/review-actions";
-import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
-import { useOrgScope } from "@codecast/client-hooks/use-sync-org-tree";
-import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
-import { proposalWorkspace } from "@codecast/client-models/org/staffing-model";
+} from "@swarm/client-hooks/review-actions";
+import { useSyncOrgProposal } from "@swarm/client-hooks/use-sync-org-proposals";
+import { useOrgScope } from "@swarm/client-hooks/use-sync-org-tree";
+import { useActiveWorkspaceKey } from "@swarm/client-hooks/use-workspace-collection";
+import { proposalWorkspace } from "@swarm/client-models/org/staffing-model";
 import {
   useProposalChanges,
   useProposalTree,
-} from "@codecast/client-hooks/proposal-hooks";
-import { useProposalEntries } from "@codecast/client-hooks/proposal-ledger-model";
-import { proposalProgressWords } from "@codecast/client-models/org/proposal-subjects";
-import type { OrgProposalListRow } from "@codecast/org/org-staffing-types";
+} from "@swarm/client-hooks/proposal-hooks";
+import { useProposalEntries } from "@swarm/client-hooks/proposal-ledger-model";
+import { proposalProgressWords } from "@swarm/client-models/org/proposal-subjects";
+import type { OrgProposalListRow } from "@swarm/org/org-staffing-types";
 import { looksAfter, structureOf, type Shift } from "@/lib/proposalStructure";
 
 export default function ProposalScreen() {

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/line-workflow-slice";
+export * from "@swarm/client-store/line-workflow-slice";

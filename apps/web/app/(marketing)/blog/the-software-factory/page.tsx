@@ -7,9 +7,9 @@ import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 import { FactoryFigure, FigureStyles, LoopFigure } from "./figures";
 
-// Genuine screenshots of the Codecast web app (a local build of this repo,
+// Genuine screenshots of the Swarm web app (a local build of this repo,
 // signed in to the founder's account) in Chrome on 2026-11-15, all from the
-// Codecast team's own workspace. The Flows views (Loop, sources, the Codecast
+// Swarm team's own workspace. The Flows views (Loop, sources, the Swarm
 // fix flow) were drawn at 1500px wide so their text reads in the column; the
 // components and data are as the app renders them. The decision is sd-3295,
 // the card of run th70m5ab on problem ct-73216, open and unanswered when shot.
@@ -74,7 +74,7 @@ export default function SoftwareFactoryPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "November 2026"}
@@ -95,15 +95,14 @@ export default function SoftwareFactoryPost() {
           team ten agents and the agents wait on the people doing all that.
         </P>
         <P>
-          Codecast runs that whole path as one machine. Your product&apos;s
-          errors, analytics, checks and evals come in as signals. Signals that
-          share a root become one problem. A flow your team owns picks up
-          problems in order of what they threaten, proves each one with a
-          failing test, builds the fix, checks and reviews it, and brings you
-          one card. You answer it. The change ships, and the factory watches for
-          the same signal to come back. We call it the factory. This post walks
-          through it on our own product, with one real change from start to
-          finish.
+          Swarm runs that whole path as one machine. Your product&apos;s errors,
+          analytics, checks and evals come in as signals. Signals that share a
+          root become one problem. A flow your team owns picks up problems in
+          order of what they threaten, proves each one with a failing test,
+          builds the fix, checks and reviews it, and brings you one card. You
+          answer it. The change ships, and the factory watches for the same
+          signal to come back. We call it the factory. This post walks through
+          it on our own product, with one real change from start to finish.
         </P>
 
         <Figure
@@ -116,13 +115,13 @@ export default function SoftwareFactoryPost() {
         <H2>The whole loop on one screen</H2>
         <P>
           The <strong>Flows</strong> page opens on the loop. This is
-          Codecast&apos;s own, the workspace our team ships Codecast from.
+          Swarm&apos;s own, the workspace our team ships Swarm from.
         </P>
 
         <Screenshot
           src={`${DIR}/factory-loop.png`}
-          alt="The Loop view on Codecast's Flows page. The header reads Live, Codecast fix flow, On, 50 queued, 2 started today. A row of panels reads Sources to watch 5 feeding 1 silent 2 not filed, Goals and owners 2 owners 5 projects, Skills 9 prompts, Review and gates 2 checks 1 person gate, Autonomy 0 of 2 roles merge without a person. Below, five numbered stages: 1 Signals, 63 today, from Eval reds 43, codecast-web 10, Lessons 6, github-ci failing checks 3, codecast-posthog metric alerts 1. 2 Triage, with a person's session that ships through a flow above the line from signals, 50 queued, 245 open. 3 Build, 4 on a person. 4 Checks, the same checks for every change: Check, Review, Decide. 5 Ship and watch: Land, Deploy 46 live today 13 failed, Watch, Production. Under all of it, Back to signals, nothing came back."
-          caption="Codecast's own factory. Five stages, left to right, and the way back to signals underneath."
+          alt="The Loop view on Swarm's Flows page. The header reads Live, Swarm fix flow, On, 50 queued, 2 started today. A row of panels reads Sources to watch 5 feeding 1 silent 2 not filed, Goals and owners 2 owners 5 projects, Skills 9 prompts, Review and gates 2 checks 1 person gate, Autonomy 0 of 2 roles merge without a person. Below, five numbered stages: 1 Signals, 63 today, from Eval reds 43, codecast-web 10, Lessons 6, github-ci failing checks 3, codecast-posthog metric alerts 1. 2 Triage, with a person's session that ships through a flow above the line from signals, 50 queued, 245 open. 3 Build, 4 on a person. 4 Checks, the same checks for every change: Check, Review, Decide. 5 Ship and watch: Land, Deploy 46 live today 13 failed, Watch, Production. Under all of it, Back to signals, nothing came back."
+          caption="Swarm's own factory. Five stages, left to right, and the way back to signals underneath."
           wide
         />
 
@@ -155,8 +154,8 @@ export default function SoftwareFactoryPost() {
 
         <Screenshot
           src={`${DIR}/sources.png`}
-          alt="Codecast's sources table: 4 flowing, 1 silent, 2 not filed. Under Product health: codecast-web, issues the sdk source codecast-web opens, 10 today, goes to Codecast fix flow, 96 never filed, 184 problems in 30 days. Eval reds, an eval scenario turns red, 43 today, goes to Codecast fix flow, 88 problems. codecast-backend, last seen 27 days ago, marked silent. codecast-posthog, 0 today. codecast-posthog metric alerts and github-ci failing checks, marked Not filed. Under AgentWatch itself: Lessons, a lesson a finished run wrote down, 6 today, 23 problems."
-          caption="Codecast's sources: how much each sent in 14 days, where its signals go, and what became of their problems."
+          alt="Swarm's sources table: 4 flowing, 1 silent, 2 not filed. Under Product health: codecast-web, issues the sdk source codecast-web opens, 10 today, goes to Swarm fix flow, 96 never filed, 184 problems in 30 days. Eval reds, an eval scenario turns red, 43 today, goes to Swarm fix flow, 88 problems. codecast-backend, last seen 27 days ago, marked silent. codecast-posthog, 0 today. codecast-posthog metric alerts and github-ci failing checks, marked Not filed. Under AgentWatch itself: Lessons, a lesson a finished run wrote down, 6 today, 23 problems."
+          caption="Swarm's sources: how much each sent in 14 days, where its signals go, and what became of their problems."
           wide
         />
 
@@ -205,8 +204,8 @@ export default function SoftwareFactoryPost() {
 
         <Screenshot
           src={`${DIR}/fix-flow.png`}
-          alt="The Codecast fix flow's page. Its steps are drawn in two rows: Ground, Plan, Analyze, Prove, Red, Implement, then Verify, Green, Eval, Review, Card draft, Present, Card, with side routes under each such as Park, Dissolve, Unproven, still failing back to Implement, changes back to Implement, Rejected. Below: Extends Standard; Changes, a list of the prompts and scripts it changed; Takes a task. Then Changes run through it, 22, with rows such as Waiting at Decide for a CONVEX dispatch error, Should teams with chat off stop being offered a chat that always fails, and Failed at Prove, Prove is waiting on a person."
-          caption="Codecast's fix flow: its steps, what it changes from the standard flow, and the changes that ran through it."
+          alt="The Swarm fix flow's page. Its steps are drawn in two rows: Ground, Plan, Analyze, Prove, Red, Implement, then Verify, Green, Eval, Review, Card draft, Present, Card, with side routes under each such as Park, Dissolve, Unproven, still failing back to Implement, changes back to Implement, Rejected. Below: Extends Standard; Changes, a list of the prompts and scripts it changed; Takes a task. Then Changes run through it, 22, with rows such as Waiting at Decide for a CONVEX dispatch error, Should teams with chat off stop being offered a chat that always fails, and Failed at Prove, Prove is waiting on a person."
+          caption="Swarm's fix flow: its steps, what it changes from the standard flow, and the changes that ran through it."
           wide
         />
 
@@ -264,7 +263,7 @@ export default function SoftwareFactoryPost() {
 
         <Screenshot
           src={`${DIR}/card-question.png`}
-          alt="Decision sd-3295, waiting on Ashot Petrosian, from the Codecast fix flow. The question: Should teams with chat off stop being offered a chat that always fails, and should a read mark on a deleted message stop raising an error? The summary says what people saw, what the change does, the cost (a deleted mark now counts newer messages as read too), and recommends shipping because 18 error reports stop and no working feature is lost. A panel titled What people got: an error for something they never asked for shows the exact toast text next to With the change: no chat button is drawn in a team with chat off. A row of linked objects reads Error eg-3067, a signal, Problem ct-73216, Run, Asks you sd-3295."
+          alt="Decision sd-3295, waiting on Ashot Petrosian, from the Swarm fix flow. The question: Should teams with chat off stop being offered a chat that always fails, and should a read mark on a deleted message stop raising an error? The summary says what people saw, what the change does, the cost (a deleted mark now counts newer messages as read too), and recommends shipping because 18 error reports stop and no working feature is lost. A panel titled What people got: an error for something they never asked for shows the exact toast text next to With the change: no chat button is drawn in a team with chat off. A row of linked objects reads Error eg-3067, a signal, Problem ct-73216, Run, Asks you sd-3295."
           caption="The card for that change, waiting on our founder as this was written. The row of links is the whole trace, from the error to this question."
         />
 
@@ -338,7 +337,7 @@ export default function SoftwareFactoryPost() {
 
         <Screenshot
           src={`${DIR}/ship-popover.png`}
-          alt="The Ship popover on a Codecast session titled Change flow article. Change is picked as the default, marked You approve, with the path Check, Review, Decide, Land, Deploy, Live. Quick is the other option, marked No approval. Below, the six steps with who does each, and a bracket under Check to Land reading findings come back to this session."
+          alt="The Ship popover on a Swarm session titled Change flow article. Change is picked as the default, marked You approve, with the path Check, Review, Decide, Land, Deploy, Live. Quick is the other option, marked No approval. Below, the six steps with who does each, and a bracket under Check to Land reading findings come back to this session."
           caption="The Ship popover on the session that wrote this post. Nothing was shipped from it."
         />
 
@@ -371,14 +370,14 @@ export default function SoftwareFactoryPost() {
         </P>
         <P>
           The numbers that don&apos;t flatter us are on the screen on purpose.
-          Codecast-backend has been silent for 27 days, two sources file
-          nowhere, and most of the failed runs in our flow stopped at Prove.
-          Each of those is now a thing someone can act on.
+          Swarm-backend has been silent for 27 days, two sources file nowhere,
+          and most of the failed runs in our flow stopped at Prove. Each of
+          those is now a thing someone can act on.
         </P>
 
         <H2>What you need</H2>
         <P>
-          The Codecast app on the computers where your agents run, with{" "}
+          The Swarm app on the computers where your agents run, with{" "}
           <strong>Workflows</strong> switched on in{" "}
           <strong>Agent features</strong>. Connect a source or two from{" "}
           <strong>Sources to watch</strong>: your error tracker, product
@@ -406,9 +405,9 @@ export default function SoftwareFactoryPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them, on
-          your own or with your team.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them, on your
+          own or with your team.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -437,14 +436,14 @@ export default function SoftwareFactoryPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          The screenshots are the Codecast web app in Chrome on 2026-11-15,
-          signed in to the founder&apos;s account, from a local build of the app
-          and the Codecast team&apos;s own workspace. The three Flows screens
-          were drawn at a narrower width than the window so their text reads
-          here; nothing else about them was changed. The card is decision
-          sd-3295 on problem ct-73216, unanswered when it was captured, cropped
-          to its question and its options. The change&apos;s story is told from
-          the problem&apos;s own record and its run. The other product&apos;s
+          The screenshots are the Swarm web app in Chrome on 2026-11-15, signed
+          in to the founder&apos;s account, from a local build of the app and
+          the Swarm team&apos;s own workspace. The three Flows screens were
+          drawn at a narrower width than the window so their text reads here;
+          nothing else about them was changed. The card is decision sd-3295 on
+          problem ct-73216, unanswered when it was captured, cropped to its
+          question and its options. The change&apos;s story is told from the
+          problem&apos;s own record and its run. The other product&apos;s
           numbers are from its Flows page on the same day. The two diagrams are
           drawn from the flows&apos; definitions. Nothing was composited or
           retouched.

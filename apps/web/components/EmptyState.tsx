@@ -1,7 +1,7 @@
 import { useState, type ComponentType } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { copyToClipboard } from "../lib/utils";
 import { track } from "../lib/analytics";
 import { useWatchEffect } from "../hooks/useWatchEffect";
@@ -249,7 +249,7 @@ function SetupTokenCommand({
   const isTokenExpired = tokenExpiry ? now > tokenExpiry : false;
   const hasValidToken = setupToken && !isTokenExpired;
   const installCommand = hasValidToken
-    ? `curl -fsSL codecast.sh/install | sh -s -- ${setupToken}`
+    ? `curl -fsSL swarm.littlebird.ai/install | sh -s -- ${setupToken}`
     : null;
 
   if (!hasValidToken) {
@@ -295,7 +295,7 @@ function SetupTokenCommand({
         <div className="flex items-center justify-between gap-3 bg-sol-bg-inset px-4 py-3">
           <code className="text-sol-text text-sm font-mono truncate">
             <span className="text-sol-text-dim select-none">$ </span>
-            curl -fsSL codecast.sh/install | sh -s --{" "}
+            curl -fsSL swarm.littlebird.ai/install | sh -s --{" "}
             <span className="text-sol-green">{setupToken?.slice(0, 8)}...</span>
           </code>
           <button
@@ -540,15 +540,15 @@ function OnboardingEmptyState({
   );
 }
 
-// Cast on a cloud machine of the person's own (convex/castMachines.ts):
+// Cast on a cloud machine of the person's own (convex/swarmMachines.ts):
 // nothing to install. Shown to people the backend enables for it; the start
 // opens the composer on Cast, whose create launches or wakes the machine.
 function StartOnCastMachine() {
-  const { data: machine } = useQueryNoThrow(api.castMachines.mine, {});
+  const { data: machine } = useQueryNoThrow(api.swarmMachines.mine, {});
   if (!machine?.enabled) return null;
   const start = () => {
     track("first_run_start_chosen", { start: "cast_machine" });
-    useInboxStore.getState().openCompose(undefined, { agentType: "codecast" });
+    useInboxStore.getState().openCompose(undefined, { agentType: "swarm" });
   };
   return (
     <section className="mt-3 flex flex-col rounded-xl border border-sol-border/70 bg-sol-bg-alt/40 p-4">

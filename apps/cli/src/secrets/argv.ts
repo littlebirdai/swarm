@@ -1,8 +1,8 @@
-// `cast vault`'s argv: the words after the group token, the old Files verbs
-// that moved to `cast files`, and `run`'s names, flags and command around `--`.
+// `swarm vault`'s argv: the words after the group token, the old Files verbs
+// that moved to `swarm files`, and `run`'s names, flags and command around `--`.
 import * as fs from "node:fs";
 import * as os from "node:os";
-import { SECRET_NAME_RE } from "@codecast/secrets/secrets";
+import { SECRET_NAME_RE } from "@swarm/secrets/secrets";
 import { shellQuote } from "../shellQuote.js";
 
 const FILES_ONLY_VERBS = new Set([
@@ -30,9 +30,9 @@ const isDirectory = (p: string) => {
 };
 
 /**
- * `cast vault` used to be the Files CLI. When the words after it are a Files
+ * `swarm vault` used to be the Files CLI. When the words after it are a Files
  * command (a Files-only verb, `add` of a path, `rm` of a note, a bare
- * directory), the same command under `cast files`, else null.
+ * directory), the same command under `swarm files`, else null.
  */
 export function filesCommandFor(
   args: readonly string[],
@@ -64,11 +64,11 @@ export function filesCommandFor(
   else if (!vaultWord(verb) && isDir(verb)) rewritten = ["add", ...args];
   return (
     rewritten &&
-    `cast files ${rewritten.map((a) => (plainWord(a) ? a : shellQuote(a))).join(" ")}`
+    `swarm files ${rewritten.map((a) => (plainWord(a) ? a : shellQuote(a))).join(" ")}`
   );
 }
 
-/** The words after the group token in a full argv (`cast vault mirror x` → [mirror, x]). */
+/** The words after the group token in a full argv (`swarm vault mirror x` → [mirror, x]). */
 export function argsAfterGroup(rawArgs: readonly string[]): string[] {
   let at = 2;
   while (rawArgs[at]?.startsWith("-")) at++;

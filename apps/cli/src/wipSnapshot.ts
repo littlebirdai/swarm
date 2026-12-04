@@ -25,7 +25,7 @@
  * 3. SECRETS CANNOT TRAVEL. `git add -A` respects .gitignore, so a gitignored
  *    .env is excluded by git itself. This is stronger than a deny list: there is
  *    no list to keep current and no bug that could add one. A secret written to
- *    a file git does not ignore (`cast vault get x > creds.json`) is caught
+ *    a file git does not ignore (`swarm vault get x > creds.json`) is caught
  *    before the push instead: knownValuesInPush reads every file the push would
  *    upload for the daemon's known values (the Vault's among them), and the
  *    daemon holds the push back while one is there.
@@ -51,7 +51,7 @@ const execFileAsync = promisify(execFile);
  * `ls-remote --heads` does not list it. Not refs/heads/* — see property 4. */
 export const WIP_REF_PREFIX = "refs/codecast/wip";
 
-export const BRANCH_TRAILER = "codecast-branch";
+export const BRANCH_TRAILER = "swarm-branch";
 
 export interface WipSnapshot {
   /** The snapshot commit. Its parent is the source's real HEAD. */
@@ -152,7 +152,10 @@ export function parseSnapshotTrailer(
   message: string,
   key: string,
 ): string | undefined {
-  const m = message.match(new RegExp(`^${key}:[ \\t]*(.+)$`, "m"));
+  const legacyKey = key.replace(/^swarm-/, "codecast-");
+  const m =
+    message.match(new RegExp(`^${key}:[ \\t]*(.+)$`, "m")) ??
+    message.match(new RegExp(`^${legacyKey}:[ \\t]*(.+)$`, "m"));
   return m ? m[1].trim() : undefined;
 }
 
@@ -162,16 +165,16 @@ export function parseSnapshotTrailer(
  * worktrees hold other sessions' trees, and the setup logs are what the
  * workspace's own install wrote — nothing laptop-side writes them into
  * .git/info/exclude (only the host's reserveInputs does). Pathspec excludes
- * keep tracked content under .codecast as HEAD has it and keep the untracked
+ * keep tracked content under .swarm as HEAD has it and keep the untracked
  * state out. The worktree GC snapshots with the same list, so a setup log on
  * the host never counts as host-made work, and so does every snapshot a move
  * takes on either side: a checkout's own worktrees sit inside it on both
  * machines and travel on their own.
  */
 export const CLOUD_SEED_EXCLUDES = [
-  ".codecast/workspaces",
-  ".codecast/worktrees",
-  ".codecast/logs",
+  ".swarm/workspaces",
+  ".swarm/worktrees",
+  ".swarm/logs",
 ];
 
 /** The author a snapshot object carries, so it never needs the machine's. */
@@ -250,7 +253,7 @@ export async function snapshotTree(
   cwd: string,
   exclude: string[] = [],
 ): Promise<string> {
-  const indexDir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-wip-"));
+  const indexDir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-wip-"));
   try {
     const env = {
       ...process.env,
@@ -749,7 +752,7 @@ export async function applySnapshotFastForward(
     for (const rel of differing) {
       const theirs = path.join(
         os.tmpdir(),
-        `codecast-back-${process.pid}-${Date.now()}-theirs`,
+        `swarm-back-${process.pid}-${Date.now()}-theirs`,
       );
       const empty = `${theirs}-base`;
       fs.writeFileSync(
@@ -810,7 +813,7 @@ export async function applySnapshotFastForward(
     };
   const file = path.join(
     os.tmpdir(),
-    `codecast-back-${process.pid}-${Date.now()}.patch`,
+    `swarm-back-${process.pid}-${Date.now()}.patch`,
   );
   fs.writeFileSync(file, patch + "\n");
   try {

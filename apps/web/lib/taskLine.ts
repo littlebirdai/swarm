@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/task-line";
+export * from "@swarm/client-models/task-line";

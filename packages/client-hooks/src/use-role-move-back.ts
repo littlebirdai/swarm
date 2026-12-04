@@ -9,8 +9,8 @@ import {
   type MoveBackMachine,
   type MoveBackState,
   type RoleFailover,
-} from "@codecast/org/roleFailover";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/org/roleFailover";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useSettingsData } from "./use-sync-settings";
 import { useCoarseNow } from "./use-coarse-now";
 

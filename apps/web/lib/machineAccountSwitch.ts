@@ -1,1 +1,1 @@
-export * from "@codecast/machines/machine-account-switch";
+export * from "@swarm/machines/machine-account-switch";

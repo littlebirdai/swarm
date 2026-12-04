@@ -7,7 +7,7 @@ import { useRouteMeta } from "../pageMeta";
 import { earlyAccessMailto } from "@/lib/siteLinks";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { ComparisonList } from "../compare/ComparisonList";
-import { PLANS } from "@codecast/hosted-assistant/assistant";
+import { PLANS } from "@swarm/hosted-assistant/assistant";
 import { planPoints, planPrice } from "@/components/simple/planWords";
 import { useUpgradesOpen } from "@/components/simple/billing";
 import {
@@ -117,7 +117,7 @@ const TIERS: Tier[] = [
     ],
     cta: {
       label: "Contact sales",
-      href: "mailto:enterprise@codecast.sh?subject=Codecast%20Enterprise",
+      href: "mailto:enterprise@codecast.sh?subject=Swarm%20Enterprise",
       external: true,
     },
   },
@@ -186,10 +186,10 @@ export default function PricingPage() {
                 style={{ color: "#93a1a1" }}
               >
                 For your coding agents, your Claude, OpenAI, and Gemini plans
-                stay yours. Codecast never resells or marks up their model
-                usage: you pay those providers directly, at their price. We
-                charge for the shared memory and mission control on top, and
-                nothing for the tokens underneath.
+                stay yours. Swarm never resells or marks up their model usage:
+                you pay those providers directly, at their price. We charge for
+                the shared memory and mission control on top, and nothing for
+                the tokens underneath.
               </p>
             </div>
           </div>
@@ -311,7 +311,7 @@ export default function PricingPage() {
         </div>
 
         <p className="text-center text-sm mt-8" style={{ color: "#93a1a1" }}>
-          Prefer to run it all yourself? Codecast is MIT licensed and
+          Prefer to run it all yourself? Swarm is MIT licensed and
           self-hostable: clone it, deploy it, own the whole stack.
         </p>
       </section>
@@ -489,7 +489,7 @@ export default function PricingPage() {
             style={{ color: "var(--pd-ink-muted, #6b6152)" }}
           >
             The assistant runs on our AI, so its plans include it. Free covers
-            everyday asks each month, with no card. Codecast for teams running
+            everyday asks each month, with no card. Swarm for teams running
             coding agents has its own plans below.
           </p>
         </section>
@@ -520,7 +520,7 @@ export default function PricingPage() {
             style={{ color: "#657b83" }}
           >
             Two products on one page. The assistant runs on our AI, so its plans
-            include it. Codecast for teams running coding agents is free for
+            include it. Swarm for teams running coding agents is free for
             individuals and a flat $20 per seat for teams.
           </p>
         </section>

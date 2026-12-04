@@ -3,7 +3,7 @@ import type {
   DeliveryResolutionRequest,
   DeliverySettleRequest,
   DeliveryStartRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 
 export type Scope = Pick<CanonicalEvent, "session" | "run">;
 export type Fence = Scope & Pick<DeliveryStartRequest, "fencing_token">;

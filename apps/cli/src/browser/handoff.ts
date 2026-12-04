@@ -1,5 +1,5 @@
 /**
- * `cast browser handoff "<what the human should do>"`: hand the human one step
+ * `swarm browser handoff "<what the human should do>"`: hand the human one step
  * on this session's tab (a sign-in, a 2FA code, a payment) and end the turn.
  *
  * The extension draws a card in the page saying what to do, with one Continue
@@ -17,7 +17,7 @@
 
 import type { Command } from "commander";
 import { randomBytes } from "node:crypto";
-import { CAST_HANDOFF_METHOD } from "./bridge/protocol.js";
+import { SWARM_HANDOFF_METHOD } from "./bridge/protocol.js";
 import { isRealSession } from "./engine.js";
 import { connectToTab } from "./pageEval.js";
 import {
@@ -70,14 +70,14 @@ async function sendHandoff(
   const tab = await deps.currentTab();
   if (!isRealSession(tab.session))
     throw new Error(
-      "a handoff needs the human's Chrome: the extension draws the card (cast browser target real)",
+      "a handoff needs the human's Chrome: the extension draws the card (swarm browser target real)",
     );
   const c = await connectToTab(tab);
   if ("error" in c)
     throw new Error(c.hint ? `${c.error} (${c.hint})` : c.error);
   try {
     return await c.conn.send<HandoffReply>(
-      CAST_HANDOFF_METHOD,
+      SWARM_HANDOFF_METHOD,
       params,
       c.sessionId,
       20_000,
@@ -87,7 +87,7 @@ async function sendHandoff(
     // An extension from before handoffs passes the method on to Chrome, which does not know it.
     if (/wasn't found|not found|unknown method/i.test(msg))
       throw new Error(
-        "the Codecast extension in this Chrome predates handoffs; update it (or reload it from chrome://extensions)",
+        "the Swarm extension in this Chrome predates handoffs; update it (or reload it from chrome://extensions)",
       );
     throw err;
   } finally {
@@ -147,7 +147,7 @@ export function registerHandoffCommand(
           const text = (words ?? []).join(" ").trim();
           if (!text)
             fail(
-              'say what the human should do: cast browser handoff "Sign in with your work account, then press Continue"',
+              'say what the human should do: swarm browser handoff "Sign in with your work account, then press Continue"',
             );
           const timeoutMs = parseHandoffTimeout(o.timeout);
           if (timeoutMs === null)
@@ -183,14 +183,14 @@ export function registerHandoffCommand(
             return;
           }
           console.log(
-            `Handed off on this tab: "${text}". The card waits ${o.timeout}${o.show ? "; the tab is in front" : "; nothing was raised (the human sees WAIT on the Codecast icon, or --show)"}.`,
+            `Handed off on this tab: "${text}". The card waits ${o.timeout}${o.show ? "; the tab is in front" : "; nothing was raised (the human sees WAIT on the Swarm icon, or --show)"}.`,
           );
           if (shown.shown === false)
             console.log(
               "! This page cannot show the card (a Chrome page or the Web Store); the toolbar badge and popup still carry it.",
             );
           console.log(
-            `${r.sub.trigger} wakes this session when they continue or it times out. End your turn now (cast state --status dormant naming ${r.sub.id}). Cancel: cast browser handoff --cancel`,
+            `${r.sub.trigger} wakes this session when they continue or it times out. End your turn now (swarm state --status dormant naming ${r.sub.id}). Cancel: swarm browser handoff --cancel`,
           );
         } catch (err) {
           fail((err as Error).message);

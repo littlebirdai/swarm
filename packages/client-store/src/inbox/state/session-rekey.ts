@@ -5,7 +5,7 @@ import { rekeyReviewCommentsDraft } from "../../slices/comments-slice";
 import type { Message } from "../../slices/messages-slice";
 import { rekeyCachedMessages } from "../../store-eviction";
 import { declareViewNav } from "../../view-nav";
-import { modelOptionKey } from "@codecast/agent-clients/agentClients";
+import { modelOptionKey } from "@swarm/agent-clients/agentClients";
 import { rekeyUndoIds } from "@platform/engine";
 
 export function rekeyPending(

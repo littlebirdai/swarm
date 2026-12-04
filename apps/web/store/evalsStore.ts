@@ -17,7 +17,7 @@ import type { ConvexReactClient } from "convex/react";
 import type {
   EvalsRoutes,
   EvalsUnavailableReason,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import {
   evalsCalls,
   EvalsRequestError,
@@ -65,7 +65,7 @@ export const EVALS_UNAVAILABLE_WORDS: Record<
 
 const CHECKOUT_REASONS = new Set<string>(Object.keys(EVALS_UNAVAILABLE_WORDS));
 
-/** Codecast's routes' requests, cache keys and calls: the client's, typed by codecast's wider route table. */
+/** Swarm's routes' requests, cache keys and calls: the client's, typed by swarm's wider route table. */
 export const {
   request: evalsRequest,
   cacheKey: evalsCacheKey,

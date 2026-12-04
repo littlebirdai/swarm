@@ -1,7 +1,7 @@
 import type { CheckResult, ConvoMessage } from "@platform/evals";
 
-import type { ChangeCommit } from "@codecast/changes/types";
-import { DEK_MAX, HEADLINE_MAX } from "@codecast/changes/headline";
+import type { ChangeCommit } from "@swarm/changes/types";
+import { DEK_MAX, HEADLINE_MAX } from "@swarm/changes/headline";
 import {
   BODY_CHARS,
   parseStoryReply,

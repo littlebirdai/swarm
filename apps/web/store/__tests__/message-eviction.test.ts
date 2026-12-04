@@ -533,7 +533,7 @@ test.each(["stream", "send", "send with transcript update", "panel"] as const)(
     const session = {
       _id: id,
       agent_status: "working",
-      agent_type: "codecast",
+      agent_type: "swarm",
       updated_at: now,
       last_heartbeat: now,
       message_count: 1,

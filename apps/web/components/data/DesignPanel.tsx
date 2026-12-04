@@ -8,7 +8,7 @@ import {
   dashboard,
   type ArtifactElement,
   type ArtifactOp,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 import { LiveTextField } from "./LiveTextField";
 import { PanelShell, Field } from "./CheckPanel";
 import { pickAskTarget, sendAsk, type AskDoc } from "../live/askAgent";
@@ -248,10 +248,10 @@ function storyPrompt(format: dashboard.StoryFormat): string {
   const name = format === "scrolly" ? "a Scrollyteller" : "a Visual short";
   return [
     `Redo this dashboard as ${name}, on the same data. The format is already set in the draft; write the story into it:`,
-    `1. \`cast data story <doc> ${format} --headline "<short, concrete claim the data supports, its direction as {b_key.trend}>" --summary "<one sentence built from {b_key} values>"\`.`,
-    `2. For each block worth a step, \`cast data say <doc> <key> "<what it shows, as a claim>" "<one line of evidence with {b_key} values>"\`; \`--skip\` the rest. Lead with the numbers, then the trend that explains them.`,
+    `1. \`swarm data story <doc> ${format} --headline "<short, concrete claim the data supports, its direction as {b_key.trend}>" --summary "<one sentence built from {b_key} values>"\`.`,
+    `2. For each block worth a step, \`swarm data say <doc> <key> "<what it shows, as a claim>" "<one line of evidence with {b_key} values>"\`; \`--skip\` the rest. Lead with the numbers, then the trend that explains them.`,
     "3. Never type a number or a direction: reference KPIs as {b_key}, {b_key.delta} or {b_key.trend} so every figure and every up or down stays live and checked. Add a KPI first if a figure you need has none.",
-    "4. Run `cast data check <doc>` and fix anything broken. Leave the draft for the person to Save.",
+    "4. Run `swarm data check <doc>` and fix anything broken. Leave the draft for the person to Save.",
   ].join("\n");
 }
 

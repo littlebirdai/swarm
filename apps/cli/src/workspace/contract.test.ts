@@ -49,7 +49,7 @@ const baseManifest = (): WorkspaceManifest => ({
 
 function makeReadyWorkspace(name: string): Workspace {
   // Init a real git worktree on the requested branch so git checks pass.
-  const wtPath = path.join(repoRoot, ".codecast/worktrees", name);
+  const wtPath = path.join(repoRoot, ".swarm/worktrees", name);
   fs.mkdirSync(wtPath, { recursive: true });
   execSync("git init -q", {
     cwd: wtPath,
@@ -90,7 +90,7 @@ describe("state persistence", () => {
   test("read/write roundtrip", () => {
     const state: PersistedWorkspaceState = {
       name: "feat-x",
-      path: "/repo/.codecast/worktrees/feat-x",
+      path: "/repo/.swarm/worktrees/feat-x",
       branch: "codecast/feat-x",
       resourceIndex: 2,
       state: "ready",
@@ -343,11 +343,11 @@ describe("locateWorkspace", () => {
       root: linked,
     });
     // The default layout counts when nothing tracks it; a missing path never does.
-    fs.mkdirSync(path.join(main, ".codecast/worktrees/fix"), {
+    fs.mkdirSync(path.join(main, ".swarm/worktrees/fix"), {
       recursive: true,
     });
     expect(locateWorkspace([main, linked], "fix")).toEqual({
-      path: path.join(main, ".codecast/worktrees/fix"),
+      path: path.join(main, ".swarm/worktrees/fix"),
       root: main,
     });
     expect(locateWorkspace([main, linked], "gone")).toBeNull();

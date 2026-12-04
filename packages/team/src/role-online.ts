@@ -180,7 +180,7 @@ export function moveRoleBackLedger(r: {
     rows: [
       { k: "Runs on", v: r.there },
       { k: "Runs and bills under", v: r.runner, tone: "warn" },
-      { k: "Undo", v: `cast role move @${r.handle} on ${r.here}` },
+      { k: "Undo", v: `swarm role move @${r.handle} on ${r.here}` },
     ],
     confirm: "Move back",
     keep: "Leave it",

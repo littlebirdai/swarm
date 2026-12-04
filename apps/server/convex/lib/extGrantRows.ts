@@ -1,4 +1,4 @@
-import { initialExtGrant, type ExtGrantState } from "@codecast/mods/ext-grants";
+import { initialExtGrant, type ExtGrantState } from "@swarm/mods/ext-grants";
 import type { Doc } from "../_generated/dataModel";
 
 type Ctx = { db: any };

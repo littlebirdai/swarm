@@ -2,7 +2,7 @@
  * The mirror watcher every cloud agent provider shares. A cloud agent runs on
  * the vendor's machines, so no transcript lands on this machine: the watcher
  * polls the provider's list, mirrors each agent that moved into a transcript
- * file under ~/.codecast/<adapter dir>/<agent id>/ (transcript.ts), and emits
+ * file under ~/.swarm/<adapter dir>/<agent id>/ (transcript.ts), and emits
  * a transcript event for it. The daemon syncs every provider's mirror the
  * same way: the delta transcript pipeline (per-record sync, stub binding,
  * status from turn_ended) with a mirror ingest job, under the provider's
@@ -16,10 +16,10 @@
 import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as path from "path";
-import { isCloudAgentId } from "@codecast/agent-clients/cloudAgents";
+import { isCloudAgentId } from "@swarm/agent-clients/cloudAgents";
 import { atomicWriteFile } from "../atomicWrite.js";
 import { githubRepo } from "../cloud/gitOrigin.js";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import {
   CLOUD_BACKFILL_MS,
   CLOUD_MAX_LIST_PAGES,

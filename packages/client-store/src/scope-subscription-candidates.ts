@@ -1,5 +1,5 @@
-import { isConvexId } from "@codecast/entities";
-import { teamHasFeature } from "@codecast/team/team-feature-rule";
+import { isConvexId } from "@swarm/entities";
+import { teamHasFeature } from "@swarm/team/team-feature-rule";
 import { leavesOf } from "./stage-split";
 import {
   isKnownHomeScope,

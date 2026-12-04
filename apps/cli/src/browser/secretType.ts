@@ -1,5 +1,5 @@
 /**
- * `cast browser type-secret`: type a Vault value into a page field without the
+ * `swarm browser type-secret`: type a Vault value into a page field without the
  * agent ever holding it.
  *
  * The value goes from the Vault read straight into CDP `Input.insertText` on
@@ -7,7 +7,7 @@
  * an argument; what the command reports is `{typed, name, origin, field}`.
  *
  * Where it may go is the secret's own Sites (set by a person when the secret
- * was stored, `cast vault add --site`, or on the Vault page), matched the way
+ * was stored, `swarm vault add --site`, or on the Vault page), matched the way
  * the session's site allowlist matches (policy.ts patterns), and the session
  * allowlist too when one is set. A secret with no site is refused: a value
  * with nowhere it belongs could be typed anywhere a page steers the agent.
@@ -38,7 +38,7 @@ import {
   type LoginPayload,
   type SecretKind,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { freshTotp, type ReadSecret } from "../secrets/inject.js";
 import {
   checkUrl,
@@ -120,7 +120,7 @@ export function fieldFor(
 ): SecretTypeField {
   if (kind === "signin")
     throw new SecretTypeRefusal(
-      `${name} is a saved sign-in: cast browser open <site> loads it, there is no value to type`,
+      `${name} is a saved sign-in: swarm browser open <site> loads it, there is no value to type`,
     );
   if (kind === "file")
     throw new SecretTypeRefusal(
@@ -155,7 +155,7 @@ export function originVerdict(
   if (!sites.length) {
     throw new SecretTypeRefusal(
       `${name} names no site it belongs to, so it is typed nowhere`,
-      `A person adds the site on the Vault page (Sites), or stores it with \`cast vault add ${name} --site <host>\``,
+      `A person adds the site on the Vault page (Sites), or stores it with \`swarm vault add ${name} --site <host>\``,
     );
   }
   const origin = webOrigin(url);
@@ -213,7 +213,7 @@ export async function valueFor(
     if (!p.totp_seed)
       throw new SecretTypeRefusal(
         `${s.name} has no 2FA seed`,
-        `A person adds one with \`cast vault rotate ${s.name} --totp\``,
+        `A person adds one with \`swarm vault rotate ${s.name} --totp\``,
       );
     return (await otp(p.totp_seed)).code;
   }
@@ -325,7 +325,7 @@ function requireEditable(probe: FocusProbe): void {
   if (!probe.editable)
     throw new SecretTypeRefusal(
       "the target is not an editable text field (or did not take focus)",
-      "Point it at the input itself: a ref from `cast browser snapshot -i`, or a CSS selector",
+      "Point it at the input itself: a ref from `swarm browser snapshot -i`, or a CSS selector",
     );
 }
 
@@ -367,7 +367,7 @@ export async function typeSecret(
   if (!meta)
     throw new SecretTypeRefusal(
       `no secret named ${name}`,
-      "cast vault ls lists the ones you can use",
+      "swarm vault ls lists the ones you can use",
     );
   if (meta.status !== "ready")
     throw new SecretTypeRefusal(`${name} is requested and has no value yet`);
@@ -612,7 +612,7 @@ export function cdpSecretPage(
 
 // ── The verb ────────────────────────────────────────────────────────────────
 
-/** `cast browser type-secret <target> <secret>`. */
+/** `swarm browser type-secret <target> <secret>`. */
 export function registerTypeSecretCommand(
   br: Command,
   deps: PublishDeps,
@@ -640,14 +640,14 @@ export function registerTypeSecretCommand(
 The value goes from the Vault into the page and nowhere else: not to stdout,
 logs or files. It is typed only when the page's origin, read from the
 browser's frame tree, is one of the secret's Sites (set when it was stored:
-cast vault add <name> --site <host>, or on the Vault page) and within this
+swarm vault add <name> --site <host>, or on the Vault page) and within this
 session's site allowlist. A field inside a cross-origin iframe is typed only
 when the secret's Sites name the frame's own origin; a page or frame that
 moved to another origin before the insert is refused.
 
-  cast browser type-secret #e14 acme-login                 # the password
-  cast browser type-secret '#email' acme-login --field username
-  cast browser type-secret #e20 acme-login --field otp     # the current 2FA code`,
+  swarm browser type-secret #e14 acme-login                 # the password
+  swarm browser type-secret '#email' acme-login --field username
+  swarm browser type-secret #e20 acme-login --field otp     # the current 2FA code`,
     )
     .action(
       async (

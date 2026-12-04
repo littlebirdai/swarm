@@ -57,7 +57,7 @@ export function prUrlFromEvidence(
   return m ? m[1] : null;
 }
 
-// `cast role line <handle> --merge on|off [--per-day N]`: the line's switch
+// `swarm role line <handle> --merge on|off [--per-day N]`: the line's switch
 // (logged like the line itself). Turning it on needs a merge
 // grant: one the role already holds, or one written here from --per-day in
 // the same gesture, through the one authority path.
@@ -116,7 +116,7 @@ export async function performSetLineMerge(
       });
     } else if (!held) {
       throw new Error(
-        "Turning the merge step on needs a merge authority with a daily limit: pass --per-day <n>, or grant one with cast role authority",
+        "Turning the merge step on needs a merge authority with a daily limit: pass --per-day <n>, or grant one with swarm role authority",
       );
     }
   }
@@ -535,7 +535,7 @@ async function callerIds(
 }
 
 /**
- * `cast flow review-verdict`: the reviewer's verdict and the head it read, reported by the reviewer's own session,
+ * `swarm flow review-verdict`: the reviewer's verdict and the head it read, reported by the reviewer's own session,
  * so a clearance binds the review to a head. The session names itself, and only itself: the server finds the
  * running run and the reviewer node (type agent, marked `reviewer`, run in this attempt) whose reported session is
  * exactly that session, so a prompt needs to know neither its run nor its node's id in a composed graph.
@@ -564,7 +564,7 @@ export async function recordReviewVerdictCore(
   const ids = await callerIds(ctx, userId, String(args.session_id ?? ""));
   if (!ids.size)
     throw new Error(
-      "This session is not one of your sessions codecast knows: a review verdict is recorded from the reviewer station's own session",
+      "This session is not one of your sessions swarm knows: a review verdict is recorded from the reviewer station's own session",
     );
   const runs: any[] = args.run_id
     ? [await ctx.db.get(args.run_id as Id<"workflow_runs">)].filter(
@@ -721,7 +721,7 @@ export const recordStationRebase = mutation({
 });
 
 /**
- * `cast flow ci --run --node`: the CI station's verdict, reported by the station itself while it runs, so a clearance
+ * `swarm flow ci --run --node`: the CI station's verdict, reported by the station itself while it runs, so a clearance
  * stands on what the server holds rather than on a ci.json any script can write. Only the run's own runner account,
  * for a script station of the run's graph that is running now, in this attempt, with no session on it.
  */
@@ -874,7 +874,7 @@ export async function recordMergeCore(
   now = Date.now(),
 ): Promise<any> {
   if (args.observed) {
-    // A landing found on the default branch (`cast flow landed`), not a merge the line made: it authorizes nothing,
+    // A landing found on the default branch (`swarm flow landed`), not a merge the line made: it authorizes nothing,
     // so it needs no role and no Ship, only the run's own runner (its owner). It fills an empty run.merge as where the
     // change landed and never replaces a merge already recorded; it counts against no allowance, says nothing on the
     // task and tells no role.

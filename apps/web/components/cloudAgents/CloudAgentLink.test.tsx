@@ -6,7 +6,7 @@ import {
   CLOUD_AGENT_PROVIDERS,
   cloudAgentChangedProblem,
   cloudAgentLimitProblem,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 import type { CloudAgentActions } from "./sessionAgent";
 import type { CloudAgentProblem } from "./machine";
@@ -116,7 +116,7 @@ test("a paused lane says so beside the chip, and that messages wait; Settings ad
   expect(word(host)).toBe("paused");
   unmount();
   expect(said(problem, "session")).toBe(
-    `${sentence} Messages to it wait until codecast can read Codex Cloud again.`,
+    `${sentence} Messages to it wait until swarm can read Codex Cloud again.`,
   );
   expect(said(problem, "settings")).toBe(sentence);
 });

@@ -221,7 +221,7 @@ function DisplayMenu({
             </div>
           )}
           {/* A second grouping axis, folded into the same header rather than
-              nested: "Ashot · Codecast" is one group. Only offered once a
+              nested: "Ashot · Swarm" is one group. Only offered once a
               primary grouping is chosen — there is nothing to sub-divide
               otherwise. */}
           {subGroupOptions &&

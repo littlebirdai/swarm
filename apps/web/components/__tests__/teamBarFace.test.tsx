@@ -1,6 +1,6 @@
 import { expectAbsent, expectPresent } from "../../test-helpers/domExpect";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   afterAll,
   afterEach,
@@ -142,9 +142,7 @@ async function mount(roster = members, floated = false, callRoom?: string) {
       setup: (backend, store) => {
         if (floated) {
           const before = getDesktopWindowRole();
-          const electron: Partial<
-            NonNullable<Window["__CODECAST_ELECTRON__"]>
-          > = {
+          const electron: Partial<NonNullable<Window["__SWARM_ELECTRON__"]>> = {
             openFacesWindow: async () => {
               docks.push("open");
             },
@@ -156,7 +154,7 @@ async function mount(roster = members, floated = false, callRoom?: string) {
               restoreRole = () => push(before);
             },
           };
-          Object.defineProperty(window, "__CODECAST_ELECTRON__", {
+          Object.defineProperty(window, "__SWARM_ELECTRON__", {
             value: electron,
           });
           installWindowRoleTracker();

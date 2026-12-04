@@ -1,1 +1,1 @@
-export * from "@codecast/secrets/vault-model";
+export * from "@swarm/secrets/vault-model";

@@ -77,5 +77,5 @@ test("a new trigger states every run field", () => {
       isEdit: false,
       hosted: true,
     }),
-  ).toMatchObject({ prompt: "Check CI", agent_type: "codecast" });
+  ).toMatchObject({ prompt: "Check CI", agent_type: "swarm" });
 });

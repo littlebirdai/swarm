@@ -38,7 +38,7 @@ import {
 import {
   BROWSER_EXTENSION_ID,
   BROWSER_EXTENSION_STORE_URL,
-} from "@codecast/browser/browserExtension";
+} from "@swarm/browser/browserExtension";
 
 /**
  * Bumped when a message shape changes incompatibly. Both ends report theirs.
@@ -50,7 +50,7 @@ import {
  */
 export const BRIDGE_PROTOCOL = 5;
 
-/** Default loopback port for the bridge host. Override: CAST_BRIDGE_PORT. */
+/** Default loopback port for the bridge host. Override: SWARM_BRIDGE_PORT. */
 export const BRIDGE_DEFAULT_PORT = 41729;
 
 /** The first host-side port a laptop's link forwards from (laptopLink.ts linkHostPort), and how many follow it. */
@@ -65,7 +65,7 @@ export const LINK_HOST_PORT_SPAN = 8_000;
  * letters only so it can never look like a number). `extensionIdOfKey` is that
  * rule; the test checks the constant against the manifest with it.
  * Without a key an unpacked extension is named after its install path, which
- * is why the key is committed: `cast browser extension setup` opens the
+ * is why the key is committed: `swarm browser extension setup` opens the
  * options page by this ID to hand the token over without a paste.
  */
 export const BRIDGE_EXTENSION_ID = BROWSER_EXTENSION_ID;
@@ -128,12 +128,12 @@ export function bridgePairingPage(pairingUrl: string): string {
   return (
     PAIRING_PAGE_HEAD +
     `<script>location.replace(${js})</script>` +
-    `<p>Opening the Codecast extension. ${PAIRING_FALLBACK}</p>\n`
+    `<p>Opening the Swarm extension. ${PAIRING_FALLBACK}</p>\n`
   );
 }
 
 const PAIRING_PAGE_HEAD = `<!doctype html><meta charset="utf-8"><title>Pairing with cast</title>`;
-const PAIRING_FALLBACK = `If this page stays, <a href="${BRIDGE_STORE_URL}" target="_blank" rel="noopener noreferrer">install Codecast from the Chrome Web Store</a>, then run <code>cast browser extension setup</code> again.`;
+const PAIRING_FALLBACK = `If this page stays, <a href="${BRIDGE_STORE_URL}" target="_blank" rel="noopener noreferrer">install Swarm from the Chrome Web Store</a>, then run <code>swarm browser extension setup</code> again.`;
 
 /**
  * What the forwarding page becomes once the wait settles, with the token
@@ -145,8 +145,8 @@ export function bridgeSettledPage(connected: boolean): string {
   return (
     PAIRING_PAGE_HEAD +
     (connected
-      ? `<p>Codecast is connected to cast. You can close this tab.</p>\n`
-      : `<p>The Codecast extension did not connect. ${PAIRING_FALLBACK}</p>\n`)
+      ? `<p>Swarm is connected to cast. You can close this tab.</p>\n`
+      : `<p>The Swarm extension did not connect. ${PAIRING_FALLBACK}</p>\n`)
   );
 }
 
@@ -257,12 +257,12 @@ export interface BridgeGroup {
 }
 
 /**
- * The one group every cast tab in the human's Chrome sits in. One group, not
+ * The one group every swarm tab in the human's Chrome sits in. One group, not
  * one per session: the human wants a single place where agent tabs are, and
  * the title animates while any session works there. Red is the Chrome
  * colour nearest the coral of the codecast mark.
  */
-export const CAST_TAB_GROUP: BridgeGroup = { title: "Cast", color: "red" };
+export const SWARM_TAB_GROUP: BridgeGroup = { title: "Cast", color: "red" };
 
 /** Host → extension request. */
 export interface BridgeRequest {
@@ -337,7 +337,7 @@ export interface BridgeTab {
   lent?: boolean;
   /** An agent tab whose page opened this one (window.open, target=_blank): every session holding the opener may see it. */
   opener?: number;
-  /** A step an agent handed the human on this tab (`cast browser handoff`) and where it stands. */
+  /** A step an agent handed the human on this tab (`swarm browser handoff`) and where it stands. */
   handoff?: BridgeHandoff;
   /** Why no idle cleanup or reaper may close this tab, when one applies. */
   keep?: BridgeKeepReason;
@@ -370,7 +370,7 @@ export type BridgeKeepReason =
  * to Chrome. `Cast.handoff {text, id?, timeoutMs?, raise?}` shows the handoff
  * card and answers `{id, state, shown, expires}`; `{cancel: true}` takes it down.
  */
-export const CAST_HANDOFF_METHOD = "Cast.handoff";
+export const SWARM_HANDOFF_METHOD = "Cast.handoff";
 
 // ---------------------------------------------------------------------------
 // Tab id ⇄ CDP target id
@@ -380,7 +380,7 @@ export const CAST_HANDOFF_METHOD = "Cast.handoff";
  * A Chrome tab id is a 32-bit integer; a Chrome target id is 32 hex chars.
  * We mint 8 uppercase hex chars: enough to hold any tab id losslessly, and
  * exactly the width `shortId()` prints, so `--tab <prefix>` and the ids in
- * `cast browser tabs` keep working the way they do for the clone. Anything
+ * `swarm browser tabs` keep working the way they do for the clone. Anything
  * that prints or parses a real-Chrome tab id goes through these two.
  */
 export function targetIdOfTab(tabId: number): string {

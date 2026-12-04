@@ -448,7 +448,7 @@ describe("the meeting's chat", () => {
       RECALL_REALTIME_PATH,
       chat(
         row.meet_id,
-        { id: 1, name: "Codecast Notetaker" },
+        { id: 1, name: "Swarm Notetaker" },
         "an echo of our own",
       ),
     );

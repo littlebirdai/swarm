@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-// The fence itself is tested in @platform/fence; this covers what codecast adds.
+// The fence itself is tested in @platform/fence; this covers what swarm adds.
 import { fenceUnlessBuiltin } from "../src/fence";
 
 describe("fenceUnlessBuiltin", () => {

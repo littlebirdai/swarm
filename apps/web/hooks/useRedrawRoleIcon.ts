@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useAction } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 
 export function useRedrawRoleIcon(): {
   pending: string | null;

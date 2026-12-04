@@ -1,5 +1,5 @@
 // A managed install: the binary an organization's MDM put on the machine with
-// Codecast.pkg, at /usr/local/bin/codecast, owned by root. The person cannot
+// Swarm.pkg, at /usr/local/bin/codecast, owned by root. The person cannot
 // replace it and must not try (a self-update would fail, or prompt), so it is
 // updated by the MDM shipping a newer pkg. Any root-owned binary counts, so a
 // distro package on Linux is treated the same way.
@@ -9,7 +9,7 @@
 // run of it rewrites the daemon's launcher to point at itself, so the daemon
 // would flip between two binaries depending on which one ran last. The managed
 // binary wins: `adoptManagedBinary` turns the per-user copies into symlinks to
-// it, so `cast` from a shell, the desktop app and the daemon all run the same
+// it, so `swarm` from a shell, the desktop app and the daemon all run the same
 // file. `codecast mdm enroll` calls it as the logged-in user.
 
 import * as fs from "node:fs";
@@ -18,7 +18,7 @@ import * as path from "node:path";
 export const MANAGED_BINARY_PATH = "/usr/local/bin/codecast";
 
 /** Where earlier per-user installs put the binary, relative to $HOME (install.sh, older releases). */
-const PER_USER_BINARIES = [".local/bin/codecast", ".codecast/bin/codecast"];
+const PER_USER_BINARIES = [".local/bin/codecast", ".swarm/bin/codecast"];
 
 type Stat = (p: string) => { uid: number };
 

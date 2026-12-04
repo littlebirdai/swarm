@@ -139,7 +139,7 @@ describe("a session moved to another account", () => {
   test("the old machine re-syncing its leftover transcript starts no second row", async () => {
     const { ids, resync, rows } = await movedToCam();
     const shortId = String(ids.conv).slice(0, 7);
-    await expect(resync()).rejects.toThrow(`cast pull ${shortId}`);
+    await expect(resync()).rejects.toThrow(`swarm pull ${shortId}`);
     expect(await rows()).toHaveLength(1);
   });
 

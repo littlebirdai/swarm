@@ -49,15 +49,15 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { agentFaceIdentity } from "@codecast/calls/callRoomKeys";
+import { agentFaceIdentity } from "@swarm/calls/callRoomKeys";
 import {
   agentSpokenNames,
   huddleVoiceAskHeader,
   huddleVoiceInstructions,
-} from "@codecast/calls/transcriptChunk";
-import { AVATAR_KEYS } from "@codecast/org/orgAvatars";
-import { characterOf } from "@codecast/org/sessionCharacter";
-import { spokenAgentLine } from "@codecast/messages/plainText";
+} from "@swarm/calls/transcriptChunk";
+import { AVATAR_KEYS } from "@swarm/org/orgAvatars";
+import { characterOf } from "@swarm/org/sessionCharacter";
+import { spokenAgentLine } from "@swarm/messages/plainText";
 import { signLivekitJwt } from "./lib/livekitJwt";
 import { timingSafeEqualHex } from "./lib/hmac";
 import { teamHasFeature } from "./lib/teamFeatureGuard";
@@ -68,8 +68,8 @@ import { authorizeRoom } from "./callRooms";
 import { featureVendorRefusal } from "./lib/vendorGuard";
 
 // The name the worker registers under, and the data topic it listens on.
-export const FACE_HOST_AGENT = "codecast-face";
-export const FACE_TOPIC = "codecast.face";
+export const FACE_HOST_AGENT = "swarm-face";
+export const FACE_TOPIC = "swarm.face";
 // Tavus stock faces on Phoenix-4.5, its real-time model, each with the live
 // model's voice that suits it. Photoreal only: Tavus's stylized 3D faces
 // (STYLIZED_FACES) read as cartoons in a work call.
@@ -384,8 +384,8 @@ async function livekit(
   const admin = await signLivekitJwt({
     apiKey: cfg.lkKey,
     apiSecret: cfg.lkSecret,
-    identity: "codecast-server",
-    name: "codecast",
+    identity: "swarm-server",
+    name: "swarm",
     room,
     grant: { roomAdmin: true },
     ttlSeconds: 60,

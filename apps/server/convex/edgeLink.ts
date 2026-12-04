@@ -1,5 +1,5 @@
 import { hasDeliverableMessage } from "./lib/closeAside";
-import type { ParkingInterlockResult } from "@codecast/edge-contract";
+import type { ParkingInterlockResult } from "@swarm/edge-contract";
 import { v } from "convex/values";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { internalMutation, internalQuery, query } from "./functions";

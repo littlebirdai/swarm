@@ -1,11 +1,11 @@
-// One HTTP request from codecast to a connected product (sources/app.ts):
+// One HTTP request from swarm to a connected product (sources/app.ts):
 // signed for its source, bearer secret attached when the connection holds one,
 // redirects refused, time and size capped, failures named in the product's words.
 import type { Doc } from "../_generated/dataModel";
 import type { FetchLike } from "../tokenConnectors";
 import { tokenHttp } from "./tokenHttp";
-import { signatureHeaders } from "./codecastSigning";
-import { APP_LIMITS } from "@codecast/connectors/appConnector";
+import { signatureHeaders } from "./swarmSigning";
+import { APP_LIMITS } from "@swarm/connectors/appConnector";
 
 export interface AppHttpResult {
   ok: boolean;
@@ -17,7 +17,7 @@ export interface AppHttpResult {
   error?: string;
 }
 
-/** Which source a request is for: its signature names both, and the app checks them against its codecast.json. */
+/** Which source a request is for: its signature names both, and the app checks them against its swarm.json. */
 export interface AppSigner {
   source: string;
   workspace: string;
@@ -29,11 +29,11 @@ export const signerOf = (
 ): AppSigner => ({ source: source.short_id, workspace: source.workspace });
 
 /**
- * One request to the product, signed by codecast for `sign`'s source, with
+ * One request to the product, signed by swarm for `sign`'s source, with
  * the bearer secret too when the connection holds one. Redirects are not
  * followed (nothing goes to a host the connection does not name), the call is
  * aborted after 15 s, and a body over 256 KB is refused while it streams.
- * Error text never contains the secret. With no secret, a request codecast
+ * Error text never contains the secret. With no secret, a request swarm
  * cannot sign is not sent.
  */
 export async function appHttp(
@@ -72,7 +72,7 @@ export async function appHttp(
     ...(headers.token ? { token: headers.token } : {}),
     headers: {
       ...(signed?.ok ? signed.headers : {}),
-      "X-Codecast-Actor": headers.actor,
+      "X-Swarm-Actor": headers.actor,
       ...(headers.idempotency_key
         ? { "Idempotency-Key": headers.idempotency_key }
         : {}),

@@ -1,4 +1,4 @@
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 // Claude Code account switching + mass-continue for limit-blocked sessions.
 //
 // The daemon owns the actual swap (the credential lives in the machine's
@@ -7,7 +7,7 @@ import { isClosedSession } from "@codecast/inbox/closedSession";
 // account's in-memory token). This module owns the SELECTION: which
 // conversations are parked on an API-error banner (pending_api_error, stamped
 // by messages.ts from the shared classifier in
-// @codecast/agent-clients/apiErrorBanner), which device executes, and the
+// @swarm/agent-clients/apiErrorBanner), which device executes, and the
 // "continue" enqueue for the no-swap case (limit window reset).
 
 import { mutation, query, internalMutation } from "./functions";
@@ -85,14 +85,14 @@ import { poolUsageOverlay } from "./accountPool";
 import { deliverSessionNotificationToParties } from "./lib/sessionNotify";
 import { canOwnerOrTeamAccess } from "./privacy";
 import { recoveryFleet } from "./lib/hostRecovery";
-import { withSafetyBlock } from "@codecast/agent-clients/apiErrorBanner";
-import { CONTEXT_RECOVERY_DELAY_MS } from "@codecast/messages/handoffPrompt";
+import { withSafetyBlock } from "@swarm/agent-clients/apiErrorBanner";
+import { CONTEXT_RECOVERY_DELAY_MS } from "@swarm/messages/handoffPrompt";
 import {
   describeDecision,
   peggedWindowLabel,
   fleetModels,
-} from "@codecast/usage/usageLimits";
-import { oauthApprovalCode } from "@codecast/provider-keys/oauthCodePaste";
+} from "@swarm/usage/usageLimits";
+import { oauthApprovalCode } from "@swarm/provider-keys/oauthCodePaste";
 import { spendCapsOf, withSpendCap } from "./lib/spendCaps";
 import {
   hasUndeliveredContinue,
@@ -599,7 +599,7 @@ export const requestAccountSwitch = mutation({
           (res.unswitchableDevices.length > 0
             ? ` (missing on ${res.unswitchableDevices.join(", ")})`
             : "") +
-          " — log into it there once and save it: cast accounts save <name>",
+          " — log into it there once and save it: swarm accounts save <name>",
       );
     }
 
@@ -1284,7 +1284,7 @@ export const removeAccountProfile = mutation({
 });
 
 // Direct push of a device's account inventory, bypassing the heartbeat cycle:
-// the CLI calls this right after `cast accounts save`/`use` so the Settings
+// the CLI calls this right after `swarm accounts save`/`use` so the Settings
 // page reflects the change the moment the command returns instead of on the
 // next beat. Same payload the heartbeat carries (names/emails/tiers, never
 // tokens). Only patches an EXISTING device row — the heartbeat remains the
@@ -1675,7 +1675,7 @@ async function loadPrimaryForToggle(
   return device;
 }
 
-// The primary machine's recovery flags, for the CLI (`cast usage`): what
+// The primary machine's recovery flags, for the CLI (`swarm usage`): what
 // happens to a session on this machine when its account hits a limit. Token
 // auth so a daemon-side caller can ask without a browser session.
 export const recoveryStatus = query({
@@ -2889,7 +2889,7 @@ export const autoSwitchCheck = internalMutation({
     if (decision.action === "redeem_reset_credit") {
       // Unreachable: the Claude decision is taken without a resetCredit, because
       // a Codex credit clears a Codex account's windows and cannot un-park a
-      // Claude session. Named rather than cast away, so a future caller that
+      // Claude session. Named rather than swarm away, so a future caller that
       // starts passing one fails loudly instead of quietly redeeming a credit
       // on behalf of the wrong provider.
       throw new Error(

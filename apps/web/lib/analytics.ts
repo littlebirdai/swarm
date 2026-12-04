@@ -1,5 +1,5 @@
-// Codecast's analytics surface. The PostHog and Sentry wiring itself was
-// extracted into @platform/analytics/web, so what lives here is codecast's own
+// Swarm's analytics surface. The PostHog and Sentry wiring itself was
+// extracted into @platform/analytics/web, so what lives here is Swarm's own
 // configuration (its Vite env values, its platform label) plus the error
 // reporting layered on top of it: cause chain reading (./errorCause) and the
 // one error toast (./errorToast). Every consumer keeps importing from here.
@@ -11,7 +11,7 @@ import {
 } from "./errorCause";
 import { showErrorToast } from "./errorToast";
 import { dropStylePreloads } from "./stylePreloads";
-import { scrubSecretPaths } from "@codecast/analytics/scrub-secret-paths";
+import { scrubSecretPaths } from "@swarm/analytics/scrub-secret-paths";
 import { setAnalyticsSink } from "@platform/analytics/sink";
 import { watchLongFrames } from "./freezeAttribution";
 import { hasStoredAuthToken } from "./localAuth";
@@ -20,15 +20,15 @@ import {
   setupErrorToasts as setupPlatformErrorToasts,
 } from "@platform/analytics/errors";
 import {
-  CODECAST_EVENTS,
+  SWARM_EVENTS,
   POSTHOG_REPLAY_SAMPLE_RATE,
-  type CodecastEventName,
-  type CodecastEventProps,
-} from "@codecast/analytics";
+  type SwarmEventName,
+  type SwarmEventProps,
+} from "@swarm/analytics";
 import { CHUNK_LOAD_ERROR_PATTERNS } from "./chunkReloadGuard";
-import { DOC_REWRITTEN_ERROR } from "@codecast/docs";
-import codecastJson from "../codecast.json";
-import { parseCodecastConfig } from "@codecast/connectors/codecastConfig";
+import { DOC_REWRITTEN_ERROR } from "@swarm/docs";
+import swarmJson from "../swarm.json";
+import { parseSwarmConfig } from "@swarm/connectors/swarmConfig";
 
 type AnalyticsRuntime = typeof import("@platform/analytics/web-runtime");
 
@@ -42,7 +42,7 @@ function withAnalytics(call: (analytics: AnalyticsRuntime) => void) {
 }
 
 // Indirect access so this file also TYPECHECKS inside the mobile program (its
-// tsconfig has no vite/client ImportMeta.env). The cast erases at compile time,
+// tsconfig has no vite/client ImportMeta.env). The swarm erases at compile time,
 // leaving a bare `import.meta.env` access, which Vite replaces with its env
 // object in builds (destructuring/indirect access is supported since Vite 5);
 // mobile never RUNS this file (analytics.native.ts is the Metro-resolved twin —
@@ -57,13 +57,12 @@ export type AnalyticsPlatform = "desktop" | "web" | "mobile";
 // (the inbox digest compare) stamps the same value; the native twin answers
 // "mobile".
 export function getPlatform(): AnalyticsPlatform {
-  return typeof window !== "undefined" &&
-    !!(window as any).__CODECAST_ELECTRON__
+  return typeof window !== "undefined" && !!(window as any).__SWARM_ELECTRON__
     ? "desktop"
     : "web";
 }
 
-// Codecast's configuration. The package holds the behavior these values drive:
+// Swarm's configuration. The package holds the behavior these values drive:
 // Sentry error reporting off in development, no browser tracing or dead click
 // capture, SPA pageviews on history changes, and
 // platform/environment/app on every event as super properties. Dev and prod
@@ -76,12 +75,12 @@ export function initAnalytics(): Promise<void> {
       posthogKey: META_ENV.VITE_POSTHOG_KEY,
       posthogHost: META_ENV.VITE_POSTHOG_HOST,
       // A browser that has seen regulated health data loads neither vendor
-      // (setRegulatedData below); codecast's own error sink still runs.
+      // (setRegulatedData below); Swarm's own error sink still runs.
       optedOut: regulated || undefined,
       sentryDsn: regulated ? undefined : META_ENV.VITE_SENTRY_DSN,
       environment: META_ENV.DEV ? "development" : "production",
       platform: getPlatform(),
-      appName: "codecast",
+      appName: "swarm",
       sessionReplaySampleRate: POSTHOG_REPLAY_SAMPLE_RATE,
       // Heatmaps describe pages a visitor reads. In the app (the desktop, or
       // anyone signed in) they only add page-wide click and mouse-move
@@ -94,25 +93,25 @@ export function initAnalytics(): Promise<void> {
       // event it does not describe is dropped, and a session stops sending
       // after 1000 events. A browser that sets Do Not Track loads no PostHog
       // at all. See packages/analytics/src/events.ts (ct-49565).
-      catalog: CODECAST_EVENTS,
+      catalog: SWARM_EVENTS,
       // The same known-benign list the window listeners below use, applied at
       // the Sentry boundary so it also covers an ErrorBoundary's captureError.
       // The package contributes the environment-level noise (stale-deploy
       // chunk preloads, a full user disk, an IndexedDB connection closing
       // mid-transaction) on top of these.
       extraIgnoreErrors: IGNORED_ERROR_PATTERNS,
-      // Codecast reports its own errors to codecast (docs/architecture/
+      // Swarm reports its own errors to its own ingest (docs/architecture/
       // external-data.md X2), alongside Sentry, through the same listeners and
-      // dedupe. The key is the committed apps/web/codecast.json's (which
-      // `cast sources add` writes; it is write-only, so safe in the bundle),
-      // and VITE_CODECAST_INGEST_KEY overrides it. Off with neither, and in
+      // dedupe. The key is the committed apps/web/swarm.json's (which
+      // `swarm sources add` writes; it is write-only, so safe in the bundle),
+      // and VITE_SWARM_INGEST_KEY overrides it. Off with neither, and in
       // development like Sentry. The release is the build sha boot.tsx
       // publishes on window, so an error group knows which deploy it came from.
-      codecastIngestKey: META_ENV.VITE_CODECAST_INGEST_KEY || undefined,
-      codecastConfig: codecastJson,
-      release: (globalThis as { __CODECAST_BUILD?: { sha?: string } })
-        .__CODECAST_BUILD?.sha,
-      // Codecast's links that are keys, named by their shape wherever a URL
+      swarmIngestKey: META_ENV.VITE_SWARM_INGEST_KEY || undefined,
+      swarmConfig: swarmJson,
+      release: (globalThis as { __SWARM_BUILD?: { sha?: string } })
+        .__SWARM_BUILD?.sha,
+      // Swarm's links that are keys, named by their shape wherever a URL
       // leaves the page (pageviews, referrers, error reports, replays).
       scrubUrl: scrubSecretPaths,
     });
@@ -124,9 +123,9 @@ export function initAnalytics(): Promise<void> {
   return initPromise;
 }
 
-// The replay recorder rides the codecast sink: with no sink (no key, or
+// The replay recorder rides the Swarm sink: with no sink (no key, or
 // development) it never loads. Its own chunk, loaded after init, so the boot
-// path pays nothing for it. codecast.json's `replay` block sets it: a 5%
+// path pays nothing for it. swarm.json's `replay` block sets it: a 5%
 // sample, plus every session something keeps (an error, a rage click, a 5xx
 // or slow request, a frozen page, a person's first week), carrying the minute
 // before it. The DOM capture (rrweb, its own chunk again) ships only for
@@ -134,9 +133,9 @@ export function initAnalytics(): Promise<void> {
 // 2.5 ms per burst of DOM churn and a ~16 ms snapshot when they come back
 // (docs/architecture/external-data.md X5).
 function startReplayOnError(analytics: AnalyticsRuntime) {
-  const sink = analytics.getCodecastSink();
+  const sink = analytics.getSwarmSink();
   if (!sink || regulated || typeof window === "undefined") return;
-  const parsed = parseCodecastConfig(codecastJson);
+  const parsed = parseSwarmConfig(swarmJson);
   const replay = parsed.ok ? parsed.config.replay : undefined;
   void import("@platform/analytics/replay")
     .then(({ startReplay }) => {
@@ -171,7 +170,7 @@ function startReplayOnError(analytics: AnalyticsRuntime) {
 // quiet before the teams feed arrives; a page that learns it mid-session shuts
 // the vendors down on the spot. Leaving regulated mode takes effect on the
 // next load; PostHog opts back in at once.
-const REGULATED_KEY = "codecast.regulated-data";
+const REGULATED_KEY = "swarm.regulated-data";
 let regulated = readRegulatedMarker();
 let replayRecorder: { stop(): void; keep(reason: string): void } | undefined;
 let stopReplayFrames: (() => void) | undefined;
@@ -233,7 +232,7 @@ export function setRegulatedData(on: boolean) {
   }
 }
 
-// PostHog persists an opt-out in its own storage, and the only opt-out codecast
+// PostHog persists an opt-out in its own storage, and the only opt-out Swarm
 // ever writes is the one above, so a browser no longer regulated opts back in.
 function releaseRegulatedOptOut(analytics: AnalyticsRuntime) {
   try {
@@ -256,9 +255,9 @@ export function resetUser() {
 // Only an event the catalog names, with the properties it declares. The runtime
 // check inside the package is the backstop; this signature is what stops a typo
 // or a renamed property from reaching a build at all.
-export function track<N extends CodecastEventName>(
+export function track<N extends SwarmEventName>(
   event: N,
-  properties: CodecastEventProps<N>,
+  properties: SwarmEventProps<N>,
 ) {
   withAnalytics((analytics) => analytics.track(event, properties));
 }

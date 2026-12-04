@@ -120,7 +120,7 @@ describe("a worker shares as its parent does", () => {
     expect(row.is_subagent).toBe(true);
   });
 
-  test("a cast spawn --subagent worker of a shared parent is shared with the parent's team", async () => {
+  test("a swarm spawn --subagent worker of a shared parent is shared with the parent's team", async () => {
     const { t, ids } = await sharedParentInUnmappedFolder();
     const row: any = await t.run(async (ctx) => {
       const { conversationId } = await spawnSessionCore(ctx, ids.jason, {

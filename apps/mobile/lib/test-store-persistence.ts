@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { configureStorePersistence } from "@codecast/client-store/store-persistence";
+import { configureStorePersistence } from "@swarm/client-store/store-persistence";
 import { createSqliteCacheStorage } from "./sqlite-cache-storage";
 import { mobileStorePersistence } from "./store-persistence-mobile";
 

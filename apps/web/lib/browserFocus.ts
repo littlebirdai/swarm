@@ -1,4 +1,4 @@
-// Focus the REAL driven Chrome tab behind a `cast browser` command row, and
+// Focus the REAL driven Chrome tab behind a `swarm browser` command row, and
 // bring it back when it is gone.
 //
 // The daemon's loopback hook server exposes POST /browser/focus?tab=<id> (or
@@ -31,7 +31,7 @@ const FOCUS_REQUEST_TIMEOUT_MS = 40_000;
 const REOPEN_REQUEST_TIMEOUT_MS = 75_000;
 
 /** Warm the endpoint cache (e.g. on pill render) so the click itself is fast. */
-export { extractBrowserTabId } from "@codecast/client-models/browser-tab-id";
+export { extractBrowserTabId } from "@swarm/client-models/browser-tab-id";
 
 export function prefetchBrowserFocusEndpoint(convex: ConvexReactClient): void {
   void getTerminalEndpoint(convex).catch(() => null);
@@ -40,7 +40,7 @@ export function prefetchBrowserFocusEndpoint(convex: ConvexReactClient): void {
 /**
  * Why a focus or reopen did not happen.
  *  - "no-daemon": no daemon of yours answers on this machine — the browser
- *    runs elsewhere, or cast is not running here. Nothing to reopen into.
+ *    runs elsewhere, or swarm is not running here. Nothing to reopen into.
  *  - "tab-gone": the browser is up but has no such tab (closed, or the
  *    browser restarted). The reopen offer is for this one.
  *  - "browser-stopped": no driven browser is running here. Reopening starts
@@ -227,7 +227,7 @@ export interface BrowserSessionRef {
 }
 
 /**
- * Bring a closed tab back: the daemon runs `cast browser open <url>` as the
+ * Bring a closed tab back: the daemon runs `swarm browser open <url>` as the
  * session, so the page returns under the session's own tab, then raises it.
  * Never throws.
  */

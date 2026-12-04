@@ -48,7 +48,7 @@ const push = (
   origin: {
     device_id: "laptop",
     root: "/repo",
-    file: `outreach/line/${slug}.cast`,
+    file: `outreach/line/${slug}.swarm`,
     files: [{ node: "fix", prompt: `outreach/line/${slug}/fix.md` }],
     graph_hash: hash,
     nodes: [{ id: "fix", h: hash.slice(0, 8) }],
@@ -165,7 +165,7 @@ describe("a flow in the library", () => {
       { node: "fix", prompt: "outreach/line/spine/fix.md" },
     ]);
 
-    // `cast workflow run` of an edited file pushes without saying save: the library flow is unmoved.
+    // `swarm workflow run` of an edited file pushes without saying save: the library flow is unmoved.
     const held = await upsert(
       push("spine", "cccccccccccccccc", "Local experiment."),
     );
@@ -173,7 +173,7 @@ describe("a flow in the library", () => {
     expect((await row("spine")).nodes[1].prompt).toBe("Fix it.");
     expect((await versions("spine")).versions).toHaveLength(1);
 
-    // A save (cast workflow push, the Flows page's step edit) is the next version.
+    // A save (swarm workflow push, the Flows page's step edit) is the next version.
     await upsert(
       push("spine", "dddddddddddddddd", "Fix it, then prove it.", {
         save: true,
@@ -420,7 +420,7 @@ describe("a flow in the library", () => {
       save: true,
       library: true,
     });
-    variant.source = `digraph spine_system {\n  graph [extends="spine.cast"]\n}\n`;
+    variant.source = `digraph spine_system {\n  graph [extends="spine.swarm"]\n}\n`;
     await upsert(variant);
     const before = await run("spine-system");
     expect(

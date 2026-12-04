@@ -1,10 +1,10 @@
-// The preload every Codecast window loads.
+// The preload every Swarm window loads.
 //
 // The shared half of the bridge — versions, deep links, update status,
 // notifications and window roles, shortcuts, the palette and compose popup,
 // screen-share sources, the host policy, detached tab windows — is
 // @platform/desktop's `createBridge`, so it is one implementation across every
-// app on that shell, buffering rules included. Codecast's own half is spread
+// app on that shell, buffering rules included. Swarm's own half is spread
 // over it below: the OS permission surface, the people window, the voice
 // window and its shapes, the popped out face row, and meeting detection with
 // its offer window. None of those exist in the package, and each is described
@@ -25,7 +25,7 @@ const {
 } = require("./shellAuthority");
 const origins = shellOrigins({
   localDev: process.env[LOCAL_DEV_FLAG] === "1",
-  baseUrl: process.env.CODECAST_URL,
+  baseUrl: process.env.SWARM_URL,
 });
 if (process.isMainFrame && trustedShellUrl(globalThis.location.href, origins)) {
   const zoomArg = process.argv.find((a) => a.startsWith("--zoom-factor="));
@@ -98,7 +98,7 @@ if (process.isMainFrame && trustedShellUrl(globalThis.location.href, origins)) {
   // arrives while the page is still booting after the crash it describes.
   const onShellProcessGone = bufferedChannel(ipcRenderer, "shell-process-gone");
 
-  contextBridge.exposeInMainWorld("__CODECAST_ELECTRON__", {
+  contextBridge.exposeInMainWorld("__SWARM_ELECTRON__", {
     ...shared,
     // The argument marks candidates. Main knows whether this window was claimed
     // before a reload, and the store needs that answer before page scripts run.
@@ -115,7 +115,7 @@ if (process.isMainFrame && trustedShellUrl(globalThis.location.href, origins)) {
       ipcRenderer.invoke("request-os-permission", kind),
     openOsPermissionSettings: (kind) =>
       ipcRenderer.invoke("open-os-permission-settings", kind),
-    // The two grants that belong to the codecast computer helper
+    // The two grants that belong to the swarm computer helper
     // (computerPermissions.js): { computerAccessibility, computerScreen }, same
     // vocabulary. Kept out of getOsPermissions because one read runs the CLI and
     // takes seconds; `openOsPermissionSettings` covers both kinds too.

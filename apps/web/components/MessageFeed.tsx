@@ -65,7 +65,7 @@ function getRelativeTime(timestamp: number): string {
   });
 }
 
-// A prompt one agent wrote for another: a `cast send` (stored wrapped in a
+// A prompt one agent wrote for another: a `swarm send` (stored wrapped in a
 // <session-message from="…"> tag) or the brief a parent agent handed a subagent
 // or a spawned session. Rendered with the same cyan "Message from <sender>"
 // chrome the conversation view uses (SessionMessageBlock), so the feed reads
@@ -192,7 +192,7 @@ interface MessageFeedProps {
   filter: "my" | "team";
 }
 
-// "agent" covers both flavours of agent-written prompt: a `cast send` between
+// "agent" covers both flavours of agent-written prompt: a `swarm send` between
 // sessions (envelope in the content) and a brief a parent agent wrote for a
 // subagent or a spawned session (provenance on the row, plain text in the
 // content). Both render through AgentMessageCard; only "text" is a human.
@@ -214,7 +214,7 @@ export function MessageFeed({ filter }: MessageFeedProps) {
 
 function TeamMessageFeed() {
   const filter = "team" as const;
-  // Default hides everything an agent wrote — session→session cast sends and the
+  // Default hides everything an agent wrote — session→session swarm sends and the
   // briefs that start subagents and spawned sessions. The feed is about what
   // people typed. "All" re-adds the agent cards.
   const [mode, setMode] = useState<"humans" | "mine" | "all">("humans");
@@ -244,7 +244,7 @@ function TeamMessageFeed() {
     const items: FeedItem[] = [];
     for (const msg of allMessages) {
       if (msg.role !== "user") continue;
-      // Envelope first: a `cast send` or a subagent's report names its sender in
+      // Envelope first: a `swarm send` or a subagent's report names its sender in
       // the content itself, whatever the conversation's own provenance says.
       const envelope = parseAgentAuthoredMessage(msg.content);
       if (envelope) {

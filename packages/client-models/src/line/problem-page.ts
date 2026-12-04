@@ -29,11 +29,11 @@ import { attemptVerdict, problemState, shownWatches } from "./timeline";
 import { startableCause, type LineCauseTask } from "../line-flow";
 import { decisionOutcome } from "./decision-outcome";
 import { wouldLabel } from "./fix-decision";
-import { guessPhase } from "@codecast/flows/linePhases";
-import type { LinePhaseKey } from "@codecast/flows/linePhases";
-import { ASK_LINE } from "@codecast/decisions/personAsk";
-import { NO_GOAL } from "@codecast/goals/goalsBrief";
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import { guessPhase } from "@swarm/flows/linePhases";
+import type { LinePhaseKey } from "@swarm/flows/linePhases";
+import { ASK_LINE } from "@swarm/decisions/personAsk";
+import { NO_GOAL } from "@swarm/goals/goalsBrief";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 
 export const dayWords = shortDay;
 export const dayTimeWords = (at: number) =>
@@ -901,7 +901,7 @@ export function problemBand(i: BandInput): ProblemBand {
     };
   }
 
-  // A fix that merged: in production when a deploy carried it, else merged and waiting on a deploy codecast does not make.
+  // A fix that merged: in production when a deploy carried it, else merged and waiting on a deploy swarm does not make.
   // The merge is read off the recorded ship, else off the run itself (a run whose merge landed with no ship step recorded).
   const ship =
     [...h.ships].reverse().find((s) => s.merge || s.deploys.length) ?? null;

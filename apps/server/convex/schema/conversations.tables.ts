@@ -90,7 +90,7 @@ export const conversationTables = {
     // cleared in lockstep with pending_api_error; the web blocked-sessions
     // banner and session rows render "Xm ago" from it.
     pending_api_error_at: v.optional(v.number()),
-    // When codecast last restarted this session after its context filled and
+    // When swarm last restarted this session after its context filled and
     // could not be compacted (handoff.recoverContext). A second overflow
     // inside the cooldown after a brief stays parked for a person.
     context_recovered_at: v.optional(v.number()),
@@ -119,12 +119,12 @@ export const conversationTables = {
     cloud_placement: v.optional(v.literal("pending")),
     // Fresh per park (cloudPlacement.parkOnCloudHost), carried in the
     // cloud_spawn args and cleared by placeConversation / un-park. Fences a
-    // late `cast cloud start`: a placement whose token no longer matches is
+    // late `swarm cloud start`: a placement whose token no longer matches is
     // refused, so a row re-pointed at a laptop (or re-parked) cannot be dragged
     // back by a child that was already mid-SSH. A pending row with NO token is
     // one nobody is preparing (an occupancy refusal) and is never re-issued.
     cloud_placement_token: v.optional(v.string()),
-    // When the laptop's `cast cloud start` for THIS park failed (the child
+    // When the laptop's `swarm cloud start` for THIS park failed (the child
     // reports it through cloud.reportPlacementFailure, which ignores a report
     // whose token no longer matches the row). A failed park is not retried on
     // its own: the heartbeat re-issue skips it, so a host that cannot be
@@ -149,7 +149,7 @@ export const conversationTables = {
     // cleared by placeConversation and by a fresh park.
     cloud_placement_progress: v.optional(cloudPlacementProgressValidator),
     // A cloud session's working tree mirrored live into a worktree on one of
-    // the owner's laptops (`cast remote sync` as a daemon job). The laptop
+    // the owner's laptops (`swarm remote sync` as a daemon job). The laptop
     // running it writes the state (cloud.reportLocalMirror) on landing and on
     // state change only; the web asks for start and stop (dispatch
     // setLocalMirror). Absent = no mirror.
@@ -162,9 +162,9 @@ export const conversationTables = {
       v.union(v.literal("isolated"), v.literal("shared")),
     ),
     // The host main checkout a SHARED row has claimed (cloud.claimSharedCheckout,
-    // or the parked insert of `cast spawn --shared`), kept through placement.
+    // or the parked insert of `swarm spawn --shared`), kept through placement.
     // The occupancy key: one checkout holds one alive shared row
-    // (@codecast/cloud-hosts/cloudWorkspace sharedCheckoutOccupant).
+    // (@swarm/cloud-hosts/cloudWorkspace sharedCheckoutOccupant).
     cloud_checkout_path: v.optional(v.string()),
     // The launch choice for an isolated cloud worktree: the preparing laptop's
     // checkout (absent = checkout; its branch, HEAD and uncommitted changes)
@@ -214,7 +214,7 @@ export const conversationTables = {
       v.union(v.literal("active"), v.literal("merged"), v.literal("archived")),
     ),
     // The subagent fleet (subagentFleet.ts, packages/agent-clients/src/subagentFleet.ts):
-    // a `cast spawn --subagent` row holds a slot ("running") or waits for one
+    // a `swarm spawn --subagent` row holds a slot ("running") or waits for one
     // ("queued"); absent once the worker ends or for rows the fleet never
     // counted. `subagent_slot_at` orders the queue, `subagent_slot_device` is
     // the machine it counts against, `subagent_caps` the limits it was
@@ -246,7 +246,7 @@ export const conversationTables = {
     shared_blocker_id: v.optional(v.id("session_decisions")),
     start_priority: v.optional(v.literal("background")),
     // Bring this isolated worker's changes into its parent's checkout when it
-    // finishes done (agent definition merge_back, or cast spawn --merge-back).
+    // finishes done (agent definition merge_back, or swarm spawn --merge-back).
     merge_back_on_done: v.optional(v.boolean()),
     merge_back_attempt: v.optional(v.number()),
     // What became of them (MergeBackStatus): the worker row's chip.
@@ -413,7 +413,7 @@ export const conversationTables = {
     // it. Absent on rows from before the stamp: read as filed, and
     // `migrations:releaseFolderHeldSessions` sorts them by the org log.
     org_role_hold: v.optional(v.union(v.literal("bound"), v.literal("filed"))),
-    // RETIRED (org-staffing.md S28): the escalation stamp `cast escalate` wrote.
+    // RETIRED (org-staffing.md S28): the escalation stamp `swarm escalate` wrote.
     // Nothing reads or writes it. It stays in the schema only until
     // `migrations:clearEscalationStamps` has run in prod (rows still carry it,
     // and Convex refuses a schema the rows do not fit); drop it after.

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -9,7 +9,7 @@ let restoreEnv: (() => void) | undefined;
 let mod: typeof import("./docReads");
 beforeAll(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "doc-reads-"));
-  restoreEnv = patchEnv({ CODECAST_DIR: dir });
+  restoreEnv = patchEnv({ SWARM_DIR: dir });
   mod = await import("./docReads");
 });
 afterAll(() => {

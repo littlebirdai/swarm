@@ -84,7 +84,7 @@ test("every package the shell requires is a dependency, so the build packs it", 
     }
   }
   assert.deepEqual(missing, []);
-  assert.ok(provided.has("@codecast/desktop-contract"));
+  assert.ok(provided.has("@swarm/desktop-contract"));
 });
 
 test("a repository package the shell requires is a file dependency, never a workspace link", () => {
@@ -93,7 +93,7 @@ test("a repository package the shell requires is a file dependency, never a work
   );
   assert.deepEqual(linked, []);
   assert.equal(
-    pkg.dependencies["@codecast/desktop-contract"],
+    pkg.dependencies["@swarm/desktop-contract"],
     "file:../../packages/desktop-contract",
   );
 });
@@ -108,7 +108,7 @@ test("the shared desktop contract resolves from the shell", () => {
     "os-permissions",
     "shortcuts",
   ]) {
-    const mod = require(`@codecast/desktop-contract/${entry}`);
+    const mod = require(`@swarm/desktop-contract/${entry}`);
     assert.ok(Object.keys(mod).length > 0, entry);
   }
 });
@@ -180,7 +180,7 @@ test("release updates a download pointer behind the package version", () => {
       (line) => line.startsWith("sed -i") && line.includes('"$WEB_SERVER"'),
     );
   let text =
-    'const MAC_DMG_URL = "https://dl.codecast.sh/desktop/Codecast-1.1.111-arm64.dmg";\nconst MAC_DMG_VERSION = "1.1.111";\n';
+    'const MAC_DMG_URL = "https://dl.swarm.littlebird.ai/desktop/Swarm-1.1.111-arm64.dmg";\nconst MAC_DMG_VERSION = "1.1.111";\n';
   for (const edit of edits) {
     const command = edit
       .replace("sed -i ''", "sed")
@@ -191,7 +191,7 @@ test("release updates a download pointer behind the package version", () => {
       encoding: "utf8",
     });
   }
-  assert.ok(text.includes("Codecast-1.1.113-arm64.dmg"));
+  assert.ok(text.includes("Swarm-1.1.113-arm64.dmg"));
   assert.ok(text.includes('MAC_DMG_VERSION = "1.1.113"'));
   assert.ok(!text.includes("1.1.111"));
 });

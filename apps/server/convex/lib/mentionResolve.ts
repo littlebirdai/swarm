@@ -3,7 +3,7 @@
 // Two grammars, one module. A person is `@handle`, resolved against ONE
 // team's roster (chat, code comments). A session is `@[Title jx7c6zk]`, the
 // entity mention every composer inserts, resolved through the same lookup
-// `cast send` uses. Chat and code comments both call these, so the rules
+// `swarm send` uses. Chat and code comments both call these, so the rules
 // about who may be named live here once.
 
 import type { Doc, Id } from "../_generated/dataModel";
@@ -15,8 +15,8 @@ import {
   extractMentionHandles,
   matchHandle,
   type ChatMentionRef,
-} from "@codecast/chat";
-import { entityMentionRegex } from "@codecast/entities";
+} from "@swarm/chat";
+import { entityMentionRegex } from "@swarm/entities";
 import { emailLocalHandle } from "../chatText";
 import { liveRoleByHandle } from "./orgAccess";
 import { workspaceAnchorFor } from "../anchors";
@@ -45,7 +45,7 @@ export async function teamRoster(
 // self-editable, so matching them would let a member rename themselves to
 // intercept a teammate's mentions. Bots are matched on their name because an
 // anchor's name is admin-set, and a bot has no GitHub handle to match instead.
-// The rule is @codecast/chat's (matchHandle), re-exported here for @mention
+// The rule is @swarm/chat's (matchHandle), re-exported here for @mention
 // resolution, `--dm <handle>` and every server caller that names a person.
 export { matchHandle };
 
@@ -100,7 +100,7 @@ export type ChatMentions = {
  *  any real workspace, bounded so the scan can never run away. */
 const SLACK_PEOPLE_SCAN = 2000;
 
-// A handle nobody in codecast answers to may be somebody in the team's Slack
+// A handle nobody in swarm answers to may be somebody in the team's Slack
 // workspace (slack_users, filled by the roster sync and as people speak in
 // mirrored channels). Their handle is Slack's own @name. A Slack person already
 // matched to a teammate IS that teammate: the mention reaches them here, and
@@ -115,7 +115,7 @@ const SLACK_PEOPLE_SCAN = 2000;
 //   2. the slug of the @name, display name, real name or email local part
 //   3. the slug of the FIRST word of the display or real name
 // Display names are self-editable in Slack, but this path is reached only
-// after every codecast teammate handle has already missed, so a Slack name can
+// after every swarm teammate handle has already missed, so a Slack name can
 // never intercept a teammate's mentions.
 export async function slackPersonForHandle(
   ctx: ReadCtx,
@@ -183,7 +183,7 @@ export async function resolveChatMentions(
   const slack: ChatMentions["slack"] = [];
   const seen = new Set<string>();
   // The team's Slack workspaces, looked up once and only if a handle misses
-  // everything codecast knows.
+  // everything swarm knows.
   let workspaceIds: string[] | undefined;
   const slackPersonFor = async (handle: string) => {
     workspaceIds ??= (await installationsForTeam(ctx, teamId)).map(
@@ -268,11 +268,11 @@ export async function resolveChatMentions(
     if (person) continue;
     const slackPerson = await slackPersonFor(handle);
     if (!slackPerson) continue;
-    if (slackPerson.codecast_user_id) {
+    if (slackPerson.swarm_user_id) {
       // Matched to a teammate: address the teammate. Same membership gate as
       // resolveMentions, so a mapping to someone who has since left the team
       // cannot page them from outside it.
-      const teammate = slackPerson.codecast_user_id;
+      const teammate = slackPerson.swarm_user_id;
       const member = roster.some(
         (u) => u._id.toString() === teammate.toString(),
       );

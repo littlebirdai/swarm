@@ -18,7 +18,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { headOfPeopleOpening } from "@codecast/org/headOfPeoplePrompt";
+import { headOfPeopleOpening } from "@swarm/org/headOfPeoplePrompt";
 
 import { looseLines } from "../../../../apps/cli/src/orgLooseRun";
 import { homePaths } from "../../src/paths";
@@ -588,7 +588,11 @@ function worldReads(loose: Loose[]): Read[] {
       out: `${p.short_id} · ${p.title} · active · ${p.done}/${p.total} done`,
       prefix: true,
     })),
-    { argv: ["link"], out: "https://codecast.sh/s/fernhill", prefix: true },
+    {
+      argv: ["link"],
+      out: "https://swarm.littlebird.ai/s/fernhill",
+      prefix: true,
+    },
     { argv: ["org", "proposals"], out: "No open proposals.", prefix: true },
   ];
   for (const p of projects) {
@@ -761,7 +765,7 @@ function writeLook(name: string, loose: Loose[], notes: string): void {
           out: `@${r.handle} · ${r.name}\n${r.charter}`,
           prefix: true,
         })),
-        // A bare `cast org` prints the group's usage, as the CLI in this tree has it.
+        // A bare `swarm org` prints the group's usage, as the CLI in this tree has it.
         {
           argv: ["org"],
           out: spawnSync("cast", ["org", "--help"], { encoding: "utf8" })

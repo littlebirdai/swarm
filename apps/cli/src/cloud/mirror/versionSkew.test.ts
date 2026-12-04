@@ -305,7 +305,7 @@ test("host upgraded N to N+1 under laptop N+1: the laptop narrows only after the
 }, 60_000);
 
 // ct-56327 (under ct-55689, pl-810). A host that runs receiver N again after
-// the laptop learned keeps-tracked (cast reinstalled from an older release, a
+// the laptop learned keeps-tracked (swarm reinstalled from an older release, a
 // VM rolled back, an instance replaced at the same address) still holds the
 // stamp the wide push wrote, which owns tracked files. The laptop decides the
 // bundle from the --verify read the installed receiver answers, not from what

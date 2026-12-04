@@ -14,7 +14,7 @@ import { Clamp } from "../../tasks/TaskCommentStream";
 import { useThreadsPage } from "../threadsContext";
 
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
-// The page kind: the comment discussion on a published page (cast publish).
+// The page kind: the comment discussion on a published page (swarm publish).
 // The row is the page title and the newest comment; open, the whole
 // discussion oldest first with replies indented one level, and a reply box
 // that posts through the store's addPageComment (optimistic stub, server

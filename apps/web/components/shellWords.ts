@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/shell-words";
+export * from "@swarm/client-models/shell-words";

@@ -21,7 +21,7 @@ for (const [source, binary] of Object.entries(claudeBinaries))
         mkdirSync(cwd);
         mkdirSync(config);
         writeFileSync(join(cwd, "CLAUDE.md"), "SDK fixture instructions");
-        const original = process.env.CODECAST_DIR;
+        const original = process.env.SWARM_DIR;
         const observedHooks: string[] = [];
         const daemon = Bun.serve({
           hostname: "127.0.0.1",
@@ -96,7 +96,7 @@ for (const [source, binary] of Object.entries(claudeBinaries))
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 12_000);
         try {
-          process.env.CODECAST_DIR = config;
+          process.env.SWARM_DIR = config;
           writeIdentity(config, {
             port: daemon.port!,
             token: "native-fixture",
@@ -110,7 +110,7 @@ for (const [source, binary] of Object.entries(claudeBinaries))
               cwd,
               executable: binary!,
               args: ["--permission-mode", "default"],
-              env: { CODECAST_APPROVAL_SDK_KEY: "fixture-key" },
+              env: { SWARM_APPROVAL_SDK_KEY: "fixture-key" },
             },
             {
               HOME: home,
@@ -181,8 +181,8 @@ for (const [source, binary] of Object.entries(claudeBinaries))
           }
         } finally {
           clearTimeout(timer);
-          if (original === undefined) delete process.env.CODECAST_DIR;
-          else process.env.CODECAST_DIR = original;
+          if (original === undefined) delete process.env.SWARM_DIR;
+          else process.env.SWARM_DIR = original;
           daemon.stop(true);
           model.stop(true);
           rmSync(root, { recursive: true, force: true });

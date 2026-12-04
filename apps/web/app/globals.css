@@ -4541,7 +4541,7 @@ diffs-container {
   border-bottom-color: var(--sol-blue);
   background: color-mix(in srgb, var(--sol-blue) 10%, transparent);
 }
-/* A link to a codecast object (task, session, plan, doc, person): the reading
+/* A link to a swarm object (task, session, plan, doc, person): the reading
    view draws the app's entity pill there, so the editor draws the same shape.
    The accent arrives per span as --entity-accent, from the one palette both
    views read (ENTITY_REF_ACCENT). */
@@ -9696,7 +9696,7 @@ html.light .chg-root {
 }
 
 /* ---- MODERN · READING ------------------------------------------------------
-   Prose (data-cc-prose: an agent's reply, a user's message, a `cast say`)
+   Prose (data-cc-prose: an agent's reply, a user's message, a `swarm say`)
    reads in the sans at 15/24, each text block held to about 80 characters
    (68ch of Instrument Sans) inside the one column token (.conv-col); code,
    tables and images keep the column's width. [data-sv-feed] lifts these
@@ -10442,7 +10442,7 @@ html.light .chg-root {
      a 28px button inside the row's line ([data-cc-row-actions]).
    - Content a person reads (ModernQuietBlock, a message from another
      session, team chat, a huddle) is a header row over a tinted panel.
-   - A created task, plan or doc under its `cast` row is a row of its own,
+   - A created task, plan or doc under its `swarm` row is a row of its own,
      indented under the command.
    - Dividers (a switch, a revive, an escalation, the idle gap) are rows; the
      New line keeps its rule, the one boundary worth a line.

@@ -48,11 +48,11 @@ the description, then the projects each with lead, status, open and done
 counts, plans with progress, and the sessions active in them, then the
 updates newest first with their health, then sub initiatives. Update is one
 control: it opens a short form (body, health) and writes an update; a role
-writes one from its routine with `cast initiative update in-N --health
+writes one from its routine with `swarm initiative update in-N --health
 on_track - <<'EOF'`. Health is what the owner said, so only the owner posts
 an update (a person, or the owning role's standing session), and a workspace
 admin may post one for them; everyone else reads. The target is a calendar
-day, stored and read through one shared pair (`@codecast/time` `targetDayStamp`
+day, stored and read through one shared pair (`@swarm/time` `targetDayStamp`
 and `targetDayOf`) so the CLI and the picker name the same day in every
 timezone. The header carries title, status, owner (with the hover card),
 health and target.
@@ -61,10 +61,10 @@ health and target.
 project page shows the initiatives it belongs to under its lead. A role's
 scope view (R3) lists the initiatives its projects contribute to, and the
 initiatives it owns first. The task board gets an Initiative axis (through
-the task's project), and `cast task ls --initiative in-N`. The head of
+the task's project), and `swarm task ls --initiative in-N`. The head of
 people's weekly review reads initiatives as the top of the tree: its letter
 opens with how each active initiative is doing before it says anything about
-records. The CLI: `cast initiative create "Title" -d - [--owner @role|me]
+records. The CLI: `swarm initiative create "Title" -d - [--owner @role|me]
 [--target 2026-12-01] [--project <id>...]`, `ls`, `show`, `update`,
 `add-project`, `remove-project`, `set --status|--owner|--target`.
 
@@ -117,7 +117,7 @@ As shipped (2026-09-18): `coverage` lists every active project with work (an
 open task or an open plan, health's own rule) with its lead by
 `projectLeadOf`, so a whole workspace role hides no gap, and the work outside
 any project: open plans with none, loose open tasks, and areas of commits and
-sessions that tie to no project. The glance and `cast org inputs` print the
+sessions that tie to no project. The glance and `swarm org inputs` print the
 before count from one function (`coverageLine`). The rule is
 `ORG_COVERAGE_RULE`: wrap the project that exists; a project first and then a
 lead for work outside one; about one role per project with the departure's
@@ -169,12 +169,12 @@ a change on a proposal, and nothing exists until a person accepts it.
 "me" | a member's name, target_date?: unix ms }`. The description is the
   sentence that says what reaching the goal looks like. Accepting creates the
   initiative through `performCreateInitiative` (convex/initiatives.ts), the
-  same core `cast initiative create` and the page use, in `proposed` status
+  same core `swarm initiative create` and the page use, in `proposed` status
   with its projects and its owner; an owner role gains the projects in its
   scope the way it does on the page (`performCoverProjects`).
 - `initiative_projects`: `{ initiative: ref, projects: [ref], title? }`.
   Accepting adds the projects through `performAddProjects`, the core behind
-  `cast initiative add-project` and the page's add.
+  `swarm initiative add-project` and the page's add.
 - `initiative_owner`: `{ initiative: ref, owner, title? }`. Accepting sets
   the owner through `performUpdateInitiative`, the core behind `cast
 initiative set --owner` and the page's owner chip.
@@ -222,23 +222,23 @@ keeps the proposal's order within a kind) and `metrics`; a fourth goal kind,
 places a goal that exists in the tree and says how it is measured. Both
 apply through `performUpdateInitiative` and log as `initiative_shape` (its
 own inverse: the parent and the metrics restore as fields; the S21 round
-trip table carries it). `cast initiative create|set --parent` and
+trip table carries it). `swarm initiative create|set --parent` and
 `--metric "Name=target"` are the shell.
 
 **The numbers.** `initiatives.metrics` holds at most two
 `{ key, name, target }` (`INITIATIVE_METRICS_MAX`, the key a slug of the
 name, `metricKeyOf`). The values live in `initiatives.scoreboard` under the
 key, the template scoreboard's own shape, and are written by the one
-reporting path `cast org template report` uses: `recordScores`
-(@codecast/org-templates/orgTemplateState) takes any declaring set of keys, so
-`cast initiative report in-N key=value --source <href> [--observed-at]`
+reporting path `swarm org template report` uses: `recordScores`
+(@swarm/org-templates/orgTemplateState) takes any declaring set of keys, so
+`swarm initiative report in-N key=value --source <href> [--observed-at]`
 (`initiatives.report`, `/cli/initiatives/report`) refuses an undeclared key,
 an empty value and a source nobody can open the same way. Who may report is
 who may post an update: the owner, the owning role's standing session, or a
 workspace admin. A reported number is not an org change and writes no log
 row.
 
-**Read against the target.** `metricReading` (@codecast/goals/initiative)
+**Read against the target.** `metricReading` (@swarm/goals/initiative)
 reads a value against its target in the target's own direction ("1,000" is
 reached; "under 5%" is stayed below) and answers `met`, `behind` or
 `unknown`, with a progress fraction toward a reach target;
@@ -293,7 +293,7 @@ on those inputs found 3 to 6 of 8 goals under three different tops. So:
 call's own transcript, keeps the ones that name a goal, a priority list, a
 mission or a metric (`statesGoal`), cuts a long turn around those words
 (`goalExcerpt`) and returns them as `said.goals`, written lines first, each
-with `where` (the channel, or the call's short id that `cast call <id>
+with `where` (the channel, or the call's short id that `swarm call <id>
 --transcript` opens). `said.calls` rows carry that `id` too.
 `coverage.initiatives` rows carry `description`. `readableCalls` applies the
 cap to calls in which something was said. The prompt names `said.goals` as
@@ -318,20 +318,20 @@ alert line is a plain series: it keeps points and never opens a group.
   history has that series kept as answered (lib/ingestGroups
   mergeReaderSeries), so a daily number polled hourly is not 60 repeats of one
   day. Union serves its admin home's numbers as `metrics.list` and
-  `metrics.read` (union-mobile backend lib/codecastMetrics.ts).
-- **Writing.** `cast initiative set --metric "Dollars per intro=under $250
-@mw-12"`, `cast project update --number ...`, or the numbers editor on the
+  `metrics.read` (union-mobile backend lib/swarmMetrics.ts).
+- **Writing.** `swarm initiative set --metric "Dollars per intro=under $250
+@mw-12"`, `swarm project update --number ...`, or the numbers editor on the
   Goals page, the goal page and the project page: each number picks Reported or
   a series, and may be marked a guardrail (a number the work must not make
   worse). lib/metricSeries holds the stored shape, the write check (a series in
   another workspace is refused) and the lookup every reader builds from.
 - **Reading.** One lookup (lib/metricSeries seriesLookup on the server,
   hooks/useMetricSeries on the web, `series` beside a terminal read) feeds
-  every reading, so the page, the health panel, the role card and `cast brief`
+  every reading, so the page, the health panel, the role card and `swarm brief`
   show the same value. A role's lines carry the trend and, for a goal behind
   its date, the pace it needs against the pace it moves at.
-- **Climbing.** When a role's area is read by any number, `cast brief` prints
-  the guidance in @codecast/org/rolePlaybook (METRIC_CLIMB_GUIDANCE): read the number whole, work the
+- **Climbing.** When a role's area is read by any number, `swarm brief` prints
+  the guidance in @swarm/org/rolePlaybook (METRIC_CLIMB_GUIDANCE): read the number whole, work the
   limiting stage, one change at a time against a written prediction and a
   fixed read day, keep or revert, log it under `## Experiments` (a playbook
   section, rolePlaybook), hold the guardrails, never change the measurement,
@@ -369,7 +369,7 @@ context. Nothing else is added: progress is still derived from tasks, health
 is still the owner's last word, standing is still the number read against its
 target.
 
-**A source** (`IntentSource`, @codecast/goals/initiative) answers "who said
+**A source** (`IntentSource`, @swarm/goals/initiative) answers "who said
 this and where": `{ kind, ref?, quote?, by?, at? }`. `kind` is `call`, `chat`,
 `doc`, `session`, `task`, `plan`, `link` or `note`; `ref` is the object's own
 address (a call id with an optional line, a chat message id, a doc id, a
@@ -379,8 +379,8 @@ is when. One parser reads a source the way people and the review write one
 (`parseIntentSource`: `call:<id>#<line>`, `chat:<id>`, `doc:<id>`,
 `jx7c6zk:142`, `ct-12`, a URL, and anything else as a `note` whose text is the
 quote), and one function says where it opens (`intentSourceHref`, web lib/intentSources, since routes are the web's). A
-codecast link or path to a session, a task, a plan, a doc or a call
-(`https://codecast.sh/tasks/ct-12`, `/conversation/jx7abcd`) reads as that
+swarm link or path to a session, a task, a plan, a doc or a call
+(`https://swarm.littlebird.ai/tasks/ct-12`, `/conversation/jx7abcd`) reads as that
 object, by the one url reader (`parseEntityUrl`, packages/entities/src), so a pasted
 link and the short id name the same source; any other URL is a `link`. A
 source sent in its stored shape is held to the same address rules: a link is
@@ -407,7 +407,7 @@ goal never overwrite each other's list with a stale copy. `score_history` is
 written only by `performReportMetrics`, in the same patch as `scoreboard`.
 
 **One reducer.** The rules of an op live once, in `applyRecordOp`
-(@codecast/goals/initiative), and the server and the web store both call it:
+(@swarm/goals/initiative), and the server and the web store both call it:
 the length of each written part, the key of a new entry (a slug of its words,
 numbered on a clash), the address rules of a source, and the times (a real
 moment, never 0 or NaN; a question and a decision always keep their date).
@@ -428,18 +428,18 @@ is logged as the goal's shape (`initiative_shape`), so undo restores it.
 **The shell.**
 
 ```bash
-cast initiative set in-N --why - --done-when "..."
-cast initiative milestone in-N "Private beta open" --date 2026-11-01 [--source <ref>]   # or "Private beta open=2026-11-01"
-cast initiative milestone in-N --done <n|title> [--at 2026-09-21] | --remove <n|title>
-cast initiative milestone in-N --edit <n|title> ["New title"] [--date <day|none>] [--source <ref|none>] [--at <day|none>]
-cast initiative ask in-N "Do we price per seat?" [--by @handle] [--source <ref>]
-cast initiative answer in-N <n> "Per seat, decided on the Sep 30 call" [--at 2026-09-30] [--replace]
-cast initiative decide in-N "Ship to brokers first" [--by @handle] [--source <ref>]
-cast initiative ask|decide in-N --edit <n|words> ["New words"] [--by <who|none>] [--source <ref|none>]
-cast initiative source in-N <ref> [--quote "..."] [--by "Name"] [--at 2026-09-30]
-cast initiative record in-N --list <list> --remove <n|key>
-cast initiative report in-N key=value --source <href>     # appends to the history
-cast initiative show in-N [--json]                        # prints the whole record
+swarm initiative set in-N --why - --done-when "..."
+swarm initiative milestone in-N "Private beta open" --date 2026-11-01 [--source <ref>]   # or "Private beta open=2026-11-01"
+swarm initiative milestone in-N --done <n|title> [--at 2026-09-21] | --remove <n|title>
+swarm initiative milestone in-N --edit <n|title> ["New title"] [--date <day|none>] [--source <ref|none>] [--at <day|none>]
+swarm initiative ask in-N "Do we price per seat?" [--by @handle] [--source <ref>]
+swarm initiative answer in-N <n> "Per seat, decided on the Sep 30 call" [--at 2026-09-30] [--replace]
+swarm initiative decide in-N "Ship to brokers first" [--by @handle] [--source <ref>]
+swarm initiative ask|decide in-N --edit <n|words> ["New words"] [--by <who|none>] [--source <ref|none>]
+swarm initiative source in-N <ref> [--quote "..."] [--by "Name"] [--at 2026-09-30]
+swarm initiative record in-N --list <list> --remove <n|key>
+swarm initiative report in-N key=value --source <href>     # appends to the history
+swarm initiative show in-N [--json]                        # prints the whole record
 ```
 
 Each command reads its arguments into one op in the pure half
@@ -474,7 +474,7 @@ Accepting any goal change persists its evidence, so a goal a review proposed
 can always say where the review read it. The sources a change names and the
 evidence lines it carries are read by `parseIntentSource`. Each link of the
 accepted row keeps its label as the quote and its href as the address, read
-by the same parser (a codecast link is the object it opens); a label that is
+by the same parser (a swarm link is the object it opens); a label that is
 only an address adds no words, and an href that is no address leaves the
 label as a note. Sources the goal already holds are skipped. This happens
 whether or not the change moved anything else: the owner it names already
@@ -534,7 +534,7 @@ name and reads "34 · under 20". The line draws the bar toward the target
 until two reports make a sparkline, and the sparkline rules the target only
 when the series keeps a third of the height with it on the scale. A target
 day and a milestone's day are days, not moments: they print through
-`formatTargetDay` and turn late through `targetDayPassed` (@codecast/time), so
+`formatTargetDay` and turn late through `targetDayPassed` (@swarm/time), so
 every timezone names the same day and a day is late only once the viewer's
 own calendar is past it. A project's deadline is still stamped at the end of
 the viewer's local day and reads through `TargetDate`'s `local` flag. A

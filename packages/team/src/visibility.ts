@@ -1,5 +1,5 @@
 // What each team visibility level means, in the words the settings page, the
-// per-session share popover, the share-in-full nudge and `cast sharing` all
+// per-session share popover, the share-in-full nudge and `swarm sharing` all
 // use. The rules (rank, the time split, the transition) live in the convex
 // module teamVisibility.ts.
 

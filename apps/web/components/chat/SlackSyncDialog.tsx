@@ -34,13 +34,13 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   BACKFILL_WINDOWS,
   DIRECTION_ARROW,
   LINK_DEFAULTS,
   type BackfillWindow,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import { SlackLogo } from "../SlackLogo";
 import { SlackWorkspacePicker } from "./SlackWorkspacePicker";
 import { SlackPeopleDialog } from "./SlackPeopleDialog";
@@ -66,13 +66,13 @@ const DIRECTIONS: { key: Direction; label: string; hint: string; icon: any }[] =
       icon: ArrowLeftRight,
     },
     {
-      key: "slack_to_codecast",
+      key: "slack_to_swarm",
       label: "From Slack",
       hint: "Slack lines appear here. Nothing here goes to Slack.",
       icon: ArrowLeft,
     },
     {
-      key: "codecast_to_slack",
+      key: "swarm_to_slack",
       label: "To Slack",
       hint: "Lines here appear in Slack. Nothing from Slack comes here.",
       icon: ArrowRight,
@@ -511,7 +511,7 @@ function SetupBody({
           ) : filtered.length === 0 ? (
             <div className="ch-slack-quiet">
               {channels.length === 0
-                ? "The app can't see any channels yet. In Slack, invite @Codecast to a channel, then reopen this."
+                ? "The app can't see any channels yet. In Slack, invite @Swarm to a channel, then reopen this."
                 : "No channel matches."}
             </div>
           ) : (
@@ -578,7 +578,7 @@ function SetupBody({
         />
       </section>
 
-      {direction !== "codecast_to_slack" && (
+      {direction !== "swarm_to_slack" && (
         <section className="ch-slack-section">
           <div className="ch-slack-label">Bring in Slack history</div>
           <div className="ch-slack-seg" role="radiogroup" aria-label="Backfill">
@@ -878,7 +878,7 @@ function pickSummary(
 ): string {
   if (!picked) return "Pick the Slack channel to mirror.";
   if (picked.is_private && !picked.is_member) {
-    return "Private: run /invite @Codecast in that Slack channel first.";
+    return "Private: run /invite @Swarm in that Slack channel first.";
   }
   return chatName && chatName !== picked.name
     ? `#${chatName} becomes #${picked.name}, the same name as in Slack.`
@@ -925,8 +925,8 @@ function OptionRows({
   direction: Direction;
   onChange: (key: keyof Options, value: boolean) => void;
 }) {
-  const inbound = direction !== "codecast_to_slack";
-  const outbound = direction !== "slack_to_codecast";
+  const inbound = direction !== "swarm_to_slack";
+  const outbound = direction !== "slack_to_swarm";
   const render = (rows: OptionRow[]) =>
     rows.map((row) => {
       const relevant =
@@ -1038,7 +1038,7 @@ function describeSkip(reason: string): string {
 
 function humanizeError(err: string): string {
   if (err.includes("not_in_channel"))
-    return "The app is not in the Slack channel. In Slack, run /invite @Codecast there, then resume.";
+    return "The app is not in the Slack channel. In Slack, run /invite @Swarm there, then resume.";
   if (err.includes("channel_not_found"))
     return "Slack can't find that channel any more.";
   if (err.includes("is_archived")) return "The Slack channel is archived.";

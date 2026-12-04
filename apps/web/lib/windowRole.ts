@@ -2,12 +2,12 @@
 // desktop bridge's imports (the phone bundle reaches some of its callers).
 // Outside a browser every answer is the plain app window.
 
-import type { CodecastDesktopBridge } from "@codecast/desktop-contract/bridge";
+import type { CodecastDesktopBridge } from "@swarm/desktop-contract/bridge";
 
 function desktopBridge(): CodecastDesktopBridge | undefined {
   if (typeof window === "undefined") return undefined;
-  return (window as Window & { __CODECAST_ELECTRON__?: CodecastDesktopBridge })
-    .__CODECAST_ELECTRON__;
+  return (window as Window & { __SWARM_ELECTRON__?: CodecastDesktopBridge })
+    .__SWARM_ELECTRON__;
 }
 
 export function shouldStartWindowStore(

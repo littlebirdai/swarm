@@ -202,7 +202,7 @@ export function machineCapacity(
 /**
  * Stop the least recently asked watchers until one more fits: watchers
  * between passes first, then passes nobody waits on. Watchers in `protect`
- * (the programs the same `cast check` run already asked for) go last:
+ * (the programs the same `swarm check` run already asked for) go last:
  * stopping one only to rebuild it on that run's next ask is pure waste.
  * Returns what was stopped, or null when it cannot fit without stopping a
  * wanted pass (nothing is stopped then). A watcher's state file goes with it,
@@ -287,9 +287,9 @@ export function makeRoom(
  * cold together: 51 GB, load 234 on 18 cores, fseventsd at 190% (2026-11-21).
  * Memory admitted them all because it was free at that instant. So a new
  * watcher also waits for a cold-build slot: one per 6 cores, 1 to 3, unless
- * CAST_CHECK_COLD_BUILDS sets it.
+ * SWARM_CHECK_COLD_BUILDS sets it.
  */
-export const COLD_BUILDS_ENV = "CAST_CHECK_COLD_BUILDS";
+export const COLD_BUILDS_ENV = "SWARM_CHECK_COLD_BUILDS";
 /** A project past this (its learned p95) builds as two. */
 export const BIG_BUILD_BYTES = 8 * 2 ** 30;
 
@@ -454,7 +454,7 @@ export async function startWhenSlotFrees(
       // Every wait inside the queue is bounded by the queue's own deadline, so it answers on time.
       const left = () => Math.max(1_000, queueDeadline - Date.now());
       const release = await lockFor(path.join(dir, "start.lock"), {
-        describe: `cast check ${project}`,
+        describe: `swarm check ${project}`,
         waitMs: left(),
       });
       try {
@@ -502,7 +502,7 @@ export async function startWhenSlotFrees(
           const releaseCapacity = await lockFor(
             path.join(checkHome(), "capacity.lock"),
             {
-              describe: "cast check watcher start",
+              describe: "swarm check watcher start",
               waitMs: Math.min(60_000, left()),
             },
           );
@@ -585,12 +585,12 @@ export async function startWhenSlotFrees(
           const cold = `waiting for ${coldRunning} cold build${coldRunning === 1 ? "" : "s"} to finish (${coldCap} first pass${coldCap === 1 ? "" : "es"} at a time on this machine)`;
           opts.note(
             coldRunning && ahead === 0
-              ? `queued: ${cold}; starting when one does (cast queue lists them)`
+              ? `queued: ${cold}; starting when one does (swarm queue lists them)`
               : coldRunning
-                ? `queued: ${ahead} ask${ahead === 1 ? "" : "s"} ahead, ${cold} (cast queue lists them)`
+                ? `queued: ${ahead} ask${ahead === 1 ? "" : "s"} ahead, ${cold} (swarm queue lists them)`
                 : ahead === 0
-                  ? `queued for ${room}: the live watchers hold passes someone is waiting on (${busy}); starting when one finishes (cast queue lists them)`
-                  : `queued: ${ahead} ask${ahead === 1 ? "" : "s"} ahead for ${room} (${busy ? `${busy}; ` : ""}cast queue lists them)`,
+                  ? `queued for ${room}: the live watchers hold passes someone is waiting on (${busy}); starting when one finishes (swarm queue lists them)`
+                  : `queued: ${ahead} ask${ahead === 1 ? "" : "s"} ahead for ${room} (${busy ? `${busy}; ` : ""}swarm queue lists them)`,
           );
         }
       } finally {

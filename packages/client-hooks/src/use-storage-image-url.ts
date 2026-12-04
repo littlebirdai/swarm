@@ -18,7 +18,7 @@
 
 import { useConvex } from "convex/react";
 import { useReducer } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { imageBytes } from "./image-byte-cache";
 
 import { useWatchEffect } from "./use-watch-effect";
@@ -34,7 +34,7 @@ const loadedSrcs = new Set<string>();
 // ── Persistence ──────────────────────────────────────────────────────────────
 // Only resolved string URLs are persisted — never null (a "missing" verdict
 // could be a transient auth/backend condition; re-verify each session).
-const PERSIST_KEY = "codecast:imageUrls:v1";
+const PERSIST_KEY = "swarm:imageUrls:v1";
 const PERSIST_MAX = 800;
 
 try {

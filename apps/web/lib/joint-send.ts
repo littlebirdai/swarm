@@ -13,7 +13,7 @@
 import {
   formatJointMessage,
   type JointPart,
-} from "@codecast/messages/jointMessage";
+} from "@swarm/messages/jointMessage";
 import type { PresenceRow } from "../hooks/useDocPresence";
 import { typingRows } from "./composerPresence";
 

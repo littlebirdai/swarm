@@ -5,7 +5,7 @@ import React, { useState, useCallback, useRef, memo, useMemo } from "react";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useHiddenBucketsOpen } from "../hooks/useHiddenBucketsOpen";
 import { useConvex, useMutation, useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { useRouter } from "next/navigation";
 import {
@@ -31,10 +31,10 @@ import {
 import { useEventListener } from "../hooks/useEventListener";
 import { copyToClipboard, formatShortDate } from "../lib/utils";
 import { LoginCodePaste } from "./LoginCodePaste";
-import type { ThreadStateStatus } from "@codecast/sessions/threadState";
+import type { ThreadStateStatus } from "@swarm/sessions/threadState";
 import { ORG_STATE_META } from "./org/orgMeta";
 import { StatusDot } from "./StatusDot";
-import type { WorkState } from "@codecast/sessions/workState";
+import type { WorkState } from "@swarm/sessions/workState";
 import {
   useInboxStore,
   useTrackedStore,
@@ -127,23 +127,23 @@ import {
   LOGIN_FLOW_STALE_MS,
   runsOwnFleet,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   contextShareOf,
   formatShare,
   formatTokens,
   restartPlan,
   restartReloadsContext,
-} from "@codecast/convex/convex/wakeCost";
-import { isClosedSession } from "@codecast/inbox/closedSession";
-import { withSafetyBlock } from "@codecast/agent-clients/apiErrorBanner";
-import { contextWindowTokens } from "@codecast/agent-clients/agentClients";
+} from "@swarm/convex/convex/wakeCost";
+import { isClosedSession } from "@swarm/inbox/closedSession";
+import { withSafetyBlock } from "@swarm/agent-clients/apiErrorBanner";
+import { contextWindowTokens } from "@swarm/agent-clients/agentClients";
 import {
   restartShareOfRemaining,
   formatCountdown,
-} from "@codecast/usage/usageLimits";
-import { USER_RESTS, type UserRest } from "@codecast/inbox/inboxProjection";
-import { describeDecision, pendingProposal } from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
+import { USER_RESTS, type UserRest } from "@swarm/inbox/inboxProjection";
+import { describeDecision, pendingProposal } from "@swarm/usage/usageLimits";
 import { sessionLiveAt } from "../lib/liveness";
 import { TooltipProvider } from "./ui/tooltip";
 import { cleanTitle } from "../lib/conversationProcessor";
@@ -191,7 +191,7 @@ import { RoleFace } from "./org/RoleFace";
 import { OwnerAvatar } from "./OwnersBadge";
 import { CharacterPicker } from "./identity/CharacterPicker";
 import { standingRoleIdOf } from "../lib/sessionIdentity";
-import { isUnderRole } from "@codecast/inbox/inboxProjection";
+import { isUnderRole } from "@swarm/inbox/inboxProjection";
 import { AuthErrorBadge } from "./AuthErrorBadge";
 import { toast } from "sonner";
 import { toastWriteError } from "../lib/dispatch-binding";
@@ -253,7 +253,7 @@ import {
 import { actionFor } from "./conversation/HostedNotice";
 import { useThinkingAvailable } from "./simple/assistantPromise";
 import { useUpgradesOpen } from "./simple/billing";
-import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
+import type { NoticeKind } from "@swarm/hosted-assistant/assistant";
 import { LabelChipsRow } from "./LabelChipsRow";
 import {
   DeviceIcon,
@@ -837,7 +837,7 @@ function BlockedSessionsBanner({
   const restartCostTip =
     `A session that comes back on another account, or after its prompt cache expired (one hour), reads its whole context again before it does new work${resetsNote ? ` (the window${resetsNote.replace(", which", "")})` : ""}. Untick the ones nobody is waiting for.` +
     (remainingShare !== null
-      ? ` The share is an estimate: Anthropic reports a window as a percentage and never as a size, so codecast measures its own traffic against the meters (${calibration?.samples ?? 0} recent readings) to price a reload against what is left.`
+      ? ` The share is an estimate: Anthropic reports a window as a percentage and never as a size, so swarm measures its own traffic against the meters (${calibration?.samples ?? 0} recent readings) to price a reload against what is left.`
       : "");
 
   const switchTarget = (opt: LaneAccount) =>
@@ -2402,7 +2402,7 @@ function SessionListPanelImpl({
     (s) => s.showFavorites,
     (s) => s.favorites,
     (s) => s.recentFreezeOrder,
-    // Explicit decisions (cast decide) split their sessions out of Needs You
+    // Explicit decisions (swarm decide) split their sessions out of Needs You
     // into their own Questions section.
     (s) => decisionsSectionSig(s.sessionDecisions),
     // Local answered/dismissed marks — drop a question from the section in the
@@ -2820,7 +2820,7 @@ function SessionListPanelImpl({
     [filterByChip, working],
   );
   // QUESTIONS is its own PLACEMENT bucket (sync-convergence C3): a session
-  // that has ASKED something explicit (a `cast decide` row, an open
+  // that has ASKED something explicit (a `swarm decide` row, an open
   // AskUserQuestion or permission prompt, an asking child) files there
   // whatever its pin or rest verdict — the ask outranks placement, and the
   // section reads first. The chokepoint already lifted rows from outside the
@@ -5393,13 +5393,13 @@ function SessionListPanelImpl({
               })}
               {renderHiddenBucket({
                 // "Closed" names the card's own gesture, Close, which files the
-                // rows here; a Kill (the menu, `cast kill`) lands here too. The
+                // rows here; a Kill (the menu, `swarm kill`) lands here too. The
                 // bucket is keyed on inbox_dismissed_at, which both write: the web
-                // optimistically (hideSessionInDraft mode "kill"), and `cast kill`
+                // optimistically (hideSessionInDraft mode "kill"), and `swarm kill`
                 // durably (cliSetSessionVisibility, which patches inbox_dismissed_at
                 // and then stamps inbox_killed_at via applyHideTransition). The
                 // dismissed reconcile crawl (collectHiddenSessionsLite) has no
-                // shouldShowInInbox filter, so a `cast kill`ed row keeps arriving
+                // shouldShowInInbox filter, so a `swarm kill`ed row keeps arriving
                 // here. See inboxFilters.ts on why conflating the stashed and the
                 // closed loses the one difference that matters operationally.
                 label: "Closed",

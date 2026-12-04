@@ -21,7 +21,7 @@ import {
   sessionDestination,
   type OrgFileChange,
   type OrgFileSessionChange,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import type { OrgScan } from "../org";
 import type { ApplyOpts, ApplyResult, Boundary } from "../orgInit";
 
@@ -205,7 +205,7 @@ export async function filesOnlyOwnSessions(
 // The sessions in the caller's own inbox that nothing places: no role holds
 // them, no task binds them, and they are no seat. A workflow's station and a
 // trigger's run already belong to what started them, and a stashed session is
-// out of the inbox. Newest first, with the facts a filing needs; `cast read`
+// out of the inbox. Newest first, with the facts a filing needs; `swarm read`
 // says the rest.
 export async function looseSessionsOf(
   _ctx: Ctx,

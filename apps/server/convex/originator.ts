@@ -1,4 +1,4 @@
-// The reads behind /cli/sessions/originator (`cast flow asker`): the chain
+// The reads behind /cli/sessions/originator (`swarm flow asker`): the chain
 // from a session up to the one that started its line of work, and every line
 // a person typed into the sessions on it, each with its provenance
 // (lib/messageProvenance.ts). The route drives them through
@@ -249,7 +249,7 @@ export const chain = internalQuery({
 });
 
 /**
- * What a cited word (`cast flow intent-verify`, /cli/intent/verify) is checked against: who started the run, every session its
+ * What a cited word (`swarm flow intent-verify`, /cli/intent/verify) is checked against: who started the run, every session its
  * change came through as the run's own runner may read them, and the newest verdict a person gave on the task's
  * Ship cards. The chain is walked up from two anchors only, both written by the server, not by agents: the session
  * that started the run (spawner_conversation_id) and the one that filed its task (created_from_conversation). Task
@@ -422,7 +422,7 @@ export async function queuedNear(
 
 /**
  * One scan step over a conversation: the lines a person typed, numbered as
- * `cast read` numbers them (non-empty rows in creation order), and the state
+ * `swarm read` numbers them (non-empty rows in creation order), and the state
  * the next step resumes from, absent once the last row is read.
  */
 export const typedStep = internalQuery({

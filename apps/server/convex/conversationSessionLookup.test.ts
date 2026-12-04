@@ -159,7 +159,7 @@ describe("findConversationBySessionReference", () => {
 describe("a session id shared by rows of different owners", () => {
   // A session moved to Cam's host keeps its row (now Cam's); the transcript
   // left on Ashot's laptop synced into a second row under Ashot. Cam's row
-  // sits first in the index (jx7cvd9: `cast state` said "No session found").
+  // sits first in the index (jx7cvd9: `swarm state` said "No session found").
   const cams = { _id: "conv-cam", user_id: "user-cam", session_id: "s-1" };
   const ashots = {
     _id: "conv-ashot",
@@ -288,7 +288,7 @@ describe("findConversationByAnyRefWhere full-id-wins (normalizeId present)", () 
 });
 
 describe("findConversationByAnyRef", () => {
-  test("resolves a short_id (what users type for `cast send`)", async () => {
+  test("resolves a short_id (what users type for `swarm send`)", async () => {
     const conversation = {
       _id: "jx7c6zkfull",
       user_id: "user-1",
@@ -401,9 +401,9 @@ describe("findConversationByAnyRef", () => {
 describe("resolveConversationRefRanked", () => {
   const never = () => false;
 
-  test("caller's own session wins over someone else's OLDER collider (cast read jx75d4p regression)", async () => {
+  test("caller's own session wins over someone else's OLDER collider (swarm read jx75d4p regression)", async () => {
     // The bug: .first() returned the oldest collider — another user's private
-    // conversation — so `cast read <short-id>` said "Access denied" for the
+    // conversation — so `swarm read <short-id>` said "Access denied" for the
     // caller's own session.
     const theirs = {
       _id: "jx75d4pTHEIRS",
@@ -420,7 +420,7 @@ describe("resolveConversationRefRanked", () => {
     expect(result).toEqual(mine);
   });
 
-  test("resolves a session's own uuid, so `cast state` reads from inside the session", async () => {
+  test("resolves a session's own uuid, so `swarm state` reads from inside the session", async () => {
     const mine = {
       _id: "jx73kh0MINE",
       user_id: "user-1",

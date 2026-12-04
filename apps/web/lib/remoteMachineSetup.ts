@@ -13,8 +13,8 @@ export type RemoteMachineSetup = {
   dedicatedHost: string;
   serviceUser?: string;
   instanceType?: string;
-  /** The newest saved codecast image, when there is one: a new machine starts from it unless an image is named.
-   *  A new Mac needs none either way: it falls back to codecast's public base image. */
+  /** The newest saved swarm image, when there is one: a new machine starts from it unless an image is named.
+   *  A new Mac needs none either way: it falls back to swarm's public base image. */
   savedImage?: string;
 };
 
@@ -43,9 +43,9 @@ export function remoteMachineSetupCommand(
     return null;
   const args =
     form.mode === "existing"
-      ? ["cast hosts add", quote(form.instance), "--provision"]
+      ? ["swarm hosts add", quote(form.instance), "--provision"]
       : [
-          "cast hosts create",
+          "swarm hosts create",
           form.platform,
           "--name",
           quote(form.name),

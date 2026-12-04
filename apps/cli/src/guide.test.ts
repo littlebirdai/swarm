@@ -1,9 +1,9 @@
 /**
- * `cast guide` serves the catalog from the binary, with the binary named.
+ * `swarm guide` serves the catalog from the binary, with the binary named.
  *
  * The two properties worth pinning: the text an agent reads is the SAME text
- * `cast install` writes (a guide that paraphrased the sections would be a
- * second copy to keep in step), and every guide names the cast that printed it
+ * `swarm install` writes (a guide that paraphrased the sections would be a
+ * second copy to keep in step), and every guide names the swarm that printed it
  * (an agent reading flags has no other way to know which binary answers them).
  */
 
@@ -16,7 +16,7 @@ import {
   guideText,
   guideTopics,
   snippetBySlug,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { DAEMON_BUILD_ID } from "./daemonBuildId.js";
 import { getVersion } from "./update.js";
 import { guideHeader, guidePayload, unknownTopicMessage } from "./guide.js";
@@ -26,10 +26,10 @@ const cliEntry = path.join(import.meta.dir, "index.ts");
 /** A scratch HOME so a guide run cannot read or write the real machine's
  *  config, and so the update check has a fresh state file to find. */
 function scratchHome(): string {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-guide-"));
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-guide-"));
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({ lastCheck: new Date().toISOString() }),
   );
   return home;
@@ -57,7 +57,7 @@ function runGuide(args: string[]): {
   }
 }
 
-describe("cast guide", () => {
+describe("swarm guide", () => {
   test("every topic is the catalog section without the installer's markers, then its reference", () => {
     for (const topic of guideTopics()) {
       const section = topic.section!;
@@ -77,7 +77,7 @@ describe("cast guide", () => {
 
   test("the header names the binary that printed it", () => {
     const header = guideHeader("browser");
-    expect(header).toContain(`cast v${getVersion()}`);
+    expect(header).toContain(`swarm v${getVersion()}`);
     expect(header).toContain(DAEMON_BUILD_ID);
   });
 
@@ -98,13 +98,15 @@ describe("cast guide", () => {
 
   test("a typo or a singular names the topic it was reaching for", () => {
     expect(unknownTopicMessage("brwser")).toContain(
-      "did you mean 'cast guide browser'?",
+      "did you mean 'swarm guide browser'?",
     );
-    expect(unknownTopicMessage("workflow")).toContain("'cast guide workflows'");
+    expect(unknownTopicMessage("workflow")).toContain(
+      "'swarm guide workflows'",
+    );
     expect(unknownTopicMessage("zzzzzz")).not.toContain("did you mean");
   });
 
-  test("`cast guide <topic>` prints the version header and the whole body", () => {
+  test("`swarm guide <topic>` prints the version header and the whole body", () => {
     const run = runGuide(["browser"]);
     expect(run.status).toBe(0);
     const [header] = run.stdout.split("\n");
@@ -112,10 +114,10 @@ describe("cast guide", () => {
     expect(run.stdout).toContain(guideText(snippetBySlug("browser")!));
   }, 60_000);
 
-  test("`cast guide --list` names every topic and the binary serving them", () => {
+  test("`swarm guide --list` names every topic and the binary serving them", () => {
     const run = runGuide(["--list"]);
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain(`cast v${getVersion()}`);
+    expect(run.stdout).toContain(`swarm v${getVersion()}`);
     expect(run.stdout).toContain(DAEMON_BUILD_ID);
     for (const topic of guideTopics()) expect(run.stdout).toContain(topic.slug);
   }, 60_000);

@@ -38,12 +38,12 @@ import {
 const appShell = precacheScope();
 
 /**
- * Build identity for drivers (window.__CODECAST_BUILD) and for the running app
+ * Build identity for drivers (window.__SWARM_BUILD) and for the running app
  * (/version.json, read by lib/updatePrompt). Railway exposes the commit it
  * built; a local checkout answers git; a tarball with neither says so instead
  * of guessing. @platform/update-prompt adds the release's reload prompt
  * (release-prompt.json, bumped by scripts/release-prompt.ts), bakes the whole
- * identity into __CODECAST_BUILD__ and serves the same object at /version.json.
+ * identity into __SWARM_BUILD__ and serves the same object at /version.json.
  */
 function buildIdentity(mode: string) {
   let sha = process.env.RAILWAY_GIT_COMMIT_SHA || process.env.GIT_SHA || "";
@@ -72,7 +72,7 @@ export default defineConfig(({ mode, command }) => ({
     stallWatchdogPlugin(),
     updatePromptVite({
       releaseFile: path.resolve(__dirname, "release-prompt.json"),
-      define: "__CODECAST_BUILD__",
+      define: "__SWARM_BUILD__",
       identity: buildIdentity,
     }),
     // Before react(): gives hooks in plain .ts files a Fast Refresh signature,
@@ -114,7 +114,7 @@ export default defineConfig(({ mode, command }) => ({
     // With the Modern style on, its interface face (Instrument Sans) starts
     // with the page, so the first paint does not swap from a fallback.
     uiFontPreloadPlugin(),
-    // codecast.sh/a/<slug> is a redirect to the branded artifact document the
+    // swarm.littlebird.ai/a/<slug> is a redirect to the branded artifact document the
     // Convex HTTP action serves (production: Hono route in server/index.ts).
     // Same behavior in dev so the path never falls through to the SPA shell.
     // /api/frame-check answers in dev as server/index.ts does in production.
@@ -138,7 +138,8 @@ export default defineConfig(({ mode, command }) => ({
         server.middlewares.use((req, res, next) => {
           const m = req.url?.match(/^\/a\/([A-Za-z0-9]{6,32})(?:[/?#]|$)/);
           if (!m) return next();
-          const edge = process.env.ARTIFACT_EDGE_URL || "https://a.codecast.sh";
+          const edge =
+            process.env.ARTIFACT_EDGE_URL || "https://a.swarm.littlebird.ai";
           const qs = req.url?.split("?")[1];
           res.writeHead(302, {
             Location: `${edge}/${m[1]}${qs ? `?${qs}` : ""}`,
@@ -148,7 +149,7 @@ export default defineConfig(({ mode, command }) => ({
       },
     },
     // Offline app shell: precache the built app so the SPA boots with zero
-    // network — the desktop (Electron) shell loads codecast.sh remotely, so
+    // network — the desktop (Electron) shell loads swarm.littlebird.ai remotely, so
     // without this an offline launch never even gets HTML. Data comes from
     // the IndexedDB-hydrated store; this only makes the shell itself local.
     // What it precaches is the app the bundle can reach, without the
@@ -206,7 +207,7 @@ export default defineConfig(({ mode, command }) => ({
       },
     }),
     sentryVitePlugin({
-      org: process.env.SENTRY_ORG || "codecast-a2",
+      org: process.env.SENTRY_ORG || "swarm-a2",
       project: process.env.SENTRY_PROJECT || "javascript-react",
       authToken: process.env.SENTRY_AUTH_TOKEN,
       disable: !process.env.SENTRY_AUTH_TOKEN,
@@ -234,10 +235,10 @@ export default defineConfig(({ mode, command }) => ({
     port: 3000,
     host: true,
     allowedHosts: [
-      "local.codecast.sh",
-      "local.1.codecast.sh",
-      "local.2.codecast.sh",
-      "local.3.codecast.sh",
+      "local.swarm.littlebird.ai",
+      "local.1.swarm.littlebird.ai",
+      "local.2.swarm.littlebird.ai",
+      "local.3.swarm.littlebird.ai",
     ],
     // Tests run under bun, never through vite — but a single stray HTTP fetch
     // of a test file (an agent probing the dev server) makes it a permanent

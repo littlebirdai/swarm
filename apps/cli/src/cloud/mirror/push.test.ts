@@ -138,7 +138,7 @@ describe("pushMirrorToHostAsync", () => {
       `gzip -dc | ( ${MIRROR_APPLY_COMMAND} )`,
     ]);
     expect(MIRROR_APPLY_COMMAND).toBe(
-      'export PATH="$HOME/.bun/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; cast cloud mirror-apply --stdin',
+      'export PATH="$HOME/.bun/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; swarm cloud mirror-apply --stdin',
     );
     expect(fs.readFileSync(process.env.PUSH_TEST_STDIN!).equals(bundle)).toBe(
       true,
@@ -165,7 +165,7 @@ describe("pushMirrorToHostAsync", () => {
       pushed: false,
       reason: OLDER_HOST_REASON,
     });
-    // No cast on the host's PATH at all (exit 127): the same cure, provisioning.
+    // No swarm on the host's PATH at all (exit 127): the same cure, provisioning.
     process.env.PUSH_TEST_MODE = "nocast";
     expect(await pushMirrorToHostAsync(host, bundle)).toMatchObject({
       pushed: false,
@@ -284,7 +284,7 @@ describe("mirrorHomeToHost", () => {
       {
         host: "ubuntu@cloud-test.invalid",
         sourceRoot: "/Users/a/src/app",
-        targetRoot: "/home/ubuntu/work/app/.codecast/worktrees/gone",
+        targetRoot: "/home/ubuntu/work/app/.swarm/worktrees/gone",
         hostId: "i-1",
       },
     ];
@@ -296,12 +296,12 @@ describe("mirrorHomeToHost", () => {
       pruned: [],
       errors: [
         {
-          path: "work/app/.codecast/worktrees/gone",
+          path: "work/app/.swarm/worktrees/gone",
           error:
             "registered project target is missing or unsafe; retire or repair its registration",
         },
       ],
-      retired_projects: ["work/app/.codecast/worktrees/gone"],
+      retired_projects: ["work/app/.swarm/worktrees/gone"],
     };
     const ok = {
       hash: "H1",
@@ -327,9 +327,7 @@ describe("mirrorHomeToHost", () => {
         },
       },
     });
-    expect(retired).toEqual([
-      ["/home/ubuntu/work/app/.codecast/worktrees/gone"],
-    ]);
+    expect(retired).toEqual([["/home/ubuntu/work/app/.swarm/worktrees/gone"]]);
     expect(pushes).toHaveLength(2);
     expect(r).toMatchObject({ pushed: true, changed: 1 });
     expect("retiredTargets" in r).toBe(false);
@@ -666,7 +664,7 @@ describe("runMirrorTick", () => {
       hash: "H1",
     });
     expect(t.logs).toEqual([
-      "mirror to ubuntu@a.invalid skipped (daemon start): unprovisioned — cast hosts provision <id>",
+      "mirror to ubuntu@a.invalid skipped (daemon start): unprovisioned — swarm hosts provision <id>",
     ]);
     const fast = await runMirrorTick(
       { reason: "mirror_changed", onlyIfChanged: true },
@@ -1036,7 +1034,7 @@ describe("mirrorForPrepare", () => {
         config: { user_id: "u" },
         mirror: unprov,
       }),
-    ).rejects.toThrow("cast hosts provision i-1");
+    ).rejects.toThrow("swarm hosts provision i-1");
     const inStep = (async () => ({
       pushed: false,
       skipped: "in step",

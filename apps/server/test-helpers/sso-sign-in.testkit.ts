@@ -7,8 +7,8 @@ import {
 } from "bun:test";
 import { inflateSync, strFromU8 } from "fflate";
 import { api } from "../convex/_generated/api";
-import { pkceS256Challenge } from "@codecast/policy/sso-sign-in";
-import { randomSsoToken } from "@codecast/policy/sso-sign-in";
+import { pkceS256Challenge } from "@swarm/policy/sso-sign-in";
+import { randomSsoToken } from "@swarm/policy/sso-sign-in";
 import {
   CLIENT_SECRET,
   ISSUER,
@@ -116,7 +116,7 @@ export const goodClaims = (
   patch: Record<string, unknown> = {},
 ) => ({
   iss: ISSUER,
-  aud: "codecast",
+  aud: "swarm",
   sub: "idp-ada",
   exp: Math.floor(Date.now() / 1000) + 300,
   iat: Math.floor(Date.now() / 1000) - 5,

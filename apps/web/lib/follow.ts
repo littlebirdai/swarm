@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/follow-view";
+export * from "@swarm/sessions/follow-view";

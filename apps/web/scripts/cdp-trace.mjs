@@ -8,14 +8,18 @@ const readArg = (name, index, fallback) => {
       : fallback;
 };
 const port = readArg("--port", 0, "9222");
-const targetMatch = readArg("--target", 1, "codecast.sh");
-const output = readArg("--output", 2, "/tmp/codecast-trace.json");
+const targetMatch = readArg("--target", 1, "swarm.littlebird.ai");
+const output = readArg("--output", 2, "/tmp/swarm-trace.json");
 const settleArg = readArg("--settle-ms", 3, "7000");
 const settleMs = Number(settleArg);
 const reload = !args.includes("--no-reload");
 const navigateUrl = readArg("--navigate", -1, "");
 const storageStatePath = readArg("--storage-state", -1, "");
-const storageOrigin = readArg("--storage-origin", -1, "https://codecast.sh");
+const storageOrigin = readArg(
+  "--storage-origin",
+  -1,
+  "https://swarm.littlebird.ai",
+);
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then(
   (response) => response.json(),
@@ -89,23 +93,23 @@ console.error("runtime enabled");
 await send("Performance.enable");
 console.error("performance enabled");
 const observerSource = `(() => {
-  if (window.__codecastPerf) return;
-  window.__codecastPerf = { cls: 0, lcp: 0, inp: 0, longTasks: [] };
+  if (window.__swarmPerf) return;
+  window.__swarmPerf = { cls: 0, lcp: 0, inp: 0, longTasks: [] };
   const observe = (type, callback, options = {}) => {
     if (!PerformanceObserver.supportedEntryTypes.includes(type)) return;
     new PerformanceObserver((list) => callback(list.getEntries())).observe({ type, buffered: true, ...options });
   };
   observe("largest-contentful-paint", (entries) => {
-    window.__codecastPerf.lcp = entries.at(-1)?.startTime ?? 0;
+    window.__swarmPerf.lcp = entries.at(-1)?.startTime ?? 0;
   });
   observe("layout-shift", (entries) => {
-    for (const entry of entries) if (!entry.hadRecentInput) window.__codecastPerf.cls += entry.value;
+    for (const entry of entries) if (!entry.hadRecentInput) window.__swarmPerf.cls += entry.value;
   });
   observe("event", (entries) => {
-    for (const entry of entries) window.__codecastPerf.inp = Math.max(window.__codecastPerf.inp, entry.duration);
+    for (const entry of entries) window.__swarmPerf.inp = Math.max(window.__swarmPerf.inp, entry.duration);
   }, { durationThreshold: 16 });
   observe("longtask", (entries) => {
-    window.__codecastPerf.longTasks.push(...entries.map((entry) => ({ startTime: entry.startTime, duration: entry.duration })));
+    window.__swarmPerf.longTasks.push(...entries.map((entry) => ({ startTime: entry.startTime, duration: entry.duration })));
   });
 })()`;
 const { identifier: observerScriptId } = await send(
@@ -125,8 +129,7 @@ if (storageStatePath) {
   const values = Object.fromEntries(
     source.localStorage
       .filter(
-        ({ name }) =>
-          name.startsWith("__convexAuth") || name === "codecast-theme",
+        ({ name }) => name.startsWith("__convexAuth") || name === "swarm-theme",
       )
       .map(({ name, value }) => [name, value]),
   );
@@ -203,7 +206,7 @@ const page = await send("Runtime.evaluate", {
     decodedBytes: performance.getEntriesByType("resource").reduce((sum, entry) => sum + (entry.decodedBodySize || 0), 0),
     scripts: performance.getEntriesByType("resource").filter((entry) => entry.initiatorType === "script").length,
     heap: performance.memory && performance.memory.usedJSHeapSize,
-    vitals: window.__codecastPerf
+    vitals: window.__swarmPerf
   })`,
   returnByValue: true,
 });

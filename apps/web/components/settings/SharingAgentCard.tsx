@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 /**
  * "Decide with an agent" on the Sync & Privacy page: an agent reads the same
  * folders and teams this page lists, recommends a setting for each, and
- * applies what the person agrees to through `cast sharing`. The page updates
+ * applies what the person agrees to through `swarm sharing`. The page updates
  * as it goes, so it opens beside it.
  */
 export function SharingAgentCard({ className }: { className?: string }) {

@@ -30,7 +30,7 @@ import {
   TAG_SCHEME,
   type WikiLinkParts,
 } from "../../lib/vault/remarkWikiLink";
-import { parseEntityRefHref, type VaultEntityRef } from "@codecast/vault";
+import { parseEntityRefHref, type VaultEntityRef } from "@swarm/vault";
 import { EntityIdPill } from "../EntityIdPill";
 import { useInboxStore } from "../../store/inboxStore";
 import { slugifyHeading } from "../../lib/vault/parseNote";
@@ -178,7 +178,7 @@ function PersonPill({ username }: { username: string }) {
   );
 }
 
-/** The pill a codecast object reference renders as — the same one a task id
+/** The pill a swarm object reference renders as — the same one a task id
  *  gets in a conversation, so a note and a message describe the object the same
  *  way. An id that resolves to nothing shows its own handle rather than an
  *  empty pill; a URL whose id could never name an object of that type never
@@ -221,7 +221,7 @@ function VaultLink({ href, children, node: _node, ...props }: any) {
   if (url.startsWith(WIKI_SCHEME) || url.startsWith(WIKI_EMBED_SCHEME)) {
     return <WikiLinkAnchor href={url}>{children}</WikiLinkAnchor>;
   }
-  // An ordinary markdown link to a codecast object URL. It stays a working link
+  // An ordinary markdown link to a swarm object URL. It stays a working link
   // in Obsidian, on GitHub and in any plain editor; here it becomes the pill.
   const entityRef = parseEntityRefHref(url);
   if (entityRef) {

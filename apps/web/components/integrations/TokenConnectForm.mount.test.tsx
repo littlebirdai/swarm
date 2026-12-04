@@ -7,14 +7,14 @@
 // Run: bun test apps/web/components/integrations/TokenConnectForm.mount.test.tsx
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { APP_DESCRIPTORS } from "@codecast/connectors/appDescriptors";
+import { APP_DESCRIPTORS } from "@swarm/connectors/appDescriptors";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 
 test("token connect form", async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh", pretendToBeVisual: true },
+    { url: "https://local.swarm.littlebird.ai", pretendToBeVisual: true },
   );
   for (const key of [
     "window",
@@ -140,7 +140,7 @@ test("token connect form", async () => {
   );
   assert.equal(cancelled, 1);
 
-  // An app connector's secret is optional: codecast signs every request, so
+  // An app connector's secret is optional: swarm signs every request, so
   // the base url alone connects, and the form says so.
   submits.length = 0;
   await act(async () =>

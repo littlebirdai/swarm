@@ -5,7 +5,7 @@ import { replaceGlobals } from "../../test-helpers/globals";
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
-  { url: "https://local.codecast.sh", pretendToBeVisual: true },
+  { url: "https://local.swarm.littlebird.ai", pretendToBeVisual: true },
 );
 // The rows the card scrolled into view, newest last.
 const scrolled: string[] = [];

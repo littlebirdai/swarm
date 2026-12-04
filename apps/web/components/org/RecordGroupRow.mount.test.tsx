@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import React, { act } from "react";
 import { batchSendWords } from "../../lib/reviewActions";
 import { useInboxStore } from "../../store/inboxStore";

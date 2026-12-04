@@ -59,7 +59,7 @@ import {
   forwardHostPort,
   getTerminalEndpoint,
 } from "../../lib/terminal/endpoint";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { DeviceIcon, deviceDisplayName, type Device } from "../DeviceBadge";
 import { useInboxStore } from "../../store/inboxStore";
@@ -522,7 +522,7 @@ function paneOverlay(a: {
         }
         detail={
           a.elsewhere
-            ? `The server may have stopped (cast dev there starts it again), or this window has no daemon that can reach ${a.machineName ?? "that machine"}: open the pane on the laptop that manages it.`
+            ? `The server may have stopped (swarm dev there starts it again), or this window has no daemon that can reach ${a.machineName ?? "that machine"}: open the pane on the laptop that manages it.`
             : a.state.loopback
               ? `Start the server on ${a.machineName ?? "this machine"}, or open this pane on the machine that runs it.`
               : "The host may be down, or its name may not resolve from here."

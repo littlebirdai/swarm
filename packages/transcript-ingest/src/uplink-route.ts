@@ -1,8 +1,8 @@
 import {
   sharedBusLayer,
   type SupervisorBusHandle,
-} from "@codecast/edge-supervisor/effect";
-import { makeFacade } from "@codecast/effect-kit/effect";
+} from "@swarm/edge-supervisor/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import * as Layer from "effect/Layer";
 import type {
   TranscriptUplinkClientLike,

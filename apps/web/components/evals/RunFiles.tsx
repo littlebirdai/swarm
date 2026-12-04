@@ -3,10 +3,7 @@
 // (GET /run/:id/file); this view only draws the tree and what it was handed.
 
 import { File, Folder } from "lucide-react";
-import type {
-  RunFileEntry,
-  RunFileResponse,
-} from "@codecast/evals-api/evalsApi";
+import type { RunFileEntry, RunFileResponse } from "@swarm/evals-api/evalsApi";
 import { CodeBlock } from "../CodeBlock";
 
 const LANGUAGES: Record<string, string> = {

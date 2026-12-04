@@ -10,8 +10,8 @@ import {
   RUN_LIMIT_WARN_MINUTES,
   runEndsAt,
   runMinutesLeft,
-} from "@codecast/cloud-hosts/cloudHostReport";
-import { formatDuration } from "@codecast/time";
+} from "@swarm/cloud-hosts/cloudHostReport";
+import { formatDuration } from "@swarm/time";
 import {
   checkIdleMinutes,
   provisionArgv,
@@ -123,7 +123,7 @@ export async function addNamespaceHost(
   )
     console.log(
       fmt.muted(
-        `the run limit is stored; \`cast hosts provision ${host.id}\` is needed for the host to enforce it`,
+        `the run limit is stored; \`swarm hosts provision ${host.id}\` is needed for the host to enforce it`,
       ),
     );
 }
@@ -135,7 +135,7 @@ export async function createNamespaceHost(
 ): Promise<void> {
   if (platform !== "linux")
     throw new Error(
-      "A Namespace Devbox is a Linux host: use `cast hosts create linux --provider namespace`",
+      "A Namespace Devbox is a Linux host: use `swarm hosts create linux --provider namespace`",
     );
   refuseAwsFlags(o);
   const name = o.name ?? `cast-${randomBytes(3).toString("hex")}`;
@@ -174,7 +174,7 @@ export async function createNamespaceHost(
   }
   if (devboxList().some((b) => b.name === name))
     throw new Error(
-      `A Devbox named ${name} already exists: register it with cast hosts add --provider namespace ${name}`,
+      `A Devbox named ${name} already exists: register it with swarm hosts add --provider namespace ${name}`,
     );
   devbox(args);
   const box = devboxList().find((b) => b.name === name);
@@ -185,7 +185,7 @@ export async function createNamespaceHost(
   const host = namespaceHost(box, undefined, o.maxRun);
   upsertHost(host);
   console.log(
-    `Registered ${host.id}. Resume setup with: cast hosts provision ${host.id}`,
+    `Registered ${host.id}. Resume setup with: swarm hosts provision ${host.id}`,
   );
   if (o.provision !== false)
     await hosts.parseAsync(provisionArgv(host.id, { idle: o.idle }), {

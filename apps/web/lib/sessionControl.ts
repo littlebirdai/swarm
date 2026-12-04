@@ -1,1 +1,1 @@
-export * from "@codecast/sessions/session-control";
+export * from "@swarm/sessions/session-control";

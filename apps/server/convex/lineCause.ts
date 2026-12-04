@@ -4,7 +4,7 @@
 // node (`line:station:prove`, `line:finder:agentwatch`), the person's words
 // its first signal. Filing goes through the signal door's commit
 // (signals.commitSignal), so the cause and its signal are written exactly as
-// `cast signal add` writes them. "Start now" starts the project's line on the
+// `swarm signal add` writes them. "Start now" starts the project's line on the
 // cause through the run start the line's own admission uses
 // (orgLine.startLineRun), for the role that leads the project.
 //
@@ -17,11 +17,11 @@ import { createDataContext } from "./data";
 import { canAccessProject, canAccessTask } from "./lib/access";
 import { parseWorkspaceKey } from "./lib/accessKeys";
 import { allRolesInBoundary, userCanAccessRole } from "./lib/orgAccess";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import { commitSignal, normalizeSignal } from "./signals";
 import { admitRoleRun, requeueForSweep, startLineRun } from "./orgLine";
 import { cancelCore, liveRunRefusal } from "./workflow_runs";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 
 export const LINE_SUBJECT_PREFIX = "line:";
 

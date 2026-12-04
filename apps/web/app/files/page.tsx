@@ -5,7 +5,7 @@
 //
 // The surface is called "Files" and lives at /files; its old /vault?f=… links
 // redirect here (see lib/vault/vaultHref.ts). Internal names, the store and the
-// daemon routes keep the vault vocabulary; the command group is `cast files`.
+// daemon routes keep the vault vocabulary; the command group is `swarm files`.
 
 import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
@@ -31,7 +31,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { isVaultMarkdownPath } from "@codecast/vault/vaultProtocol";
+import { isVaultMarkdownPath } from "@swarm/vault/vaultProtocol";
 import { AuthGuard } from "../../components/AuthGuard";
 import { LocalDaemonUnreachable } from "../../components/LocalDaemonUnreachable";
 import {

@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { createServerAnalytics } from "@platform/analytics/server";
-import { CODECAST_EVENTS, TELEMETRY_DISABLED_VAR } from "@codecast/analytics";
+import { SWARM_EVENTS, TELEMETRY_DISABLED_VAR } from "@swarm/analytics";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 
@@ -12,7 +12,7 @@ import { internalAction } from "./_generated/server";
 //
 // The payload building and the never-throw send live in @platform/analytics
 // (extracted from this file); the key, the host, the "convex" source label and
-// the event catalog are codecast's configuration.
+// the event catalog are swarm's configuration.
 //
 // The key comes from the deployment environment, read the way every other
 // Convex secret is (ct-49565). It used to be a literal in this file, which put
@@ -28,7 +28,7 @@ function makeAnalytics() {
     source: "convex",
     // Drops any event the catalog does not describe, and stops after 1000
     // events so a scheduler loop cannot flood the project.
-    catalog: CODECAST_EVENTS,
+    catalog: SWARM_EVENTS,
     // A deployment somebody runs themselves has no user agent to carry Do Not
     // Track, so DO_NOT_TRACK and this variable are how they say no. The
     // package consults no environment unless it is handed one.

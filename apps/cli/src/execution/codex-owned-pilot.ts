@@ -3,23 +3,23 @@ import type { OwnedAccount } from "./provider-env.js";
 import {
   type OwnedAgent,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
-import type { SteerJournal } from "@codecast/delivery";
-import type { ClaimGrant } from "@codecast/edge-client";
-import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
+} from "@swarm/agent-clients/executionBinding";
+import type { SteerJournal } from "@swarm/delivery";
+import type { ClaimGrant } from "@swarm/edge-client";
+import type { startRelayLiveness } from "@swarm/edge-client/relay-liveness";
 import {
   EDGE_PROTOCOL_VERSION as v,
   type EdgeParseResult,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   ProviderAdapterClient,
   ProviderOwnedSession,
-} from "@codecast/provider-adapter";
+} from "@swarm/provider-adapter";
 import type {
   DeliveryReceiptJournal,
   ResumeSpec,
   StartSpec,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import { CodexPilotDisplay } from "./codex-pilot-display.js";
 import {
   prepareOwnedPilotEvents,

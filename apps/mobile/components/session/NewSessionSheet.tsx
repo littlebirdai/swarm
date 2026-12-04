@@ -26,9 +26,9 @@ import {
 import { router as appRouter, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type BucketItem } from "@codecast/client-store/slices/buckets-and-reads-slice";
-import { sortLabels } from "@codecast/client-store/inbox/utils/manual-ordering";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type BucketItem } from "@swarm/client-store/slices/buckets-and-reads-slice";
+import { sortLabels } from "@swarm/client-store/inbox/utils/manual-ordering";
 import {
   AGENT_MODEL_CONFIG,
   AGENT_PICKER_OPTIONS,
@@ -37,18 +37,18 @@ import {
   launchRailOptions,
   toConvexAgentType,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
-import { compareMachineChips } from "@codecast/machines/deviceName";
+} from "@swarm/agent-clients/agentClients";
+import { compareMachineChips } from "@swarm/machines/deviceName";
 import {
   featuredModelOptions,
   type DeviceModelInventory,
-} from "@codecast/agent-clients/modelOptions";
+} from "@swarm/agent-clients/modelOptions";
 import {
   defaultMachineId,
   intendedMachineId,
   listedMachines,
   savedDefaultProject,
-} from "@codecast/machines/machine-picker";
+} from "@swarm/machines/machine-picker";
 import { ModelEffortSheet } from "@/components/ModelEffortSheet";
 import { OptionSheet } from "@/components/OptionSheet";
 import { appAlert, showActionSheet } from "@/lib/popups";
@@ -58,8 +58,8 @@ import {
   useDefaultAgentType,
   useOnlyHostedAgent,
   usePinnedPickerOptions,
-} from "@codecast/client-hooks/use-pinned-agents";
-import { startHostedConversation } from "@codecast/client-store/start-hosted-conversation";
+} from "@swarm/client-hooks/use-pinned-agents";
+import { startHostedConversation } from "@swarm/client-store/start-hosted-conversation";
 import { AssistantStart } from "@/components/hosted/AssistantStart";
 import { RecentScreenshots } from "@/components/session/RecentScreenshots";
 import {
@@ -76,7 +76,7 @@ import {
 } from "@/components/session/MessageComposer";
 import { useComposerField, nativeComposerText } from "@/lib/composerField";
 import { GestureHandlerRootView } from "@/lib/gestureHandler";
-import { useScopedRecentProjects } from "@codecast/client-hooks/use-scoped-recent-projects";
+import { useScopedRecentProjects } from "@swarm/client-hooks/use-scoped-recent-projects";
 import { labelHexColor } from "@/lib/labelColors";
 import { type Device, deviceDisplayName } from "@/components/DevicesSection";
 import { AgentGlyph } from "@/components/AgentLogo";
@@ -157,17 +157,17 @@ const agentAccents: Record<AgentClientId, string> = {
   grok: Theme.text,
   muse: Theme.greenBright,
   antigravity: Theme.violet,
-  codecast: Theme.cyan,
+  swarm: Theme.cyan,
 };
 
 // Web's MODE_ITEMS (StableContextCards), verbatim: same four stops, same
 // wording, so the phone and desktop describe the injection identically. "auto"
-// stamps nothing — the machine's own `cast stable` setting decides.
+// stamps nothing — the machine's own `swarm stable` setting decides.
 const STABLE_MODES = [
   {
     key: "auto",
     label: "Auto",
-    title: "Use this machine's default (cast stable)",
+    title: "Use this machine's default (swarm stable)",
   },
   { key: "team", label: "Team", title: "Team's recent sessions (14d)" },
   { key: "solo", label: "Solo", title: "Your recent sessions (7d)" },
@@ -415,7 +415,7 @@ function NewSessionSheet({
   // default win, which is not the same as pinning it: stamping the machine
   // routing would have chosen anyway short-circuits at rung 1, skipping the rung
   // that prefers whichever online machine actually holds the checkout, and
-  // stamping stable_mode "auto" would override the machine's `cast stable`
+  // stamping stable_mode "auto" would override the machine's `swarm stable`
   // setting. Read at submit time because heartbeats can reorder the devices
   // between the pick and the send.
   const launchStampsForCreate = () => ({

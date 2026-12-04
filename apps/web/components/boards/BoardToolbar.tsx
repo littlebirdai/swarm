@@ -1,5 +1,5 @@
 // The bottom toolbar: the frame's tool set (select, hand, text, frame,
-// sticky, pen, shape, stamp, comment), a codecast object tool, and Ask
+// sticky, pen, shape, stamp, comment), a swarm object tool, and Ask
 // agent. Each tool shows its single-key shortcut as a KeyCap on hover.
 import { memo, useRef, useState } from "react";
 import {
@@ -25,7 +25,7 @@ import { BoardArtPicker } from "./BoardArtPicker";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { SHAPE_CHOICES } from "./boardShapeChoices";
 import { BOARD_ART_URLS } from "./boardArtUrls";
-import { boardArtFor } from "@codecast/artifacts/board";
+import { boardArtFor } from "@swarm/artifacts/board";
 import type { BoardTool } from "./boardTypes";
 
 const SHAPES = SHAPE_CHOICES;
@@ -202,7 +202,7 @@ export const BoardToolbar = memo(function BoardToolbar(p: Props) {
           </ToolButton>
           <ToolButton
             active={p.tool === "card"}
-            label="Codecast object"
+            label="Swarm object"
             accel="O"
             onClick={() => pick("card")}
           >
@@ -382,7 +382,7 @@ export const BoardToolbar = memo(function BoardToolbar(p: Props) {
           </ToolButton>
           <ToolButton
             active={p.tool === "card"}
-            label="Codecast object"
+            label="Swarm object"
             accel="O"
             onClick={() => pick("card")}
           >

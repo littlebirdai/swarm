@@ -9,8 +9,8 @@
 // for routing; reads compare `workspace` only.
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { ENV_LEVELS, ENV_SPLITS } from "@codecast/goals/envs";
-import { CASE_SET_SPLITS } from "@codecast/goals/envCases";
+import { ENV_LEVELS, ENV_SPLITS } from "@swarm/goals/envs";
+import { CASE_SET_SPLITS } from "@swarm/goals/envCases";
 
 const literals = <T extends string>(values: readonly T[]) =>
   v.union(...values.map((value) => v.literal(value)));
@@ -57,11 +57,11 @@ export const envTables = {
     session_id: v.optional(v.string()),
     task_id: v.optional(v.string()),
     goal_id: v.optional(v.id("initiatives")),
-    /** The case set the attempt ran on, when codecast supplied it (env_heldout.version). */
+    /** The case set the attempt ran on, when swarm supplied it (env_heldout.version). */
     cases_version: v.optional(v.string()),
     /** The same, as held attempts filed before dev sets were recorded: read-only, never written. */
     held_version: v.optional(v.string()),
-    // Filing in pages (@codecast/goals/envs compactCasePages): the client's key for
+    // Filing in pages (@swarm/goals/envs compactCasePages): the client's key for
     // this filing, so a retried record answers with the attempt it made; one
     // fingerprint per page of cases; and how many pages are written.
     client_key: v.optional(v.string()),
@@ -98,7 +98,7 @@ export const envTables = {
     split: v.optional(caseSetSplitValidator),
     version: v.string(),
     label: v.optional(v.string()),
-    /** Opaque to codecast, handed to the runner beside the cases (a split seed, a calibration). */
+    /** Opaque to swarm, handed to the runner beside the cases (a split seed, a calibration). */
     meta: v.optional(v.string()),
     size: v.number(),
     /** Cases written so far; the set is live once it equals size. */

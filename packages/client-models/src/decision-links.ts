@@ -1,9 +1,9 @@
-import { flowName } from "@codecast/flows/flowPool";
+import { flowName } from "@swarm/flows/flowPool";
 import type {
   DecisionDetailItem,
   SessionDecisionItem,
-} from "@codecast/client-store/slices/decisions-slice";
-import { inViewerQueue } from "@codecast/client-store/decision-queue";
+} from "@swarm/client-store/slices/decisions-slice";
+import { inViewerQueue } from "@swarm/client-store/decision-queue";
 
 // The route of a decision's document page: its short id when it has one.
 export function decisionHref(
@@ -122,7 +122,7 @@ export function waitsOnViewer(
 }
 
 /** What a pending decision's wait means for the person, in plain words: the consequence, never the mechanism. One held
- *  by someone else (passed, escalated, shared out) waits on them; a silent card was asked by codecast, not an agent. */
+ *  by someone else (passed, escalated, shared out) waits on them; a silent card was asked by swarm, not an agent. */
 export function decisionWaitLabel(
   d: Pick<
     SessionDecisionItem,

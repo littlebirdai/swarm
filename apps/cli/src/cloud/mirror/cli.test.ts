@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import { findOwnedSections } from "@platform/snippets";
 import { buildMirrorBundle, type BundleInput } from "./bundle";
 
@@ -12,9 +12,9 @@ const scratch: string[] = [];
 function scratchHome(): string {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "mirror-cli-"));
   scratch.push(home);
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({ lastCheck: new Date().toISOString() }),
   );
   return home;
@@ -31,7 +31,7 @@ async function runCli(
       ...process.env,
       HOME: home,
       NO_COLOR: "1",
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     },
     stdin: transport === "pipe" ? "pipe" : stdin,
     stdout: "pipe",
@@ -75,11 +75,11 @@ function bundle(
   }).bytes;
 }
 
-describe("cast cloud mirror-apply --stdin", () => {
+describe("swarm cloud mirror-apply --stdin", () => {
   test("large apply and verification replies drain completely through a pipe", async () => {
     const home = scratchHome();
     fs.writeFileSync(
-      path.join(home, ".codecast/config.json"),
+      path.join(home, ".swarm/config.json"),
       JSON.stringify({ user_id: "u1" }),
     );
     const entries: BundleInput[] = Array.from({ length: 650 }, (_, i) => ({
@@ -108,7 +108,7 @@ describe("cast cloud mirror-apply --stdin", () => {
   test("applies a bundle under HOME, prints the JSON result, stamps, and the enabled memory section is present exactly once after refresh", async () => {
     const home = scratchHome();
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({
         user_id: "u1",
         memory_enabled: true,
@@ -155,7 +155,7 @@ describe("cast cloud mirror-apply --stdin", () => {
       fs.readFileSync(path.join(home, ".claude/skills/mine/SKILL.md"), "utf-8"),
     ).toBe("skill\n");
     const stamp = JSON.parse(
-      fs.readFileSync(path.join(home, ".codecast", "mirror.json"), "utf-8"),
+      fs.readFileSync(path.join(home, ".swarm", "mirror.json"), "utf-8"),
     );
     expect(stamp.source_device_id).toBe("laptop-1");
     expect(Object.keys(stamp.files).sort()).toEqual([
@@ -163,7 +163,7 @@ describe("cast cloud mirror-apply --stdin", () => {
       ".claude/skills/mine/SKILL.md",
     ]);
     expect(
-      fs.statSync(path.join(home, ".codecast", "mirror.json")).mode & 0o777,
+      fs.statSync(path.join(home, ".swarm", "mirror.json")).mode & 0o777,
     ).toBe(0o600);
     // The persistence pin lands even on a home that had no settings.json.
     expect(
@@ -171,9 +171,7 @@ describe("cast cloud mirror-apply --stdin", () => {
         fs.readFileSync(path.join(home, ".claude", "settings.json"), "utf-8"),
       ).env.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE,
     ).toBe("1");
-    expect(fs.existsSync(path.join(home, ".codecast", "mirror.lock"))).toBe(
-      false,
-    );
+    expect(fs.existsSync(path.join(home, ".swarm", "mirror.lock"))).toBe(false);
 
     const again = await runCli(
       home,
@@ -219,7 +217,7 @@ describe("cast cloud mirror-apply --stdin", () => {
   test("exit 3 with refused on a user mismatch and on an unprovisioned host; exit 1 on a truncated bundle; nothing written", async () => {
     const home = scratchHome();
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({ user_id: "u1" }),
     );
     const other = await runCli(
@@ -264,7 +262,7 @@ describe("cast cloud mirror-apply --stdin", () => {
     expect(fs.existsSync(path.join(home, ".claude", "x.md"))).toBe(false);
 
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({}),
     );
     const unprov = await runCli(
@@ -285,7 +283,7 @@ describe("cast cloud mirror-apply --stdin", () => {
       const into = path.join(
         home,
         "repo",
-        ".codecast",
+        ".swarm",
         "workspaces",
         "cloud-1",
         "inputs",
@@ -325,7 +323,7 @@ describe("cast cloud mirror-apply --stdin", () => {
         errors: [],
       });
       expect(fs.readFileSync(path.join(into, ".env"), "utf-8")).toBe("A=1\n");
-      expect(fs.existsSync(path.join(home, ".codecast", "mirror.json"))).toBe(
+      expect(fs.existsSync(path.join(home, ".swarm", "mirror.json"))).toBe(
         false,
       );
       const rel = await runCli(

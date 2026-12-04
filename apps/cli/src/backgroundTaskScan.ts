@@ -1,4 +1,4 @@
-import type { OpenTaskReport } from "@codecast/sessions/openTasks";
+import type { OpenTaskReport } from "@swarm/sessions/openTasks";
 import { openTaskStart } from "./backgroundTaskStart.js";
 
 // Open background work in a Claude JSONL transcript: tasks the harness started

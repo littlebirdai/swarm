@@ -8,12 +8,12 @@
 // own words (the plan as it shows it, what Yes does, the settled line), read
 // by the web's HostedApprovalCard and the phone's ApprovalCard alike.
 
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   APPROVAL_ANSWERS,
   ROUTINE_SHOWS_UP,
-} from "@codecast/hosted-assistant/assistant";
-import { answeredLabel } from "@codecast/client-store/decision-queue";
+} from "@swarm/hosted-assistant/assistant";
+import { answeredLabel } from "@swarm/client-store/decision-queue";
 
 type Row = {
   role?: string;
@@ -153,7 +153,7 @@ const LEGACY_SHOWS_UP =
  *  once they were refused (web RoutineNotifyLine, the phone's card). */
 export const ROUTINE_NOTIFY_OFF = {
   ask: "Notifications are off on this device, so each run will only wait in your inbox.",
-  off: "Notifications are blocked for Codecast on this device, so each run will only wait in your inbox.",
+  off: "Notifications are blocked for Swarm on this device, so each run will only wait in your inbox.",
 } as const;
 
 export function yesWords(description: string): string {

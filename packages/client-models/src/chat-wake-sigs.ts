@@ -4,9 +4,9 @@
 // chat reader subscribes to a signature of the fields it renders and reads the
 // raw collection in its body (hooks/useChatSync.ts).
 
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
-import { identitySig } from "@codecast/client-store/session-identity-sig";
-import { mentionKey, mentionUserIds } from "@codecast/chat";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
+import { identitySig } from "@swarm/client-store/session-identity-sig";
+import { mentionKey, mentionUserIds } from "@swarm/chat";
 import type {
   ChatChannelRow,
   ChatMessageRow,
@@ -14,7 +14,7 @@ import type {
   ChatReactionRow,
   ChatReadRow,
   ChatSlackLinkRow,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 
 /** Cheap content digest. Included so a same-length edit still wakes the reader;
  *  the raw string is not, because a channel of 8k-character messages would

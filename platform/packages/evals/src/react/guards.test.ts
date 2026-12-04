@@ -1,6 +1,6 @@
 /**
  * Guards on the shared views, which render inside hosts with different
- * styling and React versions (codecast and union on 19, eaiden on 18):
+ * styling and React versions (swarm and union on 19, eaiden on 18):
  * - every class name is an `ev-*` rule (no Tailwind or host utilities);
  * - no React-19-only API, so the `react >=18` peer stays true;
  * - components import no CSS: a host imports `styles.css` and `tokens.css` once;

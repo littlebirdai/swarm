@@ -16,7 +16,7 @@ import { type AppServerThreadEntry } from "./codexTurnRecovery.js";
 import { isAppServerManagedCodexSessionHead } from "./codexWatcher.js";
 import { CodexAppServer, type ThreadItem } from "./codex-app-server.js";
 import { SyncService } from "./syncService.js";
-import { type RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import { type RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import { logError } from "./daemon-log.js";
 import { heartbeatHost, type HeartbeatHost } from "./heartbeat-host.js";
 
@@ -195,7 +195,7 @@ export function isAppServerOwnedCodexTranscript(
   return !!forkParentId && pendingForkParents.has(forkParentId);
 }
 
-/** A rollout the app-server forked from a codecast import (a `codecast-fork-*`
+/** A rollout the app-server forked from a codecast import (a `swarm-fork-*`
  *  file written by generateCodexJsonl) starts with the whole imported history
  *  replayed under fresh item ids and fork-time timestamps. Nothing in that
  *  prefix is new: it is the conversation's own past, already in Convex. If the
@@ -211,7 +211,7 @@ export function isImportBornCodexRolloutFirstSight(
   return (
     lastPosition === 0 &&
     !!forkParentFileName &&
-    forkParentFileName.startsWith("codecast-fork-")
+    forkParentFileName.startsWith("swarm-fork-")
   );
 }
 

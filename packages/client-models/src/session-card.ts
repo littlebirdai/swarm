@@ -1,10 +1,10 @@
-import { isAdoptedChild } from "@codecast/inbox/inboxMembership";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
-import type { InboxSession } from "@codecast/client-store/inbox-store";
-import { cleanTitle } from "@codecast/render/conversation-processor";
+import { isAdoptedChild } from "@swarm/inbox/inboxMembership";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { nestParentIdOf } from "@swarm/convex/convex/ccAccountsShared";
+import type { InboxSession } from "@swarm/client-store/inbox-store";
+import { cleanTitle } from "@swarm/render/conversation-processor";
 import { conversationTitle } from "./conversation-title";
-import { promptTitle } from "@codecast/hosted-assistant/assistant";
+import { promptTitle } from "@swarm/hosted-assistant/assistant";
 
 // Small pure pieces of the inbox session card (components/inbox), shared with
 // its container.

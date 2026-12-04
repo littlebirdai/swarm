@@ -1,6 +1,6 @@
 /**
  * A cloud session's working folder kept in step with a copy on this laptop
- * (`cast remote sync`, the web's "Mirror edits"): the laptop copy is a
+ * (`swarm remote sync`, the web's "Mirror edits"): the laptop copy is a
  * worktree of the laptop's repo, and the two sides trade changes both ways.
  *
  * One tick reads both sides (cloud/syncSide.ts: the same program on each, so
@@ -158,7 +158,7 @@ export async function overlayTree(
   paths: string[],
 ): Promise<string> {
   if (!paths.length || tree === from) return paths.length ? from : tree;
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-overlay-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-overlay-"));
   try {
     const env = { GIT_INDEX_FILE: path.join(tmp, "index") };
     await git(dir, ["read-tree", tree], env);
@@ -429,7 +429,7 @@ export async function ensureSyncWorktree(
   repoRoot: string,
   name: string,
 ): Promise<string> {
-  const dir = path.join(repoRoot, ".codecast", "worktrees", name);
+  const dir = path.join(repoRoot, ".swarm", "worktrees", name);
   if (!fs.existsSync(path.join(dir, ".git")))
     await git(repoRoot, ["worktree", "add", "--detach", dir, "HEAD"]);
   return dir;

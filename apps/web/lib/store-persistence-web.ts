@@ -1,7 +1,7 @@
 import {
   configureStorePersistence,
   type StorePersistenceAdapter,
-} from "@codecast/client-store/store-persistence";
+} from "@swarm/client-store/store-persistence";
 import {
   CACHE_SCHEMA_VERSION,
   PERSISTENCE_AVAILABLE,

@@ -144,7 +144,7 @@ describe("whole-body doc writes carry the base they were computed from", () => {
     expect(second.body.reason).toBe("stale");
     expect(second.body.error).toMatch(/changed since you read it/);
     expect(second.body.error).toMatch(/Riley/);
-    expect(second.body.error).toMatch(/cast doc show/);
+    expect(second.body.error).toMatch(/swarm doc show/);
     expect(await w.stored()).toBe("# Plan\n\nB's version");
   });
 
@@ -665,7 +665,7 @@ describe("review round 2", () => {
     });
     expect(doc.status).toBe(409);
     expect(doc.body.reason).toBe("no_base");
-    expect(doc.body.error).toMatch(/cast doc show/);
+    expect(doc.body.error).toMatch(/swarm doc show/);
     const created = (
       await w.post("/cli/plans/create", {
         api_token: w.tokA,
@@ -810,7 +810,7 @@ describe("review round 1", () => {
       body: "# Ship\n\nthree",
       base: created.doc_revision,
     });
-    expect(r.body.error).toContain(`cast doc show ${created.doc_id}`);
+    expect(r.body.error).toContain(`swarm doc show ${created.doc_id}`);
   });
 
   test("the assistant's rewrite from an old read_doc is refused", async () => {

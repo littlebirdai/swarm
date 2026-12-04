@@ -22,7 +22,7 @@ import {
   APPROVAL_ANSWERS,
   approvalButtonLabel,
   routineYesWords,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import { stepAsk } from "@platform/assistant/steps";
 import { AssistantMark } from "../simple/AssistantMark";
 
@@ -152,7 +152,7 @@ export function EveryoneFooter() {
           Privacy
         </Link>
         <Link href="/" className={`${link} ml-auto`}>
-          Are you a developer? See Codecast for teams
+          Are you a developer? See Swarm for teams
         </Link>
       </div>
     </footer>

@@ -2,7 +2,7 @@
 // Reads come from the doc's elements (useLiveElements), folded into a model
 // and a recalculating Workbook held across renders and synced by diff, so an
 // edit re-evaluates only what depends on it. Writes are element ops from
-// @codecast/artifacts/sheets through live.apply. Other participants'
+// @swarm/artifacts/sheets through live.apply. Other participants'
 // selections and an agent's write range are outlined in their color.
 import {
   useCallback,
@@ -16,7 +16,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Radio } from "lucide-react";
-import type { ArtifactOp, ArtifactPresence, Json } from "@codecast/artifacts";
+import type { ArtifactOp, ArtifactPresence, Json } from "@swarm/artifacts";
 import {
   a1,
   findMatcher,
@@ -635,7 +635,7 @@ export default function SheetView({
     (hit: GridHit) => {
       if (hit.zone !== "cell") return;
       const v = S.current.wb.value(S.current.activeTabId, hit.col, hit.row);
-      // A live-query row names a codecast object: double-click opens it.
+      // A live-query row names a swarm object: double-click opens it.
       if (
         queryTabRef.current &&
         typeof v === "string" &&

@@ -3,7 +3,7 @@ import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useOverflows } from "../../../hooks/useOverflows";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { copyToClipboard } from "../../../lib/utils";
 import { entityRemarkPlugins } from "../../../lib/remarkEntityIds";
 import {

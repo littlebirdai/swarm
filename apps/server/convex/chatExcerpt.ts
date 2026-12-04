@@ -5,7 +5,7 @@
 
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { isSilentAgentRow } from "@codecast/chat";
+import { isSilentAgentRow } from "@swarm/chat";
 import { displayName } from "./lib/displayNames";
 import { oneLine } from "./chatText";
 

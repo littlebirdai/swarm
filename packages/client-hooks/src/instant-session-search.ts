@@ -8,35 +8,35 @@
 // return, so a surface renders one list and never branches on where a row came
 // from — except to say, honestly, that content search is still running.
 import { useDeferredValue, useMemo } from "react";
-import { normalizeQueryQuotes } from "@codecast/search/tokenize";
-import { parseSessionQuery } from "@codecast/search/sessionQuery";
-import type { WorkState } from "@codecast/sessions/workState";
+import { normalizeQueryQuotes } from "@swarm/search/tokenize";
+import { parseSessionQuery } from "@swarm/search/sessionQuery";
+import type { WorkState } from "@swarm/sessions/workState";
 import {
   useInboxStore,
   type InboxSession,
-} from "@codecast/client-store/inbox-store";
-import { filterInboxScopeFromState } from "@codecast/client-store/inbox/view/inbox-membership";
+} from "@swarm/client-store/inbox-store";
+import { filterInboxScopeFromState } from "@swarm/client-store/inbox/view/inbox-membership";
 import {
   sessionPlacement,
   isSub,
-} from "@codecast/client-store/inbox/utils/session-classify";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { promptTitle } from "@codecast/hosted-assistant/assistant";
-import { ownTitle } from "@codecast/client-models/conversation-title";
-import { cleanTitle } from "@codecast/render/conversation-processor";
+} from "@swarm/client-store/inbox/utils/session-classify";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { promptTitle } from "@swarm/hosted-assistant/assistant";
+import { ownTitle } from "@swarm/client-models/conversation-title";
+import { cleanTitle } from "@swarm/render/conversation-processor";
 import {
   sessionCardTitle,
   sessionTitleText,
-} from "@codecast/client-models/session-card";
-import { matchScore, textWords } from "@codecast/client-models/mention-ranking";
+} from "@swarm/client-models/session-card";
+import { matchScore, textWords } from "@swarm/client-models/mention-ranking";
 import {
   identityLine,
   identityRowOf,
   identitySig,
   type IdentityPrefs,
   type IdentityRow,
-} from "@codecast/client-models/session-identity";
+} from "@swarm/client-models/session-identity";
 import { identityPrefsNow } from "./use-identity-prefs";
 
 export type SessionSearchRow = {

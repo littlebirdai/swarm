@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { Text } from "@/components/Themed";
 import {
   Theme,
@@ -16,7 +16,7 @@ import {
   themedStyles,
   useTheme,
 } from "@/constants/Theme";
-import { CALL_PUSH_TYPE_RING } from "@codecast/calls/callPush";
+import { CALL_PUSH_TYPE_RING } from "@swarm/calls/callPush";
 import { useAuth } from "@/lib/auth";
 import {
   acceptInvite,
@@ -25,11 +25,11 @@ import {
   setMuted,
   subscribeCall,
 } from "@/lib/calls/callManager";
-import { isCallSessionActive } from "@codecast/calls/call-session-controller";
+import { isCallSessionActive } from "@swarm/calls/call-session-controller";
 import { startRinging, stopRinging } from "@/lib/calls/ringtone";
 import { callKitAvailable } from "@/lib/calls/callKit";
 import { useRoomRecordingMark } from "@/lib/calls/recordingMark";
-import { isRecordingFilming } from "@codecast/calls/callRecordings";
+import { isRecordingFilming } from "@swarm/calls/callRecordings";
 import { RecordingNotice } from "./RecordingNotice";
 import { LivePulse } from "./LiveRooms";
 import * as Notifications from "expo-notifications";

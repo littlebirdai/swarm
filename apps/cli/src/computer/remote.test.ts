@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { WebSocket } from "ws";
-import { isolateCodecastDir } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "../test-helpers/swarmDir.js";
 import { freePort } from "../browser/instance.js";
 import { startBridgeHost } from "../browser/bridge/host.js";
 import {
@@ -81,7 +81,7 @@ function fakeHelper(
       if ((p as { app?: string }).app === "denied")
         throw new ComputerError(
           "permission_denied",
-          "Accessibility is not granted to the codecast computer helper",
+          "Accessibility is not granted to the swarm computer helper",
         );
       return {
         ...snap("x"),
@@ -198,7 +198,7 @@ const refusal = async (p: Promise<unknown>) => {
   throw new Error("expected a refusal");
 };
 
-describe("cast computer --on laptop through the bridge", () => {
+describe("swarm computer --on laptop through the bridge", () => {
   test("without the grant every verb is refused, names what is missing, and never reaches the helper", async () => {
     const r = await rig({ granted: false });
     const err = await refusal(
@@ -206,7 +206,7 @@ describe("cast computer --on laptop through the bridge", () => {
     );
     expect(err.code).toBe("remote_refused");
     expect(err.message).toContain("mbp has not let this host drive its apps");
-    expect(err.message).toContain("cast computer remote grant --host i-1");
+    expect(err.message).toContain("swarm computer remote grant --host i-1");
     expect(r.calls).toEqual([]);
   });
 
@@ -316,7 +316,7 @@ describe("cast computer --on laptop through the bridge", () => {
     expect(err.message).toContain(
       "mbp's computer helper: Accessibility is not granted",
     );
-    expect(err.message).toContain("cast devices setup mbp computer --start");
+    expect(err.message).toContain("swarm devices setup mbp computer --start");
   });
 
   test("a host whose Chrome was turned off keeps its apps, and its token reaches no Chrome route", async () => {

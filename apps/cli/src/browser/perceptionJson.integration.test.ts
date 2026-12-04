@@ -92,7 +92,7 @@ if (args[0] === "snapshot") {
     registerBrowserCommand(program, { detectCurrentSessionId: () => "fixture" });
     const { recallSnapshotRef } = await import(${file("refMemory.ts")});
     process.on("exit", () => writeFileSync(process.env.FIXTURE_MEMORY, JSON.stringify(recallSnapshotRef(engine.realSessionKey(engine.engineSession(() => "fixture")), "e2"))));
-    await program.parseAsync(["bun", "cast", "browser", ...${JSON.stringify(args)}]);
+    await program.parseAsync(["bun", "swarm", "browser", ...${JSON.stringify(args)}]);
   `,
     ],
     {
@@ -100,9 +100,9 @@ if (args[0] === "snapshot") {
       stderr: "pipe",
       env: {
         ...process.env,
-        CODECAST_DIR: path.join(dir, "state"),
-        CAST_BROWSER_LEGACY: driver === "direct" ? "1" : "0",
-        CAST_BROWSER_ENGINE: engine,
+        SWARM_DIR: path.join(dir, "state"),
+        SWARM_BROWSER_LEGACY: driver === "direct" ? "1" : "0",
+        SWARM_BROWSER_ENGINE: engine,
         FIXTURE_IMAGE: image,
         FIXTURE_CALLS: path.join(dir, "calls.jsonl"),
         FIXTURE_MEMORY: path.join(dir, "memory.json"),

@@ -16,7 +16,7 @@ import { newSlug, newSecret } from "./lib/slug";
 import { lineDiff, accessSummary } from "./lib/artifactRules";
 import { kTokenFor, eTokenFor } from "./lib/artifactGates";
 import { brandArtifactHtml } from "./artifactPages";
-import { pageAgentChip, PAGE_AGENT_PICKUP_MS } from "@codecast/pages/pageAgent";
+import { pageAgentChip, PAGE_AGENT_PICKUP_MS } from "@swarm/pages/pageAgent";
 import { normalizeAssetPath } from "./artifactsHttp";
 
 const SLUG = "abcdefghijkl";
@@ -799,7 +799,7 @@ describe("brandArtifactHtml", () => {
     title: "Q3 <Report>",
     author: "Ashot",
     updatedAt: 1700000000000,
-    shareUrl: "https://codecast.sh/a/x1",
+    shareUrl: "https://swarm.littlebird.ai/a/x1",
   };
 
   test("injects the bar after <body> and og meta after <head>", () => {
@@ -866,14 +866,18 @@ describe("brandArtifactHtml", () => {
       sessionConversationId: full,
       sessionTitle: "T",
     });
-    expect(out).toContain(`href="https://codecast.sh/conversation/${full}"`);
+    expect(out).toContain(
+      `href="https://swarm.littlebird.ai/conversation/${full}"`,
+    );
     // A row published before the id was stored still links something.
     const legacy = brandArtifactHtml("<body></body>", {
       ...opts,
       sessionShortId: "jx7etg8",
       sessionTitle: "T",
     });
-    expect(legacy).toContain('href="https://codecast.sh/conversation/jx7etg8"');
+    expect(legacy).toContain(
+      'href="https://swarm.littlebird.ai/conversation/jx7etg8"',
+    );
   });
 
   test("accessSummary reports the session-link toggle", () => {
@@ -891,7 +895,7 @@ describe("brandArtifactHtml", () => {
 
   test("carries the share url into the bar config (no copy button on the bar)", () => {
     const out = brandArtifactHtml("<body></body>", opts);
-    expect(out).toContain('"shareUrl":"https://codecast.sh/a/x1"');
+    expect(out).toContain('"shareUrl":"https://swarm.littlebird.ai/a/x1"');
     expect(out).not.toContain('id="__cc_copy"');
   });
 
@@ -906,12 +910,12 @@ describe("brandArtifactHtml", () => {
       ...opts,
       version: 5,
       currentVersion: 5,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1",
     });
     expect(out).toContain('id="__cc_ver"');
     expect(out).toContain(">v5 <svg");
     expect(out).toContain(
-      '"metaUrl":"https://convex.codecast.sh/cli/a/x1?meta=1"',
+      '"metaUrl":"https://convex.swarm.littlebird.ai/cli/a/x1?meta=1"',
     );
     expect(out).toContain('"version":5');
     expect(out).toContain('"currentVersion":5');
@@ -923,7 +927,7 @@ describe("brandArtifactHtml", () => {
       ...opts,
       version: 2,
       currentVersion: 5,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1",
     });
     expect(out).toContain(">v2 (old) <svg");
     expect(out).toContain('id="__cc_latest"');
@@ -932,7 +936,7 @@ describe("brandArtifactHtml", () => {
   test("comment chip shows the open count and embeds it in the config", () => {
     const out = brandArtifactHtml("<body></body>", {
       ...opts,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1",
       commentCount: 3,
     });
     expect(out).toContain('id="__cc_ccount"');
@@ -943,7 +947,7 @@ describe("brandArtifactHtml", () => {
   test("zero comments renders an empty chip and a zero config count", () => {
     const out = brandArtifactHtml("<body></body>", {
       ...opts,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1",
       commentCount: 0,
     });
     expect(out).toContain('id="__cc_ccount"></span>');
@@ -953,7 +957,7 @@ describe("brandArtifactHtml", () => {
   test("interactive bar ships the comments, manage, and history panels", () => {
     const out = brandArtifactHtml("<body></body>", {
       ...opts,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1",
     });
     expect(out).toContain('id="__cc_cpanel"');
     expect(out).toContain('id="__cc_mgr"');
@@ -965,7 +969,7 @@ describe("brandArtifactHtml", () => {
   test("the agent chip ships only on a page with a publishing session, and the script parses", () => {
     const meta = {
       ...opts,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1",
     };
     const withAgent = brandArtifactHtml("<body></body>", {
       ...meta,
@@ -993,7 +997,7 @@ describe("brandArtifactHtml", () => {
       ...opts,
       version: 2,
       currentVersion: 3,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1",
       commentCount: 2,
     });
     const scripts = [...out.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
@@ -1008,7 +1012,7 @@ describe("brandArtifactHtml", () => {
   test("the bar echoes the gate tokens it was served with on every write", () => {
     const out = brandArtifactHtml("<body></body>", {
       ...opts,
-      metaUrl: "https://convex.codecast.sh/cli/a/x1?meta=1&k=tok",
+      metaUrl: "https://convex.swarm.littlebird.ai/cli/a/x1?meta=1&k=tok",
       commentsEnabled: true,
     });
     expect(out).toContain('var gateK=qs.get("k")||"";');

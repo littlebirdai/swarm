@@ -57,7 +57,7 @@ export class WorkerHost {
     readonly kind: "probe",
     private readonly options: WorkerHostOptions = {},
   ) {
-    if (process.env.CODECAST_WORKER === "1")
+    if (process.env.SWARM_WORKER === "1")
       throw new Error("nested worker runtime refused");
     this.wall = this.wallNow();
     this.mono = this.monoNow();

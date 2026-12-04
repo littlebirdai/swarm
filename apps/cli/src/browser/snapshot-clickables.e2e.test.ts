@@ -3,13 +3,13 @@
  *
  * The unit tests in snapshot.test.ts fake CDP, so they prove the wiring but
  * not the DOM query — and the DOM query is the whole feature. This drives a
- * headless Chrome over the same CDP path `cast browser` uses, so what it
+ * headless Chrome over the same CDP path `swarm browser` uses, so what it
  * asserts is what an agent sees: a styled <div> gets a ref, that ref clicks,
  * and the contenteditable takes typed text.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { connectTestChrome } from "./chrome-pipe.testkit.js";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -184,15 +184,15 @@ describe.skipIf(!chrome)("role-less controls in a real page", () => {
     // Runtime.releaseObjectGroup) have to survive the trip like every other.
     // Real host, real protocol, real Chrome — only background.js is a double.
     //
-    // Why the temp CODECAST_DIR: testBridgeHost writes the machine's bridge
+    // Why the temp SWARM_DIR: testBridgeHost writes the machine's bridge
     // state file, and that file holds the token the human's extension is
     // paired with. Writing the test token there unpairs their Chrome until
-    // they re-run `cast browser extension setup` (ct-49554).
+    // they re-run `swarm browser extension setup` (ct-49554).
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-bridge-"));
     let host: Awaited<ReturnType<typeof testBridgeHost>> | undefined;
     let extension: FakeExtension | undefined;
     let viaBridge: CdpConnection | undefined;
-    const restoreEnv = patchEnv({ CODECAST_DIR: dir });
+    const restoreEnv = patchEnv({ SWARM_DIR: dir });
     try {
       host = await testBridgeHost();
       const tabId = 4242;

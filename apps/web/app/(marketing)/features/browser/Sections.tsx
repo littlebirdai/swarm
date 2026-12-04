@@ -61,7 +61,7 @@ export function TabGroupSection() {
       title="Agent tabs open in a Cast group in your own Chrome"
       lede={
         <>
-          The codecast extension lets agent sessions open tabs in the Chrome you
+          The swarm extension lets agent sessions open tabs in the Chrome you
           already use. Every agent tab opens in the background, inside a red{" "}
           <strong style={{ color: CAST_RED }}>Cast</strong> group. Your own
           tabs, windows and focus stay where you left them.
@@ -1123,7 +1123,7 @@ export function SafetySection() {
           <Wire label="websocket" />
           <Node title="bridge host" sub="127.0.0.1 only" accent />
           <Wire label="websocket" dir="left" note="extension connects out" />
-          <Node title="Codecast extension" sub="in your Chrome profile" />
+          <Node title="Swarm extension" sub="in your Chrome profile" />
           <Wire label="chrome.debugger" />
           <Node title="the Cast tabs" sub="that sessions opened" red />
         </div>
@@ -1570,7 +1570,7 @@ const LIMITS: { q: string; a: ReactNode }[] = [
           target="_blank"
           rel="noreferrer"
         >
-          Codecast extension
+          Swarm extension
         </a>{" "}
         installed in the profile you want agents to use, and paired once with
         the computer: click <b>Pair</b> on the Browser card in Agent features,
@@ -1595,7 +1595,7 @@ const LIMITS: { q: string; a: ReactNode }[] = [
       <>
         Chrome throttles background tabs, and on a busy machine a hidden tab can
         go quiet for tens of seconds. Steps report what they are waiting on.
-        Restarting Chrome through codecast (<C>cast browser chrome restart</C>)
+        Restarting Chrome through swarm (<C>cast browser chrome restart</C>)
         adds the switch that keeps agent tabs at normal priority, and agents
         batch steps to cut the rest.
       </>

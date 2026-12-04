@@ -5,9 +5,9 @@
 import {
   DEFAULT_LINE_CARDS_CAP,
   type RoleDailyCaps,
-} from "@codecast/org/orgCapacity";
-import { autonomyOn, defaultTrustFor } from "@codecast/org/roleAutonomy";
-import { utcDayKey } from "@codecast/line/flowMap";
+} from "@swarm/org/orgCapacity";
+import { autonomyOn, defaultTrustFor } from "@swarm/org/roleAutonomy";
+import { utcDayKey } from "@swarm/line/flowMap";
 
 /** The UTC day (yyyy-mm-dd) today's counters count: the shared utcDayKey. */
 export const utcDay: (now: number) => string = utcDayKey;

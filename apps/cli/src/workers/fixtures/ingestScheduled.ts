@@ -10,7 +10,7 @@ import {
   handleCursorTranscriptEvent,
   heartbeatTick,
   registerTranscriptDirWatcher,
-} from "@codecast/transcript-ingest";
+} from "@swarm/transcript-ingest";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const until = (check: () => boolean) =>
   pollUntil(check, "scheduled production condition");
@@ -315,7 +315,7 @@ export async function scheduledReview(f: any) {
       fs.statSync(r.descriptor.file).mtimeMs,
     ]);
     let beats = 0;
-    process.env.CODECAST_PAUSED = "1";
+    process.env.SWARM_PAUSED = "1";
     // The daemon's heartbeat tick, every 5ms with the clock a full interval on.
     timer = setInterval(() => {
       now += HEARTBEAT_INTERVAL_MS + 1;
@@ -330,7 +330,7 @@ export async function scheduledReview(f: any) {
     assert.deepEqual(attempts, attemptsBefore);
     assert.equal(rows.length, 0);
     d.fixtureRetry.saveDaemonState({ authExpired: true });
-    delete process.env.CODECAST_PAUSED;
+    delete process.env.SWARM_PAUSED;
     const authBeat = beats;
     await until(() => beats >= authBeat + 3);
     assert.deepEqual(attempts, attemptsBefore);
@@ -377,7 +377,7 @@ export async function scheduledReview(f: any) {
       stopped: true,
     };
   } finally {
-    delete process.env.CODECAST_PAUSED;
+    delete process.env.SWARM_PAUSED;
     d.fixtureRetry.saveDaemonState({ authExpired: false });
     if (timer) clearInterval(timer);
     owner.stop();

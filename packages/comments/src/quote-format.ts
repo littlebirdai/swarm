@@ -3,7 +3,7 @@
 // blockquote (`> ...`), which both renders as a quote in the thread and reads as
 // a quote to the agent. A comment is that blockquote followed by the user's reply.
 
-import type { OrgReplyVerdict } from "@codecast/org/orgProposal";
+import type { OrgReplyVerdict } from "@swarm/org/orgProposal";
 import type { CodeAnchorText } from "./codeAnchor";
 
 // A person's answer to one card of an org proposal (org-staffing.md S39),
@@ -278,7 +278,7 @@ export function formatDocFeedback(
   const note = (extra || "").trim();
   const lines = [
     `Feedback on document "${title || "Untitled"}" (doc \`${docId}\`).`,
-    `To apply edits use \`cast doc edit ${docId} --old "text to find" --new "replacement"\` (or \`--title\` to rename): this document lives in the database, not the filesystem; do not use file Read/Write/Edit.`,
+    `To apply edits use \`swarm doc edit ${docId} --old "text to find" --new "replacement"\` (or \`--title\` to rename): this document lives in the database, not the filesystem; do not use file Read/Write/Edit.`,
     "",
     body || "Changes requested.",
   ];

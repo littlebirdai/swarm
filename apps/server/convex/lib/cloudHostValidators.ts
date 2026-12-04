@@ -8,13 +8,13 @@ import { v } from "convex/values";
 import {
   CLOUD_HOST_ACTIONS,
   CLOUD_HOST_SIZES,
-} from "@codecast/cloud-hosts/cloudHostReport";
-import { CLOUD_PLACEMENT_STEPS } from "@codecast/cloud-hosts/cloudPlacementProgress";
+} from "@swarm/cloud-hosts/cloudHostReport";
+import { CLOUD_PLACEMENT_STEPS } from "@swarm/cloud-hosts/cloudPlacementProgress";
 import {
   LOCAL_MIRROR_MODES,
   LOCAL_MIRROR_STATUSES,
   SYNC_SKIP_REASONS,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 
 // A cloud host's own readiness (its heartbeat) and its managing laptop's report
 // (AWS state, cost, images, held logins, last action): packages/cloud-hosts/src/cloudHostReport.ts.
@@ -50,7 +50,7 @@ export const hostReadinessValidator = v.object({
     }),
   ),
   logins: v.optional(v.array(v.string())),
-  cast_version: v.optional(v.string()),
+  swarm_version: v.optional(v.string()),
   run_ends_at: v.optional(v.number()),
   at: v.number(),
 });
@@ -61,7 +61,7 @@ export const cloudHostReportValidator = v.object({
   provider: v.union(
     v.literal("aws"),
     v.literal("scaleway-mac"),
-    v.literal("codecast"),
+    v.literal("swarm"),
     v.literal("namespace"),
   ),
   region: v.optional(v.string()),

@@ -2,7 +2,7 @@ import { setScopeCursor } from "../../test-helpers/scope-replay-fixtures";
 import { expect, test } from "bun:test";
 import { act } from "react";
 import { ConvexError } from "convex/values";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { webBuilders } from "../../test-helpers/builders";
 import { button } from "../../test-helpers/composer-control-fixture";
 import { mountWeb } from "../../test-helpers/mountWeb";
@@ -11,7 +11,7 @@ import { testToasts } from "../../test-helpers/testToasts";
 import { DispatchFailureToast } from "../dispatch-failure-toast";
 import { ProjectSwitcher } from "./session-controls";
 import { useSyncDeliveryReceipts } from "../../hooks/useSyncDeliveryReceipts";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 
 const builders = webBuilders("session-move-refusal.mount.test.tsx");
 const path = "/Users/me/source/project";

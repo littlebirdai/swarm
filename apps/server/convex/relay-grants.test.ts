@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { parseRelayGrantClaims } from "@codecast/relay-contract";
+import { parseRelayGrantClaims } from "@swarm/relay-contract";
 import type { FunctionReturnType } from "convex/server";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

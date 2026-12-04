@@ -1,6 +1,6 @@
 // /connect/whisk: where Whisk sends the browser back after the person
 // approves (or declines) connecting their mail and calendar. Whisk registers
-// exactly this path on codecast.sh, and its query carries a one-time code
+// exactly this path on swarm.littlebird.ai, and its query carries a one-time code
 // (`whisk_code`) and our signed `state`. This page reads them once, clears
 // them from the address bar (the code is a credential), and hands them to
 // whisk.finishConnect from the signed-in session, which checks the state
@@ -16,15 +16,15 @@
 import { useRef, useState } from "react";
 import { useAction, useConvexAuth } from "convex/react";
 import { Link, useNavigate } from "react-router";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { WHISK_RETURN_PATH } from "@codecast/convex/convex/lib/whisk";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { WHISK_RETURN_PATH } from "@swarm/convex/convex/lib/whisk";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { WHISK_RETURN_KEY } from "../../../lib/connectorReturn";
 import { returnStash, type StashedReturn } from "../../../lib/returnStash";
 import { settingsPathFor } from "../../../lib/settingsSections";
 import { AppLoader } from "../../../components/AppLoader";
 
-const stash = returnStash("codecast-whisk-return", "Whisk");
+const stash = returnStash("swarm-whisk-return", "Whisk");
 
 /** Sign-in that comes back here to finish. */
 export const WHISK_SIGN_IN_URL = `/login?reason=whisk&return_to=${encodeURIComponent(WHISK_RETURN_PATH)}`;
@@ -110,8 +110,8 @@ export default function WhiskReturn() {
     <main className="min-h-screen bg-sol-bg flex items-center justify-center p-8">
       <div className="w-full max-w-sm text-center">
         <p className="text-sm leading-relaxed text-sol-text-muted">
-          Sign in to codecast in this browser, then connect your mail and
-          calendar again.
+          Sign in to swarm in this browser, then connect your mail and calendar
+          again.
         </p>
         <Link
           to="/login"

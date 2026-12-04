@@ -11,7 +11,7 @@ export const meta: SurfaceMeta = {
   sources: surfaceSources(
     "review-note",
     "apps/cli/src/workflow/templates/line/review.md",
-    "apps/cli/src/workflow/templates/decide.cast",
+    "apps/cli/src/workflow/templates/decide.swarm",
   ),
   reps: { check: 5 },
   // One Opus call over up to ~45k tokens of review session, plus two Sonnet graders.

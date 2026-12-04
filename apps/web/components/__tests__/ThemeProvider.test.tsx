@@ -14,7 +14,7 @@ const previous = new Map<string, { present: boolean; value: unknown }>();
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   // An app route: "/" opens locked to light (lib/themeBootLock.ts), which the boot lock test below covers.
-  url: "https://local.codecast.sh/inbox",
+  url: "https://local.swarm.littlebird.ai/inbox",
 });
 
 beforeAll(() => {
@@ -115,7 +115,7 @@ afterAll(() => {
 
 describe("ThemeProvider shared dark mode", () => {
   test("uses the local cache until the user preference arrives, without writing it back", async () => {
-    localStorage.setItem("codecast-theme", "dark");
+    localStorage.setItem("swarm-theme", "dark");
     await act(async () =>
       root.render(
         <ThemeProvider>
@@ -136,7 +136,7 @@ describe("ThemeProvider shared dark mode", () => {
     expect(host.textContent).toBe("light");
     expect(document.documentElement.classList.contains("light")).toBe(true);
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(localStorage.getItem("codecast-theme")).toBe("light");
+    expect(localStorage.getItem("swarm-theme")).toBe("light");
     expect(
       (useInboxStore.getState().clientState.ui as Record<string, unknown>)[
         "theme:ts"
@@ -145,7 +145,7 @@ describe("ThemeProvider shared dark mode", () => {
   });
 
   test("the user preference beats a conflicting cache on mount", async () => {
-    localStorage.setItem("codecast-theme", "light");
+    localStorage.setItem("swarm-theme", "light");
     useInboxStore
       .getState()
       .syncTable("clientState", { ui: { theme: "dark", "theme:ts": 100 } });
@@ -158,7 +158,7 @@ describe("ThemeProvider shared dark mode", () => {
     );
 
     expect(host.textContent).toBe("dark");
-    expect(localStorage.getItem("codecast-theme")).toBe("dark");
+    expect(localStorage.getItem("swarm-theme")).toBe("dark");
     expect(
       (useInboxStore.getState().clientState.ui as Record<string, unknown>)[
         "theme:ts"
@@ -198,7 +198,7 @@ describe("ThemeProvider shared dark mode", () => {
 
     await act(async () => host.querySelector("button")!.click());
     expect(host.textContent).toBe("light");
-    expect(localStorage.getItem("codecast-theme")).toBe("light");
+    expect(localStorage.getItem("swarm-theme")).toBe("light");
   });
 
   test("an open popup follows replicated changes in both directions without sending a new preference", async () => {
@@ -226,7 +226,7 @@ describe("ThemeProvider shared dark mode", () => {
       });
       expect(host.textContent).toBe(theme);
       expect(document.documentElement.classList.contains(theme)).toBe(true);
-      expect(localStorage.getItem("codecast-theme")).toBe(theme);
+      expect(localStorage.getItem("swarm-theme")).toBe(theme);
       expect(
         (useInboxStore.getState().clientState.ui as Record<string, unknown>)[
           "theme:ts"
@@ -236,7 +236,7 @@ describe("ThemeProvider shared dark mode", () => {
   });
 
   test("ignores an invalid cached theme", async () => {
-    localStorage.setItem("codecast-theme", "invalid");
+    localStorage.setItem("swarm-theme", "invalid");
     await act(async () =>
       root.render(
         <ThemeProvider>
@@ -251,7 +251,7 @@ describe("ThemeProvider shared dark mode", () => {
 
 describe("ThemeProvider Minimal style", () => {
   test("boots from local storage and switches back to Classic locally first", async () => {
-    localStorage.setItem("codecast-visual-style", "minimal");
+    localStorage.setItem("swarm-visual-style", "minimal");
     await act(async () =>
       root.render(
         <ThemeProvider>
@@ -271,7 +271,7 @@ describe("ThemeProvider Minimal style", () => {
     expect(document.documentElement.classList.contains("minimal-style")).toBe(
       false,
     );
-    expect(localStorage.getItem("codecast-visual-style")).toBe("classic");
+    expect(localStorage.getItem("swarm-visual-style")).toBe("classic");
     expect(useInboxStore.getState().clientState.ui?.visual_style).toBe(
       "classic",
     );
@@ -291,14 +291,14 @@ describe("ThemeProvider Minimal style", () => {
     );
 
     expect(host.textContent).toBe("minimal");
-    expect(localStorage.getItem("codecast-visual-style")).toBe("minimal");
+    expect(localStorage.getItem("swarm-visual-style")).toBe("minimal");
     expect(document.documentElement.classList.contains("minimal-style")).toBe(
       true,
     );
   });
 
   test("migrates the legacy Codex preference to Minimal", async () => {
-    localStorage.setItem("codecast-visual-style", "codex");
+    localStorage.setItem("swarm-visual-style", "codex");
     useInboxStore.setState({
       clientState: { ui: { visual_style: "codex" } as any },
       clientStateInitialized: true,
@@ -312,7 +312,7 @@ describe("ThemeProvider Minimal style", () => {
     );
 
     expect(host.textContent).toBe("minimal");
-    expect(localStorage.getItem("codecast-visual-style")).toBe("minimal");
+    expect(localStorage.getItem("swarm-visual-style")).toBe("minimal");
     expect(document.documentElement.classList.contains("minimal-style")).toBe(
       true,
     );
@@ -333,8 +333,8 @@ describe("ThemeProvider lock", () => {
   }
 
   test("holds light Classic over a dark Minimal viewer, keeps their preference, and restores it on release", async () => {
-    localStorage.setItem("codecast-theme", "dark");
-    localStorage.setItem("codecast-visual-style", "minimal");
+    localStorage.setItem("swarm-theme", "dark");
+    localStorage.setItem("swarm-visual-style", "minimal");
     await act(async () =>
       root.render(
         <ThemeProvider>
@@ -358,8 +358,8 @@ describe("ThemeProvider lock", () => {
     expect(document.documentElement.className.split(" ").sort()).toEqual([
       "light",
     ]);
-    expect(localStorage.getItem("codecast-theme")).toBe("dark");
-    expect(localStorage.getItem("codecast-visual-style")).toBe("minimal");
+    expect(localStorage.getItem("swarm-theme")).toBe("dark");
+    expect(localStorage.getItem("swarm-visual-style")).toBe("minimal");
 
     await act(async () =>
       root.render(
@@ -377,10 +377,10 @@ describe("ThemeProvider lock", () => {
 
 describe("ThemeProvider boot lock", () => {
   test("the homepage never paints the stored theme, and the app gets it back once the page's lock lets go", async () => {
-    dom.reconfigure({ url: "https://local.codecast.sh/" });
+    dom.reconfigure({ url: "https://local.swarm.littlebird.ai/" });
     try {
-      localStorage.setItem("codecast-theme", "dark");
-      localStorage.setItem("codecast-visual-style", "minimal");
+      localStorage.setItem("swarm-theme", "dark");
+      localStorage.setItem("swarm-visual-style", "minimal");
       const seen: string[] = [];
       const watch = new MutationObserver(() =>
         seen.push(document.documentElement.className),
@@ -431,9 +431,9 @@ describe("ThemeProvider boot lock", () => {
       expect(document.documentElement.classList.contains("minimal-style")).toBe(
         true,
       );
-      expect(localStorage.getItem("codecast-theme")).toBe("dark");
+      expect(localStorage.getItem("swarm-theme")).toBe("dark");
     } finally {
-      dom.reconfigure({ url: "https://local.codecast.sh/inbox" });
+      dom.reconfigure({ url: "https://local.swarm.littlebird.ai/inbox" });
     }
   });
 });

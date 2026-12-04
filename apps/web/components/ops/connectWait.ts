@@ -65,10 +65,10 @@ export function connectWait(
     return fresh.manifest_fetched_at
       ? {
           state: "connected",
-          label: "Connected · codecast.json read",
+          label: "Connected · swarm.json read",
           reason: null,
         }
-      : { state: "waiting", label: "Reading codecast.json", reason: null };
+      : { state: "waiting", label: "Reading swarm.json", reason: null };
   if (fresh.last_poll_at)
     return {
       state: "connected",
@@ -91,8 +91,8 @@ export function connectWait(
 /** The test event a keyed source's key sends from the browser, the same item the overview's check command sends. */
 export function testEventBody(at: number): string {
   return JSON.stringify({
-    sdk: { name: "codecast-web", version: "1" },
-    items: [{ type: "event", name: "codecast.test", at }],
+    sdk: { name: "swarm-web", version: "1" },
+    items: [{ type: "event", name: "swarm.test", at }],
   });
 }
 

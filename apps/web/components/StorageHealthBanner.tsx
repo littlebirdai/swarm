@@ -4,7 +4,7 @@ import { useStatusNotice } from "../hooks/useStatusNotice";
 
 const journalTitles = {
   stalled: "Local storage is not keeping up",
-  blocked: "Another Codecast window is blocking a storage update",
+  blocked: "Another Swarm window is blocking a storage update",
   journalQuota:
     "Device storage is full. Unsent changes are kept until you close this tab.",
   idbUnavailable:
@@ -22,7 +22,7 @@ const cacheTitles = {
     "Local storage is unavailable. Changes are not saved on this device.",
   opfsQuota: "Device storage is full. The local cache is off.",
   rotationLimit: "The local cache stopped working.",
-  schemaNewer: "Codecast was updated in another tab.",
+  schemaNewer: "Swarm was updated in another tab.",
 };
 
 export function StorageHealthBanner() {

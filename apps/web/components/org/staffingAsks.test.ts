@@ -132,12 +132,12 @@ describe("the letter", () => {
       "A".repeat(500),
       "B".repeat(500),
       "C".repeat(100),
-      "Evidence: https://codecast.sh/a/x",
+      "Evidence: https://swarm.littlebird.ai/a/x",
     ].join("\n\n");
     const parts = letterParts(long);
     expect(parts.lead).toBe("A".repeat(500));
     expect(parts.rest).toBe(`${"B".repeat(500)}\n\n${"C".repeat(100)}`);
-    expect(parts.evidenceHref).toBe("https://codecast.sh/a/x");
+    expect(parts.evidenceHref).toBe("https://swarm.littlebird.ai/a/x");
     const short = ["A".repeat(300), "B".repeat(300), "C".repeat(200)].join(
       "\n\n",
     );

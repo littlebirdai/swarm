@@ -1,5 +1,5 @@
 // Split a role into two leads (docs/architecture/org-staffing.md S34): one
-// gesture, on the role page or `cast role split`, that turns one role into two
+// gesture, on the role page or `swarm role split`, that turns one role into two
 // roles with disjoint scopes split by projects or plans, both reporting where
 // the original did, each receiving the knowledge handoff of S32 for its half.
 // The original gives up its area at once (so the halves own it from this
@@ -9,7 +9,7 @@
 import { mutation } from "./functions";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
+import { isHeadOfPeopleRole } from "@swarm/org/orgLead";
 import { requireRole } from "./lib/orgAccess";
 import { getAuthenticatedUserId } from "./pendingMessages";
 import {
@@ -116,7 +116,7 @@ export async function performSplitRole(
     throw new Error(
       "The Head of People and an Executive Assistant own no area to split: hire leads for the areas instead",
     );
-  // Refs resolve inside the original's boundary, the way `cast role scope` reads them.
+  // Refs resolve inside the original's boundary, the way `swarm role scope` reads them.
   const halves = [] as Array<{ handle: string; items: Resolved[] }>;
   for (const h of args.halves) {
     const items: Resolved[] = [];

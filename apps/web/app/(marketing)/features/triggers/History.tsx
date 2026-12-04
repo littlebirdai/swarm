@@ -54,8 +54,8 @@ export function History() {
         height={1026}
         caption={
           <>
-            One of codecast&apos;s own triggers. It runs every two hours, but
-            its precheck skips the run unless a prompt changed, so most of its
+            One of swarm&apos;s own triggers. It runs every two hours, but its
+            precheck skips the run unless a prompt changed, so most of its
             history reads <b>skipped</b>.
           </>
         }

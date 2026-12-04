@@ -16,7 +16,7 @@ import {
 } from "@platform/engine";
 import { useInboxStore } from "../inboxStore";
 import {
-  CODECAST_UNDO_NOTIFIER,
+  SWARM_UNDO_NOTIFIER,
   gestureToast,
   UNDO_QUIET_ACTION_CLASS,
   UNDO_RECEIPT_CLASS,
@@ -34,7 +34,7 @@ import { undoAsOne } from "../undoActions";
 
 // B4: a toast's Undo takes back the change it announced, even after newer
 // changes were recorded on top of it. The toasts are read from sonner's own
-// history, so this exercises the notifier codecast installs.
+// history, so this exercises the notifier swarm installs.
 const A = "a".repeat(32);
 const B = "b".repeat(32);
 
@@ -50,7 +50,7 @@ const undoToastFor = (title: string) =>
 describe("an undo toast targets its own entry", () => {
   beforeEach(() => {
     // Another file in the same run may have installed its own notifier.
-    setUndoNotifier(CODECAST_UNDO_NOTIFIER);
+    setUndoNotifier(SWARM_UNDO_NOTIFIER);
     _resetUndoStacks();
     useInboxStore.setState({
       pending: {},
@@ -120,7 +120,7 @@ describe("undo announcements", () => {
 
   beforeEach(() => {
     // Another file in the same run may have installed its own notifier.
-    setUndoNotifier(CODECAST_UNDO_NOTIFIER);
+    setUndoNotifier(SWARM_UNDO_NOTIFIER);
     _resetUndoStacks();
     undoTimeline.close();
     dismissed.mockClear();

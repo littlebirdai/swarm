@@ -17,18 +17,15 @@
 // page.
 
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  PAGE_DATA_LIMITS,
-  type PageDataReader,
-} from "@codecast/pages/pageData";
-import { isOnHumanBoard } from "@codecast/tasks";
+import { PAGE_DATA_LIMITS, type PageDataReader } from "@swarm/pages/pageData";
+import { isOnHumanBoard } from "@swarm/tasks";
 import { parseWorkspaceKey } from "./accessKeys";
 import { fetchUserUsageDays, seesTeamSpend } from "./usageDaily";
 import { resolveWorkspaceProject } from "./projectRef";
 import { sourceByRef } from "./ingestScope";
 import { cachedManifest } from "../sources/app";
-import { dashboard as dashboardData } from "@codecast/artifacts";
-import { readSheetRange } from "@codecast/artifacts/sheet";
+import { dashboard as dashboardData } from "@swarm/artifacts";
+import { readSheetRange } from "@swarm/artifacts/sheet";
 
 const { sheetTable } = dashboardData;
 
@@ -36,7 +33,7 @@ type Db = { db: any };
 type Args = Record<string, unknown>;
 export type Table = { columns: string[]; rows: unknown[][] };
 export type ReaderScope = { owner: Id<"users">; workspace: string };
-/** One page of a database reader; `scanned` is how many documents it read, for `cast publish data --refresh`. */
+/** One page of a database reader; `scanned` is how many documents it read, for `swarm publish data --refresh`. */
 export type ReaderPage = {
   items: unknown[][];
   cursor: string | null;
@@ -860,7 +857,7 @@ const metric: ReaderDef = {
     const watch = text(raw, "watch", true);
     if (!/^mw-\d+$/.test(watch))
       throw new ArgError(
-        `"watch" is a metric watch id like mw-12 (cast metrics ls)`,
+        `"watch" is a metric watch id like mw-12 (swarm metrics ls)`,
       );
     return {
       args: { watch },
@@ -902,7 +899,7 @@ async function sourceProblem(
   try {
     row = await sourceByRef(ctx, scope.owner, scope.workspace, ref);
   } catch {
-    return `no source "${ref}" in this workspace (cast sources ls)`;
+    return `no source "${ref}" in this workspace (swarm sources ls)`;
   }
   if (row.provider !== provider)
     return `${row.short_id} is a ${row.provider} source, not ${provider === "app" ? "an app connector" : "PostHog"}`;

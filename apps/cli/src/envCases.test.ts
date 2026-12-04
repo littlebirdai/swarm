@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,8 +12,8 @@ import {
 } from "./envCases.js";
 import { execFileSync } from "node:child_process";
 import { LOCAL_CASES_ENV, runEnv, runWithCases } from "./envCommand.js";
-import { heldCaseId, type EnvDeclaration } from "@codecast/goals/envs";
-import { CASES_FILE_ENV } from "@codecast/goals/envCases";
+import { heldCaseId, type EnvDeclaration } from "@swarm/goals/envs";
+import { CASES_FILE_ENV } from "@swarm/goals/envCases";
 
 // The CLI half of held sets (envHeld.ts). Pinned: the fetch writes a private
 // file only the runner sees and removes it whatever happens; a dev run never
@@ -237,7 +237,7 @@ describe("an interrupted run", () => {
 import { withCaseFile } from ${JSON.stringify(path.join(src, "envCases.ts"))};
 import { runEnv } from ${JSON.stringify(path.join(src, "envCommand.ts"))};
 const post = async (url: string) => url.endsWith("/open") ? { read: "r", version: "0123456789abcdef", size: 1 } : { cases: [{ id: "a", payload: "1" }], next: null };
-const decl = { key: "union/x", title: "x", level: "L2", command: "echo $CODECAST_ENV_CASES > ${seen}; sleep 3; echo late > ${marker}", splits: ["held"] } as any;
+const decl = { key: "union/x", title: "x", level: "L2", command: "echo $SWARM_ENV_CASES > ${seen}; sleep 3; echo late > ${marker}", splits: ["held"] } as any;
 await withCaseFile(post as any, "union/x", "held", {}, (file) => runEnv(decl, { dir: ${JSON.stringify(dir)}, candidate: "base", split: "held", casesFile: file, quiet: true }));
 `,
     );
@@ -265,9 +265,9 @@ describe("heldTreeProblem", () => {
   function repo() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "held-tree-"));
     git(dir, "init", "-q");
-    fs.mkdirSync(path.join(dir, ".codecast"));
+    fs.mkdirSync(path.join(dir, ".swarm"));
     fs.mkdirSync(path.join(dir, "eval"));
-    fs.writeFileSync(path.join(dir, ".codecast/envs.toml"), "# envs\n");
+    fs.writeFileSync(path.join(dir, ".swarm/envs.toml"), "# envs\n");
     fs.writeFileSync(path.join(dir, "eval/runner.ts"), "run()\n");
     fs.writeFileSync(path.join(dir, "prompt.md"), "v1\n");
     git(dir, "add", ".");
@@ -337,7 +337,7 @@ describe("heldTreeProblem", () => {
     commit();
     expect(heldTreeProblem(dir, decl, base)).toMatch(/eval\/new.ts/);
     git(dir, "rm", "-q", "eval/new.ts");
-    fs.writeFileSync(path.join(dir, ".codecast/envs.toml"), "# changed\n");
+    fs.writeFileSync(path.join(dir, ".swarm/envs.toml"), "# changed\n");
     commit();
     expect(heldTreeProblem(dir, decl, base)).toMatch(/envs.toml/);
   });

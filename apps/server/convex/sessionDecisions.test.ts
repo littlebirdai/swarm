@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseScheduledTask } from "@codecast/messages/machineMessages";
+import { parseScheduledTask } from "@swarm/messages/machineMessages";
 import {
   askCore,
   answerCore,
@@ -44,7 +44,7 @@ import {
   linesIn,
 } from "./testDecisions";
 import { hashToken } from "./apiTokens";
-import { isMachineDeliveredMessage } from "@codecast/messages/machineMessages";
+import { isMachineDeliveredMessage } from "@swarm/messages/machineMessages";
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -1506,7 +1506,7 @@ describe("review wave 1 regressions", () => {
     expect(own.decisions).toHaveLength(1);
   });
 
-  test("listForSession --task lists a task's decisions with no session, so cast task show works from a plain shell", async () => {
+  test("listForSession --task lists a task's decisions with no session, so swarm task show works from a plain shell", async () => {
     const { ctx } = seed({
       conversations: [
         {

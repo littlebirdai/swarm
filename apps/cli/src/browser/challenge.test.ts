@@ -428,8 +428,8 @@ describe("the probe", () => {
 
   test("wait bound reads the env, within 0 to 60 s", () => {
     expect(challengeWaitMs({})).toBe(15_000);
-    expect(challengeWaitMs({ CAST_BROWSER_CHALLENGE_WAIT_MS: "0" })).toBe(0);
-    expect(challengeWaitMs({ CAST_BROWSER_CHALLENGE_WAIT_MS: "999999" })).toBe(
+    expect(challengeWaitMs({ SWARM_BROWSER_CHALLENGE_WAIT_MS: "0" })).toBe(0);
+    expect(challengeWaitMs({ SWARM_BROWSER_CHALLENGE_WAIT_MS: "999999" })).toBe(
       15_000,
     );
   });

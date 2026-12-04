@@ -35,11 +35,11 @@ const jsonResponse = (body: unknown, init: { status?: number } = {}) =>
 describe("required asset names", () => {
   test("are the five artifacts one build produces, windows carrying .exe", () => {
     expect(REQUIRED).toEqual([
-      "codecast-darwin-arm64",
-      "codecast-darwin-x64",
-      "codecast-linux-arm64",
-      "codecast-linux-x64",
-      "codecast-windows-x64.exe",
+      "swarm-darwin-arm64",
+      "swarm-darwin-x64",
+      "swarm-linux-arm64",
+      "swarm-linux-x64",
+      "swarm-windows-x64.exe",
     ]);
   });
 });
@@ -57,42 +57,42 @@ describe("findAssetShortfall", () => {
   });
 
   test("names a platform that never uploaded", () => {
-    const assets = complete().filter((a) => a.name !== "codecast-linux-arm64");
+    const assets = complete().filter((a) => a.name !== "swarm-linux-arm64");
     expect(findAssetShortfall(release(assets)).missing).toEqual([
-      "codecast-linux-arm64",
+      "swarm-linux-arm64",
     ]);
     expect(() => assertRequiredAssets("v1.2.4", release(assets))).toThrow(
-      /Missing: codecast-linux-arm64/,
+      /Missing: swarm-linux-arm64/,
     );
   });
 
   test("names an asset still uploading", () => {
     const assets = complete().map((a) =>
-      a.name === "codecast-windows-x64.exe" ? { ...a, state: "starter" } : a,
+      a.name === "swarm-windows-x64.exe" ? { ...a, state: "starter" } : a,
     );
     expect(findAssetShortfall(release(assets)).notUploaded).toEqual([
-      "codecast-windows-x64.exe:starter",
+      "swarm-windows-x64.exe:starter",
     ]);
   });
 
   test("names a zero byte asset", () => {
     const assets = complete().map((a) =>
-      a.name === "codecast-darwin-x64" ? { ...a, size: 0 } : a,
+      a.name === "swarm-darwin-x64" ? { ...a, size: 0 } : a,
     );
     expect(findAssetShortfall(release(assets)).empty).toEqual([
-      "codecast-darwin-x64",
+      "swarm-darwin-x64",
     ]);
   });
 
   test("reports every kind of shortfall in one message", () => {
     const assets = complete()
-      .filter((a) => a.name !== "codecast-linux-x64")
-      .map((a) => (a.name === "codecast-darwin-x64" ? { ...a, size: 0 } : a))
+      .filter((a) => a.name !== "swarm-linux-x64")
+      .map((a) => (a.name === "swarm-darwin-x64" ? { ...a, size: 0 } : a))
       .map((a) =>
-        a.name === "codecast-windows-x64.exe" ? { ...a, state: "starter" } : a,
+        a.name === "swarm-windows-x64.exe" ? { ...a, state: "starter" } : a,
       );
     expect(() => assertRequiredAssets("v1.2.4", release(assets))).toThrow(
-      /Missing: codecast-linux-x64\nNot uploaded: codecast-windows-x64.exe:starter\nEmpty: codecast-darwin-x64/,
+      /Missing: swarm-linux-x64\nNot uploaded: swarm-windows-x64.exe:starter\nEmpty: swarm-darwin-x64/,
     );
   });
 

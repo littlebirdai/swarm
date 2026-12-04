@@ -1,6 +1,6 @@
-// Codecast's Convex Auth setup. The providers, the redirect allowlist and the
+// Swarm's Convex Auth setup. The providers, the redirect allowlist and the
 // email dedup callback all live in @platform/auth/convex — they were extracted
-// from this file — so what stays here is only what is codecast's: the GitHub
+// from this file — so what stays here is only what is swarm's: the GitHub
 // scopes and profile fields, the iOS bundle id the native Apple token is issued
 // for, the relay mutation the desktop app redeems, the OTP email templates, the
 // deep link schemes, and the two product hooks (view revision, welcome email).
@@ -82,12 +82,12 @@ export const ssoProvider = ConvexCredentials({
   },
 });
 
-/** Codecast's auth config. A function so the env gate is testable: it reads
+/** Swarm's auth config. A function so the env gate is testable: it reads
  *  the environment each time it runs (once, at module load, in production). */
-export function codecastAuthConfig() {
+export function swarmAuthConfig() {
   const base = createAuthConfig({
     redirect: {
-      deepLinkSchemes: ["codecast://", "exp+codecast://"],
+      deepLinkSchemes: ["swarm://", "exp+swarm://"],
     },
     // Basic profile only (openid email profile). Mail and calendar access is
     // a separate, incremental connect (googleOAuth.ts), never part of sign-in.
@@ -112,7 +112,7 @@ export function codecastAuthConfig() {
     apple: {},
     // The token the iOS app gets from Apple's own system sheet is issued for
     // the app bundle id, NOT the web Services ID.
-    appleNative: { audience: "com.ashotp.codecast" },
+    appleNative: { audience: "ai.littlebird.swarm" },
     desktopRelay: { claimForDesktop: internal.cliAuth.claimForDesktop },
     password: {
       async sendOtp({ email, code, kind }) {
@@ -143,7 +143,7 @@ export function codecastAuthConfig() {
 }
 
 export const { auth, signIn, signOut, store, isAuthenticated } =
-  convexAuth(codecastAuthConfig());
+  convexAuth(swarmAuthConfig());
 
 /** The optional sign-in providers this deployment offers, for the sign-in
  *  buttons. Public and unauthenticated: it names configuration, not users. */

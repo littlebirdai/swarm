@@ -1,5 +1,5 @@
 // The session query language: free text, "quoted phrases", and operators that
-// narrow which sessions the text is searched in. One parser for `cast search`,
+// narrow which sessions the text is searched in. One parser for `swarm search`,
 // the web /search page (whose ?q= carries the whole query, so a filtered view
 // is a link) and the server, so an operator means the same thing everywhere.
 //
@@ -17,13 +17,13 @@
 // an operator but is not one (`http:`, `todo:`) stays text. Values may be
 // quoted: `file:"docs/a b.md"`.
 
-import { parseEndDate, parseRelativeDate } from "@codecast/time";
+import { parseEndDate, parseRelativeDate } from "@swarm/time";
 import { tokenizeQuery } from "./tokenize";
 import {
   extractRepoFromRemoteUrl,
   parseOwnerRepo,
   parsePrRef,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 
 export type SessionQueryPr = { number: number; repository?: string };
 
@@ -124,7 +124,7 @@ export function pathInRepository(
 
 /** A file as a `file:` search spells it: repo-relative, and relative to its
  *  own worktree when the session edited a worktree nested in the checkout
- *  (`.codecast/worktrees/<name>/...`), since the index searches every
+ *  (`.swarm/worktrees/<name>/...`), since the index searches every
  *  checkout of a repository with the same relative path. Null outside the
  *  checkout. */
 export function fileQueryPathFor(

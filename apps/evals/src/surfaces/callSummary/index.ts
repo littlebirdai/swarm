@@ -56,7 +56,7 @@ const ownerOf = (item: string): string =>
     : "(no owner)";
 
 const REF_FORMS =
-  "call-summary@ needs a call id, like call-summary@<callId> (from `cast calls`)";
+  "call-summary@ needs a call id, like call-summary@<callId> (from `swarm calls`)";
 
 export function callSummarySurfaceRequest(snap: CallSummarySnap) {
   const source = callSummarySource(snap.lines, snap.kind);
@@ -77,15 +77,15 @@ const fullText = (snap: CallSummarySnap): string =>
     : snap.lines.map((l) => `${l.speaker}: ${l.text}`)
   ).join("\n");
 
-/** `cast call <id> --json`, through the real cast and its access checks. */
+/** `swarm call <id> --json`, through the real swarm and its access checks. */
 function readCall(ref: string): any {
-  const r = spawnSync("cast", ["call", ref, "--json"], {
+  const r = spawnSync("swarm", ["call", ref, "--json"], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
   if (r.status !== 0)
     throw new UsageError(
-      `cast call ${ref} --json failed: ${(r.stderr || r.stdout || "").trim().split("\n").pop()}`,
+      `swarm call ${ref} --json failed: ${(r.stderr || r.stdout || "").trim().split("\n").pop()}`,
     );
   return JSON.parse(r.stdout);
 }

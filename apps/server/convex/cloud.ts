@@ -7,7 +7,7 @@ import { commandClaimOf } from "./lib/daemon-claims.state";
  * A cloud session is an ordinary session whose owner device is the remote
  * Linux box and whose project path is an isolated worktree on that box. The
  * laptop prepares the host over SSH (wake, refresh the checkout, copy the
- * manifest's secret files, `cast ws acquire` there) and then places the row
+ * manifest's secret files, `swarm ws acquire` there) and then places the row
  * here; from that point every existing rail — start_session routing, pending
  * message delivery, resume on wake — treats it like any other device.
  */
@@ -28,32 +28,32 @@ import { enqueueStartSession } from "./devices";
 import { launchPromptId } from "./lib/fenced-session-launch.state";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { releasePreviousOwner } from "./sessionRelease";
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
 import {
   checkoutInUseMessage,
   isHttpOrigin,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 import {
   CLOUD_AUTOSCALE_MAX_EXTRA_CHOICES,
   CLOUD_HOST_ACTIONS,
   isCloudHostSize,
   type CloudHostAction,
-} from "@codecast/cloud-hosts/cloudHostReport";
-import { CLOUD_LEAVE_OUT_MAX } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudHostReport";
+import { CLOUD_LEAVE_OUT_MAX } from "@swarm/cloud-hosts/cloudPlacement";
 import {
   CLOUD_PLACEMENT_LINE_CHARS,
   CLOUD_PLACEMENT_LINES_MAX,
   CLOUD_PLACEMENT_STEPS,
-} from "@codecast/cloud-hosts/cloudPlacementProgress";
+} from "@swarm/cloud-hosts/cloudPlacementProgress";
 import {
   LOCAL_MIRROR_MODES,
   LOCAL_MIRROR_STATUSES,
   mirrorLaptops,
   type LocalMirrorMode,
   type MirrorResolve,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import { resolveConversationRefRanked } from "./conversationSessionLookup";
 import {
   cloudHostReportValidator,
@@ -250,7 +250,7 @@ export const placeConversation = mutation({
 
 /**
  * Claim the host's main checkout for a parked row BEFORE the laptop touches
- * it. `cast cloud start --workspace shared` runs this right after the wake and
+ * it. `swarm cloud start --workspace shared` runs this right after the wake and
  * before any ssh mutation: two racing shared placements cannot both move the
  * root's HEAD, because the loser is refused here with the winner's short id.
  * Fenced like placeConversation (expect_token): a superseded child never gets
@@ -328,7 +328,7 @@ export function placementFence(
 }
 
 /**
- * The laptop's `cast cloud start` for a park failed: record it on the row.
+ * The laptop's `swarm cloud start` for a park failed: record it on the row.
  *
  * Fenced by the park's token, exactly like placeConversation. A child that
  * lost the race — the row was re-parked, re-pointed at a laptop, or another
@@ -384,7 +384,7 @@ export const reportPlacementFailure = mutation({
 });
 
 /**
- * The laptop's `cast cloud start` child reports where the placement stands:
+ * The laptop's `swarm cloud start` child reports where the placement stands:
  * the host, the step, its last lines. Fenced like every placement write: a
  * child whose park was superseded writes nothing, and the record must carry
  * the park's own token.
@@ -418,7 +418,7 @@ export const reportPlacementProgress = mutation({
 });
 
 /**
- * What `cast cloud start <conversation>` (the daemon's child for a web
+ * What `swarm cloud start <conversation>` (the daemon's child for a web
  * "run in the cloud") needs to know about the row it is placing.
  */
 export const placementTarget = query({
@@ -451,7 +451,7 @@ export const placementTarget = query({
 });
 
 /**
- * The sessions a device runs right now, for `cast hosts ls` and the laptop's
+ * The sessions a device runs right now, for `swarm hosts ls` and the laptop's
  * shared-checkout pre-flight (cloud/prepare.ts fetchRootOccupant): every
  * conversation the device owns that the user has not killed. Worktree names
  * and the workspace mode ride along so the host list can show what each
@@ -464,7 +464,7 @@ export const hostSessions = query({
     if (!userId) return [];
     // Only the device's active rows: reading every row it ever owned and
     // dropping the completed ones in JS hit the 64 MB read cap on hosts with a
-    // long history (`cast land scan --hosts`, `cast hosts ls`).
+    // long history (`swarm land scan --hosts`, `swarm hosts ls`).
     const owned = await ctx.db
       .query("conversations")
       .withIndex("by_owner_device_status", (q: any) =>
@@ -508,7 +508,7 @@ export const hostSessions = query({
 });
 
 // ---------------------------------------------------------------------------
-// Browser logins on the host: `cast browser sync <site>` from a cloud session
+// Browser logins on the host: `swarm browser sync <site>` from a cloud session
 // ---------------------------------------------------------------------------
 type CarrierDevice = {
   device_id: string;
@@ -633,7 +633,7 @@ export const requestBrowserSync = mutation({
       throw new Error(
         args.via_device_id
           ? `device ${args.via_device_id.slice(0, 8)} is not one of your online laptops`
-          : "No online laptop can carry your logins — start the codecast daemon on your laptop (or wake it) and retry",
+          : "No online laptop can carry your logins — start the swarm daemon on your laptop (or wake it) and retry",
       );
     }
     const commandId = await ctx.db.insert("daemon_commands", {
@@ -693,11 +693,11 @@ export const commandOutcome = query({
  * What the host's git credential helper prints, or why it cannot.
  *
  * A cloud host has no GitHub credential of its own until a human grants its
- * device key on GitHub. The codecast GitHub App is already installed on the
+ * device key on GitHub. The swarm GitHub App is already installed on the
  * repositories these sessions work in, and an installation token pushes over
  * https, so the host can ask for one per fetch and per push instead. The
  * token is short lived (GitHub expires it within the hour), is scoped to the
- * installation's repositories, and is never stored on the host: `cast
+ * installation's repositories, and is never stored on the host: `swarm
  * git-credential` prints it to git on stdout and exits.
  */
 export type HostGitCredential = {
@@ -752,7 +752,7 @@ export async function hostGitInstallationFor(
   }
   if (args.host !== undefined && args.host !== "github.com") {
     return {
-      reason: `${args.host} is not github.com — the codecast app only holds GitHub credentials`,
+      reason: `${args.host} is not github.com — the swarm app only holds GitHub credentials`,
     };
   }
   const repository = parseOwnerRepo(args.repository);
@@ -765,8 +765,8 @@ export async function hostGitInstallationFor(
   if (!installation) {
     return {
       reason:
-        `the codecast GitHub App is not installed on ${repository} for you — install it on that repository ` +
-        `from codecast settings, integrations, or grant this host's device key from settings, devices`,
+        `the swarm GitHub App is not installed on ${repository} for you — install it on that repository ` +
+        `from swarm settings, integrations, or grant this host's device key from settings, devices`,
     };
   }
   return {
@@ -845,7 +845,7 @@ export async function viewerCanPush(
 }
 
 /**
- * The credential `cast git-credential` prints on the host: the username and
+ * The credential `swarm git-credential` prints on the host: the username and
  * password of a GitHub App installation token for one repository.
  *
  * The token is minted through githubApp.getInstallationToken, which is the one
@@ -904,7 +904,7 @@ export const hostGitCredential = action({
           reason:
             allowed === false
               ? `your GitHub account${who} cannot push to ${resolved.repository}, so the ${resolved.account_login} installation will not push for you`
-              : `the ${resolved.account_login} installation covers ${resolved.repository}, but GitHub could not confirm that you may push there — link your GitHub account in codecast settings and retry`,
+              : `the ${resolved.account_login} installation covers ${resolved.repository}, but GitHub could not confirm that you may push there — link your GitHub account in swarm settings and retry`,
         };
       }
     }
@@ -924,7 +924,7 @@ export const hostGitCredential = action({
     } catch (e) {
       return {
         reason:
-          `the codecast GitHub App on ${resolved.account_login} could not mint a push token for ${args.repository}: ` +
+          `the swarm GitHub App on ${resolved.account_login} could not mint a push token for ${args.repository}: ` +
           `${(e as Error)?.message ?? "no reason given"}`,
       };
     }
@@ -935,7 +935,7 @@ export const hostGitCredential = action({
     if (grantsContentsWrite(minted.permissions) !== true) {
       return {
         reason:
-          `the codecast GitHub App on ${resolved.account_login} cannot write to ${args.repository} ` +
+          `the swarm GitHub App on ${resolved.account_login} cannot write to ${args.repository} ` +
           `(its contents permission is ${minted.permissions?.contents ?? "unknown"}) — an owner of ${resolved.account_login} ` +
           `accepts the App's write permission on GitHub, under installed GitHub Apps`,
       };
@@ -1114,7 +1114,7 @@ export async function performSetLocalMirror(
 export const SYNC_REQUEST_OPS = ["status", "pull", "push", "diff"] as const;
 
 /**
- * `cast sync status|pull|push|diff` from an agent, on the host or a laptop:
+ * `swarm sync status|pull|push|diff` from an agent, on the host or a laptop:
  * the laptop that holds the session's copy (or, with none running, the best
  * laptop with its repo) does the work and answers on the command row. The
  * laptop checkout's state when the session started (its seed tree) is the
@@ -1443,7 +1443,7 @@ export async function performSetCloudAutoscale(
   });
 }
 
-/** Set a host's autoscale policy: the CLI's `cast hosts autoscale`. The web
+/** Set a host's autoscale policy: the CLI's `swarm hosts autoscale`. The web
  *  writes it through the store's setCloudAutoscale dispatch. */
 export const setCloudAutoscale = mutation({
   args: {
@@ -1469,7 +1469,7 @@ export const setCloudAutoscale = mutation({
   },
 });
 
-/** The caller's autoscale policies that are on, by template device: what `cast cloud start` reads before choosing a host. */
+/** The caller's autoscale policies that are on, by template device: what `swarm cloud start` reads before choosing a host. */
 export const autoscalePolicies = query({
   args: { api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {

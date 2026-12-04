@@ -27,7 +27,7 @@ The installed app must be a dev client build. It loads the served bundle as an u
 
 A gesture-handler swipe claims its touch, so the root never sees it end: an inbox row's swipe-to-stash logs its line from `probeGesture()` when the slide finishes and the stash is dispatched (`components/session-item.tsx`), which is the window where the list re-renders.
 
-For a heavy account, run Metro in store shots mode with `EXPO_PUBLIC_STORE_SHOTS=1 EXPO_PUBLIC_STORE_SHOTS_HEAVY=1500`: 1,500 sessions with 120 heartbeating, and the first heavy session (`codecast://session/jx7heavy000000000000000000000000`) holds a 600-row transcript for scroll runs (`lib/storeShots/heavy.ts`).
+For a heavy account, run Metro in store shots mode with `EXPO_PUBLIC_STORE_SHOTS=1 EXPO_PUBLIC_STORE_SHOTS_HEAVY=1500`: 1,500 sessions with 120 heartbeating, and the first heavy session (`swarm://session/jx7heavy000000000000000000000000`) holds a 600-row transcript for scroll runs (`lib/storeShots/heavy.ts`).
 
 On a loaded machine the wall times swing by seconds while CPU per tap and the render counts hold, so compare those, and run two bundles alternately rather than one after the other. A system prompt over the app (photo access, notifications) swallows every tap after it: check the screenshots `taps.sh` saves after each one.
 
@@ -39,6 +39,6 @@ To see where one tap's time goes, run Metro with the probe on, add `TRACE=<secon
 
 ## Traps
 
-- A simulator build made with signing disabled has no `__TEXT,__entitlements` section; every keychain call fails and nobody can sign in. Check with `otool -s __TEXT __entitlements Codecast.app/Codecast`.
+- A simulator build made with signing disabled has no `__TEXT,__entitlements` section; every keychain call fails and nobody can sign in. Check with `otool -s __TEXT __entitlements Swarm.app/Swarm`.
 - Above a machine load of about 350 the simulator kills a slow launch by signal with no crash report. Wait for lower load and run again.
-- The pool shuts down a simulator whose lock went stale. Reacquire it (`cast sim acquire`) after a session resume.
+- The pool shuts down a simulator whose lock went stale. Reacquire it (`swarm sim acquire`) after a session resume.

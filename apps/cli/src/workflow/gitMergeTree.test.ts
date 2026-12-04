@@ -1,6 +1,6 @@
 import { DAEMON_GIT_CONFIG } from "../daemon-git";
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,

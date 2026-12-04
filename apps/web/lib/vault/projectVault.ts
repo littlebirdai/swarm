@@ -5,11 +5,11 @@
 // the picker, the landing-note effect and the header strip share ONE definition
 // of each instead of three that drift apart.
 
-import type { VaultInfo } from "@codecast/vault/vaultProtocol";
-import { isVaultMarkdownPath } from "@codecast/vault/vaultProtocol";
+import type { VaultInfo } from "@swarm/vault/vaultProtocol";
+import { isVaultMarkdownPath } from "@swarm/vault/vaultProtocol";
 
 /** A project the user works in, offered as a vault without ever being
- *  registered — as opposed to a folder someone ran `cast files add` on. */
+ *  registered — as opposed to a folder someone ran `swarm files add` on. */
 export function isProjectVault(vault: VaultInfo | null | undefined): boolean {
   return vault?.kind === "project";
 }
@@ -58,7 +58,7 @@ function pickLanding(paths: string[], dir: string): string | null {
  * The note a vault opens on when the user picked the vault but not a file.
  *
  * ONLY project vaults get one. A notes vault opening straight into a note would
- * change what `cast files add` has always done; a repo dropping you on an empty
+ * change what `swarm files add` has always done; a repo dropping you on an empty
  * reading pane beside a tree of source directories is the poor first impression
  * this exists to fix.
  *
@@ -92,7 +92,7 @@ export interface VaultChoice {
   noteCount?: number;
   /** Opt-in one-way mirror to codecast. Carried through grouping because it is
    *  half of what a row's provenance badge says: a mirrored local vault is on
-   *  this machine AND in codecast, which reads differently from either alone. */
+   *  this machine AND in swarm, which reads differently from either alone. */
   mirror?: boolean;
 }
 
@@ -109,7 +109,7 @@ const GROUP_LABELS: Record<VaultSourceKind, string> = {
 };
 
 /**
- * The picker's contents: vaults the user registered, then the projects codecast
+ * The picker's contents: vaults the user registered, then the projects swarm
  * already knew about, then anything mirrored from another machine. Empty groups
  * are dropped, so someone with no registered vaults sees a plain list of their
  * projects rather than an empty heading above it.

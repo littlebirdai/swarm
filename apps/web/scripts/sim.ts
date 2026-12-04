@@ -35,8 +35,8 @@ import type {
   SimResult,
   SimScenario,
   SimShrinkProgress,
-} from "@codecast/evals-api/evalsApi";
-import { levenshtein } from "@codecast/search/levenshtein";
+} from "@swarm/evals-api/evalsApi";
+import { levenshtein } from "@swarm/search/levenshtein";
 import {
   closeSession,
   openSession,
@@ -92,7 +92,7 @@ Each run is recorded as a session under ${sessionsDir().replace(process.env.HOME
 
 Flags take "--flag value" or "--flag=value". Put the filter before --trace,
 since a bare word after --trace is read as its label.
-Env only: SIM_SELFTEST=0 skips the self-tests; CODECAST_SIM_HOME moves the session history.`;
+Env only: SIM_SELFTEST=0 skips the self-tests; SWARM_SIM_HOME moves the session history.`;
 
 type Parsed = {
   env: Record<string, string>;

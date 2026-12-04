@@ -20,7 +20,7 @@ import { markRead } from "./threads";
 import {
   formatDecisionDiscussion,
   parseDecisionDiscussion,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 // A decision's team thread (decisionThread.ts): comments are review_comments
 // rows anchored by decision_id alone; people write them, and a session
@@ -483,7 +483,7 @@ describe("asking the session", () => {
     ).toMatchObject({ agent_status: "error" });
   });
 
-  test("`cast decide comment` from the asked session fills its placeholder", async () => {
+  test("`swarm decide comment` from the asked session fills its placeholder", async () => {
     const { ctx, tables } = seed();
     const asked: any = await askCore(ctx, MATE, {
       decision: "sd-9",

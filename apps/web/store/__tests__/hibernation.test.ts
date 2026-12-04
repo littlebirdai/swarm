@@ -7,7 +7,7 @@ import {
   hibernationCandidate,
   hibernationResultCounts,
 } from "../../lib/hibernation";
-import { sessionCommandOutcome } from "@codecast/sessions/hibernation";
+import { sessionCommandOutcome } from "@swarm/sessions/hibernation";
 
 const owner = {};
 afterEach(() => {

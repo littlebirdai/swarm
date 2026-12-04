@@ -12,26 +12,22 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";
 import { ObjectHeader, ObjectMissing } from "@/components/objects/ObjectParts";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
-import {
-  directChildren,
-  isActiveTask,
-  subtaskProgressOf,
-} from "@codecast/tasks";
-import { waitTone, type WaitTone } from "@codecast/tasks/graph";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type TaskItem } from "@swarm/client-store/slices/tasks-slice";
+import { directChildren, isActiveTask, subtaskProgressOf } from "@swarm/tasks";
+import { waitTone, type WaitTone } from "@swarm/tasks/graph";
 import {
   createTaskAndAdopt,
   openSubtasksOf,
-} from "@codecast/client-models/task-actions";
+} from "@swarm/client-models/task-actions";
 import {
   useSyncTaskDetail,
   useTaskComments,
-} from "@codecast/client-hooks/use-sync-tasks";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+} from "@swarm/client-hooks/use-sync-tasks";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
-import { useRepoObject } from "@codecast/client-hooks/use-repo-object";
+import { useRepoObject } from "@swarm/client-hooks/use-repo-object";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";

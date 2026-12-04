@@ -1,6 +1,6 @@
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useState } from "react";
 import { Download, Terminal } from "lucide-react";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
@@ -21,14 +21,14 @@ import { detectInstallOs, type InstallOs } from "../../../lib/visitorPlatform";
 // var because `irm | iex` evaluates script text and can't forward arguments.
 function installCommand(os: InstallOs, token: string): string {
   return os === "windows"
-    ? `$env:CODECAST_SETUP_TOKEN="${token}"; irm codecast.sh/install.ps1 | iex`
-    : `curl -fsSL codecast.sh/install | sh -s -- ${token}`;
+    ? `$env:SWARM_SETUP_TOKEN="${token}"; irm swarm.littlebird.ai/install.ps1 | iex`
+    : `curl -fsSL swarm.littlebird.ai/install | sh -s -- ${token}`;
 }
 
 const CLI_COMMANDS = [
-  { cmd: "cast start", desc: "Start the sync daemon" },
-  { cmd: "cast stop", desc: "Stop the sync daemon" },
-  { cmd: "cast status", desc: "Check daemon status" },
+  { cmd: "swarm start", desc: "Start the sync daemon" },
+  { cmd: "swarm stop", desc: "Stop the sync daemon" },
+  { cmd: "swarm status", desc: "Check daemon status" },
 ];
 
 export default function CliSettingsPage() {
@@ -111,8 +111,8 @@ export default function CliSettingsPage() {
             </p>
             {os === "windows" && (
               <p className="text-xs text-sol-text-dim">
-                Runs in PowerShell. Installs codecast into WSL (Windows
-                Subsystem for Linux) and sets WSL up first if needed.
+                Runs in PowerShell. Installs swarm into WSL (Windows Subsystem
+                for Linux) and sets WSL up first if needed.
               </p>
             )}
             <div className="relative">

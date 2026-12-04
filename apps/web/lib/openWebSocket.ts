@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/open-web-socket";
+export * from "@swarm/client-models/open-web-socket";

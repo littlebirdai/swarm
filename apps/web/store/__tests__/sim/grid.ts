@@ -14,7 +14,7 @@ import type {
   SimRunRow,
   SimScenario,
   SimSession,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 /**
  * The grid over `sessions`, newest first (unsessioned legacy folders are left

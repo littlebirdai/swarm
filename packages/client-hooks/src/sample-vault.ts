@@ -19,10 +19,10 @@ import {
   type SecretPayload,
   type SecretVersionMeta,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
-import type { EntityFixture } from "@codecast/client-models/entity-fixture";
+} from "@swarm/secrets/secrets";
+import type { EntityFixture } from "@swarm/client-models/entity-fixture";
 import type { VaultScope } from "./use-sync-secrets";
-import { stagedSwap, type Swap } from "@codecast/secrets/vault-model";
+import { stagedSwap, type Swap } from "@swarm/secrets/vault-model";
 
 const HOUR = DAY_MS / 24;
 const ME = "Sample Person";
@@ -146,8 +146,8 @@ function seeds(now: number): Seed[] {
       },
       payload: { value: "sample-stripe-test-not-a-real-key" },
       events: [
-        ["injected", 2 * HOUR, 0, "cast vault run"],
-        ["read", 26 * HOUR, 2, "cast vault get"],
+        ["injected", 2 * HOUR, 0, "swarm vault run"],
+        ["read", 26 * HOUR, 2, "swarm vault get"],
         ["rotated", 3 * DAY_MS],
         ["revealed", 3 * DAY_MS + HOUR],
         ["created", 40 * DAY_MS],
@@ -194,7 +194,7 @@ function seeds(now: number): Seed[] {
         totp_seed: "SAMPLESEEDNOTREALSAMPLESEED",
       },
       events: [
-        ["read", 5 * HOUR, 1, "cast vault otp"],
+        ["read", 5 * HOUR, 1, "swarm vault otp"],
         ["signed_in", 5 * HOUR + 60_000, 1],
         ["created", 30 * DAY_MS],
       ],

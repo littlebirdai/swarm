@@ -31,9 +31,9 @@ final class AgentCursor {
     private var gliding = false
     private var pulseOnArrival = false
 
-    /// `CODECAST_COMPUTER_CURSOR=0` turns it off for a whole session.
+    /// `SWARM_COMPUTER_CURSOR=0` turns it off for a whole session.
     nonisolated static var enabledByEnvironment: Bool {
-        ProcessInfo.processInfo.environment["CODECAST_COMPUTER_CURSOR"] != "0"
+        ProcessInfo.processInfo.environment["SWARM_COMPUTER_CURSOR"] != "0"
     }
 
     // MARK: socket thread entry points

@@ -2,7 +2,7 @@
 // a proposal binds, what a revise did to a row, and what landed since the
 // reader last looked. Run: bun test components/org/staffingRevise.test.ts
 import { describe, expect, test } from "bun:test";
-import { latestOrgRevisionAt } from "@codecast/org/orgProposal";
+import { latestOrgRevisionAt } from "@swarm/org/orgProposal";
 import {
   proposalThread,
   revisedLine,
@@ -16,12 +16,12 @@ import {
   ORG_STAFFING_FIXTURE_SESSION_PROPOSAL,
 } from "./orgStaffingFixture";
 import { ORG_FIXTURE } from "./orgFixture";
-import { parseProposalMessage } from "@codecast/messages/machineMessages";
+import { parseProposalMessage } from "@swarm/messages/machineMessages";
 import {
   aboutChangeHeader,
   parseAboutChange,
   withAboutChange,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 
 const headOfPeopleTree = {
   ...ORG_FIXTURE,
@@ -143,7 +143,7 @@ describe("the message names the row", () => {
     expect(parseAboutChange("plain words")).toBeNull();
   });
   test("the server's wrapper reads back as the person's words under the row", () => {
-    const wire = `<proposal-message proposal="op-12" change="3" from="Ashot">\nAbout op-12 change 3 ("Hire a Head of Platform, reporting to you"):\n\ngrowth is dead, drop it\n\n(Reply here; the org page shows this thread beside op-12. To change the proposal run \`cast org revise op-12 --remove 3\`.)\n</proposal-message>`;
+    const wire = `<proposal-message proposal="op-12" change="3" from="Ashot">\nAbout op-12 change 3 ("Hire a Head of Platform, reporting to you"):\n\ngrowth is dead, drop it\n\n(Reply here; the org page shows this thread beside op-12. To change the proposal run \`swarm org revise op-12 --remove 3\`.)\n</proposal-message>`;
     expect(parseProposalMessage(wire)).toEqual({
       proposal: "op-12",
       change: 3,

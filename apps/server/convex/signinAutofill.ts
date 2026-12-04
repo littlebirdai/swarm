@@ -11,12 +11,12 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { internalMutation, mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import {
   cleanSecretSites,
   keepsOwnLogin,
   siteProblem,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { requireTeamMembership, workspaceKey } from "./lib/access";
 import { pickOnlineLocalDevice } from "./cloud";
 
@@ -84,7 +84,7 @@ export const set = mutation({
   args: { ...workspaceArgs, device_id: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { error: "Sign in to codecast to change this" };
+    if (!userId) return { error: "Sign in to swarm to change this" };
     const where = await grantWorkspace(ctx, userId, args);
     const old = await grantOf(ctx, userId, where.workspace);
     if (old) await ctx.db.delete(old._id);

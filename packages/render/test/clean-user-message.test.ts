@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { formatVaultReady } from "@codecast/secrets/vaultMessages";
+import { formatVaultReady } from "@swarm/secrets/vaultMessages";
 import {
   cleanUserMessage,
   foldNudgeRuns,

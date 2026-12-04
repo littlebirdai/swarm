@@ -187,7 +187,7 @@ export async function mountWeb(node: ReactNode, options: Options = {}) {
     }
     const store = useInboxStore.getState();
     if (options.dispatch) {
-      const { api } = await import("@codecast/convex/convex/_generated/api");
+      const { api } = await import("@swarm/convex/convex/_generated/api");
       const { applyDispatchFailure, makeDispatchBinding } =
         await import("../lib/dispatch-binding");
       store._setDispatchError(applyDispatchFailure);

@@ -139,7 +139,7 @@ describe("createSession — dropdown-targeted cloud host launches (ct-49427)", (
 
   test("a folder the host already holds starts natively there", async () => {
     const db = cloudDb();
-    const wt = "/home/ubuntu/work/app/.codecast/worktrees/x";
+    const wt = "/home/ubuntu/work/app/.swarm/worktrees/x";
     const id = await create(db, {
       target_device_id: HOST,
       project_path: wt,

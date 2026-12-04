@@ -1,5 +1,5 @@
-import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
-import { DORMANT_CLAIM_TTL_MS } from "@codecast/sessions/agentStatus";
+import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
+import { DORMANT_CLAIM_TTL_MS } from "@swarm/sessions/agentStatus";
 import { deriveLiveAt, rowLiveDeadlines } from "../src/inboxProjection";
 import { describe, expect, test } from "bun:test";
 import {
@@ -377,7 +377,7 @@ describe("placeInboxRow — bucket precedence", () => {
     expect(placeInboxRow(input({ isAnchor: true, pinned: true })).bucket).toBe(
       "hidden",
     );
-    // A `cast decide` in a standing session's own thread is how a lead raises
+    // A `swarm decide` in a standing session's own thread is how a lead raises
     // a choice (org-staffing.md S28): it files as a question like any row.
     expect(placeInboxRow(input({ isAnchor: true, asking: true })).bucket).toBe(
       "questions",
@@ -1330,7 +1330,7 @@ describe("placeProjectableRow — the park facts", () => {
   test("a hosted row that just settled done files as done, without the idle grace", () => {
     const hosted = (extra: Record<string, any>) => {
       const facts = row("h", {
-        agent_type: "codecast",
+        agent_type: "swarm",
         message_count: 4,
         updated_at: EPOCH - 2_000,
         agent_status_updated_at: EPOCH - 1_000,

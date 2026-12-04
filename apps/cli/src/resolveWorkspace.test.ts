@@ -18,7 +18,7 @@ import {
 
 // The CLI used to answer "which workspace" in two places at once: pass --team
 // through if given, else send nothing and let the server read
-// users.active_team_id. The two disagreed — `cast chat new` with no --team put
+// users.active_team_id. The two disagreed — `swarm chat new` with no --team put
 // a channel in team Union while the shell said codecast. One resolver, one
 // canonical pointer, and a WRITE that refuses to guess.
 
@@ -236,8 +236,8 @@ describe("a name that lives in another workspace", () => {
       },
     );
     expect(probed.sort()).toEqual(["Acme Labs", "Codecast", "personal"]);
-    expect(elsewhereHint('"@codecast-cmo"', hits)).toBe(
-      '"@codecast-cmo" is in Codecast: add --team Codecast',
+    expect(elsewhereHint('"@swarm-cmo"', hits)).toBe(
+      '"@swarm-cmo" is in Codecast: add --team Codecast',
     );
   });
   test("quotes a name with spaces, and says nothing when no workspace has it", () => {

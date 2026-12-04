@@ -17,7 +17,7 @@ import {
   LIVE_ACTIVITY_START_GRACE_MS,
   LIVE_ACTIVITY_SWEEP_INTERVAL_MS,
   deriveLiveActivityState,
-} from "@codecast/sessions/liveActivity";
+} from "@swarm/sessions/liveActivity";
 
 // ── In-memory Convex-ish ctx ─────────────────────────────────────────────────
 // Same pattern as notifications.needsInput.test.ts, plus the one range shape
@@ -193,7 +193,7 @@ function world(
         user_id: "u1",
         title: "Fix the parser",
         agent_type: "claude",
-        project_path: "/Users/me/src/codecast",
+        project_path: "/Users/me/src/swarm",
         status: "active",
         message_count: 5,
         updated_at: NOW - 5_000,
@@ -407,7 +407,7 @@ describe("liveActivitySessionOf", () => {
     _creationTime: NOW - 600_000,
     title: "Fix the parser",
     agent_type: "codex",
-    project_path: "/x/codecast",
+    project_path: "/x/swarm",
     subtitle: "parser.ts",
   };
   const verdict = (state: string, over: Rec = {}) => ({
@@ -430,7 +430,7 @@ describe("liveActivitySessionOf", () => {
     expect(row).toMatchObject({
       title: "Migrating the sync layer",
       detail: "parser.ts",
-      project: "codecast",
+      project: "swarm",
       agent: "codex",
       status: "working",
     });
@@ -514,7 +514,7 @@ describe("performLiveActivityRefresh", () => {
     expect(push.args.content_state.sessions[0]).toMatchObject({
       id: "conv1",
       status: "working",
-      project: "codecast",
+      project: "swarm",
     });
     expect(push.args.alert.title).toBe("Fix the parser");
     const row = w.tables.live_activities[0];
@@ -684,7 +684,7 @@ describe("performLiveActivityRefresh", () => {
     const w = world({
       row: { activity_id: "act1", activity_token: "act-token" },
     });
-    // The daemon carries a `cast state --status done` as the settle status.
+    // The daemon carries a `swarm state --status done` as the settle status.
     await w.ctx.db.patch("ms1", {
       agent_status: "done",
       agent_status_updated_at: NOW - 60_000,

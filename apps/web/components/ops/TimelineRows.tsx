@@ -180,7 +180,7 @@ export function Rows(p: {
 }
 
 /**
- * What codecast did about it: the task it filed (its ct- id, state and who
+ * What swarm did about it: the task it filed (its ct- id, state and who
  * has it), a live dot for the session fixing it, the deploy that carried it;
  * on an open issue nobody is on, Fix.
  */
@@ -239,7 +239,7 @@ function Outcome({
   return <span className="otl-outcome ops-ref-fit">{out}</span>;
 }
 
-/** The Codecast column folded into the Issue cell where the column has no room: one dot for tracked, fixing, or nobody on it. */
+/** The Swarm column folded into the Issue cell where the column has no room: one dot for tracked, fixing, or nobody on it. */
 function issueState(
   group: OpsGroup | undefined,
 ): "fixing" | "tracked" | "open" | null {

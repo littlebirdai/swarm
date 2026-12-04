@@ -1,13 +1,13 @@
 import { isContextRecoveryPrompt } from "./handoffPrompt";
-import type { AreaChange } from "@codecast/org/orgAreas";
+import type { AreaChange } from "@swarm/org/orgAreas";
 import {
   parseRoleCardInitiativeLine,
   roleCardLines,
   type RoleCard,
-} from "@codecast/org/roleCard";
+} from "@swarm/org/roleCard";
 // The summary Claude Code writes when it compacts a conversation, synced as a
 // user-role row. It covers everything before it, so a transcript rebuilt from
-// codecast starts at the latest one (cli jsonlGenerator), a full-context park
+// swarm starts at the latest one (cli jsonlGenerator), a full-context park
 // lifts on one (convex inboxFilters), and a recovery quotes it (convex handoff).
 export const COMPACTION_SUMMARY_PREFIX =
   "This session is being continued from a previous conversation";
@@ -43,7 +43,7 @@ export function isCompactionSummaryMessage(
 }
 
 // Detection of user-role messages that machinery delivered into a session
-// rather than a human typing them: cross-session `cast send` wrappers,
+// rather than a human typing them: cross-session `swarm send` wrappers,
 // inter-agent teammate broadcasts (Claude Code SendMessage), scheduled-task
 // injections, and team-chat anchor wakes.
 //
@@ -85,7 +85,7 @@ export function wrapMentionContext(markdown: string): string {
 // rule, a `### Doc:`-style heading (or a fenced task/plan block), and a
 // closing `> \`cast …\`` pointer followed by another rule.
 const LEGACY_MENTION_CONTEXT_RE =
-  /\n\n---\n(?=### (?:Task|Plan|Doc|Session|Trigger|Label): |[\s\S]{0,800}?<untrusted-[0-9a-f]+ source=)[\s\S]*?\n> `cast (?:task context|plan show|read|trigger log|doc read|sessions)[^\n]*\n---(?=\n|$)\n?/g;
+  /\n\n---\n(?=### (?:Task|Plan|Doc|Session|Trigger|Label): |[\s\S]{0,800}?<untrusted-[0-9a-f]+ source=)[\s\S]*?\n> `(?:swarm|cast) (?:task context|plan show|read|trigger log|doc read|sessions)[^\n]*\n---(?=\n|$)\n?/g;
 
 export function stripMentionContext(text: string): string {
   // Each pattern runs only on a text that holds the words it has to start
@@ -199,9 +199,9 @@ export function isPollResponsePayload(
 }
 
 // The message the daemon's watchdog queues when a session's process died
-// mid-work (cli midWorkRevive.ts). Codecast wrote it, not the person.
+// mid-work (cli midWorkRevive.ts). Swarm wrote it, not the person.
 export const MID_WORK_REVIVE_MESSAGE =
-  "Your agent process exited while this work was still in progress, and codecast restarted the session. " +
+  "Your agent process exited while this work was still in progress, and swarm restarted the session. " +
   "Anything that was running in the background stopped with it. Pick up where you left off: relaunch what was " +
   "interrupted (a workflow resumes from its run id, with finished agents returned from cache), then carry on with the task. " +
   "A command or tool call that was running when it exited did not finish, and nothing ran it again: check what it changed before you repeat it.";
@@ -218,7 +218,7 @@ export function isMidWorkReviveNotice(
 }
 
 // The message the server queues when a move to another machine stopped a turn
-// partway (convex devices.ts queueMoveContinue). Codecast wrote it, not the person.
+// partway (convex devices.ts queueMoveContinue). Swarm wrote it, not the person.
 export const MOVE_INTERRUPT_MESSAGE =
   "This session moved to another machine while a turn was still in progress, and the move stopped that turn partway. " +
   "Anything that was running in the background stopped with it. Pick up where you left off: answer what is still " +
@@ -236,7 +236,7 @@ export function isMoveInterruptNotice(
 }
 
 // A notice that the previous turn was cut off (a deliberate interrupt, a
-// process exit codecast revived, or a move to another machine). Never the person's ask: the navigator and
+// process exit swarm revived, or a move to another machine). Never the person's ask: the navigator and
 // the sticky prompt skip it.
 export function isTurnInterruptionNotice(
   rawContent: string | null | undefined,
@@ -269,7 +269,7 @@ export function isAgentContextMessage(
   );
 }
 
-// The wire format for a session→session message (`cast send`, a spawn's
+// The wire format for a session→session message (`swarm send`, a spawn's
 // launch prompt): the one writer, beside its parsers. `from` is the sender's
 // short id on a send, its full conversation id on a launch; `name` labels a
 // sender with no session of its own; `subagent` marks a launch that may make
@@ -332,7 +332,7 @@ export {
 } from "./sendArrival";
 
 // Lightweight detection that a user message is actually an inbound
-// session→session message (delivered by `cast send`). Keys off the OPENING tag
+// session→session message (delivered by `swarm send`). Keys off the OPENING tag
 // only, so it still fires on a truncated preview (last_message_preview is
 // sliced to 200 chars, which can drop the closing tag).
 export function isSessionMessage(
@@ -343,7 +343,7 @@ export function isSessionMessage(
 }
 
 // A subagent reporting back to the agent that launched it. The Claude Code
-// harness delivers the reply as a user-role turn wrapped the same way `cast
+// harness delivers the reply as a user-role turn wrapped the same way `swarm
 // send` wraps a session message, with the subagent's name or id as `from`:
 //
 //   <agent-message from="review-ct-49528">
@@ -511,7 +511,7 @@ export function formatTaskCommentMessage(o: {
   body: string;
 }): string {
   const q = (x: string) => x.replace(/"/g, "'");
-  const tail = `(This is a comment on ${o.task}, the task you own. Act on it; when a reply is wanted, answer on the task with \`cast task comment ${o.task} "..."\`, which is where ${q(o.from)} reads.)`;
+  const tail = `(This is a comment on ${o.task}, the task you own. Act on it; when a reply is wanted, answer on the task with \`swarm task comment ${o.task} "..."\`, which is where ${q(o.from)} reads.)`;
   return `<${TASK_COMMENT_TAG} task="${o.task}" from="${q(o.from)}">\nAbout ${o.task} ("${q(o.title)}"):\n\n${o.body}\n\n${tail}\n</${TASK_COMMENT_TAG}>`;
 }
 
@@ -625,7 +625,7 @@ export function isTeammateFramingOnly(leftover: string): boolean {
   return stripTeammateFraming(leftover).length === 0;
 }
 
-// A `cast trigger` injection (the taskScheduler wraps the prompt). The
+// A `swarm trigger` injection (the taskScheduler wraps the prompt). The
 // <scheduled-task> tag is the frozen wire format from before the triggers
 // rename; old transcripts carry it forever.
 export function isScheduledTaskMessage(
@@ -666,7 +666,7 @@ export interface ScheduledTaskFrame {
   trigger?: string;
   /** The event that fired it; absent on a scheduled or manual run. */
   event?: string;
-  /** What a person focused this run on (@codecast/org/orgReview ORG_REVIEW_FOCUSES), as
+  /** What a person focused this run on (@swarm/org/orgReview ORG_REVIEW_FOCUSES), as
    *  the run line says it; absent on the routine's own run. */
   focus?: string;
   waiting?: WaitingSession | null;
@@ -902,11 +902,11 @@ export function parseScheduledTask(
 
 // The prompt convex/chatWakePrompts.ts buildAnchorWake hands the anchor session when a
 // teammate mentions it in team chat. Plain text, no wrapper tag — the header
-// line is the wire format: `[codecast team chat — #<channel> · team <name>]`,
+// line is the wire format: `[swarm team chat — #<channel> · team <name>]`,
 // or `— a direct message · team <name>]` in a DM. Older wakes carry no team.
 // Groups: 1 = channel name, 2 = the DM phrase, 3 = team name.
 export const CHAT_WAKE_HEADER =
-  /^\[codecast team chat — (?:#([^\]\n]+?)|(a direct message))(?: · team ([^\]\n]+))?\]\n/;
+  /^\[swarm team chat — (?:#([^\]\n]+?)|(a direct message))(?: · team ([^\]\n]+))?\]\n/;
 
 // A mention of a role or session (chat.ts wakeMentionedParties) carries the
 // same wake inside <chat-mention channel=… thread=… from=…>. The wake is the
@@ -972,7 +972,7 @@ export function reportedWorkIds(
     .filter(Boolean);
 }
 
-// A `cast send --raw` report from another session: the body was injected as a
+// A `swarm send --raw` report from another session: the body was injected as a
 // user-role turn WITHOUT the <session-message> wrapper (the flag exists for
 // slash commands like `/model opus`). The receiving transcript then paints it
 // as something the human typed. Opening-line only, so a 200-char preview still
@@ -993,14 +993,14 @@ export function parseUnwrappedSessionReport(
     const name = named(withTask[1]);
     if (name) return { from: "unknown", body: text, name };
   }
-  // A notice codecast sent a role before notices carried the session
+  // A notice swarm sent a role before notices carried the session
   // envelope (pendingMessages.tellRole): a decision under it, a task handed
   // to it.
   if (
     /^decision sd-\d+ from a session under you: /.test(first) ||
     /^\S.{0,80} assigned you ct-\d+ "/.test(first)
   ) {
-    return { from: "unknown", body: text, name: "codecast" };
+    return { from: "unknown", body: text, name: "swarm" };
   }
   // A worker's name is capitalized ("Backend B follow-up:"); a lowercase
   // opener ("codecast test follow-up: ...") is a person's own prompt.
@@ -1043,14 +1043,14 @@ export function isBootstrapPrompt(
 // into the session, the start, a next step or a resume.
 export function isGoalMessage(rawContent: string | null | undefined): boolean {
   return (
-    !!rawContent && /^<codecast-goal[\s>]/.test(stripInjectionNoise(rawContent))
+    !!rawContent && /^<swarm-goal[\s>]/.test(stripInjectionNoise(rawContent))
   );
 }
 
 // Any user-role message delivered by machinery rather than typed by the human:
-// a cross-session `cast send` message, a subagent's report to its parent, an
+// a cross-session `swarm send` message, a subagent's report to its parent, an
 // inter-agent teammate broadcast, a scheduled-task injection, a harness task
-// notification, a team-chat mention waking the anchor, a `cast send --raw`
+// notification, a team-chat mention waking the anchor, a `swarm send --raw`
 // report that lost its session wrapper, or the prompt that seated a standing
 // agent, the brief a context recovery restarted the session with, or a
 // session goal's round.
@@ -1078,7 +1078,7 @@ export function isMachineDeliveredMessage(
 
 // The prompt Codex writes into the thread it spawns to assess an approval
 // request. Rollouts mark that thread as spawned (cli isCodexProgramLaunch),
-// but sessions synced before codecast read the mark carry only this text.
+// but sessions synced before swarm read the mark carry only this text.
 const CODEX_APPROVAL_REVIEW_RE =
   /^The following is the Codex agent history (?:whose request action you are assessing|added since your last approval assessment)/;
 

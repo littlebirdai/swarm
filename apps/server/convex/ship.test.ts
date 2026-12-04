@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { gatherShipFacts, shipParent, startShipCore } from "./ship";
-import { resolveShipPlan } from "@codecast/ship/shipPlan";
+import { resolveShipPlan } from "@swarm/ship/shipPlan";
 
 const OWNER = "users_owner" as any;
 const TEAM = "teams_acme" as any;
@@ -142,9 +142,9 @@ describe("gatherShipFacts", () => {
       short_id: "jxbld00",
       title: "Implement · ct-7",
       git_root: "/src/app",
-      worktree_path: "/src/app/.codecast/worktrees/line-ct-7",
-      worktree_branch: "codecast/line-ct-7",
-      git_branch: "codecast/line-ct-7",
+      worktree_path: "/src/app/.swarm/worktrees/line-ct-7",
+      worktree_branch: "swarm/line-ct-7",
+      git_branch: "swarm/line-ct-7",
       updated_at: NOW,
       created_at: 1,
       message_count: 4,
@@ -173,13 +173,13 @@ describe("gatherShipFacts", () => {
     });
     expect(got.work._id).toBe("conversations_work");
     expect(got.facts).toMatchObject({
-      branch: "codecast/line-ct-7",
-      projectPath: "/src/app/.codecast/worktrees/line-ct-7",
+      branch: "swarm/line-ct-7",
+      projectPath: "/src/app/.swarm/worktrees/line-ct-7",
       sessionShortId: "jxbld00",
     });
     expect(resolveShipPlan(got.facts)).toMatchObject({
       newBranch: false,
-      branch: "codecast/line-ct-7",
+      branch: "swarm/line-ct-7",
     });
   });
 

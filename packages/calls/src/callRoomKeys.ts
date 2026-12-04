@@ -2,7 +2,7 @@
 // authorizes these), the web client (builds keys for chips/huddle buttons),
 // and anything else that needs to name a room. A room is a string key, never
 // a row; the full semantics live with the authorizer in convex/callRooms.ts.
-import { isPerson } from "@codecast/team/memberKind";
+import { isPerson } from "@swarm/team/memberKind";
 
 // Lease timings. The dock heartbeats every CALL_HEARTBEAT_MS while connected;
 // readers ignore call_members rows older than CALL_MEMBER_STALE_MS (three
@@ -20,7 +20,7 @@ export const CALL_KNOCK_TTL_MS = 45_000;
 // because a group thread and the huddle of its members are the same room.
 // Nine Convex ids of 32 characters plus separators is ~300 characters, hence
 // the key length cap below.
-import { MAX_DM_MEMBERS } from "@codecast/chat/dm";
+import { MAX_DM_MEMBERS } from "@swarm/chat/dm";
 export const MAX_ROOM_MEMBERS = MAX_DM_MEMBERS;
 export const CHANNEL_HUDDLE_WARNING_SIZE = 7;
 
@@ -229,7 +229,7 @@ function peopleTitle(
 }
 
 /** How long a call ran, on every surface that lists it (the web's history
- *  and call page, `cast calls`): `31s` under a minute, `12m`, `1h 14m`, or
+ *  and call page, `swarm calls`): `31s` under a minute, `12m`, `1h 14m`, or
  *  `live` while it has no end. One rule, so a call has one length. */
 export function callLength(
   startedAt: number,

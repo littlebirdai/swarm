@@ -17,11 +17,11 @@ import {
   approvalLaunchAllowed,
   codexApprovalLaunchFacts,
   decideApproval,
-} from "@codecast/policy/approval-decision";
+} from "@swarm/policy/approval-decision";
 import {
   approvalElicitationUrl,
   approvalFormPublicSchema,
-} from "@codecast/policy/approval-form";
+} from "@swarm/policy/approval-form";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {

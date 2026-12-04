@@ -1,8 +1,8 @@
-// A commit's Codecast-Session trailer, shown as the session it names rather
+// A commit's Swarm-Session trailer, shown as the session it names rather
 // than a raw URL. The trailer is added by the session trailer hook to each
 // commit an agent runs (apps/cli/src/sessionTrailer.ts); the same parser
 // the server trusts (splitSessionTrailer) takes the line out of the message (hooks/useSessionTrailer).
-import { SESSION_TRAILER_KEY } from "@codecast/blame";
+import { SESSION_TRAILER_KEY } from "@swarm/blame";
 import { EntityIdPill } from "./EntityIdPill";
 
 /** The trailer line as the message showed it: its key, then the session as a pill. */

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { isRecordingFilming } from "@codecast/calls/callRecordings";
+import { isRecordingFilming } from "@swarm/calls/callRecordings";
 import { useMyUserId } from "../../store/inboxStore";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { usePressOutside } from "../../hooks/usePressOutside";
@@ -142,7 +142,7 @@ const cardTold = new Set<string>();
  *
  * `tell` is for the float, which stays on screen over whatever app the person
  * is working in: a run somebody else started is said in words there for a few
- * seconds, since the toast waits for a codecast window to have focus.
+ * seconds, since the toast waits for a swarm window to have focus.
  * `inert` draws the mark alone, for a host that is itself a button.
  */
 export function CallCardRecordingMark({
@@ -535,7 +535,7 @@ type RecordingSay = {
   stopped: (live: RoomRecordingLive, end: RoomRecordingEnd | null) => void;
   /** The presser's line once their run landed (stopNoticeVerdict `saved`). */
   saved: (live: RoomRecordingLive, end: RoomRecordingEnd) => void;
-  /** The same two, for a person who is not looking at any codecast window:
+  /** The same two, for a person who is not looking at any swarm window:
    *  said where an unfocused person is reached. Absent: this surface only
    *  speaks to someone looking at it. */
   away?: {
@@ -596,7 +596,7 @@ function useRecordingNotices(
     if (stopped) soundRecordingOff(stopped.run_id);
     // A notice is claimed once it was said: at once where a person is
     // looking, and for a banner only if it went up (the shell holds one back
-    // when a codecast window is in front, and that window says it itself).
+    // when a swarm window is in front, and that window says it itself).
     const claim = (
       key: string,
       said: void | Promise<boolean>,
@@ -835,7 +835,7 @@ export function RecordingNoticeBanner({ roomKey }: { roomKey: string | null }) {
 /** The main window's notice: a toast for a run somebody else started in the
  *  room this person sits in (wherever the call itself lives), or one already
  *  running when they walked in, and a quiet line when somebody else stops it.
- *  With no codecast window in front (the usual posture in a huddle: the
+ *  With no swarm window in front (the usual posture in a huddle: the
  *  person is in their editor, the faces floating over it), the same words go
  *  out as a system banner, the way a knock at the door does. The call window
  *  has its banner instead, and there this only keeps the sound. Mounted with

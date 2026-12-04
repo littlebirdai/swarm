@@ -1,5 +1,5 @@
 import { DOMParser } from "@xmldom/xmldom";
-import { ssoEndpointRefusal } from "@codecast/policy/sso-sign-in";
+import { ssoEndpointRefusal } from "@swarm/policy/sso-sign-in";
 
 export const SAML_METADATA_NS = "urn:oasis:names:tc:SAML:2.0:metadata";
 export const XMLDSIG_NS = "http://www.w3.org/2000/09/xmldsig#";

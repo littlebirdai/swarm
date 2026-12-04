@@ -11,7 +11,7 @@ import {
   LINE_PROFILE_DEFAULTS,
   lineProfileNotes,
   type PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import {
   lineEditRows,
   lineEditStates,
@@ -150,7 +150,7 @@ describe("editLineProfile", () => {
     echo("r1", {
       executed_at: Date.now(),
       error:
-        "/repo/.codecast/line.toml: [line] size_budget must be a positive integer",
+        "/repo/.swarm/line.toml: [line] size_budget must be a positive integer",
     });
     const lp = s().projects[PID].line_profile;
     expect(liveLineProfile(lp, rows(), Date.now())).toBe(lp);

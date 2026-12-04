@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
 import type { Command } from "commander";
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 import type { EvalSources, Freeze } from "@platform/evals";
 import { fmt } from "@platform/cli-kit/colors";
 import { formatCost } from "@platform/cli-kit/format";
@@ -123,7 +123,7 @@ export interface CheckFlags {
   baselineBatches?: number;
   /** false: leave the cadence state alone (a base or branch run is not the tree's last run). */
   state?: boolean;
-  /** File a signal (`cast signal add`) for each regression, failed gate and failing freeze. */
+  /** File a signal (`swarm signal add`) for each regression, failed gate and failing freeze. */
   signal?: boolean;
   /** With --stale: refuse once today's real spend reaches this (default DAILY_USD). */
   daily?: number;
@@ -284,7 +284,7 @@ async function checkBatch(
     );
     for (const m of unmatched)
       console.log(
-        `skipped ${m.id}: prod posts ${m.model} with thinking off, which a replay through Claude Code cannot send; put the evals' API key in the keychain (codecast-evals-anthropic-key) or CODECAST_EVALS_ANTHROPIC_KEY (./evals doctor prints the command)`,
+        `skipped ${m.id}: prod posts ${m.model} with thinking off, which a replay through Claude Code cannot send; put the evals' API key in the keychain (swarm-evals-anthropic-key) or SWARM_EVALS_ANTHROPIC_KEY (./evals doctor prints the command)`,
       );
     metas = metas.filter((m) => !unmatched.includes(m));
   }
@@ -711,8 +711,8 @@ Reading the verdict: a prompt change is a win only at "separated: better", a one
 Give it 5+ reps a side on a call surface and 8 on an agent surface; fewer print "too few samples to separate".
 A "worse" counts as a regression only when it holds across every surface the check weighed (Holm). Gates are
 decided in code, and one failed gate in any rep fails the variant.
-Call reps post prod's exact request with the evals API key (CODECAST_EVALS_ANTHROPIC_KEY, or the keychain item
-codecast-evals-anthropic-key); ./evals doctor checks it. Agent surfaces run by hand only: --stale and the cadence
+Call reps post prod's exact request with the evals API key (SWARM_EVALS_ANTHROPIC_KEY, or the keychain item
+swarm-evals-anthropic-key); ./evals doctor checks it. Agent surfaces run by hand only: --stale and the cadence
 triggers name them and never run them.`,
     )
     .option(
@@ -762,7 +762,7 @@ triggers name them and never run them.`,
     .option("--dry", "canned model output: proves the wiring, spends nothing")
     .option(
       "--fakes",
-      "role-wake and anchor-brief: cast writes are answered by the fake built from real calls (./evals fakes) instead of refused, so a turn runs past its first write; weighed only against earlier --fakes batches",
+      "role-wake and anchor-brief: swarm writes are answered by the fake built from real calls (./evals fakes) instead of refused, so a turn runs past its first write; weighed only against earlier --fakes batches",
     )
     .option("--notes <text>", "what changed, kept on every rep")
     .option("--publish", "publish the report afterwards")

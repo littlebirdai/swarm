@@ -286,7 +286,7 @@ describe("subscribe and check", () => {
     const base = {
       id: "s-2",
       label: '"the export finished"',
-      read: "cast browser snapshot -i",
+      read: "swarm browser snapshot -i",
       note: "download the CSV",
       data: { condition: { described: "the export finished" } },
     } as any;
@@ -297,7 +297,7 @@ describe("subscribe and check", () => {
     expect(once).toContain("Carry on: download the CSV");
     expect(once).toContain("has ended");
     expect(browserWakePrompt(base, "Nov 4, 9:00 PM")).toContain(
-      "cast browser unsubscribe s-2",
+      "swarm browser unsubscribe s-2",
     );
   });
 

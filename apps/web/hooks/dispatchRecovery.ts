@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/dispatch-recovery";
+export * from "@swarm/client-models/dispatch-recovery";

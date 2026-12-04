@@ -1,4 +1,4 @@
-import { WORKING_SET_RECENCY_MS } from "@codecast/inbox/inboxProjection";
+import { WORKING_SET_RECENCY_MS } from "@swarm/inbox/inboxProjection";
 import {
   partitionCacheRetention,
   deriveRegistryMaps,
@@ -8,19 +8,19 @@ import {
   detailRetention,
   partitionDocDetailRetention,
   SESSION_CACHE_TTL_MS,
-} from "@codecast/persistence/cache-retention";
-import { isConvexId } from "@codecast/entities";
+} from "@swarm/persistence/cache-retention";
+import { isConvexId } from "@swarm/entities";
 import {
   PR_STATE_OF_KIND,
   SESSION_COMMIT_KINDS,
   SESSION_PUSH_KIND,
   prThreadKey,
-} from "@codecast/sessions/external-event-outcomes";
+} from "@swarm/sessions/external-event-outcomes";
 import { CLIENT_SYNC_REGISTRY } from "./client-sync-registry";
-import { DETAIL_ROW_CAPS } from "@codecast/inbox/detail-rows";
-import { isRetiredSettingsKey } from "@codecast/inbox/settings-data";
+import { DETAIL_ROW_CAPS } from "@swarm/inbox/detail-rows";
+import { isRetiredSettingsKey } from "@swarm/inbox/settings-data";
 
-export * from "@codecast/persistence/cache-retention";
+export * from "@swarm/persistence/cache-retention";
 
 export const MAX_CACHED_TASK_THREADS = DETAIL_ROW_CAPS.taskComments;
 export const MAX_CACHED_PULL_REQUEST_DETAILS =

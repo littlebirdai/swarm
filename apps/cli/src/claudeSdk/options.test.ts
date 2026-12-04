@@ -86,19 +86,19 @@ describe("sdkSessionEnv", () => {
         MCP_TOOL_TIMEOUT: "60000",
         CLAUDE_CODE_EFFORT_LEVEL: "low",
         HOME: "/h",
-        CAST_LAUNCHD_LABEL: "x",
+        SWARM_LAUNCHD_LABEL: "x",
       },
-      { env: { CODECAST_LAUNCH_TOKEN: "t" } },
+      { env: { SWARM_LAUNCH_TOKEN: "t" } },
       { effortSet: true },
     );
     expect(env.CLAUDECODE).toBeUndefined();
     expect(env.CLAUDE_CODE_CHILD_SESSION).toBeUndefined();
     expect(env.MCP_TOOL_TIMEOUT).toBeUndefined();
     expect(env.CLAUDE_CODE_EFFORT_LEVEL).toBeUndefined();
-    expect(env.CAST_LAUNCHD_LABEL).toBeUndefined();
+    expect(env.SWARM_LAUNCHD_LABEL).toBeUndefined();
     expect(env.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE).toBe("1");
     expect(env[SDK_SESSION_ENV]).toBe("1");
-    expect(env.CODECAST_LAUNCH_TOKEN).toBe("t");
+    expect(env.SWARM_LAUNCH_TOKEN).toBe("t");
     expect(env.HOME).toBe("/h");
   });
 

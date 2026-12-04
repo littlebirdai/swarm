@@ -33,8 +33,8 @@ import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { hasOpenModal, isEditableTarget } from "../../shortcuts";
 import { commitPath } from "../../lib/externalEvents";
 import { formatRelative, relTimeShort } from "../../lib/utils";
-import { formatReplayTime } from "@codecast/replay/events";
-import { kindTriggerEvents, type GroupStatus } from "@codecast/ingest/ingest";
+import { formatReplayTime } from "@swarm/replay/events";
+import { kindTriggerEvents, type GroupStatus } from "@swarm/ingest/ingest";
 import { EntityIdPill } from "../EntityIdPill";
 import { KeyCap } from "../KeyboardShortcutsHelp";
 import { replayPlace, topInAppFrame, triggersOnGroup } from "./opsModel";
@@ -1514,7 +1514,7 @@ function IssueLife({
   );
 }
 
-/** A release, linked to its commit's page when the release is a commit codecast holds. */
+/** A release, linked to its commit's page when the release is a commit swarm holds. */
 function ReleaseRef({ release }: { release: string }) {
   const sha = groupSha({ last_release: release });
   useSyncShaCommit(sha);

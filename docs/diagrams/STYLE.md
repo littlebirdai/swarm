@@ -2,7 +2,7 @@
 
 Diagrams in `docs/` are hand-written SVG files in this directory, embedded from
 markdown with a relative path: `![What the diagram shows](../diagrams/name.svg)`.
-They render on GitHub, in editors and on codecast.sh, and they diff like code, so
+They render on GitHub, in editors and on swarm.littlebird.ai, and they diff like code, so
 fix a stale diagram by editing its source.
 
 `system-overview.svg` is the reference. Copy its `<style>` block and follow it.

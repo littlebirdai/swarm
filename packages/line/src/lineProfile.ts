@@ -1,14 +1,14 @@
 // The line profile's shape (docs/architecture/line-profile.md LP2, LP3): what
-// `.codecast/line.toml` resolves to, and the copy `cast line profile --publish`
+// `.swarm/line.toml` resolves to, and the copy `swarm line profile --publish`
 // writes onto each project it files into (projects.line_profile). The CLI
 // loader, the Convex mutation and the web store all name these types, so the
 // three cannot drift. Pure types and one comparison; no runtime deps.
-import { canonicalJson } from "@codecast/connectors/appConnector";
-import type { SignalKind } from "@codecast/signals/signalFingerprint";
+import { canonicalJson } from "@swarm/connectors/appConnector";
+import type { SignalKind } from "@swarm/signals/signalFingerprint";
 import {
   LINE_DEPLOY_DEFAULTS,
   type LineDeployProfile,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 
 export type LineValueSource = "file" | "default";
 
@@ -97,7 +97,7 @@ export type LineFinderDecl = Omit<LineFinder, "project" | "kind"> & {
 /**
  * The resolved profile apart from its finders (which are published per
  * project), with where each value came from and what the loader said.
- * `file` is repo relative (`.codecast/line.toml`), or null when the repo has none.
+ * `file` is repo relative (`.swarm/line.toml`), or null when the repo has none.
  */
 export type LineProfileFacts = Omit<LineProfile, "finders"> & {
   /** By dotted key (team, commands.check, caps.cards, finders, ...). */
@@ -105,7 +105,7 @@ export type LineProfileFacts = Omit<LineProfile, "finders"> & {
   notes: string[];
   warnings: string[];
   file: string | null;
-  /** The repo's own line (line-map.md LX5), when it has `.codecast/line/line.cast`; absent otherwise. */
+  /** The repo's own line (line-map.md LX5), when it has `.swarm/line/line.swarm`; absent otherwise. */
   line?: PublishedRepoLine;
 };
 
@@ -134,16 +134,16 @@ export type PublishedLineProfile = {
 >;
 
 /** Where a repo's profile lives, from its root. */
-export const LINE_PROFILE_REL_PATH = ".codecast/line.toml";
-/** codecast's prompting standard, for a repo that names none (LP2). The repo is public. */
-export const CODECAST_PROMPTING =
+export const LINE_PROFILE_REL_PATH = ".swarm/line.toml";
+/** swarm's prompting standard, for a repo that names none (LP2). The repo is public. */
+export const SWARM_PROMPTING =
   "https://github.com/codecast-sh/codecast/blob/main/docs/prompting.md";
 /**
  * The shared principles every project's line reads in addition to the
  * profile's own files (LP5). A link, because the review node runs in the
- * project's worktree, where codecast's docs/ is not on disk.
+ * project's worktree, where swarm's docs/ is not on disk.
  */
-export const CODECAST_PRINCIPLES =
+export const SWARM_PRINCIPLES =
   "https://github.com/codecast-sh/codecast/blob/main/docs/principles.md";
 
 /** What a repo without a profile gets, and what a key the file leaves out takes. */
@@ -151,10 +151,10 @@ export const LINE_PROFILE_DEFAULTS: LineProfile = {
   team: null,
   project: null,
   principles: [],
-  prompting: CODECAST_PROMPTING,
+  prompting: SWARM_PROMPTING,
   size_budget: 400,
   watch_days: 7,
-  commands: { check: "cast ws check", prove: null, eval: null, ship: null },
+  commands: { check: "swarm ws check", prove: null, eval: null, ship: null },
   caps: { cards: 5 },
   merge: { auto: false, method: "squash" },
   deploy: LINE_DEPLOY_DEFAULTS,
@@ -218,7 +218,7 @@ export const LINE_VALUE_KINDS: Readonly<Record<string, LineValueKind>> = {
 /**
  * A value as a person types it, read for `key`: a count is a whole number,
  * a list splits on commas and newlines, text is trimmed and holds no control
- * character. The settings page and `cast line set` both read values here.
+ * character. The settings page and `swarm line set` both read values here.
  */
 export function parseLineValue(
   key: string,
@@ -296,14 +296,14 @@ export type LineProfileEdit =
 // ── The repo's own line (docs/architecture/line-map.md LX5) ──
 //
 // A project's graph and station prompts live beside its profile, in
-// `.codecast/line/`: `line.cast` and one file per station prompt or script,
+// `.swarm/line/`: `line.swarm` and one file per station prompt or script,
 // written out from the shipped line the first time a station is changed
 // (cli/src/repoLine.ts). A task-bound run in that checkout runs it ahead of
-// the role's line and the shipped one, and `cast line profile --publish`
+// the role's line and the shipped one, and `swarm line profile --publish`
 // copies it onto the project row so the app shows what the repo holds.
 
-export const REPO_LINE_REL_DIR = ".codecast/line";
-export const REPO_LINE_REL_PATH = ".codecast/line/line.cast";
+export const REPO_LINE_REL_DIR = ".swarm/line";
+export const REPO_LINE_REL_PATH = ".swarm/line/line.swarm";
 /**
  * The workflow slug a run of a repo's line pushes its graph under: its own
  * row, so it never overwrites the `line` row a role's sweep runs read.
@@ -332,7 +332,7 @@ export const isRepoLineSlug = (slug: string): boolean =>
   slug === REPO_LINE_SLUG || slug.startsWith(`${REPO_LINE_SLUG}-`);
 /** A file the repo's line may hold: a plain name in REPO_LINE_REL_DIR, never a path. */
 export const REPO_LINE_FILE_RE =
-  /^[A-Za-z0-9][A-Za-z0-9_.-]*\.(cast|md|sh|txt)$/;
+  /^[A-Za-z0-9][A-Za-z0-9_.-]*\.(swarm|md|sh|txt)$/;
 
 /** A station's editable values. null, empty text or a timeout of 0 or less removes the value. */
 export type LineStationPatch = {

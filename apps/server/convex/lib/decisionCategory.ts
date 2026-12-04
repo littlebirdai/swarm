@@ -13,7 +13,7 @@
 import {
   OPEN_CATEGORIES,
   PROTECTED_CATEGORIES,
-} from "@codecast/decisions/decisionCategory";
+} from "@swarm/decisions/decisionCategory";
 
 export { OPEN_CATEGORIES, PROTECTED_CATEGORIES };
 export const DECISION_CATEGORIES = [

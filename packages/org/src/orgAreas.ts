@@ -2,7 +2,7 @@
 // role looking after one part of the company, said in a status word, the
 // role's own latest line on where it stands, and at most three signals that
 // change what a person would do. org.health derives it on the server from the
-// same measures the flags read, so the panel, `cast org health`, the Head of
+// same measures the flags read, so the panel, `swarm org health`, the Head of
 // People's review and the area watch all speak from one reading.
 //
 // Pure: no reads, no clock. The server hands it the counts it already holds.
@@ -10,7 +10,7 @@ import type {
   InitiativeLink,
   InitiativeRow,
   MetricReading,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 
 export const AREA_STATUSES = [
   "down",

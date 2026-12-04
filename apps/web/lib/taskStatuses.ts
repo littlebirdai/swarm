@@ -1,7 +1,7 @@
 "use client";
 /**
  * Client side of per-team task statuses (Linear-style; contract in
- * @codecast/tasks/statuses.ts). The store's `teams` list carries each
+ * @swarm/tasks/statuses.ts). The store's `teams` list carries each
  * team's `task_statuses`; everything here resolves a task's canonical category
  * plus optional `status_id` into the team's named status, and shapes that list
  * for the surfaces that render or pick statuses (board columns, group headers,
@@ -18,8 +18,8 @@ import {
   teamTaskStatuses,
   type TaskStatusCategory,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
-import { boardOrderedStatuses } from "@codecast/client-models/task-board-order";
+} from "@swarm/tasks/statuses";
+import { boardOrderedStatuses } from "@swarm/client-models/task-board-order";
 
 export { boardOrderedStatuses };
 

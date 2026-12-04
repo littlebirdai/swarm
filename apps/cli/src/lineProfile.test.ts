@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-  CODECAST_PRINCIPLES,
-  CODECAST_PROMPTING,
+  SWARM_PRINCIPLES,
+  SWARM_PROMPTING,
   findLineProfile,
   formatLineProfile,
   lineCommandEnv,
@@ -25,7 +25,7 @@ size_budget = 400
 watch_days = 7
 
 [line.commands]
-check = "cast check && cd outreach/backend && bun run test:touched"
+check = "swarm check && cd outreach/backend && bun run test:touched"
 prove = "bun outreach/backend/scripts/line.ts prove --task $task_id --dir $run_dir"
 eval  = "bun outreach/backend/scripts/line.ts eval --base $default_branch --dir $run_dir --out $run_dir/reps.json"
 ship  = "bun outreach/backend/scripts/line.ts ship --task $task_id --branch $branch"
@@ -97,10 +97,15 @@ describe("line profile (LP2)", () => {
       team: null,
       project: null,
       principles: [],
-      prompting: CODECAST_PROMPTING,
+      prompting: SWARM_PROMPTING,
       size_budget: 400,
       watch_days: 7,
-      commands: { check: "cast ws check", prove: null, eval: null, ship: null },
+      commands: {
+        check: "swarm ws check",
+        prove: null,
+        eval: null,
+        ship: null,
+      },
       caps: { cards: 5 },
       merge: { auto: false, method: "squash" },
       deploy: { command: null, target: null, trigger: "person" },
@@ -120,7 +125,7 @@ describe("line profile (LP2)", () => {
       ).values,
     );
     expect(r.profile.commands).toEqual({
-      check: "cast ws check",
+      check: "swarm ws check",
       prove: null,
       eval: "./evals line",
       ship: null,
@@ -188,7 +193,7 @@ describe("line profile (LP2)", () => {
       err(`[line.deploy]\ncommand = "./deploy.sh"\ntrigger = "role"`),
     ).toContain("needs role");
     const parsed = parseLineProfileText(
-      `[line.deploy]\ncommand = "./deploy.sh --no-watch"\ntrigger = "role"\nrole = "@Release"\nci = "cast line deploy ci"\nlive = "curl -sf https://x/health"\n`,
+      `[line.deploy]\ncommand = "./deploy.sh --no-watch"\ntrigger = "role"\nrole = "@Release"\nci = "swarm line deploy ci"\nlive = "curl -sf https://x/health"\n`,
     );
     const r = resolveLineProfile(parsed.values);
     expect(r.profile.deploy).toEqual({
@@ -196,7 +201,7 @@ describe("line profile (LP2)", () => {
       target: null,
       trigger: "role",
       role: "release",
-      ci: "cast line deploy ci",
+      ci: "swarm line deploy ci",
       live: "curl -sf https://x/health",
     });
     expect(r.sources["deploy.live"]).toBe("file");
@@ -240,14 +245,14 @@ describe("line profile (LP2)", () => {
   test("unknown keys are refused with where they are", () => {
     const err = (t: string) => {
       try {
-        parseLineProfileText(t, ".codecast/line.toml");
+        parseLineProfileText(t, ".swarm/line.toml");
       } catch (e) {
         return e as Error;
       }
       return null;
     };
     expect(err(`[line]\nprojet = "X"`)?.message).toBe(
-      '.codecast/line.toml: [line] has unknown key "projet" (known: team, project, principles, prompting, size_budget, watch_days, commands, caps, merge, deploy, finders, ci_paths)',
+      '.swarm/line.toml: [line] has unknown key "projet" (known: team, project, principles, prompting, size_budget, watch_days, commands, caps, merge, deploy, finders, ci_paths)',
     );
     expect(err(`[line.commands]\nverify = "x"`)?.message).toContain(
       '[line.commands] has unknown key "verify"',
@@ -326,7 +331,7 @@ describe("line profile (LP2)", () => {
     const parse = (v: string) =>
       parseLineProfileText(
         `[[line.finders]]\nid = "a"\nsource = "s"\nkind = "bug"\nfingerprint = "f"\nopens_causes = ${v}`,
-        ".codecast/line.toml",
+        ".swarm/line.toml",
       );
     expect(parse("true").values.finders![0].opens_causes).toBe(true);
     expect("opens_causes" in parse("false").values.finders![0]).toBe(false);
@@ -337,11 +342,11 @@ describe("line profile (LP2)", () => {
 
   test("the loader walks up from a subdirectory to the profile, and stops at the repository root", () => {
     const repo = tmpRepo({
-      ".codecast/line.toml": `[line]\nproject = "Agent Quality"\n`,
+      ".swarm/line.toml": `[line]\nproject = "Agent Quality"\n`,
       "outreach/backend/x.ts": "",
     });
     const r = loadLineProfile(path.join(repo, "outreach", "backend"));
-    expect(r.file).toBe(path.join(repo, ".codecast/line.toml"));
+    expect(r.file).toBe(path.join(repo, ".swarm/line.toml"));
     expect(r.root).toBe(repo);
     expect(r.profile.project).toBe("Agent Quality");
     const bare = tmpRepo({ "src/a.ts": "" });
@@ -349,14 +354,14 @@ describe("line profile (LP2)", () => {
       file: null,
       root: bare,
     });
-    expect(loadLineProfile(bare).profile.commands.check).toBe("cast ws check");
+    expect(loadLineProfile(bare).profile.commands.check).toBe("swarm ws check");
   });
 
   test("[line.deploy] target names a deploy.toml target: the line sends that target's command, and a drifted copy warns", async () => {
     const targets = `[[target]]\nname = "production"\nrun = "./deploy.sh --sha $sha"\n`;
     const only = tmpRepo({
-      ".codecast/line.toml": `[line.deploy]\ntarget = "production"\n`,
-      ".codecast/deploy.toml": targets,
+      ".swarm/line.toml": `[line.deploy]\ntarget = "production"\n`,
+      ".swarm/deploy.toml": targets,
     });
     expect((await loadLineDeployProfile(only)).profile.deploy?.command).toBe(
       "./deploy.sh --sha $sha",
@@ -364,21 +369,21 @@ describe("line profile (LP2)", () => {
     // The profile alone is line.toml's: the daemon reads it without the deploy files.
     expect(loadLineProfile(only).profile.deploy?.command).toBeNull();
     const copy = tmpRepo({
-      ".codecast/line.toml": `[line.deploy]\ntarget = "production"\ncommand = "./deploy.sh --sha $sha"\n`,
-      ".codecast/deploy.toml": targets,
+      ".swarm/line.toml": `[line.deploy]\ntarget = "production"\ncommand = "./deploy.sh --sha $sha"\n`,
+      ".swarm/deploy.toml": targets,
     });
     expect((await loadLineDeployProfile(copy)).warnings).toEqual([]);
     const drifted = tmpRepo({
-      ".codecast/line.toml": `[line.deploy]\ntarget = "production"\ncommand = "./old.sh"\n`,
-      ".codecast/deploy.toml": targets,
+      ".swarm/line.toml": `[line.deploy]\ntarget = "production"\ncommand = "./old.sh"\n`,
+      ".swarm/deploy.toml": targets,
     });
     const r = await loadLineDeployProfile(drifted);
     expect(r.profile.deploy?.command).toBe("./deploy.sh --sha $sha");
     expect(r.warnings.join("\n")).toContain('differs from target "production"');
     // A target the file does not declare leaves line.toml's own command.
     const other = tmpRepo({
-      ".codecast/line.toml": `[line.deploy]\ntarget = "web"\ncommand = "./web.sh"\n`,
-      ".codecast/deploy.toml": targets,
+      ".swarm/line.toml": `[line.deploy]\ntarget = "web"\ncommand = "./web.sh"\n`,
+      ".swarm/deploy.toml": targets,
     });
     expect((await loadLineDeployProfile(other)).profile.deploy?.command).toBe(
       "./web.sh",
@@ -387,7 +392,7 @@ describe("line profile (LP2)", () => {
 
   test("a .git directory that is no repository (a leftover of hooks) does not stop the walk", () => {
     const repo = tmpRepo({
-      ".codecast/line.toml": `[line]\nteam = "Union"\n`,
+      ".swarm/line.toml": `[line]\nteam = "Union"\n`,
       "outreach/.git/hooks/pre-commit": "",
       "outreach/x.ts": "",
     });
@@ -395,7 +400,7 @@ describe("line profile (LP2)", () => {
       "Union",
     );
     const worktree = tmpRepo({
-      ".codecast/line.toml": `[line]\nteam = "Union"\n`,
+      ".swarm/line.toml": `[line]\nteam = "Union"\n`,
       "wt/.git": "gitdir: /elsewhere\n",
       "wt/x.ts": "",
     });
@@ -408,7 +413,7 @@ describe("line profile (LP2)", () => {
   test("Union's committed profile loads, and only its sentence kinds warn", () => {
     const union = path.join(
       os.homedir(),
-      "src/union-mobile/.codecast/worktrees/line-union/.codecast/line.toml",
+      "src/union-mobile/.swarm/worktrees/line-union/.swarm/line.toml",
     );
     if (!fs.existsSync(union)) return;
     const r = loadLineProfile(path.dirname(path.dirname(union)));
@@ -426,14 +431,14 @@ describe("line profile (LP2)", () => {
     expect(vars["line.commands.check"]).toContain("test:touched");
     expect(vars["line.size_budget"]).toBe("400");
     expect(vars["line.principles"]).toBe(
-      `${CODECAST_PRINCIPLES} (the shared set) and outreach/docs/line/principles.md (this project's own)`,
+      `${SWARM_PRINCIPLES} (the shared set) and outreach/docs/line/principles.md (this project's own)`,
     );
     const empty = lineProfileVars(resolveLineProfile({}).profile);
     expect(empty["line.commands.prove"]).toBe("");
     expect(empty["line.principles"]).toBe(
-      `${CODECAST_PRINCIPLES} (the shared set)`,
+      `${SWARM_PRINCIPLES} (the shared set)`,
     );
-    expect(empty["line.commands.check"]).toBe("cast ws check");
+    expect(empty["line.commands.check"]).toBe("swarm ws check");
   });
 
   test("a station's command env carries the run values a profile command names, and nothing else", () => {
@@ -459,16 +464,16 @@ describe("starterLineProfile", () => {
       LINE_PROFILE_DEFAULTS,
     } = await import("./lineProfile");
     const { values, warnings } = parseLineProfileText(
-      starterLineProfile({ project: 'Codecast "core"', team: "Union" }),
+      starterLineProfile({ project: 'Swarm "core"', team: "Union" }),
     );
     expect(warnings).toEqual([]);
     expect(resolveLineProfile(values).profile).toEqual({
       ...LINE_PROFILE_DEFAULTS,
-      project: 'Codecast "core"',
+      project: 'Swarm "core"',
       team: "Union",
     });
     const bare = parseLineProfileText(
-      starterLineProfile({ project: "Codecast" }),
+      starterLineProfile({ project: "Swarm" }),
     ).values;
     expect(bare.team).toBeUndefined();
     expect(bare.finders).toBeUndefined();

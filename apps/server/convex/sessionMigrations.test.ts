@@ -63,7 +63,7 @@ function fixtures(
         owner_device_id: LAPTOP,
         agent_type: "claude_code",
         status: "active",
-        project_path: "/Users/me/src/repo/.codecast/worktrees/a",
+        project_path: "/Users/me/src/repo/.swarm/worktrees/a",
         title: "A",
       },
       {
@@ -74,7 +74,7 @@ function fixtures(
         owner_device_id: LAPTOP,
         agent_type: "claude_code",
         status: "active",
-        project_path: "/Users/me/src/repo/.codecast/worktrees/a",
+        project_path: "/Users/me/src/repo/.swarm/worktrees/a",
         title: "B",
       },
       {
@@ -85,7 +85,7 @@ function fixtures(
         owner_device_id: BOX,
         agent_type: "claude_code",
         status: "active",
-        project_path: "/home/ubuntu/work/repo/.codecast/worktrees/cloud-1",
+        project_path: "/home/ubuntu/work/repo/.swarm/worktrees/cloud-1",
         title: "On the box",
       },
     ],
@@ -393,18 +393,12 @@ describe("selectors — the agent's 'move everything labeled x'", () => {
     ).toBe(false);
     expect(matchesProject("/Users/me/src/platform", "plat")).toBe(true);
     expect(
-      matchesProject(
-        "/Users/me/src/codecast/.codecast/worktrees/cloud-1",
-        "codecast",
-      ),
+      matchesProject("/Users/me/src/swarm/.swarm/worktrees/cloud-1", "swarm"),
     ).toBe(true);
     expect(
-      matchesProject(
-        "/Users/me/src/codecast/.codecast/worktrees/cloud-1",
-        "cloud-1",
-      ),
+      matchesProject("/Users/me/src/swarm/.swarm/worktrees/cloud-1", "cloud-1"),
     ).toBe(true);
-    expect(matchesProject("/Users/me/src/codecast", "platform")).toBe(false);
+    expect(matchesProject("/Users/me/src/swarm", "platform")).toBe(false);
     expect(matchesProject(undefined, "x")).toBe(false);
   });
 });

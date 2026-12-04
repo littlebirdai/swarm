@@ -1,9 +1,9 @@
 import { bindingHasBatonCapability } from "./edge/baton-capabilities.rules";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import {
   TURN_PROJECTION_VERSION,
   TURN_STARTER_PROJECTION_VERSION,
-} from "@codecast/session-contract/turn-projection";
+} from "@swarm/session-contract/turn-projection";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { canSendProductMessage } from "../pendingMessages";

@@ -24,7 +24,7 @@ const bridge = {
   },
 };
 const restoreGlobals = replaceGlobals({
-  window: Object.assign(dom.window, { __CODECAST_ELECTRON__: bridge }),
+  window: Object.assign(dom.window, { __SWARM_ELECTRON__: bridge }),
   document: dom.window.document,
   navigator: dom.window.navigator,
   HTMLElement: dom.window.HTMLElement,
@@ -71,7 +71,7 @@ test("the rows report the helper's grants, and only a click takes the screen", a
   // A read launches the helper and takes seconds, so the surface says it is
   // looking rather than letting two rows appear out of nowhere.
   expect(container.textContent).toContain(
-    "Checking what codecast computer is allowed to do",
+    "Checking what swarm computer is allowed to do",
   );
 
   await land({
@@ -86,10 +86,10 @@ test("the rows report the helper's grants, and only a click takes the screen", a
   await land({ computerAccessibility: "off", computerScreen: "granted" });
   expect(container.textContent).toContain("Computer control");
   expect(container.textContent).toContain("Computer screenshots");
-  // The missing one names the helper, not Codecast, and offers the only
+  // The missing one names the helper, not Swarm, and offers the only
   // gesture that fixes it.
   expect(container.textContent).toContain(
-    "codecast computer is not turned on in the Accessibility list yet.",
+    "swarm computer is not turned on in the Accessibility list yet.",
   );
   expect(container.textContent).toContain("Open System Settings");
   // The granted one is done, with nothing to press.

@@ -1,4 +1,4 @@
-One conversation is often not the right size for the work. Your agent may want a second agent to review its change, three workers to audit three modules at once, or a fresh look from Codex. You may want to try two approaches from the same starting point and keep the one that works. Codecast gives you both: workers your agent starts and manages, and forks you start yourself.
+One conversation is often not the right size for the work. Your agent may want a second agent to review its change, three workers to audit three modules at once, or a fresh look from Codex. You may want to try two approaches from the same starting point and keep the one that works. Swarm gives you both: workers your agent starts and manages, and forks you start yourself.
 
 The difference is who looks after the result. A worker reports to the session that started it, so your inbox shows one thread and its answer. A fork is a conversation of its own, in your inbox, for you to steer.
 

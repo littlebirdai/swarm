@@ -1,5 +1,5 @@
 /**
- * `cast workspace check`: the one place the repo's check command runs from
+ * `swarm workspace check`: the one place the repo's check command runs from
  * the manifest ([verify] command). The line's verify station calls it in the
  * implement worktree; a person can run it by hand. No command configured is
  * not a failure: the caller prints that and exit 0 stands, so a repo without

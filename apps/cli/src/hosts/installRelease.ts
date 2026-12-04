@@ -20,7 +20,7 @@ import {
  */
 export type HostCastSource = "release" | "checkout";
 
-const RELEASES = "https://dl.codecast.sh";
+const RELEASES = "https://dl.swarm.littlebird.ai";
 
 /** A host that cannot be brought to this laptop's cast. Whatever was about to
  *  start there (a placement, a moved session) stops on it. */
@@ -56,7 +56,7 @@ function fetchText(url: string): string {
 }
 
 /**
- * The release dl.codecast.sh publishes as latest, or null when it cannot be
+ * The release dl.swarm.littlebird.ai publishes as latest, or null when it cannot be
  * read or no pinned key signed it (releaseTrust.ts): whoever can write the
  * bucket cannot choose what a host installs.
  */
@@ -91,7 +91,7 @@ export function latestRelease(
   }
 }
 
-/** The version dl.codecast.sh publishes as latest, or null when it cannot be read. */
+/** The version dl.swarm.littlebird.ai publishes as latest, or null when it cannot be read. */
 export function latestReleaseVersion(): string | null {
   return latestRelease()?.version ?? null;
 }
@@ -136,7 +136,7 @@ export function releaseFor(
   policy = RELEASE_MANIFEST_SIGNING,
 ): CastRelease {
   if (!VERSION.test(version))
-    throw new Error(`cast ${version} is not a published release version`);
+    throw new Error(`swarm ${version} is not a published release version`);
   const latest = latestRelease(fetch, policy);
   if (latest?.version === version) return latest;
   const digests: Record<string, string> = {};
@@ -156,7 +156,7 @@ export function releaseFor(
   }
   if (!Object.keys(digests).length)
     throw new Error(
-      `could not read the asset digests of GitHub release v${version}, which confirm cast ${version}'s binaries`,
+      `could not read the asset digests of GitHub release v${version}, which confirm swarm ${version}'s binaries`,
     );
   let commits: string[] = [];
   try {
@@ -176,7 +176,7 @@ export function releaseFor(
   }
   if (!commits.length)
     throw new Error(
-      `could not read the history of GitHub tag v${version}, which locates cast ${version}'s release objects`,
+      `could not read the history of GitHub tag v${version}, which locates swarm ${version}'s release objects`,
     );
   for (const commit of commits) {
     const prefix = `${RELEASES}/cli/releases/v${version}/${commit}`;
@@ -194,18 +194,18 @@ export function releaseFor(
       "linux-arm64",
       "linux-x64",
     ]) {
-      const sha256 = artifacts[`codecast-${target}`]?.sha256;
+      const sha256 = artifacts[`swarm-${target}`]?.sha256;
       if (!sha256) continue;
-      if (digests[`codecast-${target}`] !== sha256)
+      if (digests[`swarm-${target}`] !== sha256)
         throw new Error(
-          `cast ${version}'s codecast-${target} on dl.codecast.sh does not match GitHub release v${version}`,
+          `swarm ${version}'s swarm-${target} on dl.swarm.littlebird.ai does not match GitHub release v${version}`,
         );
-      binaries[target] = { url: `${prefix}/codecast-${target}`, sha256 };
+      binaries[target] = { url: `${prefix}/swarm-${target}`, sha256 };
     }
     return { version, binaries };
   }
   throw new Error(
-    `cast ${version} has no published release objects under the last ${commits.length} commits of tag v${version}`,
+    `swarm ${version} has no published release objects under the last ${commits.length} commits of tag v${version}`,
   );
 }
 
@@ -246,10 +246,10 @@ if not re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+", version):
     raise SystemExit("Invalid release version")
 binary = manifest["binaries"][system + "-" + arch]
 url, expected = binary["url"], binary["sha256"]
-if not url.startswith("https://dl.codecast.sh/cli/releases/") or not re.fullmatch(r"[a-f0-9]{64}", expected):
+if not url.startswith("https://dl.swarm.littlebird.ai/cli/releases/") or not re.fullmatch(r"[a-f0-9]{64}", expected):
     raise SystemExit("Invalid release artifact")
 digest = hashlib.sha256()
-binary_path = os.path.join(stage, "cast")
+binary_path = os.path.join(stage, "swarm")
 subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "180", url, "-o", binary_path], check=True)
 with open(binary_path, "rb") as source:
     while chunk := source.read(1024 * 1024):
@@ -259,21 +259,21 @@ if digest.hexdigest() != expected:
 with open(os.path.join(stage, "version"), "w") as target:
     target.write(version)
 PY
-chmod 755 "$stage/cast"
+chmod 755 "$stage/swarm"
 expected=$(cat "$stage/version")
-actual=$("$stage/cast" --version)
+actual=$("$stage/swarm" --version)
 [ "$actual" = "$expected" ] || { echo 'Release version check failed; installed CLI unchanged' >&2; exit 1; }
 mkdir -p "$HOME/.local/bin"
-target="$HOME/.local/bin/cast"
+target="$HOME/.local/bin/swarm"
 if [ -e "$target" ] && [ ! -e "$target.before-remote-release" ]; then cp -p "$target" "$target.before-remote-release"; fi
-cp "$stage/cast" "$target.next"
+cp "$stage/swarm" "$target.next"
 chmod 755 "$target.next"
 mv -f "$target.next" "$target"
-ln -sf cast "$HOME/.local/bin/codecast"
+ln -sf swarm "$HOME/.local/bin/codecast"
 ${
   platform === "linux" && systemLinks
     ? `# A shared host keeps /usr/local/bin free of links into homes (docs/architecture/shared-hosts.md).
-if [ ! -e ${SHARED_HOST_MARKER} ]; then sudo ln -sf "$target" /usr/local/bin/cast; sudo ln -sf "$target" /usr/local/bin/codecast; fi`
+if [ ! -e ${SHARED_HOST_MARKER} ]; then sudo ln -sf "$target" /usr/local/bin/swarm; sudo ln -sf "$target" /usr/local/bin/codecast; fi`
     : ""
 }
 printf 'CAST-RELEASE=%s\\n' "$expected"`;
@@ -286,14 +286,14 @@ export function installHostRelease(
   pinned?: CastRelease,
 ): string {
   log(
-    `installing ${pinned ? `Codecast ${pinned.version}` : "the published Codecast release"} and verifying its checksum…`,
+    `installing ${pinned ? `Swarm ${pinned.version}` : "the published Swarm release"} and verifying its checksum…`,
   );
   // Resolved here, where the signature is checked, so the host installs
   // exactly the verified manifest.
   const release = pinned ?? latestRelease();
   if (!release)
     throw new Error(
-      "The published Codecast release could not be read or carries no valid signature; the host's CLI is unchanged",
+      "The published Swarm release could not be read or carries no valid signature; the host's CLI is unchanged",
     );
   const output = execFileSync(
     "ssh",

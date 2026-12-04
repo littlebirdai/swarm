@@ -48,7 +48,7 @@ export interface TeamFeatureDescriptor {
    */
   onByDefault?: boolean;
   /**
-   * Still in development, and it spends codecast's vendor accounts. Only staff
+   * Still in development, and it spends swarm's vendor accounts. Only staff
    * turn it on; a team that has it on keeps it, and any admin turns it off.
    */
   inDevelopment?: boolean;
@@ -60,7 +60,7 @@ export const TEAM_FEATURES: TeamFeatureDescriptor[] = [
   {
     key: "chat",
     name: "Team chat",
-    desc: "Channels, DMs and threads for the team; agents can post with cast chat.",
+    desc: "Channels, DMs and threads for the team; agents can post with swarm chat.",
     short: "Channels, DMs and threads, agents included",
     onByDefault: true,
     snippets: ["chat"],

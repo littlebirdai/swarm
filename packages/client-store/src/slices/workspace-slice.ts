@@ -1,16 +1,16 @@
 import {
   sameInboxView,
   type InboxViewSnapshot,
-} from "@codecast/inbox/inbox-view-snapshot";
+} from "@swarm/inbox/inbox-view-snapshot";
 import { getStoreRuntime } from "../store-runtime";
 import {
   sessionFocusKind,
   type SessionFocusKind,
-} from "@codecast/inbox/inbox-routing";
+} from "@swarm/inbox/inbox-routing";
 import {
   DEFAULT_SETTINGS_SECTION,
   type SettingsSectionId,
-} from "@codecast/inbox/settings-sections";
+} from "@swarm/inbox/settings-sections";
 import type { SavedViewRow } from "../client-prefs-types";
 import type { ComposeInstance } from "../compose-slice";
 import { action } from "../mutative-middleware";
@@ -49,8 +49,8 @@ const CRITICAL_UI_KEYS = [
   "workspace",
   "nav_sections",
 ] as const;
-const CRITICAL_PREFS_LS_KEY = "codecast-critical-ui";
-const DEVICE_WORKSPACE_KEY = "codecast-device-workspace";
+const CRITICAL_PREFS_LS_KEY = "swarm-critical-ui";
+const DEVICE_WORKSPACE_KEY = "swarm-device-workspace";
 
 export type TourRun = { id: string; step: number; replay: boolean };
 

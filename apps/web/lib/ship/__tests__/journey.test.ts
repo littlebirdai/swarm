@@ -15,7 +15,7 @@ import {
 } from "../journey";
 import { BRANCHING_FLOW, FANOUT_FLOW } from "../journeyFixtures";
 import { pushedFlow } from "../../line/flowPool";
-import { SHIPPED_FLOWS } from "@codecast/client-models/line/shipped-flows.generated";
+import { SHIPPED_FLOWS } from "@swarm/client-models/line/shipped-flows.generated";
 import { GALLERY_FLOW, renderGalleryRecords } from "../../renderGallery";
 // The library change flow, parsed with its segments expanded (bun apps/cli/scripts/gen-change-graph-fixture.ts).
 import graph from "./changeGraph.fixture.json";

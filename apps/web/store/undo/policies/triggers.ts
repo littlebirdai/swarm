@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/undo/policies/triggers";
+export * from "@swarm/client-store/undo/policies/triggers";

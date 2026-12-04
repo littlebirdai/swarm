@@ -1,9 +1,9 @@
-import { isConvexId } from "@codecast/entities";
-import { liveFactsOf } from "@codecast/inbox/session-liveness";
+import { isConvexId } from "@swarm/entities";
+import { liveFactsOf } from "@swarm/inbox/session-liveness";
 import {
   isSessionDismissed,
   isSessionStashed,
-} from "@codecast/sessions/session-retirement";
+} from "@swarm/sessions/session-retirement";
 import {
   collectInboxOverlayDeps,
   overlaysAffecting,
@@ -74,12 +74,12 @@ import {
 import {
   nestParentIdOf,
   isAgentTeamWorker,
-} from "@codecast/convex/convex/ccAccountsShared";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+} from "@swarm/convex/convex/ccAccountsShared";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import {
   isOrphanOrSubagent,
   rollupParentIdOf,
-} from "@codecast/inbox/inboxMembership";
+} from "@swarm/inbox/inboxMembership";
 import {
   deriveLiveAt,
   rideLeadPlacements,
@@ -87,7 +87,7 @@ import {
   emptyInboxTally,
   type InboxBucket,
   digestProjection,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 
 export function __resetInboxPlacementCacheForTests(): void {
   resetPlacementMemo();

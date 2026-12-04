@@ -36,7 +36,7 @@ type TraceWindow = EventTarget & {
   client: SqliteWorkerCacheClient | null;
   booted: boolean;
   closed: boolean;
-  __CODECAST_ELECTRON__?: { isWarmSpare?: boolean };
+  __SWARM_ELECTRON__?: { isWarmSpare?: boolean };
 };
 
 export type Observation = {
@@ -227,7 +227,7 @@ export async function openWindow(
     booted: false,
     closed: false,
   }) as TraceWindow;
-  if (opts.warmSpare) target.__CODECAST_ELECTRON__ = { isWarmSpare: true };
+  if (opts.warmSpare) target.__SWARM_ELECTRON__ = { isWarmSpare: true };
   origin.windows.push(target);
   return target;
 }
@@ -419,7 +419,7 @@ export function stateOf(origin: TraceOrigin, target: TraceWindow): string {
   const client = target.client;
   if (target.closed) return "closed";
   if (!client || !target.booted)
-    return target.__CODECAST_ELECTRON__?.isWarmSpare ? "warmSpare" : "cold";
+    return target.__SWARM_ELECTRON__?.isWarmSpare ? "warmSpare" : "cold";
   if (origin.draining(target) > 0) return "draining";
   if (client.isMemoryFallback()) return "fallback";
   if (authPrincipal.current() === null) return "signedOut";

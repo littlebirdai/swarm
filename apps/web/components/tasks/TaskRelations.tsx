@@ -31,8 +31,8 @@ import {
   waitStateWord,
   waitWordFails,
   type TaskWait,
-} from "@codecast/tasks/graph";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+} from "@swarm/tasks/graph";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { EntityIdPill } from "../EntityIdPill";
 import { useInboxStore } from "../../store/inboxStore";
 import { type TaskItem } from "../../store/slices/tasks-slice";
@@ -229,7 +229,7 @@ function UnheldTaskBlockerLine({ line, task, onRemove }: TaskLineProps) {
   );
 }
 
-/** A pill for what has no entity of its own (a time, a PR codecast cannot
+/** A pill for what has no entity of its own (a time, a PR swarm cannot
  *  place yet), in EntityIdPill's chrome so the column stays even. */
 function PlainPill({
   title,

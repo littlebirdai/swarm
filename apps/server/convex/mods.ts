@@ -7,14 +7,14 @@ import {
   resolveTeamForPath,
   type DirectoryMapping,
 } from "./privacy";
-import { validateManifest } from "@codecast/mods/mods";
+import { validateManifest } from "@swarm/mods/mods";
 import type { Id } from "./_generated/dataModel";
 import { LOG_CAP } from "./modLogs";
 import { teamSharedMods, withDevice } from "./modLocal";
 import { deleteModState, MOD_STATE_MAX_KEYS } from "./lib/modStateRows";
 
 /**
- * Codecast mods (plan pl-839, packages/mods/src/mods.ts). The CLI pushes a
+ * Swarm mods (plan pl-839, packages/mods/src/mods.ts). The CLI pushes a
  * bundled mod here; the web reads every mod the viewer may see into the store
  * and runs the enabled ones in a sandbox. Access is one rule, the saved_views
  * rule: you own the mod, or it is shared with a team you belong to. Only the
@@ -115,7 +115,7 @@ export const webSetLocalDevice = mutation({
 });
 
 /**
- * `cast mod dev` and `cast mod publish`. Upserts the author's mod by name with
+ * `swarm mod dev` and `swarm mod publish`. Upserts the author's mod by name with
  * the new bundle; a publish also snapshots it, with its source, as a version.
  */
 export const cliPush = mutation({
@@ -226,7 +226,7 @@ async function cliMod(ctx: any, api_token: string, name: string) {
   if (!userId) return { error: "Unauthorized" as const };
   const row = await byName(ctx, userId, name);
   if (!row)
-    return { error: `no mod named "${name}" (cast mod ls lists yours)` };
+    return { error: `no mod named "${name}" (swarm mod ls lists yours)` };
   return { userId, row };
 }
 
@@ -362,7 +362,7 @@ export const cliVersions = query({
   },
 });
 
-/** One version's manifest and source: `cast mod pull` and `cast mod diff`. Readable by anyone who can see the mod. */
+/** One version's manifest and source: `swarm mod pull` and `swarm mod diff`. Readable by anyone who can see the mod. */
 export const cliGetVersion = query({
   args: {
     api_token: v.string(),
@@ -383,8 +383,8 @@ export const cliGetVersion = query({
       return {
         error:
           got.row.version === 0
-            ? `"${args.name}" has only dev builds; pull reads published versions with their source, so publish one first (cast mod publish in its folder)`
-            : `"${args.name}" has no version ${version} (cast mod versions ${args.name} lists them)`,
+            ? `"${args.name}" has only dev builds; pull reads published versions with their source, so publish one first (swarm mod publish in its folder)`
+            : `"${args.name}" has no version ${version} (swarm mod versions ${args.name} lists them)`,
       };
     }
     return {
@@ -427,7 +427,7 @@ export const cliRollback = mutation({
 });
 
 /**
- * `cast mod guide`: what the mods running for this user ask of agents. Their
+ * `swarm mod guide`: what the mods running for this user ask of agents. Their
  * own enabled mods and their teams' shared ones, each with its agent note,
  * the fences agents can write and the object kinds they can file.
  */

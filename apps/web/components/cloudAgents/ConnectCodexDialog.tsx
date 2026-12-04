@@ -1,16 +1,16 @@
 "use client";
 
 // Guided sign-in for Codex Cloud. Codex Cloud runs on the person's ChatGPT
-// plan and has no API keys: codecast reads the tasks with the machine's own
+// plan and has no API keys: swarm reads the tasks with the machine's own
 // `codex login`. So the dialog asks that machine where its sign-in stands
 // (its daemon checks with Codex and answers with the account and plan, never
 // the token), and when there is none, or it expired, has the daemon run
 // `codex login` there, which opens Codex's sign-in page in that machine's
-// browser, then checks until it lands. Codecast never refreshes the login:
+// browser, then checks until it lands. Swarm never refreshes the login:
 // a refresh would sign out the Codex the person runs themselves.
 
 import { RefreshCw } from "lucide-react";
-import { CLOUD_AGENT_PROVIDERS } from "@codecast/agent-clients/cloudAgents";
+import { CLOUD_AGENT_PROVIDERS } from "@swarm/agent-clients/cloudAgents";
 import { useCloudAgentLogin } from "../../lib/useProviderKeyCommand";
 import { Spinner, Step } from "../MintTokenDialog";
 import { Button } from "../ui/button";
@@ -51,7 +51,7 @@ export function ConnectCodexDialog({
       description={
         <>
           Codex Cloud tasks run on OpenAI's machines, on your ChatGPT plan.
-          Codecast reads and drives them from {machine} with the Codex sign-in
+          Swarm reads and drives them from {machine} with the Codex sign-in
           there.
         </>
       }
@@ -113,7 +113,7 @@ export function ConnectCodexDialog({
             {view.state === "expired" ? (
               <>
                 The Codex sign-in on {machine}
-                {view.account ? ` (${view.account})` : ""} has expired. Codecast
+                {view.account ? ` (${view.account})` : ""} has expired. Swarm
                 never refreshes it, because that would sign out the Codex you
                 run yourself.
               </>

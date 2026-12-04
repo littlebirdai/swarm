@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { atomicWriteFile } from "../../atomicWrite.js";
-import { CODECAST_OWNED_HOME_PATHS } from "../../codecastOwned.js";
+import { SWARM_OWNED_HOME_PATHS } from "../../swarmOwned.js";
 import { readLocalConfig } from "../../config/readLocalConfig.js";
 import { defaultConfigDir } from "../../config/configDir.js";
 
@@ -57,15 +57,16 @@ import {
   type ProjectContext,
 } from "./discovery.js";
 import { transformByKind, type MirrorKind } from "./transform.js";
-import { CLOUD_START_RUN_MS } from "@codecast/cloud-hosts/cloudPlacement";
+import { CLOUD_START_RUN_MS } from "@swarm/cloud-hosts/cloudPlacement";
 
 const gzipAsync = promisify(gzip);
 
-export const MIRROR_APPLY_COMMAND = `${HOST_PATH_EXPORT}; cast cloud mirror-apply --stdin`;
+export const MIRROR_APPLY_COMMAND = `${HOST_PATH_EXPORT}; swarm cloud mirror-apply --stdin`;
 export const MIRROR_PUSH_TIMEOUT_MS = 5 * 60_000;
 export const OLDER_HOST_REASON =
-  "host cast older than this laptop — cast hosts provision";
-export const NOT_LOGGED_IN_REASON = "not logged in on this laptop — cast login";
+  "host swarm older than this laptop — swarm hosts provision";
+export const NOT_LOGGED_IN_REASON =
+  "not logged in on this laptop — swarm login";
 
 /** Ownership refusals use a longer retry delay. */
 export const FINAL_REFUSALS: ReadonlySet<string> = new Set([
@@ -400,13 +401,13 @@ export async function buildHomeMirror(
     project_roots: projects.map((p) =>
       path.posix.relative(opts.hostHome, p.targetRoot),
     ),
-    // Codecast-owned paths ride along as unmanaged so a host on an older cast
+    // Swarm-owned paths ride along as unmanaged so a host on an older cast
     // releases one it used to manage (the statusline hook) instead of reporting
     // its own rewrite of it as a remote edit on every push.
     unmanaged_roots: [
       ...new Set([
         ...AGENT_RUNTIME_ROOTS,
-        ...CODECAST_OWNED_HOME_PATHS,
+        ...SWARM_OWNED_HOME_PATHS,
         ...retired.flatMap((p) => [
           path.posix.relative(opts.hostHome, p.targetRoot),
           `.claude/projects/${claudeProjectDirName(p.targetRoot)}/memory`,
@@ -495,7 +496,7 @@ function applyFailure(r: ApplyResult): string {
 }
 
 /**
- * Stream one bundle to the host's `cast cloud mirror-apply --stdin` and read
+ * Stream one bundle to the host's `swarm cloud mirror-apply --stdin` and read
  * its one-line JSON reply. Exit 3 is a refusal (reason in the reply); an
  * `unknown command` reply is an older host. Neither the bundle nor the
  * host's stdout ever appears in an error message.
@@ -620,7 +621,7 @@ export async function pushMirrorToHostAsync(
   }
   if (!reply && stdout.trim().startsWith("{"))
     throw new Error(
-      "host returned an incomplete config mirror reply — update Codecast on the host and retry",
+      "host returned an incomplete config mirror reply — update Swarm on the host and retry",
     );
   if (
     code !== 0 &&
@@ -629,7 +630,7 @@ export async function pushMirrorToHostAsync(
     )
   )
     return { pushed: false, reason: OLDER_HOST_REASON };
-  // An older cast answers `unknown command`; a box with no cast on PATH at all
+  // An older swarm answers `unknown command`; a box with no swarm on PATH at all
   // answers `not found` / exit 127. Both are cured by provisioning.
   if (code === 127 || /unknown command|error: unknown|not found/i.test(stderr))
     return { pushed: false, reason: OLDER_HOST_REASON };
@@ -720,7 +721,7 @@ export function writeLocalStamps(
 }
 
 // ---------------------------------------------------------------------------
-// One host, now (prepare / move / provision / `cast hosts sync`)
+// One host, now (prepare / move / provision / `swarm hosts sync`)
 // ---------------------------------------------------------------------------
 
 export interface MirrorHomeOptions {
@@ -966,7 +967,7 @@ async function mirrorUnderLock(
       // A wake shows one line for them (dozens of docs name a macOS path); the dry run keeps each.
       if (opts.onProgress && warnings.length)
         opts.onProgress(
-          `context compatibility: ${warnings.length} file(s) name macOS-only commands or paths; cast hosts sync --dry-run lists them`,
+          `context compatibility: ${warnings.length} file(s) name macOS-only commands or paths; swarm hosts sync --dry-run lists them`,
         );
       else
         for (const warning of warnings)
@@ -1023,7 +1024,7 @@ async function mirrorUnderLock(
     try {
       const remote = await deps.readStamp(host);
       // The receiver installed now decides the bundle, not one an earlier
-      // push talked to: a host back on an older cast keeps the stamp a newer
+      // push talked to: a host back on an older swarm keeps the stamp a newer
       // receiver wrote, and a narrow bundle would have it delete the tracked
       // files that stamp still owns.
       const keepsTracked = receiverKeepsTracked(remote);
@@ -1276,9 +1277,9 @@ function logFailureOnce(
   deps.loggedFailures.add(stampKey);
   const hint =
     reason === "unprovisioned"
-      ? " — cast hosts provision <id>"
+      ? " — swarm hosts provision <id>"
       : reason === "other_device"
-        ? " — another laptop owns this host's config; cast hosts sync --take-over to take it"
+        ? " — another laptop owns this host's config; swarm hosts sync --take-over to take it"
         : reason === "other_user"
           ? " — the host belongs to another codecast user"
           : reason === "other_home"
@@ -1287,7 +1288,7 @@ function logFailureOnce(
   deps.log(`mirror to ${key} skipped (${tick}): ${reason}${hint}`);
 }
 
-/** For `cast hosts sync --bundle-out`: the bundle on disk, 0600. */
+/** For `swarm hosts sync --bundle-out`: the bundle on disk, 0600. */
 export function writeBundleFile(file: string, bundle: Buffer): void {
   fs.writeFileSync(file, bundle, { mode: 0o600 });
 }

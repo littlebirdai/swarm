@@ -19,7 +19,7 @@ import {
   preparePickup,
 } from "./pickup.js";
 
-// `cast ws acquire --from <session>` against real git: a bare "origin", the
+// `swarm ws acquire --from <session>` against real git: a bare "origin", the
 // session's clone that the daemon snapshots, and a teammate's clone that picks
 // the tree up. The snapshot is made and pushed by the daemon's own functions.
 
@@ -55,8 +55,8 @@ function clone(name: string): string {
 
 beforeEach(() => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "ws-pickup-")));
-  savedDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(tmp, "state");
+  savedDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(tmp, "state");
   origin = path.join(tmp, "origin.git");
   execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin]);
   const seed = clone("seed");
@@ -72,8 +72,8 @@ beforeEach(() => {
 
 afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
-  if (savedDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = savedDir;
+  if (savedDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = savedDir;
 });
 
 /** The session's machine: a branch with a commit, an edit, a delete, an untracked file and a secret, snapshotted and pushed. */
@@ -215,7 +215,7 @@ describe("preparePickup", () => {
       "-m",
       "codecast wip snapshot",
       "-m",
-      `codecast-branch: main\ncodecast-taken-at: ${taken}`,
+      `swarm-branch: main\nswarm-taken-at: ${taken}`,
     );
     git(theirs, "push", "-q", "origin", `${snap}:refs/codecast/wip/${CONV}`);
     const s = await preparePickup(mine, conversation({ remoteUrl: null }));
@@ -291,7 +291,7 @@ describe("fetchPickupConversation", () => {
     respond(401, { error: "Unauthorized" });
     expect(
       (await fetchPickupConversation("jx7priv", auth).catch((e) => e)).message,
-    ).toContain("cast auth");
+    ).toContain("swarm auth");
   });
 
   test("uses convexSiteUrl when provided", async () => {

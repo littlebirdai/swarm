@@ -4,13 +4,13 @@
 // older than the doc, which is how a person's edit in the editor, or another
 // agent's write, between an agent's read and its write survives.
 //
-// One small file per session under ~/.codecast/doc-reads/ (outside a session,
-// per shell). Only the reads that show a whole body record (`cast doc show`
-// in full, `cast brief`), and the writes of a body the caller wrote itself;
+// One small file per session under ~/.swarm/doc-reads/ (outside a session,
+// per shell). Only the reads that show a whole body record (`swarm doc show`
+// in full, `swarm brief`), and the writes of a body the caller wrote itself;
 // writers ask docReadBase for the doc they are about to replace.
 import fs from "fs";
 import path from "path";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 
 type Ledger = Record<string, { rev: string; at: number }>;
 

@@ -4,8 +4,8 @@
 // error stays inside useSyncCollection (useQueryNoThrow) and the panel shows
 // what the store holds, the viewer's own pending rows included.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { SideAnswerRow } from "@codecast/sessions/sessionAsk";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import type { SideAnswerRow } from "@swarm/sessions/sessionAsk";
 import { isConvexId } from "../store/inboxStore";
 import { isSideAnswerStub } from "../store/sideAnswerTypes";
 import { SIDE_ANSWER_STALL_MS } from "../lib/sideAnswers";

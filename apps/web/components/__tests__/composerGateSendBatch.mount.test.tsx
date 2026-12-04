@@ -152,7 +152,7 @@ test("a hosted gate send with an image sends nothing and keeps the draft's image
   useInboxStore.setState({
     drafts: { [CONV_ID]: { draft_image_storage_ids: [image] } },
   } as any);
-  expect(await submitGated("codecast")).toEqual([]);
+  expect(await submitGated("swarm")).toEqual([]);
   expect(
     (useInboxStore.getState().drafts[CONV_ID] as any)
       ?.draft_image_storage_ids?.[0]?.storageId,
@@ -169,7 +169,7 @@ test("a hosted main-path send with a restored image adds no message and keeps th
   useInboxStore.setState({
     drafts: { [CONV_ID]: { draft_image_storage_ids: [image] } },
   } as any);
-  await submitGated("codecast", false);
+  await submitGated("swarm", false);
   expect(toastError).toHaveBeenCalledWith(expect.any(String), {
     id: "hosted-image-refusal",
   });

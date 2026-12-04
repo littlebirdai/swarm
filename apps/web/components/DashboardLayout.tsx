@@ -42,7 +42,7 @@ import { RecentlyViewedMenu } from "./RecentlyViewedMenu";
 import { useConvex, useMutation } from "convex/react";
 import { startWarmLoop } from "../hooks/inbox-warm";
 import { useAuthGate } from "@platform/auth/web";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Panel, Group, Separator, usePanelRef } from "react-resizable-panels";
 import { Sidebar } from "./Sidebar";
 import { MobileDrawer } from "./MobileDrawer";
@@ -682,12 +682,12 @@ function HostFeeders() {
   // integrations panel and any project surface that shows where its tasks
   // came from — one subscription rather than one per opened card.
   useSyncIssueSyncSources();
-  // Codecast mods: every mod the viewer can see; ModRuntimes runs the enabled ones.
+  // Swarm mods: every mod the viewer can see; ModRuntimes runs the enabled ones.
   useSyncMods();
   // The workspace's metric series: the live numbers goals and projects read
   // wherever they are drawn (hooks/useMetricSeries), one subscription for all.
   useSyncMetricSeries();
-  // And the 30 days a goal read over a window needs (@codecast/goals/metricStanding).
+  // And the 30 days a goal read over a window needs (@swarm/goals/metricStanding).
   useSyncMetricWindows();
   // The workspace's Ops sources (a handful of rows): the host computes the
   // sidebar's Ops count from their health and replicates the number.
@@ -1380,7 +1380,7 @@ function DashboardLayoutInner({ children, hideSidebar }: DashboardLayoutProps) {
 
   // Bridge for the Electron "New Session" affordances (the palette's "open full"
   // hand-off, the app menu / dock / tray) — fired via the NEW_SESSION_EVENT DOM
-  // event / __CODECAST_NEW_SESSION. Like Ctrl+N, this opens the FULL new session
+  // event / __SWARM_NEW_SESSION. Like Ctrl+N, this opens the FULL new session
   // in the main window (not the modal). handleNewFullSession closes over the
   // router + route flags, so the once-mounted listener calls it through a ref
   // kept current each render.
@@ -1388,14 +1388,14 @@ function DashboardLayoutInner({ children, hideSidebar }: DashboardLayoutProps) {
   newFullSessionRef.current = handleNewFullSession;
   useMountEffect(() => {
     const open = () => newFullSessionRef.current();
-    (window as any).__CODECAST_NEW_SESSION = open;
+    (window as any).__SWARM_NEW_SESSION = open;
     window.addEventListener(NEW_SESSION_EVENT, open);
     // File › New Window (Cmd+Shift+N): the shell asks this window to pop its current
     // view out; the answer to "which view" lives here, not in the shell.
-    (window as any).__CODECAST_DETACH_VIEW = detachCurrentView;
+    (window as any).__SWARM_DETACH_VIEW = detachCurrentView;
     return () => {
-      delete (window as any).__CODECAST_NEW_SESSION;
-      delete (window as any).__CODECAST_DETACH_VIEW;
+      delete (window as any).__SWARM_NEW_SESSION;
+      delete (window as any).__SWARM_DETACH_VIEW;
       window.removeEventListener(NEW_SESSION_EVENT, open);
     };
   });

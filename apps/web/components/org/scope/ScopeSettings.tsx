@@ -14,16 +14,16 @@ import {
   fallbackProfiles,
   nextPressuredReset,
   switchUsagePercent,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
 import { Avatar } from "../../tasks/TaskCommentStream";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../../store/inboxStore";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { useWorkflows } from "../../../hooks/useSyncWorkflows";
 import { lineOptions } from "./lineBoard";
-import { lineSlugOf } from "@codecast/flows/lineSlug";
-import { DAILY_CAP_KEYS } from "@codecast/org/orgCapacity";
+import { lineSlugOf } from "@swarm/flows/lineSlug";
+import { DAILY_CAP_KEYS } from "@swarm/org/orgCapacity";
 import { useLineForks } from "../../../hooks/useLineForks";
 import { lineSettingsHref } from "../../../lib/lineSettings";
 import { flowHref } from "../../../lib/line/lineWorkspaceUrl";
@@ -52,7 +52,7 @@ import {
   autonomyOn,
   autonomySentence,
   trustForSwitch,
-} from "@codecast/org/roleAutonomy";
+} from "@swarm/org/roleAutonomy";
 import { isHeadOfPeopleRole } from "../orgStaffingTypes";
 import { useRootAgent } from "../../../hooks/useSyncAnchors";
 import { SlackConnect } from "../../anchor/SlackConnect";
@@ -229,8 +229,8 @@ type SeatMachine = {
   is_remote: boolean;
 };
 
-/** The seat's account is parked on a usage limit (R7): what codecast does
- *  about it on that machine, in the sentence `cast usage` prints there, and
+/** The seat's account is parked on a usage limit (R7): what swarm does
+ *  about it on that machine, in the sentence `swarm usage` prints there, and
  *  what a person can do. The roster carries only the viewer's machines, so a
  *  seat on someone else's machine gets the general sentence. */
 function SeatLimitNote({
@@ -270,7 +270,7 @@ function SeatLimitNote({
           mode: device.ask_first ? "ask" : undefined,
         },
       })
-    : "Codecast switches the machine to a saved account with room when it may, or continues the session when the limit resets.";
+    : "Swarm switches the machine to a saved account with room when it may, or continues the session when the limit resets.";
   return (
     <p
       className="mt-3 rounded-lg border px-3 py-2 text-[12px] leading-relaxed"

@@ -15,7 +15,7 @@ test("Metro excludes nested worktrees, not the checkout it is building", () => {
   expect(blocked(path.join(__dirname, "index.ts"))).toBe(false);
   for (const dir of [
     ".claude/worktrees",
-    ".codecast/worktrees",
+    ".swarm/worktrees",
     ".conductor",
     "dist-perf",
   ]) {
@@ -25,10 +25,7 @@ test("Metro excludes nested worktrees, not the checkout it is building", () => {
   }
   expect(
     blocked(
-      path.join(
-        os.tmpdir(),
-        ".codecast/worktrees/release/apps/mobile/index.ts",
-      ),
+      path.join(os.tmpdir(), ".swarm/worktrees/release/apps/mobile/index.ts"),
     ),
   ).toBe(false);
 });
@@ -278,8 +275,8 @@ test("store shots modules resolve empty without EXPO_PUBLIC_STORE_SHOTS", () => 
     });
   }
   for (const name of [
-    "@codecast/fixtures-acme/world",
-    "@codecast/fixtures-acme/seed",
+    "@swarm/fixtures-acme/world",
+    "@swarm/fixtures-acme/seed",
   ]) {
     expect(config.resolver.resolveRequest(app, name, "ios")).toEqual({
       type: "empty",

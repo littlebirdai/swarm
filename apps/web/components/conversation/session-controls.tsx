@@ -1,6 +1,6 @@
 import { LogoIcon } from "../Logo";
 import { FolderSyncControl } from "./FolderSyncControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { usePolicyRefusal } from "../../lib/managedPolicy";
 import { useSyncTeamMachines } from "../../hooks/useSyncTeamMachines";
 import { myMembership } from "../../lib/teamMachines";
@@ -27,7 +27,7 @@ import {
   isHostedAgentType,
   modelOptionKey,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   cloudAgentLaunch,
   cloudAgentLaunchKey,
@@ -35,8 +35,8 @@ import {
   cloudAgentProvidersFor,
   type CloudAgentLaunch,
   type CloudAgentProviderSpec,
-} from "@codecast/agent-clients/cloudAgents";
-import { compareMachineChips } from "@codecast/machines/deviceName";
+} from "@swarm/agent-clients/cloudAgents";
+import { compareMachineChips } from "@swarm/machines/deviceName";
 import { useLiveSessionMeta } from "../../hooks/useLiveSessionMeta";
 import { commitModelChange } from "../../lib/modelSwitchWeb";
 import { useCloudAgentStatus } from "../cloudAgents/machine";
@@ -60,7 +60,7 @@ import {
   useLaunchModel,
 } from "../ModelEffortPicker";
 import { useConvex, useConvexAuth } from "convex/react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
 import {
   buildProjectPathOptions,
   inferHomeDir,
@@ -231,7 +231,7 @@ export function ProjectSwitcher({
   // read here, none of which change on a heartbeat — so the always-rendered
   // ProjectSwitcher no longer re-renders ~1×/s. Anything the machine row needs
   // must be listed HERE: a field left out reads back undefined, and reading it
-  // through an `as any` cast silently defeats that (which is how the empty-roster
+  // through an `as any` swarm silently defeats that (which is how the empty-roster
   // fallback below shipped broken once already). Keep the reads typed.
   // resolveLiveSessionId follows the row across the compose popup's stub→real rekey
   // (which deletes sessions[stub]); without it a folder click after the create lands
@@ -586,7 +586,7 @@ export function ProjectSwitcher({
   // rides at the end so ANY folder is reachable, not just previously-used ones:
   // an explicit path (absolute or ~/…) always offers it; a bare name resolves
   // against the project base and offers it only when nothing in recents matches
-  // (so plain filtering — "co" → codecast — stays clean). The daemon's
+  // (so plain filtering — "co" → swarm — stays clean). The daemon's
   // start_session takes the cwd verbatim, so the fully-resolved path is all it
   // needs, and the chip shows that path so a wrong base guess is visible first.
   const pickList = useMemo<(ProjectPathOption & { extra?: boolean })[]>(() => {
@@ -1948,7 +1948,7 @@ export function NewSessionView({
     return () => window.removeEventListener("keydown", onChord, true);
   });
 
-  // The hosted assistant runs in codecast's backend: no folder, machine,
+  // The hosted assistant runs in swarm's backend: no folder, machine,
   // cloud placement or stable context to pick, so only the agent row shows.
   const hosted = isHostedAgentType(
     useNewSessionAgent(conversation).currentAgent,
@@ -2155,7 +2155,7 @@ function GuestJoinCTA() {
         >
           <LogoIcon size={20} />
           <span className="font-mono font-bold text-sol-text-muted tracking-tight">
-            codecast
+            swarm
           </span>
           <span className="opacity-50">|</span>
           <span>AI session sharing</span>

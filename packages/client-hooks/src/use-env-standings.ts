@@ -3,8 +3,8 @@
 // standing lives in envStandings, fed once per workspace by the sync host
 // (envs.workspaceStandings). A goal page joins the two at render.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { EnvStanding, GoalEnv } from "@codecast/goals/envs";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import type { EnvStanding, GoalEnv } from "@swarm/goals/envs";
 import { useSyncCollection } from "./use-sync-collection";
 import { useOpsScope } from "./use-sync-ops";
 import { useWorkspaceCollection } from "./use-workspace-collection";

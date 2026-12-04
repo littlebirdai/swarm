@@ -13,7 +13,7 @@ import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { allModules } from "./testModules.testkit";
-import { dashboard } from "@codecast/artifacts";
+import { dashboard } from "@swarm/artifacts";
 
 setDefaultTimeout(120_000);
 
@@ -252,7 +252,7 @@ describe("data dashboards", () => {
     expect(shared![0].rows.length).toBe(2);
   });
 
-  test("cast data check prints each block's value and check", async () => {
+  test("swarm data check prints each block's value and check", async () => {
     const { t, as, rosa, sheet, dash } = await setup();
     await writeSheet(t, as, rosa, sheet);
     await as(rosa).mutation(api.liveArtifacts.apply, {

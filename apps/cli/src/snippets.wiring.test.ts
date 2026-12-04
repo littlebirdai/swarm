@@ -7,7 +7,7 @@
  * loud:
  *
  *   - SNIPPET_BEHAVIOR maps slug → install function. A missing entry spreads
- *     `undefined`, so `cast install <slug>` dies on "install is not a function"
+ *     `undefined`, so `swarm install <slug>` dies on "install is not a function"
  *     and the wizard skips it silently.
  *   - SECTION_BY_ENABLED_KEY maps the config flag → the section to cut out on
  *     `--disable`. A missing entry means the flag flips to false while the text
@@ -23,7 +23,7 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 
 const indexSource = fs.readFileSync(
   path.join(import.meta.dir, "index.ts"),
@@ -106,7 +106,7 @@ describe("every catalog snippet is wired into the CLI", () => {
   test("the browser section is refreshed when the binary updates", () => {
     // Two mechanisms keep an installed section current, and a snippet needs
     // only one: refreshEnabledSnippets() reinstalls every enabled section on
-    // `cast update`, and some snippets additionally carry a version-gated
+    // `swarm update`, and some snippets additionally carry a version-gated
     // re-check. Browser has both. (Not asserted for the whole catalog — forks,
     // for one, relies on the refresh path alone and never writes its version
     // key, so a blanket rule here would encode an invariant that is not real.)

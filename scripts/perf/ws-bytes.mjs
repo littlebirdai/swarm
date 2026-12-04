@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // WebSocket byte meter for the Convex sync socket (sync-log-cargo E8 gate).
 //
-// Attaches to a page in the cast browser (or any Chrome with --remote-debugging)
+// Attaches to a page in the swarm browser (or any Chrome with --remote-debugging)
 // over CDP, listens to Network.webSocketFrameReceived, and attributes each
 // Transition's bytes to the query names it updates (learned from the
 // ModifyQuerySet/Add messages the client sends). Prints per-query bytes and
 // frame counts over the window, so a fat-query retirement can be measured
 // before/after instead of asserted.
 //
-//   node scripts/perf/ws-bytes.mjs --port 62066 --url local.codecast.sh --seconds 60 --reconnect 1
+//   node scripts/perf/ws-bytes.mjs --port 62066 --url local.swarm.littlebird.ai --seconds 60 --reconnect 1
 //
 // Queries subscribed before the meter attached show as query#<socket>:<id> unless the
 // client re-sends its query set: --reconnect 1 drops the socket for two

@@ -126,7 +126,7 @@ test("dormant agents, MCP servers, browser, daemon and zombies do not hold the h
 
 test("independent leases expire and malformed values cannot disable sleep forever", async () => {
   const f = fixture();
-  const dir = path.join(f.root, ".codecast/host-keepalive");
+  const dir = path.join(f.root, ".swarm/host-keepalive");
   fs.mkdirSync(dir, { recursive: true });
   const now = Math.floor(Date.now() / 1000);
   fs.writeFileSync(path.join(dir, "a"), String(now - 1));
@@ -171,8 +171,8 @@ test("the generated watchdog protects live work with a stale stamp, but still st
   executable("systemctl", `printf '%s' "$*" > '${f.root}/poweroff'`);
   fs.writeFileSync(path.join(f.root, "minutes"), "1");
   fs.writeFileSync(path.join(f.root, "home"), f.root);
-  fs.mkdirSync(path.join(f.root, ".codecast"));
-  fs.writeFileSync(path.join(f.root, ".codecast/host-active"), "old");
+  fs.mkdirSync(path.join(f.root, ".swarm"));
+  fs.writeFileSync(path.join(f.root, ".swarm/host-active"), "old");
   const original = idleWatchdogScript();
   const script = original
     .replaceAll("/etc/cast-idle-minutes", `${f.root}/minutes`)

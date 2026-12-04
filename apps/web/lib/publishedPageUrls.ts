@@ -1,8 +1,8 @@
-import { pageEmbedUrl, pageServingOrigin } from "@codecast/pages/pageEdge";
+import { pageEmbedUrl, pageServingOrigin } from "@swarm/pages/pageEdge";
 import { CONVEX_URL } from "./convexUrl";
 import { DOCS_SHOTS, DOCS_SHOTS_PAGES_ORIGIN } from "./docsShots/flag";
 
-// The three URLs a published page (`cast publish`) has, in one place so the
+// The three URLs a published page (`swarm publish`) has, in one place so the
 // embed, the option pages, the task evidence and the artifact card agree.
 
 // The origin that serves pages: the deployment, or the docs shots mode's
@@ -34,15 +34,15 @@ export function pageMetaUrl(slug: string): string {
 }
 
 // The public share page: what "open in full" and "copy link" hand out.
-export { pageShareUrl } from "@codecast/entities";
+export { pageShareUrl } from "@swarm/entities";
 
-// The capture `cast publish` took, keyed by version so a republish busts
+// The capture `swarm publish` took, keyed by version so a republish busts
 // the browser cache. The endpoint refuses gated pages.
 export function pageThumbUrl(slug: string, version: number): string {
   return `${pageFrameSrc(slug)}?thumb=1&r=v${version}`;
 }
 
-// The page alone, without the codecast bar, view beacon or comment polling:
+// The page alone, without the swarm bar, view beacon or comment polling:
 // what a card frames, scaled down, when there is no stored capture.
 export function pagePreviewSrc(slug: string, version: number): string {
   return `${pageFrameSrc(slug)}?preview=1&r=v${version}`;

@@ -233,7 +233,7 @@ function useLive(live: boolean, reload: () => void, concerns?: (changes: Changes
   });
 }
 
-/** The hooks typed by a route table: the neutral one by default, or a host's wider one (codecast: evalsHooks<EvalsRoutes>()). One implementation; the table only types it. */
+/** The hooks typed by a route table: the neutral one by default, or a host's wider one (swarm: evalsHooks<EvalsRoutes>()). One implementation; the table only types it. */
 export function evalsHooks<T = EvalsViewRoutes>() {
   return {
     useEvalsResource: useResource as <K extends keyof T & string>(key: K, args: EvalsArgs<T, K> | null) => EvalsResourceView<EvalsResponseOf<T, K>>,

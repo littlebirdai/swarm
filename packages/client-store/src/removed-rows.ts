@@ -171,10 +171,9 @@ export function removedRowsWindowId(): string {
   if (localWindowId) return localWindowId;
   localWindowId = crypto.randomUUID();
   try {
-    const stored = globalThis.sessionStorage?.getItem("codecast-window-id");
+    const stored = globalThis.sessionStorage?.getItem("swarm-window-id");
     if (stored) localWindowId = stored;
-    else
-      globalThis.sessionStorage?.setItem("codecast-window-id", localWindowId);
+    else globalThis.sessionStorage?.setItem("swarm-window-id", localWindowId);
   } catch {}
   return localWindowId;
 }

@@ -2,8 +2,8 @@
 // plan, image upload, and the clipboard format. Canvas writes still go
 // through the live handle so they sync, undo and show to everyone.
 import { toast } from "sonner";
-import { newElementKey, type ArtifactOp } from "@codecast/artifacts";
-import { parsePublishedPageUrl } from "@codecast/entities";
+import { newElementKey, type ArtifactOp } from "@swarm/artifacts";
+import { parsePublishedPageUrl } from "@swarm/entities";
 import {
   BOARD_DEFAULT_SIZE,
   clearOffset,
@@ -17,11 +17,11 @@ import {
   cloneOps,
   unionBox,
   type Pt,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import { useInboxStore } from "../../store/inboxStore";
 import { createTaskAndAdopt } from "../../lib/taskActions";
 import { uploadBlobToStorage } from "../../lib/uploadBlob";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { BoardEl, BoardLive } from "./boardTypes";
 
 /** A sticky's text as a task: first line is the title, the rest the description. */
@@ -229,7 +229,7 @@ function imageSize(file: File): Promise<{ w: number; h: number }> {
 
 // ── Clipboard ─────────────────────────────────────────────────────────────
 
-const MARK = "codecast-board/v1";
+const MARK = "swarm-board/v1";
 
 export function serializeSelection(els: BoardEl[]): string {
   return JSON.stringify({
@@ -242,7 +242,7 @@ const REF_RE = /^(ct-\d+|pl-\d+|jx[a-z0-9]{5,}|doc:[a-z0-9]+|#\d+|tr-\d+)$/i;
 
 /**
  * Ops for pasted clipboard text: board elements copied from a board, a
- * codecast reference (a live card), or plain lines (a sticky each, in a grid).
+ * swarm reference (a live card), or plain lines (a sticky each, in a grid).
  */
 export function pasteOps(
   text: string,

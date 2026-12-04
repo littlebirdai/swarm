@@ -4,10 +4,10 @@
  * the checkout within a minute and `apps/server/deploy.sh` never refuses a
  * stale tree.
  *
- * Opt-in per repo (`[ship] level = true` in .codecast/workspace.toml): the
+ * Opt-in per repo (`[ship] level = true` in .swarm/workspace.toml): the
  * daemon writes into a person's checkout, which no feature does on its own.
  * Only a checkout on its upstream's branch with no commits of its own is
- * moved; one holding unpushed commits is `cast ship checkout`'s to land.
+ * moved; one holding unpushed commits is `swarm ship checkout`'s to land.
  */
 
 import * as fs from "node:fs";

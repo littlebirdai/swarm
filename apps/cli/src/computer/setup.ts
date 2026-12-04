@@ -1,5 +1,5 @@
 /**
- * `cast computer setup`: the grant flow for a machine with no desktop app.
+ * `swarm computer setup`: the grant flow for a machine with no desktop app.
  *
  * Before this, an ungranted Mac learned about the two permissions one failure
  * at a time: run a verb, read `permission_denied`, read its recovery, run
@@ -13,7 +13,7 @@
  * Two rules shape it, and both come from the focus policy (design 11.2, 13).
  *
  * **Nothing appears on screen before the human says so.** The read is the
- * silent probe `cast computer permissions` uses, so a machine that is already
+ * silent probe `swarm computer permissions` uses, so a machine that is already
  * granted goes through this verb without a window moving. The only raise is
  * `openPermissionSettings`, and it sits behind the confirm: a terminal answers
  * `y`, a script passes `--yes`, and a run with neither refuses to raise rather
@@ -26,7 +26,7 @@
 
 import type { EventEmitter } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
-import { agentSetupLines } from "@codecast/capabilities/agentToolSetup";
+import { agentSetupLines } from "@swarm/capabilities/agentToolSetup";
 import { agentSetupPageLink } from "../agentSetupPage.js";
 import { askYesNo } from "../terminalAsk.js";
 import { ComputerError } from "./errors.js";
@@ -133,7 +133,7 @@ export async function runComputerSetup(
   if (status.permissions.some((p) => p.status === "unsupported")) {
     throw new ComputerError(
       "unsupported_capability",
-      `cast computer runs on macOS and on Linux (X11); this is ${status.platform}`,
+      `swarm computer runs on macOS and on Linux (X11); this is ${status.platform}`,
     );
   }
 
@@ -149,19 +149,19 @@ export async function runComputerSetup(
   if (status.platform === "linux") {
     return report(
       missing.length
-        ? "cast computer is not ready on this machine yet."
-        : "cast computer is ready.",
+        ? "swarm computer is not ready on this machine yet."
+        : "swarm computer is ready.",
     );
   }
   if (!missing.length)
     return report(
-      "cast computer is ready. Both permissions were already granted.",
+      "swarm computer is ready. Both permissions were already granted.",
     );
 
-  say("Setting up cast computer.");
+  say("Setting up swarm computer.");
   say("");
   say(
-    `Two macOS permissions make this work, and they go to the codecast computer helper, a small signed app at ${appPath}.`,
+    `Two macOS permissions make this work, and they go to the swarm computer helper, a small signed app at ${appPath}.`,
   );
   for (const id of missing) {
     say("");
@@ -171,7 +171,7 @@ export async function runComputerSetup(
 
   if (!(await allowed(missing, opts, deps, say))) {
     return report(
-      `Nothing was opened. Run \`cast computer setup\` when you are ready to grant ${list(missing)}.`,
+      `Nothing was opened. Run \`swarm computer setup\` when you are ready to grant ${list(missing)}.`,
     );
   }
 
@@ -187,7 +187,7 @@ export async function runComputerSetup(
       if (!opened.has(target)) {
         opened.add(target);
         say(
-          `Opening the ${LABEL[target]} pane. Grant it to "codecast computer" there.`,
+          `Opening the ${LABEL[target]} pane. Grant it to "swarm computer" there.`,
         );
         say(
           "  Waiting for the grant. Ctrl C stops the wait and keeps what you have already granted.",
@@ -218,8 +218,8 @@ export async function runComputerSetup(
   if (cancelled) say("Stopped.");
   return report(
     missing.length
-      ? `Still missing: ${list(missing)}. Run \`cast computer setup\` again to open the pane once more.`
-      : "cast computer is ready. Try `cast computer list-apps`.",
+      ? `Still missing: ${list(missing)}. Run \`swarm computer setup\` again to open the pane once more.`
+      : "swarm computer is ready. Try `swarm computer list-apps`.",
   );
 }
 
@@ -267,7 +267,7 @@ export function defaultSetupDeps(
       const [{ materializeHelperApp, withPrepareLock }, { getVersion }] =
         await Promise.all([import("./helperApp.js"), import("../update.js")]);
       // The swap and every helper launch share prepare.lock, so no concurrent
-      // `cast computer` can see the fixed path half populated.
+      // `swarm computer` can see the fixed path half populated.
       const result = await withPrepareLock(() =>
         materializeHelperApp({ version: getVersion() }),
       );

@@ -1,4 +1,4 @@
-import type { ResumeSpec, StartSpec } from "@codecast/provider-contract";
+import type { ResumeSpec, StartSpec } from "@swarm/provider-contract";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -130,7 +130,7 @@ interface Service {
 export class ProviderAdapter extends Context.Service<
   ProviderAdapter,
   Service
->()("@codecast/provider-adapter/ProviderAdapter") {}
+>()("@swarm/provider-adapter/ProviderAdapter") {}
 
 export function providerAdapterLayer(
   options: ProviderAdapterOptions,

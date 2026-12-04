@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { matchTaskTriggers, nextArmingAfterRun } from "./agentTasks";
-import { PENDING_EVENTS_CAP } from "@codecast/ingest/ingest";
+import { PENDING_EVENTS_CAP } from "@swarm/ingest/ingest";
 
 function trigger(_id: string, event_filter: any, status = "scheduled") {
   return {
@@ -495,7 +495,7 @@ describe("call_ended", () => {
   const ref = {
     group_short_id: "cl-7",
     title: "Standup",
-    url: "https://codecast.sh/calls/cl-7",
+    url: "https://swarm.littlebird.ai/calls/cl-7",
   };
 
   test("only an owner who may read the call is woken", async () => {

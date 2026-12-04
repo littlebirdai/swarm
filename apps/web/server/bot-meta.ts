@@ -1,7 +1,7 @@
 import type { Context, Next } from "hono";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import { parseSharePath } from "@codecast/entities";
+import { parseSharePath } from "@swarm/entities";
 import {
   fetchGuestLink,
   fetchShared,
@@ -19,7 +19,7 @@ import { seoFor, SITE_URL } from "../lib/seoRoutes";
  * to reveal.
  *
  * SEARCH engines and AI crawlers index the BODY. Serving them the meta-only
- * page is how codecast.sh became invisible on Google (empty pages in the
+ * page is how swarm.littlebird.ai became invisible on Google (empty pages in the
  * index), so they must NEVER match the social list. For marketing routes
  * they get the build-time prerendered snapshot (dist/prerender/, written by
  * scripts/prerender.mjs — same React pages, so content parity with what a
@@ -57,7 +57,7 @@ const CRAWLER_PATTERNS = [
   "Yeti",
   "SeznamBot",
   // AI / LLM crawlers — none of them execute JavaScript, so the prerendered
-  // snapshots are the only codecast content they can ever ingest.
+  // snapshots are the only swarm content they can ever ingest.
   "GPTBot",
   "OAI-SearchBot",
   "ChatGPT-User",
@@ -157,7 +157,7 @@ function ogHtml(meta: {
   <meta property="og:title" content="${esc(meta.title)}" />
   <meta property="og:description" content="${esc(meta.description)}" />
   <meta property="og:url" content="${esc(meta.url)}" />
-  <meta property="og:site_name" content="codecast" />
+  <meta property="og:site_name" content="Swarm" />
   <meta property="og:type" content="${meta.type ?? "website"}" />
   <meta property="og:image" content="${esc(img)}" />${size}
   <meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}" />

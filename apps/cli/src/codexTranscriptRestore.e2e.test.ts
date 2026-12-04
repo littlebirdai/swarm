@@ -39,7 +39,7 @@ const data: ExportResult = {
         {
           id: "call-1",
           name: "exec_command",
-          input: '{"cmd":"cast browser target"}',
+          input: '{"cmd":"swarm browser target"}',
         },
       ],
     },

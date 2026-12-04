@@ -1,10 +1,10 @@
 import type { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { guestIdentity } from "@codecast/calls/callGuests";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { publicUrl } from "@codecast/entities";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { isRefusedDispatchError } from "@codecast/client-store/mutative-middleware";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { guestIdentity } from "@swarm/calls/callGuests";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
+import { publicUrl } from "@swarm/entities";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { isRefusedDispatchError } from "@swarm/client-store/mutative-middleware";
 
 // The room's gestures on a guest (components/calls/GuestDoor draws them on
 // the web, apps/mobile/components/calls/GuestDoor on a phone).

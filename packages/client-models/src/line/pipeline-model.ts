@@ -6,12 +6,12 @@
 // and how many changes stand on it now. The pipeline is config; what is on it
 // now joins the store's runs and deploys here, at read time. Pure: no store,
 // no React, so the phone can draw the same model.
-import { foldFlow, segmentTopOf } from "@codecast/flows/flowPool";
+import { foldFlow, segmentTopOf } from "@swarm/flows/flowPool";
 import {
   LINE_DEPLOY_STEP_LABELS,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
-import type { QueueGroup } from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/lineDeploy";
+import type { QueueGroup } from "@swarm/deploys/deployTargets";
 import {
   flowDiagram,
   type DiagramStep,
@@ -42,7 +42,7 @@ import {
   meaningfulCommand,
   type PipelineEdit,
 } from "./pipeline-edit";
-import { recentFiles } from "@codecast/deploys/pipeline";
+import { recentFiles } from "@swarm/deploys/pipeline";
 
 /** An edit a session was started to make, not live yet: drawn as a ghost on its lane. */
 export type PendingEdit = {
@@ -503,7 +503,7 @@ export function pipelineModel(
     };
   });
 
-  // The release lane draws the deploy going out now, step by step, when codecast sent it.
+  // The release lane draws the deploy going out now, step by step, when swarm sent it.
   const open =
     mainTargets
       .map((t) =>
@@ -566,10 +566,10 @@ export function pipelineModel(
   };
 }
 
-/** Who sent a deploy whose steps this flow did not follow: the tool that reported it, when not codecast itself. */
+/** Who sent a deploy whose steps this flow did not follow: the tool that reported it, when not swarm itself. */
 function outsideWords(d: TeamDeployRow): string {
   const who = sourceWord(d);
-  return who && who !== "codecast" ? `by ${who}` : "outside this flow";
+  return who && who !== "swarm" ? `by ${who}` : "outside this flow";
 }
 
 /** One station of a pipeline by id, in whichever lane holds it. */
@@ -696,7 +696,7 @@ export function agoWords(ts: number, now: number): string {
 export const pipelineHref = (repository: string) =>
   `/flows/pipeline?repo=${encodeURIComponent(repository)}`;
 
-/** The edits sessions in this repo were started to make: each session's first message opens with its `cast flow edit`
+/** The edits sessions in this repo were started to make: each session's first message opens with its `swarm flow edit`
  *  commands (editSessionMessage). A session ended without shipping them stops proposing. */
 export function pendingEdits(
   repository: string,

@@ -17,7 +17,7 @@ import {
   isCompletedStandaloneCodexReview,
   isCompletedNativeCodexReviewChild,
 } from "./codexSessionMeta.js";
-import { classifyApiErrorBanner } from "@codecast/agent-clients/apiErrorBanner";
+import { classifyApiErrorBanner } from "@swarm/agent-clients/apiErrorBanner";
 
 describe("Parser malformed JSON handling", () => {
   test("parseSessionLine logs warning and returns null for malformed JSON", () => {

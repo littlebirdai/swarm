@@ -997,9 +997,9 @@ describe("straight arrows between boxes", () => {
 describe("page elements", () => {
   test("page takes a share URL, a serving URL or a bare slug", () => {
     for (const input of [
-      "https://codecast.sh/a/Ab12Cd34Ef",
-      "codecast.sh/a/Ab12Cd34Ef",
-      "https://convex.codecast.sh/cli/a/Ab12Cd34Ef",
+      "https://swarm.littlebird.ai/a/Ab12Cd34Ef",
+      "swarm.littlebird.ai/a/Ab12Cd34Ef",
+      "https://convex.swarm.littlebird.ai/cli/a/Ab12Cd34Ef",
       "Ab12Cd34Ef",
     ]) {
       const { view } = run(board([]), "page", [input]);
@@ -1063,7 +1063,7 @@ describe("page elements", () => {
     });
     expect(view.get("c")!.from).toBe("a");
     expect(boardSpec.describe(view)).toContain(
-      'a  page  https://codecast.sh/a/Ab12Cd34Ef  40,50 640x480  "The model"',
+      'a  page  https://swarm.littlebird.ai/a/Ab12Cd34Ef  40,50 640x480  "The model"',
     );
   });
 });

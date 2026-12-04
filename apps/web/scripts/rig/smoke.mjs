@@ -17,7 +17,7 @@
 // Baselines live outside git, in ~/.cache/codecast/smoke/baselines (or
 // RIG_BASELINES). A leg with no baseline passes on its checks and says so;
 // `--accept` stores this run's shots as the baselines, and `accept` stores a
-// finished run's (the latest by default). Runs land in /tmp/codecast-smoke.
+// finished run's (the latest by default). Runs land in /tmp/swarm-smoke.
 //
 // Nothing here can reach prod: the deployment must be the local anonymous
 // one (stack.mjs refuses anything else), and both browsers resolve no host
@@ -61,7 +61,7 @@ const LEG_NAMES = opt("legs", ALL_LEGS.join(",")).split(",");
 const BASELINES =
   process.env.RIG_BASELINES ||
   join(homedir(), ".cache/codecast/smoke/baselines");
-const RUNS = "/tmp/codecast-smoke";
+const RUNS = "/tmp/swarm-smoke";
 const VIEWPORT = { width: 1280, height: 800 };
 const THRESHOLD = Number(opt("threshold", "0.1"));
 const MAX_RATIO = Number(opt("max-ratio", "0.002"));
@@ -316,7 +316,7 @@ async function openSide(who, userId, dep, dir, path) {
         `${who}'s browser cannot reach the local deployment, so the outside probes would prove nothing`,
       );
     for (const url of [
-      "https://convex.codecast.sh/version",
+      "https://convex.swarm.littlebird.ai/version",
       "https://fonts.googleapis.com/css2?family=JetBrains+Mono",
       "https://fonts.gstatic.com/",
     ]) {

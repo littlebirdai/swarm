@@ -16,9 +16,9 @@ import { db, _reopenForTests } from "../persistence/db";
 import { decodeOutboxRow, encodeOutboxRow } from "../persistence/outbox-row";
 import { SYSTEM_TABLES } from "../persistence/schema";
 
-test("the journal uses codecast-durable-v1 at fixed version 2 and deletes legacy codecast-store once without writing meta", async () => {
+test("the journal uses swarm-durable-v1 at fixed version 2 and deletes legacy swarm-store once without writing meta", async () => {
   const indexedDB = new IDBFactory();
-  const legacy = new Dexie("codecast-store", { indexedDB, IDBKeyRange });
+  const legacy = new Dexie("swarm-store", { indexedDB, IDBKeyRange });
   legacy.version(115).stores({ ...SYSTEM_TABLES, sessions: "_id" });
   const deleteCalls: string[] = [];
   const origDelete = indexedDB.deleteDatabase.bind(indexedDB);
@@ -34,18 +34,18 @@ test("the journal uses codecast-durable-v1 at fixed version 2 and deletes legacy
     legacy.close();
 
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    expect(db.name).toBe("codecast-durable-v1");
+    expect(db.name).toBe("swarm-durable-v1");
     expect(db.verno).toBe(2);
     expect(db.tables.map((table) => table.name).sort()).toEqual(
       Object.keys(SYSTEM_TABLES).sort(),
     );
     for (const table of db.tables) expect(await table.count()).toBe(0);
     const dbs = await indexedDB.databases();
-    expect(dbs.some((entry) => entry.name === "codecast-store")).toBe(false);
-    expect(deleteCalls).toEqual(["codecast-store"]);
+    expect(dbs.some((entry) => entry.name === "swarm-store")).toBe(false);
+    expect(deleteCalls).toEqual(["swarm-store"]);
 
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    expect(deleteCalls).toEqual(["codecast-store"]);
+    expect(deleteCalls).toEqual(["swarm-store"]);
     expect(await db.meta.count()).toBe(0);
   } finally {
     legacy.close();
@@ -55,7 +55,7 @@ test("the journal uses codecast-durable-v1 at fixed version 2 and deletes legacy
 
 test("the journal resets older unpacked rows before opening and retains new rows on reopen", async () => {
   const indexedDB = new IDBFactory();
-  const old = new Dexie("codecast-durable-v1", { indexedDB, IDBKeyRange });
+  const old = new Dexie("swarm-durable-v1", { indexedDB, IDBKeyRange });
   old.version(1).stores(SYSTEM_TABLES);
   const key = "sessions:old:title";
   const lock = {
@@ -131,7 +131,7 @@ test("the journal resets older unpacked rows before opening and retains new rows
 
 test("concurrent boots serialize legacy store deletion under a cross-window lock", async () => {
   const indexedDB = new IDBFactory();
-  const legacy = new Dexie("codecast-store", { indexedDB, IDBKeyRange });
+  const legacy = new Dexie("swarm-store", { indexedDB, IDBKeyRange });
   legacy.version(115).stores({ ...SYSTEM_TABLES, sessions: "_id" });
   const deleteCalls: string[] = [];
   const origDelete = indexedDB.deleteDatabase.bind(indexedDB);
@@ -169,10 +169,10 @@ test("concurrent boots serialize legacy store deletion under a cross-window lock
       db.deleteLegacyStoreOnce(indexedDB, locks),
     ]);
     expect(lockNames).toEqual([
-      "codecast-durable-v1:legacy-store-delete",
-      "codecast-durable-v1:legacy-store-delete",
+      "swarm-durable-v1:legacy-store-delete",
+      "swarm-durable-v1:legacy-store-delete",
     ]);
-    expect(deleteCalls).toEqual(["codecast-store"]);
+    expect(deleteCalls).toEqual(["swarm-store"]);
     expect(await db.meta.count()).toBe(0);
   } finally {
     legacy.close();
@@ -223,24 +223,24 @@ test("a second account purges pending locks left by a stale window after sign-ou
 test("a claimed warm spare removes the retired cache even while its preload flag is set", async () => {
   const indexedDB = new IDBFactory();
   const window = Object.assign(new EventTarget(), {
-    __CODECAST_ELECTRON__: { isWarmSpare: true },
+    __SWARM_ELECTRON__: { isWarmSpare: true },
   });
   const restore = replaceGlobals({ window });
-  const legacy = new Dexie("codecast-store", { indexedDB, IDBKeyRange });
+  const legacy = new Dexie("swarm-store", { indexedDB, IDBKeyRange });
   legacy.version(115).stores({ sessions: "_id" });
   try {
     await legacy.table("sessions").put({ _id: "legacy" });
     legacy.close();
     await _reopenForTests({ indexedDB, IDBKeyRange });
     expect((await indexedDB.databases()).map(({ name }) => name)).toContain(
-      "codecast-store",
+      "swarm-store",
     );
 
     const deleted = Promise.withResolvers<void>();
     const deleteDatabase = indexedDB.deleteDatabase.bind(indexedDB);
     indexedDB.deleteDatabase = (name) => {
       const request = deleteDatabase(name);
-      if (name === "codecast-store")
+      if (name === "swarm-store")
         request.addEventListener("success", () => deleted.resolve());
       return request;
     };
@@ -249,7 +249,7 @@ test("a claimed warm spare removes the retired cache even while its preload flag
     await db.open();
     await deleted.promise;
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(
-      "codecast-store",
+      "swarm-store",
     );
   } finally {
     legacy.close();

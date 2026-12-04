@@ -1,4 +1,4 @@
-// Tests for `cast doctor`'s multi-client self-test. The point of the doctor
+// Tests for `swarm doctor`'s multi-client self-test. The point of the doctor
 // section is to catch a drift between a client's registry descriptor and the code
 // that consumes it; these tests pin every leg it checks so the section can't go
 // green on a fixture that no longer matches production.
@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import {
   LOCAL_AGENT_CLIENTS,
   type LocalAgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { parseTranscriptFor } from "./parser.js";
 import {
   clientFixture,

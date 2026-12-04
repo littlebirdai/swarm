@@ -24,7 +24,7 @@ for (const fastFieldsInOverlay of [false, true]) {
           parent_conversation_id: "conversations_parent",
           owner_device_id: "cloud-device",
           worktree_name: "cloud-a",
-          worktree_branch: "codecast/cloud-a",
+          worktree_branch: "swarm/cloud-a",
           cloud_placement: "pending",
           cloud_seed: {
             source: "checkout",
@@ -55,7 +55,7 @@ for (const fastFieldsInOverlay of [false, true]) {
     expect(child?.owner_device_id).toBe("cloud-device");
     expect(child?.cloud_placement).toBe("pending");
     expect(child?.worktree_name).toBe("cloud-a");
-    expect(child?.worktree_branch).toBe("codecast/cloud-a");
+    expect(child?.worktree_branch).toBe("swarm/cloud-a");
     // The seed survives projection (ct-49433); a row without one projects null.
     expect(child?.cloud_seed).toEqual({
       source: "checkout",

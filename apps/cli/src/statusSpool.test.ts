@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { HookStatusGate } from "./hookStatusGate.js";
-import { CODECAST_STATUS_HOOK } from "./statusHook.js";
+import { SWARM_STATUS_HOOK } from "./statusHook.js";
 import {
   SPOOL_EXT,
   SPOOL_MAX_BYTES,
@@ -29,7 +29,7 @@ import {
 
 type Status = { status: string; ts: number };
 
-// HOME is what the hook script builds its paths from and CODECAST_DIR is what
+// HOME is what the hook script builds its paths from and SWARM_DIR is what
 // the rest of the CLI reads, so both point at scratch for the whole file: no
 // test may touch the real ~/.codecast.
 let home: string;
@@ -38,13 +38,13 @@ let hookFile: string;
 const priorEnv: Record<string, string | undefined> = {};
 
 beforeAll(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-spool-"));
-  statusDir = path.join(home, ".codecast", "agent-status");
-  for (const k of ["HOME", "CODECAST_DIR"]) priorEnv[k] = process.env[k];
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-spool-"));
+  statusDir = path.join(home, ".swarm", "agent-status");
+  for (const k of ["HOME", "SWARM_DIR"]) priorEnv[k] = process.env[k];
   process.env.HOME = home;
-  process.env.CODECAST_DIR = path.join(home, ".codecast");
-  hookFile = path.join(home, "codecast-status.sh");
-  fs.writeFileSync(hookFile, CODECAST_STATUS_HOOK, { mode: 0o755 });
+  process.env.SWARM_DIR = path.join(home, ".swarm");
+  hookFile = path.join(home, "swarm-status.sh");
+  fs.writeFileSync(hookFile, SWARM_STATUS_HOOK, { mode: 0o755 });
 });
 
 afterAll(() => {
@@ -253,9 +253,9 @@ describe("the hook's fallback write", () => {
   // The guard runs under whatever shell a machine points at the script, so it
   // uses only builtins every POSIX shell has: a case pattern and ${#var}.
   describe.each(["sh", "dash", "bash"])("its id guard under %s", (shell) => {
-    const guard = CODECAST_STATUS_HOOK.slice(
-      CODECAST_STATUS_HOOK.lastIndexOf('case "$SESSION_ID" in'),
-      CODECAST_STATUS_HOOK.indexOf('STATUS_DIR="$CC_DIR'),
+    const guard = SWARM_STATUS_HOOK.slice(
+      SWARM_STATUS_HOOK.lastIndexOf('case "$SESSION_ID" in'),
+      SWARM_STATUS_HOOK.indexOf('STATUS_DIR="$CC_DIR'),
     );
 
     function accepts(sessionId: string): boolean {
@@ -289,26 +289,24 @@ describe("the hook's fallback write", () => {
   });
 
   test("the guard runs before either path is built", () => {
-    const guardAt = CODECAST_STATUS_HOOK.lastIndexOf('case "$SESSION_ID" in');
+    const guardAt = SWARM_STATUS_HOOK.lastIndexOf('case "$SESSION_ID" in');
     expect(guardAt).toBeGreaterThan(0);
     expect(guardAt).toBeLessThan(
-      CODECAST_STATUS_HOOK.indexOf('STATUS_DIR="$CC_DIR'),
+      SWARM_STATUS_HOOK.indexOf('STATUS_DIR="$CC_DIR'),
     );
+    expect(guardAt).toBeLessThan(SWARM_STATUS_HOOK.indexOf("$SESSION_ID.json"));
     expect(guardAt).toBeLessThan(
-      CODECAST_STATUS_HOOK.indexOf("$SESSION_ID.json"),
-    );
-    expect(guardAt).toBeLessThan(
-      CODECAST_STATUS_HOOK.indexOf(`$SESSION_ID${SPOOL_EXT}`),
+      SWARM_STATUS_HOOK.indexOf(`$SESSION_ID${SPOOL_EXT}`),
     );
   });
 
   test("the shell's skip rule is the same one the daemon applies", () => {
     expect(isSpoolableStatus(SPOOL_SKIPPED_STATUS)).toBe(false);
     expect(isSpoolableStatus("idle")).toBe(true);
-    expect(CODECAST_STATUS_HOOK).toContain(
+    expect(SWARM_STATUS_HOOK).toContain(
       `"$STATUS" != "${SPOOL_SKIPPED_STATUS}"`,
     );
-    expect(CODECAST_STATUS_HOOK).toContain(
+    expect(SWARM_STATUS_HOOK).toContain(
       `>> "$STATUS_DIR/$SESSION_ID${SPOOL_EXT}"`,
     );
   });

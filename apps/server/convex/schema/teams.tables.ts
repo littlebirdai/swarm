@@ -3,15 +3,15 @@ import { v } from "convex/values";
 import {
   TEAM_FEATURE_KEYS,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
-import { TASK_STATUS_COLORS } from "@codecast/tasks/statuses";
+} from "@swarm/policy/teamFeatures";
+import { TASK_STATUS_COLORS } from "@swarm/tasks/statuses";
 import { teamPolicyValidator } from "../managedDevicesSchema";
 import { teamApprovalPolicyValidator } from "../lib/approval-policy.validators";
 import { taskStatusCategoryValidator } from "./task-status.tables";
 
 // A team's editable task statuses (Linear-style): named statuses within the
 // six fixed categories, in display order. Absent = the shared defaults, one
-// per category. See @codecast/tasks/statuses for the contract.
+// per category. See @swarm/tasks/statuses for the contract.
 const teamTaskStatusesValidator = v.array(
   v.object({
     id: v.string(),
@@ -98,7 +98,7 @@ export const teamTables = {
       }),
     ),
     // The one team whose "community" chat channels are the product's public
-    // space (codecast.sh/community). Set by an operator
+    // space (swarm.littlebird.ai/community). Set by an operator
     // (chat.designateCommunityTeam), never by a team's own members: the flag
     // lets this team's admins publish rooms to every visitor, which no team
     // may grant itself.

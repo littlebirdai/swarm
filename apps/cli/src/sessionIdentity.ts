@@ -1,14 +1,14 @@
 // The variables that name the agent session a shell belongs to, in the order
-// they are trusted: Claude Code, Codex, Grok, the `cast claude` wrapper, a managed session.
+// they are trusted: Claude Code, Codex, Grok, the `swarm claude` wrapper, a managed session.
 // Each is the id the daemon and the hooks key that session by, so a stamp written
-// under it (`cast state`'s turn-end declaration) is one the daemon reads.
+// under it (`swarm state`'s turn-end declaration) is one the daemon reads.
 const SESSION_ID_KEYS = [
   "CLAUDE_CODE_SESSION_ID",
   "CODEX_THREAD_ID",
   "CODEX_SESSION_ID",
   "GROK_SESSION_ID",
-  "CODECAST_SESSION_ID",
-  "CODECAST_MANAGED_SESSION",
+  "SWARM_SESSION_ID",
+  "SWARM_MANAGED_SESSION",
 ] as const;
 
 export function sessionIdFromEnv(
@@ -18,15 +18,15 @@ export function sessionIdFromEnv(
   return null;
 }
 
-/** `env` as a person's own shell would have it: nothing that ties a cast command to an agent session or its task and plan bindings. What a command a person approved runs with (daemon run_cast). */
+/** `env` as a person's own shell would have it: nothing that ties a swarm command to an agent session or its task and plan bindings. What a command a person approved runs with (daemon run_cast). */
 export function personEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): Record<string, string> {
   const drop = new Set<string>([
     ...SESSION_ID_KEYS,
-    "CODECAST_TASK_ID",
-    "CODECAST_PLAN_ID",
-    "CODECAST_CWD",
+    "SWARM_TASK_ID",
+    "SWARM_PLAN_ID",
+    "SWARM_CWD",
   ]);
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(env))
@@ -34,7 +34,7 @@ export function personEnv(
   return out;
 }
 
-/** The session stamp every `cast chat` send and read carries from inside a session: on a send it dresses the line and gives up waking the anchor; on a read it limits direct messages to the ones the session is part of. */
+/** The session stamp every `swarm chat` send and read carries from inside a session: on a send it dresses the line and gives up waking the anchor; on a read it limits direct messages to the ones the session is part of. */
 export function chatSendOrigin(env: NodeJS.ProcessEnv = process.env): {
   origin?: "agent";
   origin_session_id?: string;
@@ -44,9 +44,9 @@ export function chatSendOrigin(env: NodeJS.ProcessEnv = process.env): {
 }
 
 /**
- * The origin stamp a `cast doc|plan|task create` sends, and the conversation
+ * The origin stamp a `swarm doc|plan|task create` sends, and the conversation
  * it binds to. Origin decides whether the row lands on the human shelf or
- * board (@codecast/docs, @codecast/tasks), so it must say
+ * board (@swarm/docs, @swarm/tasks), so it must say
  * "human" only on positive evidence that a person is at the keyboard.
  *
  * A detected session is agent work: the row binds to that conversation. With

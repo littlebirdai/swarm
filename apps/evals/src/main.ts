@@ -43,7 +43,7 @@ import { writeCheckoutPointer } from "./provenance";
 export async function main(): Promise<number> {
   // The daemon's evals bridge runs the code of the checkout that last ran ./evals.
   writeCheckoutPointer();
-  // Freezes and snapshots are plain folders that cast datasync shares between machines (dataDirs.ts).
+  // Freezes and snapshots are plain folders that swarm datasync shares between machines (dataDirs.ts).
   restoreDataDirs();
   const program = new Command()
     .name("evals")

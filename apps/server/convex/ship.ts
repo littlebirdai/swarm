@@ -1,6 +1,6 @@
 // One Ship control (docs/architecture/ship.md): the one server action every
 // Ship press reaches, from a task, a session, a pull request, a change card or
-// `cast ship run`. It gathers the facts for the target, resolves the plan with
+// `swarm ship run`. It gathers the facts for the target, resolves the plan with
 // the shared resolver (packages/ship/src/shipPlan.ts), and either answers the
 // line's change card (a line run parked at its card ships through its own
 // ship station) or starts a ship session nested under the work it lands.
@@ -26,9 +26,9 @@ import { resolveTaskGitContext } from "./lib/taskLaunch";
 import { answerCore } from "./sessionDecisions";
 import { roleOfRun } from "./lib/actor";
 import { roleMergeAllowance } from "./lib/regretRead";
-import { repositoryFromRemote } from "@codecast/capabilities/capabilityScopes";
-import { normalizeSubagentCaps } from "@codecast/agent-clients/subagentFleet";
-import { cardVerdictIndexes } from "@codecast/line/changeCard";
+import { repositoryFromRemote } from "@swarm/capabilities/capabilityScopes";
+import { normalizeSubagentCaps } from "@swarm/agent-clients/subagentFleet";
+import { cardVerdictIndexes } from "@swarm/line/changeCard";
 import {
   SHIP_DEFAULT_MERGE,
   resolveShipPlan,
@@ -38,7 +38,7 @@ import {
   type ShipProfileFacts,
   type ShipTarget,
   type ShipTargetKind,
-} from "@codecast/ship/shipPlan";
+} from "@swarm/ship/shipPlan";
 
 type Ctx = { db: any; scheduler?: any };
 
@@ -583,7 +583,7 @@ async function cliTarget(
   throw new Error("Name what to ship: --task, --pr or --session");
 }
 
-/** `cast ship run --dry-run`: the plan, without starting it. */
+/** `swarm ship run --dry-run`: the plan, without starting it. */
 export const previewFromCli = mutation({
   args: cliTargetArgs,
   handler: async (ctx, args) => {
@@ -601,7 +601,7 @@ export const previewFromCli = mutation({
   },
 });
 
-/** `cast ship run`: the same action the web's Ship buttons dispatch. */
+/** `swarm ship run`: the same action the web's Ship buttons dispatch. */
 export const startFromCli = mutation({
   args: cliTargetArgs,
   handler: async (ctx, args) => {

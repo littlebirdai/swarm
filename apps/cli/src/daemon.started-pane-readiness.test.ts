@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import { classifyStartedPane } from "./daemon.js";
 import {
   heldFatal,
@@ -33,7 +33,7 @@ const claudePrompt = AGENT_CLIENTS.claude.promptReadyPattern;
 // Real capture of the stranded pane (cc-claude-14aehd8dm63p), trimmed.
 const LAUNCH_ECHO =
   "/Users/ashot/.bun/bin/bun /Users/ashot/src/codecast/apps/cli/src/index.ts _disclaimed -- env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT " +
-  "/Users/ashot/.codecast/bin/claude --permission-mode bypassPermissions --session-id a2373c3a-74fe-40d0-80a0-aefb50730803 --model fable";
+  "/Users/ashot/.swarm/bin/claude --permission-mode bypassPermissions --session-id a2373c3a-74fe-40d0-80a0-aefb50730803 --model fable";
 const READY_PANE = [
   LAUNCH_ECHO,
   "~/src/codecast (main):" + LAUNCH_ECHO,

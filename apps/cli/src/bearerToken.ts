@@ -8,7 +8,7 @@
 // was minted for, inside the encryption, so the secret and its device can
 // never be paired wrongly by a writer. A config copied to another machine
 // cannot be decrypted there unless the machine key came along with it, and a
-// whole ~/.codecast copy is not something binding can stop.
+// whole ~/.swarm copy is not something binding can stop.
 //
 // When that happens (Migration Assistant, a disk clone, a host landing on new
 // hardware) the machine key rotates and this machine's device id moves, so the
@@ -42,7 +42,7 @@ import {
 } from "./tokenEncryption.js";
 
 /**
- * Whether a mint (`cast auth`, `cast login`) asks the server to bind the new
+ * Whether a mint (`swarm auth`, `swarm login`) asks the server to bind the new
  * token to this machine. Remote hosts get a token of their own through
  * mintForDevice (sd-242), and a machine whose device id changes (Migration
  * Assistant, a disk clone) heals itself (deviceTokenHeal.ts). Turning this off
@@ -63,7 +63,7 @@ export function secretFromStored(stored: string): string {
 /**
  * What a stored token is presented as on the wire. Throws TokenDecryptError.
  * `heal` starts the heal when the device moved; only the long lived daemon
- * and an ordinary cast command pass it. A hook or other hot path must not:
+ * and an ordinary swarm command pass it. A hook or other hot path must not:
  * the pending mint would keep a process alive that should exit at once, and
  * the minted device it presents meanwhile is still accepted.
  */
@@ -79,7 +79,7 @@ export function bearerFromStored(
   if (record?.from === fingerprint(secret)) {
     if (record.refused) {
       throw new TokenDecryptError(
-        "This machine's Codecast sign-in is bound to another machine and could not be moved here. Run `cast auth` to sign this machine in.",
+        "This machine's Swarm sign-in is bound to another machine and could not be moved here. Run `swarm auth` to sign this machine in.",
       );
     }
     if (record.to && secretFromStored(record.to) !== secret)

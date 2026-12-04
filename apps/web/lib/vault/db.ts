@@ -7,7 +7,7 @@
 // answers; the scan diff then patches whatever changed.
 
 import Dexie, { type EntityTable } from "dexie";
-import type { VaultFileEntry, VaultInfo } from "@codecast/vault/vaultProtocol";
+import type { VaultFileEntry, VaultInfo } from "@swarm/vault/vaultProtocol";
 import type { BookmarkItem } from "./bookmarks";
 
 export interface VaultMetaRow {
@@ -36,7 +36,7 @@ export interface VaultPrefsRow {
   bookmarks: BookmarkItem[];
 }
 
-const db = new Dexie("codecast-vault") as Dexie & {
+const db = new Dexie("swarm-vault") as Dexie & {
   vault_meta: EntityTable<VaultMetaRow, "id">;
   vault_bodies: EntityTable<VaultBodyRow, "key">;
   vault_prefs: EntityTable<VaultPrefsRow, "vaultId">;

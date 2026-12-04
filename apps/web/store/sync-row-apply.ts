@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/sync-row-apply";
+export * from "@swarm/client-store/sync-row-apply";

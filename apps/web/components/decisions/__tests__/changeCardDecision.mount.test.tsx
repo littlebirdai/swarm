@@ -9,7 +9,7 @@ import {
   CARD_DECISION_OPTIONS,
   UNSCORED_DETAIL,
   type ChangeCard,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 
 // The card laid out for deciding (ChangeCardDecision): the change and what it
 // fixes, four tiles, answers that say what they do, real cases, and only the
@@ -17,7 +17,7 @@ import {
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/trial",
+  url: "https://swarm.littlebird.ai/trial",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

@@ -38,7 +38,7 @@ test("when every load retry fails, the window shows the recovery page pointed ba
     if (isRecoveryUrl(win.last("loadURL")[0])) break;
   }
   const html = pageOf(win.last("loadURL")[0]);
-  assert.match(html, /Codecast couldn’t load/);
+  assert.match(html, /Swarm couldn’t load/);
   assert.match(html, /<button id="reload"/);
   assert.ok(
     html.includes(JSON.stringify(appUrl)),
@@ -63,7 +63,7 @@ test("a crashed renderer shows the recovery page for the page it was on; a clean
   win.webContents.emit(
     "did-navigate",
     {},
-    "https://codecast.sh/conversation/abc",
+    "https://swarm.littlebird.ai/conversation/abc",
   );
   win.webContents.emit("render-process-gone", {}, { reason: "clean-exit" });
   assert.ok(!isRecoveryUrl(win.last("loadURL")[0]));
@@ -71,7 +71,7 @@ test("a crashed renderer shows the recovery page for the page it was on; a clean
   win.webContents.emit("render-process-gone", {}, { reason: "crashed" });
   const html = pageOf(win.last("loadURL")[0]);
   assert.match(html, /This window crashed/);
-  assert.ok(html.includes('"https://codecast.sh/conversation/abc"'));
+  assert.ok(html.includes('"https://swarm.littlebird.ai/conversation/abc"'));
 });
 
 test("the page escapes the URL it embeds", () => {
@@ -102,7 +102,7 @@ test("a breakout window whose renderer dies shows the recovery page for the rout
   win.webContents.emit(
     "did-navigate-in-page",
     {},
-    "https://codecast.sh/conversation/xyz",
+    "https://swarm.littlebird.ai/conversation/xyz",
     true,
   );
   win.webContents.emit(
@@ -112,7 +112,7 @@ test("a breakout window whose renderer dies shows the recovery page for the rout
   );
   const html = pageOf(win.last("loadURL")[0]);
   assert.match(html, /This window crashed/);
-  assert.ok(html.includes('"https://codecast.sh/conversation/xyz"'));
+  assert.ok(html.includes('"https://swarm.littlebird.ai/conversation/xyz"'));
 });
 
 test("a hidden window reloads in place instead, at most once per cooldown", () => {
@@ -122,11 +122,14 @@ test("a hidden window reloads in place instead, at most once per cooldown", () =
   win.webContents.emit(
     "did-navigate",
     {},
-    "https://codecast.sh/conversation/abc",
+    "https://swarm.littlebird.ai/conversation/abc",
   );
   const before = win.did("loadURL").length;
   win.webContents.emit("render-process-gone", {}, { reason: "crashed" });
-  assert.equal(win.last("loadURL")[0], "https://codecast.sh/conversation/abc");
+  assert.equal(
+    win.last("loadURL")[0],
+    "https://swarm.littlebird.ai/conversation/abc",
+  );
   win.webContents.emit("render-process-gone", {}, { reason: "crashed" });
   assert.equal(
     win.did("loadURL").length,
@@ -143,7 +146,7 @@ test("every death reaches the main window's page, held while that page is not up
   win.webContents.emit(
     "did-navigate",
     {},
-    "https://codecast.sh/conversation/abc",
+    "https://swarm.littlebird.ai/conversation/abc",
   );
   win.webContents.emit(
     "render-process-gone",
@@ -171,7 +174,7 @@ test("every death reaches the main window's page, held while that page is not up
     { reason: "crashed", exitCode: 11 },
   );
   assert.equal(sent.length, 0, "nothing is sent into the recovery page");
-  rig.mainWindow.loadURL("https://codecast.sh/inbox");
+  rig.mainWindow.loadURL("https://swarm.littlebird.ai/inbox");
   rig.mainWindow.webContents.emit("did-finish-load");
   assert.equal(sent.length, 1);
   assert.equal(sent[0][1].window, "main");
@@ -182,7 +185,7 @@ test("the GPU process dying reloads every window but the voice window, and is re
   const sent = recordSends(rig.mainWindow);
   const tab = openBreakout(rig);
   const { win: voice } = openCallWindow(rig);
-  voice.loadURL("https://codecast.sh/call-panel?room=x");
+  voice.loadURL("https://swarm.littlebird.ai/call-panel?room=x");
   rig.listeners.get("child-process-gone")(
     {},
     { type: "GPU", reason: "crashed", exitCode: 9 },

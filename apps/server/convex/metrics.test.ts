@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
-import { GROUP_RULES, METRIC_WATCH_LIMITS } from "@codecast/ingest/ingest";
+import { GROUP_RULES, METRIC_WATCH_LIMITS } from "@swarm/ingest/ingest";
 import { createSource, sourceConnectionLost } from "./ingest";
 import {
   createWatch,
@@ -512,7 +512,7 @@ describe("pollWatch end to end", () => {
       { runQuery: route, runMutation: route },
       { watch_id: row._id },
     );
-    expect(out.error).toMatch(/cast integrations connect posthog/);
+    expect(out.error).toMatch(/swarm integrations connect posthog/);
     expect(w.db._tables.metric_watches[0].last_error).toMatch(
       /No PostHog connection/,
     );
@@ -1185,7 +1185,7 @@ describe("history queue and busy retries", () => {
 });
 
 describe("volume watches", () => {
-  test("an SDK source's events per hour and new issues poll from codecast's own counters, with their past backfilled", async () => {
+  test("an SDK source's events per hour and new issues poll from swarm's own counters, with their past backfilled", async () => {
     const w = world();
     (w.db._tables as any).event_source_stats = [];
     (w.db._tables as any).metric_points = [];

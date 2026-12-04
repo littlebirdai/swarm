@@ -14,8 +14,8 @@ import { flipDirection, passesByMajority } from './verdict';
 
 // reps.json to eval-result.json (line-profile.md LP4): the one place the eval
 // station's verdict is decided, for every project. A project's eval command
-// writes the reps and does no statistics; `cast line eval-result` and
-// codecast's own `./evals line` both call buildEvalResult. Pure: no files, no
+// writes the reps and does no statistics; `swarm line eval-result` and
+// swarm's own `./evals line` both call buildEvalResult. Pure: no files, no
 // processes.
 //
 // Per surface: the branch's scores against the base's by the one separation
@@ -198,7 +198,7 @@ export interface EvalResultPaint {
   skip?: (s: string) => string;
 }
 
-/** The station's report, one surface a line with its reasons under it, then the suite gates; `./evals line` and `cast line eval-result` print it. */
+/** The station's report, one surface a line with its reasons under it, then the suite gates; `./evals line` and `swarm line eval-result` print it. */
 export function evalResultLines(result: EvalResult, paint: EvalResultPaint = {}): string[] {
   const id = (s: string) => s;
   const { ok = id, fail = id, skip = id } = paint;

@@ -18,13 +18,15 @@ export const TEST_SCRATCH_DIRNAME = "codecasttestscratch";
 // the API under /tmp/fork-test-<ms>; its rows still sit in accounts.
 const TEST_PATH_MARKERS = [
   TEST_SCRATCH_DIRNAME,
+  "swarm-test-cwd-",
+  "swarm-fake-claude-",
   "codecast-test-cwd-",
   "codecast-fake-claude-",
   "-tmp-fork-test-",
 ];
 
 /**
- * A path produced by codecast's own test suites, in any of its spellings: the
+ * A path produced by swarm's own test suites, in any of its spellings: the
  * recorded cwd, the encoded dir name under ~/.claude/projects, or the decoded
  * dir name. Never user data, so no gate may let one through — a synced one is a
  * phantom conversation in the user's inbox (2026-06-03 for the scratch marker,

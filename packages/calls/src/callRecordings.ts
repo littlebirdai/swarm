@@ -182,7 +182,7 @@ export type CallMomentPrefer = "composite" | "screen";
  * Which view a frame of a call shows when nobody asked: the shared screen
  * whenever one was recorded at that moment, else the room. A frame is read,
  * not watched, and the text on a shared screen is legible only in the
- * share's own file. `cast call snap`, the frame a `cl-42@12:34` citation
+ * share's own file. `swarm call snap`, the frame a `cl-42@12:34` citation
  * renders as, and its hover picture all take this, so the picture an agent
  * saw is the one its readers see. The call page's player is the exception on
  * purpose: it plays the room, which is the file with everyone's sound, except
@@ -386,7 +386,7 @@ export function videoStretches(
 
 /** One recorded span in words: `1:02-3:30 Ana's screen (still saving)`.
  *  `lead` replaces the clock pair when a caller has more to say before the
- *  subject (`cast call`'s `lines 6-41 (2:12-6:15)`). */
+ *  subject (`swarm call`'s `lines 6-41 (2:12-6:15)`). */
 export function describeSpan(
   span: CallCoveredSpan,
   lead: string = describeClockSpan(span),
@@ -395,7 +395,7 @@ export function describeSpan(
 }
 
 /** The recorded spans as one line: `0:00-4:10 the room, 1:02-3:30 Ana's
- *  screen`. What `cast call` prints and what the call page's header says. */
+ *  screen`. What `swarm call` prints and what the call page's header says. */
 export function describeSpans(spans: readonly CallCoveredSpan[]): string {
   return spans.map((s) => describeSpan(s)).join(", ");
 }
@@ -550,7 +550,7 @@ export const CALL_JUST_SAID_MS = 3_000;
 
 /** The line a moment of a call is captioned with: the one being said then,
  *  else the last one said a little before it (segmentAt held for
- *  CALL_LAST_SAID_HOLD_MS). One rule for `cast call snap` and a `cl-42@12:34`
+ *  CALL_LAST_SAID_HOLD_MS). One rule for `swarm call snap` and a `cl-42@12:34`
  *  card, so both name the same line beside the same picture. */
 export function lineSaidAt(
   segments: ReadonlyArray<{ t0: number; t1?: number | null }>,
@@ -561,13 +561,13 @@ export function lineSaidAt(
 
 /**
  * What a synced transcript holds where an agent looked at a frame of a call
- * (`cast call snap`, then a Read of the picture): the moment's reference,
+ * (`swarm call snap`, then a Read of the picture): the moment's reference,
  * never the picture. The picture would otherwise ride the session's message
  * to everyone who can read the session (a team feed, a public share link),
  * none of whom the call's own access rule was asked about, and would outlive
  * the recording it came from. The reference renders as that frame for a
  * reader the call admits, and as nothing once the recording is deleted. The
- * agent's own model input is untouched: this is only what codecast keeps.
+ * agent's own model input is untouched: this is only what swarm keeps.
  */
 export function callFrameSeenText(ref: string): string {
   return `Frame of the call: ${ref}`;
@@ -611,7 +611,7 @@ export function sampleCallMoments(
 /**
  * The moment a transcript line points at, and the moment its frame is taken:
  * the first whole second a little after its first word. One rule for every
- * surface (`cast call snap cl-42:<line>`, `cast call`'s [video] marks, the
+ * surface (`swarm call snap cl-42:<line>`, `swarm call`'s [video] marks, the
  * call page's filmed rail and its links), so a line reads as filmed in one
  * place exactly when it does in the others, and a link to it lands on the
  * second the CLI cites. A little after, because a line's t0 is where the
@@ -633,7 +633,7 @@ export function lineFrameMs(seg: { t0: number; t1?: number }): number {
 }
 
 /** Whether a line was on camera: some stretch covers the moment its frame is
- *  taken (lineFrameMs), the moment `cast call snap cl-42:<line>` shows. */
+ *  taken (lineFrameMs), the moment `swarm call snap cl-42:<line>` shows. */
 export function lineFilmed(
   spans: ReadonlyArray<{ fromMs: number; toMs: number }>,
   seg: { t0: number; t1?: number },
@@ -762,7 +762,7 @@ export function recordingKeptWords(roomKey?: string | null): string {
 }
 
 /** Why a picture from a recording was not put on a public link: who may (the
- *  server's mayShareFrame), in words a person or an agent reads. `cast call
+ *  server's mayShareFrame), in words a person or an agent reads. `swarm call
  *  snap --share` adds the access-checked alternative, the moment's
  *  reference, which only someone who may read the call can open. */
 export const FRAME_SHARE_REFUSED_WORDS =

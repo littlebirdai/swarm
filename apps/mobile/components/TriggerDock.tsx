@@ -6,21 +6,21 @@ import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   taskDisplayTitle,
   isTriggerFailing,
   triggerEndWords,
   type TriggerRow,
   type TaskRow,
-} from "@codecast/client-models/trigger-tasks";
+} from "@swarm/client-models/trigger-tasks";
 import {
   describeTaskCadence,
   fmtClock,
   fmtDuration,
   taskStateLabel,
-} from "@codecast/triggers/trigger-cadence";
+} from "@swarm/triggers/trigger-cadence";
 
 // The mobile TRIGGERS dock — the phone twin of GlobalSessionPanel's TriggerDock.
 // Every armed schedule lives in this one collapsible line docked at the top of

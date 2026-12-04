@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { TEAM_HOST_MEMBER_STATUSES } from "@codecast/machines/teamHosts";
+import { TEAM_HOST_MEMBER_STATUSES } from "@swarm/machines/teamHosts";
 
 /**
  * Team machines (docs/architecture/team-machines.md): a Linux box a team owns,
@@ -11,7 +11,7 @@ export const teamHostTables = {
     // Who may see and join it. Membership is the access rule, as for device_shares.
     team_id: v.id("teams"),
     name: v.string(),
-    // Written into the box's marker (/etc/codecast/shared-host): every daemon
+    // Written into the box's marker (/etc/swarm/shared-host): every daemon
     // there names the machine by it on its heartbeat.
     host_key: v.string(),
     // The person who registered it and the daemon running as the box's sudoer,
@@ -39,7 +39,7 @@ export const teamHostTables = {
     step: v.optional(v.string()),
     error: v.optional(v.string()),
     // The one-hour setup token the admin daemon exchanges for this member's
-    // codecast login. Cleared when claimed; no query returns it.
+    // swarm login. Cleared when claimed; no query returns it.
     voucher: v.optional(v.string()),
     // Public keys installed for ssh: the member's laptop key when joining from the CLI.
     ssh_pubkey: v.optional(v.string()),

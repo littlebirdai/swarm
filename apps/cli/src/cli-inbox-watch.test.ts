@@ -67,7 +67,7 @@ test("reports a truncated watch once per episode and still delivers every frame"
     receive(truncated);
     receive(truncated);
     expect(stderr.mock.calls.map(([line]) => line)).toEqual([
-      "cast sessions: watch truncated to 1 of 3 matching sessions.\n",
+      "swarm sessions: watch truncated to 1 of 3 matching sessions.\n",
     ]);
     receive({ sessions });
     receive({

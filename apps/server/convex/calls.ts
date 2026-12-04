@@ -71,11 +71,11 @@ import {
   CALL_PUSH_SOUND,
   CALL_PUSH_TYPE_MISSED,
   CALL_PUSH_TYPE_RING,
-} from "@codecast/calls/callPush";
+} from "@swarm/calls/callPush";
 import {
   channelHuddleMemberIds,
   seatAnswersRing,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 
 export {
   CALL_HEARTBEAT_MS,

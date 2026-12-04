@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/delivery",
+  "name": "@swarm/delivery",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -12,9 +12,9 @@
     "./effect": "./src/effect.ts"
   },
   "dependencies": {
-    "@codecast/edge-contract": "workspace:*",
-    "@codecast/edge-supervisor": "workspace:*",
-    "@codecast/effect-kit": "workspace:*",
+    "@swarm/edge-contract": "workspace:*",
+    "@swarm/edge-supervisor": "workspace:*",
+    "@swarm/effect-kit": "workspace:*",
     "effect": "catalog:"
   }
 }

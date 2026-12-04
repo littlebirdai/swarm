@@ -1,10 +1,10 @@
 import type { Id } from "../_generated/dataModel";
-import { isLineRun } from "@codecast/line/changeCard";
-import { ownerOf } from "@codecast/org/orgLead";
+import { isLineRun } from "@swarm/line/changeCard";
+import { ownerOf } from "@swarm/org/orgLead";
 import {
   TASK_STATUS_CATEGORIES,
   isTerminalTaskStatus,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 import { withdrawClosedProblemAsks } from "../sessionDecisions";
 import { afterStatusEdges } from "../taskLinks";
 import { cancelCore } from "../workflow_runs";
@@ -199,7 +199,7 @@ export async function moveTaskStatus(
  * (org-roles-run-work.md R5): the work is still the company's, and whoever
  * takes it answers for it now, told the way any assignment is. Closed tasks
  * keep the retired role's name; the chain still reads them under the same
- * person (@codecast/org/orgAssignee). Called by orgRoles.performRetireRole.
+ * person (@swarm/org/orgAssignee). Called by orgRoles.performRetireRole.
  */
 export async function handOpenTasksUpChain(
   ctx: any,
@@ -308,7 +308,7 @@ export function heldError(hold: any, task?: { short_id?: string }): Error {
   const ref = hold.short_id ?? hold._id;
   const id = task?.short_id ?? "<task>";
   return new Error(
-    `Held at ${hold.station} by ${ref}, a decision for a person to answer: the task moves once they do. Record your work with \`cast task comment ${id} - -t review\` (or \`cast task handoff\`, which keeps the evidence and leaves the task here), then park with \`cast task dep ${id} --blocked-by ${ref}\``,
+    `Held at ${hold.station} by ${ref}, a decision for a person to answer: the task moves once they do. Record your work with \`swarm task comment ${id} - -t review\` (or \`swarm task handoff\`, which keeps the evidence and leaves the task here), then park with \`swarm task dep ${id} --blocked-by ${ref}\``,
   );
 }
 

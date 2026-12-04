@@ -6,7 +6,7 @@ import {
   isAcpProviderAgent,
   type SupportedProviderAgent,
   type VersionRangeResult,
-} from "@codecast/provider-adapter";
+} from "@swarm/provider-adapter";
 import { realpathSync, statSync } from "node:fs";
 import { agentSpawnPath } from "../agentSpawnPath.js";
 import { ownedProviderEnv } from "./provider-env.js";

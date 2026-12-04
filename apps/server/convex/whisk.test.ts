@@ -23,9 +23,9 @@ setDefaultTimeout(120_000);
 const whisk = (anyApi as any).whisk;
 const SECRET = "whisk-app-secret";
 const ENV = {
-  WHISK_APP_SECRET_CODECAST: SECRET,
+  WHISK_APP_SECRET_SWARM: SECRET,
   WHISK_CONVEX_URL: "https://fox.convex.cloud",
-  SITE_URL: "https://codecast.sh",
+  SITE_URL: "https://swarm.littlebird.ai",
   WHISK_CONNECT_OPEN: "1",
 };
 
@@ -113,7 +113,7 @@ const rows = (t: Awaited<ReturnType<typeof setup>>["t"]) =>
   t.run((ctx) => ctx.db.query("app_installations").collect());
 
 describe("connect", () => {
-  test("the connect URL goes to Whisk's connect page, returns to codecast, and carries a state naming the person", async () => {
+  test("the connect URL goes to Whisk's connect page, returns to swarm, and carries a state naming the person", async () => {
     const { me, as } = await setup();
     const res = await as(me).action(whisk.getConnectUrl, {
       return_to: "/simple/connections",
@@ -121,9 +121,9 @@ describe("connect", () => {
     expect(res.ok).toBe(true);
     const url = new URL(res.url);
     expect(`${url.origin}${url.pathname}`).toBe("https://whisk.email/connect");
-    expect(url.searchParams.get("app")).toBe("codecast");
+    expect(url.searchParams.get("app")).toBe("swarm");
     expect(url.searchParams.get("return")).toBe(
-      "https://codecast.sh/connect/whisk",
+      "https://swarm.littlebird.ai/connect/whisk",
     );
     expect(
       await verifyStateWith(SECRET, url.searchParams.get("state")!),
@@ -131,11 +131,11 @@ describe("connect", () => {
     expect(
       whiskConnectUrl(
         "https://whisk.email",
-        "https://codecast.sh/connect/whisk",
+        "https://swarm.littlebird.ai/connect/whisk",
         "s",
       ),
     ).toBe(
-      "https://whisk.email/connect?app=codecast&return=https%3A%2F%2Fcodecast.sh%2Fconnect%2Fwhisk&state=s",
+      "https://whisk.email/connect?app=swarm&return=https%3A%2F%2Fswarm.littlebird.ai%2Fconnect%2Fwhisk&state=s",
     );
   });
 
@@ -148,14 +148,14 @@ describe("connect", () => {
     expect(await returnOf("http://localhost:3200")).toBe(
       "http://localhost:3200/connect/whisk",
     );
-    expect(await returnOf("https://staging.codecast.sh")).toBe(
-      "https://staging.codecast.sh/connect/whisk",
+    expect(await returnOf("https://staging.swarm.littlebird.ai")).toBe(
+      "https://staging.swarm.littlebird.ai/connect/whisk",
     );
     expect(await returnOf("https://evil.example")).toBe(
-      "https://codecast.sh/connect/whisk",
+      "https://swarm.littlebird.ai/connect/whisk",
     );
-    expect(await returnOf("http://codecast.sh.evil.example")).toBe(
-      "https://codecast.sh/connect/whisk",
+    expect(await returnOf("http://swarm.littlebird.ai.evil.example")).toBe(
+      "https://swarm.littlebird.ai/connect/whisk",
     );
   });
 
@@ -195,7 +195,7 @@ describe("connect", () => {
     // The state goes along: Whisk redeems the code only with the state it was issued with.
     expect(seen[0]).toEqual({
       url: "https://fox.convex.site/apps/token",
-      body: { app_id: "codecast", app_secret: SECRET, code: "one-time", state },
+      body: { app_id: "swarm", app_secret: SECRET, code: "one-time", state },
     });
     const [row] = await rows(t);
     expect(row).toMatchObject({

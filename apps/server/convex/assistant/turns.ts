@@ -59,9 +59,9 @@ import {
   type NoticeKind,
   type PlanSpec,
   type TurnReason,
-} from "@codecast/hosted-assistant/assistant";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { type AgentStatus } from "@codecast/sessions/agentStatus";
+} from "@swarm/hosted-assistant/assistant";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { type AgentStatus } from "@swarm/sessions/agentStatus";
 import {
   internalAction,
   internalMutation,
@@ -711,7 +711,7 @@ function freeNotice(
           ? " You can move to a paid plan from Plan to keep going."
           : "";
       if (refusal.kind === "mailbox") {
-        return `This email address already has a Free plan on another Codecast account, so I can't work on this here.${planOffer || " Sign in with that account to keep going."}`;
+        return `This email address already has a Free plan on another Swarm account, so I can't work on this here.${planOffer || " Sign in with that account to keep going."}`;
       }
       const user = await ctx.db.get(userId);
       return `I'm very busy today, so Free requests are paused until ${dayIn(refusal.resumesAt, user?.timezone)}.${planOffer}`;
@@ -1208,11 +1208,11 @@ export const toolStarted = internalMutation({
 });
 
 /** The assistant's standing instructions (@platform/assistant systemPrompt),
- *  with the person's tasks, docs and notes in codecast. */
+ *  with the person's tasks, docs and notes in swarm. */
 export function systemPrompt(
   args: Omit<SystemPromptArgs, "workspace">,
 ): string {
-  return assistantPrompt({ ...args, workspace: "codecast" });
+  return assistantPrompt({ ...args, workspace: "swarm" });
 }
 
 // --------------------------------------------------------------- the run

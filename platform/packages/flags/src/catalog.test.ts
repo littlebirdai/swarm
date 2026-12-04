@@ -65,7 +65,7 @@ describe("fan out", () => {
 });
 
 describe("wording", () => {
-  it("matches codecast", () => {
+  it("matches swarm", () => {
     expect(featureOffMessage(catalog, "chat")).toBe(
       "Team chat is not enabled for this team. A team admin can turn it on under Settings → Team.",
     );

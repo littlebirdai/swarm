@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import {
   normalizePeerTailnet,
   samePeerTailnet,
-} from "@codecast/machines/peerTransport";
+} from "@swarm/machines/peerTransport";
 
 export const tailnetValidator = v.object({
   ip: v.string(),

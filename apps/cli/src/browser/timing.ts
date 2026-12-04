@@ -1,5 +1,5 @@
 /**
- * Phase timings for `cast browser`, on stderr, when CAST_BROWSER_TIMING=1.
+ * Phase timings for `swarm browser`, on stderr, when SWARM_BROWSER_TIMING=1.
  *
  * Wall-clock numbers on a shared machine mix three unrelated costs: the
  * binary starting, the CLI reaching the browser, and the browser doing the
@@ -8,7 +8,7 @@
  * start (`process.uptime()`, which counts from exec, before any of our code).
  */
 
-export const TIMING_ENV = "CAST_BROWSER_TIMING";
+export const TIMING_ENV = "SWARM_BROWSER_TIMING";
 
 const enabled = process.env[TIMING_ENV] === "1";
 let last = process.uptime() * 1000;

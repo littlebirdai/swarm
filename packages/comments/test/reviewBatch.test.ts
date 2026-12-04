@@ -102,7 +102,7 @@ describe("buildReviewBatchPrompt", () => {
       actorName: "Ashot",
       repository: "codecast-sh/codecast",
       ref: "abcdef1234567890",
-      url: "https://codecast.sh/review/1",
+      url: "https://swarm.littlebird.ai/review/1",
       notes: [
         {
           file_path: "src/api.ts",
@@ -144,7 +144,7 @@ describe("buildReviewBatchPrompt", () => {
         "needs a section on limits",
         "</untrusted-NONCE>",
         "",
-        "The notes: https://codecast.sh/review/1",
+        "The notes: https://swarm.littlebird.ai/review/1",
       ].join("\n"),
     );
   });
@@ -182,7 +182,7 @@ describe("a submitted review", () => {
       ref: "abcdef1234567890",
       pullRequest: {
         number: 47,
-        url: "https://codecast.sh/pr/codecast-sh/codecast/47",
+        url: "https://swarm.littlebird.ai/pr/codecast-sh/codecast/47",
       },
       verdict: "changes_requested",
       summary: "Two things.",
@@ -202,7 +202,9 @@ describe("a submitted review", () => {
     expect(
       prompt
         .trimEnd()
-        .endsWith("The review: https://codecast.sh/pr/codecast-sh/codecast/47"),
+        .endsWith(
+          "The review: https://swarm.littlebird.ai/pr/codecast-sh/codecast/47",
+        ),
     ).toBe(true);
   });
 

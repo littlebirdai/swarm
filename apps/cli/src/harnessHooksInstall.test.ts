@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { HARNESS_HOOKS } from "@codecast/agent-clients/harnessHooks";
-import {
-  CODECAST_HOOK_SCRIPTS,
-  STATUSLINE_HOOK_SCRIPT,
-} from "./codecastOwned.js";
+import { HARNESS_HOOKS } from "@swarm/agent-clients/harnessHooks";
+import { SWARM_HOOK_SCRIPTS, STATUSLINE_HOOK_SCRIPT } from "./swarmOwned.js";
 import {
   installHarnessHooks,
   removeHarnessHooks,
@@ -29,12 +26,8 @@ beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "harness-hooks-"));
   restoreEnv = patchEnv({
     HOME: home,
-    CODECAST_DIR: path.join(home, ".codecast"),
-    CODECAST_HARNESS_LEDGER: path.join(
-      home,
-      ".codecast",
-      "harness-changes.jsonl",
-    ),
+    SWARM_DIR: path.join(home, ".swarm"),
+    SWARM_HARNESS_LEDGER: path.join(home, ".swarm", "harness-changes.jsonl"),
   });
 });
 
@@ -47,7 +40,7 @@ afterEach(() => {
 describe("HARNESS_HOOKS", () => {
   test("names only files codecast owns", () => {
     const owned = new Set<string>([
-      ...CODECAST_HOOK_SCRIPTS,
+      ...SWARM_HOOK_SCRIPTS,
       STATUSLINE_HOOK_SCRIPT,
     ]);
     for (const h of HARNESS_HOOKS) expect(owned.has(h.file)).toBe(true);
@@ -121,7 +114,7 @@ describe("installHarnessHooks", () => {
 describe("a hook that belongs to an Agent Features entry", () => {
   test("moves with its feature, and the functional hooks stay", () => {
     const threadState = path.join(home, ".claude", "hooks", "thread-state.sh");
-    const status = path.join(home, ".claude", "hooks", "codecast-status.sh");
+    const status = path.join(home, ".claude", "hooks", "swarm-status.sh");
     syncHarnessHooks({ state_enabled: true });
     expect(commandsFor(readSettings(), "Stop")).toContain(threadState);
 
@@ -154,7 +147,7 @@ describe("a hook that belongs to an Agent Features entry", () => {
                 hooks: [
                   {
                     type: "command",
-                    command: "$HOME/.claude/hooks/codecast-status.sh",
+                    command: "$HOME/.claude/hooks/swarm-status.sh",
                     timeout: 10,
                   },
                   {
@@ -178,8 +171,8 @@ describe("a hook that belongs to an Agent Features entry", () => {
     expect(stop.filter((c) => c.includes("thread-state.sh"))).toEqual([]);
     expect(fs.existsSync(path.join(dir, "thread-state.sh"))).toBe(false);
     // The functional hook is refreshed in place, not registered a second time.
-    expect(stop.filter((c) => c.includes("codecast-status.sh"))).toEqual([
-      path.join(dir, "codecast-status.sh"),
+    expect(stop.filter((c) => c.includes("swarm-status.sh"))).toEqual([
+      path.join(dir, "swarm-status.sh"),
     ]);
   });
 
@@ -193,7 +186,7 @@ describe("a hook that belongs to an Agent Features entry", () => {
     const claudeHook = path.join(home, ".claude", "hooks", "task-context.sh");
     const codexHook = path.join(
       home,
-      ".codecast",
+      ".swarm",
       "hooks",
       "task-context-codex.sh",
     );
@@ -286,7 +279,7 @@ describe("removeHarnessHooks", () => {
     // no ownership ledger, indent 4, next to a hook the user wrote.
     const dir = path.join(home, ".claude", "hooks");
     fs.mkdirSync(dir, { recursive: true });
-    const status = path.join(dir, "codecast-status.sh");
+    const status = path.join(dir, "swarm-status.sh");
     const register = path.join(dir, "session-register.sh");
     fs.writeFileSync(status, "#!/bin/sh\n", { mode: 0o755 });
     fs.writeFileSync(register, "#!/bin/sh\n", { mode: 0o755 });
@@ -346,7 +339,7 @@ describe("per-event timeouts", () => {
     const timeoutOf = (event: string) =>
       (s.hooks?.[event] ?? [])
         .flatMap((m: any) => m.hooks ?? [])
-        .find((h: any) => String(h.command).endsWith("codecast-status.sh"))
+        .find((h: any) => String(h.command).endsWith("swarm-status.sh"))
         ?.timeout;
     expect(timeoutOf("PermissionRequest")).toBe(10);
     expect(timeoutOf("Stop")).toBe(10);
@@ -355,12 +348,12 @@ describe("per-event timeouts", () => {
     syncHarnessHooks({});
     expect(
       commandsFor(readSettings(), "PermissionRequest").filter((c) =>
-        c.endsWith("codecast-status.sh"),
+        c.endsWith("swarm-status.sh"),
       ),
     ).toHaveLength(1);
     expect(
       commandsFor(readSettings(), "Stop").filter((c) =>
-        c.endsWith("codecast-status.sh"),
+        c.endsWith("swarm-status.sh"),
       ),
     ).toHaveLength(1);
   });

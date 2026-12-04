@@ -29,7 +29,7 @@
 // costs that one machine a column, never the page.
 //
 // The vocabulary — kinds, sources, scopes, surfaces, the manifest and its hash
-// — is imported from `@codecast/capabilities/capabilities`, never copied. Four runtimes
+// — is imported from `@swarm/capabilities/capabilities`, never copied. Four runtimes
 // have to agree byte for byte on those, and the shared module is the agreement.
 // The one remaining duplicate is the fleet fold below, and it carries its own
 // consolidation note.
@@ -50,7 +50,7 @@ import {
   type InstalledEntry,
   type ObservedScope,
   isWellFormedCapabilitySlug,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 import { internalMutation, mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import { verifyApiToken } from "./apiTokens";
@@ -1336,7 +1336,7 @@ export const webList = query({
 /**
  * CONSOLIDATION NOTE, and it is the first thing to fix after this ships.
  *
- * The canonical fleet fold is in `@codecast/capabilities/fleetDiff`.
+ * The canonical fleet fold is in `@swarm/capabilities/fleetDiff`.
  * Compare the two folds before using the shared fold here.
  *
  * THE TWO ALREADY DISAGREE, in one place, and the merge has to resolve it before
@@ -1345,12 +1345,12 @@ export const webList = query({
  * merge to — it is the same rule `normalizeItem` states above, and the mirror's
  * whole job is to show what a machine has rather than what we modelled. Today
  * the inventory reader emits five kinds and both lists cover them, so the
- * disagreement is latent; the first daemon to report a `hook` makes `cast cap
+ * disagreement is latent; the first daemon to report a `hook` makes `swarm cap
  * diff` and the web page answer differently on the same data.
  *
  * The reason the server answers it at all, rather than shipping every machine's
  * inventory and letting the client fold: ten machines is megabytes of JSON to
- * render one summary, and a phone or `cast cap status` on a third machine has no
+ * render one summary, and a phone or `swarm cap status` on a third machine has no
  * business downloading a fleet to learn that one skill is missing.
  */
 

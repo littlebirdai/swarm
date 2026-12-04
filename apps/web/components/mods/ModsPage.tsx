@@ -4,13 +4,13 @@
 
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { DynamicIcon } from "./ModIcon";
 import { Switch } from "../ui/switch";
 import { ModLogList } from "./ModLogList";
 import { MarkdownRenderer } from "../tools/MarkdownRenderer";
 import { modHost, modNavigate, type ModRow } from "../../lib/mods/host";
-import { permissionsSig } from "@codecast/mods/mods";
+import { permissionsSig } from "@swarm/mods/mods";
 import { useModHostVersion, useModRows } from "../../lib/mods/useMods";
 import { useInboxStore } from "../../store/inboxStore";
 import { formatRelativeTime } from "../../lib/conversationFormat";
@@ -647,14 +647,14 @@ function EmptyMods() {
   return (
     <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-dashed border-sol-border px-8 py-10">
       <div className="text-[18px] font-semibold text-sol-text">
-        Make codecast yours
+        Make swarm yours
       </div>
       <div className="mt-5 rounded-lg bg-sol-bg-alt/60 px-4 py-3">
         <div className="text-mark uppercase tracking-wide text-sol-text-dim">
           Ask an agent
         </div>
         <div className="mt-1.5 text-[13px] text-sol-text">
-          "Make me a codecast mod that shows which of my sessions are waiting,
+          "Make me a swarm mod that shows which of my sessions are waiting,
           grouped by repo."
         </div>
       </div>
@@ -669,14 +669,14 @@ function EmptyMods() {
   );
 }
 
-const SCAFFOLD = "cast mod new my-mod\ncd my-mod && cast mod dev";
+const SCAFFOLD = "swarm mod new my-mod\ncd my-mod && swarm mod dev";
 
 export function ModsPage() {
   const rows = useModRows();
   const mine = rows.filter((r) => r.is_mine !== false);
   const shared = rows.filter((r) => r.is_mine === false);
   const forScripts = (
-    <CommandDisclosure label="For scripts" text="cast mod new <name>" />
+    <CommandDisclosure label="For scripts" text="swarm mod new <name>" />
   );
   const legacy = (
     <header className="mb-5 flex items-center gap-3">
@@ -702,7 +702,7 @@ export function ModsPage() {
       <FeatureUpsell
         slug="mods"
         className="mb-5"
-        reason="Ask an agent for a view or tool codecast does not have, and watch it get built right in the conversation."
+        reason="Ask an agent for a view or tool swarm does not have, and watch it get built right in the conversation."
       />
       {!rows.length ? <EmptyMods /> : null}
       {mine.length ? (

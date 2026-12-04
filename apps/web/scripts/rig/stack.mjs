@@ -29,7 +29,7 @@
 //
 // Two deployments exist for a rig. `localDeployment()` is the default and the
 // only one the smoke suite accepts. `prodDeployment()` is the self hosted prod
-// at convex.codecast.sh, which the face row rig needs for calls (LiveKit), and
+// at convex.swarm.littlebird.ai, which the face row rig needs for calls (LiveKit), and
 // it answers only when RIG_DEPLOYMENT=prod is set: no rig reaches prod by
 // default.
 import { execFileSync, execSync } from "node:child_process";
@@ -44,7 +44,7 @@ import { sleep } from "./cdp.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(HERE, "../../../..");
 export const WEB_DIR = resolve(HERE, "../..");
-export const SCRATCH = process.env.RIG_SCRATCH || "/tmp/codecast-smoke-deploy";
+export const SCRATCH = process.env.RIG_SCRATCH || "/tmp/swarm-smoke-deploy";
 export const WEB_PORT = Number(process.env.RIG_WEB_PORT || 3297);
 const TMUX_PREFIX = process.env.RIG_TMUX_PREFIX || "";
 const TMUX_CONVEX = `${TMUX_PREFIX}smoke-deploy`;
@@ -54,7 +54,7 @@ const PORT_FLAGS = process.env.RIG_CONVEX_PORT
   ? ` --local-cloud-port ${process.env.RIG_CONVEX_PORT} --local-site-port ${Number(process.env.RIG_CONVEX_PORT) + 1}`
   : "";
 const ANON_STATE = join(homedir(), ".convex/anonymous-convex-backend-state");
-export const PROD_CONVEX_URL = "https://convex.codecast.sh";
+export const PROD_CONVEX_URL = "https://convex.swarm.littlebird.ai";
 
 const envValue = (text, key) =>
   text.match(new RegExp(`^${key}=(.*)$`, "m"))?.[1]?.trim() ?? null;
@@ -108,7 +108,7 @@ export function localDeployment() {
 export function prodDeployment(why) {
   if (process.env.RIG_DEPLOYMENT !== "prod") {
     throw new Error(
-      `${why} runs against prod (convex.codecast.sh), which no rig reaches by default. Set RIG_DEPLOYMENT=prod to run it there on purpose.`,
+      `${why} runs against prod (convex.swarm.littlebird.ai), which no rig reaches by default. Set RIG_DEPLOYMENT=prod to run it there on purpose.`,
     );
   }
   const adminKey = process.env.CONVEX_SELF_HOSTED_ADMIN_KEY;

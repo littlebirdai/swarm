@@ -1,7 +1,7 @@
 // Who owns a piece of work, and who leads a project (docs/architecture/
 // org-staffing.md S26, org-roles-run-work.md R4). ONE rule, read by the
 // server (takeover, the line, task routing, org health), the analyzer
-// (`cast org init`) and the web (ProjectLeadChip, the scope view), so no two
+// (`swarm org init`) and the web (ProjectLeadChip, the scope view), so no two
 // surfaces name a different owner for the same work.
 //
 // Work belongs to the most specific live role that covers it (ownerOf):

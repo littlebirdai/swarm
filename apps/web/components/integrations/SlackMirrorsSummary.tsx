@@ -7,12 +7,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Hash, Loader2, Lock, Plus } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useChatMembers, useChatRail } from "../../hooks/useChatSync";
 import { channelDisplayName } from "../../lib/chatViews";
 import { SlackReconnect } from "../chat/ChannelPeople";
-import { DIRECTION_ARROW } from "@codecast/convex/convex/lib/slackMirror";
+import { DIRECTION_ARROW } from "@swarm/convex/convex/lib/slackMirror";
 import { useTrackedStore } from "../../store/inboxStore";
 import { SlackChannelBrowser } from "../chat/SlackChannelBrowser";
 import { SlackPeopleDialog } from "../chat/SlackPeopleDialog";
@@ -317,7 +317,7 @@ function SlackWorkspaces({
   );
 }
 
-// The person's own Slack connection predates a scope codecast now asks for.
+// The person's own Slack connection predates a scope swarm now asks for.
 function SelfReconnect({
   teamId,
   reactions,
@@ -335,7 +335,7 @@ function SelfReconnect({
       <SlackLogo className="w-3 h-3 shrink-0" muted />
       <span className="flex-1 min-w-0">
         {reactions
-          ? "Your reactions show in Slack as Codecast"
+          ? "Your reactions show in Slack as Swarm"
           : "Your Slack account needs a newer permission"}
         {conn.error && (
           <span className="ch-roster-err-inline"> {conn.error}</span>

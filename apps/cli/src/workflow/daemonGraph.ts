@@ -11,14 +11,14 @@ import { resolveWorkflowSource } from "./templates.js";
 import type { WorkflowGraph } from "./types.js";
 import { repoLineForRun } from "../repoLine.js";
 import { materializePushedFlow, repoFlowsDir } from "./flowPool.js";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 
-// The graph `cast workflow run-daemon` executes for a run (the-line.md L9).
+// The graph `swarm workflow run-daemon` executes for a run (the-line.md L9).
 //
 // A run backed by a pushed workflows row arrives with its nodes and runs as
 // they are. A run the sweep started under a slug the host never pushed (the
 // shipped "line", the default for every role) arrives with no nodes and only
-// `run.workflow_name`; that name is resolved the way `cast workflow run
+// `run.workflow_name`; that name is resolved the way `swarm workflow run
 // <name>` resolves it: a file under the run's project path, else a shipped
 // template. Null when neither the row nor the name yields a graph.
 //
@@ -29,7 +29,7 @@ import { codecastPath } from "../codecastDir.js";
 // A run the server queued against a graph pushed from a file on this machine
 // (a trial's rerun or dispatch: `fresh_branch`) reads that file again, so
 // station edits made since the last push take effect, as they would for
-// `cast workflow run <file>`. So does a resume of any run pushed from a file
+// `swarm workflow run <file>`. So does a resume of any run pushed from a file
 // here (`resume`): a run that waited at a gate continues on the stations as
 // they are now, when the file still has the station it stands at.
 export function graphForDaemonRun(
@@ -105,7 +105,7 @@ export function parseLibraryRun(
       .flatMap((v, i) => (v.slug ? [[v.slug, files[i + 1]] as const] : [])),
   );
   const resolveFlow: ResolveFlow = (slug, dir, read) => {
-    const file = bySlug.get(slug.replace(/\.cast$/, ""));
+    const file = bySlug.get(slug.replace(/\.swarm$/, ""));
     const src = file ? read(file) : null;
     return file && src !== null
       ? { src, dir: path.dirname(file), file }
@@ -232,7 +232,7 @@ function graphElsewhere(
 
 /**
  * Publish the graph file a daemon run reads (daemonRunGraph's `file`), the
- * way `cast workflow run <file>` publishes before it starts, so the line's
+ * way `swarm workflow run <file>` publishes before it starts, so the line's
  * published version is the stations its runs execute: a waiting decision is
  * then judged against the line as it runs now (line-versions.md LV1), and a
  * restarted runner leaves its decision current. A run that stands at a
@@ -308,14 +308,14 @@ function repoOf(dir: string): string | null {
   return common ? fs.realpathSync(common) : null;
 }
 
-/** A flow by name as a checkout resolves it: its `.codecast/flows/<name>.cast`, else the shipped template. */
+/** A flow by name as a checkout resolves it: its `.swarm/flows/<name>.swarm`, else the shipped template. */
 function ownFlowByName(
   name: string | null | undefined,
   cwd: string,
 ): WorkflowGraph | null {
   if (!name) return null;
   const dir = repoFlowsDir(cwd);
-  const file = dir ? path.join(dir, `${name}.cast`) : null;
+  const file = dir ? path.join(dir, `${name}.swarm`) : null;
   if (file && fs.existsSync(file)) return parseWorkflowFile(file);
   const shipped = resolveWorkflowSource(name, cwd);
   return shipped ? parseWorkflowSource(shipped.source, shipped.dir) : null;

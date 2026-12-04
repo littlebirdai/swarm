@@ -6,10 +6,10 @@ permissions change, change the words here in the same commit.
 
 ## Store listing
 
-**Name**: Codecast
+**Name**: Swarm
 
 **Summary** (132 characters max; this is also the manifest `description`, which the store caps at the same length):
-Lets Codecast agents open and drive their own tabs in this Chrome, in one tab group, over a local token authenticated bridge.
+Lets Swarm agents open and drive their own tabs in this Chrome, in one tab group, over a local token authenticated bridge.
 
 **Category**: Developer Tools
 
@@ -17,7 +17,7 @@ Lets Codecast agents open and drive their own tabs in this Chrome, in one tab gr
 
 **Description**:
 
-Codecast runs AI coding agents that sometimes need a web page behind your
+Swarm runs AI coding agents that sometimes need a web page behind your
 logins: a dashboard to read, a form to fill, a UI change to verify. This
 extension lets a session on this computer do that in your own Chrome instead
 of a copied profile.
@@ -32,28 +32,28 @@ What it does
 - A soft frame and a visible pointer show exactly what the agent is doing.
   Chrome also shows its own "started debugging this browser" notice; cancel
   it there and the agent lets go.
-- The extension talks only to a bridge on 127.0.0.1 run by the Codecast CLI on
+- The extension talks only to a bridge on 127.0.0.1 run by the Swarm CLI on
   the same computer. Nothing leaves your machine through this extension.
 
 Pairing
 
-Run `cast browser extension setup` in a terminal. It opens this extension's
+Run `swarm browser extension setup` in a terminal. It opens this extension's
 options page with a one-time pairing code filled in and asks for one click.
 The code and the key it is exchanged for never cross a network and are proven
 both ways, so a random program on the port cannot drive your browser. Revoke
-everything with `cast browser extension revoke`.
+everything with `swarm browser extension revoke`.
 
-Requires the Codecast CLI (https://codecast.sh).
+Requires the Swarm CLI (https://swarm.littlebird.ai).
 
-**Homepage**: https://codecast.sh
+**Homepage**: https://swarm.littlebird.ai
 
-**Support**: https://github.com/codecast-sh/codecast/issues
+**Support**: https://github.com/littlebirdai/swarm/issues
 
-**Privacy policy**: https://codecast.sh/privacy (section "Browser extension")
+**Privacy policy**: https://swarm.littlebird.ai/privacy (section "Browser extension")
 
 ## Privacy practices
 
-**Single purpose**: Let Codecast agent sessions running on this computer open
+**Single purpose**: Let Swarm agent sessions running on this computer open
 and drive their own tabs in the user's Chrome.
 
 **Permission justifications**
@@ -73,8 +73,8 @@ step with `manifest.json`.
   session on its own service worker, which stops Chrome ending the worker in
   the middle of a command. The frame and pointer drawn on a driven page are
   injected through this session, and that script also sets one
-  `sessionStorage` key (`codecast-agent-tab`) and fires one DOM event
-  (`cast:driven`) so codecast's own pages know an agent holds the tab.
+  `sessionStorage` key (`swarm-agent-tab`) and fires one DOM event
+  (`cast:driven`) so swarm's own pages know an agent holds the tab.
 - `tabs`: Create the tabs a session works in, group, move, activate and close
   them, and close agent tabs nobody drove for 30 minutes. The extension
   reports the URL and title of every open tab in this profile, and each
@@ -166,7 +166,7 @@ unrelated to the single purpose; not used for creditworthiness or lending.
 
 ## Published listing
 
-[Codecast on the Chrome Web Store](https://chromewebstore.google.com/detail/codecast/odfpgkdaibmjhhnbndgbjlhdbciciifd)
+[Swarm on the Chrome Web Store](https://chromewebstore.google.com/detail/swarm/odfpgkdaibmjhhnbndgbjlhdbciciifd)
 
 Upload updates to this existing item; creating a new
 item would change the ID and break CLI pairing. The manifest holds this

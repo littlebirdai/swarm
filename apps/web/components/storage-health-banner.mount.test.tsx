@@ -33,7 +33,7 @@ test("the journal notice takes precedence and only the cache notice offers Reloa
     await act(async () => {
       useInboxStore.setState({ journalError: null });
     });
-    expect(body.textContent).toContain("Codecast was updated in another tab.");
+    expect(body.textContent).toContain("Swarm was updated in another tab.");
     expect(reload()).toBeDefined();
 
     await act(async () => {

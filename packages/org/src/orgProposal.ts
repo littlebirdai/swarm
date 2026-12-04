@@ -1,6 +1,6 @@
 // Org proposals (docs/architecture/org-init.md O2): the machine-readable half
-// of a decision `cast org init` or `cast org update` posts. The analyzer writes
-// one fenced JSON block into the decision's context; `cast org apply` reads
+// of a decision `swarm org init` or `swarm org update` posts. The analyzer writes
+// one fenced JSON block into the decision's context; `swarm org apply` reads
 // the block back and acts on the answer. The CLI prompt, the Convex apply
 // path and both tests share this one reading of the block and of the option
 // order, so an option index means the same thing everywhere.
@@ -20,16 +20,16 @@ import { autonomyOn, trustForSwitch } from "./roleAutonomy";
 import {
   INITIATIVE_METRICS_MAX,
   INITIATIVE_RECORD_MAX,
-} from "@codecast/goals/initiative";
-import { metricWindowNoiseError } from "@codecast/goals/metricStanding";
+} from "@swarm/goals/initiative";
+import { metricWindowNoiseError } from "@swarm/goals/metricStanding";
 import { everyWords } from "./rolePlaybook";
 export { everyWords } from "./rolePlaybook";
-import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@codecast/flows/lineSlug";
+import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@swarm/flows/lineSlug";
 export {
   DEFAULT_LINE_SLUG,
   LINE_SLUG_RE,
   lineSlugOf,
-} from "@codecast/flows/lineSlug";
+} from "@swarm/flows/lineSlug";
 import { andList } from "./orgProposalReply";
 export {
   andList,
@@ -318,7 +318,7 @@ export type OrgRecordStatusChange =
   | OrgTaskStatusChange
   | OrgProjectStatusChange;
 
-// Hiring from a template (org-hire.md W8). Trust is authority inside codecast;
+// Hiring from a template (org-hire.md W8). Trust is authority inside swarm;
 // `authority` is what a person lets a role do outside it: spend on an account,
 // publish to destinations, write into a project, connect a service, each with
 // a limit and a review boundary. A hire is the instance of a template on one
@@ -1553,7 +1553,7 @@ export const ORG_PROPOSAL_MODES: readonly OrgProposalMode[] = [
   "request",
 ];
 
-/** The file `cast org propose --spec` reads and `orgProposals.create` stores. */
+/** The file `swarm org propose --spec` reads and `orgProposals.create` stores. */
 /** One thing the proposal asks of the person (org-staffing.md S19): a title
  *  they can read cold, one sentence of why, one line of what accepting
  *  changes, and the changes folded inside it, by seq. The asks of a proposal
@@ -1966,7 +1966,7 @@ function askWords(names?: OrgAskNames) {
       case "adopt":
         return ` The session ${c.conversation} becomes it.`;
       case "authority":
-        return ` Outside codecast it may ${authorityWords(c.authority)}, inside the limits you set.`;
+        return ` Outside swarm it may ${authorityWords(c.authority)}, inside the limits you set.`;
       case "hire":
         return ` It is hired from the template ${c.template} ${c.version}, and leads ${c.project}.`;
       case "file_session":
@@ -3214,7 +3214,7 @@ export function changeClauses(c: OrgChange, words: ChangeWords = {}): string[] {
     default: {
       const kind = (c as { kind?: unknown }).kind;
       return [
-        `a change this version of codecast cannot show yet${typeof kind === "string" && kind ? ` ("${kind}")` : ""}`,
+        `a change this version of swarm cannot show yet${typeof kind === "string" && kind ? ` ("${kind}")` : ""}`,
       ];
     }
   }

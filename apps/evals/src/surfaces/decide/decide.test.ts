@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 
 import {
   answerIn,
@@ -13,7 +13,7 @@ import {
 } from "./index";
 
 // sd-1098's command as the session ran it (jx7c5mj:86).
-const REAL = `cast decide "Test 'warm a cold A before pitching' with a randomized holdout?" \\
+const REAL = `swarm decide "Test 'warm a cold A before pitching' with a randomized holdout?" \\
   -o "Run a holdout :: Half of the As get one check-in first; the other half get pitched as now." \\
   -o "Ship it as the default :: Every cold A gets the check-in first, with no control group." \\
   -o "Leave it :: Keep pitching cold As as now (11% yes)." \\
@@ -23,7 +23,7 @@ The situation lens (ct-68184, four iterations, about $90) measured every pitch.
 The shipping rules say no split tests unless you ask for one.
 EOF2`;
 
-describe("reading cast decide out of a command", () => {
+describe("reading swarm decide out of a command", () => {
   test("a multi-line ask with a heredoc context", () => {
     const card = cardOfCommand(REAL)!;
     expect(card.question).toBe(
@@ -44,7 +44,7 @@ describe("reading cast decide out of a command", () => {
 
   test("a cd prefix, inline context, advisory default and a trailing pipe", () => {
     const card = cardOfCommand(
-      `cd ~/src/x && cast decide 'Pick one?' -o "A :: does a" -o B --advisory --default 2 --context "Line \\"one\\"." 2>&1 | tail -3`,
+      `cd ~/src/x && swarm decide 'Pick one?' -o "A :: does a" -o B --advisory --default 2 --context "Line \\"one\\"." 2>&1 | tail -3`,
     )!;
     expect(card).toEqual({
       question: "Pick one?",
@@ -56,8 +56,8 @@ describe("reading cast decide out of a command", () => {
   });
 
   test("edit and cancel are not asks", () => {
-    expect(cardOfCommand('cast decide edit --context "x"')).toBeNull();
-    expect(cardOfCommand("cast decide cancel")).toBeNull();
+    expect(cardOfCommand('swarm decide edit --context "x"')).toBeNull();
+    expect(cardOfCommand("swarm decide cancel")).toBeNull();
     expect(shellWords("echo hi")).toBeNull();
   });
 
@@ -105,7 +105,7 @@ describe("the session the replay carries", () => {
 
 test("a context holding a cast-canvas fence stays inside the command block", () => {
   const reply =
-    "```bash\ncast decide \"Q?\" -o A -o B --context - <<'EOF'\n```cast-canvas\n<div>x</div>\n```\n\nAfter the canvas.\nEOF\n```";
+    "```bash\nswarm decide \"Q?\" -o A -o B --context - <<'EOF'\n```cast-canvas\n<div>x</div>\n```\n\nAfter the canvas.\nEOF\n```";
   expect(cardOfCommand(bashBlock(reply))!.context).toBe(
     "```cast-canvas\n<div>x</div>\n```\n\nAfter the canvas.",
   );
@@ -113,7 +113,7 @@ test("a context holding a cast-canvas fence stays inside the command block", () 
 
 test("a four-backtick block closes on its own fence", () => {
   const reply =
-    "````bash\ncast decide \"Q?\" -o A -o B --context - <<'EOF'\n```cast-canvas\nx\n```\nEOF\n````";
+    "````bash\nswarm decide \"Q?\" -o A -o B --context - <<'EOF'\n```cast-canvas\nx\n```\nEOF\n````";
   expect(cardOfCommand(bashBlock(reply))!.context).toBe(
     "```cast-canvas\nx\n```",
   );

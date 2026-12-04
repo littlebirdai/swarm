@@ -1,5 +1,5 @@
 import { test } from "bun:test";
-import { RELAY_MAX_GRANTS_PER_TOKEN } from "@codecast/relay-contract";
+import { RELAY_MAX_GRANTS_PER_TOKEN } from "@swarm/relay-contract";
 import {
   parseRelayGrantRequest,
   parseRelayGrantResponse,

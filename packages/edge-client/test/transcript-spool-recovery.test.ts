@@ -7,8 +7,8 @@ import {
   type TranscriptAppendReceipt,
   type TranscriptAppendRequest,
   type TranscriptAppendWrite,
-} from "@codecast/edge-contract";
-import { it } from "@codecast/effect-kit/effect/testing";
+} from "@swarm/edge-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import { join } from "effect/Fiber";

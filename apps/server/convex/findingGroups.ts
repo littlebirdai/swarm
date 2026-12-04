@@ -1,5 +1,5 @@
 // Grouping findings into problems by what happened (docs/architecture/
-// learning-loop.md LL9), for products that bring moments. A codecast judge's
+// learning-loop.md LL9), for products that bring moments. A swarm judge's
 // finding says in words what happened against which expectation. Grouping
 // embeds those words and looks for the open problems (and the ones a line run
 // dissolved: for evidence from before their fix, or from after it, which
@@ -20,7 +20,7 @@ import { createWorkContext } from "./data";
 import { placeSignal, scopeProject } from "./lib/signalPlacement";
 import { embedText, embeddingWorstCase } from "./lib/embeddings";
 import { vendorAllowedFor } from "./lib/vendorGuard";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { runModelCall, withinBudget, type CallScope } from "./modelCalls";
 import { attachJudgeRequest, parseAttachJudgeReply } from "./lib/attachJudge";
 import type { SignalInput } from "./signals";
@@ -114,7 +114,7 @@ export async function sampleFindings(
 }
 
 /**
- * Why a line closed this problem without a change (`cast line dissolve`:
+ * Why a line closed this problem without a change (`swarm line dissolve`:
  * already fixed, the judge misread, another task owns the fix), or null for
  * any other problem.
  */
@@ -139,7 +139,7 @@ export const evidenceAt = (s: {
 
 /**
  * What a judge's finding on a moment says of when it happened. A bulk start
- * (`cast line reviews start --batch`) opens its moment at the start, for a
+ * (`swarm line reviews start --batch`) opens its moment at the start, for a
  * whole history, so its findings cannot date what they name.
  */
 export const momentEvidence = (

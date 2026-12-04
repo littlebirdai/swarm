@@ -47,8 +47,8 @@ import {
   validateReplaySign,
 } from "./replaysHttp";
 import { h, teamSource, world } from "./replays.testkit";
-import { classifyStatus } from "@platform/analytics/codecast";
-import { REPLAY_LIMITS, type ReplayEvent } from "@codecast/replay/replay";
+import { classifyStatus } from "@platform/analytics/swarm";
+import { REPLAY_LIMITS, type ReplayEvent } from "@swarm/replay/replay";
 
 const NOW = Date.now();
 
@@ -393,7 +393,7 @@ describe("reads", () => {
     );
     expect(signed).not.toHaveProperty("chunk_keys");
     expect(signed.chunk_urls[0]).toContain(
-      "/codecast-replays/replays/s/r1/0000-x.json.gz?",
+      "/swarm-replays/replays/s/r1/0000-x.json.gz?",
     );
     expect(signed.chunk_urls[0]).toContain("X-Amz-Signature=");
   });
@@ -725,7 +725,7 @@ const bucket = {
   endpoint: "https://acct.r2.cloudflarestorage.com",
   accessKeyId: "k",
   secretAccessKey: "s",
-  bucket: "codecast-replays",
+  bucket: "swarm-replays",
 };
 const ev = (n: number): ReplayEvent[] =>
   Array.from({ length: n }, (_, i) => ({
@@ -757,7 +757,7 @@ describe("chunks", () => {
     };
     globalThis.fetch = (async (url: string) => {
       const path = decodeURIComponent(new URL(url).pathname).replace(
-        "/codecast-replays/",
+        "/swarm-replays/",
         "",
       );
       const body = objects[path];

@@ -10,7 +10,7 @@ import {
   REPLAY_DEFAULT_MATCH,
   replayMatches,
   resolveReplayFilter,
-} from "@codecast/replay/list";
+} from "@swarm/replay/list";
 import {
   useOpsReplays,
   useOpsReplayTally,

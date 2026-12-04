@@ -19,8 +19,8 @@ The conductor passes you:
 ### 1. Claim and understand
 
 ```bash
-cast task start <task_short_id>
-cast task context <task_short_id>
+swarm task start <task_short_id>
+swarm task context <task_short_id>
 ```
 
 Read the task description, acceptance criteria, and any previous attempt comments. Read the plan doc for shared constraints and decisions.
@@ -37,7 +37,7 @@ Use Glob, Grep, Read to understand the relevant code before making changes. Iden
 Make focused changes scoped to this task. While working:
 
 ```bash
-cast task comment <task_short_id> "implementing: <what you're doing>" -t progress
+swarm task comment <task_short_id> "implementing: <what you're doing>" -t progress
 ```
 
 ### 4. Self-review
@@ -74,7 +74,7 @@ git commit -m "<type>: <description> (<task_short_id>)"
 ### 7. Complete
 
 ```bash
-cast task done <task_short_id> -m "Implemented <summary>. Gates: tsc ✓, lint ✓, tests ✓."
+swarm task done <task_short_id> -m "Implemented <summary>. Gates: tsc ✓, lint ✓, tests ✓."
 ```
 
 ## If blocked
@@ -82,7 +82,7 @@ cast task done <task_short_id> -m "Implemented <summary>. Gates: tsc ✓, lint �
 If you cannot complete the task:
 
 ```bash
-cast task comment <task_short_id> "BLOCKED: <specific reason>
+swarm task comment <task_short_id> "BLOCKED: <specific reason>
 Tried: <what you attempted>
 Files touched: <list>
 Suggested next: <what might work>" -t blocker

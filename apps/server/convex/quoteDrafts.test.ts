@@ -44,7 +44,7 @@ function context(user: string | null, seed: Record<string, any[]> = {}) {
         { _id: USER, name: "Ashot" },
         { _id: OTHER, name: "Sam" },
       ],
-      teams: [{ _id: TEAM, name: "Codecast" }],
+      teams: [{ _id: TEAM, name: "Swarm" }],
       team_memberships: [
         { _id: "m1", user_id: USER, team_id: TEAM },
         { _id: "m2", user_id: OTHER, team_id: TEAM },
@@ -461,12 +461,12 @@ describe("existing readers ignore quote rows", () => {
     expect(thread.filter((r: any) => r.client_id === "item-1")).toEqual([]);
   });
 
-  test("the pending review, cast review notes and the promise sweep", async () => {
+  test("the pending review, swarm review notes and the promise sweep", async () => {
     const ctx = await seeded();
     expect(await pendingRowsFor(ctx, USER, PR)).toEqual([]);
     expect(
       await (listNotes as any)._handler(ctx, {
-        git_root: "/Users/ashot/src/codecast",
+        git_root: "/Users/ashot/src/swarm",
         include_sent: true,
       }),
     ).toEqual([]);

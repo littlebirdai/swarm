@@ -7,32 +7,32 @@ import {
   useLayoutEffect,
 } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   useInboxStore,
   useTrackedStore,
   isConvexId,
   ensureHydrated,
-} from "@codecast/client-store/inbox-store";
-import { MESSAGE_PAGE_SIZE } from "@codecast/client-store/cache-retention";
+} from "@swarm/client-store/inbox-store";
+import { MESSAGE_PAGE_SIZE } from "@swarm/client-store/cache-retention";
 import {
   hasEvictableMessagesOverBudget,
   retainOpenMessageView,
-} from "@codecast/client-store/store-eviction";
+} from "@swarm/client-store/store-eviction";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { prefetchStorageImageUrls } from "./use-storage-image-url";
-import { parseMessageHash } from "@codecast/client-models/message-hash";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { parseMessageHash } from "@swarm/client-models/message-hash";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { mergeUnconfirmedMessages } from "./conversation-message-merge";
-import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
 import {
   conversationRenderEqual,
   metaWakeSig,
-} from "@codecast/client-models/conversation-wake-signature";
-import { withClearedInboxStamps } from "@codecast/client-store/sync-protocol";
-import { shareTokenArg } from "@codecast/sessions/share-token-scope";
+} from "@swarm/client-models/conversation-wake-signature";
+import { withClearedInboxStamps } from "@swarm/client-store/sync-protocol";
+import { shareTokenArg } from "@swarm/sessions/share-token-scope";
 import {
   deepenConversation,
   fetchMessagesAround,

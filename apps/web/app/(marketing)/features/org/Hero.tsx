@@ -760,11 +760,11 @@ export function Hero() {
               className="text-[16px] sm:text-[17px] leading-[1.7]"
               style={{ color: BODY }}
             >
-              An org in codecast is a chart of standing agent roles and the
-              people they report to. Each role owns an area and keeps one
-              long-lived session. It wakes on its own schedule or when someone
-              writes to it, and starts workers on what it finds. Questions climb
-              the chart until they reach someone who can answer them.
+              An org in swarm is a chart of standing agent roles and the people
+              they report to. Each role owns an area and keeps one long-lived
+              session. It wakes on its own schedule or when someone writes to
+              it, and starts workers on what it finds. Questions climb the chart
+              until they reach someone who can answer them.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[14px]">
               <a
@@ -772,7 +772,7 @@ export function Hero() {
                 className="underline underline-offset-[6px] decoration-2"
                 style={{ color: INK, textDecorationColor: SOL.violet }}
               >
-                Install codecast
+                Install swarm
               </a>
               <a
                 href="#templates"

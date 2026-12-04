@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import {
   parseClaimResponse,
   parseEventsAppendRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { expectParsed, expectParseError } from "./assertions";
 import fixture from "./fixtures/events.append.json";
 

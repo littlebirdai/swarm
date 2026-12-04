@@ -8,7 +8,7 @@
 
 import type { InboxSession } from "@/store/inboxStore";
 import type { Device } from "@/components/DeviceBadge";
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { CAMERA, type Beat } from "../world";
 import { CUES, HOUR, MIN, OBJECTS, PEOPLE, PROMPT, SESSIONS } from "./story";
 

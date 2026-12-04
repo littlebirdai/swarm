@@ -1,4 +1,4 @@
-// `cast call join <meeting link>` and `cast call leave <bot>`: send a
+// `swarm call join <meeting link>` and `swarm call leave <bot>`: send a
 // codecast bot (Recall.ai) to a Zoom, Google Meet, Teams, Webex or GoTo
 // meeting, or take it out. The meeting becomes an ordinary call (cl-N) once
 // the bot is in and recording; run from a session, its words feed that
@@ -70,7 +70,7 @@ export async function runCallJoin(
   const log = deps.log ?? console.log;
   if (!url)
     throw new Error(
-      "Give the meeting link: cast call join https://meet.google.com/abc-defg-hij",
+      "Give the meeting link: swarm call join https://meet.google.com/abc-defg-hij",
     );
   const bot: MeetingBotRow = await deps.post("/cli/calls/bots/send", {
     meeting_url: url,
@@ -84,10 +84,10 @@ export async function runCallJoin(
   log(describeBot(bot));
   log(
     deps.session && !opts.noFeed
-      ? "The meeting's words reach this session live once the bot is let in. `cast calls` lists the call."
-      : "The meeting becomes a call in `cast calls` once the bot is let in.",
+      ? "The meeting's words reach this session live once the bot is let in. `swarm calls` lists the call."
+      : "The meeting becomes a call in `swarm calls` once the bot is let in.",
   );
-  log(`Take it out: cast call leave ${bot.meet_id.slice(0, 8)}`);
+  log(`Take it out: swarm call leave ${bot.meet_id.slice(0, 8)}`);
   return bot;
 }
 

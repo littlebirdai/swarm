@@ -1,4 +1,4 @@
-import type { RelayHub } from "@codecast/relay-contract";
+import type { RelayHub } from "@swarm/relay-contract";
 import { Service } from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -33,7 +33,7 @@ export class HubRegistry extends Service<
       connectionScope: Scope.Scope,
     ) => Effect.Effect<HubSubscription | null>;
   }
->()("@codecast/relay/HubRegistry") {
+>()("@swarm/relay/HubRegistry") {
   static layer(maxHubs: number, maxSubscribers: number) {
     return Layer.effect(
       HubRegistry,

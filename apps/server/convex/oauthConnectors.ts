@@ -77,7 +77,7 @@ const linear: ProviderConfig = {
     clientSecret: "LINEAR_OAUTH_CLIENT_SECRET",
   },
   tokenAuth: "body",
-  // actor: "app" attributes our writes to the Codecast app rather than to
+  // actor: "app" attributes our writes to the Swarm app rather than to
   // whoever happened to connect the workspace — the person who clicked
   // Connect should not appear as the author of every synced comment.
   authorizeExtra: { prompt: "consent", actor: "app" },
@@ -154,7 +154,7 @@ function isConnectorId(v: unknown): v is ConnectorId {
  * Connect
  * ========================================================================== */
 
-// api_token is what lets `cast integrations connect linear` reach the same
+// api_token is what lets `swarm integrations connect linear` reach the same
 // flow as the web button (googleOAuth.getConnectUrl and slack.getInstallUrl
 // take it for the same reason). The signed state is identical either way, so
 // the CLI and the browser cannot drift apart on what a callback carries.
@@ -290,7 +290,7 @@ import {
 import {
   isAppConnectionScope,
   type AppConnectionScope,
-} from "@codecast/connectors/appDescriptors";
+} from "@swarm/connectors/appDescriptors";
 export { accessExpiresAt, needsRefresh, REFRESH_MARGIN_MS, REFRESH_LEASE_MS };
 
 /* ==========================================================================

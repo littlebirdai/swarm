@@ -13,7 +13,7 @@
 // `verifyApiToken`, which every authenticated function calls, so it holds on
 // both doors: a direct Convex call and an HTTP route through the app's
 // `cliRoute`. The HTTP edge asks `deviceBindingAllows` first only to answer a
-// wrong machine with a 403 and a pointer to `cast auth` instead of a bare 401.
+// wrong machine with a 403 and a pointer to `swarm auth` instead of a bare 401.
 // A row with no device is unbound and behaves exactly as it always has, which
 // is what makes the rollout migration free: no existing token changes on the
 // wire, and a bound token exists only where a client that presents devices
@@ -242,7 +242,7 @@ export async function exchangeSetupTokenFor(
 }
 
 /**
- * A one hour setup token for `userId`: the voucher `cast login <token>`
+ * A one hour setup token for `userId`: the voucher `swarm login <token>`
  * exchanges for a long lived token (exchangeSetupTokenFor). For a server path
  * that signs a machine in on a person's behalf after they asked for it, such
  * as joining a team machine; the web's createSetupToken is the other caller.
@@ -282,14 +282,14 @@ export type ApiTokenSummary = {
 export type ApiTokenDefinitionParams<Extras extends Record<string, unknown> = Record<string, unknown>> = {
   tables?: Partial<AuthTables>;
   /**
-   * Funnel hook: called after a token mint or a setup token exchange. Codecast
+   * Funnel hook: called after a token mint or a setup token exchange. Swarm
    * schedules its analytics capture here. Runs inside the mutation, so use the
    * scheduler for anything that can fail.
    */
   onEvent?: (ctx: any, event: ApiTokenEvent) => Promise<void>;
   /**
    * Extra fields returned from `exchangeSetupToken` alongside auth_token and
-   * user_id. Codecast adds `team_id` from the user row and `convex_url`. The
+   * user_id. Swarm adds `team_id` from the user row and `convex_url`. The
    * fields it returns are part of the exchange return type, so the app keeps
    * its own typing on them.
    */
@@ -492,7 +492,7 @@ export function createApiTokenDefinitions<Extras extends Record<string, unknown>
       const exchanged = await exchangeSetupTokenFor(ctx, args.setupToken, tables, args.device_id);
       if (!exchanged) return null;
 
-      // Funnel: a setup token exchange is a completed `cast login <token>`.
+      // Funnel: a setup token exchange is a completed `swarm login <token>`.
       await onEvent(ctx, {
         name: "cli_authed",
         userId: exchanged.user_id.toString(),

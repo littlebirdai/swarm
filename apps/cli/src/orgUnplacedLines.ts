@@ -1,10 +1,10 @@
-// Work that reaches no goal (coverage.unplaced, ct-95900) as `cast org inputs`,
-// `cast org health` and `cast brief` print it: one count line, then one line
+// Work that reaches no goal (coverage.unplaced, ct-95900) as `swarm org inputs`,
+// `swarm org health` and `swarm brief` print it: one count line, then one line
 // per item with its age, when it last moved and the session driving it. The
 // full lists are in --json.
 
 import { fmt } from "./colors.js";
-import { formatRelative } from "@codecast/time";
+import { formatRelative } from "@swarm/time";
 
 type SessionRef = {
   short_id: string;

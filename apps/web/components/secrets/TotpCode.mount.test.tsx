@@ -3,7 +3,7 @@
 // without revealing it first.
 // Run: cd apps/web && bun test components/secrets/TotpCode.mount.test.tsx
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { totp } from "@codecast/secrets/secrets";
+import { totp } from "@swarm/secrets/secrets";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 
 const SEED = "JBSWY3DPEHPK3PXP";
@@ -19,7 +19,7 @@ beforeAll(async () => {
   const { JSDOM } = await import("jsdom");
   dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh" },
+    { url: "https://local.swarm.littlebird.ai" },
   );
   for (const key of [
     "window",

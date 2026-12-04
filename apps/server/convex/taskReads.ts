@@ -1,9 +1,9 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { inlineForeignText } from "@codecast/fence/fence";
-import { isActiveTask, subtaskProgressOf } from "@codecast/tasks";
-import { docRelatesToTask } from "@codecast/tasks/relatedDocs";
-import { resolveTaskStatus } from "@codecast/tasks/statuses";
+import { inlineForeignText } from "@swarm/fence/fence";
+import { isActiveTask, subtaskProgressOf } from "@swarm/tasks";
+import { docRelatesToTask } from "@swarm/tasks/relatedDocs";
+import { resolveTaskStatus } from "@swarm/tasks/statuses";
 import type { Id } from "./_generated/dataModel";
 import { query } from "./functions";
 import { verifyApiToken } from "./apiTokens";
@@ -275,7 +275,7 @@ export const get = query({
       auth.userId,
     );
 
-    // Nesting context, so `cast task show` answers both "what larger work is
+    // Nesting context, so `swarm task show` answers both "what larger work is
     // this part of" and "what did I break this into". Children come off the
     // by_parent_id index; both sides are already same-workspace by
     // construction (resolveParentTask), so no extra access check is needed.
@@ -285,7 +285,7 @@ export const get = query({
       .withIndex("by_parent_id", (q) => q.eq("parent_id", task!._id))
       .collect();
     // Same active predicate as every other surface (chip, context, close-guard)
-    // so the count `cast task show` prints matches them all.
+    // so the count `swarm task show` prints matches them all.
     const children = allChildren.filter((c: any) => isActiveTask(c));
 
     // The audit trail: who made the task and every recorded change since. The
@@ -554,7 +554,7 @@ export const context = query({
       relatedDocs,
       // TG5: found during, found here, superseded by and related, resolved.
       links: await taskLinksOf(ctx, auth.userId, task),
-      // Why it is off `cast task ready` when no blocker says (TG1).
+      // Why it is off `swarm task ready` when no blocker says (TG1).
       not_ready: await offFrontierReason(ctx, task),
     };
   },

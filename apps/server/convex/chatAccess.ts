@@ -190,13 +190,13 @@ async function hostsAnchorIn(
 
 // ── A session reading as its person ─────────────────────────────────────────
 //
-// A session runs `cast chat` with its person's token, so canAccessChannel
+// A session runs `swarm chat` with its person's token, so canAccessChannel
 // alone would hand every session on a laptop every DM its person is in. A
 // read the CLI stamps as a session's (origin "agent", the stamp a send
 // carries) reads a DM only when the session is part of it:
 //
 // - its anchor or role's bot is a member of the room (the workspace agent's
-//   and a role's DMs, which they answer through cast chat reply);
+//   and a role's DMs, which they answer through swarm chat reply);
 // - it is one of the room's agents (chat_channel_agents: a session's own DM
 //   with people, or a room a role it works for was put in);
 // - chat brought it into the room (chat_session_rooms, written by
@@ -212,7 +212,7 @@ async function hostsAnchorIn(
 // process holding the token can leave it off. Public, agents and private
 // channels stay on canAccessChannel: a person put their sessions' work there.
 
-/** The stamp `cast chat` reads carry when they run inside a session. */
+/** The stamp `swarm chat` reads carry when they run inside a session. */
 export const chatReadOriginArgs = {
   origin: v.optional(v.literal("agent")),
   origin_session_id: v.optional(v.string()),
@@ -570,10 +570,10 @@ export function sessionDmRefusal(
   const room = opts.personInRoom
     ? `your person's direct message with ${people}`
     : `a direct message with ${people}`;
-  const ask = `cast decide "<why you need it>. Let this session read ${opts.personInRoom ? "your" : "the"} direct message with ${people}? The lines go into its transcript." --run "${opts.readCommand}"`;
+  const ask = `swarm decide "<why you need it>. Let this session read ${opts.personInRoom ? "your" : "the"} direct message with ${people}? The lines go into its transcript." --run "${opts.readCommand}"`;
   const how = `To read it, ask: ${ask} (Yes runs that one read as your person and its output comes back to you).`;
   if (!scope.conversation) {
-    return `That is ${room}. A session reads only the direct messages it is part of, and codecast cannot match this session to one of yours. ${how}`;
+    return `That is ${room}. A session reads only the direct messages it is part of, and swarm cannot match this session to one of yours. ${how}`;
   }
   return `That is ${room}, and session ${scope.label} is not part of it: a session reads a direct message only when it was started from it or a person @mentioned it there. ${how}`;
 }

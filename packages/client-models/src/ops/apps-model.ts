@@ -9,16 +9,16 @@ import {
   type AppManifest,
   type AppWatch,
   type JsonSchema,
-} from "@codecast/connectors/appConnector";
-import { parseReaderQuery } from "@codecast/ingest/ingest";
-import { relTimeShort } from "@codecast/time";
-import { watchHealth } from "@codecast/ingest/metric-model";
+} from "@swarm/connectors/appConnector";
+import { parseReaderQuery } from "@swarm/ingest/ingest";
+import { relTimeShort } from "@swarm/time";
+import { watchHealth } from "@swarm/ingest/metric-model";
 import type {
   OpsAppCall,
   OpsGrant,
   OpsWatch,
   WatchState,
-} from "@codecast/ingest/ops-types";
+} from "@swarm/ingest/ops-types";
 
 export type AppTone = "ok" | "warn" | "bad" | "off";
 

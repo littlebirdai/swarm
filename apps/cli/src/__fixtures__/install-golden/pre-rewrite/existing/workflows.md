@@ -8,7 +8,7 @@ byte-identical.
 STALE MESSAGING BODY — a short stand-in for whatever an older CLI wrote here.
 Installing the `messaging` snippet must replace this block rather than stack a
 second copy under it.
-<!-- /codecast-messaging -->
+<!-- /swarm-messaging -->
 
 ## House rules
 
@@ -24,10 +24,10 @@ block by "everything to end of file" destroys this paragraph.
 Workflows are execution graphs (DOT syntax) that define multi-step processes with loops, conditions, and human approval gates. They bind to tasks or plans.
 
 ```bash
-cast workflow run flow.cast --task ct-xxxx  # Execute workflow for a task
-cast workflow run flow.cast --plan pl-xxxx  # Execute workflow for a plan
-cast workflow list                          # Available templates
-cast workflow push                          # Push workflow to web UI
+swarm workflow run flow.swarm --task ct-xxxx  # Execute workflow for a task
+swarm workflow run flow.swarm --plan pl-xxxx  # Execute workflow for a plan
+swarm workflow list                          # Available templates
+swarm workflow push                          # Push workflow to web UI
 ```
 
 Workflow nodes can be: agent sessions (`backend=claude`), shell commands, human approval gates, or conditionals. The web dashboard shows workflow progress and gate buttons.
@@ -48,7 +48,7 @@ digraph my_flow {
   review -> implement [label="[R] Revise"]
 }
 ```
-<!-- /codecast-workflows -->
+<!-- /swarm-workflows -->
 
 ## Referencing objects
 
@@ -56,13 +56,13 @@ Every codecast object has a short ID. Write one into your prose and it renders a
 
 | Object  | Short ID  | Where to find it |
 |---------|-----------|------------------|
-| Session | `jx7c6zk` | `cast feed`, `cast search`, `cast context` |
-| Task    | `ct-4102` | `cast task ls`, `cast task ready` |
-| Plan    | `pl-88`   | `cast plan ls` |
-| Trigger | `tr-42`   | `cast trigger ls` |
-| Doc     | `doc:<id>` | `cast doc ls`, `cast doc search` |
+| Session | `jx7c6zk` | `swarm feed`, `swarm search`, `swarm context` |
+| Task    | `ct-4102` | `swarm task ls`, `swarm task ready` |
+| Plan    | `pl-88`   | `swarm plan ls` |
+| Trigger | `tr-42`   | `swarm trigger ls` |
+| Doc     | `doc:<id>` | `swarm doc ls`, `swarm doc search` |
 
 There are two forms. Write the bare ID by default — `Filed under ct-4102.` — it reads as a normal sentence and still renders the full reference. Write `@[Title id]` — `@[Fix the auth race ct-4102]` — when the reader needs the name in the sentence itself.
 
 Never paste an object's 32-character internal ID into prose. It renders as an unreadable blob, and every command that accepts an ID accepts the short one.
-<!-- /codecast-references -->
+<!-- /swarm-references -->

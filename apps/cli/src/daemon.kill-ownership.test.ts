@@ -5,7 +5,7 @@
 // the hand's teardown 232 times that day. A Propose hand the runner killed at
 // its 30 minute timeout was still running 26 minutes later.
 import { describe, expect, spyOn, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -44,7 +44,7 @@ describe("kill_session ownership while the session index refreshes", () => {
     let refresh: Promise<void> | undefined;
     const restoreEnv = patchEnv({
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     });
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });

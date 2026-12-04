@@ -1,4 +1,4 @@
-import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
+import { nestParentIdOf } from "@swarm/convex/convex/ccAccountsShared";
 import { type InboxSession } from "./inbox-store";
 import { inboxNestParentOf } from "./inbox/view/inbox-nesting";
 

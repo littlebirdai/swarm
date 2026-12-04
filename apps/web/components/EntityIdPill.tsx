@@ -153,8 +153,8 @@ import {
 } from "./ops/parts";
 import { replayFacts, replayTitle } from "./ops/opsModel";
 import { ModPaneEmbed } from "./mods/ModPaneEmbed";
-import { OBJECT_REF_PREFIX } from "@codecast/mods/mods";
-import { actionsRunKey } from "@codecast/line/deploys";
+import { OBJECT_REF_PREFIX } from "@swarm/mods/mods";
+import { actionsRunKey } from "@swarm/line/deploys";
 import { DeployPillSuffix } from "./deploys/deployRefLook";
 import {
   DeployHoverContent,
@@ -1004,7 +1004,7 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
       if (cardMatch[2].startsWith(MESSAGE_REF_PREFIX))
         return <SharedMessageCard refId={cardMatch[2]} count={count} />;
       // A pull request or commit named by URL (stamped by remarkEntityCards)
-      // stays a reference when codecast holds no row: the certain pill, whose
+      // stays a reference when swarm holds no row: the certain pill, whose
       // hover says where the object lives.
       const certainRef = (props as any)[REF_CERTAIN_ATTR]
         ? parseRepoObjectId(cardMatch[2])
@@ -1022,7 +1022,7 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
       );
     }
     // A page URL alone on its own line, hoisted by remarkEntityIds into
-    // "embed:artifact:<slug>|<caption>" (a published codecast page),
+    // "embed:artifact:<slug>|<caption>" (a published swarm page),
     // "embed:claude:<id>|<caption>" (a Claude artifact) or
     // "embed:link:<encoded url>|<caption>" (any other web page) — the page
     // renders inline as a card.
@@ -1201,7 +1201,7 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
       );
     }
   }
-  // A pasted/linked codecast object URL (e.g. https://codecast.sh/tasks/<id>)
+  // A pasted/linked swarm object URL (e.g. https://swarm.littlebird.ai/tasks/<id>)
   // becomes a rich, in-app pill instead of an external link.
   // A chat role mention (`@handle`, mention-role below) is a link to the
   // role's sheet too, but it keeps the chip chat draws for it.
@@ -1212,9 +1212,9 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
   const entityRef: { type: EntityType; id: string; to?: string } | null =
     roleMention ? null : (parseEntityUrl(href) ?? parseSharedEntityUrl(href));
   if (entityRef) {
-    // A GitHub pull request or commit URL is the same object as its codecast
+    // A GitHub pull request or commit URL is the same object as its swarm
     // page, so it renders as that pill and opens there. A URL leaves no doubt
-    // about what it names, so the pill stands even before codecast holds the
+    // about what it names, so the pill stands even before swarm holds the
     // row (no installation yet, not synced): it reads as the author's own link
     // text, or the `owner/repo#N` reference, and the page it opens offers the
     // GitHub link when the row is missing.
@@ -1232,7 +1232,7 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
   }
   // A GitHub Actions run that carries a deploy reads as the deploy's pill and
   // opens its page (the hover keeps the run's link). Most runs are CI, not
-  // deploys: those, and any run before codecast answers, stay the link.
+  // deploys: those, and any run before swarm answers, stay the link.
   if (actionsRunKey(href)) {
     return (
       <EntityIdPill
@@ -1271,7 +1271,7 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
     );
   }
   // A GitHub link to a place in a repository — a file, a tree, a compare, the
-  // repository itself — opens the codecast page for it, in this window.
+  // repository itself — opens the swarm page for it, in this window.
   const internal = githubLocationHref(href);
   if (internal) {
     return (
@@ -1318,8 +1318,8 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
     return withRoleHover(href, roleHandle, pill);
   }
   // A relative href names one of our own routes (a role pill's /org/<or-N>):
-  // it navigates in this window, never a new tab. So does a full codecast URL
-  // for a route inside the app (https://codecast.sh/org?proposal=op-19); a
+  // it navigates in this window, never a new tab. So does a full swarm URL
+  // for a route inside the app (https://swarm.littlebird.ai/org?proposal=op-19); a
   // new tab there is the system browser on desktop. Marketing and public
   // pages stay ordinary links. A link to a role opens the role's card on
   // hover, the way its mention does.
@@ -1542,7 +1542,7 @@ export function EntityIdPill({
   wide?: boolean;
   /** The reference certainly names a pull request or commit — it came from a
    *  URL, or from a number in a conversation bound to the repository — so it
-   *  wears the pill even before codecast holds the row. A bare
+   *  wears the pill even before swarm holds the row. A bare
    *  `owner/repo#12` in prose is not certain: it is also the shape of a file
    *  path with a line hash, so it stays text until the row is in hand. */
   certain?: boolean;
@@ -1815,16 +1815,16 @@ export function EntityIdPill({
   // A pull request or commit reference written as bare text wears a pill only
   // once its row is in hand. `owner/repo#12` is also the shape of a file path
   // with a line hash, and `owner/repo@1234567` of a version pin, so one that
-  // names nothing codecast knows stays the text it was written as. A certain
+  // names nothing swarm knows stays the text it was written as. A certain
   // reference (a URL, a number in a repository bound conversation) is exempt:
-  // it pills and opens the codecast page, which handles a missing row itself.
+  // it pills and opens the swarm page, which handles a missing row itself.
   if ((isPr || isCommit) && !entity && !certain)
     return fallback !== undefined ? (
       <>{fallback}</>
     ) : (
       <span className="modern:font-mono">{rawId}</span>
     );
-  // A GitHub Actions run is a deploy only once codecast says so; until then, and for every CI run, it stays its link.
+  // A GitHub Actions run is a deploy only once swarm says so; until then, and for every CI run, it stays its link.
   if (type === "deploy" && !entity && runRefKey(rawId)) return <>{fallback}</>;
 
   // Quiet chrome: the reference sits IN the sentence — same size as the
@@ -2041,7 +2041,7 @@ export function EntityIdPill({
                 )}
               </Link>
             )}
-            {/* A repository object codecast holds no row for lives on GitHub; the
+            {/* A repository object swarm holds no row for lives on GitHub; the
             band offers that instead of an inline page with nothing to show. */}
             {!entity && (isPr || isCommit) && githubHref && (
               <div className="border-t border-sol-border/60 px-3 py-1.5">

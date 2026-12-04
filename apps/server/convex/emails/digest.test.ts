@@ -133,25 +133,25 @@ describe("digestEligible", () => {
 });
 
 describe("entityUrl", () => {
-  const site = "https://codecast.sh";
+  const site = "https://swarm.littlebird.ai";
   test("explicit link wins", () => {
     expect(
       entityUrl(site, {
-        link: "https://codecast.sh/a/x?c=1",
+        link: "https://swarm.littlebird.ai/a/x?c=1",
         entity_type: "task",
         entity_id: "t1",
       }),
-    ).toBe("https://codecast.sh/a/x?c=1");
+    ).toBe("https://swarm.littlebird.ai/a/x?c=1");
   });
   test("task/doc/plan routes", () => {
     expect(entityUrl(site, { entity_type: "task", entity_id: "t1" })).toBe(
-      "https://codecast.sh/tasks/t1",
+      "https://swarm.littlebird.ai/tasks/t1",
     );
     expect(entityUrl(site, { entity_type: "doc", entity_id: "d1" })).toBe(
-      "https://codecast.sh/docs/d1",
+      "https://swarm.littlebird.ai/docs/d1",
     );
     expect(entityUrl(site, { entity_type: "plan", entity_id: "p1" })).toBe(
-      "https://codecast.sh/plans/p1",
+      "https://swarm.littlebird.ai/plans/p1",
     );
   });
   test("chat deep-links to the message", () => {
@@ -161,51 +161,53 @@ describe("entityUrl", () => {
         entity_id: "c1",
         chat_message_id: "m9",
       }),
-    ).toBe("https://codecast.sh/chat/c1?m=m9");
+    ).toBe("https://swarm.littlebird.ai/chat/c1?m=m9");
     expect(
       entityUrl(site, { entity_type: "chat_channel", entity_id: "c1" }),
-    ).toBe("https://codecast.sh/chat/c1");
+    ).toBe("https://swarm.littlebird.ai/chat/c1");
   });
   test("code, org, infra and settings entity routes mirror web routes", () => {
     expect(entityUrl(site, { entity_type: "team", entity_id: "t1" })).toBe(
-      "https://codecast.sh/settings/team",
+      "https://swarm.littlebird.ai/settings/team",
     );
     expect(
       entityUrl(site, { entity_type: "code", entity_id: "org/repo#42" }),
-    ).toBe("https://codecast.sh/pr/org/repo/42");
+    ).toBe("https://swarm.littlebird.ai/pr/org/repo/42");
     expect(
       entityUrl(site, { entity_type: "code", entity_id: "org/repo@deadbeef" }),
-    ).toBe("https://codecast.sh/commit/org/repo/deadbeef");
+    ).toBe("https://swarm.littlebird.ai/commit/org/repo/deadbeef");
     expect(entityUrl(site, { entity_type: "device", entity_id: "d1" })).toBe(
-      "https://codecast.sh/settings/devices",
+      "https://swarm.littlebird.ai/settings/devices",
     );
     expect(entityUrl(site, { entity_type: "machine", entity_id: "m1" })).toBe(
-      "https://codecast.sh/resources?offload=m1",
+      "https://swarm.littlebird.ai/resources?offload=m1",
     );
     expect(entityUrl(site, { entity_type: "passkey", entity_id: "p1" })).toBe(
-      "https://codecast.sh/settings/accounts",
+      "https://swarm.littlebird.ai/settings/accounts",
     );
     expect(
       entityUrl(site, { entity_type: "metric_watch", entity_id: "mw-1" }),
-    ).toBe("https://codecast.sh/ops/metrics/mw-1");
+    ).toBe("https://swarm.littlebird.ai/ops/metrics/mw-1");
     expect(entityUrl(site, { entity_type: "deploy", entity_id: "dp-1" })).toBe(
-      "https://codecast.sh/deploys?deploy=dp-1",
+      "https://swarm.littlebird.ai/deploys?deploy=dp-1",
     );
     expect(
       entityUrl(site, { entity_type: "org_role", entity_id: "or-1" }),
-    ).toBe("https://codecast.sh/org/or-1");
+    ).toBe("https://swarm.littlebird.ai/org/or-1");
   });
   test("conversation fallback, then notifications page", () => {
     expect(entityUrl(site, { conversation_id: "cv1" })).toBe(
-      "https://codecast.sh/conversation/cv1",
+      "https://swarm.littlebird.ai/conversation/cv1",
     );
-    expect(entityUrl(site, {})).toBe("https://codecast.sh/notifications");
+    expect(entityUrl(site, {})).toBe(
+      "https://swarm.littlebird.ai/notifications",
+    );
   });
 });
 
 describe("notificationEntry", () => {
   test("names the actor and action, trims long messages", () => {
-    const e = notificationEntry("https://codecast.sh", {
+    const e = notificationEntry("https://swarm.littlebird.ai", {
       type: "needs_you",
       message: "x".repeat(300),
       actor: "Grace",
@@ -218,7 +220,7 @@ describe("notificationEntry", () => {
   });
   test("unknown actor falls back to Someone", () => {
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         message: "hi",
       }).title,
@@ -226,7 +228,7 @@ describe("notificationEntry", () => {
   });
   test("derives reply, mention, and comment phrases even without comment_id", () => {
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         actor: "Sam",
         entity_type: "code",
@@ -235,7 +237,7 @@ describe("notificationEntry", () => {
       }).title,
     ).toBe("**Sam** replied to your comment");
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         actor: "Sam",
         entity_type: "task",
@@ -244,7 +246,7 @@ describe("notificationEntry", () => {
       }).title,
     ).toBe("**Sam** mentioned you on a task");
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         actor: "Sam",
         entity_type: "doc",
@@ -253,7 +255,7 @@ describe("notificationEntry", () => {
       }).title,
     ).toBe("**Sam** commented on a doc");
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         actor: "Sam",
         entity_type: "doc",
@@ -262,7 +264,7 @@ describe("notificationEntry", () => {
       }).title,
     ).toBe("**Sam** asks to edit a doc");
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         actor: "Sam",
         entity_type: "artifact",
@@ -271,7 +273,7 @@ describe("notificationEntry", () => {
       }).title,
     ).toBe("**Sam** mentioned you on your published page");
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         actor: "Sam",
         entity_type: "artifact",
@@ -280,7 +282,7 @@ describe("notificationEntry", () => {
       }).title,
     ).toBe("**Sam** replied to your comment on your published page");
     expect(
-      notificationEntry("https://codecast.sh", {
+      notificationEntry("https://swarm.littlebird.ai", {
         type: "needs_you",
         actor: "Sam",
         entity_type: "artifact",
@@ -364,7 +366,7 @@ describe("notificationDigest template", () => {
             {
               title: "**Ship the migration now or after backup?**",
               excerpt: "Backup runs at 02:00 UTC.",
-              url: "https://codecast.sh/conversation/x",
+              url: "https://swarm.littlebird.ai/conversation/x",
               linkLabel: "Answer",
             },
           ],
@@ -375,15 +377,15 @@ describe("notificationDigest template", () => {
             {
               title: "**Grace** mentioned you",
               excerpt: "<b>can</b> you look?",
-              url: "https://codecast.sh/chat/c?m=m",
+              url: "https://swarm.littlebird.ai/chat/c?m=m",
             },
           ],
         },
       ],
       moreCount: 4,
-      settingsUrl: "https://codecast.sh/settings/notifications",
+      settingsUrl: "https://swarm.littlebird.ai/settings/notifications",
       unsubscribeUrl:
-        "https://convex.codecast.sh/cli/email/unsubscribe?token=abc",
+        "https://convex.swarm.littlebird.ai/cli/email/unsubscribe?token=abc",
     });
     expect(e.html).toContain("DECISIONS WAITING ON YOU");
     expect(e.html).toContain("Ship the migration now or after backup?");
@@ -391,19 +393,19 @@ describe("notificationDigest template", () => {
     expect(e.html).not.toContain("<b>can</b>");
     expect(e.html).toContain("and 4 more");
     expect(e.html).toContain(
-      'href="https://convex.codecast.sh/cli/email/unsubscribe?token=abc"',
+      'href="https://convex.swarm.littlebird.ai/cli/email/unsubscribe?token=abc"',
     );
     expect(e.text).toContain("* Grace mentioned you");
-    expect(e.text).toContain("https://codecast.sh/chat/c?m=m");
+    expect(e.text).toContain("https://swarm.littlebird.ai/chat/c?m=m");
     expect(e.text).toContain(
-      "Unsubscribe (https://convex.codecast.sh/cli/email/unsubscribe?token=abc)",
+      "Unsubscribe (https://convex.swarm.littlebird.ai/cli/email/unsubscribe?token=abc)",
     );
   });
 });
 
 // ---------------------------------------------------------------------------
 // Sweep: the loop and the suppression rules come from @platform/email, the
-// reads and writes below them are codecast's. These cases pin that wiring —
+// reads and writes below them are swarm's. These cases pin that wiring —
 // who gets skipped, what gets persisted, and what the delivery action is
 // handed — so a change on either side of the seam shows up here.
 // ---------------------------------------------------------------------------

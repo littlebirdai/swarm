@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-convex-sync";
+export * from "@swarm/client-hooks/use-convex-sync";

@@ -1,15 +1,15 @@
 /**
- * The steps `cast browser` and `cast computer` need on a machine, read off the
+ * The steps `swarm browser` and `swarm computer` need on a machine, read off the
  * machine's setup status (packages/capabilities/src/agentToolSetup.ts). The setup card under a
  * blocked command, the Agent features page and the /setup pages all draw these
  * same steps; each surface only decides how they look.
  */
 
-import { BROWSER_EXTENSION_STORE_URL } from "@codecast/browser/browserExtension";
+import { BROWSER_EXTENSION_STORE_URL } from "@swarm/browser/browserExtension";
 import {
   type AgentSetupTool,
   type AgentToolSetupStatus,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 
 export interface AgentSetupStep {
   label: string;
@@ -29,7 +29,7 @@ function browserSteps(s: BrowserStatus | undefined): AgentSetupStep[] {
   const installed = s?.installed ?? !!s?.paired;
   return [
     {
-      label: "Add Codecast to Chrome",
+      label: "Add Swarm to Chrome",
       next: "install the Chrome extension",
       hint: "Use the Chrome profile you want agents to work in.",
       done: installed || !!s?.connected,
@@ -83,7 +83,7 @@ export function agentSetupSteps(
     : computerSteps(status as ComputerStatus | undefined);
 }
 
-/** What the Codecast extension in the viewing Chrome profile wrote onto the setup page (background.js tellSetupPage). */
+/** What the Swarm extension in the viewing Chrome profile wrote onto the setup page (background.js tellSetupPage). */
 export interface ThisProfileExtension {
   state: string;
   connected: boolean;

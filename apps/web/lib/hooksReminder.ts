@@ -3,8 +3,8 @@
 // mark gone where they read sessions, and it says nothing about the machine.
 import { useSyncExternalStore } from "react";
 
-const KEY = (deviceId: string) => `codecast:hooks-reminder-hidden:${deviceId}`;
-const EVENT = "codecast:hooks-reminder";
+const KEY = (deviceId: string) => `swarm:hooks-reminder-hidden:${deviceId}`;
+const EVENT = "swarm:hooks-reminder";
 
 export function hooksReminderHidden(deviceId: string): boolean {
   try {

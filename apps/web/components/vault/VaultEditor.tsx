@@ -61,8 +61,8 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
-import { isVaultMarkdownPath } from "@codecast/vault/vaultProtocol";
-import { entityRefRoute, parseEntityRefHref } from "@codecast/vault";
+import { isVaultMarkdownPath } from "@swarm/vault/vaultProtocol";
+import { entityRefRoute, parseEntityRefHref } from "@swarm/vault";
 import { useRouter } from "next/navigation";
 import {
   useMentionQuery,
@@ -362,7 +362,7 @@ function wikiCompletionSource(fromPath: string) {
   };
 }
 
-/** The second source over the same `[[`: codecast objects, from the mention
+/** The second source over the same `[[`: swarm objects, from the mention
  *  query every other composer in the app uses. Notes and objects share one
  *  dropdown, and each inserts its own syntax (see entityCompletion.ts).
  *
@@ -430,10 +430,10 @@ function makeLiveContext(
     },
     openTag: (tag) => ref.current.openTag?.(tag),
     openHref: (href, newTab) => {
-      // A link to a codecast object opens the object, in the app — the same
+      // A link to a swarm object opens the object, in the app — the same
       // click the rendered pill takes in the reading view. It is written as a
       // public URL so the file still works everywhere else, but following one
-      // from inside codecast should not bounce through the browser.
+      // from inside swarm should not bounce through the browser.
       const entity = parseEntityRefHref(href);
       const route = entity ? entityRefRoute(entity) : null;
       if (route) {

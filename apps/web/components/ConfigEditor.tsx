@@ -18,8 +18,8 @@ import {
   Settings,
 } from "lucide-react";
 import { useInboxStore } from "../store/inboxStore";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { toast } from "sonner";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useMountEffect } from "../hooks/useMountEffect";

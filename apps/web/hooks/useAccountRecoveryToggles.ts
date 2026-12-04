@@ -9,12 +9,12 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   isAutoContinueEnabled,
   recoveryModeOf,
   type RecoveryMode,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 
 export type RecoveryToggle = {
   on: boolean;
@@ -31,12 +31,12 @@ export const RECOVERY_MODE_COPY: Record<
   off: {
     label: "Never continue for me",
     detail:
-      "Codecast never types into your sessions. A session that stopped waits until you continue it.",
+      "Swarm never types into your sessions. A session that stopped waits until you continue it.",
   },
   resume: {
     label: "Continue on this account",
     detail:
-      'Never change accounts. Codecast sends "continue" once a usage limit resets, after an API or connection error, and when the agent crashed mid-turn.',
+      'Never change accounts. Swarm sends "continue" once a usage limit resets, after an API or connection error, and when the agent crashed mid-turn.',
   },
   ask: {
     label: "Continue, and ask before switching accounts",

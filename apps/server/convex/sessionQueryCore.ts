@@ -7,7 +7,7 @@
 // Maps intersect, so operators AND together; the matched time orders an
 // operator-only result by the recency of the matching change.
 
-import { normalizeRepoName } from "@codecast/search/sessionQuery";
+import { normalizeRepoName } from "@swarm/search/sessionQuery";
 
 export type Candidates = Map<string, number | undefined>;
 
@@ -59,7 +59,7 @@ export function fileQueryPrefixes(path: string, roots: string[]): string[] {
   return [...out];
 }
 
-// A folder of worktrees (`<repo>/.codecast/worktrees/`, `.claude/worktrees/`)
+// A folder of worktrees (`<repo>/.swarm/worktrees/`, `.claude/worktrees/`)
 // holds a checkout per task and can hold hundreds, all sorting together. The
 // root walk takes every other checkout first and these after, so a pile of
 // old worktrees never crowds out a repository that sorts later.
@@ -112,7 +112,7 @@ export type AuthorLite = {
 /**
  * The user ids an `author:` value names among the people whose sessions the
  * viewer can search. "me" is the viewer; anything else matches a name, email
- * or GitHub login by substring, the same rule as `cast search -m`.
+ * or GitHub login by substring, the same rule as `swarm search -m`.
  */
 export function matchAuthorIds(
   users: AuthorLite[],

@@ -20,15 +20,15 @@ export default function PrivacyPage() {
               Overview
             </h2>
             <p className="text-stone-600 leading-relaxed mb-4">
-              Codecast (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is
+              Swarm (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is
               committed to protecting your privacy. This Privacy Policy explains
               how we collect, use, and safeguard your information when you use
               our service.
             </p>
             <p className="text-stone-600 leading-relaxed">
-              Codecast is a tool for syncing and managing AI coding
-              conversations across devices and teams. We are designed with
-              privacy as a core principle.
+              Swarm is a tool for syncing and managing AI coding conversations
+              across devices and teams. We are designed with privacy as a core
+              principle.
             </p>
           </section>
 
@@ -51,8 +51,8 @@ export default function PrivacyPage() {
               Conversation Data
             </h3>
             <p className="text-stone-600 leading-relaxed mb-4">
-              The Codecast CLI syncs the coding agent sessions on your machine
-              to your Codecast account, so you can search and open them from any
+              The Swarm CLI syncs the coding agent sessions on your machine to
+              your Swarm account, so you can search and open them from any
               device. Secrets are redacted on your machine before anything is
               sent. Sessions under a folder you exclude (the{" "}
               <code>excluded_paths</code> setting) are never synced.
@@ -185,15 +185,15 @@ export default function PrivacyPage() {
               Browser Extension
             </h2>
             <p className="text-stone-600 leading-relaxed mb-4">
-              The Codecast Chrome extension lets agent sessions running on your
+              The Swarm Chrome extension lets agent sessions running on your
               computer open and drive their own tabs in your Chrome. It has one
               purpose and collects nothing.
             </p>
             <ul className="list-disc pl-6 text-stone-600 space-y-2">
               <li>
                 It connects only to a bridge on your own computer (127.0.0.1)
-                started by the Codecast CLI. It makes no other network
-                connections and sends nothing to us or to anyone else.
+                started by the Swarm CLI. It makes no other network connections
+                and sends nothing to us or to anyone else.
               </li>
               <li>
                 It acts only on tabs it opened for a session, grouped under one
@@ -249,7 +249,7 @@ export default function PrivacyPage() {
               Children&apos;s Privacy
             </h2>
             <p className="text-stone-600 leading-relaxed">
-              Codecast is not intended for children under 13 years of age. We do
+              Swarm is not intended for children under 13 years of age. We do
               not knowingly collect personal information from children under 13.
             </p>
           </section>

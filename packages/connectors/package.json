@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/connectors",
+  "name": "@swarm/connectors",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -12,11 +12,11 @@
     "./appConnector": "./src/appConnector.ts",
     "./productView": "./src/productView.ts",
     "./connectorReasons": "./src/connectorReasons.ts",
-    "./codecastConfig": "./src/codecastConfig.ts",
-    "./codecastSignature": "./src/codecastSignature.ts",
+    "./swarmConfig": "./src/swarmConfig.ts",
+    "./swarmSignature": "./src/swarmSignature.ts",
     "./githubAppInstallState": "./src/githubAppInstallState.ts",
     "./appDescriptors": "./src/appDescriptors.ts",
-    "./__fixtures__/codecastSignature.vectors.json": "./src/__fixtures__/codecastSignature.vectors.json",
+    "./__fixtures__/swarmSignature.vectors.json": "./src/__fixtures__/swarmSignature.vectors.json",
     "./mcp-broker-state": "./src/mcp-broker-state.ts",
     "./mcp-broker-policy": "./src/mcp-broker-policy.ts",
     "./mcp-broker": "./src/mcp-broker.ts",
@@ -27,9 +27,9 @@
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
-    "@codecast/edge-contract": "workspace:*",
-    "@codecast/ingest": "workspace:*",
-    "@codecast/network": "workspace:*",
-    "@codecast/time": "workspace:*"
+    "@swarm/edge-contract": "workspace:*",
+    "@swarm/ingest": "workspace:*",
+    "@swarm/network": "workspace:*",
+    "@swarm/time": "workspace:*"
   }
 }

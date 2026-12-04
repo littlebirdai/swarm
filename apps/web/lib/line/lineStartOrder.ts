@@ -2,7 +2,7 @@
 // scored value, then findings, then oldest first (packages/line/src/linePriority byStartOrder). The Turn on review names
 // the first ones in it, and Problems > Not started lists a project's ready problems in it, so the review starts what the
 // list shows on top.
-import { byStartOrder, type StartOrderTask } from "@codecast/line/linePriority";
+import { byStartOrder, type StartOrderTask } from "@swarm/line/linePriority";
 
 export type RankTask = StartOrderTask & { _id: string };
 

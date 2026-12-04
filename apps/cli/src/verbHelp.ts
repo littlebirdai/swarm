@@ -1,5 +1,5 @@
-// Help for a command that takes its verb as a positional (`cast decide edit`,
-// `cast publish video`): commander knows only the one command, so `cast decide
+// Help for a command that takes its verb as a positional (`swarm decide edit`,
+// `swarm publish video`): commander knows only the one command, so `swarm decide
 // edit --help` printed the parent's whole help, every flag of every verb. With
 // a spec per verb, `--help` after a known verb prints that verb's usage, what
 // it does, and only the flags it reads.

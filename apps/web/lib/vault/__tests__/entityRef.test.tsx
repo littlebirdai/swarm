@@ -1,4 +1,4 @@
-// Codecast object references in vault notes.
+// Swarm object references in vault notes.
 //
 // The binding constraint on this feature is that notes are REAL FILES the user
 // may open in Obsidian, read on GitHub, or edit in vim, so the reference form
@@ -31,7 +31,7 @@ import {
   sanitizeLinkText,
   scanEntityRefs,
   VaultIndex,
-} from "@codecast/vault";
+} from "@swarm/vault";
 import {
   entityCompletions,
   entityLinkEdit,
@@ -53,15 +53,23 @@ const CONVEX_ID = "k57abcdefghijklmnopqrstuvwxyz012";
 describe("parseEntityRefHref", () => {
   test("recognizes every addressable type on the production origin", () => {
     const cases: [string, string, string][] = [
-      ["https://codecast.sh/tasks/ct-40561", "task", "ct-40561"],
-      ["https://codecast.sh/plans/pl-264", "plan", "pl-264"],
-      ["https://codecast.sh/conversation/jx7dnj1", "session", "jx7dnj1"],
-      ["https://codecast.sh/sessions/jx7dnj1", "session", "jx7dnj1"],
-      [`https://codecast.sh/docs/${CONVEX_ID}`, "doc", CONVEX_ID],
-      [`https://codecast.sh/projects/${CONVEX_ID}`, "project", CONVEX_ID],
-      ["https://codecast.sh/triggers?task=tr-17", "trigger", "tr-17"],
-      ["https://codecast.sh/team/ashot", "person", "ashot"],
-      ["https://codecast.sh/u/ashot", "person", "ashot"],
+      ["https://swarm.littlebird.ai/tasks/ct-40561", "task", "ct-40561"],
+      ["https://swarm.littlebird.ai/plans/pl-264", "plan", "pl-264"],
+      [
+        "https://swarm.littlebird.ai/conversation/jx7dnj1",
+        "session",
+        "jx7dnj1",
+      ],
+      ["https://swarm.littlebird.ai/sessions/jx7dnj1", "session", "jx7dnj1"],
+      [`https://swarm.littlebird.ai/docs/${CONVEX_ID}`, "doc", CONVEX_ID],
+      [
+        `https://swarm.littlebird.ai/projects/${CONVEX_ID}`,
+        "project",
+        CONVEX_ID,
+      ],
+      ["https://swarm.littlebird.ai/triggers?task=tr-17", "trigger", "tr-17"],
+      ["https://swarm.littlebird.ai/team/ashot", "person", "ashot"],
+      ["https://swarm.littlebird.ai/u/ashot", "person", "ashot"],
     ];
     for (const [href, type, id] of cases) {
       expect(parseEntityRefHref(href)).toEqual({
@@ -83,32 +91,40 @@ describe("parseEntityRefHref", () => {
   test("another site's URL is not ours, however similar the path", () => {
     expect(parseEntityRefHref("https://example.com/tasks/ct-1")).toBeNull();
     expect(
-      parseEntityRefHref("https://codecast.sh.evil.com/tasks/ct-1"),
+      parseEntityRefHref("https://swarm.littlebird.ai.evil.com/tasks/ct-1"),
     ).toBeNull();
   });
 
   // The guard that makes "unresolved" honest: a pill for an id that could never
   // name an object of that type is a promise the app cannot keep.
   test("an id that cannot name an object of that type stays a plain link", () => {
-    expect(parseEntityRefHref("https://codecast.sh/tasks/pl-264")).toBeNull();
     expect(
-      parseEntityRefHref("https://codecast.sh/tasks/not-an-id!"),
+      parseEntityRefHref("https://swarm.littlebird.ai/tasks/pl-264"),
     ).toBeNull();
-    expect(parseEntityRefHref("https://codecast.sh/plans/ct-1")).toBeNull();
     expect(
-      parseEntityRefHref("https://codecast.sh/conversation/nope"),
+      parseEntityRefHref("https://swarm.littlebird.ai/tasks/not-an-id!"),
+    ).toBeNull();
+    expect(
+      parseEntityRefHref("https://swarm.littlebird.ai/plans/ct-1"),
+    ).toBeNull();
+    expect(
+      parseEntityRefHref("https://swarm.littlebird.ai/conversation/nope"),
     ).toBeNull();
     // Docs and projects have no short id — only a Convex id addresses them.
-    expect(parseEntityRefHref("https://codecast.sh/docs/some-slug")).toBeNull();
+    expect(
+      parseEntityRefHref("https://swarm.littlebird.ai/docs/some-slug"),
+    ).toBeNull();
   });
 
   test("non-object app pages are left alone", () => {
     expect(
-      parseEntityRefHref("https://codecast.sh/settings/devices"),
+      parseEntityRefHref("https://swarm.littlebird.ai/settings/devices"),
     ).toBeNull();
-    expect(parseEntityRefHref("https://codecast.sh/team")).toBeNull();
-    expect(parseEntityRefHref("https://codecast.sh/team/activity")).toBeNull();
-    expect(parseEntityRefHref("https://codecast.sh/")).toBeNull();
+    expect(parseEntityRefHref("https://swarm.littlebird.ai/team")).toBeNull();
+    expect(
+      parseEntityRefHref("https://swarm.littlebird.ai/team/activity"),
+    ).toBeNull();
+    expect(parseEntityRefHref("https://swarm.littlebird.ai/")).toBeNull();
   });
 
   test("hrefs that are not app links at all", () => {
@@ -123,7 +139,7 @@ describe("parseEntityRefHref", () => {
     expect(isValidEntityHandle("task", CONVEX_ID)).toBe(true);
     expect(isValidEntityHandle("doc", CONVEX_ID)).toBe(true);
     expect(
-      parseEntityRefHref(`https://codecast.sh/tasks/${CONVEX_ID}`)?.id,
+      parseEntityRefHref(`https://swarm.littlebird.ai/tasks/${CONVEX_ID}`)?.id,
     ).toBe(CONVEX_ID);
   });
 
@@ -137,9 +153,9 @@ describe("parseEntityRefHref", () => {
 
   test("the url and route are the inverse of the parse", () => {
     for (const href of [
-      "https://codecast.sh/tasks/ct-40561",
-      "https://codecast.sh/conversation/jx7dnj1",
-      "https://codecast.sh/team/ashot",
+      "https://swarm.littlebird.ai/tasks/ct-40561",
+      "https://swarm.littlebird.ai/conversation/jx7dnj1",
+      "https://swarm.littlebird.ai/team/ashot",
     ]) {
       const ref = parseEntityRefHref(href)!;
       const url = entityRefUrl(ref)!;
@@ -149,7 +165,7 @@ describe("parseEntityRefHref", () => {
   });
 
   test("one object gets one key however its URL was spelled", () => {
-    const a = parseEntityRefHref("https://codecast.sh/tasks/CT-40561")!;
+    const a = parseEntityRefHref("https://swarm.littlebird.ai/tasks/CT-40561")!;
     const b = parseEntityRefHref("/tasks/ct-40561")!;
     expect(a.key).toBe(b.key);
     // The id keeps the case it was written in — Convex ids are case sensitive.
@@ -166,9 +182,9 @@ describe("scanEntityRefs", () => {
     const note = [
       "# Notes",
       "",
-      "Figured out in [the debug session](https://codecast.sh/conversation/jx7dnj1).",
+      "Figured out in [the debug session](https://swarm.littlebird.ai/conversation/jx7dnj1).",
       "",
-      "Belongs to https://codecast.sh/tasks/ct-40561 and nothing else.",
+      "Belongs to https://swarm.littlebird.ai/tasks/ct-40561 and nothing else.",
     ].join("\n");
     const refs = scanEntityRefs(note);
     expect(refs.map((r) => r.ref.key)).toEqual([
@@ -178,24 +194,26 @@ describe("scanEntityRefs", () => {
     expect(refs[0].line).toBe(3);
     expect(refs[0].col).toBe(note.split("\n")[2].indexOf("[the debug"));
     expect(refs[0].text).toBe("the debug session");
-    expect(refs[1].text).toBe("https://codecast.sh/tasks/ct-40561");
+    expect(refs[1].text).toBe("https://swarm.littlebird.ai/tasks/ct-40561");
   });
 
   test("code is literal — an example URL is not a reference", () => {
     const note = [
-      "Inline `https://codecast.sh/tasks/ct-1` stays text.",
+      "Inline `https://swarm.littlebird.ai/tasks/ct-1` stays text.",
       "",
       "```md",
-      "[x](https://codecast.sh/tasks/ct-2)",
+      "[x](https://swarm.littlebird.ai/tasks/ct-2)",
       "```",
       "",
-      "[real](https://codecast.sh/tasks/ct-3)",
+      "[real](https://swarm.littlebird.ai/tasks/ct-3)",
     ].join("\n");
     expect(scanEntityRefs(note).map((r) => r.ref.id)).toEqual(["ct-3"]);
   });
 
   test("a bare URL already inside a link is counted once", () => {
-    const refs = scanEntityRefs("[ct-1](https://codecast.sh/tasks/ct-1)");
+    const refs = scanEntityRefs(
+      "[ct-1](https://swarm.littlebird.ai/tasks/ct-1)",
+    );
     expect(refs).toHaveLength(1);
   });
 
@@ -221,9 +239,9 @@ describe("scanEntityRefs", () => {
 describe("vault index", () => {
   const files: Record<string, string> = {
     "a.md":
-      "Fixed in [the run](https://codecast.sh/conversation/jx7dnj1) for ct work.\n",
+      "Fixed in [the run](https://swarm.littlebird.ai/conversation/jx7dnj1) for ct work.\n",
     "b.md":
-      "Also see https://codecast.sh/conversation/jx7dnj1 and [t](/tasks/ct-9).\n",
+      "Also see https://swarm.littlebird.ai/conversation/jx7dnj1 and [t](/tasks/ct-9).\n",
     "c.md": "Nothing here.\n",
   };
 
@@ -311,19 +329,19 @@ const ITEMS = {
 describe("what an object completion inserts", () => {
   test("one markdown link per type, addressed by its own handle", () => {
     expect(markdownForMentionItem(ITEMS.task)).toBe(
-      "[Fix the sync clog](https://codecast.sh/tasks/ct-40561)",
+      "[Fix the sync clog](https://swarm.littlebird.ai/tasks/ct-40561)",
     );
     expect(markdownForMentionItem(ITEMS.plan)).toBe(
-      "[Vault links](https://codecast.sh/plans/pl-264)",
+      "[Vault links](https://swarm.littlebird.ai/plans/pl-264)",
     );
     expect(markdownForMentionItem(ITEMS.session)).toBe(
-      "[Debug run](https://codecast.sh/conversation/jx7dnj1)",
+      "[Debug run](https://swarm.littlebird.ai/conversation/jx7dnj1)",
     );
     expect(markdownForMentionItem(ITEMS.doc)).toBe(
-      `[Library decisions](https://codecast.sh/docs/${CONVEX_ID})`,
+      `[Library decisions](https://swarm.littlebird.ai/docs/${CONVEX_ID})`,
     );
     expect(markdownForMentionItem(ITEMS.person)).toBe(
-      "[@ashot](https://codecast.sh/org/@ashot)",
+      "[@ashot](https://swarm.littlebird.ai/org/@ashot)",
     );
   });
 
@@ -353,7 +371,9 @@ describe("what an object completion inserts", () => {
       ...ITEMS.task,
       label: "Fix [the] clog",
     })!;
-    expect(md).toBe("[Fix the clog](https://codecast.sh/tasks/ct-40561)");
+    expect(md).toBe(
+      "[Fix the clog](https://swarm.littlebird.ai/tasks/ct-40561)",
+    );
   });
 
   test("the dropdown shows one option per object, titled and labelled", () => {
@@ -367,7 +387,7 @@ describe("what an object completion inserts", () => {
 
 describe("where the insertion lands in the document", () => {
   const stateOf = (doc: string) => EditorState.create({ doc });
-  const insert = "[T](https://codecast.sh/tasks/ct-1)";
+  const insert = "[T](https://swarm.littlebird.ai/tasks/ct-1)";
 
   /** Apply the edit the way CodeMirror would, and report the resulting text. */
   const apply = (doc: string, from: number, to: number) => {
@@ -474,23 +494,23 @@ function livePreviewRefs(content: string): string[] {
 }
 
 const AGREEMENT_DOCS = [
-  "A [task](https://codecast.sh/tasks/ct-40561) in prose.",
-  "A bare https://codecast.sh/conversation/jx7dnj1 on its own.",
-  "Two: [a](/tasks/ct-1) and [b](https://codecast.sh/plans/pl-2).",
-  "A person [@ashot](https://codecast.sh/team/ashot) and a [note](Other.md).",
-  "An impostor [x](https://codecast.sh/tasks/nope) and a real [y](/tasks/ct-3).",
+  "A [task](https://swarm.littlebird.ai/tasks/ct-40561) in prose.",
+  "A bare https://swarm.littlebird.ai/conversation/jx7dnj1 on its own.",
+  "Two: [a](/tasks/ct-1) and [b](https://swarm.littlebird.ai/plans/pl-2).",
+  "A person [@ashot](https://swarm.littlebird.ai/team/ashot) and a [note](Other.md).",
+  "An impostor [x](https://swarm.littlebird.ai/tasks/nope) and a real [y](/tasks/ct-3).",
   "Not ours: [z](https://example.com/tasks/ct-4).",
   "Inside emphasis: **[t](/tasks/ct-5)** still counts.",
-  "In code: `https://codecast.sh/tasks/ct-6` does not.",
+  "In code: `https://swarm.littlebird.ai/tasks/ct-6` does not.",
   "- [ ] a task line linking [t](/tasks/ct-7)",
 ];
 
 describe("rendering", () => {
-  test("a codecast URL becomes a reference; anything else stays a link", () => {
+  test("a swarm URL becomes a reference; anything else stays a link", () => {
     const links = readingViewLinks(AGREEMENT_DOCS[4]);
     expect(links.map((l) => l.ref)).toEqual([null, "task:ct-3"]);
     // The impostor keeps its href and its words — a readable plain link.
-    expect(links[0].href).toBe("https://codecast.sh/tasks/nope");
+    expect(links[0].href).toBe("https://swarm.littlebird.ai/tasks/nope");
     expect(links[0].text).toBe("x");
   });
 
@@ -526,7 +546,9 @@ describe("rendering", () => {
 
 describe("byte fidelity", () => {
   test("the corpus carries entity references and still reads back unchanged", () => {
-    const cases = CORPUS.filter((c) => c.markdown.includes("codecast.sh"));
+    const cases = CORPUS.filter((c) =>
+      c.markdown.includes("swarm.littlebird.ai"),
+    );
     expect(cases.length).toBeGreaterThan(0);
     for (const c of cases) {
       const state = EditorState.create({

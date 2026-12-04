@@ -54,9 +54,9 @@ import {
   type ChatMentionRef,
   type ChatRound,
   type ChatVoiceStatus,
-} from "@codecast/chat";
-import { normalizeChannelName } from "@codecast/convex/convex/chatText";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/chat";
+import { normalizeChannelName } from "@swarm/convex/convex/chatText";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import {
   mergeLinkOptions,
   nextSlackMembers,
@@ -64,7 +64,7 @@ import {
   type SlackLinkOptions,
   type SlackMemberWriter,
   type SlackSendAuth,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import {
   action,
   asyncAction,
@@ -76,11 +76,11 @@ import {
   deliverableAttachments,
   hasPendingUploads,
   releaseUpload,
-} from "@codecast/chat/pending-uploads";
+} from "@swarm/chat/pending-uploads";
 import type { PendingEntry } from "./sync-protocol";
-import { isConvexId } from "@codecast/entities";
-import { activeTeamIdOf } from "@codecast/team/active-team";
-import { teamHasFeature } from "@codecast/team/team-feature-rule";
+import { isConvexId } from "@swarm/entities";
+import { activeTeamIdOf } from "@swarm/team/active-team";
+import { teamHasFeature } from "@swarm/team/team-feature-rule";
 import type { ChatChannelAgentRef } from "./chat-types";
 
 // ── Row shapes ──────────────────────────────────────────────────────────────
@@ -131,7 +131,7 @@ export type ChatChannelRow = {
  *  direction and every content control (convex slack_channel_links). */
 /** A person in the team's Slack workspace (slack_users), for the composer's
  *  @ popup and the People popup. `_id` is their Slack user id. A person
- *  matched to a teammate carries `codecast_user_id`; the popup then offers the
+ *  matched to a teammate carries `swarm_user_id`; the popup then offers the
  *  teammate, never a second entry. */
 export type ChatSlackPersonRow = {
   _id: string;
@@ -142,8 +142,8 @@ export type ChatSlackPersonRow = {
   real_name: string | null;
   avatar_url: string | null;
   email: string | null;
-  codecast_user_id: string | null;
-  codecast_user_name: string | null;
+  swarm_user_id: string | null;
+  swarm_user_name: string | null;
   mapped_by: "email" | "manual" | null;
 };
 
@@ -227,7 +227,7 @@ export type ChatMessageRow = {
   author_kind?: "user" | "agent";
   content: string;
   /** People (bare user ids), roles and sessions the line names — the shared
-   *  shape (@codecast/chat mentions.ts). Read through its helpers. */
+   *  shape (@swarm/chat mentions.ts). Read through its helpers. */
   mentions?: ChatMentionRef[];
   mention_scope?: "here";
   /** A role or session mention on this line was over its hourly cap and was
@@ -304,7 +304,7 @@ export type ChatReactionRow = {
   user_id: string;
   emoji: string;
   created_at: number;
-  /** Mirrored from Slack by someone with no codecast match: `user_id` is the
+  /** Mirrored from Slack by someone with no swarm match: `user_id` is the
    *  workspace bridge, and these say who it really was. */
   slack_user?: string;
   external_author?: { name: string; avatar_url?: string };

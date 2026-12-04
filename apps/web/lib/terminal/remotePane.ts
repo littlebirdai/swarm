@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/terminal/remote-pane";
+export * from "@swarm/client-models/terminal/remote-pane";

@@ -37,7 +37,7 @@ export function users() {
       email: "carol@example.test",
       github_username: "carol",
     },
-    { _id: BOT, name: "Codecast", is_bot: true, bot_kind: "anchor" },
+    { _id: BOT, name: "Swarm", is_bot: true, bot_kind: "anchor" },
   ];
 }
 

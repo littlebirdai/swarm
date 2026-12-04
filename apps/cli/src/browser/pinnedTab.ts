@@ -24,7 +24,7 @@ import { bridgeEndpointIfConfigured } from "./bridge/real.js";
 import { grantTab, TabTakenBackError } from "./bridge/host.js";
 import { retryOnStall } from "./stall.js";
 import { setStage } from "./deadline.js";
-import { CAST_TAB_GROUP } from "./bridge/protocol.js";
+import { SWARM_TAB_GROUP } from "./bridge/protocol.js";
 import { isPidAlive } from "../workspace/chrome.js";
 import { OWNER_HARNESS_ENV } from "./owner.js";
 import { sameDocument } from "./url.js";
@@ -34,7 +34,7 @@ import {
   scanLiveOwners,
   type LiveOwners,
 } from "./engineReap.js";
-import { authorizesTeardown } from "@codecast/sessions/liveness";
+import { authorizesTeardown } from "@swarm/sessions/liveness";
 import { paneOwnerId, socketOfTmuxEnv } from "../tmuxRoute.js";
 
 /** The engine daemon for this session, if one is alive. */
@@ -162,7 +162,7 @@ export async function pinnedTabBrowser(
       create: {
         url: "about:blank",
         background: true,
-        castGroup: CAST_TAB_GROUP,
+        castGroup: SWARM_TAB_GROUP,
       },
     };
   }
@@ -340,7 +340,7 @@ export async function ensurePinnedTab(
       if (!(err instanceof TabTakenBackError)) throw err;
       if (!url)
         throw new Error(
-          `${err.message}. Open a page of your own with \`cast browser open <url>\`; if they lend it to you again, \`cast browser tab switch ${err.targetId}\` takes it.`,
+          `${err.message}. Open a page of your own with \`swarm browser open <url>\`; if they lend it to you again, \`swarm browser tab switch ${err.targetId}\` takes it.`,
         );
       detachSessionDaemon(session);
       granted = false;
@@ -384,11 +384,11 @@ export async function ensurePinnedTab(
   }
   if (!browser.create)
     throw new Error(
-      "this session's desktop pane is gone — offer one with `cast browser pane <url>` and wait for the human to open it; an agent never opens a pane itself",
+      "this session's desktop pane is gone — offer one with `swarm browser pane <url>` and wait for the human to open it; an agent never opens a pane itself",
     );
   if (!url)
     throw new Error(
-      "this session has no open page; use `cast browser open <url>` first. No blank tab was created.",
+      "this session has no open page; use `swarm browser open <url>` first. No blank tab was created.",
     );
 
   // Over the bridge the create is answered by the extension's worker, whose

@@ -11,7 +11,7 @@ import {
   structuralSignals,
   workspaceTerms,
 } from "../src/orgTemplateLearning";
-import { parsePlaybook } from "@codecast/org/rolePlaybook";
+import { parsePlaybook } from "@swarm/org/rolePlaybook";
 import type { OrgTemplate } from "../src/orgTemplateManifest";
 
 // The learning loop's rules (org-hire.md H12): what counts as a signal, what a
@@ -82,7 +82,7 @@ describe("the leak check", () => {
     ).toEqual([]);
     expect(
       lessonLeaks(
-        "The role runs `cast org template evidence` before the check has anything to observe; the charter should say to record evidence only after a run.",
+        "The role runs `swarm org template evidence` before the check has anything to observe; the charter should say to record evidence only after a run.",
         terms,
       ),
     ).toEqual([]);
@@ -175,7 +175,7 @@ describe("the leak check", () => {
   test("the template's and the platform's words are not the workspace's; plain answers are not names", () => {
     const own = workspaceTerms(
       {
-        team: "Codecast",
+        team: "Swarm",
         projects: ["Growth", "CMO"],
         config: { branch: "main", budget: "300", "product.name": "weekly" },
       },

@@ -16,7 +16,7 @@ import {
   frozenChangeContext,
   writeFrozenChange,
 } from "./flowChangeFile.js";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-wf-variant-");
 
 let dir: string;
@@ -36,12 +36,12 @@ afterEach(() => {
 const step = (id: string, more = "") =>
   `${id} [shape=parallelogram, script="echo ${id} >> ${log}${more}"]`;
 const flow = (base: string, variant: string) => {
-  fs.writeFileSync(path.join(dir, "base.cast"), base);
+  fs.writeFileSync(path.join(dir, "base.swarm"), base);
   fs.writeFileSync(
-    path.join(dir, "v.cast"),
-    `digraph v {\n  graph [extends="base.cast"]\n  ${variant}\n}\n`,
+    path.join(dir, "v.swarm"),
+    `digraph v {\n  graph [extends="base.swarm"]\n  ${variant}\n}\n`,
   );
-  return () => parseWorkflowFile(path.join(dir, "v.cast"));
+  return () => parseWorkflowFile(path.join(dir, "v.swarm"));
 };
 const ran = () =>
   fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : [];
@@ -432,7 +432,7 @@ describe("the backbone's default way back (graph [fix=])", () => {
     expect(g.edits).toEqual([
       { op: "add", station: "lint", label: "Lint", after: "pr", fix: "brief" },
     ]);
-    const { flowEditWords } = await import("@codecast/flows/flowEdit");
+    const { flowEditWords } = await import("@swarm/flows/flowEdit");
     expect(
       flowEditWords(
         g.edits![0],

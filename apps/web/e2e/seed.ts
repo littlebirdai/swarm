@@ -1,6 +1,6 @@
 // Seeds sessions for the e2e kill test on the e2e deployment (target.ts):
 // `bun run e2e/seed.ts 3` prints three conversation ids, two messages each.
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { client as c } from "./target";
 const me: any = await c.query(api.users.getCurrentUser, {});
 const n = Number(process.argv[2] ?? 3);
@@ -12,7 +12,7 @@ for (let i = 0; i < n; i++) {
       user_id: me._id,
       agent_type: "claude_code",
       session_id: crypto.randomUUID(),
-      project_path: "/tmp/codecast-e2e",
+      project_path: "/tmp/swarm-e2e",
       title: `E2E kill test ${i + 1} ${new Date().toISOString().slice(11, 19)}`,
       started_at: Date.now(),
     } as any,

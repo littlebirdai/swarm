@@ -7,7 +7,7 @@
  * chrome.debugger, by BOTH clients that matter:
  *
  *   1. the built-in driver — every MVP verb (open, snapshot, find, click,
- *      type, press, eval, shot, tabs) via `cast browser --real`;
+ *      type, press, eval, shot, tabs) via `swarm browser --real`;
  *   2. agent-browser (the engine) — `--cdp <bridge url>` open, snapshot,
  *      click, screenshot, tab list. Skipped with a note if no engine binary
  *      is installed;
@@ -31,7 +31,7 @@
  * It launches a SEPARATE Chrome with a scratch profile (never your running
  * browser) and loads the extension unpacked. One piece of scaffolding: the
  * scratch Chrome gets a temporary CDP port used ONLY to pair the extension
- * the way `cast browser extension setup` does (open the options page with
+ * the way `swarm browser extension setup` does (open the options page with
  * the token in the URL fragment, which the page reads and clears) and, in
  * part 4, to look at the driven page from outside the bridge (is the overlay
  * there, does a capture that skips the bridge show it). The verbs under test
@@ -56,7 +56,7 @@ import * as path from "node:path";
 import * as zlib from "node:zlib";
 import {
   BRIDGE_EXTENSION_ID,
-  CAST_TAB_GROUP,
+  SWARM_TAB_GROUP,
   targetIdOfTab,
 } from "../../apps/cli/src/browser/bridge/protocol.ts";
 import {
@@ -82,10 +82,10 @@ fs.mkdirSync(profileDir, { recursive: true });
 
 const env = {
   ...process.env,
-  CODECAST_DIR: castDir, // isolate bridge/token/tab state from the machine's real one
-  CAST_BRIDGE_PORT: String(await freePort()),
-  CAST_SESSION_ID: "smoke-bridge",
-  CAST_BROWSER_LEGACY: "1", // once the engine gate lands, keep the built-in driver under test here
+  SWARM_DIR: castDir, // isolate bridge/token/tab state from the machine's real one
+  SWARM_BRIDGE_PORT: String(await freePort()),
+  SWARM_SESSION_ID: "smoke-bridge",
+  SWARM_BROWSER_LEGACY: "1", // once the engine gate lands, keep the built-in driver under test here
 };
 
 const results = [];
@@ -126,8 +126,8 @@ function findEngine() {
   const home = os.homedir();
   const candidates = [];
   if (process.env.SMOKE_ENGINE) candidates.push(process.env.SMOKE_ENGINE);
-  if (process.env.CAST_BROWSER_ENGINE)
-    candidates.push(process.env.CAST_BROWSER_ENGINE);
+  if (process.env.SWARM_BROWSER_ENGINE)
+    candidates.push(process.env.SWARM_BROWSER_ENGINE);
   try {
     const onPath = execSync("which agent-browser", {
       encoding: "utf-8",
@@ -137,7 +137,7 @@ function findEngine() {
   } catch {}
   candidates.push(
     path.join(repoRoot, "node_modules/.bin/agent-browser"),
-    path.join(home, ".codecast/browser/engine/node_modules/.bin/agent-browser"),
+    path.join(home, ".swarm/browser/engine/node_modules/.bin/agent-browser"),
   );
   return candidates.find((c) => c && fs.existsSync(c)) ?? null;
 }
@@ -236,7 +236,7 @@ async function seedToken(ext, token, bridgePort) {
 
 /**
  * The product pairing: open the options page with the token in the URL
- * fragment, exactly the URL `cast browser extension setup` hands to Chrome,
+ * fragment, exactly the URL `swarm browser extension setup` hands to Chrome,
  * and wait for options.js to read it, store it and clear the address bar.
  * Returns what was observed so the caller can assert both halves.
  */
@@ -462,7 +462,7 @@ const isPixelOf = (px, color) => {
  */
 async function bridgeExtras(bridgePort, token, ext, cdpPort, pageUrl) {
   const bridge = await Cdp.connect(bridgePort, token);
-  const group = { title: "cast smoke", color: "blue" };
+  const group = { title: "swarm smoke", color: "blue" };
   const tabIdOf = (targetId) => parseInt(targetId, 16);
 
   const first = await bridge.send("Target.createTarget", {
@@ -537,7 +537,7 @@ async function bridgeExtras(bridgePort, token, ext, cdpPort, pageUrl) {
   titles.add(await groupTitle());
   check(
     "bridge: group title never changes while a command runs",
-    titles.size === 1 && titles.has("cast smoke"),
+    titles.size === 1 && titles.has("swarm smoke"),
     JSON.stringify([...titles]),
   );
   const listed = await fetch(
@@ -595,7 +595,7 @@ async function bridgeExtras(bridgePort, token, ext, cdpPort, pageUrl) {
     // bridge, move the pointer so it renders, capture from Chrome's own port.
     await bridge.send(
       "Page.navigate",
-      { url: "https://codecast.sh/" },
+      { url: "https://swarm.littlebird.ai/" },
       sessionId,
     );
     for (let i = 0; i < 40; i++) {
@@ -643,11 +643,11 @@ async function bridgeExtras(bridgePort, token, ext, cdpPort, pageUrl) {
 }
 
 /**
- * The CLI's state, isolated from this machine's: CODECAST_DIR holds the
+ * The CLI's state, isolated from this machine's: SWARM_DIR holds the
  * bridge config, the sticky target and the reaper's registry; AGENT_BROWSER_SOCKET_DIR
  * holds the engine daemon's per session files (the engine's own name for that
- * directory, which cast follows in engineStateDir). The engine itself lives under
- * the real CODECAST_DIR, so it is named explicitly. The session id is fixed
+ * directory, which swarm follows in engineStateDir). The engine itself lives under
+ * the real SWARM_DIR, so it is named explicitly. The session id is fixed
  * and every other id a harness could leak (an agent's own session, the tmux
  * pane) is dropped, so the engine session key, and with it the tab group's
  * name, is the same on every run.
@@ -660,15 +660,14 @@ const engineHome = fs.mkdtempSync("/tmp/cbs-");
 function cliEnv(engineBinary) {
   const e = {
     ...env,
-    CAST_SESSION_ID: CLI_SESSION_ID,
+    SWARM_SESSION_ID: CLI_SESSION_ID,
     AGENT_BROWSER_SOCKET_DIR: engineHome,
-    CAST_BROWSER_ENGINE: engineBinary,
+    SWARM_BROWSER_ENGINE: engineBinary,
   };
   for (const k of [
-    "CAST_BROWSER_LEGACY",
+    "SWARM_BROWSER_LEGACY",
     "CLAUDE_CODE_SESSION_ID",
     "CODEX_SESSION_ID",
-    "CODECAST_SESSION_ID",
     "CLAUDE_CODE_BRIDGE_SESSION_ID",
     "TMUX_PANE",
   ]) {
@@ -771,8 +770,8 @@ async function cliRealMode(
   check(
     "cli: the tab sits in the Cast group",
     grouped.tabs === 1 &&
-      grouped.title === CAST_TAB_GROUP.title &&
-      grouped.color === CAST_TAB_GROUP.color,
+      grouped.title === SWARM_TAB_GROUP.title &&
+      grouped.color === SWARM_TAB_GROUP.color,
     JSON.stringify(grouped),
   );
   check(
@@ -963,7 +962,7 @@ async function cliRealMode(
   const ended = await raw.send("Target.createTarget", {
     url: endedUrl,
     background: true,
-    castGroup: CAST_TAB_GROUP,
+    castGroup: SWARM_TAB_GROUP,
   });
   raw.ws.close();
   const endedFile = path.join(engineHome, `${endedKey}.target`);
@@ -1023,7 +1022,7 @@ const TEST_PAGE = `<!doctype html><html><head><title>Cast Bridge Smoke</title></
 async function main() {
   console.log(`workdir: ${work}\n`);
 
-  // 1. Bridge config + host (isolated under CODECAST_DIR). Setup never
+  // 1. Bridge config + host (isolated under SWARM_DIR). Setup never
   //    prints the token; it pairs a profile with a one-time code, printed
   //    only with --show-code. This smoke pairs the extension with the shared
   //    token from the state file, the pairing of an older cast, which the
@@ -1272,7 +1271,7 @@ async function main() {
   await bridgeExtras(bridgePort, token, ext, cdpPort, pageUrl);
 
   // 8. The engine, driving the SAME real Chrome through the same host, as a
-  //    plain CDP client: this is what `cast browser --real` does once the
+  //    plain CDP client: this is what `swarm browser --real` does once the
   //    engine adapter appends `--cdp <url>` (see bridge/real.ts realCdpUrl).
   const ab = findEngine();
   if (!ab) {

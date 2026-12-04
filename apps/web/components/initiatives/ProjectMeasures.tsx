@@ -3,7 +3,7 @@
 // with the goal's editor. The lead role reads the same lines in its brief.
 import { useState } from "react";
 import { Hash, Pencil } from "lucide-react";
-import { metricReadings, metricTrends } from "@codecast/goals/initiative";
+import { metricReadings, metricTrends } from "@swarm/goals/initiative";
 import { useInboxStore } from "../../store/inboxStore";
 import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import { useCoarseNow } from "../../hooks/useCoarseNow";

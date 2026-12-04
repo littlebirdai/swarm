@@ -358,7 +358,7 @@ describe("undo timeline row model", () => {
   });
 
   test("a label that quotes a title cut short still counts as naming it", () => {
-    const long = "Append codecast p3val4 marker to README.md and commit it";
+    const long = "Append swarm p3val4 marker to README.md and commit it";
     expect(undoLabelNamesTitle(`Stashed “${long.slice(0, 39)}…”`, long)).toBe(
       true,
     );

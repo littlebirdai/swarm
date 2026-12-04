@@ -1,6 +1,6 @@
 // The line settings page's model (plan pl-838): what each value of a
 // project's line profile controls, where it came from, how an edit typed on
-// the page becomes a daemon edit of `.codecast/line.toml`, how that edit
+// the page becomes a daemon edit of `.swarm/line.toml`, how that edit
 // paints the store row ahead of the daemon, and whether the viewer can edit
 // at all. Pure, so the page, the store slice and the tests share one copy.
 import {
@@ -17,14 +17,14 @@ import {
   type LineProfileEdit,
   type LineValueSource,
   type PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 
 export { editKey };
-import { deviceDisplayName } from "@codecast/machines/deviceName";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import { lineProjectParam, paintStationEdits } from "./line/lineStations";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import type { SenseSource } from "./lineFlow";
 import { DISPATCH_REFUSED } from "./session-commands";
 
@@ -359,7 +359,7 @@ export function lineWriteGate(
       device: null,
       file,
       reason:
-        "An older codecast uploaded these settings without saying which machine holds the file, so edits have nowhere to go. They become editable here once that machine runs the current codecast and uploads them again.",
+        "An older swarm uploaded these settings without saying which machine holds the file, so edits have nowhere to go. They become editable here once that machine runs the current swarm and uploads them again.",
     };
   }
   if (lp.default === false)
@@ -414,18 +414,18 @@ export function editOutcome(answer: CommandAnswer): EditOutcome {
       return {
         state: "refused",
         message:
-          "That machine runs an older cast that cannot edit the flow. Update it with cast update, then edit again.",
+          "That machine runs an older swarm that cannot edit the flow. Update it with swarm update, then edit again.",
       };
     if (/unknown edit op "(set|reset)_station"/.test(answer.error))
       return {
         state: "refused",
         message:
-          "That machine runs an older cast that cannot edit the flow's steps. Update it with cast update, then edit again.",
+          "That machine runs an older swarm that cannot edit the flow's steps. Update it with swarm update, then edit again.",
       };
     return {
       state: "refused",
       message: answer.error
-        .replace(/^.*?\.codecast\/line\.toml: /, "")
+        .replace(/^.*?\.(?:swarm|codecast)\/line\.toml: /, "")
         .replace(/^\[line(\.\w+)?\]\s*/, ""),
     };
   }

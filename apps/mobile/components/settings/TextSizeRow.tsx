@@ -1,7 +1,7 @@
 // Settings › Appearance › Text size: Small, Medium or Large text on this
 // phone (lib/textSize.ts).
 import { useCallback } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { showActionSheet } from "@/lib/popups";
 import { TEXT_SIZES } from "@/lib/textSize";
 import { useTextSize } from "@/hooks/useTextSize";

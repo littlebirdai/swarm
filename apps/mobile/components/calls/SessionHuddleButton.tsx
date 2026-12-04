@@ -2,12 +2,12 @@ import { TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   CHANNEL_HUDDLE_WARNING_SIZE,
   parseRoomKey,
   sessionRoomKey,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 import { Text } from "@/components/Themed";
 import { Theme, themedStyles, useTheme } from "@/constants/Theme";
 import { joinCall, startHuddle } from "@/lib/calls/callManager";

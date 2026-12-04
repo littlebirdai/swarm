@@ -1,4 +1,4 @@
-// Pure resolution logic for `cast blame` (blame.ts wraps these with db access;
+// Pure resolution logic for `swarm blame` (blame.ts wraps these with db access;
 // tests hit them directly with bun:test).
 //
 // Attribution model: the CLI runs `git blame --porcelain` locally and sends the
@@ -14,7 +14,7 @@ import {
   COMMIT_DEADLINE_SLACK_MS,
   MIN_LINE_MATCH_LEN,
   overlapLineSet,
-} from "@codecast/blame";
+} from "@swarm/blame";
 
 export const MIN_SHA_PREFIX = 7;
 export { MIN_LINE_MATCH_LEN };

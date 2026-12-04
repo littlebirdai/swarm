@@ -1,5 +1,5 @@
-import { isRecoveryContinueClientId } from "@codecast/agent-clients/apiErrorBanner";
-import { isTaggedDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { isRecoveryContinueClientId } from "@swarm/agent-clients/apiErrorBanner";
+import { isTaggedDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { isInterruptControlMessage } from "./interrupt-control";
 
 export type PendingMessage = {

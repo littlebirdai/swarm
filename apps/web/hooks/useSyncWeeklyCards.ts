@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-weekly-cards";
+export * from "@swarm/client-hooks/use-sync-weekly-cards";

@@ -13,7 +13,7 @@ Every call needs only:
 - `Authorization: Bearer <tokens.access_token>`
 - `ChatGPT-Account-ID: <tokens.account_id>`, both read from `~/.codex/auth.json`
 
-The spike client also sent the CLI's `User-Agent: codex_cli_rs/<ver> (...) codex_cloud_tasks_tui`. Codecast sends instead the headers its Codex usage meter already sent to `/wham/usage` (`codexBackendHeadersFromAuth` in `codexBackendUsage.ts`: `User-Agent: codex-cli`, `OpenAI-Beta: codex-1`, `originator: Codex Desktop`), so one header builder serves every wham call. Every endpoint below was verified with them too.
+The spike client also sent the CLI's `User-Agent: codex_cli_rs/<ver> (...) codex_cloud_tasks_tui`. Swarm sends instead the headers its Codex usage meter already sent to `/wham/usage` (`codexBackendHeadersFromAuth` in `codexBackendUsage.ts`: `User-Agent: codex-cli`, `OpenAI-Beta: codex-1`, `originator: Codex Desktop`), so one header builder serves every wham call. Every endpoint below was verified with them too.
 
 The web app sends extra anti-abuse headers on create. Neither create nor follow-up needs them.
 
@@ -29,7 +29,7 @@ Parse `detail` and `error.message`.
 
 Every task created today records on its assistant turn:
 
-- `thread_events.events`: Codex **app-server v2 notifications**, the same protocol codecast already speaks in `packages/cli/src/codex-app-server.ts`.
+- `thread_events.events`: Codex **app-server v2 notifications**, the same protocol swarm already speaks in `packages/cli/src/codex-app-server.ts`.
   - Methods seen: `thread/started`, `thread/status/changed`, `turn/started`, `item/completed`, `rawResponseItem/completed`, `turn/completed`.
   - Item types seen: `userMessage`, `reasoning`, `commandExecution`, `agentMessage`.
   - `threadItemToMessage(item, ts)` in `codex-app-server.ts` converts these. Reuse it; do not write a second parser.
@@ -78,7 +78,7 @@ Both formats must render.
 
 ## Spike artifacts left on the account
 
-Four small tasks on `acme/example`, each titled with "codecast spike":
+Four small tasks on `acme/example`, each titled with "swarm spike":
 
 - ask
 - ask plus follow-up
@@ -89,7 +89,7 @@ Draft PR acme/example#18 was closed and its branch deleted. Validators may creat
 
 ## OpenAI Agents API: facts verified live (2026-10-01)
 
-Two tiny sessions on `gpt-5.6-terra` (both deleted). Recordings are in `packages/cli/src/__fixtures__/openaiAgents/`. The public docs cover the rest; these are what the docs leave out or what codecast relies on:
+Two tiny sessions on `gpt-5.6-terra` (both deleted). Recordings are in `packages/cli/src/__fixtures__/openaiAgents/`. The public docs cover the rest; these are what the docs leave out or what swarm relies on:
 
 - Session ids start with `sess_`. Turns are `turn_`, items `msg_`, `rs_` and `exec_`.
 - `POST /v1/agents/sessions` with `stream: true` answers `201 text/event-stream`. Its first event is `agent.session.created` with the session id. Frames carry `event:` (the type) and no `id:`.

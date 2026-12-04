@@ -6,7 +6,7 @@
 //
 // It lists facts and judges nothing. A project with work planned or in
 // progress (health's rule: an open task or an open plan, on an active project)
-// names its lead by the one rule every surface reads (@codecast/org/orgLead). Work
+// names its lead by the one rule every surface reads (@swarm/org/orgLead). Work
 // outside any project is what the rows already say: an open plan with no
 // project, open tasks with neither, and an area of commits and sessions that
 // resolved to no project. A task is open work only when the project's board
@@ -16,7 +16,7 @@
 // counts a person sees when they click through. Whether to wrap, share or
 // split a lead is the Head of People's reading.
 
-import { projectLeadOf, type LeadRole } from "@codecast/org/orgLead";
+import { projectLeadOf, type LeadRole } from "@swarm/org/orgLead";
 import {
   initiativeChain,
   initiativeStanding,
@@ -31,9 +31,9 @@ import {
   type InitiativeRow,
   type MetricReading,
   type MetricStanding,
-} from "@codecast/goals/initiative";
-import { isOnProjectBoard } from "@codecast/tasks";
-import { openPlansOf } from "@codecast/goals/openPlans";
+} from "@swarm/goals/initiative";
+import { isOnProjectBoard } from "@swarm/tasks";
+import { openPlansOf } from "@swarm/goals/openPlans";
 import { isClosedPlan, type ActivityArea } from "./orgActivity";
 
 export type CoverageRole = LeadRole & { handle: string };
@@ -120,7 +120,7 @@ export type CoverageInputs = {
 /** `lead` is the role's handle. `watchers` are the roles on separate lines that list the project while it names none. */
 /** `lead_paused` names the role that would lead the project if it were not paused: a paused
  *  seat drives nothing, so the project counts as without a lead until the person resumes or
- *  replaces it (two of Codecast's three leads were paused and read as leads, 2026-09-21). */
+ *  replaces it (two of Swarm's three leads were paused and read as leads, 2026-09-21). */
 type LeadFacts = {
   lead?: string;
   lead_by?: "owner" | "scope";

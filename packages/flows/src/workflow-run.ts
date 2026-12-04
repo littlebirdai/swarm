@@ -3,7 +3,7 @@
 // conversation, the run page, the routines side panel and the inline
 // conversation card. Pure, so the ordering and the counts have one home.
 
-import { stripMarkdown } from "@codecast/notifications/text";
+import { stripMarkdown } from "@swarm/notifications/text";
 
 export type RunNodeStatus = "pending" | "running" | "completed" | "failed";
 
@@ -19,14 +19,14 @@ export type RunNodeSession = {
   updated_at?: number;
   agent_type?: string;
   parent_conversation_id?: string;
-  /** The session's pin (`cast state`): its first line is what the station says it did. */
+  /** The session's pin (`swarm state`): its first line is what the station says it did. */
   state?: string;
   state_status?: string;
   /** The pin's json block, whole: what the station reported for its edges. */
   result?: string;
   /** The session was killed; with no message, it never started. */
   killed?: boolean;
-  /** Its last `cast task handoff` on the run's task: how a builder ended. */
+  /** Its last `swarm task handoff` on the run's task: how a builder ended. */
   handoff?: { status: string; note?: string; at?: number };
 };
 

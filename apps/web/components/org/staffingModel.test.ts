@@ -34,8 +34,8 @@ import {
   REVIEW_START_GRACE_MS,
 } from "./staffingModel";
 import type { OrgTree } from "./orgTypes";
-import { AVATAR_KEYS } from "@codecast/org/orgAvatars";
-import { ORG_CHANGE_APPLY_RANK } from "@codecast/org/orgProposal";
+import { AVATAR_KEYS } from "@swarm/org/orgAvatars";
+import { ORG_CHANGE_APPLY_RANK } from "@swarm/org/orgProposal";
 
 const P = ORG_STAFFING_FIXTURE_PROPOSAL;
 const H = ORG_STAFFING_FIXTURE_HEALTH;
@@ -586,7 +586,7 @@ describe("the org feeders follow the workspace pointer", () => {
       );
       const shim = src
         .trim()
-        .match(/^export \* from "@codecast\/client-hooks\/([^"]+)";?$/);
+        .match(/^export \* from "@swarm\/client-hooks\/([^"]+)";?$/);
       if (shim) {
         src = readFileSync(
           join(
@@ -691,7 +691,7 @@ describe("where a proposal came from (S15)", () => {
   test("the queue card finds its proposal in the decision's context", () => {
     expect(
       proposalRefInContext(
-        "Summary.\n\n[Open op-12 on the org page](https://codecast.sh/org?proposal=op-12)\n\n- create role",
+        "Summary.\n\n[Open op-12 on the org page](https://swarm.littlebird.ai/org?proposal=op-12)\n\n- create role",
       ),
     ).toBe("op-12");
     expect(proposalRefInContext("[Open](/org?proposal=OP-3)")).toBe("op-3");

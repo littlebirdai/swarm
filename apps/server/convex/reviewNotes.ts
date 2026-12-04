@@ -1,4 +1,4 @@
-// Review notes: what `cast review` writes, lists and hands to a session.
+// Review notes: what `swarm review` writes, lists and hands to a session.
 //
 // A note is a comment on a file and a line, so it is a review_comments row and
 // the web diff view already renders it (codeComments.listForFile). What is new
@@ -36,7 +36,7 @@ import {
   deliveredOutcome,
   type ReviewVerdict,
   type SendOutcome,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import { sessionWaiting } from "./lib/sendOutcome";
 import { codeAnchorValidator } from "./lib/codeAnchorValidator";
 
@@ -90,7 +90,7 @@ export const add = mutation({
     diff_identity: v.optional(v.string()),
     workspace: v.optional(v.union(v.literal("personal"), v.literal("team"))),
     team_id: v.optional(v.id("teams")),
-    // A line reviewer's finding (cast task verdict --note): the task it was
+    // A line reviewer's finding (swarm task verdict --note): the task it was
     // found on, its severity, and the disposition the reviewer accepted.
     task_id: v.optional(v.id("tasks")),
     // The reviewer's session, as the CLI knows it (its agent session id).
@@ -133,7 +133,7 @@ export const add = mutation({
       resolved: false,
       created_at: now,
       updated_at: now,
-      codecast_origin: true,
+      swarm_origin: true,
       workspace: data.workspaceKey,
       git_root: args.git_root,
       diff_identity: args.diff_identity,
@@ -361,7 +361,7 @@ export const send = mutation({
     stale_ids: v.optional(v.array(v.id("review_comments"))),
     /** The batch's page, when the caller knows it. */
     url: v.optional(v.string()),
-    /** Resolve the notes once they are sent (`cast review send --resolve`). */
+    /** Resolve the notes once they are sent (`swarm review send --resolve`). */
     resolve: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -402,7 +402,7 @@ export const send = mutation({
 
 /**
  * Deliver a batch of notes to a session as one message, oldest first, and
- * stamp each note sent. The worktree batch (`cast review send`), the notes
+ * stamp each note sent. The worktree batch (`swarm review send`), the notes
  * handed over from a pull request (reviews.handPendingToSession) and a
  * submitted review (reviews.deliverSubmittedReview) all come through here, so
  * a session reads the same shape whichever surface wrote the notes. A review
@@ -516,7 +516,7 @@ async function resolveSentRows(
   return { open_ids: open, reason };
 }
 
-/** One note by id, for `cast review rm` / `edit` to confirm before acting. */
+/** One note by id, for `swarm review rm` / `edit` to confirm before acting. */
 export const get = query({
   args: {
     api_token: v.optional(v.string()),

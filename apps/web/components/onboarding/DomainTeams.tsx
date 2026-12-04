@@ -1,13 +1,13 @@
 "use client";
-// Teams already on codecast at the person's work domain (convex/teamDiscovery),
+// Teams already on swarm at the person's work domain (convex/teamDiscovery),
 // shown above "Start your team" so a coworker's team is one press away instead
 // of a second team being made beside it. Asking sends the admins a request.
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Users } from "lucide-react";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 
 export function DomainTeams() {

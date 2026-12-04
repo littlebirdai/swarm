@@ -20,13 +20,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { watchProblem, type WatchKind } from "@codecast/ingest/ingest";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { watchProblem, type WatchKind } from "@swarm/ingest/ingest";
 import {
   monitorProblem,
   type AlertNotifyInput,
   type AlertRoute,
-} from "@codecast/ingest/metricMonitor";
+} from "@swarm/ingest/metricMonitor";
 import { useOpsWatches } from "../../hooks/useSyncOps";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useInboxStore } from "../../store/inboxStore";
@@ -457,7 +457,7 @@ export function QueryEditor({
       : watch.query_kind === "insight"
         ? "PostHog insight"
         : watch.query_kind === "volume"
-          ? "Codecast's count"
+          ? "Swarm's count"
           : "App reader";
   return (
     <div

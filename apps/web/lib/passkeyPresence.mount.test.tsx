@@ -17,7 +17,7 @@ import {
   DENY,
   NOT_CONFIRMED,
   presenceRequiredMessage,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { AGENT_TAB_KEY } from "./desktopHandoff";
 
 // Each prompt answers with its action button unless a test says otherwise.
@@ -45,7 +45,7 @@ const fakeToast = Object.assign(
 mock.module("sonner", () => ({ ...realSonner, toast: fakeToast }));
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://codecast.sh/vault",
+  url: "https://swarm.littlebird.ai/vault",
 });
 const opened: string[] = [];
 const restoreGlobals = replaceGlobals({
@@ -125,14 +125,14 @@ function setCredentials(over: Partial<Credentials> = {}) {
 
 const AUTH_OPTIONS = {
   challenge: "Y2hhbGxlbmdl",
-  rpId: "codecast.sh",
+  rpId: "swarm.littlebird.ai",
   allowCredentials: [{ id: "AQIDBA", type: "public-key" }],
   userVerification: "required",
   timeout: 120000,
 };
 const REG_OPTIONS = {
   challenge: "Y2hhbGxlbmdl",
-  rp: { id: "codecast.sh", name: "Codecast" },
+  rp: { id: "swarm.littlebird.ai", name: "Swarm" },
   user: { id: "dXNlcg", name: "a@b.c", displayName: "A" },
   pubKeyCredParams: [{ type: "public-key", alg: -7 }],
   excludeCredentials: [],
@@ -211,7 +211,7 @@ describe("confirmPresence", () => {
     expect(client.calls[0].args).toEqual({
       action: "reveal",
       target: "sec-1",
-      origin: "https://codecast.sh",
+      origin: "https://swarm.littlebird.ai",
     });
     expect(client.calls[1].args.challenge_id).toBe("ch-1");
     // The finish, which the /confirm page also makes, never carries the grant string.
@@ -296,7 +296,7 @@ describe("confirmPresence", () => {
       "passkeys:presenceFinish",
     ]);
     expect(client.calls[1].args).toEqual({
-      origin: "https://codecast.sh",
+      origin: "https://swarm.littlebird.ai",
       grant: undefined,
     });
     expect(client.calls[2].args.name).toBe("Chrome on Mac");
@@ -339,13 +339,15 @@ describe("confirmPresence", () => {
   test("the desktop app opens /confirm in the browser and goes on when the challenge is granted", async () => {
     Object.defineProperty(dom.window.navigator, "userAgent", {
       value:
-        "Mozilla/5.0 (Macintosh) Codecast/1.1.200 Chrome/140.0 Electron/44.0.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh) Swarm/1.1.200 Chrome/140.0 Electron/44.0.0 Safari/537.36",
       configurable: true,
     });
     const client = fakeClient({ "passkeys:presenceBegin": () => begun });
     const done = confirmPresence(client as any, "approve", "d-1");
     await new Promise((r) => setTimeout(r, 0));
-    expect(opened).toEqual([`https://codecast.sh${confirmPath("ch-1")}`]);
+    expect(opened).toEqual([
+      `https://swarm.littlebird.ai${confirmPath("ch-1")}`,
+    ]);
     expect(toasts.at(-1)?.title).toBe("Confirm in your browser");
     client.push({
       purpose: "presence",

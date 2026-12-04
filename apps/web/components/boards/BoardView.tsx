@@ -10,7 +10,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useConvex } from "convex/react";
 import { toast } from "sonner";
 import { Map as MapIcon, Minus, Plus, Scan, ScanSearch } from "lucide-react";
-import type { ArtifactPosition } from "@codecast/artifacts";
+import type { ArtifactPosition } from "@swarm/artifacts";
 import {
   boardArtFor,
   BOARD_TEMPLATES,
@@ -33,8 +33,8 @@ import {
   unionBox,
   type Box,
   type Pt,
-} from "@codecast/artifacts/board";
-import { newElementKey } from "@codecast/artifacts";
+} from "@swarm/artifacts/board";
+import { newElementKey } from "@swarm/artifacts";
 import {
   useLiveComments,
   useLiveElements,
@@ -70,7 +70,7 @@ import {
   placeImage,
   serializeSelection,
 } from "./boardActions";
-import { parsePublishedPageUrl } from "@codecast/entities";
+import { parsePublishedPageUrl } from "@swarm/entities";
 import type { BoardEl, BoardTool } from "./boardTypes";
 import { drawOrder, fitBox } from "./boardFrame";
 import { BoardMinimap } from "./BoardMinimap";

@@ -13,8 +13,8 @@
 //   2. refuse while the tree is behind origin/main (a snapshot push from a
 //      stale tree deletes newer functions from prod, the 2026-07-15 outage);
 //   3. take a signature of every file that ships;
-//   4. run the whole-program typecheck (`cast check convex`; a plain tsc when
-//      cast is not on PATH) and stop on any error;
+//   4. run the whole-program typecheck (`swarm check convex`; a plain tsc when
+//      swarm is not on PATH) and stop on any error;
 //   5. push once (`convex dev --once --typecheck disable`);
 //   6. take the signature again. If it moved, the push may have bundled a
 //      mid-edit state, so it is dirty again and goes around once more.

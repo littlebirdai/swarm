@@ -4,7 +4,7 @@
 // daemon, so a secret echoed by a command or pasted into a prompt becomes
 // `[redacted:known:<name>]` before the transcript syncs (docs/architecture/vault.md).
 //
-// The store's 60 s tick calls refresh(), and so does every `cast vault` read
+// The store's 60 s tick calls refresh(), and so does every `swarm vault` read
 // before it hands a value out (refreshDaemonRedaction). That asks
 // /cli/vault/redaction-version, a cheap query, and fetches
 // /cli/vault/redaction-values only when the version moved. Values live in this closure and nowhere else: nothing here logs,

@@ -3,7 +3,7 @@
 // carries the instance, its checkout and the secrets a person typed, each
 // sealed to this device's provider-key public key. The daemon decrypts every
 // secret into a 0600 file of its own, then runs the very command a person
-// would at the terminal, `cast org template bind`, with `--secret key=path`.
+// would at the terminal, `swarm org template bind`, with `--secret key=path`.
 // The value therefore reaches the server only as ciphertext this device alone
 // can open, and the CLI's own rule (a path recorded by hash, contents never
 // leaving the machine) holds unchanged. Pure w.r.t. the runner and the config
@@ -14,7 +14,7 @@ import {
   ORG_TEMPLATE_SECRETS_DIR,
   type OrgTemplateBindArgs,
   type OrgTemplateBindResult,
-} from "@codecast/org-templates/orgTemplateBind";
+} from "@swarm/org-templates/orgTemplateBind";
 import { decryptProviderKeyPayload } from "./providerKeyCrypto.js";
 import { atomicWriteFile } from "./atomicWrite.js";
 
@@ -134,7 +134,7 @@ export async function runOrgTemplateBind(
     const tail = said
       ? said.replace(/^error:\s*/i, "")
       : lines.slice(-6).join("\n");
-    throw new Error(tail || `cast org template bind exited ${res.code}`);
+    throw new Error(tail || `swarm org template bind exited ${res.code}`);
   }
   let receipt: any = {};
   try {

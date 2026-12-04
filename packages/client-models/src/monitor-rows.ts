@@ -28,9 +28,9 @@
 //      completed/failed notification keyed by the original tool-use-id.
 //   Plus a TaskStop tool_use naming the task id → "stopped".
 
-import { AGENT_IDLE_GRACE_MS } from "@codecast/sessions/agentStatus";
-import { type OpenTaskReport } from "@codecast/sessions/openTasks";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
+import { AGENT_IDLE_GRACE_MS } from "@swarm/sessions/agentStatus";
+import { type OpenTaskReport } from "@swarm/sessions/openTasks";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
 
 export type MonitorStatus = "watching" | "ended" | "timed_out" | "stopped";
 

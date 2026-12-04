@@ -12,12 +12,12 @@ import { mintSetupToken, splitPresentedToken } from "@platform/auth/convex";
 import {
   cpuBusy,
   type MachineResourceSnapshot,
-} from "@codecast/machines/systemResources";
+} from "@swarm/machines/systemResources";
 import {
   TEAM_HOST_JOIN_STALE_MS,
   isLinuxUserName,
   pickLinuxUser,
-} from "@codecast/machines/teamHosts";
+} from "@swarm/machines/teamHosts";
 import { mutation, query } from "./functions";
 import { requireUserOrToken } from "./lib/auth";
 import { verifyApiToken } from "./apiTokens";
@@ -95,7 +95,7 @@ async function queueMemberCommand(
 }
 
 // ---------------------------------------------------------------------------
-// Registering a machine (run on the box by its admin: `cast hosts team register`)
+// Registering a machine (run on the box by its admin: `swarm hosts team register`)
 // ---------------------------------------------------------------------------
 
 /**
@@ -278,7 +278,7 @@ export async function performRemoveTeamHostMember(
 
 /**
  * Queue the admin daemon to take a member off the box: daemon stopped, login
- * locked, keys and codecast login removed, home kept (removeUserRootScript).
+ * locked, keys and swarm login removed, home kept (removeUserRootScript).
  * A join that never got anywhere has nothing on the box to undo.
  */
 async function takeOffMachine(
@@ -730,7 +730,7 @@ export async function listTeamHostsFor(ctx: QueryCtx, userId: Id<"users">) {
   return out;
 }
 
-/** Every team machine on the viewer's teams, with its members and load: the web feeder and `cast hosts team ls`. */
+/** Every team machine on the viewer's teams, with its members and load: the web feeder and `swarm hosts team ls`. */
 export const list = query({
   args: { api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {

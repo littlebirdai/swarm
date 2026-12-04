@@ -4,7 +4,7 @@
 // note, and "Send to agent" opens the command palette in pick mode (the doc's
 // owning session promoted on top, then every session). On pick it compiles the
 // annotations (formatDocFeedback) and posts them to that session as a normal
-// user turn via pendingMessages.sendMessageToSession — the same rail cast send
+// user turn via pendingMessages.sendMessageToSession — the same rail swarm send
 // uses — then clears the batch and leaves review mode.
 
 import { useState, useCallback } from "react";

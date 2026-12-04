@@ -4,12 +4,12 @@
  * The classification matters because a wrong "mutating" verdict spams the
  * thread with identical pictures, and a wrong "read-only" verdict loses the
  * one capture that documented a page change. The dedupe store matters because
- * every `cast` invocation is a fresh process — it only works if it survives on
+ * every `swarm` invocation is a fresh process — it only works if it survives on
  * disk.
  */
 
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -185,7 +185,7 @@ describe("maybeAutoShot (engine-agnostic seam)", () => {
     // Pin the setting on: the test process runs under an agent env, where the
     // audience default is off (autoShotsEnabled).
     const dir = tmp();
-    const restoreEnv = patchEnv({ CODECAST_DIR: dir });
+    const restoreEnv = patchEnv({ SWARM_DIR: dir });
     try {
       setAutoShots(true, dir);
       const src = {
@@ -221,7 +221,7 @@ describe("maybeAutoShot (engine-agnostic seam)", () => {
 
   test("a failing capture is silent, never a thrown error", async () => {
     const dir = tmp();
-    const restoreEnv = patchEnv({ CODECAST_DIR: dir });
+    const restoreEnv = patchEnv({ SWARM_DIR: dir });
     try {
       setAutoShots(true, dir);
       const out = await maybeAutoShot({

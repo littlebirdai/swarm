@@ -3,7 +3,7 @@ import {
   createGuestRealm,
   encodeLine,
   type GuestRealm,
-} from "@codecast/ext-runner/isolation";
+} from "@swarm/ext-runner/isolation";
 import {
   HOST_METHODS,
   type HostChildMessage,

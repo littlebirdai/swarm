@@ -33,7 +33,7 @@ import type {
 import {
   deviceCodePrompt,
   codePasteSignInUrl,
-} from "@codecast/provider-keys/oauthCodePaste";
+} from "@swarm/provider-keys/oauthCodePaste";
 import { log } from "./daemon-log.js";
 import { pushCredentialToRemoteHosts } from "./remote-credential-push.js";
 import type { SyncService } from "./syncService.js";

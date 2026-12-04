@@ -1,4 +1,4 @@
-import { parseGoalMessage } from "@codecast/messages/sessionGoal";
+import { parseGoalMessage } from "@swarm/messages/sessionGoal";
 import {
   isCommandMessage,
   isStrippedCommand,
@@ -10,37 +10,37 @@ import {
   commandExpansionName,
   isCodexTurnAbortedMessage,
   isInterruptNotice,
-} from "@codecast/render/conversation-processor";
-import { hasAgentSetupMarker } from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/render/conversation-processor";
+import { hasAgentSetupMarker } from "@swarm/capabilities/agentToolSetup";
 import {
   isBootstrapPrompt,
   isPollResponsePayload,
   parseWorkflowHarnessFrame,
   sessionMessageIntentOf,
-} from "@codecast/messages/machineMessages";
-import { parseScreenRecordingMessage } from "@codecast/calls/screenRecording";
+} from "@swarm/messages/machineMessages";
+import { parseScreenRecordingMessage } from "@swarm/calls/screenRecording";
 import {
   classifyApiErrorBanner,
   isNoResponseStub,
   CLIENT_ERROR_BANNER_PREFIX,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import {
   isAgentSwitchNotice,
   parseAgentSwitchNotice,
   isModelSwitchCommandName,
   isModelSwitchStdout,
   modelSwitchStdoutLabel,
-} from "@codecast/agent-clients/agentSwitch";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { parseVaultReady } from "@codecast/secrets/vaultMessages";
-import { isSessionEscalationMessage } from "@codecast/messages/machineMessages";
-import { parseSessionEscalation } from "@codecast/messages/sessionEscalation";
+} from "@swarm/agent-clients/agentSwitch";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { parseVaultReady } from "@swarm/secrets/vaultMessages";
+import { isSessionEscalationMessage } from "@swarm/messages/machineMessages";
+import { parseSessionEscalation } from "@swarm/messages/sessionEscalation";
 import {
   isMachineSwitchNotice,
   parseMachineSwitchNotice,
-} from "@codecast/machines/machineSwitch";
-import { isAskTool, isShellTool } from "@codecast/render/toolKinds";
-import { isPlanWriteToolCall } from "@codecast/render/toolCall";
+} from "@swarm/machines/machineSwitch";
+import { isAskTool, isShellTool } from "@swarm/render/toolKinds";
+import { isPlanWriteToolCall } from "@swarm/render/toolCall";
 import {
   isBackgroundBashToolCall,
   parseTaskNotificationBlock,
@@ -49,12 +49,9 @@ import {
   isCompactionSummaryMessage,
   stripMentionContext,
   stripPastedContent,
-} from "@codecast/messages/machineMessages";
-import {
-  jointAuthors,
-  parseJointMessage,
-} from "@codecast/messages/jointMessage";
-import { parseLineChat } from "@codecast/line/lineChat";
+} from "@swarm/messages/machineMessages";
+import { jointAuthors, parseJointMessage } from "@swarm/messages/jointMessage";
+import { parseLineChat } from "@swarm/line/lineChat";
 import {
   parseInboundSessionMessage,
   isSessionMessage,
@@ -71,7 +68,7 @@ import {
   parseChatWakePrompt,
   parseHuddleSummaryTag,
   isToolResultCarrier,
-} from "@codecast/render/session-message";
+} from "@swarm/render/session-message";
 import {
   parseCastCommandString,
   stripCdPrefix,
@@ -82,11 +79,11 @@ import {
   type ParsedCastCommand,
   type DecideArgs,
 } from "../cast-command";
-import { hasRichMarkdown } from "@codecast/render/rich-markdown";
+import { hasRichMarkdown } from "@swarm/render/rich-markdown";
 import {
   parseContextRecovery,
   parseSessionHandoff,
-} from "@codecast/messages/session-handoff";
+} from "@swarm/messages/session-handoff";
 import type {
   Message,
   ParsedApiError,
@@ -263,7 +260,7 @@ export function parseApiErrorContent(
   }
 
   // Banner detection (auth / limit / connection / fatal) shares the backend's
-  // classifier in @codecast/messages/machineMessages: anchored prefixes + a length cap
+  // classifier in @swarm/messages/machineMessages: anchored prefixes + a length cap
   // keep a long prose reply that merely opens like a banner from rendering as
   // a card. The generic "API Error:"-prefixed form keeps its original anchored
   // match (no cap) so a long JSON error payload still renders as the error card.
@@ -814,7 +811,7 @@ export function classifyUserMessage(
   if (STICKY_NOISE_PREFIXES.some((p) => displayable.startsWith(p))) {
     return { kind: "noise" };
   }
-  // `cast send --raw` drops the session-message wrapper (the flag is for
+  // `swarm send --raw` drops the session-message wrapper (the flag is for
   // slash commands). The body still arrives as a user-role turn, so without
   // this it renders under the human's name and avatar.
   const unwrappedReport = parseUnwrappedSessionReport(t);
@@ -932,14 +929,14 @@ export function isAlwaysVisibleToolCall(
   // (a watch, a detached command, a running multi-agent fleet, a loop's next
   // fire), not a transient tool step. A sent file is here for a different
   // reason: it is addressed to the reader. Folding a delivery into a receipt
-  // chip is how the file went unseen in the first place. `cast decide` is the
+  // chip is how the file went unseen in the first place. `swarm decide` is the
   // authored twin of AskUserQuestion — the card is the ask, not a command.
   // A command whose output carries the setup marker holds a card the person
   // must act on (AgentToolSetupCard), so it stays out of the receipt too.
-  // A `cast say` is the agent talking to the reader, so it reads as prose.
-  // A `cast flow` command that draws a flow object (a run its card follows
+  // A `swarm say` is the agent talking to the reader, so it reads as prose.
+  // A `swarm flow` command that draws a flow object (a run its card follows
   // live, a flow the session defined) stays visible like a running workflow.
-  // A `cast vault request` card holds the field the person fills. A workflow
+  // A `swarm vault request` card holds the field the person fills. A workflow
   // agent's StructuredOutput is what its whole session was run to produce.
   if (hasAgentSetupMarker(result?.content)) return true;
   return (
@@ -960,12 +957,12 @@ export function isAlwaysVisibleToolCall(
   );
 }
 
-/** A `cast say`: the agent's words to the person, carried by the command line. */
+/** A `swarm say`: the agent's words to the person, carried by the command line. */
 export function isSayToolCall(tc: ToolCall): boolean {
   return sayTextOf(parseCastCommand(tc)) !== null;
 }
 
-// What a clean thread keeps of an agent's tool calls beside its `cast say`s:
+// What a clean thread keeps of an agent's tool calls beside its `swarm say`s:
 // the ones addressed to the person or waiting on them (a question, a
 // decision, a field to fill, a delivered file, a setup card to act on).
 export function isCleanVisibleToolCall(
@@ -996,7 +993,7 @@ export function isToolReceiptRow(msg: Message, showThinking: boolean): boolean {
 
 // The decision this row's own CLI output named: its Convex id when printed,
 // else its short id (`sd-N`). Verb-specific: a compound command
-// (`cast decide cancel; cast decide "…"`) prints several ids, and the ask's
+// (`swarm decide cancel; swarm decide "…"`) prints several ids, and the ask's
 // `id:` line must not be read as the cancel's target. An ask piped through
 // `tail` loses its `id:` line, so the listing line that pairs a short id with
 // the question (`● sd-12  <question>`) names it too.

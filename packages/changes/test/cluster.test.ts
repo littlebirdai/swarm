@@ -39,7 +39,7 @@ const holding = (stories: LayerZeroStory[], sha: string) =>
 const COMMITTER = "jx7bptrwftzn5n82mbhxtm02ks8fg9ra";
 const FIXTURES = "jx778f85yqqw98xjyxyym30s1s8favmm";
 
-describe("the 2026-10-02 codecast day", () => {
+describe("the 2026-10-02 swarm day", () => {
   const commits = day("2026-10-02");
   const r = build({ commits, visible: sessionsOf(commits) });
 
@@ -172,7 +172,7 @@ describe("the 2026-10-02 codecast day", () => {
   });
 });
 
-describe("the 2026-10-01 codecast day", () => {
+describe("the 2026-10-01 swarm day", () => {
   const commits = day("2026-10-01");
   const r = build({
     commits,

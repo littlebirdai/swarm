@@ -1,4 +1,4 @@
-// The AgentWatch graph (Union's outreach/line/agentwatch.cast at 468147358d,
+// The AgentWatch graph (Union's outreach/line/agentwatch.swarm at 468147358d,
 // 2026-10-07) as its workflows row holds it: the real stations and edges,
 // with stand-in prompts that keep the real shape (shared sections, step refs).
 // Regenerate from the .cast file with the parser; never hand edit.

@@ -61,14 +61,14 @@ test("windows and linux share the colour images, macOS does not", () => {
 });
 
 test("the tooltip counts what is waiting", () => {
-  assert.equal(trayIconState(0, "darwin").tooltip, "Codecast");
+  assert.equal(trayIconState(0, "darwin").tooltip, "Swarm");
   assert.equal(
     trayIconState(1, "darwin").tooltip,
-    "Codecast · 1 session needs input",
+    "Swarm · 1 session needs input",
   );
   assert.equal(
     trayIconState(4, "darwin").tooltip,
-    "Codecast · 4 sessions need input",
+    "Swarm · 4 sessions need input",
   );
 });
 

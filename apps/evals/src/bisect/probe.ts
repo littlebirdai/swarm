@@ -6,11 +6,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
-import type {
-  Candidate,
-  RenderClass,
-  RunRow,
-} from "@codecast/evals-api/evalsApi";
+import type { Candidate, RenderClass, RunRow } from "@swarm/evals-api/evalsApi";
 import {
   renderBatch as renderBatchAt,
   renderClasses as renderClassesWith,
@@ -89,7 +85,7 @@ const POLL_MS = 10_000;
  * The real env: each probe is a tree from prepareTreeAt (patch applied), a
  * load check (baseLoadErrors: a surface that does not load at that commit is
  * a skip, never a crash of the bisect), this checkout's tool running `check`
- * there with CODECAST_EVALS_REPO_ROOT at the tree, and the tree dropped.
+ * there with SWARM_EVALS_REPO_ROOT at the tree, and the tree dropped.
  */
 export function treeEnv(
   surface: string,
@@ -125,8 +121,8 @@ export function treeEnv(
           cwd: made.wt,
           env: {
             ...process.env,
-            CODECAST_EVALS_REPO_ROOT: made.wt,
-            CODECAST_EVALS_HARNESS_ROOT: REPO_ROOT,
+            SWARM_EVALS_REPO_ROOT: made.wt,
+            SWARM_EVALS_HARNESS_ROOT: REPO_ROOT,
           },
           stdout: "pipe",
           stderr: "pipe",

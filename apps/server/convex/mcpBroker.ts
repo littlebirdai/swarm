@@ -11,7 +11,7 @@ import {
   isBrokerToolName,
   normalizeReadAllowlist,
   scrubBrokerText,
-} from "@codecast/connectors/mcp-broker-policy";
+} from "@swarm/connectors/mcp-broker-policy";
 import {
   brokerConnectionServes,
   INITIAL_BROKER_CONNECTION_STATE,
@@ -19,9 +19,9 @@ import {
   transitionBrokerCall,
   transitionBrokerConnection,
   type BrokerCallEvent,
-} from "@codecast/connectors/mcp-broker-state";
-import { MAX_BROKER_RESULT_BYTES } from "@codecast/connectors/mcp-broker-upstream";
-import { brokerCredentialPinRefusal } from "@codecast/connectors/mcp-broker-credential-pin";
+} from "@swarm/connectors/mcp-broker-state";
+import { MAX_BROKER_RESULT_BYTES } from "@swarm/connectors/mcp-broker-upstream";
+import { brokerCredentialPinRefusal } from "@swarm/connectors/mcp-broker-credential-pin";
 import { internalMutation, mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";

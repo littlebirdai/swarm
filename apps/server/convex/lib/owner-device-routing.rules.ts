@@ -1,7 +1,7 @@
 import {
   cloudHostManaged,
   cloudPlacementFor,
-} from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudPlacement";
 import type { Id } from "../_generated/dataModel";
 import { pickOwnerDevice, type RoutableDevice } from "../deviceRouting";
 

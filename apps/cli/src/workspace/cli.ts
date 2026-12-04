@@ -1,5 +1,5 @@
 /**
- * `cast workspace` CLI subcommand wiring.
+ * `swarm workspace` CLI subcommand wiring.
  *
  * Subcommands: init, acquire, root, path, status, heal, browser, destroy, ls, and the
  * `pool` group (status, warm, drain) for the warm worktree pool.
@@ -89,12 +89,10 @@ export function registerWorkspaceCommand(program: Command): void {
     .description(commandGroup("workspace").description);
 
   // -----------------------------------------------------------------------
-  // cast workspace init
+  // swarm workspace init
   // -----------------------------------------------------------------------
   ws.command("init")
-    .description(
-      "Generate .codecast/workspace.toml from project auto-detection",
-    )
+    .description("Generate .swarm/workspace.toml from project auto-detection")
     .option("--force", "Overwrite existing manifest")
     .action(async (opts: { force?: boolean }) => {
       const repoRoot = findRepoRoot();
@@ -112,7 +110,7 @@ export function registerWorkspaceCommand(program: Command): void {
     });
 
   // -----------------------------------------------------------------------
-  // cast workspace acquire <name>
+  // swarm workspace acquire <name>
   // -----------------------------------------------------------------------
   ws.command("acquire <name>")
     .description("Create or attach to a workspace by name")
@@ -131,7 +129,7 @@ export function registerWorkspaceCommand(program: Command): void {
     )
     .option(
       "--rewind <session[@line]>",
-      "The files as they stood at a point in a session: its turn snapshot at message <line> (cast read numbering; default: the newest), on a new branch at that snapshot's base commit with the snapshot's edits left uncommitted. Pair with `cast fork --at <line>` to continue the conversation from that tree",
+      "The files as they stood at a point in a session: its turn snapshot at message <line> (swarm read numbering; default: the newest), on a new branch at that snapshot's base commit with the snapshot's edits left uncommitted. Pair with `swarm fork --at <line>` to continue the conversation from that tree",
     )
     .option(
       "--input-root <path>",
@@ -147,7 +145,7 @@ export function registerWorkspaceCommand(program: Command): void {
     .option("--skip-pool", "Bypass the warm pool and set up from scratch")
     .option(
       "--json",
-      "Print the workspace as one JSON line (what `cast spawn --cloud` reads over SSH)",
+      "Print the workspace as one JSON line (what `swarm spawn --cloud` reads over SSH)",
     )
     .action(
       async (
@@ -255,7 +253,7 @@ export function registerWorkspaceCommand(program: Command): void {
     );
 
   // -----------------------------------------------------------------------
-  // cast workspace root
+  // swarm workspace root
   // -----------------------------------------------------------------------
   ws.command("root")
     .description(
@@ -316,7 +314,7 @@ export function registerWorkspaceCommand(program: Command): void {
     );
 
   // -----------------------------------------------------------------------
-  // cast workspace status <name>
+  // swarm workspace status <name>
   // -----------------------------------------------------------------------
   ws.command("status <name>")
     .description("Show workspace state and contract validation")
@@ -346,14 +344,14 @@ export function registerWorkspaceCommand(program: Command): void {
     });
 
   // -----------------------------------------------------------------------
-  // cast workspace path <name>
+  // swarm workspace path <name>
   // -----------------------------------------------------------------------
   // -----------------------------------------------------------------------
-  // cast workspace check — run the repo's verify command from the manifest
+  // swarm workspace check — run the repo's verify command from the manifest
   // -----------------------------------------------------------------------
   ws.command("check")
     .description(
-      "Run the repo's check command ([verify] command in .codecast/workspace.toml) in the current directory; passes with a note when none is configured",
+      "Run the repo's check command ([verify] command in .swarm/workspace.toml) in the current directory; passes with a note when none is configured",
     )
     .action(() => {
       const repoRoot = findRepoRoot();
@@ -370,7 +368,7 @@ export function registerWorkspaceCommand(program: Command): void {
 
   ws.command("path <name>")
     .description(
-      'Print a workspace\'s absolute worktree path (for `cd "$(cast ws path <name>)"`); looks in every worktree of this repository',
+      'Print a workspace\'s absolute worktree path (for `cd "$(swarm ws path <name>)"`); looks in every worktree of this repository',
     )
     .option(
       "--repo <path>",
@@ -388,7 +386,7 @@ export function registerWorkspaceCommand(program: Command): void {
             ? ` in ${roots.length} checkouts of ${repoRoot}`
             : ` in ${repoRoot}`;
         console.error(
-          `Workspace '${name}' not found${searched}. cast ws ls shows a checkout's workspaces; --repo <path> looks in another repository; cast ws acquire ${name} makes one`,
+          `Workspace '${name}' not found${searched}. swarm ws ls shows a checkout's workspaces; --repo <path> looks in another repository; swarm ws acquire ${name} makes one`,
         );
         process.exit(1);
       }
@@ -397,7 +395,7 @@ export function registerWorkspaceCommand(program: Command): void {
     });
 
   // -----------------------------------------------------------------------
-  // cast workspace heal <name>
+  // swarm workspace heal <name>
   // -----------------------------------------------------------------------
   ws.command("heal <name>")
     .description("Re-run setup to recover a broken workspace")
@@ -415,11 +413,11 @@ export function registerWorkspaceCommand(program: Command): void {
     });
 
   // -----------------------------------------------------------------------
-  // cast workspace browser [name]
+  // swarm workspace browser [name]
   // -----------------------------------------------------------------------
   ws.command("browser [name]")
     .description(
-      "Start the workspace's own headless Chrome (manifest [browser] enabled) and print its CDP port; it stops when the flow station that started it ends. `cast browser` does not need it",
+      "Start the workspace's own headless Chrome (manifest [browser] enabled) and print its CDP port; it stops when the flow station that started it ends. `swarm browser` does not need it",
     )
     .option("--stop", "Stop it instead")
     .option("--all", "With --stop: stop every workspace Chrome in this repo")
@@ -464,7 +462,7 @@ export function registerWorkspaceCommand(program: Command): void {
     );
 
   // -----------------------------------------------------------------------
-  // cast workspace destroy <name>
+  // swarm workspace destroy <name>
   // -----------------------------------------------------------------------
   ws.command("force-unlock <name>")
     .description("Show or release a worktree lock")
@@ -494,7 +492,7 @@ export function registerWorkspaceCommand(program: Command): void {
   registerPoolCommands(ws);
 
   // -----------------------------------------------------------------------
-  // cast workspace ls
+  // swarm workspace ls
   // -----------------------------------------------------------------------
   ws.command("ls")
     .description("List all tracked workspaces")
@@ -550,7 +548,7 @@ function printAcquireJson(r: AcquireResult): void {
 }
 
 /**
- * `cast ws pool status | warm | drain` — the warm worktree pool.
+ * `swarm ws pool status | warm | drain` — the warm worktree pool.
  *
  * The daemon maintains this pool on its own, sized by how often the repo has
  * been creating workspaces. These verbs exist to see what it holds, to force a
@@ -669,7 +667,7 @@ function registerPoolCommands(ws: Command): void {
 /** Render a manifest back to TOML for `init` output. Hand-rolled (no dep). */
 function renderManifestToml(m: WorkspaceManifest): string {
   const lines: string[] = [
-    `# .codecast/workspace.toml — generated by 'cast workspace init'`,
+    `# .swarm/workspace.toml — generated by 'swarm workspace init'`,
     `# Detected project type: ${m.detected ?? "none"}`,
     `# Full schema: apps/cli/docs/workspace-toml.md`,
     ``,
@@ -763,7 +761,7 @@ async function resolvePickup(
 ): Promise<ResolvedPickup> {
   const config = readAuthConfig(defaultConfigDir());
   if (!config?.auth_token || !config.convex_url)
-    throw new PickupError("not signed in; run: cast auth");
+    throw new PickupError("not signed in; run: swarm auth");
   const conversation = await fetchPickupConversation(ref, {
     convexUrl: config.convex_url,
     convexSiteUrl: config.convex_site_url,
@@ -784,7 +782,7 @@ async function resolveRewindFromConfig(
 ): Promise<ResolvedRewind> {
   const config = readAuthConfig(defaultConfigDir());
   if (!config?.auth_token || !config.convex_url)
-    throw new PickupError("not signed in; run: cast auth");
+    throw new PickupError("not signed in; run: swarm auth");
   return resolveRewind(
     repoRoot,
     ref,
@@ -811,7 +809,7 @@ function printRewind(r: ResolvedRewind): void {
   );
   if (r.line !== undefined)
     console.log(
-      `  next:    cast fork --at ${r.line} ... then run the fork in this worktree to continue the conversation from this tree`,
+      `  next:    swarm fork --at ${r.line} ... then run the fork in this worktree to continue the conversation from this tree`,
     );
   for (const w of r.warnings) console.error(`  warning: ${w}`);
 }

@@ -2,7 +2,7 @@
 //
 // A 10-minute cron sweep finds people with DIRECT, PERSONAL items sitting
 // unseen — a mention, a comment, chat aimed at them, work handed to them, an
-// agent blocked on a `cast decide` — and sends ONE email batching all of it.
+// agent blocked on a `swarm decide` — and sends ONE email batching all of it.
 // Session-state noise (idle / error / permission) is structurally excluded.
 //
 // Suppression, in order:
@@ -39,13 +39,13 @@ import {
   type DigestSection,
 } from "./templates";
 import { BRAND } from "./render";
-import { decisionOwnerOf } from "@codecast/decisions/decisionAreas";
+import { decisionOwnerOf } from "@swarm/decisions/decisionAreas";
 
 // The scheduling policy — grace, window, cooldown, presence, lookback, the
 // per-sweep and per-section caps, the sweep loop, the unsubscribe token and its
 // one-click headers — lives in @platform/email, which this file was extracted
 // from. The constants and the eligibility rule are re-exported so callers and
-// tests keep importing them from here. Everything below is codecast's: which
+// tests keep importing them from here. Everything below is swarm's: which
 // notification types are worth an email, how a row becomes a digest entry, and
 // where each entry links.
 export {
@@ -230,7 +230,7 @@ export function digestSubject(args: {
     const lead = args.firstPersonalTitle.replace(/\*\*/g, "");
     const rest = args.personalCount + args.chatCount - 1;
     return {
-      subject: rest > 0 ? `${lead} — and ${rest} more` : `${lead} on Codecast`,
+      subject: rest > 0 ? `${lead} — and ${rest} more` : `${lead} on Swarm`,
       preheader,
     };
   }
@@ -277,7 +277,7 @@ export const sweep = internalMutation({
   args: {},
   handler: async (ctx) => {
     // The loop, the eligibility rule and the caps are @platform/email's; every
-    // read and write below is codecast's.
+    // read and write below is swarm's.
     return await runDigestSweep<Digest>(
       {
         // Candidates: anyone with an email-worthy unread notification, or a
@@ -459,7 +459,7 @@ async function buildDigestForUser(
   const personal = worthy.filter(isPersonal);
   const handed = worthy.filter((n) => !isPersonal(n));
 
-  // --- Pending decisions (cast decide) ---
+  // --- Pending decisions (swarm decide) ---
   const pendingDecisions = await ownedPendingDecisions(ctx, userId);
   const newDecisions = pendingDecisions.filter(
     (d) => d.created_at > since && d.created_at <= cutoff,
@@ -625,7 +625,7 @@ export const unsubscribeByToken = internalMutation({
   args: { token: v.string() },
   handler: async (ctx, args) => {
     // Token validation and the idempotent shape are @platform/email's; the
-    // lookup index and the preference write are codecast's.
+    // lookup index and the preference write are swarm's.
     return await unsubscribeWithHooks(args.token, {
       async lookup(token) {
         const user = await ctx.db

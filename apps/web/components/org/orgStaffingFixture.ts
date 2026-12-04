@@ -828,7 +828,7 @@ export const ORG_STAFFING_FIXTURE_BIG_PROPOSAL: OrgProposalRow = (() => {
       name: "Staffing analyzer prompt update",
       short_id: "jx7fmm9",
     },
-    title: "Company review: Codecast",
+    title: "Company review: Swarm",
     summary_md:
       "The ask: bring 111 records in line, then one seat, one project, ten filings and four charters.",
     mode: "review",

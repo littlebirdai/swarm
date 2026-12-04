@@ -25,7 +25,7 @@ export async function popOutPeople(
     await openFacesWindow();
     return;
   }
-  const popup = { name: "codecast-people", width: 320, height: 640 };
+  const popup = { name: "swarm-people", width: 320, height: 640 };
   const outcome = await popOutWindow(
     PEOPLE_ROUTE,
     bridge("openPeopleWindow"),

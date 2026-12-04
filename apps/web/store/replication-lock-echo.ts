@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/replication-lock-echo";
+export * from "@swarm/client-store/replication-lock-echo";

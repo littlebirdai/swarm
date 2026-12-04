@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/store-wake-diagnostics";
+export * from "@swarm/client-store/store-wake-diagnostics";

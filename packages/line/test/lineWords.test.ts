@@ -4,7 +4,7 @@ import {
   failReasonWords,
   lineCommentWords,
 } from "../src/lineWords";
-import { groundedWords, needsWords } from "@codecast/goals/goalsBrief";
+import { groundedWords, needsWords } from "@swarm/goals/goalsBrief";
 
 describe("the line's notes in plain words (learning-loop.md LL6)", () => {
   test("a station that finished with no route after it", () => {

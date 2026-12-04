@@ -2,9 +2,9 @@ import { expect } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CanonicalEvent } from "@codecast/edge-contract";
-import type { ProviderEventIterator } from "@codecast/provider-contract";
-import { it } from "@codecast/effect-kit/effect/testing";
+import type { CanonicalEvent } from "@swarm/edge-contract";
+import type { ProviderEventIterator } from "@swarm/provider-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import {
   ACP_PROFILES,

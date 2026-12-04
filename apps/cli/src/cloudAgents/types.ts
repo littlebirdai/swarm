@@ -24,7 +24,7 @@ import {
   type CloudAgentProviderSpec,
   type CloudAgentSetupKind,
   type CloudAgentSetupRules,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import { githubRepo } from "../cloud/gitOrigin.js";
 import { deviceLabel } from "../remote/device.js";
 import type { ProviderKeyVerdict } from "../providerKeyCrypto.js";
@@ -525,7 +525,7 @@ export class CloudAgentSetupError extends CloudAgentHoldError {
       adapter,
       "changed",
       cloudAgentChangedProblem(adapter.spec, deviceLabel()),
-      `waiting until codecast can read ${adapter.spec.label} again`,
+      `waiting until swarm can read ${adapter.spec.label} again`,
     );
     err.detail = detail;
     return err;

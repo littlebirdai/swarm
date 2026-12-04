@@ -218,7 +218,7 @@ describe("SQLite cache worker coordinator", () => {
     tempDirs.push(dir);
     const blockerAbort = new AbortController();
     void locks.request(
-      "codecast-sqlite-lock:v115:a1:g1",
+      "swarm-sqlite-lock:v115:a1:g1",
       blockerAbort.signal,
       () => new Promise<void>(() => {}),
     );

@@ -16,7 +16,7 @@ import { endStation } from "../workflow/stationProcs.js";
 export const GATE_LIMIT_DEFAULT_S = 2 * 60 * 60;
 
 /**
- * How long one gate run may take: `[guard] timeout_s` in `.codecast/climb.toml`
+ * How long one gate run may take: `[guard] timeout_s` in `.swarm/climb.toml`
  * as committed at the base, else twice the longest gate run this climb has
  * finished, else GATE_LIMIT_DEFAULT_S.
  */
@@ -25,7 +25,7 @@ export function gateLimitS(
   base: string,
   recentMs: readonly number[],
 ): { s: number; from: "declared" | "recent" | "default" } {
-  const text = tryGit(root, ["show", `${base}:.codecast/climb.toml`]);
+  const text = tryGit(root, ["show", `${base}:.swarm/climb.toml`]);
   if (text) {
     try {
       const declared = (Bun.TOML.parse(text) as any)?.guard?.timeout_s;

@@ -1,4 +1,4 @@
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { internalMutation, internalAction, internalQuery } from "./functions";
 import { routeUpWaitingSession } from "./agentTasks";
 import { v } from "convex/values";
@@ -218,7 +218,7 @@ export function shapeSettleTail(
   // closing message. Said out loud, because the last TEXT it wrote ("OTA is
   // live. Now the native build:") reads like a delivery when nothing after it
   // finished. Deliberately NOT triggered by a trailing tool RESULT — an agent
-  // that writes its report, then runs `cast state` / a task comment as its
+  // that writes its report, then runs `swarm state` / a task comment as its
   // last action, ends on a result and settled on purpose.
   // …and not when a user-side TEXT message (a teammate's shutdown request, a
   // human's note) arrived after the final text: the stop then answered
@@ -370,7 +370,7 @@ export const generateIdleSummary = internalAction({
 // check, behind that check's etiquette filters (pinned, agent-spawned fleets,
 // schedule runs, subagents never chime). Those filters are about who gets a
 // notification, not about what a settled row IS — so whole populations (every
-// `cast spawn` audit, every pinned thread) could never be classified and sat
+// `swarm spawn` audit, every pinned thread) could never be classified and sat
 // in Needs You forever. This is the classifier's own gate: it runs for any
 // top-level settled row with content whose agent made no declaration and whose
 // verdict does not already cover this settle.

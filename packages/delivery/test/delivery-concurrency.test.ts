@@ -1,10 +1,10 @@
-import type { PermitsNextRequest } from "@codecast/edge-contract";
+import type { PermitsNextRequest } from "@swarm/edge-contract";
 import { expect } from "bun:test";
 import {
   SupervisorBus,
   type ProviderDeliverOutcome,
-} from "@codecast/edge-supervisor/effect";
-import { it } from "@codecast/effect-kit/effect/testing";
+} from "@swarm/edge-supervisor/effect";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

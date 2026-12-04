@@ -9,7 +9,7 @@ import { convexTest } from "convex-test";
 import schema from "./schema";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type { ChangeCommit } from "@codecast/changes/types";
+import type { ChangeCommit } from "@swarm/changes/types";
 import { editionStats } from "./changes";
 
 setDefaultTimeout(60_000);
@@ -170,7 +170,7 @@ async function setup() {
   );
   await commit(
     "b1",
-    "fix(cli): retry the upload\n\nWhy it broke.\n\nCodecast-Session: jx7bbbb",
+    "fix(cli): retry the upload\n\nWhy it broke.\n\nSwarm-Session: jx7bbbb",
     "10:00",
     ["apps/cli/upload.ts"],
     {
@@ -304,7 +304,7 @@ describe("changes.buildDay", () => {
     ]);
     await t.run(async (ctx) =>
       ctx.db.insert("external_events", {
-        source: "codecast",
+        source: "swarm",
         team_id: ids.team,
         repository: REPO,
         kind: "deploy",

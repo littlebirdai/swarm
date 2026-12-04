@@ -1,9 +1,9 @@
-name: Build MDM installer (Codecast.pkg)
+name: Build MDM installer (Swarm.pkg)
 
-# Builds Codecast.pkg, the one installer an IT admin uploads to their MDM
+# Builds Swarm.pkg, the one installer an IT admin uploads to their MDM
 # (docs/mdm.md), from what is already live: the desktop app named by
-# dl.codecast.sh/desktop/latest-mac.yml and the darwin-arm64 CLI named by
-# dl.codecast.sh/latest.json, each checked against the digest its manifest
+# dl.swarm.littlebird.ai/desktop/latest-mac.yml and the darwin-arm64 CLI named by
+# dl.swarm.littlebird.ai/latest.json, each checked against the digest its manifest
 # records. The pkg's own pieces (enroll LaunchAgent, postinstall) come from this
 # checkout. apps/desktop/scripts/build-mdm-pkg.sh does the assembly, the
 # signing, notarization and stapling.
@@ -19,8 +19,8 @@ name: Build MDM installer (Codecast.pkg)
 # Without the Installer secrets the pkg builds unsigned; a dry run keeps it as
 # a workflow artifact, and a real run refuses to upload it.
 #
-# Uploads go to R2 under desktop/mdm/ (dl.codecast.sh/desktop/mdm/...): the
-# versioned pkg, immutable, and Codecast.pkg, the stable name admins point at.
+# Uploads go to R2 under desktop/mdm/ (dl.swarm.littlebird.ai/desktop/mdm/...): the
+# versioned pkg, immutable, and Swarm.pkg, the stable name admins point at.
 
 on:
   workflow_dispatch:
@@ -67,23 +67,23 @@ jobs:
           set -euo pipefail
           in="$RUNNER_TEMP/inputs"
           mkdir -p "$in"
-          curl -fsSL https://dl.codecast.sh/desktop/latest-mac.yml -o "$in/latest-mac.yml"
+          curl -fsSL https://dl.swarm.littlebird.ai/desktop/latest-mac.yml -o "$in/latest-mac.yml"
           zip_name=$(awk '/^path:/ {print $2; exit}' "$in/latest-mac.yml")
           zip_sha512=$(awk '/^sha512:/ {print $2; exit}' "$in/latest-mac.yml")
-          curl -fsSL "https://dl.codecast.sh/desktop/$zip_name" -o "$in/app.zip"
+          curl -fsSL "https://dl.swarm.littlebird.ai/desktop/$zip_name" -o "$in/app.zip"
           actual=$(openssl dgst -sha512 -binary "$in/app.zip" | base64)
           [[ "$actual" == "$zip_sha512" ]] || { echo "::error::$zip_name sha512 mismatch"; exit 1; }
           ditto -x -k "$in/app.zip" "$in/app"
 
-          curl -fsSL https://dl.codecast.sh/latest.json -o "$in/latest.json"
+          curl -fsSL https://dl.swarm.littlebird.ai/latest.json -o "$in/latest.json"
           cli_url=$(jq -r '.binaries["darwin-arm64"].url' "$in/latest.json")
           cli_sha=$(jq -r '.binaries["darwin-arm64"].sha256' "$in/latest.json")
-          curl -fsSL "$cli_url" -o "$in/codecast"
-          echo "$cli_sha  $in/codecast" | shasum -a 256 -c -
-          chmod 755 "$in/codecast"
+          curl -fsSL "$cli_url" -o "$in/swarm"
+          echo "$cli_sha  $in/swarm" | shasum -a 256 -c -
+          chmod 755 "$in/swarm"
 
-          echo "APP=$in/app/Codecast.app" >> "$GITHUB_ENV"
-          echo "CLI=$in/codecast" >> "$GITHUB_ENV"
+          echo "APP=$in/app/Swarm.app" >> "$GITHUB_ENV"
+          echo "CLI=$in/swarm" >> "$GITHUB_ENV"
           echo "Desktop: $zip_name; CLI: $(jq -r .version "$in/latest.json")"
 
       - name: Import the Installer identity and notarization key
@@ -100,7 +100,7 @@ jobs:
             echo "::warning::MACOS_INSTALLER_CERT_P12/_PASSPHRASE not set: building an unsigned pkg"
             exit 0
           fi
-          keychain="$RUNNER_TEMP/codecast-installer.keychain-db"
+          keychain="$RUNNER_TEMP/swarm-installer.keychain-db"
           keychain_password=$(openssl rand -hex 24)
           cert="$RUNNER_TEMP/installer.p12"
           printf '%s' "$CERT_P12_BASE64" | base64 --decode > "$cert"
@@ -128,13 +128,13 @@ jobs:
             exit 1
           fi
 
-      - name: Build Codecast.pkg
+      - name: Build Swarm.pkg
         shell: bash
         run: |
           set -euo pipefail
           cd apps/desktop
           OUT_DIR="$RUNNER_TEMP/out" MDM_INSTALLER_IDENTITY="$INSTALLER_IDENTITY" ./scripts/build-mdm-pkg.sh
-          pkg=$(ls "$RUNNER_TEMP"/out/Codecast-*.pkg)
+          pkg=$(ls "$RUNNER_TEMP"/out/Swarm-*.pkg)
           echo "PKG=$pkg" >> "$GITHUB_ENV"
           if pkgutil --check-signature "$pkg" >/dev/null 2>&1; then echo "PKG_SIGNED=1" >> "$GITHUB_ENV"; fi
 
@@ -142,7 +142,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pkgutil --payload-files "$PKG" | grep -E '^\./(usr/local/bin/(codecast|cast)|Library/LaunchAgents/sh\.codecast\.enroll\.plist|Codecast\.app/Contents/MacOS/Codecast)$'
+          pkgutil --payload-files "$PKG" | grep -E '^\./(usr/local/bin/swarm|Library/LaunchAgents/ai\.littlebird\.swarm\.enroll\.plist|Swarm\.app/Contents/MacOS/Swarm)$'
           pkgutil --check-signature "$PKG" || true
           spctl -a -vv -t install "$PKG" || true
           {
@@ -162,7 +162,7 @@ jobs:
       - name: Keep the pkg for inspection
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: codecast-mdm-pkg
+          name: swarm-mdm-pkg
           retention-days: 7
           if-no-files-found: error
           path: ${{ env.PKG }}
@@ -185,6 +185,6 @@ jobs:
           name=$(basename "$PKG")
           aws s3 cp "$PKG" "s3://$R2_BUCKET/desktop/mdm/$name" --endpoint-url "$R2_ENDPOINT" \
             --content-type application/octet-stream --cache-control "public, max-age=31536000, immutable" --no-progress
-          aws s3 cp "$PKG" "s3://$R2_BUCKET/desktop/mdm/Codecast.pkg" --endpoint-url "$R2_ENDPOINT" \
+          aws s3 cp "$PKG" "s3://$R2_BUCKET/desktop/mdm/Swarm.pkg" --endpoint-url "$R2_ENDPOINT" \
             --content-type application/octet-stream --cache-control "no-cache" --no-progress
-          echo "- Published https://dl.codecast.sh/desktop/mdm/$name and /desktop/mdm/Codecast.pkg" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Published https://dl.swarm.littlebird.ai/desktop/mdm/$name and /desktop/mdm/Swarm.pkg" >> "$GITHUB_STEP_SUMMARY"

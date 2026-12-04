@@ -16,7 +16,7 @@ import {
   headroomScore,
   limitWindows,
   type CcUsage,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 
 // Switch-ahead thresholds: the fleet moves off an account while its windows
 // still have room, before Claude Code's grace window (at 100%) and its
@@ -32,7 +32,7 @@ export const SWITCH_AHEAD_WEEKLY_PERCENT = 97;
 export const SWITCH_AHEAD_MIN_GAIN = 10;
 export const SWITCH_AHEAD_LAST_CALL_PERCENT = 99;
 export const SWITCH_AHEAD_COOLDOWN_MS = 3 * 60 * 1000;
-// A person who just moved the fleet (the banner, `cast accounts use`) is
+// A person who just moved the fleet (the banner, `swarm accounts use`) is
 // still draining paced continues onto that account: 200 resumes at 20s apart
 // take over an hour. The 3-minute cooldown expires in the middle of that
 // drain, and an unmeasured meter ranks behind every known percent, so the

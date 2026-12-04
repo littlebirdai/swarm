@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { applyCollectionFeed, useFeederError } from "./use-sync-collection";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvexSync } from "./use-convex-sync";
@@ -18,7 +18,7 @@ export type PageInfo = {
   title?: string;
   version?: number;
   kind?: string;
-  /** `cast publish` stored a capture (pageThumbUrl); never set on a gated page, whose capture is not served. */
+  /** `swarm publish` stored a capture (pageThumbUrl); never set on a gated page, whose capture is not served. */
   thumb?: boolean;
   /** The gate tokens the serve route reads, for a gated page this viewer may open. */
   k?: string | null;

@@ -12,7 +12,7 @@
 //     from the call, so a message sent before the words exist fills in.
 // An agent whose daemon predates the tag reads the tag's own text, which says
 // the two commands that fetch the same.
-import { formatCallTime } from "@codecast/calls/callRecordings";
+import { formatCallTime } from "@swarm/calls/callRecordings";
 
 const TAG = "screen-recording";
 const OPEN_RE = /^<screen-recording\s+([^>]*)>/;
@@ -35,7 +35,7 @@ export type ParsedScreenRecording = ScreenRecordingRef & {
 const attr = (s: string) => s.replace(/["<>]/g, "");
 
 function commandsLine(call: string): string {
-  return `\`cast call ${call} --transcript\` reads what they said, each line timed; \`cast call snap ${call}:<line>\` shows the screen when a line was said (\`${call}@m:ss\` at a time, \`${call}:1-9\` frames across lines where the screen changed).`;
+  return `\`swarm call ${call} --transcript\` reads what they said, each line timed; \`swarm call snap ${call}:<line>\` shows the screen when a line was said (\`${call}@m:ss\` at a time, \`${call}:1-9\` frames across lines where the screen changed).`;
 }
 
 /** The message a send carries: the tag, then the person's own words. */
@@ -174,7 +174,7 @@ export function screenRecordingBrief(opts: {
     });
     out.push(
       "",
-      `Any other moment: \`cast call snap ${ref.call}@m:ss\` (\`${ref.call}:<line>\` by line, \`--crop\` for small text).`,
+      `Any other moment: \`swarm call snap ${ref.call}@m:ss\` (\`${ref.call}:<line>\` by line, \`--crop\` for small text).`,
     );
   } else {
     const why = opts.noAudio

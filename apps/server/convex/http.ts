@@ -2,8 +2,8 @@ import { selectWorkerHealth } from "./lib/worker-health.validators";
 import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { httpAction } from "./_generated/server";
-import { CAST_MODEL_PROXY_PATH, castModelProxy } from "./castMachineProxy";
-import { CAST_ENV_PATH, envMachineRoute } from "./castCloudEnv";
+import { SWARM_MODEL_PROXY_PATH, castModelProxy } from "./swarmMachineProxy";
+import { SWARM_ENV_PATH, envMachineRoute } from "./swarmCloudEnv";
 import { sha256Hex } from "./lib/awsSigV4";
 import { auth } from "./auth";
 import { internal, api } from "./_generated/api";
@@ -38,8 +38,8 @@ import {
   type CliRouteOptions,
 } from "./lib/cliRoute";
 import { INGEST_PREFIXES, ingestPreflight, ingestServe } from "./ingestHttp";
-import { publishedKeys } from "./lib/codecastSigning";
-import { CODECAST_KEYS_PATH } from "@codecast/connectors/codecastSignature";
+import { publishedKeys } from "./lib/swarmSigning";
+import { SWARM_KEYS_PATH } from "@swarm/connectors/swarmSignature";
 import { ENROLL_PATH, enrollHttp } from "./lib/enrollHttp";
 import { TEAM_SESSIONS_PATH, teamSessionsHttp } from "./lib/teamReadKeyHttp";
 import {
@@ -86,8 +86,8 @@ const http = httpRouter();
 registerEdgeRoutes(http);
 registerMcpBrokerRoutes(http);
 registerDaemonCommandPollRoute(http);
-// A `cast` route on this router: POST + OPTIONS, the device-binding gate and the CLI error shape (lib/cliRoute.ts).
-// A decision's 1-5 weight from `cast decide --impact`, on ask and on edit.
+// A `swarm` route on this router: POST + OPTIONS, the device-binding gate and the CLI error shape (lib/cliRoute.ts).
+// A decision's 1-5 weight from `swarm decide --impact`, on ask and on edit.
 const decisionImpactOf = (body: any) => ({
   impact: typeof body.impact === "number" ? body.impact : undefined,
   impact_reason:
@@ -177,10 +177,10 @@ http.route({
         );
       }
 
-      // A cast machine's first boot redeems the voucher its launch minted:
-      // that names the machine's device (castMachines.bindDevice).
+      // A swarm machine's first boot redeems the voucher its launch minted:
+      // that names the machine's device (swarmMachines.bindDevice).
       if (typeof body.device_id === "string") {
-        await ctx.runMutation(internal.castMachines.bindDevice, {
+        await ctx.runMutation(internal.swarmMachines.bindDevice, {
           voucher_hash: await sha256Hex(setupToken),
           device_id: body.device_id,
         });
@@ -201,22 +201,22 @@ http.route({
 
 registerCliPreflight(http, "/cli/exchange-token");
 
-// pi on a cast machine reaches the model through here, with its machine's key.
+// pi on a swarm machine reaches the model through here, with its machine's key.
 http.route({
-  pathPrefix: CAST_MODEL_PROXY_PATH + "/",
+  pathPrefix: SWARM_MODEL_PROXY_PATH + "/",
   method: "POST",
   handler: castModelProxy,
 });
-http.route({ path: CAST_ENV_PATH, method: "POST", handler: envMachineRoute });
+http.route({ path: SWARM_ENV_PATH, method: "POST", handler: envMachineRoute });
 
-// `cast auth` registers its sign-in request (cliAuthHttp.cliAuthRequest).
+// `swarm auth` registers its sign-in request (cliAuthHttp.cliAuthRequest).
 http.route({
   path: "/cli/auth-request",
   method: "POST",
   handler: cliAuthRequest,
 });
 
-// Polled by `cast auth` while it waits on its localhost listener, so auth
+// Polled by `swarm auth` while it waits on its localhost listener, so auth
 // also completes for CLIs the browser can't reach (SSH / remote machines).
 // The nonce is the CLI's one-time 256-bit secret; a claim is single-use.
 http.route({
@@ -665,8 +665,8 @@ http.route({
       return new Response(
         JSON.stringify({
           conversation_id: result.conversation_id,
-          dashboard_url: `https://codecast.sh/conversation/${result.conversation_id}`,
-          share_url: `https://codecast.sh/conversation/${result.conversation_id}`,
+          dashboard_url: `https://swarm.littlebird.ai/conversation/${result.conversation_id}`,
+          share_url: `https://swarm.littlebird.ai/conversation/${result.conversation_id}`,
           title: result.title,
           slug: result.slug,
           started_at: result.started_at,
@@ -882,7 +882,7 @@ http.route({
           headers: { "Content-Type": "application/json", ...corsHeaders },
         });
       }
-      // `cast read` and `cast diff`: one audit entry per read of a regulated team's conversation (repeats collapse).
+      // `swarm read` and `swarm diff`: one audit entry per read of a regulated team's conversation (repeats collapse).
       await ctx.runMutation(internal.accessLog.recordCliConversation, {
         api_token,
         conversation_id: String(conversation_id),
@@ -1162,7 +1162,7 @@ cliRoute("/cli/team-feed", async (ctx, body) => {
 });
 
 // Record the stable-context feed a session was started with (posted by
-// `cast stable-context` / the daemon's Codex launch). Body: { api_token,
+// `swarm stable-context` / the daemon's Codex launch). Body: { api_token,
 // conversation_id? | session_id?, data: StableContextData JSON }.
 http.route({
   path: "/cli/stable-context",
@@ -1731,7 +1731,7 @@ http.route({
 
 registerCliPreflight(http, "/cli/decisions/delete");
 
-// `cast decide` — an agent hands its human one explicit decision (question +
+// `swarm decide` — an agent hands its human one explicit decision (question +
 // options + context, optionally a published HTML report). Distinct from
 // /cli/decisions (the architectural decision LOG): this is a pending question.
 http.route({
@@ -1757,7 +1757,7 @@ http.route({
         default_option,
       } = body;
       // One route, four verbs: ask (default), edit, cancel, ls. The CLI's
-      // `cast decide` subcommands map onto these one to one.
+      // `swarm decide` subcommands map onto these one to one.
       const action: string = body.action || "ask";
 
       if (!api_token) {
@@ -1769,7 +1769,7 @@ http.route({
 
       let result: any;
       if (action === "ls") {
-        // A task, stack or --mine list needs no session: `cast task show`
+        // A task, stack or --mine list needs no session: `swarm task show`
         // reads a task's decisions from a plain shell (the-line.md L10).
         if (
           !session_id &&
@@ -1872,7 +1872,7 @@ http.route({
           to: body.to,
           // LE11: the change card the decision is about.
           card: body.card,
-          // `cast decide --run`: a cast command for a person to run (commandRun.ts).
+          // `swarm decide --run`: a swarm command for a person to run (commandRun.ts).
           run: typeof body.run === "string" ? body.run : undefined,
           // LM5: the expectations proposal the decision settles.
           proposal: body.proposal,
@@ -2410,7 +2410,7 @@ registerCliPreflight(http, "/cli/blame");
 
 // Line-level blame resolution: maps git blame SHAs (and uncommitted line
 // texts) to the sessions that produced them. The file-level /cli/blame above
-// stays as-is — `cast context` also consumes it.
+// stays as-is — `swarm context` also consumes it.
 http.route({
   path: "/cli/blame/resolve",
   method: "POST",
@@ -3237,7 +3237,7 @@ http.route({
         }
       }
 
-      // What codecast changed in this machine's agent harness since the last
+      // What swarm changed in this machine's agent harness since the last
       // accepted beat (harnessChanges.ts). Same fire-and-log rule: a failure
       // here must not fail presence, and the daemon resends what was not taken.
       if (
@@ -3887,7 +3887,7 @@ http.route({
 
 registerCliPreflight(http, "/cli/tasks/run");
 
-// `cast trigger update` — edit a trigger in place; every effective edit is
+// `swarm trigger update` — edit a trigger in place; every effective edit is
 // recorded in agent_task_revisions (version history + audit log).
 http.route({
   path: "/cli/tasks/update",
@@ -3942,7 +3942,7 @@ http.route({
 
 registerCliPreflight(http, "/cli/tasks/update");
 
-// `cast trigger history` — the trigger's edit log with actor names resolved.
+// `swarm trigger history` — the trigger's edit log with actor names resolved.
 http.route({
   path: "/cli/tasks/history",
   method: "POST",
@@ -3985,7 +3985,7 @@ http.route({
 });
 
 // Projects
-// ── Capability library (cast cap …) ──
+// ── Capability library (swarm cap …) ──
 //
 // status, bind and toggle are live. `resolve` and `why` (registered further
 // down) are RESERVED and answer with a structured NOT_IMPLEMENTED, because the
@@ -4013,7 +4013,7 @@ cliRoute("/cli/cap/toggle", async (ctx, body) => {
   // web can never disagree on which row a toggle lands on.
   return await ctx.runMutation(api.capabilities.bindCapability, body);
 });
-// ── Sync and sharing (cast sharing) ──
+// ── Sync and sharing (swarm sharing) ──
 //
 // Every route runs the function the Sync & Privacy settings page runs, with
 // the CLI token in place of the web sign-in, so an agent that changes a
@@ -4113,7 +4113,7 @@ for (const verb of ["resolve", "why"]) {
   cliRoute(`/cli/cap/${verb}`, async () => {
     throw new ConvexError({
       code: "NOT_IMPLEMENTED",
-      message: `cast cap ${verb} needs a newer backend deploy — this endpoint is reserved but not live yet`,
+      message: `swarm cap ${verb} needs a newer backend deploy — this endpoint is reserved but not live yet`,
     });
   });
 }
@@ -4121,7 +4121,7 @@ for (const verb of ["resolve", "why"]) {
 cliRoute("/cli/projects/create", async (ctx, body) => {
   return await ctx.runMutation(api.projects.create, body);
 });
-// Which table a bare id belongs to, for `cast link <id>` with no prefix.
+// Which table a bare id belongs to, for `swarm link <id>` with no prefix.
 cliRoute("/cli/entities/type", async (ctx, body) =>
   ctx.runQuery(api.entities.resolveIdType, body),
 );
@@ -4150,11 +4150,11 @@ cliRoute("/cli/projects/timeline", async (ctx, body) => {
 cliRoute("/cli/projects/context", async (ctx, body) =>
   ctx.runQuery((api as any).projectContext.forSession, body),
 );
-// A session in a project (session-projects.md): `cast project join`.
+// A session in a project (session-projects.md): `swarm project join`.
 cliRoute("/cli/projects/set-session", async (ctx, body) => {
   return await ctx.runMutation(api.sessionProjects.setSessionProject, body);
 });
-// What a project produced (ct-94262): `cast project outputs`.
+// What a project produced (ct-94262): `swarm project outputs`.
 cliRoute("/cli/projects/outputs", async (ctx, body) =>
   ctx.runQuery((api as any).projectOutputs.get, {
     api_token: body.api_token,
@@ -4162,7 +4162,7 @@ cliRoute("/cli/projects/outputs", async (ctx, body) =>
   }),
 );
 
-// Initiatives (initiatives-projects-role-page.md I1): `cast initiative`.
+// Initiatives (initiatives-projects-role-page.md I1): `swarm initiative`.
 for (const [verb, fn] of [
   ["create", "create"],
   ["update", "update"],
@@ -4183,7 +4183,7 @@ cliRoute("/cli/initiatives/get", async (ctx, body) =>
   ctx.runQuery(api.initiatives.get, body),
 );
 
-// Environments and attempts (packages/goals/src/envs.ts): `cast env`, `cast goal envs`.
+// Environments and attempts (packages/goals/src/envs.ts): `swarm env`, `swarm goal envs`.
 // Environments and attempts (envs.ts).
 for (const [path, fn, write] of [
   ["record", api.envs.record, true],
@@ -4197,7 +4197,7 @@ for (const [path, fn, write] of [
   cliRoute(`/cli/envs/${path}`, async (ctx, body) =>
     write ? ctx.runMutation(fn as any, body) : ctx.runQuery(fn as any, body),
   );
-// Case sets (envCases.ts): put from a runner, open + page from `cast env run`; /cli/envs/held/* is the CLI's first name for them.
+// Case sets (envCases.ts): put from a runner, open + page from `swarm env run`; /cli/envs/held/* is the CLI's first name for them.
 for (const base of ["/cli/envs/cases", "/cli/envs/held"])
   for (const [verb, fn, write] of [
     ["put", api.envCases.put, true],
@@ -4211,7 +4211,7 @@ for (const base of ["/cli/envs/cases", "/cli/envs/held"])
 
 // The workspace's standing agent. Creating one is seating the root role
 // (org-staffing.md S22): the route an older CLI posts to runs the same staff
-// mutation `cast org staff` does, so no workspace is born with a bare anchor.
+// mutation `swarm org staff` does, so no workspace is born with a bare anchor.
 cliRoute("/cli/anchor/create", async (ctx, body) => {
   const { scope_type, team_id, project_path, api_token } = body ?? {};
   return await ctx.runMutation(api.orgRoles.staff, {
@@ -4248,14 +4248,14 @@ cliRoute("/cli/anchor/channels", async (ctx, body) => {
 cliRoute("/cli/anchor/say", async (ctx, body) => {
   return await ctx.runAction(api.slack.postMessage, body);
 });
-// The anchor speaking in codecast chat on its own: a channel post, a thread
+// The anchor speaking in swarm chat on its own: a channel post, a thread
 // reply, or a DM. Authorizes the caller as the anchor's host inside.
 cliRoute("/cli/anchor/say-chat", async (ctx, body) => {
   return await ctx.runMutation(api.chat.sendAsAnchor, body);
 });
 
 // Org roles and the org tree (docs/architecture/org-roles.md S5, S7).
-// Agent definitions and chains (cast agent): the named client+model+effort+
+// Agent definitions and chains (swarm agent): the named client+model+effort+
 // prompt objects every launch surface resolves with --as. body carries
 // api_token plus the function's own args.
 cliRoute("/cli/agents/list", async (ctx, body) =>
@@ -4292,8 +4292,8 @@ cliRoute("/cli/chains/remove", async (ctx, body) =>
 cliRoute("/cli/org/reset", async (ctx, body) =>
   ctx.runMutation(api.orgRoles.reset, body),
 );
-// Where a request lands (org-staffing.md S35): `cast route`, and the one door
-// for scripts and systems outside codecast to hand codecast a request.
+// Where a request lands (org-staffing.md S35): `swarm route`, and the one door
+// for scripts and systems outside swarm to hand swarm a request.
 cliRoute("/cli/route", async (ctx, body) =>
   ctx.runAction(api.orgRoute.route, body),
 );
@@ -4304,7 +4304,7 @@ cliRoute("/cli/org/tree", async (ctx, body) => {
 cliRoute("/cli/org/roles", async (ctx, body) =>
   ctx.runQuery(api.org.roles, body),
 );
-// Where the calling session sits (`cast org where`, the session-start org context).
+// Where the calling session sits (`swarm org where`, the session-start org context).
 cliRoute("/cli/org/where", async (ctx, body) =>
   ctx.runQuery((api as any).orgWhere.where, body),
 );
@@ -4398,7 +4398,7 @@ cliRoute("/cli/role/icon/set", async (ctx, body) =>
 cliRoute("/cli/role/icon/generate", async (ctx, body) =>
   ctx.runAction(api.roleIcons.generate, body),
 );
-// The scope's line (the-line.md L2): `cast role line <handle> [--set <slug>]`.
+// The scope's line (the-line.md L2): `swarm role line <handle> [--set <slug>]`.
 cliRoute("/cli/role/line", async (ctx, body) =>
   ctx.runQuery(api.orgRoles.line, body),
 );
@@ -4434,7 +4434,7 @@ for (const [route, fn, write] of [
 cliRoute("/cli/line/requeue", async (ctx, body) =>
   ctx.runMutation(api.orgLine.requeueFromCli, body),
 );
-// `cast flow show|on|off` on a team's live flow (liveFlows.ts). on and off are a person's, on the web: the CLI's are refused with that reason.
+// `swarm flow show|on|off` on a team's live flow (liveFlows.ts). on and off are a person's, on the web: the CLI's are refused with that reason.
 cliRoute("/cli/flow/live/show", async (ctx, body) =>
   ctx.runQuery(api.liveFlows.showFromCli, body),
 );
@@ -4444,7 +4444,7 @@ cliRoute("/cli/flow/live/on", async (ctx, body) =>
 cliRoute("/cli/flow/live/off", async (ctx, body) =>
   ctx.runMutation(api.liveFlows.setOnFromCli, { ...body, on: false }),
 );
-// `cast flow hold`: a hand or the watcher holds the flow for a timed wait; a person clears it in the browser.
+// `swarm flow hold`: a hand or the watcher holds the flow for a timed wait; a person clears it in the browser.
 cliRoute("/cli/flow/live/hold", async (ctx, body) =>
   ctx.runMutation(api.liveFlows.holdFromCli, body),
 );
@@ -4476,7 +4476,7 @@ cliRoute("/cli/line/fixloop/summary", async (ctx, body) =>
 cliRoute("/cli/deploys/get", async (ctx, body) =>
   ctx.runQuery(api.deploys.get, body),
 );
-// Deploy targets (deploys.md DP10 to DP14): the checkout's declared targets, each one's live sha and waiting queue, a deploy of one from codecast, a ship pass.
+// Deploy targets (deploys.md DP10 to DP14): the checkout's declared targets, each one's live sha and waiting queue, a deploy of one from swarm, a ship pass.
 cliRoute(
   "/cli/deploys/targets/publish",
   async (ctx, body) => ctx.runMutation(api.deployTargets.publish, body),
@@ -4578,7 +4578,7 @@ cliRoute("/cli/org/scope-summary", async (ctx, body) => {
 cliRoute("/cli/org/analysis-inputs", async (ctx, body) =>
   ctx.runAction((api as any).orgInit.analysisInputs, body),
 );
-// The head of people (docs/architecture/org-staffing.md S6): `cast org staff
+// The head of people (docs/architecture/org-staffing.md S6): `swarm org staff
 // [--adopt] [--every 7d]` and the "Hire a Head of People" button.
 cliRoute("/cli/org/staff", async (ctx, body) =>
   ctx.runMutation(api.orgRoles.staff, body),
@@ -4593,7 +4593,7 @@ cliRoute("/cli/org/apply-decision", async (ctx, body) =>
 // the proposal lifecycle. Decide, accept-all and withdraw refuse a session
 // caller on the server; the CLI passes from_session as on every org verb.
 // The fanned action (org-staffing.md S3): the decision ladder in its own
-// execution budget, so `cast org health` answers on a large workspace.
+// execution budget, so `swarm org health` answers on a large workspace.
 cliRoute("/cli/org/health", async (ctx, body) =>
   ctx.runAction((api as any).orgHealth.healthReport, body),
 );
@@ -4630,7 +4630,7 @@ cliRoute("/cli/org/proposal/hire", async (ctx, body) =>
 // Roles hired from a template (docs/architecture/org-hire.md W8): the template
 // as a server object, the instance row and its record, lessons back to the
 // publisher. Reads are one equality against the caller's workspace key or the
-// value "codecast"; writes carry the rules the CLI applies locally.
+// value "swarm"; writes carry the rules the CLI applies locally.
 cliRoute("/cli/org/template/publish", async (ctx, body) =>
   ctx.runMutation((api as any).orgTemplates.publish, body),
 );
@@ -4684,7 +4684,7 @@ cliRoute("/cli/org/template/activate", async (ctx, body) =>
 );
 // The learning loop (org-hire.md H12). The opt-in is a person's (an agent
 // session is refused); the pass, its status and the canary rollout are the
-// Codecast publishers'. The pass is an action: it asks a model per instance.
+// Swarm publishers'. The pass is an action: it asks a model per instance.
 cliRoute("/cli/org/template/learning", async (ctx, body) =>
   ctx.runQuery((api as any).orgTemplateLearning.learning, body),
 );
@@ -4707,7 +4707,7 @@ cliRoute("/cli/org/template/learn/promote", async (ctx, body) =>
   ctx.runMutation((api as any).orgTemplateLearning.promote, body),
 );
 
-// Session read marks: `cast read <id> --ack` and `cast unread <id>`. Both
+// Session read marks: `swarm read <id> --ack` and `swarm unread <id>`. Both
 // resolve the ref (id or short id) and check conversation access inside the
 // mutation. body: { api_token, conversation_id }.
 cliRoute("/cli/session/ack", async (ctx, body) => {
@@ -4769,12 +4769,12 @@ cliRoute("/cli/chat/send", async (ctx, body) => {
     await withChatMessageIds(ctx, body, "thread_root_id"),
   );
 });
-// A direct message room with these people (`cast chat dm`), found or made.
+// A direct message room with these people (`swarm chat dm`), found or made.
 // body: { api_token, team_id?, handles }.
 cliRoute("/cli/chat/open-dm", async (ctx, body) => {
   return await ctx.runMutation(api.chat.openDm, body);
 });
-// The team's people and the handle each answers to (`cast teams members`).
+// The team's people and the handle each answers to (`swarm teams members`).
 cliRoute("/cli/chat/people", async (ctx, body) => {
   return await ctx.runQuery(api.chat.listPeople, body);
 });
@@ -4810,7 +4810,7 @@ cliRoute("/cli/chat/stop", async (ctx, body) => {
     await withChatMessageIds(ctx, body, "message_id"),
   );
 });
-// The roles and sessions inside a room (`cast chat add` / `cast chat remove`).
+// The roles and sessions inside a room (`swarm chat add` / `swarm chat remove`).
 // body: { api_token, channel_id, refs } / { api_token, channel_id, ref }.
 cliRoute("/cli/chat/add-agents", async (ctx, body) => {
   return await ctx.runMutation(api.chatAgents.addChannelAgents, body);
@@ -4823,11 +4823,11 @@ cliRoute("/cli/chat/archive", async (ctx, body) => {
   return await ctx.runMutation(api.chat.archiveChannel, body);
 });
 // What landed in some channels after a stamp, one short line each (a role's
-// wake frame and `cast chat read --since`). body: { channel_ids, since, limit? }.
+// wake frame and `swarm chat read --since`). body: { channel_ids, since, limit? }.
 cliRoute("/cli/chat/lines-since", async (ctx, body) => {
   return await ctx.runQuery(api.chat.linesSince, body);
 });
-// The Slack mirror (`cast chat slack …`): the team's installation and every
+// The Slack mirror (`swarm chat slack …`): the team's installation and every
 // mirrored pair, the Slack channels the app can see, and link / update /
 // unlink. Each function checks membership and channel management inside.
 cliRoute("/cli/chat/slack/status", async (ctx, body) => {
@@ -4895,7 +4895,7 @@ cliRoute("/cli/signal/show", async (ctx, body) => {
 cliRoute("/cli/signal/move", async (ctx, body) => {
   return await ctx.runMutation(api.signals.moveForCli, body);
 });
-// A product's issues merged or split (learning-loop.md LL3): codecast follows.
+// A product's issues merged or split (learning-loop.md LL3): swarm follows.
 cliRoute("/cli/signal/merge", async (ctx, body) => {
   return await ctx.runMutation(api.signals.mergeForCli, body);
 });
@@ -5069,7 +5069,7 @@ cliRoute("/cli/model/call", async (ctx, body) => {
 cliRoute("/cli/model/budget", async (ctx, body) => {
   return await ctx.runMutation(api.modelCalls.budgetForCli, body);
 });
-// `cast keys`: the person's keyboard bindings (convex/keyBindings.ts).
+// `swarm keys`: the person's keyboard bindings (convex/keyBindings.ts).
 cliRoute("/cli/keys/get", async (ctx, body) => {
   return await ctx.runQuery(api.keyBindings.get, body);
 });
@@ -5101,7 +5101,7 @@ cliRoute("/cli/calls/list", async (ctx, body) => {
 cliRoute("/cli/calls/get", async (ctx, body) => {
   return await ctx.runQuery(api.transcripts.cliGetCall, body);
 });
-// `cast call snap`: a call's recorded files with the clock to align them, for
+// `swarm call snap`: a call's recorded files with the clock to align them, for
 // the CLI to seek with its own ffmpeg. body: { call: "cl-42" | full id }. The
 // URLs are signed here, at request time, for ten minutes: the CLI is not a
 // subscription and needs neither a stable URL nor a long one, and a query
@@ -5119,7 +5119,7 @@ cliRoute("/cli/calls/recordings", async (ctx, body) => {
   });
   return await signForCli(res);
 });
-// A screen recording sent from this machine (`cast send --recording`): a
+// A screen recording sent from this machine (`swarm send --recording`): a
 // presigned PUT for the file, then word that it is there (screenRecordings.ts).
 cliRoute("/cli/screen-recordings/begin", async (ctx, body) => {
   return await ctx.runMutation(api.screenRecordings.cliBegin, body);
@@ -5127,7 +5127,7 @@ cliRoute("/cli/screen-recordings/begin", async (ctx, body) => {
 cliRoute("/cli/screen-recordings/uploaded", async (ctx, body) => {
   return await ctx.runMutation(api.screenRecordings.cliUploaded, body);
 });
-// `cast call snap --share`: store a frame as a public image tied to the
+// `swarm call snap --share`: store a frame as a public image tied to the
 // recording file it came from, so deleting the recording deletes it.
 // body: { recording_id, image_base64, at_ms? }. The picture travels in the
 // request and the server stores it itself: a storage id is never taken from
@@ -5143,11 +5143,11 @@ cliRoute("/cli/calls/frame-share", async (ctx, body) => {
       : {}),
   });
 });
-// `cast call hold <duration>|off`: a fed agent asks its huddle for time.
+// `swarm call hold <duration>|off`: a fed agent asks its huddle for time.
 cliRoute("/cli/calls/hold", async (ctx, body) => {
   return await ctx.runMutation(api.transcripts.cliHoldCall, body);
 });
-// `cast call pin|unpin|pins|board`: the stage of the huddle a session is fed (callStage.ts).
+// `swarm call pin|unpin|pins|board`: the stage of the huddle a session is fed (callStage.ts).
 cliRoute("/cli/calls/pin", async (ctx, body) => {
   return await ctx.runMutation(api.callStage.cliPin, body);
 });
@@ -5160,7 +5160,7 @@ cliRoute("/cli/calls/pins", async (ctx, body) => {
 cliRoute("/cli/calls/board", async (ctx, body) => {
   return await ctx.runMutation(api.callStage.cliBoard, body);
 });
-// `cast call join <link>` / `cast call leave`: a Recall bot to a meeting on
+// `swarm call join <link>` / `swarm call leave`: a Recall bot to a meeting on
 // another platform (meetingBots.ts).
 cliRoute("/cli/calls/bots/send", async (ctx, body) => {
   return await ctx.runMutation(api.meetingBots.cliSend, body);
@@ -5186,7 +5186,7 @@ cliRoute("/cli/work/update", async (ctx, body) => {
 cliRoute("/cli/work/comment", async (ctx, body) => {
   return await ctx.runMutation(api.taskComments.addComment, body);
 });
-// `cast task ready --claim`: start the first ready task for the caller (TG7).
+// `swarm task ready --claim`: start the first ready task for the caller (TG7).
 cliRoute("/cli/work/claim", async (ctx, body) => {
   return await claimFrontier(ctx, body);
 });
@@ -5215,7 +5215,7 @@ cliRoute("/cli/work/unrelate", async (ctx, body) => {
 cliRoute("/cli/work/context", async (ctx, body) => {
   return await ctx.runQuery(api.taskReads.context, body);
 });
-// `cast task history <ct>` and a line run's $cause_history (line-workspace.md LW5).
+// `swarm task history <ct>` and a line run's $cause_history (line-workspace.md LW5).
 cliRoute("/cli/work/history", async (ctx, body) => {
   return await ctx.runQuery(api.lineWorkspace.cliCauseHistory, body);
 });
@@ -5241,7 +5241,7 @@ cliRoute("/cli/work/spawn", async (ctx, body) => {
   return await ctx.runMutation(api.taskSpawn.spawnForTask, body);
 });
 
-// ── Review notes (cast review …) ──
+// ── Review notes (swarm review …) ──
 cliRoute("/cli/review/add", async (ctx, body) => {
   return await ctx.runMutation(api.reviewNotes.add, body);
 });
@@ -5261,7 +5261,7 @@ cliRoute("/cli/review/disposition", async (ctx, body) => {
   return await ctx.runMutation(api.reviewNotes.setDisposition, body);
 });
 
-// ── Integrations (cast integrations …) ──
+// ── Integrations (swarm integrations …) ──
 //
 // Connect/disconnect delegate to integrations.ts, which resolves the caller
 // from the api_token and then calls the SAME flow the web buttons call. The
@@ -5402,7 +5402,7 @@ cliRoute("/cli/plans/share", async (ctx, body) => {
 cliRoute("/cli/plans/unshare", async (ctx, body) => {
   return await ctx.runMutation(api.plans.unsharePlan, body);
 });
-// `cast plan template save|ls`, and `cast plan create --template <saved name>` (TG6).
+// `swarm plan template save|ls`, and `swarm plan create --template <saved name>` (TG6).
 cliRoute("/cli/plans/template-save", async (ctx, body) => {
   return await ctx.runMutation(api.planTemplates.save, body);
 });
@@ -5445,7 +5445,7 @@ cliRoute(
 cliRoute("/cli/docs/update", async (ctx, body) =>
   waitingOutLiveEdits(body, (args) => ctx.runMutation(api.docs.update, args)),
 );
-// Live artifacts: `cast board|sheet|data` (liveArtifacts.ts). Each acts as
+// Live artifacts: `swarm board|sheet|data` (liveArtifacts.ts). Each acts as
 // the session named by session_id, so its cursor shows on the open page.
 cliRoute(
   "/cli/live/elements",
@@ -5496,7 +5496,7 @@ cliRoute(
   "/cli/live/remote",
   async (ctx, body) => await ctx.runAction(api.liveArtifacts.runRemote, body),
 );
-// Who may edit a team artifact (`cast <cli> access`): set it, or read who could be named.
+// Who may edit a team artifact (`swarm <cli> access`): set it, or read who could be named.
 cliRoute("/cli/live/access", async (ctx, { op, ...rest }) =>
   op === "set"
     ? await ctx.runMutation(api.liveArtifacts.setEditAccess, rest)
@@ -5514,7 +5514,7 @@ cliRoute(
   "/cli/docs/search",
   async (ctx, body) => await ctx.runQuery(api.docs.search, body),
 );
-// A session's share link, and the pin that makes it public (cast share).
+// A session's share link, and the pin that makes it public (swarm share).
 cliRoute("/cli/sessions/share", async (ctx, body) => {
   return {
     share_token: await ctx.runMutation(
@@ -5544,7 +5544,7 @@ cliRoute(
   "/cli/docs/delete",
   async (ctx, body) => await ctx.runMutation(api.docs.remove, body),
 );
-// `cast doc lab`: a Lab tool (alternatives, trim, flag, typos) run on the
+// `swarm doc lab`: a Lab tool (alternatives, trim, flag, typos) run on the
 // stored doc, its result written in as drafting markup (docLab.runOnDoc).
 cliRoute("/cli/docs/lab", async (ctx, body) =>
   ctx.runAction((api as any).docLab.runOnDoc, body),
@@ -5557,7 +5557,7 @@ cliRoute("/cli/docs/patch", async (ctx, body) =>
 cliRoute("/cli/workflows/upsert", async (ctx, body) =>
   ctx.runMutation(api.workflows.upsert, body),
 );
-// `cast flow versions|restore|pin` (flowVersions.ts, ct-70169).
+// `swarm flow versions|restore|pin` (flowVersions.ts, ct-70169).
 cliRoute("/cli/flows/versions", async (ctx, body) =>
   ctx.runMutation((api as any).flowVersions.fromCli, body),
 );
@@ -5567,11 +5567,11 @@ cliRoute("/cli/workflows/line-version", async (ctx, body) =>
 cliRoute("/cli/workflows/list", async (ctx, body) => {
   return await ctx.runMutation(api.workflows.list, body);
 });
-// The team's published flows (flows.md FL2), for `cast flow ls/show/run`.
+// The team's published flows (flows.md FL2), for `swarm flow ls/show/run`.
 cliRoute("/cli/workflows/pool", async (ctx, body) =>
   ctx.runQuery(api.workflows.poolForCli, body),
 );
-// A checkout's own flows (repoFlows.ts), so the Ship picker shows what `cast flow run` runs in that repository.
+// A checkout's own flows (repoFlows.ts), so the Ship picker shows what `swarm flow run` runs in that repository.
 cliRoute("/cli/repo-flows/report", async (ctx, body) =>
   ctx.runMutation((api as any).repoFlows.report, body),
 );
@@ -5580,7 +5580,7 @@ cliRoute("/cli/line-tries/report", async (ctx, body) =>
   ctx.runMutation((api as any).lineActions.reportTry, body),
 );
 
-// Mods (packages/mods/src/mods.ts): cast mod dev|publish|ls|logs|versions|pull|rollback|enable|disable|rm
+// Mods (packages/mods/src/mods.ts): swarm mod dev|publish|ls|logs|versions|pull|rollback|enable|disable|rm
 cliRoute("/cli/mods/push", async (ctx, body) =>
   ctx.runMutation((api as any).mods.cliPush, body),
 );
@@ -5653,7 +5653,7 @@ cliRoute("/cli/mods/secret-set", async (ctx, body) =>
 cliRoute("/cli/mods/secrets", async (ctx, body) =>
   ctx.runQuery((api as any).modSecrets.cliList, body),
 );
-// Vault (docs/architecture/vault.md, convex/secrets.ts): `cast vault`. Only
+// Vault (docs/architecture/vault.md, convex/secrets.ts): `swarm vault`. Only
 // read and redaction-values answer with values; the rest with metadata.
 cliRoute("/cli/vault/list", async (ctx, body) =>
   ctx.runQuery((api as any).secrets.list, body),
@@ -5750,7 +5750,7 @@ cliRoute("/cli/workflow-runs/set-primary", async (ctx, body) =>
 cliRoute("/cli/workflow-runs/respond-gate", async (ctx, body) =>
   ctx.runMutation(api.workflow_runs.respondToGateFromCli, body),
 );
-// `cast workflow reask`: a run's decision asked again by the stations as they are now.
+// `swarm workflow reask`: a run's decision asked again by the stations as they are now.
 cliRoute("/cli/workflow-runs/reask", async (ctx, body) =>
   ctx.runMutation(api.workflow_runs.reaskFromCli, body),
 );
@@ -5766,7 +5766,7 @@ cliRoute("/cli/workflow-runs/graph", async (ctx, body) =>
 cliRoute("/cli/workflow-runs/by-external", async (ctx, body) =>
   ctx.runQuery(api.workflow_runs.getByExternalRun, body),
 );
-// the-line.md L8: `cast workflow runs [--task|--plan]`, one list across workflows.
+// the-line.md L8: `swarm workflow runs [--task|--plan]`, one list across workflows.
 cliRoute("/cli/workflow-runs/list", async (ctx, body) =>
   ctx.runQuery(api.workflow_runs.listRunsFromCli, body),
 );
@@ -5806,7 +5806,7 @@ cliRoute("/cli/labels/remove", async (ctx, body) =>
   ctx.runMutation(api.buckets.cliArchiveLabel, body),
 );
 
-// Spawn a fresh, inbox-visible session (cast spawn). `api.spawn` is filled in by
+// Spawn a fresh, inbox-visible session (swarm spawn). `api.spawn` is filled in by
 // codegen on deploy; cast to any so the committed _generated typecheck stays green
 // until then.
 cliRoute("/cli/spawn", async (ctx, body) =>
@@ -5815,13 +5815,13 @@ cliRoute("/cli/spawn", async (ctx, body) =>
 cliRoute("/cli/nesting/refusal", async (ctx, body) =>
   ctx.runMutation((api as any).sessionHierarchy.reportNestingRefusal, body),
 );
-// `cast handoff --to <agent>`: brief + compose + spawn + link, one action
+// `swarm handoff --to <agent>`: brief + compose + spawn + link, one action
 // (handoff.start), the same one the web calls signed in.
 cliRoute("/cli/handoff", async (ctx, body) =>
   ctx.runAction((api as any).handoff.start, body),
 );
 
-// `cast read <id> --ask "<question>"`: answer from one session, with line
+// `swarm read <id> --ask "<question>"`: answer from one session, with line
 // citations, on the server's model key. body: { api_token, conversation_id, question }.
 cliRoute("/cli/read/ask", async (ctx, body) =>
   ctx.runAction(internal.sessionAsk.ask, {
@@ -5831,13 +5831,13 @@ cliRoute("/cli/read/ask", async (ctx, body) =>
   }),
 );
 
-// Session OWNERS (cast own / disown / owners, or scripts routing an agent-run
+// Session OWNERS (swarm own / disown / owners, or scripts routing an agent-run
 // session into a human's inbox). A session has a SET of owners — it can sit in
 // several teammates' inboxes at once — so `own` ADDS and `disown` REMOVES one,
 // leaving the others alone. `owners/set` replaces the set wholesale (the web
-// multi-select, and `cast disown --all`).
+// multi-select, and `swarm disown --all`).
 // body: { api_token, session_id, owner: "<email|name>" | "me" }.
-// Inbox visibility (cast dismiss / undismiss / kill): hide a session from the
+// Inbox visibility (swarm dismiss / undismiss / kill): hide a session from the
 // user's inbox (agent keeps running), restore it, or retire it (teardown +
 // Killed bucket). One mutation, action pinned per route so the URLs stay
 // self-documenting. body: { api_token, session }.
@@ -5865,14 +5865,14 @@ cliRoute("/cli/sessions/retire", async (ctx, body) =>
   ctx.runMutation(api.cliSessionActions.cliRetireSession, body),
 );
 
-// Resume (cast resume <session> --tmux): bring the agent up in its managed pane
+// Resume (swarm resume <session> --tmux): bring the agent up in its managed pane
 // without killing a live one. body: { api_token, session }.
 cliRoute("/cli/sessions/resume", async (ctx, body) =>
   ctx.runMutation(api.cliSessionActions.cliResumeSession, body),
 );
 
-// Hibernate (cast hibernate <session>): park the pane now, keep the transcript,
-// wake on the next message. `cast wake` posts to /cli/sessions/resume above.
+// Hibernate (swarm hibernate <session>): park the pane now, keep the transcript,
+// wake on the next message. `swarm wake` posts to /cli/sessions/resume above.
 // body: { api_token, session }.
 cliRoute("/cli/sessions/hibernate", async (ctx, body) =>
   ctx.runMutation(api.cliSessionActions.cliHibernateSession, body),
@@ -5881,32 +5881,32 @@ cliRoute("/cli/sessions/command-results", async (ctx, body) =>
   ctx.runQuery((api as any).sessionCommands.results, body),
 );
 
-// Restart (cast restart <session>): kill the agent and resume it through the
+// Restart (swarm restart <session>): kill the agent and resume it through the
 // daemon's resume ladder — the web header's "Restart session", from a shell.
 // body: { api_token, session, repair? }.
 cliRoute("/cli/sessions/restart", async (ctx, body) =>
   ctx.runMutation(api.cliSessionActions.cliRestartSession, body),
 );
 
-// In-place agent/model switch (cast switch): stay on this conversation, drop a
+// In-place agent/model switch (swarm switch): stay on this conversation, drop a
 // divider, reconstitute as the new agent. body: { api_token, session, agent_type?, model?, effort? }.
 cliRoute("/cli/sessions/switch", async (ctx, body) =>
   ctx.runMutation(api.sessionControl.switchSessionAgent, body),
 );
 
-// Rename (cast rename): set a session's title with the custom flag so the
+// Rename (swarm rename): set a session's title with the custom flag so the
 // auto-titler never overwrites it. body: { api_token, session, title }.
 cliRoute("/cli/sessions/rename", async (ctx, body) =>
   ctx.runMutation(api.cliSessionActions.cliRenameSession, body),
 );
 
-// Pinned thread state (cast state): the agent's standing "where this stands"
+// Pinned thread state (swarm state): the agent's standing "where this stands"
 // line, shown pinned above the composer and on the inbox card. Empty text
 // clears it. body: { api_token, session, text? }.
 cliRoute("/cli/sessions/state/set", async (ctx, body) =>
   ctx.runMutation(api.sessionThreadState.setThreadState, body),
 );
-// A session's goal loop (`cast loop`, sessionGoals.ts).
+// A session's goal loop (`swarm loop`, sessionGoals.ts).
 cliRoute("/cli/goals/set", async (ctx, body) =>
   ctx.runMutation(api.sessionGoals.cliSet, body),
 );
@@ -5916,7 +5916,7 @@ cliRoute("/cli/goals/control", async (ctx, body) =>
 cliRoute("/cli/goals/show", async (ctx, body) =>
   ctx.runQuery(api.sessionGoals.cliShow, body),
 );
-// `cast browser pane <url>` / `cast preview <url>`: the agent offers a page,
+// `swarm browser pane <url>` / `swarm preview <url>`: the agent offers a page,
 // the reader opens it beside the conversation.
 cliRoute("/cli/browser/pane-offer", async (ctx, body) =>
   ctx.runMutation(api.conversationProjects.offerBrowserPane, body),
@@ -5924,12 +5924,12 @@ cliRoute("/cli/browser/pane-offer", async (ctx, body) =>
 cliRoute("/cli/sessions/state/get", async (ctx, body) =>
   ctx.runQuery(api.sessionThreadState.getThreadState, body),
 );
-// `cast read <session> --queued`: the messages waiting to go into a session, whole.
+// `swarm read <session> --queued`: the messages waiting to go into a session, whole.
 cliRoute("/cli/sessions/queue", async (ctx, body) =>
   ctx.runQuery(api.pendingMessages.cliQueue, body),
 );
 
-// Pull requests (cast pr): list, read, follow and steer a PR from a shell. Each
+// Pull requests (swarm pr): list, read, follow and steer a PR from a shell. Each
 // route takes the same locator: a reference the caller typed plus the
 // repository, branch and session the CLI already knew. prCli.resolve
 // decides which pull request that names. body: { api_token, ref?, repository?,
@@ -6002,8 +6002,8 @@ for (const verb of ["resolve", "unresolve"] as const) {
 cliRoute("/cli/pr/review", async (ctx, body) =>
   ctx.runAction((api as any).prCli.review, body),
 );
-// One Ship control (ship.ts): `cast ship run`. A --pr ref resolves the way
-// every cast pr verb resolves one, then the same action the web dispatches runs.
+// One Ship control (ship.ts): `swarm ship run`. A --pr ref resolves the way
+// every swarm pr verb resolves one, then the same action the web dispatches runs.
 cliRoute("/cli/ship/run", async (ctx, body) => {
   const {
     pr_locator,
@@ -6090,7 +6090,7 @@ cliRoute("/cli/pr/comment", async (ctx, body) => {
   const pr = resolved?.pull_request;
   if (!pr) return { error: "No pull request matched that reference" };
 
-  // A reply names the thread it answers the way `cast pr resolve` does, by
+  // A reply names the thread it answers the way `swarm pr resolve` does, by
   // short id or file:line, and takes that thread's place in the diff.
   let parent: any = null;
   if (reply_to) {
@@ -6129,7 +6129,7 @@ cliRoute("/cli/pr/comment", async (ctx, body) => {
     content,
     conversation_ref: session,
     author_kind: "agent",
-    // A held note waits in the caller's review until `cast pr review` sends it.
+    // A held note waits in the caller's review until `swarm pr review` sends it.
     pending: !!hold,
     mirror: !hold,
   });
@@ -6169,7 +6169,7 @@ cliRoute("/cli/pr/notes", async (ctx, body) => {
   return { repository: pr.repository, number: pr.number, notes };
 });
 
-// `cast ship mark`: a deploy marker for the Changes page (changesDeploy.ts).
+// `swarm ship mark`: a deploy marker for the Changes page (changesDeploy.ts).
 cliRoute("/cli/changes/mark-deploy", async (ctx, body) =>
   ctx.runMutation((api as any).changesDeploy.markDeploy, body),
 );
@@ -6191,7 +6191,7 @@ cliRoute("/cli/sessions/owners", async (ctx, body) =>
   ctx.runQuery(api.sessionOwnership.listOwners, body),
 );
 
-// Cross-user device reparent (cast pull): pull a session you run or own — or a
+// Cross-user device reparent (swarm pull): pull a session you run or own — or a
 // team-visible one (see findPullableConversation) — onto the
 // caller's OWN device. Account follows device — user_id becomes the caller, the
 // author is pinned. body: { api_token, session_id, device_id }.
@@ -6262,7 +6262,7 @@ cliRoute("/cli/accounts/recovery-status", async (ctx, body) =>
   ctx.runQuery(api.accountSwitch.recoveryStatus, body),
 );
 
-// --- Published HTML artifacts (cast publish → codecast.sh/a/<slug>) ---
+// --- Published HTML artifacts (swarm publish → swarm.littlebird.ai/a/<slug>) ---
 // All handlers live in artifactsHttp.ts (they need Web Crypto + storage.store,
 // which only actions have). Pages/presentation: artifactPages.ts. Data:
 // artifacts.ts. Every POST here is callable from the sandboxed artifact pages
@@ -6311,7 +6311,7 @@ http.route({
   handler: artifactPlayerJs,
 });
 // Live data on published pages: the runtime pages with <cast-chart>/<cast-stat>
-// load (lib/castData.ts), and the owner's view behind `cast publish data`.
+// load (lib/swarmData.ts), and the owner's view behind `swarm publish data`.
 // The data itself is served under the page (/cli/a/<slug>/_data), past its gates.
 http.route({ path: "/cli/data.js", method: "GET", handler: artifactDataJs });
 cliRoute("/cli/artifacts/data", async (ctx, body) =>
@@ -6379,7 +6379,7 @@ cliRoute(
   { forwardDeviceId: true },
 );
 
-// Image sharing (cast image): upload a screenshot/image to storage, then
+// Image sharing (swarm image): upload a screenshot/image to storage, then
 // resolve its stable public /api/storage/<uuid> URL for inline embedding in
 // message markdown and cast-canvas blocks. Same generic mutations as above.
 cliRoute("/cli/images/upload-url", async (ctx, body) =>
@@ -6389,7 +6389,7 @@ cliRoute("/cli/images/url", async (ctx, body) => ({
   url: await ctx.runQuery(api.images.getImageUrl, body),
 }));
 
-// `cast replay ls|show|repro` (external-data.md X5). Show carries chunk URLs
+// `swarm replay ls|show|repro` (external-data.md X5). Show carries chunk URLs
 // signed at request time, never keys, the way /cli/calls/recordings does.
 cliRoute("/cli/replays/list", async (ctx, body) => ({
   replays: await ctx.runQuery(api.replays.list, body),
@@ -6417,7 +6417,7 @@ cliRoute("/cli/replays/import", async (ctx, body) =>
 cliRoute("/cli/replays/import-linked", async (ctx, body) =>
   ctx.runAction(api.sources.vendorReplay.importLinked, body),
 );
-// A capability for the replay player (packages/replay/src/replayPlayer.ts): `cast replay snap` posts it to the frame renderer.
+// A capability for the replay player (packages/replay/src/replayPlayer.ts): `swarm replay snap` posts it to the frame renderer.
 cliRoute("/cli/replays/player-link", async (ctx, body) =>
   ctx.runAction(api.replays.playerLink, body),
 );
@@ -6428,7 +6428,7 @@ cliRoute("/cli/replays/backfill-stop", async (ctx, body) =>
   ctx.runMutation(api.sources.replayBackfill.stop, body),
 );
 
-// `cast sources`, `cast events`, `cast metrics` and `cast connector`
+// `swarm sources`, `swarm events`, `swarm metrics` and `swarm connector`
 // (external-data.md X10): thin doors onto the functions the web reads, each of
 // which authenticates the api_token and holds rows to the workspace key itself.
 cliRoute("/cli/sources/list", async (ctx, body) =>
@@ -6449,11 +6449,11 @@ cliRoute("/cli/sources/rotate-key", async (ctx, body) =>
 cliRoute("/cli/sources/remove", async (ctx, body) =>
   ctx.runMutation(api.ingest.removeSource, body),
 );
-// A workspace's work as major events since a cursor (workTimeline.ts): `cast timeline`.
+// A workspace's work as major events since a cursor (workTimeline.ts): `swarm timeline`.
 cliRoute("/cli/timeline", async (ctx, body) =>
   ctx.runQuery(api.workTimeline.since, body),
 );
-// When the token's person typed, from the per-send log (userSends.typedSince): `cast typed`.
+// When the token's person typed, from the per-send log (userSends.typedSince): `swarm typed`.
 cliRoute("/cli/typed", async (ctx, body) =>
   ctx.runQuery(api.userSends.typedSince, body),
 );
@@ -6524,8 +6524,8 @@ cliRoute("/cli/artifacts/list", async (ctx, body) =>
 cliRoute("/cli/artifacts/delete", async (ctx, body) =>
   ctx.runMutation(api.artifacts.deleteFromCLI, body),
 );
-// Evidence (docs/architecture/the-line.md L6): `cast task handoff --page`
-// attaches an existing page to a task; `cast task show` and the task page
+// Evidence (docs/architecture/the-line.md L6): `swarm task handoff --page`
+// attaches an existing page to a task; `swarm task show` and the task page
 // read one evidence object.
 cliRoute("/cli/artifacts/attach", async (ctx, body) =>
   ctx.runMutation(api.artifacts.attachFromCLI, body),
@@ -6536,11 +6536,11 @@ cliRoute("/cli/work/evidence", async (ctx, body) =>
 
 // Raw artifact HTML + assets. Lives under /cli/ because the Caddy proxy in
 // front of the self-hosted backend forwards only that prefix (plus
-// auth/webhooks) to the HTTP-action upstream. codecast.sh/a/<slug> 302s to the
-// a.codecast.sh edge cache, which fetches this origin.
+// auth/webhooks) to the HTTP-action upstream. swarm.littlebird.ai/a/<slug> 302s to the
+// a.swarm.littlebird.ai edge cache, which fetches this origin.
 //
 // CSP `sandbox` makes the document an opaque origin even when opened directly:
-// scripts run, but the page can never touch convex.codecast.sh state.
+// scripts run, but the page can never touch convex.swarm.littlebird.ai state.
 http.route({ pathPrefix: "/cli/a/", method: "GET", handler: artifactServe });
 
 http.route({
@@ -6585,12 +6585,12 @@ for (const prefix of INGEST_PREFIXES) {
   });
 }
 
-// Codecast's public signing keys (external-data.md X8, signed requests): an
+// Swarm's public signing keys (external-data.md X8, signed requests): an
 // app verifies the signature on every connector request against these. The
 // Caddy proxy forwards /.well-known. Cached an hour; a verifier refetches at
-// once when a request names a kid it has not seen (lib/codecastSigning.ts).
+// once when a request names a kid it has not seen (lib/swarmSigning.ts).
 http.route({
-  path: CODECAST_KEYS_PATH,
+  path: SWARM_KEYS_PATH,
   method: "GET",
   handler: httpAction(
     async () =>
@@ -6624,7 +6624,7 @@ http.route({
   method: "OPTIONS",
   handler: replayChunkPreflight,
 });
-// The player page (replay.codecast.sh) trades its capability for the DOM capture's signed URLs.
+// The player page (replay.swarm.littlebird.ai) trades its capability for the DOM capture's signed URLs.
 http.route({
   path: REPLAY_PLAYER_MANIFEST_PATH,
   method: "GET",
@@ -6659,9 +6659,9 @@ cliRoute("/cli/suggestion-profile", async (ctx, body) =>
   }),
 );
 
-// --- Codecast for outside agents: the MCP server and its OAuth (mcpHttp.ts,
+// --- Swarm for outside agents: the MCP server and its OAuth (mcpHttp.ts,
 // docs/architecture/agent-mcp.md). Each answers at its backend path
-// (MCP_ROUTES); codecast.sh forwards the public path agents see. ---
+// (MCP_ROUTES); swarm.littlebird.ai forwards the public path agents see. ---
 import {
   mcp as mcpServer,
   protectedResourceMetadata as mcpResourceMetadata,
@@ -6669,7 +6669,7 @@ import {
   register as mcpRegister,
   token as mcpToken,
 } from "./mcpHttp";
-import { MCP_ROUTES } from "@codecast/capabilities/agentAccess";
+import { MCP_ROUTES } from "@swarm/capabilities/agentAccess";
 for (const method of ["POST", "GET", "OPTIONS"] as const)
   http.route({ path: MCP_ROUTES["/mcp"], method, handler: mcpServer });
 http.route({

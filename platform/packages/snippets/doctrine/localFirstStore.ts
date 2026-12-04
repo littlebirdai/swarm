@@ -1,5 +1,5 @@
 // The first doctrine section: the local-first store rules, generalized from
-// the codecast AGENTS.md chapter that proved them. No product names — the
+// the swarm AGENTS.md chapter that proved them. No product names — the
 // rules hold for any app built on @platform/engine.
 
 import type { SnippetDefinition } from "../src/types";

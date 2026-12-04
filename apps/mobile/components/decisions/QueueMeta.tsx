@@ -8,9 +8,9 @@ import {
   CHROME_FONT_CAP,
 } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
-import { getProjectName } from "@codecast/client-store/inbox/utils/project-paths";
-import { formatTimeAgo } from "@codecast/client-models/message-navigator";
-import type { QueueItem } from "@codecast/client-store/decision-queue";
+import { getProjectName } from "@swarm/client-store/inbox/utils/project-paths";
+import { formatTimeAgo } from "@swarm/client-models/message-navigator";
+import type { QueueItem } from "@swarm/client-store/decision-queue";
 
 // The asking session in one line: its project, then its title.
 export function askingSessionLine(item: QueueItem): string {

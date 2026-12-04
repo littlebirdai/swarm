@@ -10,7 +10,7 @@ import type {
   RegretSummary,
   RegretThrough,
   StationRow,
-} from "@codecast/line/regretRates";
+} from "@swarm/line/regretRates";
 import type {
   LoopRates,
   Measured,

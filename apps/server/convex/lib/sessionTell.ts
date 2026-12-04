@@ -5,7 +5,7 @@
 // reaches agentTasks, sessionDecisions and the whole function graph behind
 // them (ct-92329). Nothing here may import a module that defines functions
 // other than pendingMessages.
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import type { Id } from "../_generated/dataModel";
 import { findConversationByAnyRefWhere } from "../conversationSessionLookup";
 import {
@@ -19,7 +19,7 @@ import { effectiveMembershipVisibility } from "../teamVisibility";
 import { enqueueServerMessage, formatSessionMessage } from "../pendingMessages";
 import { wakeCost, wakeFieldsOf } from "../wakeCost";
 
-// Runner-or-team, exactly cast send's access rule: the running account may
+// Runner-or-team, exactly swarm send's access rule: the running account may
 // (re)assign its own sessions, and any teammate may claim/reassign a session
 // they can already see. A merely share-linked viewer may not. Returns null when
 // nothing accessible matches — reads treat that as "no data" (the web mounts

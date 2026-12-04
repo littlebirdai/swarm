@@ -5,7 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { recordSendFor } from "./lib/userSend";
 import { createTeamFeedFilter } from "./privacy";
 import { dayBounds } from "./lib/teamDay";
-import { isTestArtifactPath } from "@codecast/agent-clients/testArtifacts";
+import { isTestArtifactPath } from "@swarm/agent-clients/testArtifacts";
 import { verifyApiToken } from "./apiTokens";
 
 export const record = internalMutation({
@@ -265,7 +265,7 @@ export const fullText = query({
   },
 });
 
-// ── `cast typed`: when the token's person typed, across every workspace ─────
+// ── `swarm typed`: when the token's person typed, across every workspace ─────
 //
 // Timestamps, session short ids and character counts only, never text: a
 // script on another machine reads this as a productivity signal. Rows come

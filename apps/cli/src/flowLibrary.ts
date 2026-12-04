@@ -1,11 +1,11 @@
-// The team's flow library and its live flows, as `cast flow ls` and `cast flow
+// The team's flow library and its live flows, as `swarm flow ls` and `swarm flow
 // show` print them (doc "Flows: library, live flows and sessions"). The
 // library is a tree: the spine (the flow a live flow runs), the whole flows,
 // each with the variants that extend it underneath, and the segments. A live
 // flow is a flow switched on with sources feeding one queue. Pure formatters
 // over the pool and the server's live flow rows; flowCommand.ts reads and prints.
-import { segmentTopOf } from "@codecast/flows/flowPool";
-import { flowEditWords } from "@codecast/flows/flowEdit";
+import { segmentTopOf } from "@swarm/flows/flowPool";
+import { flowEditWords } from "@swarm/flows/flowEdit";
 import type { PoolFlow } from "./workflow/flowPool.js";
 import type { WorkflowGraph, WorkflowNode } from "./workflow/types.js";
 
@@ -232,7 +232,7 @@ export function variantSummary(c: VariantChanges): string {
   return parts.length ? parts.join(", ") : "no changes";
 }
 
-/** A variant's changes, one line each, for `cast flow show`. */
+/** A variant's changes, one line each, for `swarm flow show`. */
 export function variantChangeLines(c: VariantChanges): string[] {
   return [
     ...c.edits,

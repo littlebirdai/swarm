@@ -7,7 +7,7 @@
 // review opens on Pause, which keeps everything; Remove is a deliberate pick.
 import { useMemo, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../store/inboxStore";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import {
@@ -15,7 +15,7 @@ import {
   useOpsScope,
   useOpsWatches,
 } from "../../hooks/useSyncOps";
-import { REPLAY_PROVIDERS } from "@codecast/replay/replay";
+import { REPLAY_PROVIDERS } from "@swarm/replay/replay";
 import { SwitchReview } from "../consequential/ConsequentialSwitch";
 import {
   removeSourceLedger,

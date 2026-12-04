@@ -20,7 +20,7 @@ import schema from "./schema";
 import { allModules } from "./testModules.testkit";
 import { performRepairRoleChecks } from "./roleCheckRepair";
 import { findRoleRoutineInAnyStatus, roleRoutineFor } from "./lib/orgRoutine";
-import { checkFaultOf } from "@codecast/org/orgAreas";
+import { checkFaultOf } from "@swarm/org/orgAreas";
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
@@ -140,7 +140,7 @@ async function world() {
     quality: await role("agent-quality", "Agent Quality lead", "samvit", [
       { status: "failed", owner: "ashot", short_id: "tr-1154" },
     ]),
-    // Armed by hand with `cast trigger add`: no role id, its own title.
+    // Armed by hand with `swarm trigger add`: no role id, its own title.
     calling: await role("calling", "Calling lead", "cam", [
       { status: "failed", owner: "ashot", short_id: "tr-1155" },
       {
@@ -149,7 +149,7 @@ async function world() {
         short_id: "tr-7252",
         title: "Calling daily sweep",
         role: false,
-        prompt: "Check your area. Run `cast brief` and act on what moved.",
+        prompt: "Check your area. Run `swarm brief` and act on what moved.",
       },
     ]),
     // A replacement the seat's runner armed under the check's own title: adopted.

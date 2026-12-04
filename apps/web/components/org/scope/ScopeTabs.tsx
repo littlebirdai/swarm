@@ -2,7 +2,7 @@
 // The scope page's store-fed tabs (docs/architecture/scopes-and-feed.md F3):
 // plans, pages, sessions and decisions in the role's area, painted from the
 // local store and the org tree, plus the role's notes and its charter.
-import { threadStateCardLine } from "@codecast/sessions/threadState";
+import { threadStateCardLine } from "@swarm/sessions/threadState";
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -19,7 +19,7 @@ import type { ScopeRef } from "../../../hooks/useScopeQueries";
 import { ScopeFeed } from "./ScopeFeed";
 import { useOpenLinkedSession } from "../../../hooks/useOpenLinkedSession";
 import { useDocDetail } from "../../../hooks/use-sync-docs";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../../store/inboxStore";
 import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import type { DecisionStackItem } from "../../../store/slices/stacks-and-goals-slice";

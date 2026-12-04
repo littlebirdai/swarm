@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/undo/labels";
+export * from "@swarm/client-store/undo/labels";

@@ -9,7 +9,7 @@ import {
   pendingDocDetailIds,
   persistedMessageTail,
 } from "../../cacheRetention";
-import { isDetailPinned } from "@codecast/inbox/detail-rows";
+import { isDetailPinned } from "@swarm/inbox/detail-rows";
 import {
   collectionRowHydrator,
   collectionRowValidator,

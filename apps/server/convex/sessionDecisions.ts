@@ -2,11 +2,11 @@ import { settleSharedBlocker } from "./fleetBlockers";
 import { mayActInSession } from "./lib/participant-access.rules";
 // The decision queue's backend: explicit questions agents hand to their people.
 //
-// `cast decide` posts a row here (via /cli/decide in http.ts). The web queue
+// `swarm decide` posts a row here (via /cli/decide in http.ts). The web queue
 // subscribes with listForUser, and a web answer happens local-first on the
 // client: the store marks the row answered (resolve) AND sends the chosen
 // option into the session as a normal user message through the existing send
-// pipeline. A SERVER-side answer (`cast decide answer`, a role under a grant,
+// pipeline. A SERVER-side answer (`swarm decide answer`, a role under a grant,
 // a stack auto default) records the same way and delivers the answer itself
 // (finalizeAnswer with deliver: true), because no client is there to do it.
 //
@@ -33,9 +33,9 @@ import {
   pickAnsweredDecision,
   formatDecisionAnswer,
   decisionAnswerClientId,
-} from "@codecast/decisions/decisionAnswers";
-import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/decisions/decisionAnswers";
+import { advisoryAnswerOpen } from "@swarm/inbox/inboxMembership";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import type { Doc, Id } from "./_generated/dataModel";
 import { emitNotification } from "./notificationRouter";
 import { nextShortId } from "./counters";
@@ -106,9 +106,9 @@ import {
   RUN_OPTIONS,
   parseRunCommand,
   type CommandRun,
-} from "@codecast/decisions/commandRun";
-import { proposalAnswersError } from "@codecast/line/expectations";
-import { invalidImpact } from "@codecast/decisions/decisionImpact";
+} from "@swarm/decisions/commandRun";
+import { proposalAnswersError } from "@swarm/line/expectations";
+import { invalidImpact } from "@swarm/decisions/decisionImpact";
 import { reopenTaskWaits, scheduleDecisionSettle } from "./taskWaits";
 import {
   currentDecisions,
@@ -120,7 +120,7 @@ import {
   CARD_GATE_NODE_ID,
   validateChangeCard,
   type ChangeCard,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 
 export const optionValidator = v.object({
   label: v.string(),
@@ -302,7 +302,7 @@ type Hop = {
   passed_at?: number;
 };
 
-// A decision's options rewritten (a re-ask, cast decide edit): what names an
+// A decision's options rewritten (a re-ask, swarm decide edit): what names an
 // option by position follows it by its words. A role's recommendation moves to
 // the option it recommended, or is dropped (its note kept) when no new option
 // says it; the run's gate mirror is rebuilt so an answer routes to the edge
@@ -1339,7 +1339,7 @@ async function settleResolution(
     if (conversation)
       await wakeHostedConversation(ctx, conversation, "approval");
   }
-  // A Run (`cast decide --run`) goes to the session's machine; its answer is delivered with the result (lib/commandRuns.ts).
+  // A Run (`swarm decide --run`) goes to the session's machine; its answer is delivered with the result (lib/commandRuns.ts).
   const ran = await settleCommandRun(
     ctx,
     row as any,
@@ -1366,7 +1366,7 @@ const deliverRunResult =
     );
   };
 
-// The machine that ran a `cast decide --run` command reports it (daemon run_cast).
+// The machine that ran a `swarm decide --run` command reports it (daemon run_cast).
 export const reportCommandRun = mutation({
   args: {
     api_token: v.string(),
@@ -1641,7 +1641,7 @@ export type AskArgs = {
   report_slug?: string;
   /** A change card (LE10) the decision is about; rendered natively by the web. */
   card?: ChangeCard;
-  /** A cast command for a person to run (`cast decide --run`): the line as the agent wrote it, parsed here (commandRun.ts). */
+  /** A swarm command for a person to run (`swarm decide --run`): the line as the agent wrote it, parsed here (commandRun.ts). */
   run?: string;
   blocking?: boolean;
   /** A pointer card: answering resolves it and delivers nothing into the
@@ -1671,7 +1671,7 @@ export type AskArgs = {
   workflow_run_id?: Id<"workflow_runs">;
   gate_node_id?: string;
   /** Who answers, named: a person's name, email or id in the session's
-   *  workspace (`cast decide --to`, the morning agenda of org-staffing.md
+   *  workspace (`swarm decide --to`, the morning agenda of org-staffing.md
    *  S31). The card goes to those people alone; no role hears it. */
   to?: string[];
   /** A trial project's question asked by a run's own conversation rather than a station (lineTrial.askTrialGate). A station of a trial run is noticed without it. */
@@ -1698,7 +1698,7 @@ async function missingOptionPage(
   return null;
 }
 
-// A card is held to the same contract `cast card build` checks, so a
+// A card is held to the same contract `swarm card build` checks, so a
 // decision never carries one the web cannot draw.
 function invalidCard(card: unknown): string | null {
   if (card === undefined) return null;
@@ -2213,7 +2213,7 @@ export const ask = mutation({
     workflow_run_id: v.optional(v.id("workflow_runs")),
     gate_node_id: v.optional(v.string()),
     to: v.optional(v.array(v.string())),
-    // An expectations proposal (`cast decide --proposal xp-N`): the session's
+    // An expectations proposal (`swarm decide --proposal xp-N`): the session's
     // own decision about it, whose answer applies or closes it.
     proposal: v.optional(v.string()),
   },
@@ -2247,7 +2247,7 @@ export const ask = mutation({
 });
 
 // The row an agent may act on: it must exist and belong to the token's user.
-// A decision id is the handle `cast decide` printed; the session id is only a
+// A decision id is the handle `swarm decide` printed; the session id is only a
 // sanity check (an agent must not edit another session's question by id).
 async function ownedDecision(
   ctx: any,
@@ -2287,7 +2287,7 @@ function resolvedSummary(row: any): {
   };
 }
 
-// `cast decide edit`: the facts changed, so the open question changes with
+// `swarm decide edit`: the facts changed, so the open question changes with
 // them — in place, keeping its age and its place in the queue — instead of a
 // second row that "supersedes" the first. Every field is optional; a field
 // that is passed replaces the stored one (options as a whole list).
@@ -2487,7 +2487,7 @@ export const edit = mutation({
   },
 });
 
-// `cast decide cancel`: the agent takes its question back. Distinct from the
+// `swarm decide cancel`: the agent takes its question back. Distinct from the
 // human's dismiss so the transcript can say who closed it and why.
 export const withdraw = mutation({
   args: {
@@ -2518,10 +2518,10 @@ export const withdraw = mutation({
   },
 });
 
-/** A gate card taken back with `cast decide cancel`: its run's runner sends the run back to the station that presents the card (runner.ts pollGate). */
+/** A gate card taken back with `swarm decide cancel`: its run's runner sends the run back to the station that presents the card (runner.ts pollGate). */
 export const GATE_PRESENT_AGAIN = "gate withdrawn: back to the presenter";
 
-// The one withdraw for every path (`cast decide cancel`, workflow_runs.cancel
+// The one withdraw for every path (`swarm decide cancel`, workflow_runs.cancel
 // taking back its open gate). A gate decision (the-line.md L4) fails its run
 // with "gate withdrawn" unless the run is already past it. A card its asker
 // or a person took back (`presentAgain`) asks for a card in its place, so the
@@ -2633,7 +2633,7 @@ async function withdrawWithCard(
 
 /**
  * Repair (run with apps/server/run.sh): withdraw named pending questions
- * with a reason a person gave, as nobody's session can (`cast decide cancel`
+ * with a reason a person gave, as nobody's session can (`swarm decide cancel`
  * takes back only the caller's own). `dry` reports only.
  */
 export const withdrawNamed = internalMutation({
@@ -2658,7 +2658,7 @@ export const withdrawNamed = internalMutation({
   },
 });
 
-// The CLI's row shape for `cast decide ls` and the ladder listings.
+// The CLI's row shape for `swarm decide ls` and the ladder listings.
 function cliRowShape(r: DecisionRow, conversation?: any) {
   return {
     id: r._id,
@@ -2700,10 +2700,10 @@ function cliRowShape(r: DecisionRow, conversation?: any) {
   };
 }
 
-// `cast decide ls`: what this session has asked, newest first, so an agent can
+// `swarm decide ls`: what this session has asked, newest first, so an agent can
 // find the id to edit or cancel and read how an earlier ask was answered.
 // With `stack` or `task`, the members of that stack or the decisions on that
-// task instead (any status). Those two and `mine` need no session: `cast task
+// task instead (any status). Those two and `mine` need no session: `swarm task
 // show` reads the decisions on a task from a plain shell (the-line.md L10),
 // and the session only feeds messages_since for the asks it made itself.
 export async function listForSessionCore(
@@ -2732,7 +2732,7 @@ export async function listForSessionCore(
       : undefined;
   let rows: DecisionRow[] = [];
   if (args.mine) {
-    // `cast decide ls --mine` (the-line.md L10): every pending decision the
+    // `swarm decide ls --mine` (the-line.md L10): every pending decision the
     // caller holds, from the same read the web queue uses, oldest first so
     // the list reads as the queue does.
     rows = (await listForUserCore(ctx, auth.userId, Date.now())).filter(
@@ -2794,13 +2794,13 @@ export async function listForSessionCore(
   return { decisions: rows.map((r) => cliRowShape(r, own(r))) };
 }
 
-/** Rows one `cast decide ls --answered-since` page aims for; it reads through a tie at its last millisecond. */
+/** Rows one `swarm decide ls --answered-since` page aims for; it reads through a tie at its last millisecond. */
 const ANSWERED_PAGE_MAX = 100;
 
 /**
- * `cast decide ls --answered-since <t> --team <t>`: the cards answered on one
+ * `swarm decide ls --answered-since <t> --team <t>`: the cards answered on one
  * team's work since a moment, oldest answer first, so a reader outside
- * codecast can follow what people ruled with a cursor (Union's ops agent
+ * swarm can follow what people ruled with a cursor (Union's ops agent
  * reads it into her feed, ct-70247). A card counts when it is bound to a task
  * in the team's workspace that the caller may read. Read member by member
  * through by_user_status_resolved (a card's user_id is the asking session's
@@ -3034,7 +3034,7 @@ export async function recommendCore(
     row.holder.id === String(found.role._id)
   ) {
     return {
-      error: `${found.role.name} holds this decision under a grant: answer it (cast decide answer), or recommend an option`,
+      error: `${found.role.name} holds this decision under a grant: answer it (swarm decide answer), or recommend an option`,
     };
   }
   const now = Date.now();
@@ -3079,7 +3079,7 @@ export const recommend = mutation({
 // is on; a session never answers as a person, whatever token it
 // holds, because an agent holds its host's token and the asking session
 // would otherwise answer its own question. WITHOUT a session (a signed in
-// web user, or `cast decide answer` from a plain human shell), the caller is
+// web user, or `swarm decide answer` from a plain human shell), the caller is
 // the person, who must be in asked_user_ids.
 //
 // The one exception is the person's own word: `--for-human` (for_human) from
@@ -3147,7 +3147,7 @@ async function answererFor(
     }
     if (row.holder?.kind !== "role" || String(role._id) !== row.holder.id) {
       return {
-        error: `${role.name} does not hold this decision; recommend instead (cast decide recommend), or a person answers it`,
+        error: `${role.name} does not hold this decision; recommend instead (swarm decide recommend), or a person answers it`,
       };
     }
     // A person handed it to this role: their word is the authority, so no
@@ -3159,7 +3159,7 @@ async function answererFor(
     // it never asks a person to change its own settings.
     if (!roleStartsOnItsOwn(role)) {
       return {
-        error: `${role.name} does not start work on its own, so it recommends rather than answers: cast decide recommend`,
+        error: `${role.name} does not start work on its own, so it recommends rather than answers: swarm decide recommend`,
       };
     }
     const grant = await activeGrantFor(
@@ -3251,10 +3251,10 @@ export const answer = mutation({
   },
 });
 
-// `cast decide show`: one decision with its document, for a role reading its
+// `swarm decide show`: one decision with its document, for a role reading its
 // ladder or an agent re-reading its own ask. A pure read, so a query: as a
 // mutation it queued behind writes and re-ran on every write to the rows it
-// read (a category's agreement history), and `cast decide show` hung for minutes.
+// read (a category's agreement history), and `swarm decide show` hung for minutes.
 export const showForCli = query({
   args: { api_token: v.string(), decision_id: v.string() },
   handler: async (ctx, args) => {
@@ -3528,7 +3528,7 @@ export async function grantCore(
 }
 
 // Web only: grants come from the card's "Let this role answer questions like
-// this here" or from `cast stack delegate` (decisionStacks.delegateStack).
+// this here" or from `swarm stack delegate` (decisionStacks.delegateStack).
 // No api token path: every agent session holds its host's token, and a
 // role's host is by definition its admin, so a token path would let a role
 // session grant itself any open category.
@@ -3871,7 +3871,7 @@ export const findByAnswer = query({
   },
 });
 
-// Where in the transcript a decision was asked. The `cast decide` run's tool
+// Where in the transcript a decision was asked. The `swarm decide` run's tool
 // result carries the decision id, so the first message referencing the id —
 // in a tool result, a tool call's argv, or plain content — anchors the ask.
 // The queue's "asked 2h ago" line uses this to jump when the message is older

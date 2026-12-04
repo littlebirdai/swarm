@@ -1,11 +1,8 @@
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "./use-query-no-throw";
-import {
-  isConvexId,
-  type InboxSession,
-} from "@codecast/client-store/inbox-store";
-import { sessionRowFromConversation } from "@codecast/client-store/slices/session-seed-slice";
+import { isConvexId, type InboxSession } from "@swarm/client-store/inbox-store";
+import { sessionRowFromConversation } from "@swarm/client-store/slices/session-seed-slice";
 
 /**
  * A session the store does not hold (a teammate's, or one outside the inbox

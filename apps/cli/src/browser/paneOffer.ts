@@ -1,5 +1,5 @@
 /**
- * `cast browser pane <url>` (and its top-level alias `cast preview <url>`) —
+ * `swarm browser pane <url>` (and its top-level alias `swarm preview <url>`) —
  * the agent offers a page, the human opens it.
  *
  * An agent that has just started a dev server knows the one address the reader
@@ -19,7 +19,7 @@ import type { Command } from "commander";
 import { apiPost, type PublishDeps } from "../castApi.js";
 import { fmt, icons } from "../colors.js";
 import { commandGroup } from "../commandGroups.js";
-import { normalizePaneUrl } from "@codecast/browser/browserPaneOffer";
+import { normalizePaneUrl } from "@swarm/browser/browserPaneOffer";
 
 /** What the backend answered, as the printer needs it. */
 export interface PaneOfferResponse {
@@ -65,7 +65,7 @@ export function planPaneOffer(
     return {
       ok: false,
       message: `'${rawUrl}' is not a web address`,
-      hint: "pass a URL a browser can load: cast browser pane localhost:3000",
+      hint: "pass a URL a browser can load: swarm browser pane localhost:3000",
     };
   }
   const session = opts.for || sessionId;
@@ -74,7 +74,7 @@ export function planPaneOffer(
       ok: false,
       message:
         "this shell is not a codecast session, so the offer has nowhere to land",
-      hint: "run it from an agent session, or name one: cast browser pane <url> --for <session>",
+      hint: "run it from an agent session, or name one: swarm browser pane <url> --for <session>",
     };
   }
   const title = opts.title?.trim();
@@ -93,8 +93,8 @@ export function paneOfferLines(url: string, res: PaneOfferResponse): string[] {
 }
 
 /**
- * Attach the verb to a command. Mounted twice — under `cast browser` and as
- * the top-level `cast preview` — because the address of a running dev server
+ * Attach the verb to a command. Mounted twice — under `swarm browser` and as
+ * the top-level `swarm preview` — because the address of a running dev server
  * is the thing an agent offers most often, and a shorter name is one less
  * reason not to.
  */
@@ -132,7 +132,7 @@ export function registerPaneOfferCommand(
     });
 }
 
-/** The top-level alias. `cast preview localhost:3000` is the whole gesture, and
+/** The top-level alias. `swarm preview localhost:3000` is the whole gesture, and
  *  it loads none of the browser engine to make it. */
 export function registerPreviewCommand(
   program: Command,

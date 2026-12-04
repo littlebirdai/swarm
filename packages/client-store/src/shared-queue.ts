@@ -9,12 +9,12 @@ import {
   formatJointMessage,
   jointPartsOf,
   type JointPart,
-} from "@codecast/messages/jointMessage";
+} from "@swarm/messages/jointMessage";
 import {
   isWaitingInQueue,
   queueAtBefore,
   queueOrder,
-} from "@codecast/convex/convex/lib/sessionQueue";
+} from "@swarm/convex/convex/lib/sessionQueue";
 
 export type QueueRow = {
   message_id: string;

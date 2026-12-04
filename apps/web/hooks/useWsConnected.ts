@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-ws-connected";
+export * from "@swarm/client-hooks/use-ws-connected";

@@ -4,7 +4,7 @@
  * The "open tab" pill can only raise a tab that still exists. When the tab is
  * gone (closed by the human, by the reaper, by a browser restart) the web
  * offers to reopen the page, and this is what honours that: it runs
- * `cast browser open <url>` AS THE SESSION, so the whole open path — site
+ * `swarm browser open <url>` AS THE SESSION, so the whole open path — site
  * policy, real-versus-clone target, the pinned-tab binding, login carry —
  * is the same one the agent takes, and the session's next verb lands on the
  * reopened page instead of a second fresh tab.
@@ -44,7 +44,7 @@ export type ReopenResult =
 
 /**
  * The identity env for the candidate the session pinned its tab under. An
- * `env:<id>` candidate becomes CAST_SESSION_ID (ownerKey turns every harness
+ * `env:<id>` candidate becomes SWARM_SESSION_ID (ownerKey turns every harness
  * id into the same `env:` key, so the child lands on the session's key even
  * though it was born under a different variable); a `pane:%N` candidate
  * becomes TMUX_PANE. A `session:<id>` candidate is the detector's form, which
@@ -60,7 +60,7 @@ export function reopenIdentityEnv(
   const envFor = (cand: string): Record<string, string> | null => {
     const m = cand.match(/^(session|env|pane):(.+)$/);
     if (!m) return null;
-    return m[1] === "pane" ? paneOwnerEnv(m[2]) : { CAST_SESSION_ID: m[2] };
+    return m[1] === "pane" ? paneOwnerEnv(m[2]) : { SWARM_SESSION_ID: m[2] };
   };
   let best: { env: Record<string, string>; mtimeMs: number } | null = null;
   for (const cand of candidates) {
@@ -82,7 +82,7 @@ export function reopenIdentityEnv(
 }
 
 export interface ReopenDeps {
-  /** Run `cast browser open <url>` with this identity; resolves with its output. */
+  /** Run `swarm browser open <url>` with this identity; resolves with its output. */
   runOpen(
     url: string,
     identity: Record<string, string>,

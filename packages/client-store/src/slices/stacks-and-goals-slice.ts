@@ -6,7 +6,7 @@ import {
   goalCanPause,
   goalCanResume,
   sessionGoalOf,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 import { action, asyncAction } from "../mutative-middleware";
 
 export type StackPolicyPatch = {

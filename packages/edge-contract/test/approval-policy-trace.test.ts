@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseCommandsNextResponse } from "@codecast/edge-contract";
+import { parseCommandsNextResponse } from "@swarm/edge-contract";
 
 const promptAnswer = (answer: unknown) =>
   parseCommandsNextResponse({

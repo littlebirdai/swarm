@@ -4,7 +4,7 @@
 // Its own module because none of it knows about rooms, seats or surfaces — it
 // turns captured audio into a chat message, and that is a different question
 // from the one the state machine next door is answering.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 
 const api = _api as any;
 

@@ -77,7 +77,7 @@ export async function wakeCloudDevice(
     if (!cloudWakeUnknownLogged.has(deviceId)) {
       cloudWakeUnknownLogged.add(deviceId);
       log(
-        `[CLOUD] work is waiting for ${label ?? deviceId.slice(0, 8)} but this machine's host registry has no entry for it — another machine (or \`cast hosts wake\`) must boot it`,
+        `[CLOUD] work is waiting for ${label ?? deviceId.slice(0, 8)} but this machine's host registry has no entry for it — another machine (or \`swarm hosts wake\`) must boot it`,
       );
     }
     return;
@@ -252,7 +252,7 @@ export async function pushAgentAuthToRemoteHosts(
     if (reachable.length) await primeGhToken(home);
     // One bundle per host home and login setting: a tool login that names
     // laptop paths is rewritten to the home it lands in, and a host gets only
-    // the logins its registry entry lets travel (`cast hosts logins`).
+    // the logins its registry entry lets travel (`swarm hosts logins`).
     for (const {
       key: group,
       hostHome,

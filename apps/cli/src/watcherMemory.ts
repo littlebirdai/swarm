@@ -17,7 +17,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "./proc.js";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import { readLocalConfig } from "./config/readLocalConfig.js";
 import { CHECK_HEAP_ENV, TSC_HEAP_MB, heapCapMb } from "./checkHeap.js";
 
@@ -36,7 +36,7 @@ export const RESERVE_FLOOR_BYTES = 8 * GiB;
 export const RESERVE_SHARE = 0.2;
 /** What a project nobody on this machine has measured is assumed to need when no other project has been measured either. */
 export const DEFAULT_COLD_BYTES = 4 * GiB;
-export const RESERVE_ENV = "CAST_CHECK_RESERVE_GB";
+export const RESERVE_ENV = "SWARM_CHECK_RESERVE_GB";
 
 /** clean: a pass finished. oom: killed for memory, which starts the learning over. heap: tsc hit its own heap cap, a limit rather than a machine out of memory. */
 export type PeakOutcome = "clean" | "oom" | "heap";
@@ -232,7 +232,7 @@ export function readPeaks(repo: string, project: string): Peak[] {
 // Sizing
 // ---------------------------------------------------------------------------
 
-/** The most a watcher can grow to: tsc's heap cap (raised by CAST_CHECK_HEAP_MB or the asker's NODE_OPTIONS) plus what node holds outside the heap. */
+/** The most a watcher can grow to: tsc's heap cap (raised by SWARM_CHECK_HEAP_MB or the asker's NODE_OPTIONS) plus what node holds outside the heap. */
 export function watcherCeilingBytes(
   env: NodeJS.ProcessEnv = process.env,
 ): number {
@@ -354,7 +354,7 @@ export function holdBytes(
     : Math.max(seen, expectedBytes(peaks, ceiling, cold));
 }
 
-/** The memory kept for everything else: CAST_CHECK_RESERVE_GB, else `check.reserve_gb`, else 8 GB or a fifth of the machine, whichever is more. */
+/** The memory kept for everything else: SWARM_CHECK_RESERVE_GB, else `check.reserve_gb`, else 8 GB or a fifth of the machine, whichever is more. */
 export function reserveBytes(
   total = os.totalmem(),
   env: NodeJS.ProcessEnv = process.env,
@@ -569,7 +569,7 @@ export const fmtGb = (bytes: number): string =>
   `${(bytes / GiB).toFixed(1)} GB`;
 
 // ---------------------------------------------------------------------------
-// What the machine has learned, for `cast check-status`
+// What the machine has learned, for `swarm check-status`
 // ---------------------------------------------------------------------------
 
 export interface LearnedSize {

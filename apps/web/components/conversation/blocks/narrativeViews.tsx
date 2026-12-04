@@ -4,8 +4,8 @@
 
 import { memo, useCallback, useRef, useState } from "react";
 import { useAction } from "convex/react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { AvatarImg } from "../../../lib/avatarCache";

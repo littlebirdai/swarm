@@ -1,5 +1,5 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { expect, test } from "bun:test";
 import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { Route, Routes } from "react-router";

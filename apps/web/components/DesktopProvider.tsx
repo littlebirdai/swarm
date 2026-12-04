@@ -7,7 +7,7 @@ import { useLocation } from "react-router";
 import { useMutation, useConvexAuth } from "convex/react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { floorRequestDue, isBelowFloor } from "../lib/desktopFloor";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   isDesktop,
   onDeepLink,
@@ -226,7 +226,7 @@ export function DesktopProvider() {
         Date.now() - n.created_at < BANNER_FRESH_MS
       ) {
         const actor = notificationActor(n).name;
-        const title = sessionBannerTitle(n) || actor || "Codecast";
+        const title = sessionBannerTitle(n) || actor || "Swarm";
         const body = cleanNotificationBody(n.message) || n.message;
         // The same click target the bell computes: a chat banner lands on the
         // message, a task banner on the task — not just "the app, focused".
@@ -352,8 +352,8 @@ export function DesktopProvider() {
     // A dead window or GPU process leaves no other trace off the machine.
     onShellProcessGone((report) => track("desktop_process_gone", report));
 
-    // Single in-app navigation path, shared by codecast:// deep links (from the
-    // native layer) and the codecast-navigate event (tray/menus/notifications).
+    // Single in-app navigation path, shared by swarm:// deep links (from the
+    // native layer) and the swarm-navigate event (tray/menus/notifications).
     // `tabId` names an open tab of this window that already shows the target
     // (the shell's notification router found it): switch there first so the
     // navigation lands in that tab instead of retargeting the active one.
@@ -416,7 +416,7 @@ export function DesktopProvider() {
         else goTo(detail.path, detail.tabId);
       } else goTo(detail);
     };
-    window.addEventListener("codecast-navigate", handleNavigate);
+    window.addEventListener("swarm-navigate", handleNavigate);
 
     // Electron's built-in updater emits real download progress + a "ready"
     // signal over IPC. Surface it directly when it fires (it's dead on macOS
@@ -517,7 +517,7 @@ export function DesktopProvider() {
   // otherwise restart the app on every boot.
   useWatchEffect(() => {
     if (!belowFloor || !isAuthenticated || !shellVersion) return;
-    const key = `codecast:floor-update-requested:${shellVersion}`;
+    const key = `swarm:floor-update-requested:${shellVersion}`;
     let last: number | null = null;
     try {
       const raw = window.localStorage.getItem(key);
@@ -638,17 +638,17 @@ export function DesktopProvider() {
           <div className="flex-1 min-w-0">
             {ready ? (
               <p className="text-xs text-sol-text">
-                Codecast v{latest} is ready to install
+                Swarm v{latest} is ready to install
               </p>
             ) : showStalled && belowFloor ? (
               <>
                 <p className="text-xs text-sol-text">
-                  Codecast could not update on its own
+                  Swarm could not update on its own
                 </p>
                 <p className="mt-0.5 text-meta text-sol-text-dim">
-                  v{current} no longer works with this version of Codecast. Run{" "}
+                  v{current} no longer works with this version of Swarm. Run{" "}
                   <code className="rounded bg-sol-bg px-1 text-sol-text">
-                    cast desktop-update --force
+                    swarm desktop-update --force
                   </code>{" "}
                   in a terminal, or{" "}
                   <a
@@ -672,7 +672,7 @@ export function DesktopProvider() {
                 <p className="mt-0.5 text-meta text-sol-text-dim">
                   {errored
                     ? "The download didn't complete — check your connection and try again."
-                    : "If Codecast doesn’t restart shortly, quit and reopen it."}
+                    : "If Swarm doesn’t restart shortly, quit and reopen it."}
                 </p>
               </>
             ) : inProgress ? (
@@ -688,14 +688,14 @@ export function DesktopProvider() {
                 <p className="mt-0.5 text-meta text-sol-text-dim">
                   {downloading
                     ? "Keep working — we’ll prompt you to restart when it’s ready."
-                    : "Downloading in the background — Codecast will restart on its own."}
+                    : "Downloading in the background — Swarm will restart on its own."}
                 </p>
               </>
             ) : (
               <p className="text-xs text-sol-text">
                 {belowFloor
-                  ? `Codecast v${latest} is required`
-                  : `Codecast v${latest} is available`}
+                  ? `Swarm v${latest} is required`
+                  : `Swarm v${latest} is available`}
                 {current && (
                   <span className="text-sol-text-dim">
                     {" "}

@@ -1,6 +1,6 @@
-// External activity as first class codecast events.
+// External activity as first class swarm events.
 //
-// One row per thing that happened outside codecast and matters inside it: a
+// One row per thing that happened outside swarm and matters inside it: a
 // commit, a push, a pull request change, a review, a check result, a code
 // comment, an issue moving. Every row names the objects it belongs to — the
 // session, the task, the plan, the project, the pull request — so the same
@@ -61,7 +61,7 @@ const metaValidator = v.object({
 export const recordArgs = {
   // Absent only for an ingestion row from a personal workspace source.
   team_id: v.optional(v.id("teams")),
-  // github | linear | codecast
+  // github | linear | swarm
   source: v.string(),
   repository: v.optional(v.string()),
   kind: v.string(),

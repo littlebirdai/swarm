@@ -24,9 +24,9 @@ import {
   isRecordingFilming,
   locateCallMoment,
   recordingStoppedItselfWords,
-} from "@codecast/calls/callRecordings";
-import { dmRoomKey } from "@codecast/calls/callRoomKeys";
-import { guestIdentity } from "@codecast/calls/callGuests";
+} from "@swarm/calls/callRecordings";
+import { dmRoomKey } from "@swarm/calls/callRoomKeys";
+import { guestIdentity } from "@swarm/calls/callGuests";
 import schema from "./schema";
 import { hashToken } from "./apiTokens";
 import { sha256Hex } from "./lib/hash";
@@ -82,7 +82,7 @@ const ENV: Record<string, string> = {
   LIVEKIT_API_KEY: "APIk",
   LIVEKIT_API_SECRET: "secret",
   R2_ENDPOINT: "https://acct.r2.test",
-  CALL_REC_R2_BUCKET: "codecast-call-recordings",
+  CALL_REC_R2_BUCKET: "swarm-call-recordings",
   CALL_REC_R2_ACCESS_KEY_ID: "rec-key",
   CALL_REC_R2_SECRET_ACCESS_KEY: "rec-secret",
   CONVEX_SITE_URL: "https://site.test",
@@ -138,7 +138,7 @@ function fakeWorld() {
     if (url.startsWith(ENV.R2_ENDPOINT)) {
       const u = new URL(url);
       const key = decodeURIComponent(
-        u.pathname.replace(/^\/codecast-call-recordings\/?/, ""),
+        u.pathname.replace(/^\/swarm-call-recordings\/?/, ""),
       );
       if (init?.method === "DELETE") {
         deletes.push(key);
@@ -491,7 +491,7 @@ describe("pressing Record", () => {
     );
     // The private bucket, and only it; a live frame beside the file.
     expect(composite.file_outputs[0].s3).toMatchObject({
-      bucket: "codecast-call-recordings",
+      bucket: "swarm-call-recordings",
       access_key: "rec-key",
       force_path_style: true,
     });
@@ -947,7 +947,7 @@ describe("a run, start to finish", () => {
         r.live_frame_url && new URL(r.live_frame_url).pathname,
       ]),
     ).toEqual([
-      ["composite", null, `/codecast-call-recordings/${comp0.live_frame_key}`],
+      ["composite", null, `/swarm-call-recordings/${comp0.live_frame_key}`],
       ["screen", null, null],
     ]);
     expect(during.live_frame_interval_ms).toBe(2000);
@@ -957,7 +957,7 @@ describe("a run, start to finish", () => {
       ),
     ).toBe(false);
     expect(during.live_watch).toBe(true);
-    // `cast calls` marks the call as being filmed.
+    // `swarm calls` marks the call as being filmed.
     const listed = (
       await t.query(api.transcripts.cliListCalls, { api_token: TOKEN })
     ).find((r: any) => r._id === transcript_id);
@@ -1053,7 +1053,7 @@ describe("a run, start to finish", () => {
       const u = new URL(r.url);
       expect(u.origin).toBe(ENV.R2_ENDPOINT);
       expect(u.pathname).toBe(
-        `/codecast-call-recordings/${r.kind === "composite" ? comp0.r2_key : scr0.r2_key}`,
+        `/swarm-call-recordings/${r.kind === "composite" ? comp0.r2_key : scr0.r2_key}`,
       );
       expect(u.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
       expect(r.url_expires_at).toBeGreaterThan(Date.now());
@@ -1520,7 +1520,7 @@ describe("nothing films untracked", () => {
     expect(await events(t)).toEqual(["record_on", "record_off:ended"]);
   });
 
-  // LiveKit closes an emptied room's video before codecast's own empty room
+  // LiveKit closes an emptied room's video before swarm's own empty room
   // stop is due (the only teammate's page reloaded, say). The look that sees
   // it close reads the room, so the thread says why rather than a bare stop.
   test("a room video LiveKit closes by itself says why: the room emptied, or nothing the room could see", async () => {

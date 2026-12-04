@@ -25,7 +25,7 @@ import {
   STANDING_WORD,
   standingWord,
   type WindowRead,
-} from "@codecast/goals/metricStanding";
+} from "@swarm/goals/metricStanding";
 import {
   INITIATIVE_HEALTH_LABEL,
   INITIATIVE_STATUS_LABEL,
@@ -46,14 +46,10 @@ import {
   type MetricReading,
   type MetricStanding,
   type MetricTrend,
-} from "@codecast/goals/initiative";
-import { memberHandle } from "@codecast/chat";
-import { stripMachineText, stripMarkdown } from "@codecast/messages/plainText";
-import {
-  formatShortDate,
-  formatTargetDay,
-  targetDayPassed,
-} from "@codecast/time";
+} from "@swarm/goals/initiative";
+import { memberHandle } from "@swarm/chat";
+import { stripMachineText, stripMarkdown } from "@swarm/messages/plainText";
+import { formatShortDate, formatTargetDay, targetDayPassed } from "@swarm/time";
 import { intentSourceHref } from "../../lib/intentSources";
 import { SparkLine } from "../Spark";
 import { useTrackedStore } from "../../store/inboxStore";
@@ -272,7 +268,7 @@ export function OwnerChip({
 }
 
 /** A target day, red once it has passed. A goal's is a stored day
- *  (@codecast/time targetDayStamp), the same day for every viewer and late only
+ *  (@swarm/time targetDayStamp), the same day for every viewer and late only
  *  when their own calendar is past it. `local` is for a stamp that is the end
  *  of the viewer's own day instead (a project's deadline). */
 export function TargetDate({

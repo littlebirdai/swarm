@@ -3,7 +3,7 @@
 // anything. Never mid session: expo-updates can mark an update launched on a
 // mid session reloadAsync() and then silently roll it back.
 //
-// Codecast's variant applies on BACKGROUND instead of on open. Both avoid a
+// Swarm's variant applies on BACKGROUND instead of on open. Both avoid a
 // reload while the user is working; pick the one that fits the product.
 //
 // Copy into the app. Requires react, react-native and expo-updates; the

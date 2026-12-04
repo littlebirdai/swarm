@@ -33,7 +33,7 @@ describe("cloudPlacementFor — one verdict for the web and the server", () => {
       cloudPlacementFor({
         target: host,
         locals: [mac],
-        paths: ["/home/ubuntu/work/codecast/.codecast/worktrees/x"],
+        paths: ["/home/ubuntu/work/codecast/.swarm/worktrees/x"],
       }),
     ).toBe("native");
     expect(

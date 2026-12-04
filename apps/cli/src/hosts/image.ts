@@ -4,8 +4,8 @@
  * from it instead of rediscovering everything, and a drifted host can be
  * replaced by a fresh one from the same point.
  *
- * `cast hosts image <id>` captures a running or stopped host (no reboot).
- * `cast hosts create` then launches from the newest codecast image for the
+ * `swarm hosts image <id>` captures a running or stopped host (no reboot).
+ * `swarm hosts create` then launches from the newest codecast image for the
  * platform when `--image` is not given, with a one-time early-boot step
  * (cloud-init bootcmd, per instance, before the daemon's network-online
  * ordering lets it start) that makes the clone its own machine: a new
@@ -59,7 +59,7 @@ export function imageName(
   sourceId: string,
   now = new Date(),
 ): string {
-  return `codecast-${platform}-${now.toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${sourceId.slice(-6)}`;
+  return `swarm-${platform}-${now.toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${sourceId.slice(-6)}`;
 }
 
 export function createImageArgs(
@@ -69,8 +69,8 @@ export function createImageArgs(
 ): string[] {
   const tags = [
     IMAGE_TAG,
-    { Key: "codecast-platform", Value: platform },
-    { Key: "codecast-source", Value: sourceId },
+    { Key: "swarm-platform", Value: platform },
+    { Key: "swarm-source", Value: sourceId },
     { Key: "Name", Value: name },
   ];
   return [
@@ -82,7 +82,7 @@ export function createImageArgs(
     name,
     "--no-reboot",
     "--description",
-    `codecast ${platform} host image from ${sourceId}`,
+    `swarm ${platform} host image from ${sourceId}`,
     "--tag-specifications",
     JSON.stringify([
       { ResourceType: "image", Tags: tags },
@@ -103,7 +103,7 @@ export function listImages(
     "self",
     "--filters",
     `Name=tag:managed-by,Values=codecast`,
-    `Name=tag:codecast-platform,Values=${platform}`,
+    `Name=tag:swarm-platform,Values=${platform}`,
     "Name=state,Values=available",
   ]);
   return (out.Images ?? [])
@@ -112,7 +112,7 @@ export function listImages(
       name: i.Name,
       created: i.CreationDate,
       platform,
-      source: i.Tags?.find((t: { Key: string }) => t.Key === "codecast-source")
+      source: i.Tags?.find((t: { Key: string }) => t.Key === "swarm-source")
         ?.Value,
     }))
     .sort((a: ImageRef, b: ImageRef) => (a.created < b.created ? 1 : -1));
@@ -131,7 +131,7 @@ export const BASE_IMAGE_OWNER = "767398104971";
 export const BASE_IMAGE_LOGIN = "codecast";
 
 export function baseImageName(platform: string, now = new Date()): string {
-  return `codecast-base-${platform}-${now.toISOString().slice(0, 10)}`;
+  return `swarm-base-${platform}-${now.toISOString().slice(0, 10)}`;
 }
 
 /** Regions a base image is copied to, besides the one it is built in. */
@@ -157,7 +157,7 @@ sudo -n true
 for home in /Users/${login} /Users/ec2-user; do
   sudo rm -rf "$home/.ssh" "$home/.zsh_history" "$home/.bash_history" "$home/.zsh_sessions" "$home/.lesshst"
 done
-sudo find /Users/${login}/.codecast -mindepth 1 -maxdepth 1 ! -name computer -exec rm -rf {} +
+sudo find /Users/${login}/.swarm -mindepth 1 -maxdepth 1 ! -name computer -exec rm -rf {} +
 sudo rm -f /etc/ssh/ssh_host_*
 echo MAC-BASE-SCRUBBED`;
 }
@@ -168,7 +168,7 @@ export function createBaseImageArgs(
   name: string,
 ): string[] {
   const tags = [
-    { Key: "codecast-base", Value: platform },
+    { Key: "swarm-base", Value: platform },
     { Key: "Name", Value: name },
   ];
   return [
@@ -179,7 +179,7 @@ export function createBaseImageArgs(
     "--name",
     name,
     "--description",
-    `codecast ${platform} base image: runtimes, a managed codecast desktop login, and cast computer's grants`,
+    `swarm ${platform} base image: runtimes, a managed codecast desktop login, and swarm computer's grants`,
     "--tag-specifications",
     JSON.stringify([
       { ResourceType: "image", Tags: tags },
@@ -202,7 +202,7 @@ export function publishBaseImages(
         "--owners",
         "self",
         "--filters",
-        `Name=name,Values=codecast-base-${platform}-*`,
+        `Name=name,Values=swarm-base-${platform}-*`,
       ]).Images ?? []
     ).sort((a: any, b: any) => (a.CreationDate < b.CreationDate ? 1 : -1));
   const source = own(opts.region).find((i: any) => i.State === "available");
@@ -271,7 +271,7 @@ export function latestBaseImage(
     "--owners",
     BASE_IMAGE_OWNER,
     "--filters",
-    `Name=name,Values=codecast-base-${platform}-*`,
+    `Name=name,Values=swarm-base-${platform}-*`,
     "Name=state,Values=available",
   ]);
   const newest = (out.Images ?? []).sort((a: any, b: any) =>
@@ -339,21 +339,21 @@ export function instanceTypeArch(
 export function cloneResetUserData(user = "ubuntu"): string {
   const home = `/home/${user}`;
   const script = [
-    "systemctl stop codecast-daemon 2>/dev/null || true",
+    "systemctl stop swarm-daemon 2>/dev/null || true",
     "rm -f /etc/machine-id /var/lib/dbus/machine-id",
     "systemd-machine-id-setup",
-    `rm -f ${home}/.codecast/config.json ${home}/.codecast/.device_binding.json ${home}/.codecast/host-active`,
+    `rm -f ${home}/.swarm/config.json ${home}/.swarm/.device_binding.json ${home}/.swarm/host-active`,
     // Credentials never come from an image: the source's Codex grant (one
     // rotating OAuth grant, so a clone that refreshes it kills every other
     // copy) and its Claude setup tokens and launch account. Provisioning pushes
     // this machine's logins; a fleet pins its own accounts.
-    `rm -f ${home}/.codex/auth.json ${home}/.codecast/cc-token-*.env ${home}/.codecast/cc-launch.json ${home}/.codecast/cc-accounts.json`,
+    `rm -f ${home}/.codex/auth.json ${home}/.swarm/cc-token-*.env ${home}/.swarm/cc-launch.json ${home}/.swarm/cc-accounts.json`,
     ...cloneTreesAside(home, user),
     `for r in ${home}/work/*/; do su - ${user} -c ${shq(brokenRefSweep('"$1"'))} sh "$r" 2>/dev/null || true; done`,
   ].join("; ");
   return `#cloud-config
 bootcmd:
-  - [cloud-init-per, instance, codecast-clone-reset, sh, -c, ${JSON.stringify(script)}]
+  - [cloud-init-per, instance, swarm-clone-reset, sh, -c, ${JSON.stringify(script)}]
 `;
 }
 
@@ -367,8 +367,8 @@ bootcmd:
  */
 export function cloneTreesAside(home: string, user: string): string[] {
   return [
-    `for r in ${home}/work/*/; do for d in worktrees workspaces; do [ -e "$r.codecast/$d" ] && mv "$r.codecast/$d" "$r.codecast/.clone-trash-$d"; done; su - ${user} -c "git -C '$r' worktree prune" 2>/dev/null || true; done`,
-    `(nohup setsid sh -c 'sleep 60; nice -n 19 rm -rf ${home}/work/*/.codecast/.clone-trash-*' >/dev/null 2>&1 &)`,
+    `for r in ${home}/work/*/; do for d in worktrees workspaces; do [ -e "$r.swarm/$d" ] && mv "$r.swarm/$d" "$r.swarm/.clone-trash-$d"; done; su - ${user} -c "git -C '$r' worktree prune" 2>/dev/null || true; done`,
+    `(nohup setsid sh -c 'sleep 60; nice -n 19 rm -rf ${home}/work/*/.swarm/.clone-trash-*' >/dev/null 2>&1 &)`,
   ];
 }
 

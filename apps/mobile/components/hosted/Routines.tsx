@@ -11,9 +11,9 @@ import { TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useTriggers } from "@codecast/client-hooks/use-sync-triggers";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useTriggers } from "@swarm/client-hooks/use-sync-triggers";
 import {
   ARMED_STATUSES,
   compareTriggerRoster,
@@ -21,12 +21,12 @@ import {
   triggerEndVerb,
   triggerEndWords,
   type TaskRow,
-} from "@codecast/client-models/trigger-tasks";
+} from "@swarm/client-models/trigger-tasks";
 import {
   LANE_COPY,
   routineLastRun,
   routineSchedule,
-} from "@codecast/client-models/simple/lane";
+} from "@swarm/client-models/simple/lane";
 import { Empty, HostedButton } from "./HostedUI";
 import { useHostedTheme } from "./hostedTheme";
 
@@ -201,7 +201,7 @@ export function RoutineList() {
   );
   if (routines.length === 0) {
     if (!ready) return <Empty>Loading triggers</Empty>;
-    // The web's empty hint leads into a `cast` command the phone cannot run,
+    // The web's empty hint leads into a `swarm` command the phone cannot run,
     // so the list says only that it is empty.
     return <Empty>No triggers yet</Empty>;
   }

@@ -1,14 +1,14 @@
 import { afterAll, expect, test } from "bun:test";
 import { act } from "react";
 import { JSDOM } from "jsdom";
-import { MAX_TASK_DEPTH } from "@codecast/tasks";
+import { MAX_TASK_DEPTH } from "@swarm/tasks";
 import { replaceGlobals } from "../../test-helpers/globals";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 import { useInboxStore } from "../../store/inboxStore";
 import { SubtasksSection } from "./SubtasksSection";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://codecast.sh",
+  url: "https://swarm.littlebird.ai",
 });
 const restore = replaceGlobals({
   window: dom.window,

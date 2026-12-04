@@ -5,7 +5,7 @@ tools. It does not see an edit made by a shell command, a formatter, a test
 that rewrites a fixture, or a person in their own editor. The working tree is
 the only ground truth, so the daemon records the tree itself at the end of
 every turn. This is the one idea taken whole from Zed's Delta (its DeltaDB
-records every edit from any source); codecast gets the same history from git
+records every edit from any source); swarm gets the same history from git
 at a fraction of the cost, and the objects never leave the person's own
 repository.
 
@@ -18,7 +18,7 @@ one; the real index, HEAD and branch are untouched. Two things are new.
 
 - **It chains.** First parent is HEAD, so every reader that expects
   `snapshot^` to be the base commit keeps working (restore, fast forward,
-  `cast ws acquire --start-point`). Second parent is the previous snapshot of
+  `swarm ws acquire --start-point`). Second parent is the previous snapshot of
   the same checkout, so pushing the chain tip to the hidden ref
   `refs/codecast/wip/<conversation>` publishes the whole history behind it.
   Trailers carry the branch, the chain depth and the time taken. The chain
@@ -44,9 +44,9 @@ Measured 2026-10-06 on this repository (7,798 tracked files):
 | full pass on the persistent index (stat walk, changed files hashed)              | 0.18 s  | 24 s            |
 | pass limited to named paths                                                      | 0.07 s  |                 |
 
-The persistent index lives at `<git dir>/codecast/wip.index`, seeded once by
+The persistent index lives at `<git dir>/swarm/wip.index`, seeded once by
 copying the real index (its stat cache is what makes the first pass cheap).
-`<git dir>/codecast/wip.head` holds the chain tip. On top of the index:
+`<git dir>/swarm/wip.head` holds the chain tip. On top of the index:
 
 - nothing runs on the hook path: the Stop hook returns at once and the
   snapshot runs from a timer;
@@ -61,17 +61,17 @@ keystroke, and the table's `took_ms` says how long each pass cost.
 
 ## T3. Surfaces
 
-- `cast diff <session> --turns` lists a session's snapshots with the ask that
+- `swarm diff <session> --turns` lists a session's snapshots with the ask that
   started each turn (cast read numbering) and the files changed; `--turn N`
   (or `last`) prints the diff a turn made to the tree, shell and hand edits
   included, fetching the wip ref when the objects are not local; `--stat` for
   the file list.
-- `cast ws acquire <name> --rewind <session>[@<line>]` makes a worktree with
+- `swarm ws acquire <name> --rewind <session>[@<line>]` makes a worktree with
   the files as they stood at that message: the newest snapshot taken at or
   before it (`turns.ts` `snapshotAtLine`), as a branch at the snapshot's base
-  commit with its edits uncommitted. `cast fork --at <line>` run in that
+  commit with its edits uncommitted. `swarm fork --at <line>` run in that
   worktree continues the conversation from that tree.
-- `cast ws acquire --from <session>` (pickup) fetches the same ref and gets
+- `swarm ws acquire --from <session>` (pickup) fetches the same ref and gets
   the chain with it.
 
 ## T4. Retention

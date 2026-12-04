@@ -64,7 +64,7 @@ export async function recordPRMergedActivity(
   return true;
 }
 
-/** The codecast user behind a GitHub login, when they are a member of the team. */
+/** The swarm user behind a GitHub login, when they are a member of the team. */
 export async function resolveActorUserIdForTeam(
   ctx: any,
   teamId: any,
@@ -340,7 +340,7 @@ export const getPRByNumber = query({
 
 /**
  * One pull request for a reference surface (an inline pill, a shared-object
- * card, `cast link`): by Convex id, or by repository and number — the two
+ * card, `swarm link`): by Convex id, or by repository and number — the two
  * halves of the `owner/repo#482` reference. Null, never a throw, when the row
  * is missing or not the caller's to see, so a reference degrades to the text
  * it was written as.

@@ -1,13 +1,13 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useState } from "react";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useWatchEffect } from "./use-watch-effect";
 import {
   GATE_DEADLINE_MS,
   type ConnectAvailability,
-} from "@codecast/client-models/simple/assistant-asks";
+} from "@swarm/client-models/simple/assistant-asks";
 
-export * from "@codecast/client-models/simple/assistant-asks";
+export * from "@swarm/client-models/simple/assistant-asks";
 
 /** Pauses between asking again after no answer: a busy deployment answers late
  *  rather than never, and the screen follows when it does. */

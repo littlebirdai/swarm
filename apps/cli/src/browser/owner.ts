@@ -1,5 +1,5 @@
 /**
- * Who is calling `cast browser`.
+ * Who is calling `swarm browser`.
  *
  * One Chrome serves every agent on the machine, so each command has to say
  * which agent it belongs to or they drive each other's tabs. The key does not
@@ -14,7 +14,7 @@
  *
  * Harness env vars come first for that reason: they are set for the life of
  * the agent's process tree and do not go null when the machine is busy.
- * Grok exports GROK_SESSION_ID and CODECAST_CONVERSATION_ID, not the Claude
+ * Grok exports GROK_SESSION_ID and SWARM_CONVERSATION_ID, not the Claude
  * or Codex names; missing those keyed Grok by its tmux pane, so a resume in
  * a new pane minted a second Cast tab and left the old one in the group.
  */
@@ -26,11 +26,10 @@ export const OWNER_HARNESS_ENV = [
   "CLAUDE_CODE_SESSION_ID",
   "CODEX_SESSION_ID",
   "CLAUDE_CODE_BRIDGE_SESSION_ID",
-  "CAST_SESSION_ID",
-  "CODECAST_SESSION_ID",
+  "SWARM_SESSION_ID",
   "GROK_SESSION_ID",
-  "CODECAST_CONVERSATION_ID",
-  "CODECAST_MANAGED_SESSION",
+  "SWARM_CONVERSATION_ID",
+  "SWARM_MANAGED_SESSION",
   "CODEX_THREAD_ID",
 ] as const;
 

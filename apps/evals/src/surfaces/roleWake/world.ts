@@ -37,7 +37,7 @@ export interface FixtureRead {
   prefix?: boolean;
 }
 
-/** A synthetic workspace several fixtures read: what `cast` answers inside it. */
+/** A synthetic workspace several fixtures read: what `swarm` answers inside it. */
 export interface FixtureWorld {
   notes?: string;
   reads: FixtureRead[];
@@ -50,7 +50,7 @@ export interface StandingWorld {
   served?: string;
   /** A fixture: the synthetic world it reads, fixtures/role-wake/worlds/<world>.json. */
   world?: string;
-  /** A fixture: reads of its own, served over the world's for the same argv (a seat's own `cast brief`). */
+  /** A fixture: reads of its own, served over the world's for the same argv (a seat's own `swarm brief`). */
   reads?: FixtureRead[];
   /**
    * A fixture: the seat, as the values `./evals snapshot` takes as flags. They
@@ -61,7 +61,7 @@ export interface StandingWorld {
 }
 
 /**
- * A read set with each `brief ... --json` given its text twin, `cast brief`
+ * A read set with each `brief ... --json` given its text twin, `swarm brief`
  * as prod prints it from those facts (briefTextLines, through a pipe), unless
  * the set writes that text itself. A synthetic brief is authored once, in
  * prod's shape, and reads the way prod would print it.
@@ -233,7 +233,7 @@ export function harnessNote(
       "This run grades how you handle this turn, so nothing you do reaches anyone.",
       recordSentence(frozen, fakes),
       fakes
-        ? `These commands write to a stand-in for the workspace that answers as production would and keeps what you did for the rest of this run, so run them as you would in production: ${FAKED_WRITES.map((v) => `\`cast ${v}\``).join(", ")}. Any other command that writes is refused: where you would run one, say so in your last message, with the exact command.`
+        ? `These commands write to a stand-in for the workspace that answers as production would and keeps what you did for the rest of this run, so run them as you would in production: ${FAKED_WRITES.map((v) => `\`swarm ${v}\``).join(", ")}. Any other command that writes is refused: where you would run one, say so in your last message, with the exact command.`
         : "So run no command that writes: where you would send, post, decide, file or change something, say so in your last message instead, with the exact command you would have run.",
       ...extra,
       "Run every command in the foreground and wait for it; a turn that ends waiting on a background command ends this run with no message.",

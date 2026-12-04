@@ -14,11 +14,11 @@ import {
   checkLabel,
   checkOutcome,
   type CheckOutcome,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 
-// The phone reads a check's outcome from here, as it always has; the rule lives in @codecast/pull-requests/prRefs.
+// The phone reads a check's outcome from here, as it always has; the rule lives in @swarm/pull-requests/prRefs.
 export { checkOutcome, type CheckOutcome };
-import type { CodeAnchorText } from "@codecast/comments";
+import type { CodeAnchorText } from "@swarm/comments";
 import {
   diffLineKey,
   normalizeDiffSide,
@@ -448,7 +448,7 @@ export function collapseMergeStateEvents(events: PrEventRow[]): PrEventRow[] {
   return kept;
 }
 
-/** One list, oldest first: what happened to the PR outside codecast (events),
+/** One list, oldest first: what happened to the PR outside swarm (events),
  *  what reviewers said, and what people said here. Replies hang off their
  *  parent instead of taking a place in the list. */
 export function buildPrTimeline(input: {

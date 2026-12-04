@@ -3,7 +3,7 @@
 // (publish) and the web (the hire form) all read one definition. File handling
 // for a release folder stays in apps/cli/src/orgTemplateArtifact.ts.
 
-import { LINE_SLUG_RE } from "@codecast/flows/lineSlug";
+import { LINE_SLUG_RE } from "@swarm/flows/lineSlug";
 
 /** POSIX or Windows absolute, without node:path, so this module runs anywhere. */
 const isAbsolutePath = (value: string) =>
@@ -113,7 +113,7 @@ export type OrgTemplate = {
   evidence?: TemplateEvidenceCheck[];
   ledgers?: TemplateLedger[];
   scoreboard?: TemplateScoreboardKey[];
-  learn?: { review: "codecast" | "publisher" };
+  learn?: { review: "swarm" | "publisher" };
   instance_file?: string;
   tools?: TemplateTool[];
 };
@@ -489,7 +489,7 @@ export function validateTemplate(value: unknown): OrgTemplate {
       throw new Error("routine.mode must be propose or apply");
   }
 
-  // Authority (what the role may do outside codecast), then the references
+  // Authority (what the role may do outside swarm), then the references
   // that point at inputs, authority and routines.
   const grantIds = new Set<string>();
   if ("authority" in row) {
@@ -648,8 +648,8 @@ export function validateTemplate(value: unknown): OrgTemplate {
   }
   if ("learn" in row) {
     const learn = object(row.learn, ["review"], "Learn");
-    if (learn.review !== "codecast" && learn.review !== "publisher")
-      throw new Error("learn.review must be codecast or publisher");
+    if (learn.review !== "swarm" && learn.review !== "publisher")
+      throw new Error("learn.review must be swarm or publisher");
   }
   if ("tools" in row) {
     if (!Array.isArray(row.tools) || row.tools.length > 50)
@@ -764,7 +764,7 @@ export function templateLoaderPrompt(
   instance: string,
   routine: string,
 ): string {
-  return `Read the pinned instance receipt ${dir}/.codecast/org-templates/${instance}.json. Run this command before doing any work:\n\ncast org template instructions ${quoteTemplateArg(instance)} ${quoteTemplateArg(routine)} --dir ${quoteTemplateArg(dir)}\n\nUse only the verified instructions it returns. If verification fails, stop and report the error. The role's human charter, trust, grants and project scope still apply. This loader grants no spending, publishing, credentials or filesystem isolation.`;
+  return `Read the pinned instance receipt ${dir}/.swarm/org-templates/${instance}.json. Run this command before doing any work:\n\nswarm org template instructions ${quoteTemplateArg(instance)} ${quoteTemplateArg(routine)} --dir ${quoteTemplateArg(dir)}\n\nUse only the verified instructions it returns. If verification fails, stop and report the error. The role's human charter, trust, grants and project scope still apply. This loader grants no spending, publishing, credentials or filesystem isolation.`;
 }
 /**
  * A role's charter with the instance's loader under the person's words: an

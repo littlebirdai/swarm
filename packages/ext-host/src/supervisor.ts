@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { boundedLineReader, encodeLine } from "@codecast/ext-runner/isolation";
+import { boundedLineReader, encodeLine } from "@swarm/ext-runner/isolation";
 import * as Data from "effect/Data";
 import { scrubHostEnv, type HostGrant } from "./host-capabilities";
 import {

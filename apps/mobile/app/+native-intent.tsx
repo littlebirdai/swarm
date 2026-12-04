@@ -2,7 +2,7 @@ import { mobileRouteForUrl } from "@/lib/linkRoutes";
 
 /**
  * expo-router consults this for every externally delivered URL — universal
- * links, the codecast:// scheme, push-notification taps — BEFORE routing it,
+ * links, the swarm:// scheme, push-notification taps — BEFORE routing it,
  * for both the cold-start URL and URLs arriving while the app runs.
  *
  * Returning a new path re-routes; returning the input verbatim hands the URL
@@ -19,11 +19,11 @@ export function redirectSystemPath({
   initial: boolean;
 }): string {
   try {
-    // The app scheme carries the same path vocabulary as codecast.sh URLs
-    // (codecast://conversation/<id>, codecast://share/doc/<token>). Strip just
+    // The app scheme carries the same path vocabulary as swarm.littlebird.ai URLs
+    // (swarm://conversation/<id>, swarm://share/doc/<token>). Strip just
     // that scheme to a plain path so one table answers for both; every other
     // scheme (exp:// in dev, https://) already speaks for itself.
-    const normalized = path.replace(/^codecast:\/\//i, "/");
+    const normalized = path.replace(/^swarm:\/\//i, "/");
     return mobileRouteForUrl(normalized) ?? path;
   } catch {
     return path;

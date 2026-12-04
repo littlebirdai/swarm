@@ -20,7 +20,7 @@ export function useAppWindowRegistry() {
     installAppWindowRegistry((path) => {
       if (path)
         window.dispatchEvent(
-          new CustomEvent("codecast-navigate", {
+          new CustomEvent("swarm-navigate", {
             detail: { path, tabId: null, placed: true },
           }),
         );

@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { it } from "@codecast/effect-kit/effect/testing";
-import type { ProviderEvent } from "@codecast/provider-contract";
-import { waitFor } from "@codecast/test-helpers/waitFor";
+import { it } from "@swarm/effect-kit/effect/testing";
+import type { ProviderEvent } from "@swarm/provider-contract";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Result from "effect/Result";

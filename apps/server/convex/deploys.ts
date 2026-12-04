@@ -4,10 +4,10 @@
 //  - The line's deploy stage (DP2): `request` takes the project's shipped
 //    fixes that no live deploy has carried yet and asks for one deploy that
 //    sends them together. The machine that publishes the line profile runs the
-//    team's deploy path (`cast line deploy run dp-N`) and reports through
+//    team's deploy path (`swarm line deploy run dp-N`) and reports through
 //    `report`.
 //  - A deploy marker (DP1): `recordDeployMarker`, called by
-//    changesDeploy.markDeploy (`cast ship mark`) and by ingest's deploy items.
+//    changesDeploy.markDeploy (`swarm ship mark`) and by ingest's deploy items.
 //    A marker finishes the line's open deploy on the same target, enriches the
 //    deploy it already recorded, or records a deploy nobody asked for, carrying
 //    the fixes the history's rule says it carried.
@@ -29,8 +29,8 @@ import { nextShortId } from "./counters";
 import { enqueueConfigCommand } from "./users";
 import { normalizeRepository } from "./lib/gitRefs";
 import { resolveWorkspaceProject } from "./lib/projectRef";
-import { deployIsLive } from "@codecast/line/causeHistory";
-import { normalizeRoleHandle } from "@codecast/deploys/lineDeploy";
+import { deployIsLive } from "@swarm/line/causeHistory";
+import { normalizeRoleHandle } from "@swarm/deploys/lineDeploy";
 import {
   deployAllowance,
   deployGrantOf,
@@ -46,7 +46,7 @@ import { devPushedOver } from "./deployTargetsState";
 import {
   DEPLOY_FAILED_EVENT,
   DEPLOY_LIVE_EVENT,
-} from "@codecast/triggers/triggerEvents";
+} from "@swarm/triggers/triggerEvents";
 import {
   carriesForMarker,
   deployRowOf,
@@ -82,7 +82,7 @@ import {
   normalizeDeployTarget,
   waitingMerges,
   type DeployMerge,
-} from "@codecast/line/deploys";
+} from "@swarm/line/deploys";
 
 /** A line deploy older than this, still waiting for its marker, no longer takes one. */
 const OPEN_DEPLOY_MAX_AGE_MS = DAY;
@@ -200,7 +200,7 @@ export type DeployMarker = {
   /** When the push's diff read prod (adderOf), by the server's clock. */
   changes_read_at?: number;
   /**
-   * The marker reports a push its deploy path just made (`cast ship mark`, a ship pass's deploy step), not a report of
+   * The marker reports a push its deploy path just made (`swarm ship mark`, a ship pass's deploy step), not a report of
    * a deploy already made (a live reader, a GitHub status, a backfill, a past deploy).
    */
   push?: boolean;
@@ -266,7 +266,7 @@ export async function recordDeployMarker(
   const currentLive = m.workflow_run
     ? liveOf(recent, target, repository)
     : undefined;
-  // A push (`cast ship mark`, a ship pass's deploy step) speaks for the target as it runs now: it lands only on the
+  // A push (`swarm ship mark`, a ship pass's deploy step) speaks for the target as it runs now: it lands only on the
   // target's current live deploy (or the deploy that already holds its event, a report of it again). An older live
   // deploy of the sha was replaced since, so the sha going live again is a deploy of its own. Any other marker (a
   // status re-sent for an old commit, a past deploy, a backfill) reports a deploy already recorded: it lands on any
@@ -556,7 +556,7 @@ async function projectByNameAnywhere(
   }
   if (found.length > 1)
     throw new Error(
-      `More than one of your workspaces has a project named ${name}; set [line] team in .codecast/line.toml`,
+      `More than one of your workspaces has a project named ${name}; set [line] team in .swarm/line.toml`,
     );
   return found[0] ?? null;
 }
@@ -686,7 +686,7 @@ async function askForDeploy(
   const deploy = profile?.deploy;
   if (!deploy?.command)
     throw new Error(
-      "This line has no deploy stage: add [line.deploy] command to .codecast/line.toml and publish it",
+      "This line has no deploy stage: add [line.deploy] command to .swarm/line.toml and publish it",
     );
   const workspace = await resolveWorkspaceKey(ctx, project);
   const now = opts.now ?? Date.now();
@@ -759,7 +759,7 @@ async function askForDeploy(
       );
     } catch (err) {
       throw new Error(
-        `The deploy runs on the machine that publishes this flow, which is not yours: ask its owner, or run \`cast flow deploy --go\` there (${err instanceof Error ? err.message : String(err)})`,
+        `The deploy runs on the machine that publishes this flow, which is not yours: ask its owner, or run \`swarm flow deploy --go\` there (${err instanceof Error ? err.message : String(err)})`,
       );
     }
   }

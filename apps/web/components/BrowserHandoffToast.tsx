@@ -13,7 +13,7 @@
  */
 
 import { useRef } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { MonitorDown, X } from "lucide-react";
 import { isConvexId } from "../lib/entityLinks";

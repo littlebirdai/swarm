@@ -1,4 +1,4 @@
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
 import { isInterruptControlMessage } from "../../inbox-overlays";
 import type { InboxSession } from "../../inbox-store";
 import {
@@ -7,10 +7,10 @@ import {
   settledSendPassed,
 } from "../../slices/messages-slice";
 import type { AgentStatusFacts } from "../utils/session-classify";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { DEAD_AGENT_STATUSES } from "@codecast/inbox/inboxProjection";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { DEAD_AGENT_STATUSES } from "@swarm/inbox/inboxProjection";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 
 export const EMPTY_PENDING_SEND_IDS: ReadonlySet<string> = new Set<string>();
 

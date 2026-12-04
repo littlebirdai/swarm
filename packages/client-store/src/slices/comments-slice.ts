@@ -1,13 +1,13 @@
-import type { CodeAnchorText } from "@codecast/comments";
+import type { CodeAnchorText } from "@swarm/comments";
 import { afterCommit } from "@platform/engine";
-import type { Comment as CommentRow } from "@codecast/comments/comment-thread";
-import { isConvexId } from "@codecast/entities";
+import type { Comment as CommentRow } from "@swarm/comments/comment-thread";
+import { isConvexId } from "@swarm/entities";
 import {
   isRecordedQuote,
   mirrorQuoteBatch,
   type QuoteDraftWire,
-} from "@codecast/comments/quote-draft-wire";
-import type { PendingComment } from "@codecast/comments/quote-format";
+} from "@swarm/comments/quote-draft-wire";
+import type { PendingComment } from "@swarm/comments/quote-format";
 import { action, receiptAsyncAction, sync } from "../mutative-middleware";
 import type { PendingEntry } from "../sync-protocol";
 import {

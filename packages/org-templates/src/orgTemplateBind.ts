@@ -1,7 +1,7 @@
 // The host step of a hire from a template, run by a daemon for the web
 // (docs/architecture/org-hire.md H3, H4). One shape from the mutation that
 // enqueues the `org_template_bind` command to the daemon that executes it.
-import type { EncryptedProviderKeyPayload } from "@codecast/provider-keys/providerKeyCrypto";
+import type { EncryptedProviderKeyPayload } from "@swarm/provider-keys/providerKeyCrypto";
 
 /** A secret input's value, sealed in the browser to the target device's
  *  provider-key public key. `payload.provider` carries the input's key. */
@@ -27,5 +27,5 @@ export type OrgTemplateBindResult = {
   host?: string;
 };
 
-/** Where the daemon keeps a secret it received for an instance: one 0600 file per input under a 0700 directory in the codecast config dir. */
+/** Where the daemon keeps a secret it received for an instance: one 0600 file per input under a 0700 directory in the swarm config dir. */
 export const ORG_TEMPLATE_SECRETS_DIR = "org-template-secrets";

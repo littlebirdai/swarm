@@ -1,7 +1,7 @@
 "use client";
 import { useMutation } from "convex/react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 
 function BellIcon({
   filled,

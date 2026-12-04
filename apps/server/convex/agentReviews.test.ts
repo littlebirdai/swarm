@@ -5,14 +5,14 @@ import { insertDevice } from "../test-helpers/device.testkit";
 // both turns built from the kept body, renews and hands it back, and its
 // findings file as signals under the judge. R2 and the model are stubbed at fetch.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { convexTest } from "convex-test";
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from "fflate";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import { hashToken } from "./apiTokens";
 import { allModules } from "./testModules.testkit";
-import { AGENT_FINDINGS_TURN } from "@codecast/judges/agentJudges";
+import { AGENT_FINDINGS_TURN } from "@swarm/judges/agentJudges";
 
 const TOKEN = "r".repeat(64);
 const T0 = Date.now();
@@ -24,7 +24,7 @@ const R2 = {
 
 const REVIEWER = {
   name: "review",
-  path: ".codecast/judges/review.md",
+  path: ".swarm/judges/review.md",
   version: "c".repeat(40),
   moment: "conversation",
   model: "claude-opus-5-5",
@@ -129,7 +129,7 @@ async function setup() {
       name: "app",
       promote: [],
       status: "active",
-      config: { moment_storage: "codecast" },
+      config: { moment_storage: "swarm" },
       created_at: T0,
       updated_at: T0,
     } as any);
@@ -148,7 +148,7 @@ async function setup() {
     extractors: [
       {
         kind: "conversation",
-        path: ".codecast/moments/conversation.ts",
+        path: ".swarm/moments/conversation.ts",
         version: "b".repeat(40),
         quiet_ms: 5 * 60_000,
         timeout_ms: 30_000,
@@ -992,7 +992,7 @@ describe("agent reviews", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1001,7 +1001,7 @@ describe("agent reviews", () => {
       judges: [REVIEWER],
     });
     expect(r.problems).toEqual([
-      expect.stringContaining("an agent judge reads moments kept in codecast"),
+      expect.stringContaining("an agent judge reads moments kept in swarm"),
     ]);
     await t.mutation(api.moments.publish, {
       ...scope,
@@ -1011,7 +1011,7 @@ describe("agent reviews", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,

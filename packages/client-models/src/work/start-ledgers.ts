@@ -3,13 +3,13 @@
 // workflow run. Each start is a paid agent run, so the press goes through the
 // shared confirm flow (components/consequential) with one of these ledgers.
 // Plain data, built from what the page already holds.
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 import {
   costFigure,
   listRow,
   type RunCost,
 } from "../consequential/line-start-ledger";
-import { fmtClock, fmtDuration } from "@codecast/triggers/trigger-cadence";
+import { fmtClock, fmtDuration } from "@swarm/triggers/trigger-cadence";
 
 type TriggerFacts = {
   title: string;

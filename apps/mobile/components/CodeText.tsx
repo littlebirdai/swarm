@@ -16,7 +16,7 @@ import {
 } from "@/lib/linkRoutes";
 import { Theme, themedStyles } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
-import { ansiSpans } from "@codecast/render/ansi";
+import { ansiSpans } from "@swarm/render/ansi";
 
 // Links and highlighted code, shared by the markdown renderer, diffs and the
 // plain-text tool output surfaces.
@@ -36,7 +36,7 @@ export function useLinkLongPress(url: string): () => void {
 
 /**
  * A tapped link. Every link in the app is this component, so they all open the
- * same way (in-app for codecast objects, in-app browser otherwise) and all
+ * same way (in-app for swarm objects, in-app browser otherwise) and all
  * carry the same long-press-to-copy affordance.
  */
 export function LinkText({
@@ -67,7 +67,7 @@ export function LinkText({
 /**
  * Plain text with its URLs made tappable — for the surfaces that are NOT
  * markdown (bash output, raw tool results, the verbatim prompt view). Those
- * used to render a `cast publish` link or a PR URL as dead text.
+ * used to render a `swarm publish` link or a PR URL as dead text.
  */
 export function linkifyPlainText(
   text: string,
@@ -183,7 +183,7 @@ export function HighlightedCodeText({
     <RNText style={[codeFont, style]} selectable={!inMessage}>
       {parts.map((p, i) => {
         if (p.link) {
-          // A URL printed by a command — `cast publish`, a PR link, a dev
+          // A URL printed by a command — `swarm publish`, a PR link, a dev
           // server — is the one thing in a code block a reader wants to follow.
           const url = trimUrlTail(p.text);
           return (

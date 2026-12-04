@@ -9,10 +9,10 @@ import {
   type DeployTargetPolicy,
   type QueueGroup,
   type TargetDevPush,
-} from "@codecast/deploys/deployTargets";
-import { prNumberOf } from "@codecast/changes/cluster";
-import type { DeployPushSummary, DeployView } from "@codecast/line/deploys";
-import type { TargetState } from "@codecast/ship/journey";
+} from "@swarm/deploys/deployTargets";
+import { prNumberOf } from "@swarm/changes/cluster";
+import type { DeployPushSummary, DeployView } from "@swarm/line/deploys";
+import type { TargetState } from "@swarm/ship/journey";
 
 export type DeployTargetRow = {
   _id: string;
@@ -115,7 +115,7 @@ export type DeploySession = {
   title?: string | null;
 };
 
-/** Who sent a deploy codecast did not start, by where it reports from. */
+/** Who sent a deploy swarm did not start, by where it reports from. */
 export function sourceWord(d: Pick<TeamDeployRow, "source" | "url">): string {
   const host = d.url
     ? (() => {
@@ -131,7 +131,7 @@ export function sourceWord(d: Pick<TeamDeployRow, "source" | "url">): string {
   const src = d.source ?? "";
   if (src.startsWith("github")) return "GitHub";
   if (src.includes("ship mark") || src === "marker") return "deploy.sh";
-  if (src === "codecast") return "codecast";
+  if (src === "swarm") return "swarm";
   return src;
 }
 

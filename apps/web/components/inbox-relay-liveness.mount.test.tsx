@@ -1,15 +1,15 @@
 import { expect, jest, spyOn, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { getFunctionName } from "convex/server";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   parseRelayServerFrame,
   type RelayGrantClaims,
   type RelayServerFrame,
 } from "../../../packages/relay-contract/src/index";
-import { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
+import { startRelayLiveness } from "@swarm/edge-client/relay-liveness";
 import { createHmac } from "node:crypto";
-import { rowHeartbeatAliveAt } from "@codecast/inbox/inboxProjection";
+import { rowHeartbeatAliveAt } from "@swarm/inbox/inboxProjection";
 import { act, useState } from "react";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { SessionCard } from "./inbox/SessionCard";

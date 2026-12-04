@@ -10,16 +10,16 @@
 // standing session wears the role's given name and face even when the row it
 // was found by is thin and carries no role snapshot.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
-import { useLiveIdentityRow } from "@codecast/client-hooks/use-live-identity-row";
-import { roleRowsOf, roleRowsSig } from "@codecast/client-models/role-rows";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
+import { useLiveIdentityRow } from "@swarm/client-hooks/use-live-identity-row";
+import { roleRowsOf, roleRowsSig } from "@swarm/client-models/role-rows";
 import {
   identityRowOf,
   identitySig,
   withLiveRole,
   type IdentityRow,
-} from "@codecast/client-models/session-identity";
+} from "@swarm/client-models/session-identity";
 
 type SourceRow = IdentityRow & Record<string, unknown>;
 

@@ -21,7 +21,7 @@ for arg in "$@"; do
   esac
 done
 
-echo "=== Codecast Full Deployment ==="
+echo "=== Swarm Full Deployment ==="
 if $PREVIEW_ONLY; then
   echo "    (preview OTA only -- skipping production OTA)"
 fi
@@ -93,7 +93,7 @@ echo ""
 # CLI's inputs since then needs a release. The finalize job's version bump
 # touches only package.json, so that file is left out of the comparison.
 echo "3. Checking CLI for changes..."
-PUBLISHED_SRC=$(curl -fsS https://dl.codecast.sh/latest.json | sed -n 's/.*"sourceCommit"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p')
+PUBLISHED_SRC=$(curl -fsS https://dl.swarm.littlebird.ai/latest.json | sed -n 's/.*"sourceCommit"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p')
 CLI_NEEDS_RELEASE=true
 if [[ -n "$PUBLISHED_SRC" ]] && git cat-file -e "$PUBLISHED_SRC^{commit}" 2>/dev/null \
   && git diff --quiet "$PUBLISHED_SRC" HEAD -- apps/cli ':!apps/cli/package.json' packages platform; then
@@ -107,7 +107,7 @@ if $CLI_NEEDS_RELEASE; then
   # The finalize job publishes latest.json with this commit as its source.
   for _ in $(seq 1 120); do
     sleep 30
-    LATEST=$(curl -fsS https://dl.codecast.sh/latest.json || true)
+    LATEST=$(curl -fsS https://dl.swarm.littlebird.ai/latest.json || true)
     if echo "$LATEST" | grep -q "\"sourceCommit\": *\"$HEAD_SHA\""; then
       CLI_VERSION=$(echo "$LATEST" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
       break
@@ -119,7 +119,7 @@ if $CLI_NEEDS_RELEASE; then
   echo "   ✓ CLI v$CLI_VERSION published"
   git pull --rebase --autostash origin main  # the finalize job's version bump
   if $FORCE_CLI; then
-    cast force-update "$CLI_VERSION"
+    swarm force-update "$CLI_VERSION"
   fi
 else
   echo "   CLI unchanged since the published build - skipping"
@@ -175,7 +175,7 @@ else
     eas update --branch production --message "$COMMIT_MSG" --non-interactive
     echo "   ✓ OTA pushed to production"
     # The mobile target's deploy (deploys.md DP11); a mark that fails never fails the release.
-    cast ship mark --surface mobile --sha "$(git rev-parse HEAD)" || echo "   ! mobile deploy not recorded in codecast"
+    swarm ship mark --surface mobile --sha "$(git rev-parse HEAD)" || echo "   ! mobile deploy not recorded in codecast"
   fi
   cd ../..
   echo "$LAST_MOBILE_UPDATE" > "$LAST_MOBILE_OTA_MARKER"
@@ -194,17 +194,17 @@ if $FORCE_DESKTOP || ! git diff --quiet "$DESKTOP_BASE" HEAD -- apps/desktop ':!
   git add apps/desktop/package.json apps/web/server/index.ts
   git commit -m "chore(electron): release desktop $DESKTOP_VERSION"
   git push origin main
-  cast ship mark --surface desktop --sha "$(git rev-parse HEAD)" --version "$DESKTOP_VERSION" || echo "   ! desktop deploy not recorded in codecast"
+  swarm ship mark --surface desktop --sha "$(git rev-parse HEAD)" --version "$DESKTOP_VERSION" || echo "   ! desktop deploy not recorded in codecast"
   # The first CLI whose daemon installs the app beside the app's own quit
   # helper without sharing its staging folder. Any CLI from here on is safe,
   # so the gate waits on this one, not on the release just cut.
   FLOOR_CLI="1.1.155"
   if await_fleet "$FLOOR_CLI" 30; then
-    cast desktop-force-update "$DESKTOP_VERSION"
+    swarm desktop-force-update "$DESKTOP_VERSION"
     echo "   ✓ Desktop v$DESKTOP_VERSION published; fleet floor set"
   else
     echo "   ! Desktop v$DESKTOP_VERSION published, floor NOT set: too few Macs run CLI v$FLOOR_CLI."
-    echo "     Set it once they do: cast desktop-force-update $DESKTOP_VERSION"
+    echo "     Set it once they do: swarm desktop-force-update $DESKTOP_VERSION"
   fi
 else
   echo "   Desktop unchanged since v$(node -p "require('./apps/desktop/package.json').version") - skipping"

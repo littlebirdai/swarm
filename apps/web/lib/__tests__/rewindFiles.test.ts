@@ -92,7 +92,7 @@ describe("rewindLedger", () => {
     const l = ledger(
       row({ executed_at: 1100, error: "Unknown command: rewind_files" }),
     );
-    expect(l.alert).toBe("Update codecast on that machine");
+    expect(l.alert).toBe("Update swarm on that machine");
     expect(l.blocked).toBe("Can't rewind");
   });
 

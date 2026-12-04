@@ -55,13 +55,13 @@ import {
   tellReleased,
   unblockBy,
 } from "./taskWaits";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { parseStoredList } from "@codecast/tasks/graphHistory";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { parseStoredList } from "@swarm/tasks/graphHistory";
 import {
   taskBlockerEntries,
   type StatusOf,
   type TitledTaskBlocker,
-} from "@codecast/tasks/graph";
+} from "@swarm/tasks/graph";
 
 /** A linked task as every surface prints it. */
 export type LinkRef = { short_id: string; title: string; status: string };
@@ -96,7 +96,7 @@ async function authorName(ctx: ReadCtx, userId: Id<"users">): Promise<string> {
 }
 
 /** Leave a note on a task as `userId`, from `by`'s session, signed by `by`'s
- *  person (codecast's for a system write). */
+ *  person (swarm's for a system write). */
 async function noteOn(
   ctx: Ctx,
   userId: Id<"users">,
@@ -220,8 +220,8 @@ async function blockerLinks(
   );
 }
 
-/** Every link of `task`, resolved for `userId`, for `cast task show`,
- *  `cast task context` and the web. A link the reader cannot follow is left
+/** Every link of `task`, resolved for `userId`, for `swarm task show`,
+ *  `swarm task context` and the web. A link the reader cannot follow is left
  *  out; the raw ids stay on the row. Blocks and related stop at the task
  *  page's cap (GRAPH_LINK_CAP), so both readers list the same tasks. */
 export async function taskLinksOf(
@@ -972,7 +972,7 @@ async function cutEdge(
 // Entry points: CLI (api token), web (dispatch side effects call the cores)
 // ---------------------------------------------------------------------------
 
-/** `cast task supersede <old> <new>`. */
+/** `swarm task supersede <old> <new>`. */
 export const supersede = mutation({
   args: {
     api_token: v.string(),
@@ -994,7 +994,7 @@ export const supersede = mutation({
   },
 });
 
-/** `cast task relate <a> <b>`. */
+/** `swarm task relate <a> <b>`. */
 export const relate = mutation({
   args: {
     api_token: v.string(),
@@ -1008,7 +1008,7 @@ export const relate = mutation({
   },
 });
 
-/** `cast task unrelate <a> <b>`. */
+/** `swarm task unrelate <a> <b>`. */
 export const unrelate = mutation({
   args: {
     api_token: v.string(),

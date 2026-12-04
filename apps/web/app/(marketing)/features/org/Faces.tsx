@@ -56,10 +56,10 @@ export function Faces() {
       title="A drawn face for every role"
       lede={
         <p>
-          When you hire a role, codecast draws its icon, a picture of what the
-          role looks after. Three drawers sketch in parallel, then a judge picks
-          one from a contact sheet and turns down any that look like a
-          sibling's. Pick any tile below to see how it is built.
+          When you hire a role, swarm draws its icon, a picture of what the role
+          looks after. Three drawers sketch in parallel, then a judge picks one
+          from a contact sheet and turns down any that look like a sibling's.
+          Pick any tile below to see how it is built.
         </p>
       }
     >

@@ -1,7 +1,7 @@
 /**
  * The command-surface fence.
  *
- * `cast browser` has two implementations behind one vocabulary: the built-in
+ * `swarm browser` has two implementations behind one vocabulary: the built-in
  * CDP driver (cli.ts) and the agent-browser engine (cliEngine.ts). Agents learn
  * the vocabulary from a snippet, so a verb or flag that exists on one path and
  * not the other is not a missing feature — it is a command an agent has been
@@ -166,9 +166,9 @@ describe("command surface: built-in driver vs engine", () => {
     // Printed rather than merely asserted: the failure message has to say WHICH
     // command an agent would be told to run and find missing.
     const report = [
-      ...drift.verbsLost.map((v) => `  verb lost:  cast browser ${v}`),
+      ...drift.verbsLost.map((v) => `  verb lost:  swarm browser ${v}`),
       ...Object.entries(drift.flagsLost).map(
-        ([v, f]) => `  flags lost: cast browser ${v} ${f.join(" ")}`,
+        ([v, f]) => `  flags lost: swarm browser ${v} ${f.join(" ")}`,
       ),
     ].join("\n");
     expect(

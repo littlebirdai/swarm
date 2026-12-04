@@ -44,7 +44,7 @@ describe("mergeRecentFiles", () => {
   });
 
   test("worktree paths survive verbatim — they are the location signal", () => {
-    const wt = "/Users/x/src/app/.codecast/worktrees/fix-auth/src/db/schema.ts";
+    const wt = "/Users/x/src/app/.swarm/worktrees/fix-auth/src/db/schema.ts";
     expect(mergeRecentFiles(undefined, [edit(wt)])).toEqual([wt]);
   });
 });

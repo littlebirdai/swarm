@@ -34,7 +34,7 @@ async function seed() {
     const project = await ctx.db.insert("projects", {
       user_id: ana,
       workspace: `user:${ana}`,
-      title: "Codecast",
+      title: "Swarm",
       status: "active",
       created_at: now,
       updated_at: now,

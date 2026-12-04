@@ -1,6 +1,6 @@
 // The replay player page's script (docs/architecture/external-data.md X5,
-// "Playing a replay"; packages/replay/src/replayPlayer.ts). Runs on replay.codecast.sh,
-// never on codecast.sh: the page it draws is a customer's DOM.
+// "Playing a replay"; packages/replay/src/replayPlayer.ts). Runs on replay.swarm.littlebird.ai,
+// never on swarm.littlebird.ai: the page it draws is a customer's DOM.
 //
 // It trades the capability in its path for the manifest (Convex), reads the
 // DOM chunks (signed R2 URLs), and hands them to rrweb's Replayer, which
@@ -12,8 +12,8 @@
 //   interactive  people: a control bar (unless controls=0), and postMessage
 //                both ways with the page embedding it (time, play, pause, speed)
 //   frame        the frame renderer: draw the page as it was at t, wait for
-//                its images and fonts, then say so (window.__codecastReplay,
-//                and a "frame" message); __codecastReplaySeek(t) draws another
+//                its images and fonts, then say so (window.__swarmReplay,
+//                and a "frame" message); __swarmReplaySeek(t) draws another
 //
 // Every time it speaks is on the replay clock (ms since the stream's first
 // event, ending at the replay's duration), mapped from rrweb's own offsets
@@ -50,8 +50,8 @@ type FrameState =
 
 declare global {
   interface Window {
-    __codecastReplay: FrameState;
-    __codecastReplaySeek?: (t: number) => Promise<FrameState>;
+    __swarmReplay: FrameState;
+    __swarmReplaySeek?: (t: number) => Promise<FrameState>;
   }
 }
 
@@ -115,7 +115,7 @@ window.addEventListener("message", (e) => {
 });
 
 function fail(message: string) {
-  window.__codecastReplay = { state: "error", message };
+  window.__swarmReplay = { state: "error", message };
   const box = document.getElementById("status");
   if (box) {
     box.textContent = message;
@@ -282,7 +282,7 @@ async function settle(doc: Document | null | undefined): Promise<void> {
 }
 
 async function main() {
-  window.__codecastReplay = { state: "loading" };
+  window.__swarmReplay = { state: "loading" };
   const params = parseReplayPlayerUrl(location.href);
   if (!params) return fail("This is not a replay link.");
   const manifestOrigin = document.body.dataset.manifestOrigin!;
@@ -349,7 +349,7 @@ async function main() {
     // background tab it never does). The replayed page always scrolls at once.
     insertStyleRules: [
       "html, body, * { scroll-behavior: auto !important; }",
-      // The cast browser extension's agent-tab frame and pointer (a fixed,
+      // The swarm browser extension's agent-tab frame and pointer (a fixed,
       // full-viewport red border it mounts on <html>; browser-extension
       // borderSource) is in any recording made while an agent drove the tab.
       // It is codecast's chrome, not the customer's page.
@@ -439,7 +439,7 @@ async function main() {
         height: Number(document.body.dataset.frameHeight),
         outline: text.slice(0, REPLAY_FRAME_LIMITS.outline_max_chars),
       };
-      window.__codecastReplay = state;
+      window.__swarmReplay = state;
       post({
         type: "frame",
         t_ms: state.t_ms,
@@ -449,7 +449,7 @@ async function main() {
       });
       return state;
     };
-    window.__codecastReplaySeek = draw;
+    window.__swarmReplaySeek = draw;
     await draw(params.t_ms ?? 0);
     return;
   }
@@ -563,7 +563,7 @@ async function main() {
   const start = params.t_ms ?? 0;
   replayer.pause(drawAt(toOffset(start)));
   paint();
-  window.__codecastReplay = {
+  window.__swarmReplay = {
     state: "ready",
     t_ms: now(),
     url: urlAt(events, meta.startTime, toOffset(start)),

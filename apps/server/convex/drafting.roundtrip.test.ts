@@ -7,7 +7,7 @@ import {
   flagText,
   pickAlternative,
   describeDrafts,
-} from "@codecast/docs";
+} from "@swarm/docs";
 import { labPrompt, parseLabReply } from "./docLab";
 
 // Drafting markup (alternatives, ghosts, Lab flags) crosses both server
@@ -75,7 +75,7 @@ describe("drafting markup round-trip", () => {
 describe("inline markdown from a CLI write", () => {
   test("bold, italic, strike, code and links open as marks and save back unchanged", () => {
     const md =
-      "- **Why it leads:** a *real* note, ~~old~~ `cast doc` [deck](https://x.co/d)\n\n**To:** someone with **[a link](https://y.co)** inside";
+      "- **Why it leads:** a *real* note, ~~old~~ `swarm doc` [deck](https://x.co/d)\n\n**To:** someone with **[a link](https://y.co)** inside";
     const doc = markdownToDoc(md);
     const item = doc.content![0].content![0].content![0].content!;
     const first = {

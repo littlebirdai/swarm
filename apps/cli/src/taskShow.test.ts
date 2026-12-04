@@ -1,6 +1,6 @@
-// The CLI reading surfaces of the line (the-line.md L10): what `cast task
-// show` prints under a task, the `cast workflow runs` table, and the feed row
-// `cast org feed` prints for a run. Assertions are on lines, not snapshots.
+// The CLI reading surfaces of the line (the-line.md L10): what `swarm task
+// show` prints under a task, the `swarm workflow runs` table, and the feed row
+// `swarm org feed` prints for a run. Assertions are on lines, not snapshots.
 import { describe, expect, test } from "bun:test";
 import type { DecisionRow } from "./decideCommand";
 import {
@@ -56,7 +56,7 @@ const evidence = (over: Partial<TaskEvidence> = {}): TaskEvidence => ({
   ...over,
 });
 
-describe("cast task show: decisions", () => {
+describe("swarm task show: decisions", () => {
   test("a pending blocking decision at the task's station holds it", () => {
     expect(isHolding(decision(), task)).toBe(true);
     expect(isHolding(decision({ station: "in_progress" }), task)).toBe(false);
@@ -106,7 +106,7 @@ describe("cast task show: decisions", () => {
   });
 });
 
-describe("cast task show: runs", () => {
+describe("swarm task show: runs", () => {
   test("prints status, workflow, node and gate", () => {
     const out = formatTaskRuns(
       [
@@ -164,7 +164,7 @@ describe("cast task show: runs", () => {
   });
 });
 
-describe("cast task show: evidence", () => {
+describe("swarm task show: evidence", () => {
   test("pages by station with /a/ urls, docs, files, PR, verification, verdict", () => {
     const page = {
       slug: "s1",
@@ -200,10 +200,16 @@ describe("cast task show: evidence", () => {
         },
       ],
     });
-    const out = formatTaskEvidence(ev, "https://codecast.sh/").join("\n");
+    const out = formatTaskEvidence(ev, "https://swarm.littlebird.ai/").join(
+      "\n",
+    );
     expect(out).toContain("Evidence");
-    expect(out).toContain("implement  Header report  https://codecast.sh/a/s1");
-    expect(out).toContain("Handoff notes  https://codecast.sh/docs/doc1");
+    expect(out).toContain(
+      "implement  Header report  https://swarm.littlebird.ai/a/s1",
+    );
+    expect(out).toContain(
+      "Handoff notes  https://swarm.littlebird.ai/docs/doc1",
+    );
     expect(out).toContain("Images: 1");
     expect(out).toContain("Files changed: a.ts, b.ts");
     expect(out).toContain("PR: https://github.com/x/y/pull/5");
@@ -226,15 +232,17 @@ describe("cast task show: evidence", () => {
     expect(
       formatTaskEvidence(
         evidence({ pages: [page], stations: [{ station: "", pages: [page] }] }),
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
       ).join("\n"),
     ).toContain("unfiled  Loose page");
-    expect(formatTaskEvidence(evidence(), "https://codecast.sh")).toEqual([]);
-    expect(formatTaskEvidence(null, "https://codecast.sh")).toEqual([]);
+    expect(
+      formatTaskEvidence(evidence(), "https://swarm.littlebird.ai"),
+    ).toEqual([]);
+    expect(formatTaskEvidence(null, "https://swarm.littlebird.ai")).toEqual([]);
   });
 });
 
-describe("cast workflow runs", () => {
+describe("swarm workflow runs", () => {
   test("one table: age, status, workflow, task, node, gate", () => {
     const out = formatRunsTable(
       [
@@ -263,7 +271,7 @@ describe("cast workflow runs", () => {
   });
 });
 
-describe("cast org feed", () => {
+describe("swarm org feed", () => {
   test("a run row prints like the other kinds: kind, status and node, actor, age", () => {
     const out = formatFeedRow(
       {

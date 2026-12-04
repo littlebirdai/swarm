@@ -3,7 +3,7 @@ import type { ConvexAuthConfig } from "@convex-dev/auth/server";
 import { type AuthTables, resolveTables } from "./tables";
 
 export type RedirectParams = {
-  /** Deep link prefixes accepted unchanged, e.g. ["codecast://", "exp+codecast://"]. */
+  /** Deep link prefixes accepted unchanged, e.g. ["swarm://", "exp+swarm://"]. */
   deepLinkSchemes: readonly string[];
   /** The web origin. Default reads process.env.SITE_URL at call time. */
   siteUrl?: string | (() => string | undefined);
@@ -43,7 +43,7 @@ export function makeRedirectCallback(params: RedirectParams) {
 
 export type UserHooks = {
   /**
-   * Runs after a brand new user row is inserted. Codecast advances the view
+   * Runs after a brand new user row is inserted. Swarm advances the view
    * revision and schedules the welcome email here. Runs inside the auth
    * mutation, so use the scheduler for anything that can fail.
    */

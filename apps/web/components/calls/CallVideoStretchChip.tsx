@@ -1,9 +1,9 @@
 import { Video } from "lucide-react";
-import { callMomentHref } from "@codecast/calls/callLinks";
+import { callMomentHref } from "@swarm/calls/callLinks";
 import {
   describeClockSpans,
   spanStartSecond,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 
 /**
  * Which part of a call was filmed, in the call's own clock: `video 4:40-7:20`.

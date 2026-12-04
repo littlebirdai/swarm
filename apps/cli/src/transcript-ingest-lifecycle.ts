@@ -1,7 +1,7 @@
 import type {
   TranscriptIngestFacade,
   TranscriptWatcherHandoffHost,
-} from "@codecast/transcript-ingest";
+} from "@swarm/transcript-ingest";
 import { settleWithin } from "./daemon-boot-stop.js";
 
 const STOP_START_WAIT_MS = 5_000;

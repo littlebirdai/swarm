@@ -1,11 +1,11 @@
-import { MIN_LINE_MATCH_LEN } from "@codecast/blame";
+import { MIN_LINE_MATCH_LEN } from "@swarm/blame";
 
 // A comment on a line of code is stored at a file and line, but a line number
 // only means something in the version of the file it was read from. Once the
 // code moves on (lines added above, the passage edited, the branch pushed), the
 // number points at whatever sits there now. So every line comment also keeps
 // the text it was written on, and a reader finds the passage again by content,
-// the way `cast blame` finds uncommitted lines: trimmed text, equal or not.
+// the way `swarm blame` finds uncommitted lines: trimmed text, equal or not.
 //
 // The thread keeps its identity (file and line at the ref); only where it is
 // drawn follows the code.

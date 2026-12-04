@@ -1,4 +1,4 @@
-// Daemon-driven updater for the Codecast desktop (Electron) app.
+// Daemon-driven updater for the Swarm desktop (Electron) app.
 //
 // Why this exists: on macOS 26 (Darwin 25.x) Electron's Squirrel.Mac registers
 // its ShipIt install helper as a launchd job but launchd never runs it, so the
@@ -7,7 +7,7 @@
 // over a plain R2 + curl channel that has nothing to do with Squirrel. So we let
 // the daemon finish the desktop update out-of-band: read electron-builder's
 // published feed, verify the artifact is authentically signed by us, and swap
-// /Applications/Codecast.app atomically. This rescues already-wedged clients,
+// /Applications/Swarm.app atomically. This rescues already-wedged clients,
 // since the fix ships through the (working) CLI auto-update channel.
 
 import * as fs from "fs";
@@ -23,9 +23,9 @@ import {
   parseFeed,
 } from "../../../apps/desktop/updatePolicy.js";
 
-const DESKTOP_FEED = "https://dl.codecast.sh/desktop/latest-mac.yml";
-const DESKTOP_BASE = "https://dl.codecast.sh/desktop";
-const APP_PATH = "/Applications/Codecast.app";
+const DESKTOP_FEED = "https://dl.swarm.littlebird.ai/desktop/latest-mac.yml";
+const DESKTOP_BASE = "https://dl.swarm.littlebird.ai/desktop";
+const APP_PATH = "/Applications/Swarm.app";
 const APP_PLIST = path.join(APP_PATH, "Contents", "Info.plist");
 // Our Apple Developer Team ID. The swapped bundle MUST be signed by this team,
 // otherwise we refuse to install it (this replaces an app in /Applications from
@@ -38,13 +38,13 @@ const WORK_DIR = path.join(
   process.env.HOME || "",
   "Library",
   "Caches",
-  "codecast-desktop-update",
+  "swarm-desktop-update",
 );
 const SHIPIT_CACHE = path.join(
   process.env.HOME || "",
   "Library",
   "Caches",
-  "sh.codecast.desktop.ShipIt",
+  "ai.littlebird.swarm.desktop.ShipIt",
 );
 
 // Don't re-download the (~95MB) artifact for the same target version more often
@@ -91,7 +91,7 @@ function writeState(state: DesktopUpdateState): void {
 // source checkout (cast/daemon under `bun src/…` → isDevMode) is skipped for
 // AUTOMATIC checks so it never swaps the installed app behind the dev's back —
 // but an explicit `force` (the in-app "Update now" button or
-// `cast desktop-update --force`) is a deliberate human action and must run even
+// `swarm desktop-update --force`) is a deliberate human action and must run even
 // from a dev environment. Without the force bypass a dev-mode machine can never
 // update through any path: every caller bailed here, leaving the in-app banner
 // stuck on "Updating…" forever. Pure so it can be tested without side effects.
@@ -114,7 +114,7 @@ export function shouldApplyWhileRunning(
 }
 
 // Whether a forced run should reinstall an app that is ALREADY at the feed
-// version. `cast desktop-update --force` means "put a fresh copy down" and
+// version. `swarm desktop-update --force` means "put a fresh copy down" and
 // reinstalls. The web's below-floor gate sends the same forced command to every
 // daemon of the user (it cannot name the machine it runs on: the shell bridge
 // is exactly what is dead on the builds it rescues), so a second Mac that is
@@ -150,7 +150,7 @@ export interface DesktopUpdateOpts {
   force?: boolean;
   minVersion?: string | null;
   reinstall?: boolean;
-  // Install the app when /Applications has none. Only `cast desktop-update`,
+  // Install the app when /Applications has none. Only `swarm desktop-update`,
   // run by a person on this Mac, sets it: a floor or a remote command must
   // never put the app on a machine that does not have it.
   install?: boolean;
@@ -209,7 +209,7 @@ export function macosMeetsMinimum(
 
 // Matches ONLY the app's main process (helpers live under Frameworks/… and
 // don't contain this substring; killing main tears them down anyway).
-const APP_PROC_PATTERN = "Codecast.app/Contents/MacOS/Codecast";
+const APP_PROC_PATTERN = "Swarm.app/Contents/MacOS/Swarm";
 
 function isDesktopAppRunning(): boolean {
   try {
@@ -255,7 +255,7 @@ async function ensureAppNotRunning(
   try {
     execFileSync(
       "/usr/bin/osascript",
-      ["-e", 'tell application "Codecast" to quit'],
+      ["-e", 'tell application "Swarm" to quit'],
       {
         stdio: ["ignore", "ignore", "ignore"],
       },
@@ -273,20 +273,20 @@ async function ensureAppNotRunning(
 }
 
 // The app installs a bundle it staged itself when it quits (main.js
-// spawnUpdateSwap): a detached helper renames `.Codecast.app.incoming` over the
-// app once the process exits, then removes `.Codecast.app.old`. The daemon's
+// spawnUpdateSwap): a detached helper renames `.Swarm.app.incoming` over the
+// app once the process exits, then removes `.Swarm.app.old`. The daemon's
 // forced update quits the app too, so that helper runs at the same moment as
 // the daemon's own swap. Both used to stage in the same folder, and a helper
 // rename that landed during the daemon's copy installed a half-copied bundle:
-// "Codecast is damaged" (2026-09-24). So the daemon stages under its own names
+// "Swarm is damaged" (2026-09-24). So the daemon stages under its own names
 // and, once the app is gone, waits for the app's swap to finish first.
 export function stagingPaths(appPath: string) {
   const dir = path.dirname(appPath);
   return {
-    appIncoming: path.join(dir, ".Codecast.app.incoming"),
-    appOld: path.join(dir, ".Codecast.app.old"),
-    incoming: path.join(dir, ".Codecast.app.daemon-incoming"),
-    old: path.join(dir, ".Codecast.app.daemon-old"),
+    appIncoming: path.join(dir, ".Swarm.app.incoming"),
+    appOld: path.join(dir, ".Swarm.app.old"),
+    incoming: path.join(dir, ".Swarm.app.daemon-incoming"),
+    old: path.join(dir, ".Swarm.app.daemon-old"),
   };
 }
 
@@ -420,14 +420,14 @@ export async function checkForDesktopUpdate(
   if (!shouldAttemptDesktopUpdate(process.platform, isDevMode(), force)) {
     if (belowFloor) {
       bail(
-        `desktop update: v${installed} is below the floor v${opts.minVersion}, but this daemon runs from a source checkout and never swaps the app on its own; run \`cast desktop-update --force\` from the installed cast`,
+        `desktop update: v${installed} is below the floor v${opts.minVersion}, but this daemon runs from a source checkout and never swaps the app on its own; run \`swarm desktop-update --force\` from the installed cast`,
       );
     }
     return false;
   }
   if (!fs.existsSync(APP_PATH) && !opts.install) {
     if (force || opts.minVersion)
-      bail("desktop update: /Applications/Codecast.app not found");
+      bail("desktop update: /Applications/Swarm.app not found");
     return false;
   }
 
@@ -554,9 +554,9 @@ export async function checkForDesktopUpdate(
     const extractDir = path.join(WORK_DIR, "extract");
     fs.mkdirSync(extractDir, { recursive: true });
     await execFileAsync("/usr/bin/ditto", ["-x", "-k", zipPath, extractDir]);
-    const newApp = path.join(extractDir, "Codecast.app");
+    const newApp = path.join(extractDir, "Swarm.app");
     if (!fs.existsSync(newApp)) {
-      bail("desktop update: Codecast.app not found in archive; aborting");
+      bail("desktop update: Swarm.app not found in archive; aborting");
       rmrf(WORK_DIR);
       return false;
     }
@@ -642,7 +642,7 @@ export async function checkForDesktopUpdate(
     log(`desktop update: installed v${version}; relaunching`);
 
     // Relaunch. When the user explicitly asked for this (force — the in-app
-    // "Update now" command or `cast desktop-update --force`), bring the app to
+    // "Update now" command or `swarm desktop-update --force`), bring the app to
     // the FOREGROUND so the update doesn't look like it silently died: the
     // foreground app vanished (we killed it) and a background `open -g` relaunch
     // left nothing visible, which read as a hang. The silent below-floor rollout

@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 // Stage A on the Claude SDK backend, the backend the false notices came from:
-// ClaudeSdkBackend.deliver under deliveryRecordUuid(messageId, "codecast-sdk")
+// ClaudeSdkBackend.deliver under deliveryRecordUuid(messageId, "swarm-sdk")
 // with ledger.expect({ exactUuid }), exactly as daemon.ts trySdkDelivery does,
 // then the daemon's parser and the ledger's stamp on the transcript.
 // Isolation as claude-sdk-e2e.ts: private CLAUDE_CONFIG_DIR, scratch host dir,
-// private ledger under CODECAST_DIR.
+// private ledger under SWARM_DIR.
 //
-//   CODECAST_DIR=/tmp/proto-confirm-run/codecast bun apps/cli/scripts/proto-confirm-sdk.ts [case...]
+//   SWARM_DIR=/tmp/proto-confirm-run/codecast bun apps/cli/scripts/proto-confirm-sdk.ts [case...]
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -24,10 +24,10 @@ import {
   echoCandidatesOf,
   deliveryRecordUuid,
 } from "../src/deliveryEchoLedger.js";
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
 
-if (!process.env.CODECAST_DIR?.includes("proto-confirm")) {
-  console.error("refusing: CODECAST_DIR must be a proto-confirm scratch path");
+if (!process.env.SWARM_DIR?.includes("proto-confirm")) {
+  console.error("refusing: SWARM_DIR must be a proto-confirm scratch path");
   process.exit(2);
 }
 const real = resolveClaudeInstall();
@@ -112,7 +112,7 @@ async function start(name: string): Promise<S> {
       "--session-id",
       sessionId,
     ],
-    env: { CODECAST_LAUNCH_TOKEN: "proto" },
+    env: { SWARM_LAUNCH_TOKEN: "proto" },
   });
   return {
     conv,
@@ -134,7 +134,7 @@ async function deliver(s: S, label: string, body: string) {
   const messageId = `msg-${label}-${randomUUID().slice(0, 8)}`;
   const marker = `MARK${randomUUID().replace(/-/g, "").slice(0, 10)}`;
   const content = formatSessionMessage("jx75h6r", `${body} ${marker}`);
-  const uuid = deliveryRecordUuid(messageId, "codecast-sdk");
+  const uuid = deliveryRecordUuid(messageId, "swarm-sdk");
   ledger.expect({
     messageId,
     conversationId: s.conv,

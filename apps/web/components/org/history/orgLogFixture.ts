@@ -8,7 +8,7 @@ import type {
   OrgLogKind,
   OrgLogRow,
   OrgUndoPreview,
-} from "@codecast/org/orgChange";
+} from "@swarm/org/orgChange";
 
 const HOUR = 3_600_000;
 const ME = { user_id: "fixture-user-ashot", name: "Ashot Petrosian" };

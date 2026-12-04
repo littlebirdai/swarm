@@ -35,7 +35,7 @@
  * Google rotates its session cookies and revokes a session it sees from two
  * browsers — carrying them signs the HUMAN out too (profile.ts has the full
  * story). Both carry paths skip the own-login hosts; the agent browser holds
- * its own Google login, made once by a person with `cast browser login`.
+ * its own Google login, made once by a person with `swarm browser login`.
  */
 
 import { execFileSync } from "node:child_process";

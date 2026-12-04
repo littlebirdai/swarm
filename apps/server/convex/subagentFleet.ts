@@ -6,8 +6,8 @@
 // A worker's slot lives on its own row (`subagent_slot`). Three things move it:
 //   spawn    spawn.createSessionFromCli files the row queued, then drains the
 //            queue, which starts it at once when its limits have room
-//   end      a done or blocked declaration (cast state, cast task done,
-//            cast task handoff) or a kill frees the slot and drains again;
+//   end      a done or blocked declaration (swarm state, swarm task done,
+//            swarm task handoff) or a kill frees the slot and drains again;
 //            so does a turn that settles without one (atRest), because a
 //            stopped worker waiting on its parent runs nothing
 //   drain    starts every queued row the limits now admit, first in first out
@@ -26,8 +26,8 @@ import {
 } from "./lib/fenced-session-launch.state";
 import { enqueueServerMessage, formatSessionMessage } from "./pendingMessages";
 import { NEEDS_INPUT_IDLE_CHECK_DELAY_MS } from "./inboxFilters";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
-import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
+import { type AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 import {
   drainQueue,
   mergeBackNote,
@@ -36,20 +36,20 @@ import {
   type SlotRow,
   type SubagentCaps,
   type SubagentOutcome,
-} from "@codecast/agent-clients/subagentFleet";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+} from "@swarm/agent-clients/subagentFleet";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import {
   decideStart,
   type MemoryBrakeSample,
   type StartDecision,
-} from "@codecast/machines/memory-brake";
+} from "@swarm/machines/memory-brake";
 import { isCounted } from "./lib/session-nesting.rules";
 import {
   admitLiveOnDevice,
   isAdmissionRefusal,
   type AdmissionGrant,
 } from "./lib/session-admission.state";
-import { startGate } from "@codecast/sessions/crash-loop-hold";
+import { startGate } from "@swarm/sessions/crash-loop-hold";
 import { recordStartFailure } from "./lib/crash-loop-hold.state";
 import {
   detachSharedBlocker,
@@ -154,7 +154,7 @@ export async function fleetRowsOf(
 }
 
 /**
- * The caller's running and queued workers, for `cast queue`: queued ones in
+ * The caller's running and queued workers, for `swarm queue`: queued ones in
  * the order the drain will start them, each with the caps it was queued under.
  */
 export const queueStatus = query({

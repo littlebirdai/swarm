@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../../test-helpers/codecastDir.js";
+} from "../../test-helpers/swarmDir.js";
 import {
   chromeLaunchCommand,
   pairingPagePath,
@@ -66,7 +66,7 @@ test("non-bundle and non-macOS Chrome launches retain their executable and argum
 
 test("inside WSL the human's Chrome is the Windows one, started through cmd from a Windows directory", () => {
   const page =
-    "\\\\wsl.localhost\\Ubuntu\\home\\me\\.codecast\\browser\\pair.html";
+    "\\\\wsl.localhost\\Ubuntu\\home\\me\\.swarm\\browser\\pair.html";
   expect(chromeLaunchCommand(null, [page], "linux", true)).toEqual({
     command: "cmd.exe",
     args: ["/c", "start", "", "chrome", page],
@@ -121,7 +121,7 @@ test("six processes claiming the same outage at once: exactly one wins", async (
     import { writeFileSync } from "node:fs";
     import { takeWake } from ${JSON.stringify(path.join(import.meta.dir, "realChrome.ts"))};
     await new Promise((r) => setTimeout(r, Math.max(0, ${at} - Date.now())));
-    writeFileSync(process.env.CAST_CLAIM_RESULT_FILE, String(await takeWake("seen:race")));
+    writeFileSync(process.env.SWARM_CLAIM_RESULT_FILE, String(await takeWake("seen:race")));
   `;
   const results = Array.from({ length: 6 }, (_, index) =>
     path.join(isolation.dir, `claim-${index}.txt`),
@@ -130,9 +130,9 @@ test("six processes claiming the same outage at once: exactly one wins", async (
     Bun.spawn([process.execPath, "--eval", script], {
       env: {
         ...process.env,
-        CODECAST_DIR: isolation.dir,
-        CAST_REAL_CHROME_CLAIM_DELAY_MS: "400",
-        CAST_CLAIM_RESULT_FILE: result,
+        SWARM_DIR: isolation.dir,
+        SWARM_REAL_CHROME_CLAIM_DELAY_MS: "400",
+        SWARM_CLAIM_RESULT_FILE: result,
       },
       stdout: "ignore",
       stderr: "inherit",

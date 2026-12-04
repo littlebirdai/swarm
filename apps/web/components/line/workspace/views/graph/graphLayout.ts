@@ -1026,7 +1026,7 @@ const LABEL_H = 17;
 
 /**
  * Edge labels that would print over each other (parallel back edges whose
- * midpoints meet, as on Codecast's line's Fix band) step apart vertically:
+ * midpoints meet, as on Swarm's line's Fix band) step apart vertically:
  * each label, in reading order, moves to the nearest free row above or below
  * where it sat, so every one stays readable and close to its edge.
  */

@@ -30,16 +30,16 @@ mock.module("@/lib/convex", () => ({
   convex: {},
   CONVEX_URL: "https://example.test",
 }));
-mock.module("@/modules/codecast-push-prefetch", () => ({
+mock.module("@/modules/swarm-push-prefetch", () => ({
   pushPrefetchNative: null,
 }));
-mock.module("@codecast/client-hooks/inbox-warm", () => ({
+mock.module("@swarm/client-hooks/inbox-warm", () => ({
   readForward: async (_http: unknown, convId: string, after: number) => {
     reads.push({ convId, after });
     return 1;
   },
 }));
-mock.module("@codecast/client-store/inbox-store", () => ({
+mock.module("@swarm/client-store/inbox-store", () => ({
   isConvexId: (id: string) => /^[a-z0-9]{32}$/.test(id),
   ensureHydrated: async (convId: string) => {
     if (!state.messages[convId]?.length && disk[convId])

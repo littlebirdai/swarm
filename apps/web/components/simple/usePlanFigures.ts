@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-plan-figures";
+export * from "@swarm/client-hooks/use-plan-figures";

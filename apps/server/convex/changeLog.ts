@@ -38,7 +38,7 @@ import {
   untrackedJoinSource,
 } from "./lib/inbox-join.writes";
 import { MOD_STATE_COLLECTION } from "./lib/modStateRows";
-import { agentTypeChangeRefusal } from "@codecast/agent-clients/agentClients";
+import { agentTypeChangeRefusal } from "@swarm/agent-clients/agentClients";
 
 // One memoized POST-WRITE document read per tracked write. The sync log reads
 // it for three things (sync-log-cargo): the access-derived fan-out scopes, the

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type {
   InstalledEntry,
   ObservedScope,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 import {
   buildFleetDiff,
   capabilityIdentity,
@@ -11,7 +11,7 @@ import {
   type FleetDiff,
   type FleetDiffRow,
   type ReportedInventory,
-} from "@codecast/capabilities/fleetDiff";
+} from "@swarm/capabilities/fleetDiff";
 
 // ---------------------------------------------------------------- fixtures
 //

@@ -6,7 +6,7 @@ import {
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { ownerApprovalPolicyValidator } from "../lib/approval-policy.validators";
-import { DAEMON_COMMANDS } from "@codecast/daemon/daemonCommands";
+import { DAEMON_COMMANDS } from "@swarm/daemon/daemonCommands";
 import {
   cloudAutoscaleValidator,
   cloudHostReportValidator,
@@ -52,9 +52,9 @@ export const daemonCommandTables = {
 };
 
 export const deviceTables = {
-  // One row per machine the user runs a codecast daemon on. The remote Mac is
-  // just another device. device_id is a stable hash of ~/.codecast/.machine_key,
-  // bound to the machine's hardware UUID so a disk-copied ~/.codecast (Migration
+  // One row per machine the user runs a swarm daemon on. The remote Mac is
+  // just another device. device_id is a stable hash of ~/.swarm/.machine_key,
+  // bound to the machine's hardware UUID so a disk-copied ~/.swarm (Migration
   // Assistant) mints a fresh id instead of impersonating the source machine
   // (see remote/device.ts). Per-device fields (local_project_roots) live here
   // rather than on the user doc, so multiple machines don't clobber each other.
@@ -155,7 +155,7 @@ export const deviceTables = {
     // whatever the heartbeat reports, for a machine that cannot finish a run (no Codex for Review) and cannot be reached.
     line_hold: v.optional(v.object({ why: v.string(), at: v.number() })),
     // The one job this machine is kept for (e.g. "Union line"), set by its owner in Settings → Machines or
-    // `cast devices reserve`. Automatic placement never picks it (deviceRouting.pickOwnerDevice and every
+    // `swarm devices reserve`. Automatic placement never picks it (deviceRouting.pickOwnerDevice and every
     // other picker go through isReservedDevice): work reaches it only by name (a --device pick, a move, a
     // line slot) or because it already runs there. Absent means any work may land here.
     reserved_for: v.optional(v.string()),
@@ -251,7 +251,7 @@ export const deviceTables = {
     // Launchable `provider/model` ids per dynamic client (opencode/pi) on this
     // machine — heartbeat-reported (hash-gated), drives the web model pickers.
     model_inventory: v.optional(modelInventoryValidator),
-    // The cast version this device's daemon runs, and a newer release it could
+    // The swarm version this device's daemon runs, and a newer release it could
     // update to (absent when none), for the device page. Heartbeat-written.
     cli_version: v.optional(v.string()),
     update_available: v.optional(v.string()),
@@ -305,7 +305,7 @@ export const deviceTables = {
     .index("by_user", ["user_id"])
     .index("by_user_pair", ["user_id", "from_device_id", "to_device_id"]),
 
-  // Every change codecast made to a device's agent harness (CLAUDE.md, hooks,
+  // Every change swarm made to a device's agent harness (CLAUDE.md, hooks,
   // ~/.claude/settings.json), as the daemon's harness.ts recorded it: what,
   // why, and whether anyone asked. The device page's change history reads
   // this. Capped per device (harnessChanges.report).

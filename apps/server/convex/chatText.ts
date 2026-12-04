@@ -2,9 +2,9 @@
 // directly and so the send path can never grow a second, looser copy of the
 // mention grammar or the preview sanitizer.
 
-import { parseQueryTerms } from "@codecast/search/terms";
-import { INVISIBLE_RE, oneLine, plainPreview } from "@codecast/chat";
-import { titleLine } from "@codecast/messages/machineMessages";
+import { parseQueryTerms } from "@swarm/search/terms";
+import { INVISIBLE_RE, oneLine, plainPreview } from "@swarm/chat";
+import { titleLine } from "@swarm/messages/machineMessages";
 
 // Chat rows sync to every team member's browser and land in IndexedDB on every
 // one of their devices, so the content cap is much tighter than the search
@@ -22,7 +22,7 @@ export const MAX_CHANNELS_PER_TEAM = 200;
 // with extra steps; a group DM past a handful of faces is a channel that wants
 // a name.
 export const MAX_CHANNEL_MEMBERS = 100;
-export { MAX_DM_MEMBERS } from "@codecast/chat";
+export { MAX_DM_MEMBERS } from "@swarm/chat";
 // Unread badges are capped and rendered as "50+". Convex has no count
 // aggregate, so an uncapped count would pull a channel's whole backlog for a
 // number nobody reads past two digits.
@@ -52,9 +52,9 @@ export function normalizeChannelName(raw: string): string {
 // text were addressed to somebody.
 //
 // `@here` is a scope, not a person, so it is reported separately. `@channel` is
-// not supported: on a team small enough to share one codecast workspace it is
+// not supported: on a team small enough to share one swarm workspace it is
 // `@here` with worse manners.
-// The vocabulary itself lives in @codecast/chat (handles.ts) so the clients'
+// The vocabulary itself lives in @swarm/chat (handles.ts) so the clients'
 // completion strips and this server resolve the SAME handles. Re-exported here
 // so convex-side callers keep one import path.
 export {
@@ -64,12 +64,12 @@ export {
   botHandle,
   emailLocalHandle,
   memberHandle,
-} from "@codecast/chat";
+} from "@swarm/chat";
 
-// The preview sanitizer (oneLine, plainPreview) lives in @codecast/chat
+// The preview sanitizer (oneLine, plainPreview) lives in @swarm/chat
 // so a client renders a room's preview from the stored row with the same rules
 // the server applies to a push or a notification.
-export { INVISIBLE_RE, oneLine, plainPreview } from "@codecast/chat";
+export { INVISIBLE_RE, oneLine, plainPreview } from "@swarm/chat";
 
 /** The session title a chat line is stamped with: paste markers out, one
  *  line, 80 characters. Undefined when the session has no title to show. */

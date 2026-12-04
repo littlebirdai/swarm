@@ -2,8 +2,8 @@
 // screen, so imports stay relative. A list row (the targets feed) carries the origin and the counts
 // (DeployPushSummary); the names come only with the deploy itself (deploys.get, a DeployView).
 import type { DeployPushSummary, DeployView } from "./deploys";
-import type { TargetDevPush } from "@codecast/deploys/deployTargets";
-import { agoOf } from "@codecast/sessions/thread-state-view";
+import type { TargetDevPush } from "@swarm/deploys/deployTargets";
+import { agoOf } from "@swarm/sessions/thread-state-view";
 
 type Row = Partial<DeployPushSummary>;
 type View = Pick<

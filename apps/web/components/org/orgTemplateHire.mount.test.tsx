@@ -1,8 +1,8 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { act } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { webBuilders } from "../../test-helpers/builders";
 import { expectAbsent, expectPresent } from "../../test-helpers/domExpect";
@@ -55,7 +55,7 @@ async function verifyHireFlow() {
   const catalog = [
     {
       template_id: "eng-lead",
-      workspace: "codecast",
+      workspace: "swarm",
       name: "Engineering Lead",
       description: "Leads one project",
       latest: { version: "1.0.0", digest: "e".repeat(64) },
@@ -74,7 +74,7 @@ async function verifyHireFlow() {
     },
     {
       template_id: "growth",
-      workspace: "codecast",
+      workspace: "swarm",
       name: "CMO",
       description: "One project CMO",
       latest: { version: "2.0.0", digest: "a".repeat(64) },
@@ -253,7 +253,7 @@ async function verifyHireFlow() {
     "Asks 1 answer · 1 secret · 1 permission · 1 setup step",
   );
   assert.match(growth.textContent!, /Weekly\s*weekly/);
-  assert.doesNotMatch(growth.textContent!, /by Codecast|under the lead/);
+  assert.doesNotMatch(growth.textContent!, /by Swarm|under the lead/);
   const draft = document.querySelector<HTMLElement>(
     '[data-template-card="draft"]',
   )!;
@@ -370,7 +370,7 @@ async function verifyHireFlow() {
   );
   assert.match(
     document.body.textContent!,
-    /Authority outside codecast: write \(Ship pages\)/,
+    /Authority outside swarm: write \(Ship pages\)/,
   );
   assert.equal(button("Propose the hire").disabled, false);
   await act(async () =>
@@ -420,7 +420,7 @@ async function verifyHireFlow() {
     document.body.textContent!,
     /the role's page has one button left, Set up/,
   );
-  assert.doesNotMatch(document.body.textContent!, /cast org template bind/);
+  assert.doesNotMatch(document.body.textContent!, /swarm org template bind/);
   assert.ok(document.querySelector("[data-template-posted='op-9']"));
   await act(async () => button("Write a role").click());
   assert.equal(

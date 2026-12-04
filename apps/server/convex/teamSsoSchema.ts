@@ -1,10 +1,10 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { SSO_PHASES, SSO_PROTOCOLS } from "@codecast/policy/sso-state";
+import { SSO_PHASES, SSO_PROTOCOLS } from "@swarm/policy/sso-state";
 import {
   SSO_SIGN_IN_FAILURES,
   SSO_SIGN_IN_STATUSES,
-} from "@codecast/policy/sso-sign-in";
+} from "@swarm/policy/sso-sign-in";
 
 export const ssoPhaseValidator = v.union(
   ...SSO_PHASES.map((phase) => v.literal(phase)),

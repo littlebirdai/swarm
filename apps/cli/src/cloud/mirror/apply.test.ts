@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import {
   GITCONFIG_BLOCK_END,
   GITCONFIG_BLOCK_START,
@@ -160,9 +160,9 @@ describe("composeInstructionFile", () => {
       ),
     ).toBe(true);
     expect(ownedCount(out)).toBe(n);
-    expect((out.match(/<!-- \/codecast-/g) ?? []).length).toBe(n);
+    expect((out.match(/<!-- \/swarm-/g) ?? []).length).toBe(n);
     expect(out.indexOf("My own notes.")).toBeLessThan(
-      out.indexOf("<!-- /codecast-"),
+      out.indexOf("<!-- /swarm-"),
     );
     // The owned tail is the host's text verbatim, in the same order.
     expect(out.slice(out.indexOf("## Visual Canvas"))).toBe(
@@ -249,7 +249,7 @@ describe("merges", () => {
     expect(mergeClaudeSettings({ model: "opus" }, {}, home).model).toBe("opus");
   });
 
-  test("mergeCodexHooks keeps the ~/.codecast/hooks/stable-feed-codex.sh entry beside the laptop's", () => {
+  test("mergeCodexHooks keeps the ~/.swarm/hooks/stable-feed-codex.sh entry beside the laptop's", () => {
     const merged = mergeCodexHooks(
       JSON.parse(laptopEntries()[5]!.bytes.toString()),
       HOST_CODEX_HOOKS,
@@ -257,7 +257,7 @@ describe("merges", () => {
     ) as any;
     expect(
       merged.hooks.SessionStart[0].hooks.map((h: any) => h.command),
-    ).toEqual(["/home/ubuntu/.codecast/hooks/stable-feed-codex.sh"]);
+    ).toEqual(["/home/ubuntu/.swarm/hooks/stable-feed-codex.sh"]);
     expect(
       merged.hooks.SessionStart[1].hooks.map((h: any) => h.command),
     ).toEqual(["/home/ubuntu/bin/mine.sh"]);
@@ -273,7 +273,7 @@ describe("merges", () => {
       hooks: {
         sessionStart: [
           {
-            command: "/home/ubuntu/.codecast/hooks/stable-feed-cursor.sh",
+            command: "/home/ubuntu/.swarm/hooks/stable-feed-cursor.sh",
             timeout: 30,
           },
           { command: "/home/ubuntu/bin/host-only.sh" },
@@ -293,7 +293,7 @@ describe("merges", () => {
       hooks: {
         sessionStart: [
           {
-            command: "/home/ubuntu/.codecast/hooks/stable-feed-cursor.sh",
+            command: "/home/ubuntu/.swarm/hooks/stable-feed-cursor.sh",
             timeout: 30,
           },
           { command: "/home/ubuntu/.cursor/hooks/mine.sh" },
@@ -538,7 +538,7 @@ describe("applyMirrorBundle", () => {
     expect(read(".claude/CLAUDE.md")).toContain("Host says: never run tests.");
   });
 
-  test("prune removes only stamped paths under managed roots, never a host-created or codecast-owned file", async () => {
+  test("prune removes only stamped paths under managed roots, never a host-created or swarm-owned file", async () => {
     seedHost();
     write(".claude/skills/host-only/SKILL.md", "host's own\n");
     await apply(await bundleOf(laptopEntries()));
@@ -643,7 +643,7 @@ describe("applyMirrorBundle", () => {
     expect(fs.existsSync(path.join(home, ".gitconfig"))).toBe(false);
   });
 
-  test("a codecast-owned path in the bundle is refused per file; a symlinked parent or destination is refused per file", async () => {
+  test("a swarm-owned path in the bundle is refused per file; a symlinked parent or destination is refused per file", async () => {
     seedHost();
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), "mirror-out-"));
     fs.mkdirSync(path.join(home, ".claude/skills"), { recursive: true });
@@ -657,7 +657,7 @@ describe("applyMirrorBundle", () => {
       const r = await apply(
         await bundleOf([
           {
-            path: ".claude/skills/codecast-orchestrate/SKILL.md",
+            path: ".claude/skills/swarm-orchestrate/SKILL.md",
             kind: "verbatim",
             mode: "0600",
             bytes: Buffer.from("x"),
@@ -684,8 +684,8 @@ describe("applyMirrorBundle", () => {
       );
       expect(r.errors.map((e) => e.path).sort()).toEqual([
         ".claude/link.md",
-        ".claude/skills/codecast-orchestrate/SKILL.md",
         ".claude/skills/linkdir/x.md",
+        ".claude/skills/swarm-orchestrate/SKILL.md",
       ]);
       expect(r.applied).toEqual([".claude/ok.md"]);
       expect(fs.readFileSync(path.join(outside, "target.md"), "utf-8")).toBe(
@@ -1335,7 +1335,7 @@ test.each([
 describe("the laptop's codecast features", () => {
   test("the host takes them before its refresh, keeps its own keys, and ignores anything that is not a feature switch", async () => {
     write(
-      ".codecast/config.json",
+      ".swarm/config.json",
       JSON.stringify({ user_id: "u1", auth_token: "t", calls_enabled: true }),
     );
     const features = {
@@ -1351,7 +1351,7 @@ describe("the laptop's codecast features", () => {
     let seen: Record<string, unknown> = {};
     await apply(await bundleOf([], { features }), {
       refresh: () => {
-        seen = JSON.parse(read(".codecast/config.json"));
+        seen = JSON.parse(read(".swarm/config.json"));
       },
     });
     expect(seen).toMatchObject({
@@ -1596,7 +1596,7 @@ test("on the host, the files the mirror wrote into a checkout and nobody edited 
   write("work/repo/.claude/gone.md", "x");
   write("work/repo-mv-1/AGENTS.md", "as written");
   write(
-    ".codecast/mirror.json",
+    ".swarm/mirror.json",
     JSON.stringify({
       version: 1,
       hash: "h",

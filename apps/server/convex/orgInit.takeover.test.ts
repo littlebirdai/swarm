@@ -17,7 +17,7 @@ import {
   performUpdateRole,
 } from "./orgRoles";
 import { lineCandidates } from "./orgLine";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import {
   candidates as takeoverCandidatesQuery,
   move as takeoverMove,
@@ -431,7 +431,7 @@ describe("a takeover and the sessions that wait", () => {
 
 // Every door that widens a live role's scope goes through the one role update
 // (performUpdateRole), so the takeover and the person's one edit live there:
-// the editor in Settings, `cast role scope`, a project's lead, a move.
+// the editor in Settings, `swarm role scope`, a project's lead, a move.
 describe("the role update is the one place a live role takes over", () => {
   const HUMAN = { human_decision: "sd-1" };
 

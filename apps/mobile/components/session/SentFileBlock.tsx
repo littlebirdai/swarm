@@ -8,7 +8,7 @@
 
 import { View as RNView, TouchableOpacity, Image } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
+import { useStorageImageUrl } from "@swarm/client-hooks/use-storage-image-url";
 import Feather from "@expo/vector-icons/Feather";
 import {
   fileKind,
@@ -16,7 +16,7 @@ import {
   fileTypeLabel,
   type FileKind,
   type SentFileData,
-} from "@codecast/files";
+} from "@swarm/files";
 import { Theme } from "@/constants/Theme";
 import { openLink } from "@/lib/links";
 

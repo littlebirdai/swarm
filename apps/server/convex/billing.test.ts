@@ -48,7 +48,7 @@ const modules = {
   "./http.ts": async () => ({ default: router }),
 };
 
-const SECRET = "whsec_codecast_test";
+const SECRET = "whsec_swarm_test";
 const ENV = {
   STRIPE_SECRET_KEY: "sk_test_fake",
   STRIPE_WEBHOOK_SECRET: SECRET,

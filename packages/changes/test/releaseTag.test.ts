@@ -30,7 +30,7 @@ describe("parseReleaseTag", () => {
       surface: "desktop",
       version: "1.1.123",
     });
-    expect(parseReleaseTag("@codecast/cli@1.2.3")).toEqual({
+    expect(parseReleaseTag("@swarm/cli@1.2.3")).toEqual({
       surface: "cli",
       version: "1.2.3",
     });

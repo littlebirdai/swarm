@@ -6,7 +6,7 @@ import type { PrCommitRow } from "../../lib/prView";
 import type { PRDetailsRead } from "../../hooks/usePRDetails";
 import { PRDetailsFrame } from "./PRDetailsFrame";
 import { EntityIdPill } from "../EntityIdPill";
-import { splitSessionTrailer } from "@codecast/blame";
+import { splitSessionTrailer } from "@swarm/blame";
 
 // The Commits tab: the head branch, oldest first, as GitHub lists it. Each row
 // is a commit page away; the sha is monospace because that is what a person
@@ -61,7 +61,7 @@ function CommitRows({
       )}
       <ol className="divide-y divide-sol-border/40 rounded-xl border border-sol-border/50 bg-sol-card">
         {rows.map((commit, index) => {
-          // The Codecast-Session trailer reads as the session's pill, not a URL in the body.
+          // The Swarm-Session trailer reads as the session's pill, not a URL in the body.
           const { message, session } = splitSessionTrailer(commit.message);
           const [subject, ...rest] = message.split("\n");
           const body = rest.join("\n").trim();

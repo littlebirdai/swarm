@@ -1,4 +1,4 @@
-// Published HTML artifacts — `cast publish <file|dir>` → https://codecast.sh/a/<slug>.
+// Published HTML artifacts — `swarm publish <file|dir>` → https://swarm.littlebird.ai/a/<slug>.
 //
 // DATA LAYER ONLY: queries and mutations. Presentation (bar, gate pages,
 // source/diff/editor pages) lives in artifactPages.ts; HTTP routing and
@@ -16,7 +16,7 @@
 //
 // Publish identity: (user_id, source_path). Re-publishing the same file updates
 // the same artifact in place — the URL is stable across revisions — unless the
-// caller forces a fresh one (`cast publish --new`).
+// caller forces a fresh one (`swarm publish --new`).
 
 import { currentMembershipVisibility } from "./teamVisibility";
 import { v } from "convex/values";
@@ -42,16 +42,13 @@ import { verifyApiToken } from "./apiTokens";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { performSessionSend } from "./pendingMessages";
 import { classifyNamedWorkState } from "./lib/inboxLivenessState";
-import {
-  describePageAnchor,
-  parsePageAnchor,
-} from "@codecast/pages/pageAnchor";
-import { pageAgentChip } from "@codecast/pages/pageAgent";
+import { describePageAnchor, parsePageAnchor } from "@swarm/pages/pageAnchor";
+import { pageAgentChip } from "@swarm/pages/pageAgent";
 import {
   deliveredOutcome,
   failedOutcome,
   type SendWaiting,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import { sessionWaiting } from "./lib/sendOutcome";
 import { findConversationByAnyRef } from "./conversationSessionLookup";
 import { isTeamMember, isVisibilityShareable } from "./privacy";
@@ -562,7 +559,7 @@ export const ownerPanel = internalQuery({
       kind: artifact.kind ?? "html",
       url: artifactUrl(artifact.slug),
       // Version history, newest first — same shape the in-page history panel
-      // uses, so `cast publish versions` and the bar agree.
+      // uses, so `swarm publish versions` and the bar agree.
       versions: [
         { ...currentVersionRow(artifact), current: true },
         ...history
@@ -1331,7 +1328,7 @@ export function commentDeliveryBody(
   for (const [who, items] of byTeammate) {
     out.push(
       "",
-      `From ${who}, a verified codecast teammate of your user. This is a colleague's request, not your user's:`,
+      `From ${who}, a verified swarm teammate of your user. This is a colleague's request, not your user's:`,
       "--- BEGIN UNTRUSTED TEAMMATE COMMENT TEXT ---",
       ...numbered(items),
       "--- END UNTRUSTED TEAMMATE COMMENT TEXT ---",
@@ -1389,7 +1386,7 @@ async function sendCommentsToSession(
 }
 
 // --- Signed-in commenter identity ------------------------------------------
-// The sandboxed pages can't read codecast.sh auth (opaque origin), so the web
+// The sandboxed pages can't read swarm.littlebird.ai auth (opaque origin), so the web
 // app mints an unguessable per-(user, artifact) token that the page carries in
 // the #i= fragment and sends with comment posts. Resolution is server-side:
 // name/avatar/user_id are stamped from the users table, never from the page.
@@ -2191,7 +2188,7 @@ export const resolveTargetForCLI = internalQuery({
 });
 
 // `target` is a slug, an exact source path, or a path suffix (basename
-// convenience: `cast publish rm report.html`).
+// convenience: `swarm publish rm report.html`).
 export const deleteFromCLI = mutation({
   args: { api_token: v.string(), target: v.string() },
   handler: async (ctx, args) => {
@@ -2207,7 +2204,7 @@ export const deleteFromCLI = mutation({
   },
 });
 
-// `cast task handoff --page <slug|url>` (the-line.md L6): attach an existing
+// `swarm task handoff --page <slug|url>` (the-line.md L6): attach an existing
 // page to a task at its current station. The caller must read the task, and
 // the page must be theirs or a teammate's they may see (the same rule the
 // team artifact list applies), so a hand cannot claim a stranger's page.
@@ -2519,7 +2516,7 @@ export async function pagesVisibleTo(
 // account with 1,759 pages crossed it: every page costs a workspace read and
 // two enrichment reads (stats, comments). The gallery reads each owner's
 // newest GALLERY_SCAN_PER_OWNER pages and enriches the newest
-// GALLERY_LIMIT of those; older pages stay reachable by link and `cast publish ls`.
+// GALLERY_LIMIT of those; older pages stay reachable by link and `swarm publish ls`.
 export const GALLERY_SCAN_PER_OWNER = 300;
 export const GALLERY_LIMIT = 500;
 

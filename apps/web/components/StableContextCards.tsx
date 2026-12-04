@@ -7,7 +7,7 @@
  *
  * Two surfaces share one card renderer:
  *   - StableContextCards: read-only strip at the TOP of a conversation, fed by
- *     conversations.stable_context (the record `cast stable-context` posts at
+ *     conversations.stable_context (the record `swarm stable-context` posts at
  *     injection). A snapshot by design — it shows what the agent actually saw.
  *   - StableContextPicker: the NEW-session null state. Previews what the hook
  *     WILL inject (same feedForCLI query, same params) and lets the user
@@ -18,14 +18,14 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Layers, Undo2, X } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   isExcludedStableItem,
   parseStableContext,
   type StableContextData,
   type StableContextItem,
-} from "@codecast/snippets/stableContext";
-import { type StableMode } from "@codecast/snippets/snippets";
+} from "@swarm/snippets/stableContext";
+import { type StableMode } from "@swarm/snippets/snippets";
 import { relTimeShort } from "@/lib/utils";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { useInboxStore, useTrackedStore } from "../store/inboxStore";

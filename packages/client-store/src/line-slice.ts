@@ -1,6 +1,6 @@
 import { resolveRowTargets } from "./removed-rows";
 // Line profile writes (plan pl-838). A project's line profile lives in its
-// repo's `.codecast/line.toml`; projects.line_profile is the copy the daemon
+// repo's `.swarm/line.toml`; projects.line_profile is the copy the daemon
 // publishes from it, and only a publish writes that copy. An edit is a
 // sessionCommands row (lib/session-commands), painted here on the click and
 // riding `dispatch` to the side effect of the same name (convex/dispatch.ts
@@ -13,20 +13,20 @@ import { resolveRowTargets } from "./removed-rows";
 // the project row: the row simply stops counting.
 import { action, asyncAction, sync } from "./mutative-middleware";
 import { stampSessionCommand } from "./session-command-stamp";
-import type { LineProfileEdit } from "@codecast/line/lineProfile";
-import { editKey } from "@codecast/line/lineProfile";
+import type { LineProfileEdit } from "@swarm/line/lineProfile";
+import { editKey } from "@swarm/line/lineProfile";
 import {
   LINE_CAUSE_CATEGORY,
   type LineCauseFields,
-} from "@codecast/line/line-cause";
+} from "@swarm/line/line-cause";
 import { taskCreateStub, taskStubId } from "./task-stub";
-import { lineLabelKey, type LabelVerdict } from "@codecast/line/line-labels";
+import { lineLabelKey, type LabelVerdict } from "@swarm/line/line-labels";
 import {
   levelWriters,
   toldOf,
   type CheckoutRow,
   type CheckoutTold,
-} from "@codecast/machines/checkouts";
+} from "@swarm/machines/checkouts";
 
 export type LineSliceActions = {
   /** "Tell <writer>" / "File a finding" on a stuck checkout: `who` is a session that wrote some of its conflicting files,
@@ -416,7 +416,7 @@ export function createLineSlice(): LineSliceActions {
         previous_sha: stub.previous_sha,
         version: null,
         url: null,
-        source: "codecast",
+        source: "swarm",
         started_by: stub.started_by,
         note: null,
         commits: stub.commits,

@@ -1,4 +1,4 @@
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 import { plural } from "./line-start-ledger";
 
 /** One of your accounts opened to machines the pool keeps it off (the blocked banner's wait lane): their parked sessions move onto it. */

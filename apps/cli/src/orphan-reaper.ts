@@ -1,6 +1,6 @@
 import { resumeSessionCache, lastResumeAt } from "./resume-state.js";
 import { subagentActiveAgoMs } from "./subagent-links.js";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { selfExecInfo } from "./selfExec.js";
 import { hasOpenBackgroundWork } from "./agent-status-send.js";
 import { ASK_INPUT_DIR, knownAgentStatus } from "./hook-status-ingress.js";
@@ -291,7 +291,7 @@ export async function reapOneTerminal(
 }
 
 // Engine browsers outlive their agents until something reaps them, and only a
-// `cast browser` start used to. Runs as a child so its tmux and ps reads stay
+// `swarm browser` start used to. Runs as a child so its tmux and ps reads stay
 // off this loop; the verb throttles itself, so a slow tick costs nothing extra.
 // `ended` names a session this daemon just killed: its tabs close at once.
 export async function reapOrphanEngines(ended?: string): Promise<void> {

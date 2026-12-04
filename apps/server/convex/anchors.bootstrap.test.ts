@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { bootstrapMessage } from "./anchors";
-import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
+import { isBootstrapPrompt } from "@swarm/messages/machineMessages";
 
 // A role's opening message (org-roles-standing.md T1): who it is and whom it
 // reports to, what it looks after, how it wakes, that its sessions stay out of the
-// person's inbox, that the person reads only what it says with `cast say`,
+// person's inbox, that the person reads only what it says with `swarm say`,
 // and that its brief is its memory, in under 300 plain words.
 const opening = (startsOnItsOwn: boolean, cleanChat = true) =>
   bootstrapMessage({
@@ -32,22 +32,22 @@ describe("a role's opening message", () => {
     ).toBe(true);
     expect(m).toContain("You look after project Callers & Call Management");
     expect(m).toContain(
-      'cast role wake @head-of-people "<what they will decide and why>"',
+      'swarm role wake @head-of-people "<what they will decide and why>"',
     );
-    expect(m).toContain("Start every turn with `cast brief`");
+    expect(m).toContain("Start every turn with `swarm brief`");
     expect(m).toContain("stay out of the person's inbox");
-    expect(m).not.toContain("cast escalate");
+    expect(m).not.toContain("swarm escalate");
     expect(m).toContain("What you cannot answer goes up");
     expect(m).toContain("Your brief is your memory between turns");
     expect(m).toContain("`## Where it stands`");
     // It works at its level and hands the hands-on work to sessions (roleLevel.ts), by its switch.
     expect(m).toContain("Work at the level of your seat");
-    expect(m).toContain("`cast spawn --subagent -- -`");
+    expect(m).toContain("`swarm spawn --subagent -- -`");
     expect(m).toContain("It wakes you whenever it stops");
-    expect(m).toContain("steer it with `cast send <id>`");
+    expect(m).toContain("steer it with `swarm send <id>`");
     expect(opening(false)).toContain("You do not start work on your own");
-    expect(opening(false)).not.toContain("`cast spawn --subagent`");
-    expect(m).toContain("Talk to people here with `cast say`");
+    expect(opening(false)).not.toContain("`swarm spawn --subagent`");
+    expect(m).toContain("Talk to people here with `swarm say`");
     expect(m).toContain("answer before you go to work on it");
     expect(m).toContain("nothing else you write reaches them");
     // The decision it presents is answered from the record (decisionDiscussion.ts).
@@ -58,9 +58,9 @@ describe("a role's opening message", () => {
 
   // Clean chat is the seat's switch (anchors.clean_chat): off, its thread
   // shows the whole transcript and the person reads each turn's last message.
-  test("with clean chat off it answers in its last message, not with cast say", () => {
+  test("with clean chat off it answers in its last message, not with swarm say", () => {
     const m = opening(true, false);
-    expect(m).not.toContain("cast say");
+    expect(m).not.toContain("swarm say");
     expect(m).toContain("The person sees only your last message of each turn");
     expect(m).toContain("post a one-line hello");
   });
@@ -108,9 +108,9 @@ describe("a role's opening message", () => {
     expect(m).toContain("keep the company's structure true");
     // The review is one of its jobs, run by its routine, not its opening.
     expect(m).not.toContain("## Talk it through");
-    expect(m.endsWith("Read `cast brief` now.")).toBe(true);
+    expect(m.endsWith("Read `swarm brief` now.")).toBe(true);
     // How a standing role works comes from the one shared text, said once.
-    expect(m).toContain("Start every turn with `cast brief`");
+    expect(m).toContain("Start every turn with `swarm brief`");
     expect(m).toContain("raise it in this thread");
     expect(m).toContain("Your brief is your memory between turns");
     expect(m.split("Start every turn").length).toBe(2);
@@ -136,9 +136,9 @@ describe("a role's opening message", () => {
     });
     expect(m.startsWith("You are Ada, Ashot's Executive Assistant")).toBe(true);
     expect(m).toContain(
-      "Read `cast brief` now, say a one-line hello, then stand by.",
+      "Read `swarm brief` now, say a one-line hello, then stand by.",
     );
-    expect(m).toContain("Start every turn with `cast brief`");
+    expect(m).toContain("Start every turn with `swarm brief`");
     expect(isBootstrapPrompt(m)).toBe(true);
   });
 });
@@ -153,17 +153,17 @@ describe("a workspace agent's opening", () => {
     ownerName: "Theo",
     teamName: "Fernhill",
   };
-  test("talks with cast say only when its clean chat is on", () => {
+  test("talks with swarm say only when its clean chat is on", () => {
     const cleanChat = bootstrapMessage({
       ...facts,
       scopeType: "team",
       cleanChat: true,
     });
-    expect(cleanChat).toContain("Talk to people here with `cast say`");
+    expect(cleanChat).toContain("Talk to people here with `swarm say`");
     expect(cleanChat).toContain("answer before you go to work on it");
     expect(cleanChat).toContain("nothing else you write reaches them");
     expect(bootstrapMessage({ ...facts, scopeType: "team" })).not.toContain(
-      "cast say",
+      "swarm say",
     );
   });
   test("a team agent is told the whole team reads this conversation", () => {

@@ -1,4 +1,4 @@
-import { DISPATCHABLE_CONVERSATION_FIELDS } from "@codecast/sessions/conversationFields";
+import { DISPATCHABLE_CONVERSATION_FIELDS } from "@swarm/sessions/conversationFields";
 import type { ClientSyncRegistryEntry } from "./client-sync-registry";
 
 const CONVERSATION_WRITER_MODULES = [

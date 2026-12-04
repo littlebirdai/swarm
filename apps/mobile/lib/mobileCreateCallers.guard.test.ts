@@ -116,7 +116,7 @@ describe("mobile new-session launch options", () => {
   // query unscoped, no target, no model/effort/stable/isolated flags — so the
   // agent's and the machine's own defaults keep deciding. Stamping the default
   // is not a no-op: a target short-circuits routing past the rung that prefers
-  // the machine holding the checkout, and stable_mode overrides `cast stable`.
+  // the machine holding the checkout, and stable_mode overrides `swarm stable`.
   test("only explicit non-default picks are stamped", () => {
     // The folder list is scoped only by intent: an explicit machine pick, else
     // the machine the person's saved default or last hand pick names. A
@@ -282,7 +282,7 @@ describe("mobile principal outbox binding", () => {
       "outboxFailureSubject: outboxFailure?.subject ?? null",
     );
     expect(authSource).toContain(
-      "Codecast kept writing disabled so no work can be lost.",
+      "Swarm kept writing disabled so no work can be lost.",
     );
   });
 

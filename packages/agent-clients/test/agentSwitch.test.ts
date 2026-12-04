@@ -9,7 +9,7 @@ import {
   modelSwitchStdoutLabel,
   parseAgentSwitchNotice,
 } from "../src/agentSwitch";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
 
 describe("agent switch notice", () => {
   test("names Claude and Codex from either spelling", () => {

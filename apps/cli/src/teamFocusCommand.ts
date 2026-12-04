@@ -1,4 +1,4 @@
-// `cast team focus "<words>"`: who decides for which areas, set in plain
+// `swarm team focus "<words>"`: who decides for which areas, set in plain
 // words (convex/decisionAreas.ts). The server maps the words onto the team's
 // members and projects with one model call and applies the map; --dry-run
 // shows the map and changes nothing. With no words it shows the areas as
@@ -41,7 +41,7 @@ export function formatFocus(
     );
   if (r.current)
     lines.push(
-      `\n${fmt.muted("Change them:")} cast team focus "Name: area, area; Name: area"`,
+      `\n${fmt.muted("Change them:")} swarm team focus "Name: area, area; Name: area"`,
     );
   else if (opts.dryRun)
     lines.push(
@@ -63,7 +63,7 @@ export async function runTeamFocus<W extends { kind: string; teamId?: string }>(
 ): Promise<void> {
   if (ws.kind !== "team" || !ws.teamId) {
     console.error(
-      'Areas are a team\'s. Name the team: cast team focus "<words>" <team>',
+      'Areas are a team\'s. Name the team: swarm team focus "<words>" <team>',
     );
     process.exit(1);
   }

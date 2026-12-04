@@ -7,18 +7,18 @@
 import {
   closeInFlightReason,
   type InFlightReason,
-} from "@codecast/inbox/closedSession";
-import type { InboxSession } from "@codecast/client-store/inbox-store";
+} from "@swarm/inbox/closedSession";
+import type { InboxSession } from "@swarm/client-store/inbox-store";
 import {
   inFlightFactsOfRow,
   type CloseRow,
-} from "@codecast/client-store/session-close";
+} from "@swarm/client-store/session-close";
 import {
   armedInjectTasksFor,
   taskDisplayTitle,
   type TaskRow,
 } from "../trigger-tasks";
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 import { killSessionsLedger } from "./ledgers";
 
 const titleOf = (s: InboxSession) =>

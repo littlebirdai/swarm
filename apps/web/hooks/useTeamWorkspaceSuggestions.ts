@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQueryNoThrow } from "./useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { TeamVisibility } from "../lib/team/visibilityLevels";
 
 export type SuggestedWorkspace = {
@@ -81,7 +81,7 @@ export function isMappedToTeam(
 
 /**
  * Agent scratch checkouts are not team workspaces: workflow temp dirs
- * (/wf_<hex>/...) and worktrees under hidden directories (.codecast,
+ * (/wf_<hex>/...) and worktrees under hidden directories (.swarm,
  * .intern-data). They stay listed, but they sort below real repos so
  * recency alone cannot rank them above the repos a team would share.
  */

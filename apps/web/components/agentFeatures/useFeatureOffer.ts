@@ -8,11 +8,11 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { snippetAvailableForTeams } from "@codecast/policy/teamFeatures";
+import { snippetAvailableForTeams } from "@swarm/policy/teamFeatures";
 import {
   snippetBySlug,
   type SnippetDescriptor,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { useInboxStore } from "../../store/inboxStore";
 import { deviceDisplayName, useDevices, type Device } from "../DeviceBadge";
 import { snippetEnabledOn, snippetIntroKey } from "../../lib/newSnippets";

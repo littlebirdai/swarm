@@ -1,6 +1,6 @@
 import { ShortId } from "./ShortId";
-import { AVATAR_KEYS } from "@codecast/org/orgAvatars";
-import { characterNameFor } from "@codecast/org/sessionCharacter";
+import { AVATAR_KEYS } from "@swarm/org/orgAvatars";
+import { characterNameFor } from "@swarm/org/sessionCharacter";
 import { AVATAR_LABELS } from "../lib/orgAvatars";
 import { RoleAvatar } from "./org/avatars";
 import { SessionGlyph, SessionIdentityLine } from "./identity";
@@ -21,7 +21,7 @@ import {
   useWorkspaceFeature,
   workspaceHasFeatureNow,
 } from "../lib/teamFeatures";
-import type { TeamFeatureKey } from "@codecast/policy/teamFeatures";
+import type { TeamFeatureKey } from "@swarm/policy/teamFeatures";
 import { pagePath, palettePages, queryNamesPage } from "../lib/navPages";
 import {
   useState,
@@ -39,7 +39,7 @@ import { useTheme } from "./ThemeProvider";
 import { KeyCap, MenuKeyCaps } from "./KeyboardShortcutsHelp";
 import { useRouter, usePathname } from "next/navigation";
 import { useQuery, useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { Command as CommandPrimitive } from "cmdk";
 import { ModPaletteGroup } from "./mods/ModPaletteGroup";
 import { CommandPaletteList } from "./CommandPaletteList";
@@ -55,8 +55,8 @@ import {
   canSessionBecomeAgent,
   listedModels,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { dynamicModelOption } from "@codecast/agent-clients/modelOptions";
+} from "@swarm/agent-clients/agentClients";
+import { dynamicModelOption } from "@swarm/agent-clients/modelOptions";
 import { useDynamicModels } from "../hooks/useDynamicModels";
 import {
   useOnlyHostedAgent,
@@ -146,7 +146,7 @@ import { chatAuthorLookupsNow } from "../hooks/useChatSync";
 import { memberAvatarUrl, memberDisplayName } from "../lib/liveEntities";
 import { useOrgRoles } from "../hooks/useOrgRoles";
 import { useRolesAndPeopleOptions } from "../hooks/useRolesAndPeopleOptions";
-import { isPerson } from "@codecast/team/memberKind";
+import { isPerson } from "@swarm/team/memberKind";
 import { lazyNamed } from "../lib/lazyNamed";
 
 const NO_MEMBERS: any[] = [];
@@ -164,7 +164,7 @@ import {
   applySessionQueryCompletion,
   parseSessionQuery,
   sessionQuerySearches,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 import { useCollectionRows } from "../hooks/useCollectionRows";
 import { triggerSig, useSyncTriggers } from "../hooks/useSyncTriggers";
 import {
@@ -182,7 +182,7 @@ import {
 import { popOutPeople } from "./people/popOutPeople";
 import { AskHeldLine, useHostedAskGate } from "./simple/useHostedAskGate";
 import { AgentTypeIcon } from "./AgentTypeIcon";
-import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
 import { startHostedConversation } from "../lib/startHostedConversation";
 import { openForwardToChat } from "../lib/forwardToChat";
 import { settleComposerAttachments } from "../lib/draftImages";
@@ -209,7 +209,7 @@ import {
 } from "./PaletteRows";
 import { RailIcon } from "./sidebar/RailIcon";
 import { useIsModernStyle } from "../hooks/useVisualStyle";
-import { formatDateSmart } from "@codecast/time";
+import { formatDateSmart } from "@swarm/time";
 
 // Loaded only on the confirm step so the search palette does not pull the
 // composer module (and the HMR cycle that comes with an eager import).
@@ -254,7 +254,7 @@ import {
 import { gestureToast } from "../store/undoStack";
 import { counted } from "../store/undo/labels";
 
-import type { UserRest } from "@codecast/inbox/inboxProjection";
+import type { UserRest } from "@swarm/inbox/inboxProjection";
 import { useTriggerKillNotice } from "../hooks/useTriggerKillNotice";
 import {
   STATUS_OPTIONS,
@@ -271,7 +271,7 @@ import {
 } from "../lib/taskStatuses";
 import { copyToClipboard, shareOrigin } from "../lib/utils";
 import { UNDO_HISTORY_TIER } from "../lib/undoTimelineOpen";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   Circle,
   Compass,
@@ -378,7 +378,7 @@ import {
   SESSION_SNOOZE_CHOICES,
   sessionSnoozeUntil,
   type SessionSnoozeKey,
-} from "@codecast/sessions/sessionSnooze";
+} from "@swarm/sessions/sessionSnooze";
 import { hoverFocus } from "../shortcuts/focusSource";
 import {
   SwitchReview,
@@ -2039,7 +2039,7 @@ export function ActionSubmenu({
 
   // Hand the target session to a fresh session on the chosen agent (its
   // default model) with the typed direction — the same action the header
-  // panel and `cast handoff --to` run.
+  // panel and `swarm handoff --to` run.
   const launchHandoff = useCallback(() => {
     if (!selectedAgentKey || !target) return;
     const agentType = selectedAgentKey.replace("agent:", "");
@@ -3245,7 +3245,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
         e.preventDefault();
         setActionMode(null);
         if (isElectron()) {
-          window.__CODECAST_ELECTRON__?.paletteHide?.();
+          window.__SWARM_ELECTRON__?.paletteHide?.();
         }
       }
     };
@@ -3255,7 +3255,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
 
   useWatchEffect(() => {
     if (!standalone || !isElectron()) return;
-    const unsub = window.__CODECAST_ELECTRON__?.onPaletteShow?.(() => {
+    const unsub = window.__SWARM_ELECTRON__?.onPaletteShow?.(() => {
       setQuery("");
       setActionMode(null);
       setTimeout(() => {
@@ -3269,7 +3269,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
   const navigate = useCallback(
     (path: string) => {
       if (standalone && isElectron()) {
-        window.__CODECAST_ELECTRON__?.paletteNavigate?.(path);
+        window.__SWARM_ELECTRON__?.paletteNavigate?.(path);
         return;
       }
       router.push(path);
@@ -3329,7 +3329,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
     (text: string, dock = false) => {
       if (standalone) {
         window.dispatchEvent(
-          new CustomEvent("codecast-compose", { detail: text }),
+          new CustomEvent("swarm-compose", { detail: text }),
         );
       } else {
         closePalette();
@@ -3366,7 +3366,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
       const hash = opts?.messageId ? `#msg-${opts.messageId}` : "";
       const conversationPath = `/conversation/${conv._id}${hash}`;
       if (standalone && isElectron()) {
-        window.__CODECAST_ELECTRON__?.paletteNavigate?.(conversationPath);
+        window.__SWARM_ELECTRON__?.paletteNavigate?.(conversationPath);
         return;
       }
       const store = useInboxStore.getState();
@@ -4278,7 +4278,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
   const askHostedRow = !standalone && (
     <CommandPrimitive.Item
       data-palette-ask=""
-      value="__compose__ ask the codecast assistant hosted"
+      value="__compose__ ask the swarm assistant hosted"
       disabled={!!askHold}
       onSelect={() => {
         if (!askHold)

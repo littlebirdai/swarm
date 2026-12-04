@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { TaskResumeContext } from "@codecast/tasks/resume";
+import type { TaskResumeContext } from "@swarm/tasks/resume";
 import {
   TASK_CONTEXT_HOOK,
   TASK_CONTEXT_HOOK_CODEX,
@@ -13,7 +13,7 @@ import {
 
 let home: string;
 let bin: string;
-const codecastDir = () => path.join(home, ".codecast");
+const codecastDir = () => path.join(home, ".swarm");
 
 function writePulse(sessionId: string, pulse: Record<string, unknown>) {
   fs.mkdirSync(path.join(codecastDir(), "task-pulse"), { recursive: true });
@@ -31,14 +31,14 @@ function runScript(script: string, payload: Record<string, unknown>): string {
     env: {
       ...process.env,
       HOME: home,
-      CODECAST_DIR: codecastDir(),
+      SWARM_DIR: codecastDir(),
       PATH: `${bin}:/usr/bin:/bin`,
     },
   }).toString();
 }
 
 beforeAll(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-task-context-"));
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-task-context-"));
   fs.mkdirSync(codecastDir(), { recursive: true });
   fs.writeFileSync(
     path.join(codecastDir(), "config.json"),
@@ -48,7 +48,7 @@ beforeAll(() => {
   fs.mkdirSync(bin, { recursive: true });
   // Stands in for the CLI: prints the argv it was given and the payload it read.
   fs.writeFileSync(
-    path.join(bin, "codecast"),
+    path.join(bin, "swarm"),
     '#!/bin/bash\necho "ARGS:$*"\ncat\n',
     { mode: 0o755 },
   );
@@ -103,7 +103,7 @@ describe("task-context.sh gates before a node boot", () => {
 
   test("a CLI that fails (an older one without the verb) leaves the session start clean", () => {
     writePulse("s-5", { task: "ct-5" });
-    const stub = path.join(bin, "codecast");
+    const stub = path.join(bin, "swarm");
     const ok = fs.readFileSync(stub, "utf-8");
     fs.writeFileSync(
       stub,
@@ -116,13 +116,13 @@ describe("task-context.sh gates before a node boot", () => {
       ).toBe("");
       const log = path.join(codecastDir(), "task-context.log");
       expect(fs.readFileSync(log, "utf-8")).toMatch(
-        /Z s-5 codecast _task-context exited 1\n$/,
+        /Z s-5 swarm _task-context exited 1\n$/,
       );
       // Capped as the CLI caps it: past 64 KB the log starts over.
       fs.writeFileSync(log, "x".repeat(70_000));
       runScript(TASK_CONTEXT_HOOK, { session_id: "s-5", source: "compact" });
       expect(fs.readFileSync(log, "utf-8")).toMatch(
-        /^\S+Z s-5 codecast _task-context exited 1\n$/,
+        /^\S+Z s-5 swarm _task-context exited 1\n$/,
       );
     } finally {
       fs.writeFileSync(stub, ok, { mode: 0o755 });
@@ -162,13 +162,13 @@ describe("taskContextFor", () => {
   };
 
   async function withDir<T>(fn: () => Promise<T>): Promise<T> {
-    const prev = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = codecastDir();
+    const prev = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = codecastDir();
     try {
       return await fn();
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = prev;
+      if (prev === undefined) delete process.env.SWARM_DIR;
+      else process.env.SWARM_DIR = prev;
     }
   }
 
@@ -242,7 +242,7 @@ describe("taskContextFor", () => {
         fail,
       );
       expect(block).toContain("This session's last task was ct-6 (plan pl-2).");
-      expect(block).toContain("run cast task context ct-6");
+      expect(block).toContain("run swarm task context ct-6");
       expect(
         await taskContextFor(
           { session_id: "no-pulse", source: "compact" },
@@ -304,6 +304,6 @@ describe("projectContextFor", () => {
       async () => 2500,
     ))!;
     expect(Buffer.byteLength(block)).toBeLessThanOrEqual(2500);
-    expect(block).toContain("The rest: cast project show pj-t1");
+    expect(block).toContain("The rest: swarm project show pj-t1");
   });
 });

@@ -10,7 +10,7 @@ import type { PendingMessages } from "../pending-message-journal";
 import type {
   CachedConversation,
   CachedDocDetailRef,
-} from "@codecast/persistence/cached-rows";
+} from "@swarm/persistence/cached-rows";
 
 export type { CachedConversation, CachedDocDetailRef };
 

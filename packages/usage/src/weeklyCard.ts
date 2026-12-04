@@ -4,8 +4,8 @@
 // the owner previews it in the app and may publish it at /share/card/<token>,
 // whose page and social image draw the same stats. Pure, so the week math is
 // tested without a database.
-import { wallClock, wallTimeIn } from "@codecast/time";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
+import { wallClock, wallTimeIn } from "@swarm/time";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -16,7 +16,7 @@ export const TOKEN_HISTORY_START = Date.UTC(2026, 8, 13);
 
 export type WeekWhich = "last" | "current";
 
-/** The feature flag: Codecast staff only until the card is reviewed. Every reader (server and app) asks this. */
+/** The feature flag: Swarm staff only until the card is reviewed. Every reader (server and app) asks this. */
 export function weeklyCardAllowed(
   user: { staff?: boolean } | null | undefined,
 ): boolean {
@@ -307,8 +307,9 @@ export const WEEK_DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** The footer link every published card carries. */
 export const WEEK_CARD_SITE_URL =
-  "https://codecast.sh/?utm_source=scorecard&utm_medium=share&utm_campaign=weekly-card";
-export const WEEK_CARD_INSTALL = "curl -fsSL codecast.sh/i/scorecard | sh";
+  "https://swarm.littlebird.ai/?utm_source=scorecard&utm_medium=share&utm_campaign=weekly-card";
+export const WEEK_CARD_INSTALL =
+  "curl -fsSL swarm.littlebird.ai/i/scorecard | sh";
 
 /** The card's drawn size: the social image size a link unfurls to. */
 export const WEEK_CARD_W = 1200;

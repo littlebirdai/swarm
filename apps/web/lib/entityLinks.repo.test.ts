@@ -22,7 +22,7 @@ describe("repository objects: pull requests and commits", () => {
   const PR = "codecast-sh/codecast#482";
   const COMMIT = "codecast-sh/codecast@aa57b85ee";
 
-  test("a GitHub pull request or commit URL is the codecast object", () => {
+  test("a GitHub pull request or commit URL is the swarm object", () => {
     expect(
       parseEntityUrl("https://github.com/codecast-sh/codecast/pull/482"),
     ).toEqual({ type: "pr", id: PR });
@@ -73,7 +73,7 @@ describe("repository objects: pull requests and commits", () => {
     });
     expect(
       parseEntityUrl(
-        "https://codecast.sh/commit/codecast-sh/codecast/aa57b85ee",
+        "https://swarm.littlebird.ai/commit/codecast-sh/codecast/aa57b85ee",
       ),
     ).toEqual({ type: "commit", id: COMMIT });
     expect(parseEntityUrl("/r/codecast-sh/codecast/pull/482")).toEqual({
@@ -95,7 +95,7 @@ describe("repository objects: pull requests and commits", () => {
       "/commit/codecast-sh/codecast/aa57b85ee",
     );
     expect(buildEntityUrl("pr", PR)).toBe(
-      "https://codecast.sh/pr/codecast-sh/codecast/482",
+      "https://swarm.littlebird.ai/pr/codecast-sh/codecast/482",
     );
     // A raw Convex id names the row but not its repository: not routable from here.
     expect(entityRoute("pr", "s97f0jvy02p54v6as7gnfkegrs8aps7a")).toBeNull();

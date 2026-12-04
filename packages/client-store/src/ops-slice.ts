@@ -10,24 +10,24 @@
 // unique in its workspace, so opsSources' altKey on `name` supersedes the stub
 // onto the server row the moment listSources carries it.
 import { action, asyncAction } from "./mutative-middleware";
-import { activeWorkspaceKey } from "@codecast/team/workspace-scope";
+import { activeWorkspaceKey } from "@swarm/team/workspace-scope";
 import {
   KEYED_SOURCE_PROVIDERS,
   normalizeSourceName,
   type GroupStatus,
   type SourceProvider,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   normalizeNotify,
   type AlertNotifyInput,
-} from "@codecast/ingest/metricMonitor";
+} from "@swarm/ingest/metricMonitor";
 import {
   DEFAULT_REPLAY_BACKFILL_WINDOW,
   replayBackfillResumes,
   replayBackfillSince,
   type ReplayBackfill,
   type ReplayBackfillWindow,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 
 /** A group's resolve stamps as an undo puts them back; null is "had none". */
 export type OpsGroupResolveStamps = {

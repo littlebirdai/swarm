@@ -5,7 +5,7 @@
 // this panel holds every value. Each paints from the store copy of the line's
 // file (projects.line_profile); an edit paints at once and goes to the daemon
 // on the machine holding the checkout (useLineProfileEdits), which writes
-// `.codecast/line.toml` in place and republishes. The Stations section is
+// `.swarm/line.toml` in place and republishes. The Stations section is
 // LineStations.
 import {
   useMemo,
@@ -15,7 +15,7 @@ import {
   type UIEvent,
 } from "react";
 import { useSearchParams } from "next/navigation";
-import type { PublishedLineProfile } from "@codecast/line/lineProfile";
+import type { PublishedLineProfile } from "@swarm/line/lineProfile";
 import { useSyncDevices } from "../../../hooks/useSyncDevices";
 import Link from "next/link";
 import {
@@ -38,7 +38,7 @@ import { useLineFloor } from "../useLineFloor";
 import { LineFinders } from "./LineFinders";
 import { ProfileFieldRow } from "./ProfileFieldRow";
 import { useLineProfileEditor } from "./useLineProfileEdits";
-import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { DAEMON_COMMAND_TTL_MS } from "@swarm/daemon/daemonCommands";
 import { LineStations } from "./LineStations";
 import "../line.css";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
@@ -318,7 +318,7 @@ function Unset({ titled }: { titled?: string }) {
       <p
         className="lset-empty max-w-[60ch]"
         data-lset-unset
-      >{`${titled ?? "This project"}'s flow settings have not been uploaded, and codecast does not know which folder holds the project. Run one session in the project's folder on your machine: its settings then show here, and your first change writes them into the repository.`}</p>
+      >{`${titled ?? "This project"}'s flow settings have not been uploaded, and swarm does not know which folder holds the project. Run one session in the project's folder on your machine: its settings then show here, and your first change writes them into the repository.`}</p>
     </div>
   );
 }

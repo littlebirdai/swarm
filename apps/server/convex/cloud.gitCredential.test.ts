@@ -83,7 +83,7 @@ const resolve = (
     {
       ...(token ? { api_token: token } : {}),
       device_id: "box",
-      repository: "ashot/codecast",
+      repository: "ashot/swarm",
       ...args,
     },
   );
@@ -92,7 +92,7 @@ const resolve = (
 const answered = (over: Record<string, any> = {}) => ({
   installation_id: 4242,
   account_login: "ashot",
-  repository: "ashot/codecast",
+  repository: "ashot/swarm",
   viewer_github_token: null,
   viewer_github_login: null,
   ...over,
@@ -145,7 +145,7 @@ describe("hostGitInstallation — who may ask for a push credential", () => {
       github_app_installations: [install({ scope_user_id: OTHER })],
     });
     expect((await resolve(db)).reason).toContain(
-      "not installed on ashot/codecast",
+      "not installed on ashot/swarm",
     );
   });
 
@@ -154,7 +154,7 @@ describe("hostGitInstallation — who may ask for a push credential", () => {
       github_app_installations: [install({ team_id: "teams_9" as any })],
     });
     expect((await resolve(db)).reason).toContain(
-      "not installed on ashot/codecast",
+      "not installed on ashot/swarm",
     );
   });
 
@@ -184,14 +184,14 @@ describe("hostGitInstallation — who may ask for a push credential", () => {
     const db = await fixture({
       github_app_installations: [install({ scope_user_id: USER })],
     });
-    expect(await resolve(db, { repository: "Ashot/Codecast.git" })).toEqual(
+    expect(await resolve(db, { repository: "Ashot/Swarm.git" })).toEqual(
       answered({ personal: true }),
     );
-    expect((await resolve(db, { repository: "codecast" })).reason).toContain(
+    expect((await resolve(db, { repository: "swarm" })).reason).toContain(
       "is not an owner/name repository",
     );
     expect(
-      (await resolve(db, { repository: "ashot/codecast/extra" })).reason,
+      (await resolve(db, { repository: "ashot/swarm/extra" })).reason,
     ).toContain("is not an owner/name repository");
   });
 
@@ -226,7 +226,7 @@ describe("hostGitCredential — the credential the helper prints", () => {
       result: (hostGitCredential as any)._handler(ctx, {
         api_token: TOKEN,
         device_id: "box",
-        repository: "ashot/codecast",
+        repository: "ashot/swarm",
         ...args,
       }),
     };
@@ -250,21 +250,19 @@ describe("hostGitCredential — the credential the helper prints", () => {
     expect(calls.filter((c) => c[0] === "action")).toHaveLength(1);
     expect(calls.find((c) => c[0] === "action")![1]).toEqual({
       installation_id: 4242,
-      repository: "ashot/codecast",
+      repository: "ashot/swarm",
     });
   });
 
   test("a refusal from the query is passed through and mints nothing", async () => {
     const { result, calls } = act(
       {
-        reason:
-          "the codecast GitHub App is not installed on ashot/codecast for you",
+        reason: "the swarm GitHub App is not installed on ashot/swarm for you",
       },
       null,
     );
     expect(await result).toEqual({
-      reason:
-        "the codecast GitHub App is not installed on ashot/codecast for you",
+      reason: "the swarm GitHub App is not installed on ashot/swarm for you",
     });
     expect(calls.filter((c) => c[0] === "action")).toHaveLength(0);
   });
@@ -276,7 +274,7 @@ describe("hostGitCredential — the credential the helper prints", () => {
       permissions: { contents: "read" },
     });
     const answer = await result;
-    expect(answer.reason).toContain("cannot write to ashot/codecast");
+    expect(answer.reason).toContain("cannot write to ashot/swarm");
     expect(answer.reason).toContain("contents permission is read");
     expect(answer.password).toBeUndefined();
   });
@@ -329,12 +327,10 @@ describe("hostGitCredential — the credential the helper prints", () => {
         },
       );
       const refused: any = await reader.result;
-      expect(refused.reason).toContain(
-        "(reader) cannot push to ashot/codecast",
-      );
+      expect(refused.reason).toContain("(reader) cannot push to ashot/swarm");
       expect(refused.password).toBeUndefined();
       expect(reader.calls.filter((c) => c[0] === "action")).toHaveLength(0);
-      expect(seen).toEqual(["https://api.github.com/repos/ashot/codecast"]);
+      expect(seen).toEqual(["https://api.github.com/repos/ashot/swarm"]);
 
       globalThis.fetch = (async () =>
         ({
@@ -379,10 +375,10 @@ describe("hostGitCredential — the credential the helper prints", () => {
     const answer: any = await (hostGitCredential as any)._handler(ctx, {
       api_token: TOKEN,
       device_id: "box",
-      repository: "ashot/codecast",
+      repository: "ashot/swarm",
     });
     expect(answer.reason).toContain(
-      "could not mint a push token for ashot/codecast",
+      "could not mint a push token for ashot/swarm",
     );
     expect(answer.reason).toContain("422");
     expect(answer.password).toBeUndefined();
@@ -431,11 +427,11 @@ describe("getInstallationToken — the one mint path, and its cache", () => {
     });
     await (getInstallationToken as any)._handler(scoped.ctx, {
       installation_id: 4242,
-      repository: "Ashot/Codecast.git",
+      repository: "Ashot/Swarm.git",
     });
     expect(scoped.reads[0]).toEqual({
       installation_id: 4242,
-      repository: "ashot/codecast",
+      repository: "ashot/swarm",
     });
   });
 
@@ -444,16 +440,16 @@ describe("getInstallationToken — the one mint path, and its cache", () => {
     await expect(
       (getInstallationToken as any)._handler(c, {
         installation_id: 4242,
-        repository: "codecast",
+        repository: "swarm",
       }),
     ).rejects.toThrow("Not an owner/name repository");
     expect(calls).toEqual([]);
   });
 
   test("the name GitHub is asked to scope to is the bare repository name", () => {
-    expect(mintRepositoryName("Ashot/Codecast.git")).toBe("codecast");
+    expect(mintRepositoryName("Ashot/Swarm.git")).toBe("swarm");
     expect(mintRepositoryName("ashot/code.cast")).toBe("code.cast");
-    expect(mintRepositoryName("codecast")).toBeUndefined();
+    expect(mintRepositoryName("swarm")).toBeUndefined();
     expect(mintRepositoryName(undefined)).toBeUndefined();
   });
 

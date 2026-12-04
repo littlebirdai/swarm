@@ -65,7 +65,7 @@ export type ReplayProvider = (typeof REPLAY_PROVIDERS)[number];
 
 /**
  * A vendor's recording (PostHog, Sentry) whose events are not ours yet: the
- * first read imports it (convex sources/vendorReplay.ts). `cast replay show`
+ * first read imports it (convex sources/vendorReplay.ts). `swarm replay show`
  * and the web replay page both ask this.
  */
 /**
@@ -287,7 +287,7 @@ export const REPLAY_LIMITS = {
   chunk_max_events: 5_000,
   chunk_max_bytes: 2 * 1024 * 1024,
   max_chunks_per_replay: 60,
-  /** The R2 lifecycle rule on codecast-replays. */
+  /** The R2 lifecycle rule on swarm-replays. */
   retention_days: 30,
   /** How long a presigned chunk PUT and a read redirect stay valid. */
   signed_url_ttl_s: 300,
@@ -317,7 +317,7 @@ export function cleanUrl(raw: string, base?: string): string {
 
 // ── Bulk import of a vendor's recordings (external-data.md X5) ──
 
-/** How far back `cast replay import` and the web's import reach. "all" is everything the vendor still keeps. */
+/** How far back `swarm replay import` and the web's import reach. "all" is everything the vendor still keeps. */
 export const REPLAY_BACKFILL_WINDOWS = ["7d", "30d", "90d", "all"] as const;
 export type ReplayBackfillWindow = (typeof REPLAY_BACKFILL_WINDOWS)[number];
 export const DEFAULT_REPLAY_BACKFILL_WINDOW: ReplayBackfillWindow = "30d";

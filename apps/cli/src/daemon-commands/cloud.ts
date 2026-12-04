@@ -1,6 +1,6 @@
 import { COPY_GROUP_LEADER_ENV } from "../castInvocation.js";
-import { isCloudAgentActionName } from "@codecast/agent-clients/cloudAgents";
-import { CLOUD_START_RUN_MS } from "@codecast/cloud-hosts/cloudPlacement";
+import { isCloudAgentActionName } from "@swarm/agent-clients/cloudAgents";
+import { CLOUD_START_RUN_MS } from "@swarm/cloud-hosts/cloudPlacement";
 import { childErrorDetail } from "../proc.js";
 import { isRemoteDevice, deviceId } from "../remote/device.js";
 import {
@@ -148,8 +148,8 @@ export async function handleCloudCommand(
       // The web asked for a session on the cloud host and this (local) daemon
       // was picked to prepare it: wake the box, refresh its checkout, copy the
       // manifest's secret files, acquire the worktree there, place the row.
-      // A multi-minute SSH job, so it runs as `cast cloud start` in a child
-      // exactly like move_to_device runs `cast remote move`.
+      // A multi-minute SSH job, so it runs as `swarm cloud start` in a child
+      // exactly like move_to_device runs `swarm remote move`.
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
       const conversationId: string | undefined = parsed.conversation_id;
       const cloudDeviceId: string | undefined = parsed.cloud_device_id;
@@ -254,7 +254,7 @@ export async function handleCloudCommand(
             ? JSON.parse(commandArgs)
             : commandArgs;
         if (mirrorArgs?.op) {
-          // An agent's or a person's `cast sync status|pull|push|diff` (cloud/syncRequests.ts).
+          // An agent's or a person's `swarm sync status|pull|push|diff` (cloud/syncRequests.ts).
           const [{ handleSyncRequest }, { readSyncScope }] = await Promise.all([
             import("../cloud/syncRequests.js"),
             import("../cloud/syncScope.js"),
@@ -300,7 +300,7 @@ export async function handleCloudCommand(
     }
     case "cloud_host_action": {
       // Wake, sleep, apply setup, save or delete an image, from the app's
-      // Machines page. Each runs as a child `cast hosts ...` (AWS calls
+      // Machines page. Each runs as a child `swarm hosts ...` (AWS calls
       // block) and its outcome rides the host's next report (cloud/hostReports.ts).
       if (isRemoteDevice()) {
         commandOutcome.error = "a cloud host does not manage hosts";
@@ -354,7 +354,7 @@ export async function handleCloudCommand(
     case "migrate_sessions": {
       // A bulk migration batch names THIS machine as an executor. The work
       // is a chain of SSH transfers that can run for an hour, so it lives in
-      // a DETACHED `cast migrate run` child: the command answers at once and
+      // a DETACHED `swarm migrate run` child: the command answers at once and
       // the runner reports every row's progress to Convex itself. Detached
       // (and unref'd) so a daemon restart mid-batch does not kill it — the
       // fence on each row is cleared by the runner or, if the runner dies,
@@ -376,7 +376,7 @@ export async function handleCloudCommand(
     case "team_host_member": {
       // This daemon is a team machine's admin (the box's sudoer): a member
       // joins or leaves. Installing a person's tools takes minutes, so the
-      // work runs in a detached `cast hosts team apply` child that claims
+      // work runs in a detached `swarm hosts team apply` child that claims
       // the row and reports each step itself (hosts/team.ts).
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
       const memberId: string | undefined =
@@ -403,7 +403,7 @@ export async function handleCloudCommand(
     case "rehearse_moves": {
       // The offload review asked for dry runs of moving sessions whose files
       // are here. Each takes a snapshot and an ssh round trip, so they run in
-      // a detached `cast migrate rehearse` child that reports every row itself.
+      // a detached `swarm migrate rehearse` child that reports every row itself.
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
       const requestId: string | undefined =
         typeof parsed.request_id === "string" ? parsed.request_id : undefined;

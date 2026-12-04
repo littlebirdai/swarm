@@ -20,7 +20,7 @@ import schema from "./schema";
 import { internal } from "./_generated/api";
 import { PROSE_ATTEMPTS, STORY_PROMPT_VERSION } from "./changes";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { ChangeCommit } from "@codecast/changes/types";
+import type { ChangeCommit } from "@swarm/changes/types";
 import { STRONG_MODEL, modelCost } from "./lib/anthropic";
 import { isInstructionEdit } from "./lib/sessionMedia";
 import { dayBounds, localDate } from "./lib/teamDay";
@@ -129,12 +129,12 @@ describe("storyPromptInput", () => {
     const ios = commitOf(
       "c1",
       "feat(mobile): iOS app and member push",
-      { outreach: [190, 22000, 0], codecast: [1, 4, 1] },
+      { outreach: [190, 22000, 0], swarm: [1, 4, 1] },
       {
         subareas: {
           "outreach/backend": { touches: 20, insertions: 2000, deletions: 0 },
           "outreach/mobile": { touches: 170, insertions: 20000, deletions: 0 },
-          codecast: { touches: 1, insertions: 4, deletions: 1 },
+          swarm: { touches: 1, insertions: 4, deletions: 1 },
         },
       },
     );
@@ -142,7 +142,7 @@ describe("storyPromptInput", () => {
       facts({
         area: "mobile",
         commit_shas: ["c1"],
-        area_counts: { mobile: 170, backend: 20, codecast: 1 },
+        area_counts: { mobile: 170, backend: 20, swarm: 1 },
       }),
       [ios],
       [],
@@ -1267,7 +1267,7 @@ describe("story articles", () => {
       "x".repeat(5000) +
       "</div>\n```";
     const embeds = {
-      page1: "https://codecast.sh/a/eval-report",
+      page1: "https://swarm.littlebird.ai/a/eval-report",
       canvas1: canvas,
     };
     const body = articleBody(
@@ -1276,7 +1276,7 @@ describe("story articles", () => {
       embeds,
     );
     expect(body).toBe(
-      `The eval report:\n\nhttps://codecast.sh/a/eval-report\n\nThe flow, before and after:\n\n${canvas}`,
+      `The eval report:\n\nhttps://swarm.littlebird.ai/a/eval-report\n\nThe flow, before and after:\n\n${canvas}`,
     );
   });
 

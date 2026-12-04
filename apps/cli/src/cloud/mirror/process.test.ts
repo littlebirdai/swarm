@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { spawn, type ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -294,9 +294,9 @@ test("actual runner retains parent-death cleanup after TERM while its tick is st
   const f = fixture();
   const marker = path.join(f.root, "pids");
   const fixtureHome = path.join(f.root, "home");
-  fs.mkdirSync(path.join(fixtureHome, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(fixtureHome, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(fixtureHome, ".codecast/config.json"),
+    path.join(fixtureHome, ".swarm/config.json"),
     JSON.stringify({ user_id: "fixture" }),
   );
   const sender = path.join(f.root, "sender.ts");
@@ -316,8 +316,8 @@ test("actual runner retains parent-death cleanup after TERM while its tick is st
     env: {
       ...process.env,
       HOME: fixtureHome,
-      CODECAST_DIR: path.join(fixtureHome, ".codecast"),
-      CODECAST_NO_AUTO_UPDATE: "1",
+      SWARM_DIR: path.join(fixtureHome, ".swarm"),
+      SWARM_NO_AUTO_UPDATE: "1",
     },
   });
   f.children.push(child);
@@ -376,7 +376,7 @@ test("source, built and compiled invocations run with the repaired launchd PATH,
     const main = path.join(root, `main.${extension}`);
     fs.writeFileSync(
       main,
-      `require('node:fs').writeFileSync(${JSON.stringify(marker)},JSON.stringify({args:process.argv.slice(2),path:process.env.PATH,noUpdate:process.env.CODECAST_NO_AUTO_UPDATE,pri:Number(require('node:child_process').execFileSync('/bin/ps',['-o','pri=','-p',String(process.pid)]).toString().trim())})); setInterval(()=>{},1000);`,
+      `require('node:fs').writeFileSync(${JSON.stringify(marker)},JSON.stringify({args:process.argv.slice(2),path:process.env.PATH,noUpdate:process.env.SWARM_NO_AUTO_UPDATE,pri:Number(require('node:child_process').execFileSync('/bin/ps',['-o','pri=','-p',String(process.pid)]).toString().trim())})); setInterval(()=>{},1000);`,
     );
     const invocation = mirrorProcessInvocation(
       process.execPath,

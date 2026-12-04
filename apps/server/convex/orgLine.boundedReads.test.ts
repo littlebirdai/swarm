@@ -7,12 +7,12 @@ import {
   loadWorking,
   type LineLoads,
 } from "./orgLine";
-import { normalizeGitOrigin } from "@codecast/capabilities/capabilityScopes";
+import { normalizeGitOrigin } from "@swarm/capabilities/capabilityScopes";
 import { HOST, NOW, ROLE, fixtures } from "./orgLine.testkit";
 
 // A pass reads each machine once, however many roles it serves. On Nov 22 Union's pool machines held ~2,500 runs
 // parked at its merge queue (running, but holding no slot), and every one of its 62 roles, each seated in its own
-// folder of the repository, read them all again: past the 100 MB a Convex query may read, so neither `cast flow ls`
+// folder of the repository, read them all again: past the 100 MB a Convex query may read, so neither `swarm flow ls`
 // nor the Flows page could show the team's live flow.
 
 const ORIGIN = normalizeGitOrigin("git@github.com:Acme/Growth.git")!;

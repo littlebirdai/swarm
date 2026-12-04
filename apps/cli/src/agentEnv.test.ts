@@ -50,7 +50,7 @@ describe("agent env scrub", () => {
     for (const isBinary of [true, false]) {
       const script = buildWatchdogShellScript({
         isBinary,
-        watchdogCommand: "cast _watchdog",
+        watchdogCommand: "swarm _watchdog",
       });
       const lines = script.split("\n").filter((l) => l && !l.startsWith("#"));
       expect(lines[0]).toBe(AGENT_ENV_UNSET_SH);
@@ -70,7 +70,7 @@ describe("agent env scrub", () => {
 // The settings-level pin: ~/.claude/settings.json `env` applies to every
 // claude on the machine (verified live 2026-08-28: an inherited
 // CLAUDE_CODE_CHILD_SESSION no longer disables transcript saving). The daemon
-// asserts it on boot, `cast doctor` re-asserts and reports it.
+// asserts it on boot, `swarm doctor` re-asserts and reports it.
 describe("claude settings persistence pin", () => {
   const PIN = '"CLAUDE_CODE_FORCE_SESSION_PERSISTENCE": "1"';
 
@@ -138,7 +138,7 @@ describe("claude settings persistence pin", () => {
 });
 
 test("a cloud host names itself in every agent launch; the laptop's launch line is unchanged", () => {
-  expect(agentEnvScrub(true)).toBe(`${agentEnvScrub(false)} CODECAST_CLOUD=1`);
+  expect(agentEnvScrub(true)).toBe(`${agentEnvScrub(false)} SWARM_CLOUD=1`);
   expect(agentEnvScrub(true).startsWith("env -u CLAUDECODE")).toBe(true);
-  expect(agentEnvScrub(false)).not.toContain("CODECAST_CLOUD");
+  expect(agentEnvScrub(false)).not.toContain("SWARM_CLOUD");
 });

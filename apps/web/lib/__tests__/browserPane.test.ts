@@ -72,7 +72,7 @@ describe("isLoopbackUrl", () => {
     expect(isLoopbackUrl("http://127.0.0.1:8765/")).toBe(true);
     expect(isLoopbackUrl("http://127.2.3.4/")).toBe(true);
     expect(isLoopbackUrl("http://app.localhost:5173/")).toBe(true);
-    expect(isLoopbackUrl("https://codecast.sh/")).toBe(false);
+    expect(isLoopbackUrl("https://swarm.littlebird.ai/")).toBe(false);
     expect(isLoopbackUrl("http://192.168.1.4/")).toBe(false);
     expect(isLoopbackUrl("not a url")).toBe(false);
   });
@@ -82,7 +82,9 @@ describe("displayHost", () => {
   it("is the host, with the port when there is one", () => {
     expect(displayHost("http://localhost:3000/x?y=1")).toBe("localhost:3000");
     expect(displayHost("https://www.github.com/a/b")).toBe("github.com");
-    expect(displayHost("https://codecast.sh/")).toBe("codecast.sh");
+    expect(displayHost("https://swarm.littlebird.ai/")).toBe(
+      "swarm.littlebird.ai",
+    );
   });
 });
 
@@ -161,10 +163,10 @@ describe("parseBrowserRoute / browserRoutePath", () => {
 
   it("ignores a hash the shell may append", () => {
     expect(
-      parseBrowserRoute("/browser?u=https%3A%2F%2Fcodecast.sh%2F#x"),
+      parseBrowserRoute("/browser?u=https%3A%2F%2Fswarm.littlebird.ai%2F#x"),
     ).toEqual({
       kind: "url",
-      url: "https://codecast.sh/",
+      url: "https://swarm.littlebird.ai/",
     });
   });
 });
@@ -388,30 +390,30 @@ describe("embed mode", () => {
   }
 
   it("flags an address this app serves", () => {
-    expect(paneSrc("https://codecast.sh/inbox")).toBe(
-      "https://codecast.sh/inbox?embed=1",
+    expect(paneSrc("https://swarm.littlebird.ai/inbox")).toBe(
+      "https://swarm.littlebird.ai/inbox?embed=1",
     );
-    expect(paneSrc("https://local.codecast.sh/tasks?p=x")).toBe(
-      "https://local.codecast.sh/tasks?p=x&embed=1",
+    expect(paneSrc("https://local.swarm.littlebird.ai/tasks?p=x")).toBe(
+      "https://local.swarm.littlebird.ai/tasks?p=x&embed=1",
     );
-    // A prod link framed on a local checkout is still codecast inside codecast.
+    // A prod link framed on a local checkout is still swarm inside codecast.
     withWindow("http://localhost:3200", () => {
-      expect(isAppOrigin("https://codecast.sh/inbox")).toBe(true);
+      expect(isAppOrigin("https://swarm.littlebird.ai/inbox")).toBe(true);
       expect(paneSrc("http://localhost:3200/docs")).toBe(
         "http://localhost:3200/docs?embed=1",
       );
     });
   });
 
-  it("reads a codecast URL as the in-app path it names", () => {
-    expect(appPathOf("https://codecast.sh/org?proposal=op-19")).toBe(
+  it("reads a swarm URL as the in-app path it names", () => {
+    expect(appPathOf("https://swarm.littlebird.ai/org?proposal=op-19")).toBe(
       "/org?proposal=op-19",
     );
-    expect(appPathOf("https://codecast.sh/conversation/abc#msg-1")).toBe(
-      "/conversation/abc#msg-1",
-    );
+    expect(
+      appPathOf("https://swarm.littlebird.ai/conversation/abc#msg-1"),
+    ).toBe("/conversation/abc#msg-1");
     expect(appPathOf("https://github.com/codecast/codecast")).toBeNull();
-    expect(appPathOf("https://convex.codecast.sh/cli/a/x")).toBeNull();
+    expect(appPathOf("https://convex.swarm.littlebird.ai/cli/a/x")).toBeNull();
     expect(appPathOf("/inbox")).toBeNull();
     // A dev server on another port is the loopback pane's, not the app's.
     withWindow("http://localhost:3200", () => {
@@ -433,7 +435,7 @@ describe("embed mode", () => {
   });
 
   it("says the same thing twice in a row", () => {
-    const once = paneSrc("https://codecast.sh/inbox");
+    const once = paneSrc("https://swarm.littlebird.ai/inbox");
     expect(paneSrc(once)).toBe(once);
     expect(withEmbedFlag(withEmbedFlag("/inbox"))).toBe("/inbox?embed=1");
   });
@@ -446,8 +448,8 @@ describe("embed mode", () => {
   });
 
   it("takes the flag back off, and leaves an address without one alone", () => {
-    expect(withoutEmbedFlag("https://codecast.sh/inbox?embed=1")).toBe(
-      "https://codecast.sh/inbox",
+    expect(withoutEmbedFlag("https://swarm.littlebird.ai/inbox?embed=1")).toBe(
+      "https://swarm.littlebird.ai/inbox",
     );
     expect(withoutEmbedFlag("/inbox?s=jx7abc&embed=1")).toBe("/inbox?s=jx7abc");
     // Untouched, not merely equivalent: the strip shows what comes back here.
@@ -483,7 +485,7 @@ describe("embed mode", () => {
 });
 
 describe("gestures from a pane's page", () => {
-  // A codecast page framed in a pane has no stage, so it posts its pane
+  // A swarm page framed in a pane has no stage, so it posts its pane
   // gestures up and the framing window places them. Both ends are pinned here:
   // what goes out and to whom, and what the framing window agrees to act on.
 
@@ -502,71 +504,66 @@ describe("gestures from a pane's page", () => {
 
   it("posts the gesture to the framing window, addressed to an app origin", () => {
     const { win, posted } = framedWindow(
-      "https://local.codecast.sh",
-      "https://local.codecast.sh",
+      "https://local.swarm.littlebird.ai",
+      "https://local.swarm.littlebird.ai",
     );
     const source = { kind: "url" as const, url: "http://localhost:8765" };
-    expect(postToPaneHost({ type: "codecast:open-pane", source }, win)).toBe(
-      true,
-    );
+    expect(postToPaneHost({ type: "swarm:open-pane", source }, win)).toBe(true);
     expect(
-      postToPaneHost(
-        { type: "codecast:open-beside", path: "/tasks/ct-1" },
-        win,
-      ),
+      postToPaneHost({ type: "swarm:open-beside", path: "/tasks/ct-1" }, win),
     ).toBe(true);
     expect(posted).toEqual([
       {
-        message: { type: "codecast:open-pane", source },
-        target: "https://local.codecast.sh",
+        message: { type: "swarm:open-pane", source },
+        target: "https://local.swarm.littlebird.ai",
       },
       {
-        message: { type: "codecast:open-beside", path: "/tasks/ct-1" },
-        target: "https://local.codecast.sh",
+        message: { type: "swarm:open-beside", path: "/tasks/ct-1" },
+        target: "https://local.swarm.littlebird.ai",
       },
     ]);
   });
 
   it("addresses a prod page framed on a local checkout to the local window", () => {
     const { win, posted } = framedWindow(
-      "https://codecast.sh",
-      "https://local.codecast.sh",
+      "https://swarm.littlebird.ai",
+      "https://local.swarm.littlebird.ai",
     );
-    postToPaneHost({ type: "codecast:open-beside", path: "/docs" }, win);
-    expect(posted[0].target).toBe("https://local.codecast.sh");
+    postToPaneHost({ type: "swarm:open-beside", path: "/docs" }, win);
+    expect(posted[0].target).toBe("https://local.swarm.littlebird.ai");
   });
 
-  it("never addresses a foreign site that frames a codecast page", () => {
+  it("never addresses a foreign site that frames a swarm page", () => {
     const { win, posted } = framedWindow(
-      "https://codecast.sh",
+      "https://swarm.littlebird.ai",
       "https://evil.example",
     );
-    postToPaneHost({ type: "codecast:open-beside", path: "/docs" }, win);
+    postToPaneHost({ type: "swarm:open-beside", path: "/docs" }, win);
     // Its own origin: the browser drops the message, because the parent is not it.
-    expect(posted[0].target).toBe("https://codecast.sh");
+    expect(posted[0].target).toBe("https://swarm.littlebird.ai");
   });
 
   it("is not a pane's page without a framing window, or outside embed mode", () => {
     const top = {
       parent: null as unknown,
-      location: { origin: "https://codecast.sh" },
+      location: { origin: "https://swarm.littlebird.ai" },
     };
     top.parent = top;
     expect(hasPaneHost(top)).toBe(false);
     expect(
-      postToPaneHost({ type: "codecast:open-beside", path: "/docs" }, top),
+      postToPaneHost({ type: "swarm:open-beside", path: "/docs" }, top),
     ).toBe(false);
     // The default reads PANE_EMBED, which is false outside a framed document.
     expect(hasPaneHost()).toBe(false);
-    expect(
-      postToPaneHost({ type: "codecast:open-beside", path: "/docs" }),
-    ).toBe(false);
+    expect(postToPaneHost({ type: "swarm:open-beside", path: "/docs" })).toBe(
+      false,
+    );
   });
 
   const frame = {};
   const event = (
     data: unknown,
-    origin = "https://codecast.sh",
+    origin = "https://swarm.littlebird.ai",
     source: unknown = frame,
   ) => ({
     data,
@@ -575,10 +572,13 @@ describe("gestures from a pane's page", () => {
   });
 
   it("acts only on a message from its own frame, on an app origin", () => {
-    const beside = { type: "codecast:open-beside", path: "/tasks/ct-1" };
+    const beside = { type: "swarm:open-beside", path: "/tasks/ct-1" };
     expect(readPaneMessage(event(beside), frame)).toEqual(beside);
     expect(
-      readPaneMessage(event(beside, "https://local.codecast.sh"), frame),
+      readPaneMessage(
+        event(beside, "https://local.swarm.littlebird.ai"),
+        frame,
+      ),
     ).toEqual(beside);
     // A foreign page in the frame (the pane navigated to a site) is not the app.
     expect(
@@ -587,20 +587,20 @@ describe("gestures from a pane's page", () => {
     expect(readPaneMessage(event(beside, "null"), frame)).toBeNull();
     // Another pane's frame, or no frame mounted: not this pane's gesture.
     expect(
-      readPaneMessage(event(beside, "https://codecast.sh", {}), frame),
+      readPaneMessage(event(beside, "https://swarm.littlebird.ai", {}), frame),
     ).toBeNull();
     expect(readPaneMessage(event(beside), null)).toBeNull();
   });
 
   it("acts only on a payload the app itself would send", () => {
     const pane = (source: unknown) =>
-      readPaneMessage(event({ type: "codecast:open-pane", source }), frame);
+      readPaneMessage(event({ type: "swarm:open-pane", source }), frame);
     expect(pane({ kind: "url", url: "http://localhost:8765" })).toEqual({
-      type: "codecast:open-pane",
+      type: "swarm:open-pane",
       source: { kind: "url", url: "http://localhost:8765" },
     });
     expect(pane({ kind: "watch", sessionUuid: "abc-123" })).toEqual({
-      type: "codecast:open-pane",
+      type: "swarm:open-pane",
       source: { kind: "watch", sessionUuid: "abc-123" },
     });
     expect(pane({ kind: "url", url: "javascript:alert(1)" })).toBeNull();
@@ -609,24 +609,24 @@ describe("gestures from a pane's page", () => {
     expect(pane(null)).toBeNull();
 
     const beside = (path: unknown) =>
-      readPaneMessage(event({ type: "codecast:open-beside", path }), frame);
+      readPaneMessage(event({ type: "swarm:open-beside", path }), frame);
     expect(beside("//evil.example/x")).toBeNull();
     expect(beside("https://evil.example/x")).toBeNull();
     expect(beside(42)).toBeNull();
     expect(
       readPaneMessage(event({ type: "something-else", path: "/docs" }), frame),
     ).toBeNull();
-    expect(readPaneMessage(event("codecast:open-beside"), frame)).toBeNull();
+    expect(readPaneMessage(event("swarm:open-beside"), frame)).toBeNull();
   });
 });
 
 describe("appDocumentTitle", () => {
   it("names the surface, then the thing the window shows", () => {
     expect(appDocumentTitle("Inbox", "Fix the auth race", false)).toBe(
-      "Codecast Inbox | Fix the auth race",
+      "Swarm Inbox | Fix the auth race",
     );
-    expect(appDocumentTitle("Tasks", null, false)).toBe("Codecast Tasks");
-    expect(appDocumentTitle("Tasks", "Tasks", false)).toBe("Codecast Tasks");
+    expect(appDocumentTitle("Tasks", null, false)).toBe("Swarm Tasks");
+    expect(appDocumentTitle("Tasks", "Tasks", false)).toBe("Swarm Tasks");
   });
 
   it("gives a pane's page the bare thing, for the strip that reads it", () => {

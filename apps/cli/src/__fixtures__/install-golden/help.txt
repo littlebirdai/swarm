@@ -1,4 +1,4 @@
-Usage: cast install [options] [snippet]
+Usage: swarm install [options] [snippet]
 
 Install or manage agent capability snippets in your CLAUDE.md / ~/.claude config.
 
@@ -6,38 +6,38 @@ Run with no argument for the interactive wizard, or name one snippet to install
 just that one (non-interactive). Add --disable to turn a snippet off.
 
 Snippets:
-  memory        Cross-session recall (cast search / context / feed)
-  messaging     Session-to-session messages (cast send)
-  pr            Review and steer pull requests from the shell (cast pr)
-  mods          Agents build mods that extend the codecast app, live in the conversation (cast mod)
+  memory        Cross-session recall (swarm search / context / feed)
+  messaging     Session-to-session messages (swarm send)
+  pr            Review and steer pull requests from the shell (swarm pr)
+  mods          Agents build mods that extend the swarm app, live in the conversation (swarm mod)
   forks         Delegate nested workers, hand off independent inbox threads, or run a prompt
-  tasks         Work tracking for agents (cast task / plan)
-  triggers      Delayed, recurring, and event-driven agent runs (cast trigger)
-  workflows     Execution graphs with approval gates (cast workflow)
+  tasks         Work tracking for agents (swarm task / plan)
+  triggers      Delayed, recurring, and event-driven agent runs (swarm trigger)
+  workflows     Execution graphs with approval gates (swarm workflow)
   visual        Inline HTML visuals from agents (cast-canvas)
-  publish       Shareable published pages (cast publish)
-  state         A pinned, agent-maintained status per thread (cast state)
-  chat          Team channels and direct messages to people (cast chat)
-  calls         Read transcribed team calls (cast calls)
+  publish       Shareable published pages (swarm publish)
+  state         A pinned, agent-maintained status per thread (swarm state)
+  chat          Team channels and direct messages to people (swarm chat)
+  calls         Read transcribed team calls (swarm calls)
   browser       Use your Chrome through the Cast extension
-  vault         Team keys, logins and sign-ins for agents, never pasted in chat (cast vault)
-  computer      Drive a native macOS app (cast computer)
-  sim           Drive iOS simulators from a shared pool, on a laptop or a cloud Mac (cast sim)
-  check         Typecheck through one shared tsc watcher per project (cast check)
-  decide        Hand your human one well-formed decision (cast decide)
+  vault         Team keys, logins and sign-ins for agents, never pasted in chat (swarm vault)
+  computer      Drive a native macOS app (swarm computer)
+  sim           Drive iOS simulators from a shared pool, on a laptop or a cloud Mac (swarm sim)
+  check         Typecheck through one shared tsc watcher per project (swarm check)
+  decide        Hand your human one well-formed decision (swarm decide)
   limits        Keep working through usage limits (codecast recovers parked sessions)
   orchestration Multi-agent plan execution (/orchestrate)
-  skills        Slash commands over the team's shared state (/cast-pickup, /cast-why, /cast-ship, …)
+  skills        Slash commands over the team's shared state (/swarm-pickup, /swarm-why, /swarm-ship, …)
   stable        Inject recent session history into every new conversation
-  hooks         Codecast's Claude Code hooks (session status, delivery, live usage)
+  hooks         Swarm's Claude Code hooks (session status, delivery, live usage)
 
 Examples:
-  cast install                      Interactive wizard (all snippets)
-  cast install --all                Install everything, no prompts
-  cast install workflows            Install just the Workflows snippet
-  cast install workflows --disable  Turn the Workflows snippet off
-  cast install --disable            Turn all snippets off
-  cast install --all --stubs        Install short stubs; agents read `cast guide <topic>`
+  swarm install                      Interactive wizard (all snippets)
+  swarm install --all                Install everything, no prompts
+  swarm install workflows            Install just the Workflows snippet
+  swarm install workflows --disable  Turn the Workflows snippet off
+  swarm install --disable            Turn all snippets off
+  swarm install --all --stubs        Install short stubs; agents read `swarm guide <topic>`
 
 Arguments:
   snippet     install just one snippet by name (e.g. workflows); omit for the
@@ -47,6 +47,6 @@ Options:
   --all       Enable all snippets without prompting
   --disable   Disable the named snippet (or all snippets when none is named)
   --stubs     Write short sections (what the capability is, when to use it) and
-              leave the flags to `cast guide <topic>`
+              leave the flags to `swarm guide <topic>`
   --full      Write the complete sections (the default)
   -h, --help  display help for command

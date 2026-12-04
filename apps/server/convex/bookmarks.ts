@@ -117,8 +117,8 @@ export function bookmarkUrl(
   messageIndex: number,
 ): string {
   return conversation.share_token
-    ? `https://codecast.sh/share/${conversation.share_token}#msg-${messageIndex}`
-    : `https://codecast.sh/conversation/${String(conversation._id)}#msg-${messageIndex}`;
+    ? `https://swarm.littlebird.ai/share/${conversation.share_token}#msg-${messageIndex}`
+    : `https://swarm.littlebird.ai/conversation/${String(conversation._id)}#msg-${messageIndex}`;
 }
 
 export const createFromCLI = mutation({
@@ -225,7 +225,7 @@ export const createFromCLI = mutation({
         args.api_token,
       );
     }
-    const bookmarkUrl = `https://codecast.sh/share/${shareToken}#msg-${args.message_index}`;
+    const bookmarkUrl = `https://swarm.littlebird.ai/share/${shareToken}#msg-${args.message_index}`;
 
     return {
       bookmark_id: bookmark,
@@ -497,7 +497,7 @@ export const listBookmarks = query({
           conversation_id: bookmark.conversation_id,
           message_id: bookmark.message_id,
           created_at: bookmark.created_at,
-          // Optional human label from the CLI (`cast bookmark --name`); shown as
+          // Optional human label from the CLI (`swarm bookmark --name`); shown as
           // the primary line when present so a named bookmark is self-describing.
           name: bookmark.name || null,
           note: bookmark.note || null,

@@ -7,7 +7,7 @@ import {
   GOAL_MAX_ROUNDS,
   GOAL_MAX_STALLS,
   goalObjectiveProblem,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 
 export function sessionGoalLedger(r: {
   objective: string;

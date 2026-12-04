@@ -17,11 +17,11 @@ import {
   originMatch,
 } from "./searchCore";
 import { MIRROR_WINDOW_MS } from "./searchMirror";
-import { emptyEvidence, relevanceTier } from "@codecast/search/terms";
+import { emptyEvidence, relevanceTier } from "@swarm/search/terms";
 import {
   parseSessionQuery,
   type SessionQuery,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 import { formatSlugAsTitle } from "./lib/conversationBasics";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import { resolveCliSearchPartial } from "./lib/cliSearchHelpers";
@@ -62,7 +62,7 @@ export const searchForCLI = query({
     mine_only: v.optional(v.boolean()),
     label: v.optional(v.string()),
     titles_only: v.optional(v.boolean()),
-    // `cast search -g`: every team the caller belongs to, rows labelled by team.
+    // `swarm search -g`: every team the caller belongs to, rows labelled by team.
     all_teams: v.optional(v.boolean()),
     // The calling session (see resolveSearchSelf). It and its workers are
     // left out of the results unless include_self is set.
@@ -536,7 +536,7 @@ export const searchForCLI = query({
 
       // Line numbers are the match's rank, not its place in the transcript:
       // exact ones would need every message, which hits read limits. The
-      // message id opens the match in place (`cast read <id>#<message_id>`).
+      // message id opens the match in place (`swarm read <id>#<message_id>`).
       const formattedMatches = searchSnippets(
         {
           ...candidate,

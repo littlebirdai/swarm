@@ -24,9 +24,9 @@ import {
 import { Stack, useLocalSearchParams } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { CODECAST_BASE_URL, sharePath } from "@codecast/entities";
-import { localTimeZone } from "@codecast/time";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { SWARM_BASE_URL, sharePath } from "@swarm/entities";
+import { localTimeZone } from "@swarm/time";
 import {
   WEEK_DAY_NAMES,
   formatCount,
@@ -38,13 +38,13 @@ import {
   weeklyCardAllowed,
   type WeekCardStats,
   type WeekWhich,
-} from "@codecast/usage/weeklyCard";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useCollectionRows } from "@codecast/client-hooks/use-collection-rows";
-import { useSyncWeeklyCards } from "@codecast/client-hooks/use-sync-weekly-cards";
-import { useMountEffect } from "@codecast/client-hooks/use-mount-effect";
-import { weekCardLedger } from "@codecast/team/week-card-ledger";
-import { ledgerLines } from "@codecast/team/role-online";
+} from "@swarm/usage/weeklyCard";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useCollectionRows } from "@swarm/client-hooks/use-collection-rows";
+import { useSyncWeeklyCards } from "@swarm/client-hooks/use-sync-weekly-cards";
+import { useMountEffect } from "@swarm/client-hooks/use-mount-effect";
+import { weekCardLedger } from "@swarm/team/week-card-ledger";
+import { ledgerLines } from "@swarm/team/role-online";
 import { Text as RNText } from "@/components/Themed";
 import {
   CHROME_FONT_CAP,
@@ -300,7 +300,7 @@ function CardPanel({
   };
   const shown = publicWeekCard(card.stats, opts);
   const url = card.share_token
-    ? `${CODECAST_BASE_URL}${sharePath("card", card.share_token)}`
+    ? `${SWARM_BASE_URL}${sharePath("card", card.share_token)}`
     : null;
   const setOpt = (patch: Partial<typeof opts>) =>
     useInboxStore.getState().setWeeklyCardOptions(card._id, patch);
@@ -325,7 +325,7 @@ function CardPanel({
         onPress: () => {
           const token = crypto.randomUUID();
           useInboxStore.getState().setObjectShareLink("card", card._id, token);
-          openSheet(`${CODECAST_BASE_URL}${sharePath("card", token)}`);
+          openSheet(`${SWARM_BASE_URL}${sharePath("card", token)}`);
         },
       },
     ]);

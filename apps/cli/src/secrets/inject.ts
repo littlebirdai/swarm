@@ -1,4 +1,4 @@
-// The pieces of `cast vault` that touch values on this machine: reading one
+// The pieces of `swarm vault` that touch values on this machine: reading one
 // from a hidden prompt, stdin, a file or the environment (never argv), turning
 // read secrets into a child's env, file secrets into 0600 temp files that live
 // exactly as long as the child, and `export` lines for eval. Pure where it can
@@ -18,7 +18,7 @@ import {
   type LoginPayload,
   type SecretKind,
   type SecretPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { shellQuote } from "../shellQuote.js";
 
 /** One secret as /cli/vault/read returns it. */
@@ -53,7 +53,7 @@ type Clearable = keyof typeof CLEARABLE;
 
 /** The pipe that gives a stored login only a 2FA seed: rotate keeps a field left blank, so a blank first line keeps the password. */
 export const seedOnlyRotate = (name: string) =>
-  `printf '\\n%s\\n' "$SEED" | cast vault rotate ${name} --totp`;
+  `printf '\\n%s\\n' "$SEED" | swarm vault rotate ${name} --totp`;
 
 /** Where values come from, injectable so tests never touch a terminal. */
 export interface ValueIO {
@@ -77,7 +77,7 @@ function otherKind(
 ): Error {
   return new Error(
     rotate
-      ? `A ${kind} cannot take ${flag}, and rotate keeps a secret's kind: cast vault rm it, then add it again with --kind ${wants}`
+      ? `A ${kind} cannot take ${flag}, and rotate keeps a secret's kind: swarm vault rm it, then add it again with --kind ${wants}`
       : `${flag} belongs to a ${wants}: add it with --kind ${wants}`,
   );
 }
@@ -94,7 +94,7 @@ function keyLine(stdin: string, rotate?: boolean): string {
     .filter(Boolean);
   if (lines.length > 1) {
     const where = rotate
-      ? "a key cannot hold it, and rotate keeps a secret's kind: cast vault rm it, then add it again with --kind file"
+      ? "a key cannot hold it, and rotate keeps a secret's kind: swarm vault rm it, then add it again with --kind file"
       : "store it with --kind file";
     throw new Error(
       `this looks like a multi-line value (${lines.length} lines): ${where}, which keeps every line`,
@@ -275,7 +275,7 @@ export function defaultField(
 }
 
 const signinHasNoValue = (name: string) =>
-  `${name} is a saved sign-in: cast browser open <site> loads it, it has no value to print`;
+  `${name} is a saved sign-in: swarm browser open <site> loads it, it has no value to print`;
 
 /** Why `get --field` cannot give `field` from this secret's kind, naming the fields it has; null when the kind has it. */
 export function getFieldRefusal(
@@ -314,7 +314,7 @@ export function fieldValue(
   if (typeof v === "string") return { value: v };
   if (s.kind === "signin") return { error: signinHasNoValue(s.name) };
   return {
-    error: `${s.name} is a ${s.kind} with no ${field}${s.kind === "login" ? `: store one with cast vault rotate ${s.name}` : ""}`,
+    error: `${s.name} is a ${s.kind} with no ${field}${s.kind === "login" ? `: store one with swarm vault rotate ${s.name}` : ""}`,
   };
 }
 

@@ -2,12 +2,12 @@ import { GraduationCap } from "lucide-react";
 import {
   LEARNING_OPT_IN_LABEL,
   LEARNING_OPT_IN_SENTENCE,
-} from "@codecast/org-templates/orgTemplateLearning";
+} from "@swarm/org-templates/orgTemplateLearning";
 import { useLearningSwitch } from "../../hooks/useLearningSwitch";
 import { Switch } from "../ui/switch";
 import { SettingsRow, SettingsSection } from "./ui";
 
-/** The team's choice to let Codecast learn from its template roles (org-hire.md H12), where every other team-wide choice lives. */
+/** The team's choice to let Swarm learn from its template roles (org-hire.md H12), where every other team-wide choice lives. */
 export function TeamTemplateLearning({ teamId }: { teamId: string }) {
   const { learning, ready, enabled, may, busy, error, flip } =
     useLearningSwitch(teamId);

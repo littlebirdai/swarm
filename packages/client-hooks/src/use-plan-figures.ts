@@ -5,7 +5,7 @@
 // account's history in plain words. Every number comes from the wallet
 // (useWallet) and the PLANS catalog.
 import { useMemo } from "react";
-import { planOf } from "@codecast/hosted-assistant/assistant";
+import { planOf } from "@swarm/hosted-assistant/assistant";
 import { useWallet } from "./use-wallet";
 import {
   LANE_COPY,
@@ -13,7 +13,7 @@ import {
   meterFill,
   meterOut,
   upgradesFrom,
-} from "@codecast/client-models/simple/lane";
+} from "@swarm/client-models/simple/lane";
 import { useLaneConversations, useLaneTitles } from "./use-lane";
 
 /** A day the way the plan screen says it: "October 21". */

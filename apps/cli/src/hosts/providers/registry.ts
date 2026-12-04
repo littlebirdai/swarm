@@ -1,13 +1,13 @@
 import type { CloudHost } from "../../browser/cloudHost.js";
 import { awsProvider } from "./aws.js";
-import { codecastProvider } from "./codecast.js";
+import { swarmProvider } from "./swarm.js";
 import { namespaceProvider } from "./namespace.js";
 import { scalewayMacProvider } from "./scalewayMac.js";
 import type { HostProvider } from "./types.js";
 
 const PROVIDERS: Record<CloudHost["provider"], HostProvider> = {
   aws: awsProvider,
-  codecast: codecastProvider,
+  swarm: swarmProvider,
   namespace: namespaceProvider,
   "scaleway-mac": scalewayMacProvider,
 };

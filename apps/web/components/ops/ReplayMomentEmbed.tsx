@@ -1,7 +1,7 @@
 // A moment of a replay, written in a message as `rp-12@1:23` on a line of its
 // own (or a stretch, `rp-12@1:00-2:30`, opening at its start): the recorded
 // page playing in place, opened at that second, with the player's own bar.
-// What an agent quotes after `cast replay snap`, and what the transcript shows
+// What an agent quotes after `swarm replay snap`, and what the transcript shows
 // where the agent read a frame (`Frame of the replay: rp-N@m:ss`, synced
 // instead of the picture). It is the same isolated player the Ops page embeds
 // (ReplayPlayerFrame): the customer's page never renders on this origin, and
@@ -26,7 +26,7 @@ import {
   formatCallTime,
   parseReplayRef,
   replayRefStart,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import { useNearViewport } from "../../hooks/useNearViewport";
 import { ReplayPlayerIframe } from "./ReplayPlayerFrame";
 import {
@@ -36,7 +36,7 @@ import {
 import { replayTitle } from "./opsModel";
 import { importedUntil } from "./replayModel";
 import { ReplayMiniBar } from "./ReplayMiniBar";
-import { replayWindowHolds } from "@codecast/replay/replayPlayer";
+import { replayWindowHolds } from "@swarm/replay/replayPlayer";
 
 /** Until the player says how big the recording is. */
 const DEFAULT_SIZE = { width: 1600, height: 1000 };

@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/machines",
+  "name": "@swarm/machines",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -35,7 +35,7 @@
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
-    "@codecast/cloud-hosts": "workspace:*",
-    "@codecast/sessions": "workspace:*"
+    "@swarm/cloud-hosts": "workspace:*",
+    "@swarm/sessions": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
 // The code-like kinds a sentence can carry, for the Modern style, which sets
-// words in a sans and anything code-like in mono: codecast ids (ct-4182,
+// words in a sans and anything code-like in mono: swarm ids (ct-4182,
 // dp-12), session short ids (jx7d2wk), commit hashes, paths, file names and
 // command-line flags. A status line the app composes ("4a6e413b2c landed on
 // web dp-12") splits into runs here, and the renderer sets each code run in
@@ -8,7 +8,7 @@
 
 /** Each kind, in the order they are tried. */
 export const CODE_LIKE_KINDS = {
-  /** A codecast object's short id: task, plan, trigger, call, doc, decision, deploy, bug, replay. */
+  /** A swarm object's short id: task, plan, trigger, call, doc, decision, deploy, bug, replay. */
   id: String.raw`\b(?:ct|pl|tr|cl|doc|sd|dc|dp|bug|rp)-\d+\b`,
   /** A session's short id. */
   session: String.raw`\bjx[0-9a-z]{5}\b`,

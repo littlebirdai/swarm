@@ -7,10 +7,10 @@ import { StyleSheet, TouchableOpacity, View as RNView } from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { isBlockedConversation } from "@codecast/convex/convex/ccAccountsShared";
-import { standingLabel } from "@codecast/usage/usageLimits";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { isBlockedConversation } from "@swarm/convex/convex/ccAccountsShared";
+import { standingLabel } from "@swarm/usage/usageLimits";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   continueOnAccount,
   continueOnModel,
@@ -18,7 +18,7 @@ import {
   limitContinueTarget,
   otherModelFor,
   parkedModelFamily,
-} from "@codecast/client-models/limit-continue";
+} from "@swarm/client-models/limit-continue";
 import { Text as RNText } from "@/components/Themed";
 import { showNotice } from "@/lib/undoBar";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";

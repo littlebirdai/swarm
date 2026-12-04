@@ -8,7 +8,7 @@ import {
   BLAME_ALGORITHM_VERSION,
   contentLinesToMatch,
   MAX_CONTENT_LINES,
-} from "@codecast/blame";
+} from "@swarm/blame";
 import { checkConversationAccess } from "./privacy";
 import {
   bodyBytes,
@@ -55,7 +55,7 @@ export type SessionRef = {
 };
 
 // How a line reached its session. `trailer`: the commit's own
-// Codecast-Session trailer names it. `commit`: the commits table names the
+// Swarm-Session trailer names it. `commit`: the commits table names the
 // session (daemon publish or webhook). `hash`: a file_changes commit row whose
 // stored short hash prefixes the sha. `subject`: a commit row matched by
 // subject line and time. `overlap`: nothing named the commit, but enough of
@@ -77,7 +77,7 @@ export type ResolvedSession = SessionRef & {
   overlap?: { matched: number; total: number };
 };
 
-// `session` is the conversation id the commit's Codecast-Session trailer
+// `session` is the conversation id the commit's Swarm-Session trailer
 // names, read from the message by the caller that has it (the CLI, from git).
 // Callers without the message still reach the trailer: ingest writes the
 // session it names onto the commits row.
@@ -165,7 +165,7 @@ async function sessionRefFor(
 /**
  * The session behind each commit sha, for a caller who may see it.
  *
- * Four sources, surest first. A Codecast-Session trailer in the commit message
+ * Four sources, surest first. A Swarm-Session trailer in the commit message
  * is the session's own record that it made the commit, so it decides when the
  * viewer may see that session. The commits table names a session outright
  * when the daemon that made the commit published it. Sessions also
@@ -414,7 +414,7 @@ async function fileEditRows(
 }
 
 /**
- * Resolve git blame output to codecast sessions. The CLI sends the unique
+ * Resolve git blame output to swarm sessions. The CLI sends the unique
  * full SHAs from `git blame --porcelain` (plus, optionally, the texts of
  * uncommitted lines); this maps each to the conversation that produced it.
  *
@@ -430,7 +430,7 @@ export const resolveBlame = query({
     // Bare SHAs resolve via stored commit hashes only; entries in `commits`
     // additionally carry the blame porcelain's summary + author-time (ms) for
     // the subject/timestamp fallback, and the conversation id the commit's
-    // Codecast-Session trailer names.
+    // Swarm-Session trailer names.
     shas: v.optional(v.array(v.string())),
     commits: v.optional(
       v.array(

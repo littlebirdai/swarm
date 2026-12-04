@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { isClosedAgentPlaceholder, isSilentAgentRow } from "@codecast/chat";
+import { isClosedAgentPlaceholder, isSilentAgentRow } from "@swarm/chat";
 import {
   authorsFor,
   reactionsFor,

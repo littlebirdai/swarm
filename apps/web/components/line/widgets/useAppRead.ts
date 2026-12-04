@@ -3,7 +3,7 @@
 // asked once per page load and argument set. A read changes nothing in the app; a failed one is asked again next time.
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useActiveWorkspaceKey } from "../../../hooks/useWorkspaceCollection";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { scopeArgsOf } from "../../../lib/workspaceScope";

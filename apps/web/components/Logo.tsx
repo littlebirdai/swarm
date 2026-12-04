@@ -1,9 +1,9 @@
 import {
-  CODECAST_MARK_ARROW_PATH as ARROW_PATH,
-  CODECAST_MARK_C_PATH as C_PATH,
-  CODECAST_MARK_VIEWBOX,
-  CODECAST_MONO_MARK,
-} from "@codecast/render/codecastMark";
+  SWARM_MARK_ARROW_PATH as ARROW_PATH,
+  SWARM_MARK_C_PATH as C_PATH,
+  SWARM_MARK_VIEWBOX,
+  SWARM_MONO_MARK,
+} from "@swarm/render/codecastMark";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg" | "xl";
@@ -50,7 +50,7 @@ export function LogoMark({
     <svg
       width={size}
       height={size}
-      viewBox={CODECAST_MARK_VIEWBOX}
+      viewBox={SWARM_MARK_VIEWBOX}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -61,7 +61,7 @@ export function LogoMark({
 }
 
 /**
- * The one-color mark (CODECAST_MONO_MARK) in currentColor, so it follows
+ * The one-color mark (SWARM_MONO_MARK) in currentColor, so it follows
  * whatever ink it sits in.
  */
 export function MonoMark({
@@ -75,13 +75,13 @@ export function MonoMark({
     <svg
       width={size}
       height={size}
-      viewBox={CODECAST_MONO_MARK.viewBox}
+      viewBox={SWARM_MONO_MARK.viewBox}
       fill="currentColor"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden
     >
-      {CODECAST_MONO_MARK.paths.map((d) => (
+      {SWARM_MONO_MARK.paths.map((d) => (
         <path key={d} d={d} />
       ))}
     </svg>
@@ -109,7 +109,7 @@ export function Logo({
         <span
           className={`font-semibold tracking-tight ${text} ${mono ? "" : "text-sol-text"}`}
         >
-          codecast
+          swarm
         </span>
       )}
     </div>

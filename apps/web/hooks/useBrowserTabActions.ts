@@ -1,6 +1,6 @@
 "use client";
 
-// Focus / reopen for one `cast browser` tab, shared by the row pill and the
+// Focus / reopen for one `swarm browser` tab, shared by the row pill and the
 // live watch pane (components/browser). The pill talks to the daemon on this
 // machine (lib/browserFocus.ts) and reports what it heard as a state.
 
@@ -48,7 +48,7 @@ function raiseInShell(pid: number | undefined): void {
 function noteFor(reason: BrowserTabFailure, detail?: string): string {
   switch (reason) {
     case "no-daemon":
-      return "no cast daemon on this machine";
+      return "no swarm daemon on this machine";
     case "unreachable":
       return "browser not answering — click to retry";
     case "open-failed":
@@ -64,7 +64,7 @@ function noteFor(reason: BrowserTabFailure, detail?: string): string {
  * a reopen the hook follows the new tab, so the next click raises that one.
  * `url` is what a reopen brings back; without it the offer is not made.
  * `gone` says the transcript already knows the tab was closed (a later
- * `cast browser stop`), so the offer stands before anyone clicks.
+ * `swarm browser stop`), so the offer stands before anyone clicks.
  */
 export function useBrowserTabActions(
   tab: { tabId: string | null; url: string | null; gone?: boolean },

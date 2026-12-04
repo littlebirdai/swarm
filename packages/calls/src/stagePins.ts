@@ -1,7 +1,7 @@
 // What a call's stage can hold besides faces and screen shares: things a
 // person or an agent in the room pinned there for everyone to look at and
 // work on together (a board, a sheet, a dashboard, a doc, a published page,
-// any other codecast object). One grammar for the ref a pin is written as,
+// any other swarm object). One grammar for the ref a pin is written as,
 // shared by the server that stores pins, the CLI that writes them and the
 // stage that draws them.
 
@@ -11,16 +11,16 @@ export const STAGE_PIN_LIMIT = 6;
 export type StagePinTarget =
   /** A doc of any type: board, sheet and dashboard draw live; prose docs as the doc. */
   | { kind: "doc"; id: string; ref: string }
-  /** A `cast publish` page, by slug. */
+  /** A `swarm publish` page, by slug. */
   | { kind: "page"; slug: string; ref: string }
-  /** Any other codecast object by short id (ct-12, pl-3, jx7abcd, #42, cl-9). */
+  /** Any other swarm object by short id (ct-12, pl-3, jx7abcd, #42, cl-9). */
   | { kind: "object"; ref: string };
 
 const DOC_ID = /^[a-z0-9]{20,40}$/i;
 const SLUG = /^[a-z0-9][a-z0-9-]{1,80}$/i;
 
 /** Read what someone typed to pin: `doc:<id>`, a /docs/<id> link, a page link
- *  (`https://codecast.sh/a/<slug>`, `a/<slug>`), or another object's short id.
+ *  (`https://swarm.littlebird.ai/a/<slug>`, `a/<slug>`), or another object's short id.
  *  The ref it returns is canonical (`doc:<id>`, `a/<slug>`), so one thing
  *  pinned twice is one pin. Null for text that names nothing pinnable. */
 export function parseStagePinRef(input: string): StagePinTarget | null {

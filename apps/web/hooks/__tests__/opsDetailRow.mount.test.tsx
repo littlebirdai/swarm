@@ -1,7 +1,7 @@
 // A replay or issue page opened by a link shows the row its detail feeder
 // synced, whichever workspace it is in. The lists stay on the active
 // workspace. Before useOpsReplay, ReplayPage read its row through the list
-// reader, so a Union replay opened while Codecast was active sat on
+// reader, so a Union replay opened while Swarm was active sat on
 // "Opening rp-N…" forever with the row already in the store.
 // Run: bun test --timeout 60000 hooks/__tests__/opsDetailRow.mount.test.tsx
 import { beforeAll, expect, test } from "bun:test";
@@ -15,7 +15,7 @@ beforeAll(async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh" },
+    { url: "https://local.swarm.littlebird.ai" },
   );
   for (const key of [
     "window",

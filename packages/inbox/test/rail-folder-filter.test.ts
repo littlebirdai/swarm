@@ -28,7 +28,7 @@ describe("scratch folder detection", () => {
     expect(isScratchFolder("yaml-create-a-github-file", 1)).toBe(true);
     expect(isScratchFolder("yaml-create-a-github-file", 3)).toBe(false);
     // Real repos: few words, or mixed case.
-    expect(looksPromptDerived("codecast-impeccable")).toBe(false);
+    expect(looksPromptDerived("swarm-impeccable")).toBe(false);
     expect(looksPromptDerived("my-Side-Project-Thing")).toBe(false);
     expect(isScratchFolder("codecast", 1)).toBe(false);
   });

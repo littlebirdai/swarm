@@ -88,7 +88,7 @@ describe("injectPageTheme", () => {
       },
       getElementById: () => ({ textContent: "" }),
       querySelector: (sel: string) =>
-        sel === 'meta[name="codecast:height"]' && meta.content
+        sel === 'meta[name="swarm:height"]' && meta.content
           ? { getAttribute: () => meta.content }
           : null,
       addEventListener() {},

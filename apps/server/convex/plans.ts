@@ -41,12 +41,12 @@ import {
   workspacesMatch,
 } from "./lib/access";
 import { notFound } from "./lib/auth";
-import { docSourceForPlanSource } from "@codecast/docs";
+import { docSourceForPlanSource } from "@swarm/docs";
 import {
   renderFencedPlanRecord,
   renderFencedPlanTasks,
-} from "@codecast/tasks/planForeignText";
-import { inlineForeignText } from "@codecast/fence/fence";
+} from "@swarm/tasks/planForeignText";
+import { inlineForeignText } from "@swarm/fence/fence";
 import {
   listLiveManagedSessions,
   liveConversationIdSet,
@@ -720,7 +720,7 @@ export const bindSession = mutation({
     // Both spellings are accepted because released CLIs send `session_id` while
     // this function was written expecting `conversation_id`, and `/cli/plans/bind`
     // forwards the request body verbatim — so the mismatch surfaced as a validator
-    // rejection on `cast task start` for any plan-bound task, on every CLI already
+    // rejection on `swarm task start` for any plan-bound task, on every CLI already
     // in the wild. The VALUE has always been a session id either way: it is looked
     // up through the by_session_id index below. Keep both until the floor of
     // deployed CLIs has moved; deleting either one breaks a live client.
@@ -1378,7 +1378,7 @@ export const snippet = query({
     // Why: this snippet is what an agent is shown about the plan it works on,
     // and every field below the header is prose someone else wrote — the plan
     // doc, its comments, and task titles issueSync imports from GitHub or
-    // Linear. Fenced, capped and named, the same way `cast plan context`
+    // Linear. Fenced, capped and named, the same way `swarm plan context`
     // renders it, so one renderer decides what a foreign plan looks like
     // (ct-49593).
     const lines: string[] = [];

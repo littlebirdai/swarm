@@ -1,12 +1,12 @@
 import type { Command } from "commander";
-import { LAB_FLAGS, LAB_TRIMS, TRIM_REASON } from "@codecast/docs/drafting";
+import { LAB_FLAGS, LAB_TRIMS, TRIM_REASON } from "@swarm/docs/drafting";
 import { stdinText } from "./sendBody.js";
 
-// `cast doc` drafting verbs: the same editing aids the doc page has
+// `swarm doc` drafting verbs: the same editing aids the doc page has
 // (alternatives, ghosts, the Overflow, the Lab), on the doc's stored markdown,
 // so an agent drafts the way a writer does and the writer sees it live: every
 // write resets the collab snapshot, and open editors reload with the marks.
-// The markup and its transforms live in @codecast/docs (drafting).
+// The markup and its transforms live in @swarm/docs (drafting).
 // This file only declares the verbs; their bodies (docDraftingActions.ts)
 // load when one runs, so the CLI's boot graph carries only this registrar and
 // the constants its help text names.
@@ -50,11 +50,11 @@ export function registerDocDraftingCommands(
       "Keep other versions of a word, sentence or paragraph, and choose which one shows\n\n" +
         "The target is the exact text shown now. Versions join its list; the text it had first stays version 0.\n\n" +
         "Examples:\n" +
-        '  cast doc alt <id> "tension" "pressure" "struggle"   # add versions\n' +
-        '  cast doc alt <id> "tension" --pick 2               # show version 2 in place\n' +
-        '  cast doc alt <id> "struggle" --settle              # keep what shows, drop the rest\n' +
-        '  cast doc alt <id> "struggle" --drop 1              # drop one version\n' +
-        "  cast doc drafts <id>                               # see every set",
+        '  swarm doc alt <id> "tension" "pressure" "struggle"   # add versions\n' +
+        '  swarm doc alt <id> "tension" --pick 2               # show version 2 in place\n' +
+        '  swarm doc alt <id> "struggle" --settle              # keep what shows, drop the rest\n' +
+        '  swarm doc alt <id> "struggle" --drop 1              # drop one version\n' +
+        "  swarm doc drafts <id>                               # see every set",
     )
     .argument("<id>", idHelp, idParse)
     .argument("<text>", stdinText("The text as it shows now"))
@@ -77,7 +77,7 @@ export function registerDocDraftingCommands(
     .command("ghost")
     .description(
       "Dim text back without deleting it: it stays in the doc, faded, until revived or cut\n\n" +
-        "With --reason trim it is a proposed cut the writer keeps (click) or makes (cast doc cuts).",
+        "With --reason trim it is a proposed cut the writer keeps (click) or makes (swarm doc cuts).",
     )
     .argument("<id>", idHelp, idParse)
     .argument("<text>", stdinText("Exact text to ghost"))
@@ -127,11 +127,11 @@ export function registerDocDraftingCommands(
     .description(
       "The Overflow: writing kept beside a doc rather than in it (cuts, notes, words to use later)\n\n" +
         "Examples:\n" +
-        "  cast doc overflow <id>                         # print it\n" +
-        '  cast doc overflow <id> --append "an aside"     # add a paragraph\n' +
-        '  cast doc overflow <id> --stash "exact text"    # move text out of the doc into it\n' +
-        "  cast doc overflow <id> --set - <<'EOF'         # replace it\n" +
-        "  cast doc overflow <id> --clear",
+        "  swarm doc overflow <id>                         # print it\n" +
+        '  swarm doc overflow <id> --append "an aside"     # add a paragraph\n' +
+        '  swarm doc overflow <id> --stash "exact text"    # move text out of the doc into it\n' +
+        "  swarm doc overflow <id> --set - <<'EOF'         # replace it\n" +
+        "  swarm doc overflow <id> --clear",
     )
     .argument("<id>", idHelp, idParse)
     .option("--set <text>", stdinText("Replace the Overflow"))
@@ -153,7 +153,7 @@ export function registerDocDraftingCommands(
         "  typos                    fixes as versions you can flip back\n" +
         `  flag <${LAB_FLAGS.map((f) => f.flag).join("|")}>   mark findings\n` +
         '  alts "<text>"            suggest versions for one stretch\n\n' +
-        "Then: cast doc drafts <id> to read the result, cast doc cuts <id> to make the cuts.",
+        "Then: swarm doc drafts <id> to read the result, swarm doc cuts <id> to make the cuts.",
     )
     .argument("<id>", idHelp, idParse)
     .argument("<tool>", "trim, typos, flag or alts")

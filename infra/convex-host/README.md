@@ -11,9 +11,9 @@ that no file in the repo can tell you.
 | Instance         | `i-015ef3512c33009f0`, `r8g.24xlarge` (96 vCPU, 768 GB RAM, Graviton4) since 2026-11-12, launched 2026-11-10 from AMI `ami-058ffe161035c37b5` (a copy of the previous host's root disk) |
 | Account / region | AWS `045275879943` (the default AWS CLI profile), `us-east-1d`                                                                                                                          |
 | Address          | `184.192.248.132`, an Elastic IP (`eipalloc-0fb9c5bd0778d91f6`)                                                                                                                         |
-| Disk             | 1.5 TB gp3 (`vol-00fc743a09f9540e7`, 16000 IOPS, 1000 MB/s) mounted at `/srv` by filesystem label `codecast-data`, restored from a snapshot of the previous host's data volume          |
-| SSH              | `ssh convex-prod` (alias in `~/.ssh/config`; key `~/.ssh/codecast-union.pem`, `IdentitiesOnly` required)                                                                                |
-| DNS              | `convex.codecast.sh`, an A record in Cloudflare, NOT proxied, TTL 60                                                                                                                    |
+| Disk             | 1.5 TB gp3 (`vol-00fc743a09f9540e7`, 16000 IOPS, 1000 MB/s) mounted at `/srv` by filesystem label `swarm-data`, restored from a snapshot of the previous host's data volume             |
+| SSH              | `ssh convex-prod` (alias in `~/.ssh/config`; key `~/.ssh/swarm-union.pem`, `IdentitiesOnly` required)                                                                                   |
+| DNS              | `convex.swarm.littlebird.ai`, an A record in Cloudflare, NOT proxied, TTL 60                                                                                                            |
 
 **The previous host is parked and must stay stopped.** Until 2026-11-10 prod ran on
 `i-008b985d1d176faa2` in Union's AWS account `767398104971` (Elastic IP
@@ -36,7 +36,7 @@ It was an `r7g.4xlarge` (16 vCPU) until 2026-09-22. CPU, not memory, forced the
 change: the box ran at 85 to 95% average CPU for four to eight hours on each of
 four straight workdays, and API calls began to time out at peak (sd-189).
 
-**The address is an Elastic IP because it has to be.** `convex.codecast.sh` is
+**The address is an Elastic IP because it has to be.** `convex.swarm.littlebird.ai` is
 unproxied, so DNS points straight at this machine. Before 2026-09-22 the box
 used the automatically assigned public address, which changes on every stop and
 start. Any resize, or AWS hardware maintenance, would have moved the address and
@@ -58,12 +58,12 @@ and already holds ports 80 and 443.
 
 ## Known drift between this directory and the host
 
-- **Caddy runs outside compose.** The live container is named `codecast-caddy`
+- **Caddy runs outside compose.** The live container is named `swarm-caddy`
   and carries no compose labels. The `caddy` service in `docker-compose.yml`
   describes it but does not manage it.
 - **Postgres lives in its own project**, `/srv/postgres`, from
   `infra/host/postgres/docker-compose.yml`. It is a separate compose project on
-  the shared external `codecast` network.
+  the shared external `swarm` network.
 
 Both mean that `docker compose up -d` in `/srv/convex` is NOT how you restart
 this stack. Restart one container by name instead.
@@ -94,12 +94,12 @@ metadata addresses, but it resolves the name once and `fetch` resolves it again,
 so an attacker who runs their own DNS can still rebind a name to an internal
 address. What that reaches, checked 2026-11-11:
 
-| Target                                                                   | Reachable from `convex-backend-1`                                             | Exposure                                                                  |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Instance metadata `169.254.169.254`                                      | yes, IMDSv1 (`HttpTokens=optional`, hop limit 1)                              | no IAM role and no user data, so instance facts only                      |
-| Other hosts in `vpc-02f1e86a336a35ce7`                                   | none exist; this is the account's only instance                               | none today                                                                |
-| `codecast` docker network (postgres, dashboard 6791, pg-backup, logtail) | yes                                                                           | dashboard and backend admin APIs need the admin key; postgres is not HTTP |
-| Host services                                                            | only sshd on 22; Caddy has no admin listener, everything else binds 127.0.0.1 | none over HTTP                                                            |
+| Target                                                                | Reachable from `convex-backend-1`                                             | Exposure                                                                  |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Instance metadata `169.254.169.254`                                   | yes, IMDSv1 (`HttpTokens=optional`, hop limit 1)                              | no IAM role and no user data, so instance facts only                      |
+| Other hosts in `vpc-02f1e86a336a35ce7`                                | none exist; this is the account's only instance                               | none today                                                                |
+| `swarm` docker network (postgres, dashboard 6791, pg-backup, logtail) | yes                                                                           | dashboard and backend admin APIs need the admin key; postgres is not HTTP |
+| Host services                                                         | only sshd on 22; Caddy has no admin listener, everything else binds 127.0.0.1 | none over HTTP                                                            |
 
 Keep it that way: never attach an IAM role or user data with secrets to this
 instance, and never put another service in this VPC, without first adding a
@@ -125,7 +125,7 @@ idles at 5 to 20% CPU between roughly 22:00 and 07:00 UTC).
    `/srv/convex`, which also starts the stale compose Caddy (see Known drift).
 3. Do the work, start the instance, then verify by what the stack DOES, not by
    whether ports answer: all four containers up, `pg_is_in_recovery()` false,
-   `https://codecast.sh` 200, and one real query against Postgres
+   `https://swarm.littlebird.ai` 200, and one real query against Postgres
    (`_system/frontend/tableSize:default` on `messages`, admin key from
    `apps/server/.env.local`).
 

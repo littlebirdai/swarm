@@ -31,11 +31,11 @@ import {
 } from "../lib/chatViews";
 import { soundChatMessage } from "../lib/sounds";
 import { channelDisplayName } from "../lib/chatViews";
-import { dmOtherIds, isAgentTurnInFlight } from "@codecast/chat";
+import { dmOtherIds, isAgentTurnInFlight } from "@swarm/chat";
 
 import { useWatchEffect } from "./useWatchEffect";
 import { notificationActor } from "../lib/notificationTypes";
-import { memberKind } from "@codecast/team/memberKind";
+import { memberKind } from "@swarm/team/memberKind";
 import { deliverChatToFace } from "../lib/chat/faceChat";
 import { chatAuthorLookupsNow } from "./useChatSync";
 import { teamMembersOf } from "../lib/activeTeam";

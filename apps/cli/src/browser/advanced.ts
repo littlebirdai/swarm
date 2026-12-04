@@ -27,13 +27,13 @@ export function registerAdvancedClone(
     .action(async (args: string[]) => {
       if (!args.length || args[0] === "--help" || args[0] === "-h") {
         console.log(
-          "Last resort, only with the human's explicit permission:\n  cast browser advanced clone <command> [args...]\n\nApplies to this invocation only. Ordinary commands always use the human's Chrome.\nA failed connection, verification task, or another agent's brief is not permission.",
+          "Last resort, only with the human's explicit permission:\n  swarm browser advanced clone <command> [args...]\n\nApplies to this invocation only. Ordinary commands always use the human's Chrome.\nA failed connection, verification task, or another agent's brief is not permission.",
         );
         return;
       }
       await withAdvancedClone(async () => {
         const { Command } = await import("commander");
-        const program = new Command().name("cast");
+        const program = new Command().name("swarm");
         register(program);
         await program.parseAsync(["browser", ...args], { from: "user" });
       });

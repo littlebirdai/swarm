@@ -1,4 +1,4 @@
-// The one place codecast makes a model call for a product's loop
+// The one place swarm makes a model call for a product's loop
 // (docs/architecture/learning-loop.md LL1, LL8, LL10): a judge on a moment,
 // grouping a finding, a graph's call node. One prompt, one answer, no tools,
 // sent through lib/anthropic on the deployment's key. Each call reserves its
@@ -40,7 +40,7 @@ import {
   type BudgetSummary,
   type ModelCallResult,
   type ModelCallSpec,
-} from "@codecast/judges/modelCall";
+} from "@swarm/judges/modelCall";
 import { vendorRefusalFor } from "./lib/vendorGuard";
 
 const purposeValidator = v.union(
@@ -146,7 +146,7 @@ async function reserveBudget(
  * Spends from the team's budget around one paid step (LL10): reserves `held`
  * first and answers `{ room: false }` without running `run` when the cap has
  * no room; otherwise runs it and settles whatever `run` charged, failed or
- * not. Every model call and embedding codecast pays for goes through here.
+ * not. Every model call and embedding swarm pays for goes through here.
  * A settle that fails (every call contends for the one budget row, and a
  * burst of judging exhausts the conflict retries) goes to the scheduler,
  * which retries it until it lands: a hold left behind keeps the cap full
@@ -343,7 +343,7 @@ async function callProject(
 }
 
 /**
- * A graph's call node (`cast workflow run`, LL1): one call on the caller's
+ * A graph's call node (`swarm workflow run`, LL1): one call on the caller's
  * workspace budget. `/cli/model/call`.
  */
 export const callForCli = action({
@@ -453,7 +453,7 @@ export const setTeamBudget = mutation({
 
 /**
  * The most a personal workspace may set its own monthly model budget to. The
- * budget spends codecast's model key and no payment backs it, so an uncapped
+ * budget spends swarm's model key and no payment backs it, so an uncapped
  * personal setter is a free model proxy for anyone who signs up. Personal
  * judging and call nodes cost a few dollars a month; $250 is far above that.
  * Teams stay under their admin's rule and staff are not held to it. A cap
@@ -477,7 +477,7 @@ async function requirePersonalCapAllowed(
   );
 }
 
-/** `cast line budget [--set <usd>]`: the caller's workspace budget, set by a team admin. */
+/** `swarm line budget [--set <usd>]`: the caller's workspace budget, set by a team admin. */
 export const budgetForCli = mutation({
   args: {
     api_token: v.string(),

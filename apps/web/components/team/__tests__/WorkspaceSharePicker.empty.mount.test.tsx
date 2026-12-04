@@ -36,7 +36,7 @@ test("a joiner with no synced machine is offered the one-step setup", async () =
   const { container } = await mount();
   expect(container.textContent).toContain("Connect this machine first");
   expect(container.textContent).toContain("Generate install command");
-  expect(container.textContent).not.toContain("cast auth");
+  expect(container.textContent).not.toContain("swarm auth");
 });
 
 test("a machine that just connected waits for sessions instead of installing again", async () => {

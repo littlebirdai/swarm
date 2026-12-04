@@ -27,8 +27,8 @@ import { scheduleLiveActivityRefresh } from "./lib/liveActivityRefresh";
 import { wakeDevicesFor } from "./cloudWake";
 import { internal } from "./_generated/api";
 import { ConvexError, v } from "convex/values";
-import { peopleOf } from "@codecast/team/memberKind";
-import { planSyncChange } from "@codecast/team/syncPlan";
+import { peopleOf } from "@swarm/team/memberKind";
+import { planSyncChange } from "@swarm/team/syncPlan";
 import { paginationOptsValidator } from "convex/server";
 import type {
   PaginationOptions,
@@ -49,12 +49,12 @@ import {
   LOCAL_AGENT_CLIENTS,
   isPinnableAgentId,
   findModelOption,
-} from "@codecast/agent-clients/agentClients";
-import { pinnableAgentIds } from "@codecast/agent-clients/agentPins";
+} from "@swarm/agent-clients/agentClients";
+import { pinnableAgentIds } from "@swarm/agent-clients/agentPins";
 import {
   CLOUD_SESSION_SOURCES,
   cloudSessionSyncSettings,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { adminChangesZones, recutChangesDays } from "./lib/changesDirty";
 import { normalizeTimezone } from "./lib/teamDay";
@@ -76,15 +76,15 @@ import {
   matchDirectoryMapping,
   type DirectoryMapping,
 } from "./privacy";
-import { isUnattendedConversation } from "@codecast/sessions/unattended";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
-import { isTestArtifactPath } from "@codecast/agent-clients/testArtifacts";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+import { isUnattendedConversation } from "@swarm/sessions/unattended";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
+import { isTestArtifactPath } from "@swarm/agent-clients/testArtifacts";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import {
   DAEMON_COMMAND_TTL_MS,
   daemonCommandTtlMs,
   WORK_STARTING_DAEMON_COMMANDS,
-} from "@codecast/daemon/daemonCommands";
+} from "@swarm/daemon/daemonCommands";
 import {
   activeTeamMembershipFor,
   canAccessTask,
@@ -1081,9 +1081,9 @@ export const daemonHeartbeat = mutation({
       team_id: (await activeTeamMembershipFor(ctx, auth.userId))?.teamId,
       min_cli_version: minVersionConfig?.value ?? undefined,
       agent_default_params: user?.agent_default_params ?? undefined,
-      // The user's codecast default model per client. The daemon mirrors the
+      // The user's swarm default model per client. The daemon mirrors the
       // claude one into ~/.claude/settings.json every beat, so the file (and
-      // with it every bare `claude` terminal) tracks the codecast default even
+      // with it every bare `claude` terminal) tracks the swarm default even
       // after a session's `/model <x>` one-shot rewrote it.
       default_models: user?.default_models ?? undefined,
       // Feature-gated agent snippets this user's teams make available (chat,
@@ -1254,7 +1254,7 @@ export const reportCommandResult = mutation({
       await stampStartedWorktree(ctx, command.args, args.result);
     if (command.command === "resume_session" && !args.error)
       await settleLateResume(ctx, command);
-    // A `cast decide --run` the machine could not take fails its card and tells the session.
+    // A `swarm decide --run` the machine could not take fails its card and tells the session.
     if (command.command === "run_cast" && args.error) {
       const decision_id = (() => {
         try {
@@ -1913,7 +1913,7 @@ const RESERVED_USERNAMES = new Set([
   "u",
   "api",
   "teams",
-  "codecast",
+  "swarm",
   "help",
   "status",
   "me",
@@ -1944,8 +1944,8 @@ export function normalizeUsername(raw: string): {
   return { username };
 }
 
-// Last path segment only — the public profile shows "codecast", never the
-// owner's full "/Users/ashot/src/codecast" home-dir layout.
+// Last path segment only — the public profile shows "swarm", never the
+// owner's full "/Users/ashot/src/swarm" home-dir layout.
 function basenameOf(path?: string): string | null {
   if (!path) return null;
   const parts = path.replace(/\/+$/, "").split("/");
@@ -2581,7 +2581,7 @@ export const getUserProfileFeed = query({
     team_id: v.optional(v.id("teams")),
     // Deployed web bundles (and the remote-URL Electron shell) outlive convex
     // deploys by days — accept the pre-pagination {limit} shape and answer it
-    // with the pre-pagination array return. The export is cast below so the
+    // with the pre-pagination array return. The export is swarm below so the
     // generated types only advertise the paginated signature.
     paginationOpts: v.optional(paginationOptsValidator),
     limit: v.optional(v.number()),
@@ -2603,7 +2603,7 @@ export const getUserProfileFeed = query({
 
     // Messages are the spine of the feed: the per-send log (user_sends), so
     // "Typed" here means what the Typed chart and the Prompts page count, with
-    // restart notices, trigger briefs, spawned briefs and cast sends already
+    // restart notices, trigger briefs, spawned briefs and swarm sends already
     // left out. Paging the log (one row per send, newest first) keeps every
     // "load more" page full. The activity overlay (tasks/docs/commits) rides
     // the first page only, so it sits at the top without re-fetching.
@@ -2809,7 +2809,7 @@ export const getTeamMembers = query({
 
 // There is no linkGitHub. A GitHub identity is written in ONE place, by the
 // auth provider's own profile (auth.ts), because `github_username` is read as
-// identity: it routes an issue's assignee to a codecast user (issueSync), it
+// identity: it routes an issue's assignee to a swarm user (issueSync), it
 // resolves an @handle to an assignee (tasks), and it attributes a pull request
 // event to a team member (pull_requests). The public mutation that used to sit
 // here took a github_id, a username and an access token as ARGUMENTS, so any
@@ -2844,7 +2844,7 @@ export const unlinkGitHub = mutation({
 
 export const updateSyncSettings = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     sync_mode: v.optional(v.union(v.literal("all"), v.literal("selected"))),
     sync_projects: v.optional(v.array(v.string())),
@@ -3379,7 +3379,7 @@ export const backfillDirectoryTeamMappingConversations = internalMutation({
 });
 
 // The one write behind every "share this directory with a team" control
-// (web settings, the team setup flows, `cast teams map`). A mapping shares
+// (web settings, the team setup flows, `swarm teams map`). A mapping shares
 // every session in the directory, past included, unless `include_past` is
 // false: then the mapping is stamped with a share start and sessions that
 // began before it stay private (privacy.ts mappingCoversStart). Changing the
@@ -3596,7 +3596,7 @@ export async function upsertDirectoryMapping(
 
 export const updateDirectoryTeamMapping = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefix: v.string(),
     team_id: v.optional(v.id("teams")),
@@ -3627,7 +3627,7 @@ export const updateDirectoryTeamMapping = mutation({
 
 export const removeDirectoryTeamMapping = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefix: v.string(),
     delete_conversations: v.optional(v.boolean()),
@@ -3860,7 +3860,7 @@ export async function listConversationsForPathInternal(
 
 export const listConversationsForPath = query({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     // Every checkout of the repository under review; the rows merge, newest first.
     path_prefixes: v.array(v.string()),
@@ -3920,7 +3920,7 @@ function summarizeNothing(): PathShareSummary {
 // settings page shows how many older sessions a live mapping keeps private.
 export const shareImpactForPaths = query({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefixes: v.array(v.string()),
     since: v.optional(v.number()),
@@ -3994,7 +3994,7 @@ export const shareImpactForPaths = query({
 
 export const deleteConversationsForPath = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefix: v.string(),
   },
@@ -4009,7 +4009,7 @@ export const deleteConversationsForPath = mutation({
 
 export const getRecentProjectsWithGitInfo = query({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     limit: v.optional(v.number()),
   },

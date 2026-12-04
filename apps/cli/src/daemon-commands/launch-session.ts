@@ -1,9 +1,9 @@
 import { approvalToolFence } from "../launchCommand.js";
 import { chooseClaudeBackend, sdkBackendRefusal } from "../claudeSdk/select.js";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
-import { type StableLaunchPrefs } from "@codecast/snippets/stableContext";
-import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
-import { CODEX_EFFORT_LEVELS } from "@codecast/agent-clients/modelOptions";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
+import { type StableLaunchPrefs } from "@swarm/snippets/stableContext";
+import { type AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
+import { CODEX_EFFORT_LEVELS } from "@swarm/agent-clients/modelOptions";
 import { markClaudeSessionLive } from "../ccLiveGate.js";
 import { type WorktreeResult } from "../worktreeLegacy.js";
 import { hasTmux } from "../tmux.js";
@@ -12,7 +12,7 @@ import { recordStableContext } from "../stableContext.js";
 import { codexApprovalSettings } from "../codexTurnRecovery.js";
 import { type Config } from "../config/types.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
-import type { ModelOption } from "@codecast/agent-clients/modelOptions";
+import type { ModelOption } from "@swarm/agent-clients/modelOptions";
 
 export async function launchSession(
   daemon: Pick<
@@ -363,7 +363,7 @@ export async function launchSession(
       // The OAuth refresh gate: this pane holds the machine's active
       // credential unless it was pinned to a dormant profile's store. The
       // stamp carries the same account name accountSourcePrefix exports as
-      // CODECAST_CC_ACCOUNT, so the gate survives a daemon restart even for
+      // SWARM_CC_ACCOUNT, so the gate survives a daemon restart even for
       // panes started by an older build (ct-49526).
       if (launchedAccount) {
         await setTmuxSessionOption(

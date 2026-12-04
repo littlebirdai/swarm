@@ -9,7 +9,7 @@
 
 import { useState } from "react";
 import { Check, ChevronDown, ArrowRight } from "lucide-react";
-import type { CcUsage } from "@codecast/convex/convex/ccAccountsShared";
+import type { CcUsage } from "@swarm/convex/convex/ccAccountsShared";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { AccountUsageBars } from "./AccountUsageMeter";
 

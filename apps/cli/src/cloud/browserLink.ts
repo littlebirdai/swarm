@@ -1,7 +1,7 @@
 /**
  * The laptop side of the laptop Chrome link (decision sd-2645): each managed
  * cloud host that is up gets ONE ssh connection from this laptop carrying a
- * reverse forward of the bridge port, so `cast browser` on the host reaches
+ * reverse forward of the bridge port, so `swarm browser` on the host reaches
  * this laptop's bridge, and through it the human's Chrome, at its own
  * 127.0.0.1:<same port>. The host side is browser/bridge/laptopLink.ts.
  *
@@ -20,7 +20,7 @@
  *
  * The daemon holds a link to every host whose watchdog is version 4. A host
  * at version 3 gets just its watchdog file rewritten on the first tick that
- * finds it up (rewriteHostIdleWatchdog); an older one needs `cast hosts
+ * finds it up (rewriteHostIdleWatchdog); an older one needs `swarm hosts
  * provision`.
  *
  * The token is minted per host each time the link opens (bridge/hostClients.ts)
@@ -49,7 +49,7 @@ import {
   type BridgeState,
 } from "../browser/bridge/host.js";
 import { hashHostToken } from "../browser/bridge/hostClients.js";
-import { askToRun } from "@codecast/decisions/commandRun";
+import { askToRun } from "@swarm/decisions/commandRun";
 import {
   LAPTOP_LINK_CLOSED_FILE,
   LAPTOP_LINK_FILE,
@@ -73,19 +73,19 @@ export const BROWSER_LINK_TICK_MS = 60_000;
 /** How long a host that refused the link (exit 4) is left before the next try: a fixed host links again without a restart. */
 export const BROWSER_LINK_REFUSAL_RETRY_MS = 30 * 60_000;
 
-const LEGACY = `~/.codecast/browser/${LAPTOP_LINK_FILE}`;
-const LEGACY_CLOSED = `~/.codecast/browser/${LAPTOP_LINK_CLOSED_FILE}`;
+const LEGACY = `~/.swarm/browser/${LAPTOP_LINK_FILE}`;
+const LEGACY_CLOSED = `~/.swarm/browser/${LAPTOP_LINK_CLOSED_FILE}`;
 
 /**
  * The remote side of one laptop's link. It writes that laptop's own file under
- * laptop-links/ and the legacy single file (for a host cast that reads only
+ * laptop-links/ and the legacy single file (for a host swarm that reads only
  * that one), blocks in `cat`, and on the way out removes each file only if it
  * is still this link's, so a second laptop's link is never torn down by the
  * first one closing.
  */
 export function browserLinkRemote(device: string): string {
   if (!isLinkDevice(device)) throw new Error(`not a device id: ${device}`);
-  const dir = `~/.codecast/browser/${LAPTOP_LINKS_DIR}`;
+  const dir = `~/.swarm/browser/${LAPTOP_LINKS_DIR}`;
   const link = `${dir}/${device}.json`;
   const closed = `${dir}/${device}.closed.json`;
   return (
@@ -120,8 +120,8 @@ export function browserLinkArgs(
 
 /**
  * Why this laptop holds no link to the host, or null when it should. The
- * human opts a host out with `cast browser extension revoke --host`, which
- * records `laptopBrowser: false`; `cast browser extension link --host` turns
+ * human opts a host out with `swarm browser extension revoke --host`, which
+ * records `laptopBrowser: false`; `swarm browser extension link --host` turns
  * it back on.
  */
 export function browserLinkRefusal(
@@ -135,16 +135,16 @@ export function browserLinkRefusal(
   // (computer/remoteGrant.ts): either one is reason to hold it.
   const computer = !!cloud.laptopComputer;
   if (cloud.laptopBrowser === false && !computer)
-    return `turned off for this host; turning it on is your person's call: ${askToRun("Let this cloud host use your Chrome?", `cast browser extension link --host ${cloud.id}`)}`;
+    return `turned off for this host; turning it on is your person's call: ${askToRun("Let this cloud host use your Chrome?", `swarm browser extension link --host ${cloud.id}`)}`;
   if (!bridge?.token)
-    return "this laptop's bridge is not set up: any `cast browser` command here sets it up";
+    return "this laptop's bridge is not set up: any `swarm browser` command here sets it up";
   if (!bridge.extensionSeenAt && !computer)
-    return "this laptop's Chrome extension was never paired: any `cast browser` command here puts the pairing card in front of your person";
+    return "this laptop's Chrome extension was never paired: any `swarm browser` command here puts the pairing card in front of your person";
   if (
     !opts.explicit &&
     (cloud.watchdogVersion ?? 0) < BROWSER_LINK_MIN_WATCHDOG
   ) {
-    return `the host's idle watchdog (version ${cloud.watchdogVersion ?? 1}) would count the link as activity; \`cast hosts provision ${cloud.id}\` installs version ${BROWSER_LINK_MIN_WATCHDOG}`;
+    return `the host's idle watchdog (version ${cloud.watchdogVersion ?? 1}) would count the link as activity; \`swarm hosts provision ${cloud.id}\` installs version ${BROWSER_LINK_MIN_WATCHDOG}`;
   }
   return null;
 }
@@ -231,12 +231,12 @@ export const browserLinkRefusalForExit = (
   code: number | null,
 ): string | null =>
   code === BROWSER_LINK_REFUSED_EXIT
-    ? "the host could not write its link file (~/.codecast/browser): not retried until the link is turned on again"
+    ? "the host could not write its link file (~/.swarm/browser): not retried until the link is turned on again"
     : null;
 
 /**
  * The links this process holds, one per host. The daemon keeps one for its
- * life and ticks it (BROWSER_LINK_TICK_MS); `cast browser extension link`
+ * life and ticks it (BROWSER_LINK_TICK_MS); `swarm browser extension link`
  * keeps one in the foreground, so the whole path runs without touching the
  * live daemon. A link that ends, for any reason, takes its token with it:
  * the next link mints a fresh one, and a host whose laptop went away holds
@@ -406,7 +406,7 @@ export class BrowserLinks {
     const r = await rewrite(remote);
     if ("failed" in r) {
       this.o.log(
-        `[BROWSER-LINK] no link to ${h.id}: its idle watchdog (version ${h.watchdogVersion}) could not be updated: ${r.failed}; \`cast hosts provision ${h.id}\` updates it`,
+        `[BROWSER-LINK] no link to ${h.id}: its idle watchdog (version ${h.watchdogVersion}) could not be updated: ${r.failed}; \`swarm hosts provision ${h.id}\` updates it`,
         "warn",
       );
       return null;

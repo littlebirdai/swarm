@@ -76,20 +76,20 @@
               "url": "https://convex.example/api/storage/pricing-card",
               "timestamp": 1768387200000,
               "origin": "captured during the work",
-              "context": "The pricing page card now shows its own title, Pricing for teams, with a preview of the plan table. (taken with: cast browser shot https://example.app/og/pricing)"
+              "context": "The pricing page card now shows its own title, Pricing for teams, with a preview of the plan table. (taken with: swarm browser shot https://example.app/og/pricing)"
             },
             {
               "url": "https://convex.example/api/storage/features-page",
               "timestamp": 1768387800000,
               "origin": "captured during the work",
-              "context": "The features page at 390px wide: no sideways scrolling, and its card matches. (taken with: cast browser shot https://example.app/features)"
+              "context": "The features page at 390px wide: no sideways scrolling, and its card matches. (taken with: swarm browser shot https://example.app/features)"
             }
           ],
           "edits": [],
           "artifacts": [
             {
               "kind": "page",
-              "url": "https://codecast.sh/a/social-cards",
+              "url": "https://swarm.littlebird.ai/a/social-cards",
               "title": "Social cards for every marketing page, before and after",
               "timestamp": 1768388100000
             }

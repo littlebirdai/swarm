@@ -77,7 +77,7 @@ import {
   roomHasGuestLinks,
 } from "./lib/callGuestAdmission";
 // Key shapes, builders and lease timings are the shared contract
-// (@codecast/calls/callRoomKeys) so the web client can build keys
+// (@swarm/calls/callRoomKeys) so the web client can build keys
 // and share staleness math without importing server code. This module adds
 // what only the server can: authorization.
 import {
@@ -86,7 +86,7 @@ import {
   isRoomlessKey,
   parseRoomKey,
   type ParsedRoomKey,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 
 export {
   CALL_HEARTBEAT_MS,
@@ -103,7 +103,7 @@ export {
   roomMemberIds,
   sessionRoomKey,
   type ParsedRoomKey,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 import { featureVendorRefusal } from "./lib/vendorGuard";
 import { canAccessConversation } from "./lib/access";
 
@@ -148,7 +148,7 @@ export function isSeat(row: { prewarm?: boolean }): boolean {
 // `rec:<uuid>` is the one room kind with no room in it. A recording is one
 // person's microphone: no media server, no seat, no second participant. It
 // borrows a room key only because everything downstream of capture — the ASR
-// mint, segments, flush beats, the summary, the calls page, `cast calls` — is
+// mint, segments, flush beats, the summary, the calls page, `swarm calls` — is
 // keyed by one, and reusing that pipeline whole is the entire design.
 //
 // So the key grants nothing by itself: it names a uuid and no owner. The
@@ -216,7 +216,7 @@ export async function recRoutingTeam(
 /** May this user read a call with no room behind it (a `rec:` recording or a
  *  `meet:` meeting a bot attended)? The call's own record is the whole answer,
  *  since there is no room to ask: its creator always; a teammate the bot
- *  heard speak in a meeting (filed under their codecast id when Recall
+ *  heard speak in a meeting (filed under their swarm id when Recall
  *  matched their email, meetingBots.speakerOf) or whose calendar the bot
  *  attended for (recorded_people); and teammates once the
  *  creator shared it into the team. Team membership and the calls feature
@@ -566,7 +566,7 @@ export async function liveSeat(
 
 /** Why a team cannot hold calls, or null when it can: the calls feature is
  *  off, or the team holds regulated data and LiveKit, which carries every
- *  call's audio and video, has no BAA with Codecast yet (lib/vendorGuard). */
+ *  call's audio and video, has no BAA with Swarm yet (lib/vendorGuard). */
 export async function callsOffReason(
   ctx: { db: any },
   teamId: Id<"teams">,

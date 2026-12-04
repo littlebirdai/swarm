@@ -22,7 +22,7 @@ import {
   parseRefresh,
   pageUsesData,
   capResult,
-} from "@codecast/pages/pageData";
+} from "@swarm/pages/pageData";
 
 const router = httpRouter();
 router.route({ pathPrefix: "/cli/a/", method: "GET", handler: serve });
@@ -237,7 +237,7 @@ describe("declaration and registry", () => {
     ).toHaveLength(2000);
     expect(pageUsesData("<cast-chart query=x>")).toBe(true);
     expect(pageUsesData('<span data-cast-data="spend">')).toBe(true);
-    expect(pageUsesData("<p>cast data</p>")).toBe(false);
+    expect(pageUsesData("<p>swarm data</p>")).toBe(false);
   });
 });
 

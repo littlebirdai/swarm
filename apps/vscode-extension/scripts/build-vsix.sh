@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the codecast VS Code / Cursor extension into a .vsix and stage it in
 # apps/web/public/binaries. With --publish it also uploads the file to R2
-# (https://dl.codecast.sh/codecast-blame.vsix); see the end of this script.
+# (https://dl.swarm.littlebird.ai/swarm-blame.vsix); see the end of this script.
 #
 # Built in an isolated copy so the monorepo's workspace: deps don't break a
 # plain `npm install` inside the extension.
@@ -22,21 +22,21 @@ cd "$WORK"
 npm install --silent
 npx esbuild src/extension.ts --bundle --outfile=dist/extension.js \
   --external:vscode --format=cjs --platform=node --minify
-npx --yes @vscode/vsce@3.9.2 package --no-dependencies -o codecast-blame.vsix
+npx --yes @vscode/vsce@3.9.2 package --no-dependencies -o swarm-blame.vsix
 
 mkdir -p "$STAGE"
-cp codecast-blame.vsix "$STAGE/codecast-blame.vsix"
-cp codecast-blame.vsix "$EXT_DIR/codecast-blame.vsix"
+cp swarm-blame.vsix "$STAGE/swarm-blame.vsix"
+cp swarm-blame.vsix "$EXT_DIR/swarm-blame.vsix"
 
 echo ""
-echo "Built codecast-blame.vsix → $STAGE/codecast-blame.vsix"
+echo "Built swarm-blame.vsix → $STAGE/swarm-blame.vsix"
 
-# Publish to R2 (https://dl.codecast.sh/codecast-blame.vsix) when --publish is
+# Publish to R2 (https://dl.swarm.littlebird.ai/swarm-blame.vsix) when --publish is
 # passed. Uses the same wrangler OAuth login as scripts/deploy-all.sh.
 if [ "${1:-}" = "--publish" ]; then
   echo "Publishing to R2…"
-  npx wrangler r2 object put "codecast/codecast-blame.vsix" \
-    --file "$STAGE/codecast-blame.vsix" \
+  npx wrangler r2 object put "codecast/swarm-blame.vsix" \
+    --file "$STAGE/swarm-blame.vsix" \
     --content-type "application/octet-stream" --remote
-  echo "Live at https://dl.codecast.sh/codecast-blame.vsix"
+  echo "Live at https://dl.swarm.littlebird.ai/swarm-blame.vsix"
 fi

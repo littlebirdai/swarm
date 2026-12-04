@@ -9,12 +9,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Phone, Video } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   callExcerptHref,
   callLinkHow,
   callLinkHref,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { isConvexId } from "../../lib/entityLinks";
 import { excerptLabel } from "../../lib/calls/excerptLabel";
@@ -70,7 +70,7 @@ export function SessionCallPill({
       ? { conversation_id: conversationId as any }
       : "skip",
   ).data;
-  // Every call named by the rule the Calls list and `cast calls` use, read
+  // Every call named by the rule the Calls list and `swarm calls` use, read
   // as one string so the pill re-renders only when a name changes.
   const places = useCallPlaces(calls ?? NO_CALLS);
   const names = useInboxStore((s) =>

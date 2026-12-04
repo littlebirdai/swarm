@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/server-shape";
+export * from "@swarm/client-store/server-shape";

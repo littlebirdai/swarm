@@ -27,9 +27,9 @@ import {
 } from "./transcriptDirWatcher.js";
 import { getPosition, setPosition } from "./positionTracker.js";
 import { OPENCODE_SESSION_ID_RE } from "./resumeCommand.js";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import { rebindingStore } from "./cachedJsonStore.js";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import {
   openOpencodeDb,
   queryOpencodeDelta,

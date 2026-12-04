@@ -9,15 +9,12 @@
 import {
   cargoDerivesHomeScope,
   derivedHomeScope,
-} from "@codecast/convex/convex/lib/home-scope.derivation";
-import {
-  INBOX_FACT_FIELDS,
-  isInboxRowField,
-} from "@codecast/inbox/inboxFields";
+} from "@swarm/convex/convex/lib/home-scope.derivation";
+import { INBOX_FACT_FIELDS, isInboxRowField } from "@swarm/inbox/inboxFields";
 import {
   isSettleVerdictCurrent,
   userRestOf,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 
 export type CargoCollection =
   | "sessions"

@@ -25,9 +25,9 @@
 // Guarded like every other native dep here (lib/gestureHandler, livekitNative):
 // a JS bundle newer than the binary degrades to the notification ring.
 import { AppState } from "react-native";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { convex } from "../convex";
-import { parseCallRingPush } from "@codecast/calls/callPush";
+import { parseCallRingPush } from "@swarm/calls/callPush";
 import { captureError } from "../analytics";
 import { nativeModulePresent } from "../optionalNative";
 import {

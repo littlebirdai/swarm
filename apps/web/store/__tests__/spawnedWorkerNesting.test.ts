@@ -9,7 +9,7 @@ import {
 import { isSpawnedWorker } from "../inbox/utils/session-classify";
 import { placeSections } from "./placeTestHarness";
 
-// In Modern focused (nestsWorkers), sessions an agent spawned (`cast spawn`
+// In Modern focused (nestsWorkers), sessions an agent spawned (`swarm spawn`
 // workers, workflow subs) fold under the session that spawned them in the web
 // list, like Task subagents: hidden
 // until the Sub-agents and workers option is on. Display only: the shared
@@ -89,15 +89,15 @@ describe("spawned workers nest under their spawner (web display only)", () => {
         visual_style: "classic",
         modern_focused: true,
       };
-      device.set("codecast-modern-style", "0");
+      device.set("swarm-modern-style", "0");
       expect(isModernFocused(account)).toBe(false);
       expect(nestsWorkers(account)).toBe(false);
-      device.set("codecast-modern-style", "1");
+      device.set("swarm-modern-style", "1");
       expect(isModernFocused({ ...account, modern_style: false })).toBe(true);
       // A device that never chose Modern follows the account, under its own base style.
-      device.delete("codecast-modern-style");
+      device.delete("swarm-modern-style");
       expect(isModernFocused(account)).toBe(true);
-      device.set("codecast-visual-style", "minimal");
+      device.set("swarm-visual-style", "minimal");
       expect(
         isModernFocused({ visual_style: "classic", modern_focused: true }),
       ).toBe(false);

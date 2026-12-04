@@ -18,8 +18,8 @@ import {
   emptyEvidence,
   snippetAround,
   stripWrapperTags,
-} from "@codecast/search/terms";
-import type { SessionQuery } from "@codecast/search/sessionQuery";
+} from "@swarm/search/terms";
+import type { SessionQuery } from "@swarm/search/sessionQuery";
 import {
   narrowByOperators,
   type OperatorCandidate,
@@ -191,7 +191,7 @@ export type OperatorHit = OperatorCandidate & {
 // Session query operators (file:, commit:, pr:, ...) narrow the conversations
 // first (sessionQuerySearch.ts); the query's free text then runs over only
 // those. Shared by searchConversations and searchForCLI, so the web page and
-// `cast search` answer an operator query with the same sessions. With no text
+// `swarm search` answer an operator query with the same sessions. With no text
 // every narrowed session is a hit, newest matching change first.
 export async function searchByOperators(
   ctx: QueryCtx,

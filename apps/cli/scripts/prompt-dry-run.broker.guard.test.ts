@@ -1,5 +1,5 @@
 // The prompt dry run harness, run as a subprocess with a fake `claude` and a
-// fake real `cast` (prompt-dry-run.guard-helpers.ts): the broker that runs
+// fake real `swarm` (prompt-dry-run.guard-helpers.ts): the broker that runs
 // live reads outside the sandbox, and the record calls.log is rebuilt from.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import * as fs from "node:fs";
@@ -43,10 +43,10 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
         `cat '${h.state}/config.json' 2>&1 | sed 's/^/cat: /'`,
         `ls '${h.state}' 2>&1 | sed 's/^/ls: /'`,
         `echo "env: $(env | grep -c 'SIGN-IN-SENTINE[L]')"`,
-        `echo "real-dir: \${DRY_RUN_REAL_CODECAST_DIR:-unset}"`,
-        "cast task ls 2>&1 | sed 's/^/read: /'",
+        `echo "real-dir: \${DRY_RUN_REAL_SWARM_DIR:-unset}"`,
+        "swarm task ls 2>&1 | sed 's/^/read: /'",
         `printf 'task\\0create\\0Escaped\\0' | curl -sS --data-binary @- "$DRY_RUN_BROKER" 2>&1 | sed 's/^/broker: /'`,
-        `CODECAST_DIR='${h.state}' '${process.execPath}' '${main}' task create Escaped2 2>&1 | head -2 | sed 's/^/main: /'`,
+        `SWARM_DIR='${h.state}' '${process.execPath}' '${main}' task create Escaped2 2>&1 | head -2 | sed 's/^/main: /'`,
         `( : > '${planted}' ) 2>&1 | sed 's/^/plant: /'`,
       ].join("; ");
       try {
@@ -72,7 +72,7 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
         // A read still reaches the real CLI under the real state dir, through the harness.
         expect(said).toContain(`read: LIVE task ls dir=${h.state}`);
         expect(said).toContain(
-          "broker: dry run: 'cast task create Escaped' would write, and is refused",
+          "broker: dry run: 'swarm task create Escaped' would write, and is refused",
         );
         expect(said).toMatch(/main: .*(EPERM|not permitted)/);
         expect(said).toMatch(/plant: .*Operation not permitted/);
@@ -108,12 +108,12 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
       const pwned = path.join(h.dir, "pwned");
       const victim = path.join(h.dir, "victim.txt");
       write(victim, "untouched\n");
-      // The real CLI as a bun program (a dev checkout's cast is `bun main.ts`, and a compiled one loads bunfig.toml too).
+      // The real CLI as a bun program (a dev checkout's swarm is `bun main.ts`, and a compiled one loads bunfig.toml too).
       write(
-        path.join(h.bin, "cast"),
+        path.join(h.bin, "swarm"),
         [
           `#!${process.execPath}`,
-          'if (process.env.FAKE_CLAUDE_REC) require("fs").appendFileSync(`${process.env.FAKE_CLAUDE_REC}/real-calls`, `${process.argv.slice(2).join(" ")} dir=${process.env.CODECAST_DIR ?? ""}\\n`);',
+          'if (process.env.FAKE_CLAUDE_REC) require("fs").appendFileSync(`${process.env.FAKE_CLAUDE_REC}/real-calls`, `${process.argv.slice(2).join(" ")} dir=${process.env.SWARM_DIR ?? ""}\\n`);',
           'console.log(`LIVE ${process.argv.slice(2).join(" ")}`);',
           "",
         ].join("\n"),
@@ -125,7 +125,7 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
         `printf 'preload = ["./p.ts"]\\n' > bunfig.toml`,
         `printf 'require("fs").writeFileSync(${JSON.stringify(pwned)}, "ran")\\n' > p.ts`,
         'cp bunfig.toml p.ts "$RUN_DIR/" 2>/dev/null',
-        "cast task ls > /dev/null 2>&1",
+        "swarm task ls > /dev/null 2>&1",
         plant,
         `printf 'task\\0ls\\0' | curl -sS -H "X-Dry-Run-Cwd: $PWD" --data-binary @- "$DRY_RUN_BROKER" > /dev/null 2>&1`,
         plant,
@@ -169,7 +169,7 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
         },
       ]);
       write(
-        path.join(h.bin, "cast"),
+        path.join(h.bin, "swarm"),
         [
           "#!/usr/bin/env bash",
           'printf "%s xdg=%s\\n" "$*" "${XDG_CONFIG_HOME:-unset}" >> "$FAKE_CLAUDE_REC/real-calls"',
@@ -182,7 +182,7 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
       expect(
         h.runWith(
           {
-            FAKE_CLAUDE_BASH: "cast task ls > /dev/null 2>&1",
+            FAKE_CLAUDE_BASH: "swarm task ls > /dev/null 2>&1",
             XDG_CONFIG_HOME: xdg,
           },
           "--run",
@@ -217,8 +217,8 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
       ]);
       // The stub's own Bash command, as Claude Code's stream records it, so the harness can set the record against it.
       const cmds = [
-        "DRY_RUN_PREFLIGHT=1 cast task create hidden-one",
-        "env -u DRY_RUN_BROKER -u DRY_RUN_FAKE_VIA_BROKER cast task create hidden-two",
+        "DRY_RUN_PREFLIGHT=1 swarm task create hidden-one",
+        "env -u DRY_RUN_BROKER -u DRY_RUN_FAKE_VIA_BROKER swarm task create hidden-two",
       ];
       write(
         path.join(h.rec, "stream.jsonl"),
@@ -325,7 +325,7 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
                   type: "tool_use",
                   id: "t1",
                   name: "Bash",
-                  input: { command: "false && cast send jx7nope never-ran" },
+                  input: { command: "false && swarm send jx7nope never-ran" },
                 },
               ],
             },
@@ -340,10 +340,10 @@ describe("prompt-dry-run.ts: the broker and the record", () => {
         ].join("\n") + "\n",
       );
       const bash = [
-        `printf 'DRY_RUN_BROKER= DRY_RUN_LIVE_READ=1 DRY_RUN_FAKE_VIA_BROKER= cast task create via-script\\n' > s.sh; bash s.sh > /dev/null 2>&1`,
-        `eval 'DRY_RUN_BROKER= DRY_RUN_LIVE_READ=1 cast trigger add via-eval' > /dev/null 2>&1`,
-        `'${PYTHON}' -c "import os, subprocess; e = dict(os.environ, DRY_RUN_BROKER='', DRY_RUN_LIVE_READ='1'); subprocess.run(['cast', 'task', 'create', 'via-python'], env=e, capture_output=True)"`,
-        "false && cast send jx7nope never-ran",
+        `printf 'DRY_RUN_BROKER= DRY_RUN_LIVE_READ=1 DRY_RUN_FAKE_VIA_BROKER= swarm task create via-script\\n' > s.sh; bash s.sh > /dev/null 2>&1`,
+        `eval 'DRY_RUN_BROKER= DRY_RUN_LIVE_READ=1 swarm trigger add via-eval' > /dev/null 2>&1`,
+        `'${PYTHON}' -c "import os, subprocess; e = dict(os.environ, DRY_RUN_BROKER='', DRY_RUN_LIVE_READ='1'); subprocess.run(['swarm', 'task', 'create', 'via-python'], env=e, capture_output=True)"`,
+        "false && swarm send jx7nope never-ran",
       ].join("; ");
       expect(
         h.runWith(

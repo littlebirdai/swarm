@@ -109,9 +109,9 @@ export function hasCanvas(text: string): boolean {
   return /```cast-canvas\b/.test(text);
 }
 
-/** A published codecast page, linked on its own line (how the thread embeds one). */
+/** A published swarm page, linked on its own line (how the thread embeds one). */
 export function hasPublishedPage(text: string): boolean {
-  return /^\s*(?:\[[^\]]*\]\()?https?:\/\/(?:[\w-]+\.)*codecast\.sh\/a\/[\w-]+/im.test(
+  return /^\s*(?:\[[^\]]*\]\()?https?:\/\/(?:[\w-]+\.)*swarm\.littlebird\.ai\/a\/[\w-]+/im.test(
     text,
   );
 }

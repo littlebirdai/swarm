@@ -2,7 +2,7 @@
 // connectors return (oauthConnectors.ts, githubApp.ts, googleOAuth.ts,
 // whisk.ts) and the OAuth `error` a provider sends back. Every surface that
 // shows a refusal reads this one table (the web settings page, every connect
-// card, the simple lane, `cast integrations`), so its words name no surface.
+// card, the simple lane, `swarm integrations`), so its words name no surface.
 //
 // Two ways in, because the two sources deserve different trust:
 //   describeConnectorError  a reply from an action the person just called.
@@ -24,7 +24,7 @@ const SIGNED_OUT = "You were signed out. Sign in, then connect again.";
 const REASONS: Readonly<Record<string, string>> = {
   installation_failed: "GitHub could not complete the install. Try again.",
   missing_intent:
-    "That install link did not come from Codecast. Start the install from the GitHub card.",
+    "That install link did not come from Swarm. Start the install from the GitHub card.",
   unknown_intent:
     "That install link is no longer valid. Start the install again.",
   intent_expired:
@@ -42,7 +42,7 @@ const REASONS: Readonly<Record<string, string>> = {
   install_verification_failed:
     "GitHub could not be reached to verify the install. Try again.",
   install_not_fresh:
-    "That GitHub installation existed before this install started. Uninstall the Codecast app on GitHub, then install it again from the GitHub card.",
+    "That GitHub installation existed before this install started. Uninstall the Swarm app on GitHub, then install it again from the GitHub card.",
   not_authorized:
     "You no longer have access to that workspace, so the connection was not activated.",
   not_a_member: "You are no longer a member of that workspace.",
@@ -66,7 +66,7 @@ const REASONS: Readonly<Record<string, string>> = {
     "Google didn't say which account was connected. Connect again.",
   store_failed: "The connection couldn't be saved. Connect again.",
   no_refresh_token:
-    "Google didn't grant lasting access. Remove Codecast from your Google account's third-party access, then connect again.",
+    "Google didn't grant lasting access. Remove Swarm from your Google account's third-party access, then connect again.",
   whisk_not_configured:
     "Connecting mail and calendar isn't switched on here yet.",
   whisk_invalid_grant:

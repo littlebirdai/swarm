@@ -13,7 +13,7 @@ import { closeDomWindow } from "../../test-helpers/domGlobals";
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
-  { url: "https://local.codecast.sh", pretendToBeVisual: true },
+  { url: "https://local.swarm.littlebird.ai", pretendToBeVisual: true },
 );
 for (const key of [
   "window",
@@ -81,7 +81,7 @@ const { ProposalSubjectCard, LedgerClosingRow, StateWord } =
   await import("./ProposalSubjectCard");
 const { StagedBand } = await import("./StagedBand");
 const { OrgHoverContext } = await import("./proposalContexts");
-const { passageDiff } = await import("@codecast/org/orgChangeWords");
+const { passageDiff } = await import("@swarm/org/orgChangeWords");
 type OrgProposalChange = import("./orgStaffingTypes").OrgProposalChange;
 type SubjectLive = import("./proposalSubjects").SubjectLive;
 type SubjectCard = import("./proposalSubjects").SubjectCard;

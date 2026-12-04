@@ -14,7 +14,7 @@
 // Production builds never read the flag, and the world is a dynamic import
 // inside the dev branch, so it never ships.
 
-import type { EvalsErrorBody } from "@codecast/evals-api/evalsApi";
+import type { EvalsErrorBody } from "@swarm/evals-api/evalsApi";
 import { localTransport, type EvalsTransport } from "@platform/evals/client";
 
 export const EVALS_FIXTURE_KEY = "EVALS_FIXTURE";
@@ -70,7 +70,7 @@ export async function fixtureTransport(
   if (mode === "no-checkout") {
     const body: EvalsErrorBody = {
       error:
-        "no codecast checkout has run ./evals on this machine (EVALS_HOME/checkout.json is missing)",
+        "no swarm checkout has run ./evals on this machine (EVALS_HOME/checkout.json is missing)",
       reason: "no-checkout",
     };
     return fixture(async () => ({ status: 503, body }));

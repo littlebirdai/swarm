@@ -30,15 +30,15 @@ test("cloud placement and the host verbs that build, upload or mirror run at Int
 });
 
 test("a job's own exit code passes through; a SIGKILL is the tool's failure, with a hint", () => {
-  expect(jobVerdict(0, ["cast", "hosts", "update"])).toEqual({
+  expect(jobVerdict(0, ["swarm", "hosts", "update"])).toEqual({
     code: 0,
     hint: null,
   });
-  expect(jobVerdict(3, ["cast", "hosts", "update"])).toEqual({
+  expect(jobVerdict(3, ["swarm", "hosts", "update"])).toEqual({
     code: 3,
     hint: null,
   });
-  expect(jobVerdict(137, ["cast", "hosts", "update"])).toEqual({
+  expect(jobVerdict(137, ["swarm", "hosts", "update"])).toEqual({
     code: EXIT_INFRA,
     hint: expect.stringContaining("most likely for memory"),
   });
@@ -46,7 +46,7 @@ test("a job's own exit code passes through; a SIGKILL is the tool's failure, wit
     code: 127,
     hint: expect.stringContaining("`/gone/cast` or one it calls"),
   });
-  expect(jobVerdict(NaN, ["cast", "x"]).code).toBe(EXIT_INFRA);
+  expect(jobVerdict(NaN, ["swarm", "x"]).code).toBe(EXIT_INFRA);
 });
 
 test("launchctl print says whether the job runs, and how it ended when it does not", () => {

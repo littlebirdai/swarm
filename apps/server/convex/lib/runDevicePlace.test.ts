@@ -8,7 +8,7 @@ const laptop = {
   last_seen: NOW - 5_000,
   git_plane: [
     {
-      root: "/Users/me/code/codecast",
+      root: "/Users/me/code/swarm",
       origin: "git@github.com:codecast-sh/codecast.git",
     },
   ],
@@ -24,13 +24,13 @@ const box = {
       origin: "https://github.com/union/union-mobile",
     },
     {
-      root: "/home/me/scratch/codecast",
+      root: "/home/me/scratch/swarm",
       origin: "https://github.com/codecast-sh/codecast.git",
     },
   ],
   line_slots: [
     {
-      root: "/home/me/code/codecast/",
+      root: "/home/me/code/swarm/",
       origin: "github.com/codecast-sh/codecast",
     },
   ],
@@ -38,7 +38,7 @@ const box = {
 const asked = {
   devices: [laptop, box],
   asker: "laptop",
-  project_path: "/Users/me/code/codecast",
+  project_path: "/Users/me/code/swarm",
   origin: "git@github.com:codecast-sh/codecast.git",
   now: NOW,
 };
@@ -47,7 +47,7 @@ describe("placeRunOnDevice", () => {
   test("another machine takes its own checkout of the same origin, its line slot first", () => {
     expect(placeRunOnDevice({ ...asked, target: "box" })).toMatchObject({
       device: "box",
-      project_path: "/home/me/code/codecast",
+      project_path: "/home/me/code/swarm",
     });
   });
 
@@ -57,14 +57,14 @@ describe("placeRunOnDevice", () => {
       placeRunOnDevice({ ...asked, devices: [laptop, plain], target: "box" }),
     ).toMatchObject({
       device: "box",
-      project_path: "/home/me/scratch/codecast",
+      project_path: "/home/me/scratch/swarm",
     });
   });
 
   test("the asking machine keeps the folder it was asked from", () => {
     expect(placeRunOnDevice({ ...asked, target: "laptop" })).toMatchObject({
       device: "laptop",
-      project_path: "/Users/me/code/codecast",
+      project_path: "/Users/me/code/swarm",
     });
   });
 
@@ -97,13 +97,13 @@ describe("placeRunOnDevice", () => {
     });
   });
 
-  test("a machine whose cast predates placed runs is refused: its daemon would run without the change", () => {
+  test("a machine whose swarm predates placed runs is refused: its daemon would run without the change", () => {
     const old = { ...box, cli_version: "1.1.254" };
     expect(
       placeRunOnDevice({ ...asked, devices: [laptop, old], target: "box" }),
     ).toEqual({
       refusal: expect.stringContaining(
-        "runs cast 1.1.254, and a run placed there needs 1.1.255",
+        "runs swarm 1.1.254, and a run placed there needs 1.1.255",
       ),
     });
     expect(

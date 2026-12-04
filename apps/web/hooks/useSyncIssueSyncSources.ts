@@ -3,9 +3,9 @@
 // through the reader below.
 //
 // docs/architecture/issue-sync.md S1.3: one row per imported container (a
-// Linear project or team, a GitHub repo), each mapped to one codecast project.
+// Linear project or team, a GitHub repo), each mapped to one swarm project.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useWorkspaceCollection } from "./useWorkspaceCollection";
 

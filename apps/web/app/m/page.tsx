@@ -4,7 +4,7 @@ import { DashboardLayout } from "../../components/DashboardLayout";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { ModPanePage } from "../../components/mods/ModPanePage";
 
-// /m/<mod>/<pane>: one pane of a codecast mod (components/mods).
+// /m/<mod>/<pane>: one pane of a swarm mod (components/mods).
 export default function ModPaneRoute() {
   const params = useParams<{ mod: string; pane?: string }>();
   return (

@@ -5,7 +5,7 @@ import type { TitleCache } from "./titleCache.js";
 import {
   type AgentClientId,
   localAgentClient,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import type { ResumeOptions } from "./daemon-commands/dependencies.js";
 import { hasTmux } from "./tmux.js";
 import { logDelivery, logConvexFailure, log } from "./daemon-log.js";
@@ -177,7 +177,7 @@ export async function autoResumeSessionInner(
     const writer = foreignSessionWriter(rows, sessionId, process.pid);
     if (writer) {
       logDelivery(
-        `Not resuming ${resumeShortId(sessionId)}: pid=${writer.pid} outside Codecast already runs it (${writer.args.slice(0, 160)})`,
+        `Not resuming ${resumeShortId(sessionId)}: pid=${writer.pid} outside Swarm already runs it (${writer.args.slice(0, 160)})`,
       );
       return false;
     }
@@ -308,7 +308,7 @@ export async function autoResumeSessionInner(
     return false;
   }
 
-  // Every caller lands here (delivery, kill & restart, `cast restart <id>`):
+  // Every caller lands here (delivery, kill & restart, `swarm restart <id>`):
   // a Workflow-tool agent transcript is never resumed as a session of its own.
   const workflowAgentTranscript =
     await workflowAgentTranscriptPathFor(sessionId);

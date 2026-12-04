@@ -7,7 +7,7 @@ import { test, expect, describe, mock } from "bun:test";
 // these assertions are about what reaches the reader — the file's real name,
 // what kind of thing it is, how big, and, when it could not be carried, why.
 
-const STORAGE_URL = "https://convex.codecast.sh/api/storage/abc-123";
+const STORAGE_URL = "https://convex.swarm.littlebird.ai/api/storage/abc-123";
 
 mock.module("../../hooks/useStorageImageUrl", () => ({
   useStorageImageUrl: (storageId?: string | null) =>

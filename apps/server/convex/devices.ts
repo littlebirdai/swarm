@@ -9,7 +9,7 @@ import {
   type FreshLaunch,
   type OwnedEnrollmentOutcome,
 } from "./lib/fenced-session-launch.state";
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { selectWorkerHealth } from "./lib/worker-health.validators";
 import {
   clearClaimCheckpoint,
@@ -36,27 +36,27 @@ import {
 import { selfUpdateBlocked } from "./lib/deviceUpdate";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import {
   cloudAgentProviderOfSession,
   isCloudAgentActionName,
   isCloudAgentLoginState,
   type CloudAgentLoginStateName,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   settingsAfterSnippet,
   stableModeOf,
   type DeviceSnippetChange,
-} from "@codecast/agent-clients/harnessHooks";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/agent-clients/harnessHooks";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
 import {
   managedIdsAfter,
   type ProviderKeyCommand,
-} from "@codecast/provider-keys/providerKeyCrypto";
+} from "@swarm/provider-keys/providerKeyCrypto";
 import {
   isAgentSetupTool,
   type AgentToolSetupStatus,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { verifyApiToken } from "./apiTokens";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -78,7 +78,7 @@ import {
   shareATeam,
 } from "./privacy";
 import { isSessionOwner } from "./sessionOwners";
-import { type DeviceNameSource } from "@codecast/machines/deviceName";
+import { type DeviceNameSource } from "@swarm/machines/deviceName";
 import {
   isTeamMachineFor,
   listTeamMachines,
@@ -322,7 +322,7 @@ export const resolveConversationBySession = query({
 });
 
 /**
- * The CLI transfer flip (`cast remote move` / `back`): the files are already
+ * The CLI transfer flip (`swarm remote move` / `back`): the files are already
  * on the destination, so this only re-homes ownership, resumes there, and
  * releases the source. Exported for tests; the mutation below is the wrapper.
  */
@@ -471,7 +471,7 @@ export async function performReassignToDevice(
 // caller runs or owns always win the collision (strict pass), and only on a
 // complete miss may a HUMAN teammate's ref resolve to a team-visible session.
 // Team access suffices there because any teammate may already claim a visible
-// session (cast own) and owners may pull — accepting team just composes those
+// session (swarm own) and owners may pull — accepting team just composes those
 // two allowed steps into one, instead of dead-ending the web's "Run on this
 // device" with "not your conversation" (ct-44344). Billing still follows the
 // puller, who consents by pulling onto their own machine. Bot accounts can
@@ -562,7 +562,7 @@ export async function performReparentSessionToDevice(
   // OWN it (owner set / cached primary), or be a HUMAN teammate who can SEE it
   // — see findPullableConversation for the rule and why own sessions always
   // win a colliding short id. Accepts any ref (short id, session UUID, or
-  // conversation id) like cast own.
+  // conversation id) like swarm own.
   const conv = await findPullableConversation(ctx, userId, args.session_id);
   if (!conv) {
     throw new Error(
@@ -593,7 +593,7 @@ export const reparentSessionToDevice = mutation({
     // Any ref: short_id (jx…), Claude session UUID, or conversation _id.
     session_id: v.string(),
     device_id: v.string(),
-    // Explicit git remote for the destination clone (cast pull --remote) when
+    // Explicit git remote for the destination clone (swarm pull --remote) when
     // neither the conversation nor a sibling has one recorded.
     remote_url: v.optional(v.string()),
   },
@@ -632,7 +632,7 @@ export const LEGACY_DEVICE_CLAIM_SUNSET_MS = Date.UTC(2026, 11, 9);
 /**
  * This machine signed into a different account. Sessions it still owns under
  * the previous account follow it: same device, new runner, no resume. A
- * `cast pull` would start the agent again; these processes are already here.
+ * `swarm pull` would start the agent again; these processes are already here.
  *
  * The previous account's row for this device must be offline, so a second
  * daemon still signed in as that account is not robbed. The two accounts
@@ -753,7 +753,7 @@ export const claimDeviceAccount = mutation({
   },
 });
 
-/** List the user's devices (for the web UI + `cast remote hosts`). */
+/** List the user's devices (for the web UI + `swarm remote hosts`). */
 export const listDevices = query({
   args: { api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {
@@ -970,8 +970,8 @@ export const purgeClaimCheckpoints = internalMutation({
 
 /**
  * Web "Agent Features" page changed a setting for one device. Enqueue a
- * device-targeted `apply_snippet` command (the daemon runs `cast install <slug>`
- * / `--disable`, or `cast stable <mode>` for the stable hook, then heartbeats the
+ * device-targeted `apply_snippet` command (the daemon runs `swarm install <slug>`
+ * / `--disable`, or `swarm stable <mode>` for the stable hook, then heartbeats the
  * new state back) and optimistically patch the device's `settings` so every
  * viewer reflects the change instantly — the next heartbeat reconciles to the
  * device's real state either way.
@@ -1277,7 +1277,7 @@ export async function performSetDeviceShares(
 }
 
 /** Open one of the caller's machines to exactly `team_ids` (empty closes it):
- *  the CLI's `cast devices share`. The web writes the same fact through the
+ *  the CLI's `swarm devices share`. The web writes the same fact through the
  *  store's setDeviceShares dispatch. */
 export const setDeviceShares = mutation({
   args: {
@@ -1420,7 +1420,7 @@ async function applyDeviceSnippet(
   change: DeviceSnippetChange,
 ) {
   // Machine settings ride the same command (the daemon handles them in
-  // apply_snippet): codecast's hooks, automatic update, the session trailer.
+  // apply_snippet): swarm's hooks, automatic update, the session trailer.
   const mode = stableModeOf(change);
   const commandId = await ctx.db.insert("daemon_commands", {
     user_id: userId,
@@ -1590,7 +1590,7 @@ export const enqueueCloudAgentActionCommand = mutation({
 });
 
 /**
- * The setup steps for `cast browser`'s Chrome extension and `cast computer`'s
+ * The setup steps for `swarm browser`'s Chrome extension and `swarm computer`'s
  * macOS grants: ask a machine where setup stands ("check"), or open the next
  * step on its screen ("start"). Two callers name the machine two ways: the card
  * under a failed command names the session (its runner's device), the Agent
@@ -1908,7 +1908,7 @@ export const ownerDeviceDisplay = query({
  * The release's adoption gate (scripts/deploy-all.sh): how many Macs seen
  * in the last `window_ms` run at least `version`. A desktop floor set before
  * the fleet runs the CLI that installs it safely makes old daemons do the
- * install (the "Codecast is damaged" race, 2026-09-24), so the release waits
+ * install (the "Swarm is damaged" race, 2026-09-24), so the release waits
  * on this. Internal: run it through apps/server/run.sh.
  */
 export const fleetAdoption = internalQuery({

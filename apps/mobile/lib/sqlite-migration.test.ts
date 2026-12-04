@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { SqliteDriver } from "@platform/engine/sqlite";
-import { messageStorage } from "@codecast/persistence/sqlite/messages";
-import { clearCacheTables } from "@codecast/persistence/sqlite/schema";
+import { messageStorage } from "@swarm/persistence/sqlite/messages";
+import { clearCacheTables } from "@swarm/persistence/sqlite/schema";
 import { prepareMobileCache } from "./sqlite-cache";
 import { createSqliteCatchUpStorage } from "./sqlite-catch-up-storage";
 import {

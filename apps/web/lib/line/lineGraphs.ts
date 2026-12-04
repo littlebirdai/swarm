@@ -1,4 +1,4 @@
-export * from "@codecast/client-models/line/line-graphs";
+export * from "@swarm/client-models/line/line-graphs";
 
 const LAST_PROCESS_KEY = "line.lastProcess";
 /** The process the person last picked on this device; null when none, or storage is closed. */

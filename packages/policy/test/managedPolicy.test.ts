@@ -6,7 +6,7 @@ import {
   parseTeamPolicy,
   policyBlockedMessage,
   policyTeamOf,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 
 const team = { kind: "team" as const, team_id: "t1", team_name: "Littlebird" };
 
@@ -117,7 +117,7 @@ test("refusal names who turned it off", () => {
 test("mobileconfig carries settings as profile keys and escapes values", () => {
   const xml = buildMobileconfig({
     teamName: "Little & bird",
-    identifier: "sh.codecast.team.t1",
+    identifier: "ai.littlebird.swarm.team.t1",
     uuids: ["U0", "U1", "U2"],
     policy: {
       public_sharing_disabled: true,
@@ -127,17 +127,17 @@ test("mobileconfig carries settings as profile keys and escapes values", () => {
     },
     accessibility: [
       {
-        identifier: "sh.codecast.desktop",
+        identifier: "ai.littlebird.swarm.desktop",
         identifierType: "bundleID",
-        codeRequirement: 'identifier "sh.codecast.desktop"',
+        codeRequirement: 'identifier "ai.littlebird.swarm.desktop"',
       },
     ],
   });
   expect(xml).toMatch(/<key>PublicSharingDisabled<\/key>\s*<true\/>/);
   expect(xml).toMatch(/<key>AutoUpdate<\/key>\s*<false\/>/);
   expect(xml).toContain("<string>$EMAIL</string>");
-  expect(xml).toContain("Codecast for Little &amp; bird");
-  expect(xml).toContain("&quot;sh.codecast.desktop&quot;");
+  expect(xml).toContain("Swarm for Little &amp; bird");
+  expect(xml).toContain("&quot;ai.littlebird.swarm.desktop&quot;");
   expect(xml).toContain("com.apple.TCC.configuration-profile-policy");
 });
 

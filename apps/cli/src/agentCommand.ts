@@ -1,10 +1,10 @@
-// `cast agent` — agent definitions and chains from a shell.
+// `swarm agent` — agent definitions and chains from a shell.
 //
 // A definition is the named role every launch surface runs as (`--as`); a
 // chain is definitions in order with each step's output feeding the next.
 // Both are workspace rows (Settings > Agent Library edits the same ones) and
 // travel as markdown with frontmatter: `show`/`export` print that form,
-// `import` reads it, so a repo's `.codecast/agents/*.md`, Claude Code's
+// `import` reads it, so a repo's `.swarm/agents/*.md`, Claude Code's
 // `~/.claude/agents/*.md` and pi's agent files all load unchanged.
 
 import * as fs from "node:fs";
@@ -15,20 +15,20 @@ import {
   LOCAL_AGENT_CLIENTS,
   parseExecutionAgentClientId,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   validateAgentChain,
   validateAgentDefinition,
   type AgentChainSpec,
   type AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import {
   isAgentChainFile,
   parseAgentChainFile,
   parseAgentDefinitionFile,
   serializeAgentChainFile,
   serializeAgentDefinitionFile,
-} from "@codecast/agents";
+} from "@swarm/agents";
 import { apiPost } from "./castApi.js";
 import { commandGroup, type GroupDeps } from "./commandGroups.js";
 import { readStdinBody, stdinText } from "./sendBody.js";
@@ -233,13 +233,13 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
       console.log(`${c.bold}Definitions${c.reset} (${(defs ?? []).length})`);
       if (!defs?.length)
         console.log(
-          `  ${c.dim}none — cast agent create <name> … or cast agent import <file>${c.reset}`,
+          `  ${c.dim}none — swarm agent create <name> … or swarm agent import <file>${c.reset}`,
         );
       for (const d of defs ?? []) printDefinitionRow(d);
       console.log(`\n${c.bold}Chains${c.reset} (${(chains ?? []).length})`);
       if (!chains?.length)
         console.log(
-          `  ${c.dim}none — cast agent chain create <name> --step <agent>:<prompt> …${c.reset}`,
+          `  ${c.dim}none — swarm agent chain create <name> --step <agent>:<prompt> …${c.reset}`,
         );
       for (const ch of chains ?? []) printChainRow(ch);
     });
@@ -267,13 +267,16 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
       else process.stdout.write(serializeAgentChainFile(chain));
       return;
     }
-    fail(`No definition or chain named "${name}". See: cast agent ls`);
+    fail(`No definition or chain named "${name}". See: swarm agent ls`);
   };
 
   agent
     .command("show")
     .description("A definition or chain in its markdown file form")
-    .argument("<name>", "A definition or chain name (cast agent ls lists them)")
+    .argument(
+      "<name>",
+      "A definition or chain name (swarm agent ls lists them)",
+    )
     .option("--json", "The stored row instead")
     .action(show);
 
@@ -282,7 +285,10 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
     .description(
       "Same as show: the markdown file form, for redirecting to a file",
     )
-    .argument("<name>", "A definition or chain name (cast agent ls lists them)")
+    .argument(
+      "<name>",
+      "A definition or chain name (swarm agent ls lists them)",
+    )
     .option("--json", "The stored row instead")
     .action(show);
 
@@ -302,7 +308,7 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
     if (!def.description) fail('Give it a description: -d "…"');
     const row = await upsertDefinition(deps, def, teamId);
     console.log(
-      `${c.green}ok${c.reset} ${row.short_id} ${c.cyan}${row.name}${c.reset}  →  cast exec --as ${row.name} "…"`,
+      `${c.green}ok${c.reset} ${row.short_id} ${c.cyan}${row.name}${c.reset}  →  swarm exec --as ${row.name} "…"`,
     );
   });
 
@@ -312,7 +318,10 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
       .description(
         "Change a definition's fields; only the flags you pass change",
       )
-      .argument("<name>", "The definition to change (cast agent ls lists them)")
+      .argument(
+        "<name>",
+        "The definition to change (swarm agent ls lists them)",
+      )
       .argument("[prompt...]", stdinText("New system prompt")),
   ).action(async (name: string, parts: string[], options: any) => {
     const existing = await apiPost(
@@ -321,7 +330,7 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
       { name },
       { read: true },
     );
-    if (!existing) fail(`No definition named "${name}". See: cast agent ls`);
+    if (!existing) fail(`No definition named "${name}". See: swarm agent ls`);
     const base: AgentDefinitionSpec = {
       name: existing.name,
       description: existing.description,
@@ -347,7 +356,10 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
     .command("rm")
     .alias("remove")
     .description("Delete a definition or chain by name")
-    .argument("<name>", "A definition or chain name (cast agent ls lists them)")
+    .argument(
+      "<name>",
+      "A definition or chain name (swarm agent ls lists them)",
+    )
     .action(async (name: string) => {
       const def = await apiPost(
         deps,
@@ -442,7 +454,7 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
       }
       if (!chains?.length)
         console.log(
-          `${c.dim}no chains — cast agent chain create <name> --step <agent>:<prompt> …${c.reset}`,
+          `${c.dim}no chains — swarm agent chain create <name> --step <agent>:<prompt> …${c.reset}`,
         );
       for (const ch of chains ?? []) printChainRow(ch);
     });
@@ -454,7 +466,7 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
     )
     .argument(
       "<name>",
-      "Lowercase, digits and hyphens: the name cast agent run and --chain take",
+      "Lowercase, digits and hyphens: the name swarm agent run and --chain take",
     )
     .option("-d, --description <text>", "One line")
     .option(
@@ -510,14 +522,14 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
       );
       const row = await upsertChain(deps, spec, teamId, existing?._id);
       console.log(
-        `${c.green}ok${c.reset} ${row.short_id} ${c.cyan}${row.name}${c.reset}  →  cast agent run ${row.name} "…"`,
+        `${c.green}ok${c.reset} ${row.short_id} ${c.cyan}${row.name}${c.reset}  →  swarm agent run ${row.name} "…"`,
       );
     });
 
   chain
     .command("rm")
     .description("Delete a chain")
-    .argument("<name>", "A chain name (cast agent chain ls lists them)")
+    .argument("<name>", "A chain name (swarm agent chain ls lists them)")
     .action(async (name: string) => {
       const ch = await apiPost(
         deps,
@@ -533,9 +545,9 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
   agent
     .command("run")
     .description(
-      "Run a chain on a task (same as cast exec --chain <name>); prints the last step's output",
+      "Run a chain on a task (same as swarm exec --chain <name>); prints the last step's output",
     )
-    .argument("<chain>", "A chain name (cast agent chain ls lists them)")
+    .argument("<chain>", "A chain name (swarm agent chain ls lists them)")
     .argument("[task...]", stdinText("The task"))
     .option(
       "-C, --dir <path>",
@@ -565,7 +577,7 @@ export function registerAgentCommand(program: Command, deps: GroupDeps): void {
         );
       const dir = options.dir
         ? path.resolve(String(options.dir).replace(/^~/, os.homedir()))
-        : process.env.CODECAST_CWD || process.cwd();
+        : process.env.SWARM_CWD || process.cwd();
       const code = await runChain(deps, chainName, promptFrom(parts), {
         flags: { outputFormat },
         dir,

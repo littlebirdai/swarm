@@ -19,7 +19,7 @@
 // STARTING, not unknown). Requests may be written either case; these builders
 // write snake_case to match what comes back.
 
-import type { CallRecordingStatus } from "@codecast/calls/callRecordings";
+import type { CallRecordingStatus } from "@swarm/calls/callRecordings";
 import { signLivekitJwt } from "./livekitJwt";
 import type { R2Bucket } from "./r2";
 
@@ -83,8 +83,8 @@ export async function livekitTwirp<T = any>(
   const token = await signLivekitJwt({
     apiKey: cfg.apiKey,
     apiSecret: cfg.apiSecret,
-    identity: "codecast-server",
-    name: "codecast",
+    identity: "swarm-server",
+    name: "swarm",
     room: auth.room ?? "",
     grant: auth.grant as Record<string, boolean>,
     ttlSeconds: 60,

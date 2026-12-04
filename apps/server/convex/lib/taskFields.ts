@@ -4,7 +4,7 @@ import {
   LINE_CATEGORIES,
   LINE_READINESS,
   LINE_RISKS,
-} from "@codecast/goals/goalsBrief";
+} from "@swarm/goals/goalsBrief";
 import { resolveCallRef } from "../transcripts";
 import { notFound } from "./auth";
 

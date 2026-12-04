@@ -3,7 +3,7 @@
  * directly (see deviceRouting.test.ts). devices.ts wraps these with DB access.
  *
  * THE INVARIANT this module enforces: a REMOTE box (a Mac mini you explicitly
- * `cast remote move` sessions to) is NEVER auto-selected to own a session while
+ * `swarm remote move` sessions to) is NEVER auto-selected to own a session while
  * a LOCAL device could serve it. Being online does not make the remote eligible —
  * a remote with no checkout for the project is a dead end (it refuses to resume),
  * so auto-routing to it strands the message. The remote owns a session through an
@@ -20,14 +20,14 @@
 export const DEVICE_ONLINE_MS = 2 * 60 * 1000;
 
 // pathUnderRoot and platformCanOpenPath live in the shared contract now
-// (@codecast/cloud-hosts/cloudPlacement) so the web composer and this
+// (@swarm/cloud-hosts/cloudPlacement) so the web composer and this
 // ladder answer "can this machine open that folder" identically. Re-exported
 // so every existing importer keeps its path.
 export {
   pathUnderRoot,
   platformCanOpenPath,
   pathHome,
-} from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudPlacement";
 import {
   pathUnderRoot,
   platformCanOpenPath,
@@ -35,7 +35,7 @@ import {
   machineGoneQuiet,
   cloudHostBootable,
   isReservedDevice,
-} from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudPlacement";
 
 /** Minimal device shape the routing decision needs (a subset of the `devices` row). */
 export type RoutableDevice = {

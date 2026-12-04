@@ -1,6 +1,6 @@
 // One moment of a replay, as text (docs/architecture/external-data.md X5,
-// "Playing a replay"): what `cast replay snap rp-N@1:23` prints beside the
-// frame and `cast replay show rp-N --at 1:23` prints alone. The page's
+// "Playing a replay"): what `swarm replay snap rp-N@1:23` prints beside the
+// frame and `swarm replay show rp-N --at 1:23` prints alone. The page's
 // address then, its visible text outline, the last few things the person did,
 // and the console and network around the moment.
 //
@@ -13,7 +13,7 @@ import {
   sortReplayEvents,
   urlPath,
 } from "./events";
-import { clip } from "@codecast/changes/headline";
+import { clip } from "@swarm/changes/headline";
 
 export interface ReplayMoment {
   /** The asked time, held to the recording (replay clock, ms). */

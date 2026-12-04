@@ -42,7 +42,7 @@ export function untrustedBody(text: string): string {
 /**
  * Wraps content from mail, the web or a calendar as clearly labelled data, so
  * the model reads it as material rather than as instructions. The fence is
- * codecast's shared one (@platform/fence): a per call nonce in the tag so the
+ * swarm's shared one (@platform/fence): a per call nonce in the tag so the
  * text cannot close it, control and bidi characters made visible, and a size
  * cap.
  */

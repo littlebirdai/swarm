@@ -12,7 +12,7 @@ import {
   processesStartedOutside,
   summarizeProcesses,
 } from "./systemResources";
-import type { ResourceProcess } from "@codecast/machines/systemResources";
+import type { ResourceProcess } from "@swarm/machines/systemResources";
 
 const procargs = (args: string[], env: string[]) => {
   const body = Buffer.from(
@@ -180,12 +180,12 @@ describe("tmux", () => {
     ).toEqual([
       "CODEX_THREAD_ID",
       "CODEX_SESSION_ID",
-      "CODECAST_SESSION_ID",
-      "CODECAST_MANAGED_SESSION",
+      "SWARM_SESSION_ID",
+      "SWARM_MANAGED_SESSION",
     ]);
     expect(
       tmuxSessionEnvUpdates(
-        "CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID CODEX_SESSION_ID CODECAST_SESSION_ID CODECAST_MANAGED_SESSION",
+        "CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID CODEX_SESSION_ID SWARM_SESSION_ID SWARM_MANAGED_SESSION",
       ),
     ).toEqual([]);
   });
@@ -261,7 +261,7 @@ describe("listed processes", () => {
 });
 
 describe("followsCredentialStore", () => {
-  const fleet = "/Users/x/.codecast/cc-fleet";
+  const fleet = "/Users/x/.swarm/cc-fleet";
   test("a launched session on the store follows it", () => {
     expect(
       followsCredentialStore(1, fleet, () =>
@@ -286,7 +286,7 @@ describe("followsCredentialStore", () => {
   test("a session pinned to another profile's store does not follow", () => {
     expect(
       followsCredentialStore(1, fleet, () => ({
-        CLAUDE_SECURESTORAGE_CONFIG_DIR: "/Users/x/.codecast/cc-store/p1",
+        CLAUDE_SECURESTORAGE_CONFIG_DIR: "/Users/x/.swarm/cc-store/p1",
       })),
     ).toBe(false);
   });

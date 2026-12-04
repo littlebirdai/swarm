@@ -1,1 +1,1 @@
-export * from "@codecast/messages/session-handoff";
+export * from "@swarm/messages/session-handoff";

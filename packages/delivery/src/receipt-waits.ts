@@ -1,4 +1,4 @@
-import type { PermitsNextRequest } from "@codecast/edge-contract";
+import type { PermitsNextRequest } from "@swarm/edge-contract";
 import { setBoundedMap } from "./journals";
 
 export type ReceiptWaits = ReturnType<typeof makeReceiptWaits>;

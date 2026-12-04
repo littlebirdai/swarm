@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/initiative-slice";
+export * from "@swarm/client-store/initiative-slice";

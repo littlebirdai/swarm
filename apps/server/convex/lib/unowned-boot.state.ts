@@ -1,8 +1,8 @@
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import type {
   OwnedAgent,
   OwnedAgentStatus,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type { Id } from "../_generated/dataModel";
 import { type DbCtx, executionBinding } from "./execution-binding.state";
 

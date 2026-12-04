@@ -38,7 +38,7 @@ concurrency:
 
 env:
   R2_BUCKET: codecast
-  CODECAST_SIGN_IDENTITY: "Developer ID Application: Ashot Petrosian (WRG9THCK9Q)"
+  SWARM_SIGN_IDENTITY: "Developer ID Application: Ashot Petrosian (WRG9THCK9Q)"
   SIGN_TEAM_ID: WRG9THCK9Q
 
 jobs:
@@ -107,9 +107,9 @@ jobs:
             echo "::error::MACOS_SIGN_CERT_P12 and MACOS_SIGN_CERT_PASSPHRASE must both be set"
             exit 1
           fi
-          keychain="$RUNNER_TEMP/codecast-sign.keychain-db"
+          keychain="$RUNNER_TEMP/swarm-sign.keychain-db"
           keychain_password=$(openssl rand -hex 24)
-          cert="$RUNNER_TEMP/codecast-sign.p12"
+          cert="$RUNNER_TEMP/swarm-sign.p12"
           printf '%s' "$CERT_P12_BASE64" | base64 --decode > "$cert"
 
           security create-keychain -p "$keychain_password" "$keychain"
@@ -126,8 +126,8 @@ jobs:
           security list-keychains -d user -s "$keychain" $existing
           echo "SIGN_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
 
-          if ! security find-identity -v -p codesigning | grep -qF "$CODECAST_SIGN_IDENTITY"; then
-            echo "::error::imported keychain does not contain: $CODECAST_SIGN_IDENTITY"
+          if ! security find-identity -v -p codesigning | grep -qF "$SWARM_SIGN_IDENTITY"; then
+            echo "::error::imported keychain does not contain: $SWARM_SIGN_IDENTITY"
             security find-identity -v -p codesigning || true
             exit 1
           fi
@@ -155,22 +155,22 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/web/binaries
-          for artifact in codecast-darwin-arm64 codecast-darwin-x64; do
+          for artifact in swarm-darwin-arm64 swarm-darwin-x64; do
             codesign --verify --strict --verbose=2 "$artifact"
             info=$(codesign -dvv "$artifact" 2>&1)
-            grep -q "^Identifier=sh.codecast.cli$" <<<"$info"
+            grep -q "^Identifier=ai.littlebird.swarm.cli$" <<<"$info"
             grep -q "^TeamIdentifier=$SIGN_TEAM_ID$" <<<"$info"
-            grep -q "^Authority=$CODECAST_SIGN_IDENTITY$" <<<"$info"
-            echo "$artifact: signed by $CODECAST_SIGN_IDENTITY"
+            grep -q "^Authority=$SWARM_SIGN_IDENTITY$" <<<"$info"
+            echo "$artifact: signed by $SWARM_SIGN_IDENTITY"
           done
-          chmod +x codecast-darwin-arm64
-          actual=$(./codecast-darwin-arm64 --version | tr -d '[:space:]')
+          chmod +x swarm-darwin-arm64
+          actual=$(./swarm-darwin-arm64 --version | tr -d '[:space:]')
           if [[ "$actual" != "$RELEASE_VERSION" ]]; then
             echo "::error::darwin-arm64 reports version $actual, expected $RELEASE_VERSION"
             exit 1
           fi
 
-      - name: Verify the embedded cast computer helper
+      - name: Verify the embedded swarm computer helper
         # build-binaries.sh already built, signed and verified the helper; this
         # re-runs the same script with the facts only CI knows — that the bundle
         # inside the shipped binaries is signed by the certificate held in the
@@ -182,7 +182,7 @@ jobs:
           set -euo pipefail
           cd apps/cli
           bun scripts/computer-helper-release.ts verify ../web/binaries \
-            --identity "$CODECAST_SIGN_IDENTITY" \
+            --identity "$SWARM_SIGN_IDENTITY" \
             --team "$SIGN_TEAM_ID" \
             --version "$RELEASE_VERSION"
 
@@ -190,7 +190,7 @@ jobs:
         timeout-minutes: 5
         shell: bash
         env:
-          CODECAST_NO_AUTO_UPDATE: "1"
+          SWARM_NO_AUTO_UPDATE: "1"
         run: |
           set -euo pipefail
           cd apps/cli
@@ -225,7 +225,7 @@ jobs:
           APPLESCRIPT
           approval_pid=$!
           trap 'kill -KILL "$approval_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/browser-approval.log"' EXIT
-          bun scripts/test-browser-branding.ts ../web/binaries/codecast-darwin-arm64
+          bun scripts/test-browser-branding.ts ../web/binaries/swarm-darwin-arm64
 
       - name: Collect browser launch diagnostics
         if: failure()
@@ -265,14 +265,14 @@ jobs:
           cd apps/web/binaries
           manifest='{}'
           for artifact in \
-            codecast-darwin-arm64 \
-            codecast-darwin-x64 \
-            codecast-linux-arm64 \
-            codecast-linux-x64 \
-            codecast-windows-x64.exe; do
+            swarm-darwin-arm64 \
+            swarm-darwin-x64 \
+            swarm-linux-arm64 \
+            swarm-linux-x64 \
+            swarm-windows-x64.exe; do
             sha=$(shasum -a 256 "$artifact" | awk '{print $1}')
             size=$(stat -f%z "$artifact")
-            # The cast computer helper is part of a darwin artifact's identity:
+            # The swarm computer helper is part of a darwin artifact's identity:
             # it is a separately signed app bundle inside the binary that the
             # artifact's own sha256 covers but does not name. computer-helper.json
             # is written by the verify step above, which proved each artifact
@@ -313,8 +313,8 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           path: |
-            apps/web/binaries/codecast-darwin-arm64
-            apps/web/binaries/codecast-darwin-x64
+            apps/web/binaries/swarm-darwin-arm64
+            apps/web/binaries/swarm-darwin-x64
             apps/web/binaries/computer-helper.tar
             apps/web/binaries/computer-helper.json
             ${{ runner.temp }}/release-manifest.json
@@ -340,11 +340,11 @@ jobs:
           sleep 2
           cd apps/web/binaries
           for artifact in \
-            codecast-darwin-arm64 \
-            codecast-darwin-x64 \
-            codecast-linux-arm64 \
-            codecast-linux-x64 \
-            codecast-windows-x64.exe; do
+            swarm-darwin-arm64 \
+            swarm-darwin-x64 \
+            swarm-linux-arm64 \
+            swarm-linux-x64 \
+            swarm-windows-x64.exe; do
             aws s3 cp "$artifact" "s3://$R2_BUCKET/$artifact" \
               --endpoint-url "$R2_ENDPOINT" \
               --content-type application/octet-stream \

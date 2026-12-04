@@ -18,7 +18,7 @@ import {
   unflatten,
   unionBox,
   type Box,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import { BOARD_ART_URLS } from "./boardArtUrls";
 import { wrapRuns, type Run } from "./boardMarks";
 import { colorToken, shapeFill, stickyFill, tint } from "./boardColors";
@@ -27,7 +27,7 @@ import type { BoardEl } from "./boardTypes";
 import { useInboxStore } from "../../store/inboxStore";
 import { pageShareUrl, pageThumbUrl } from "../../lib/publishedPageUrls";
 
-/** A page element's title and the capture `cast publish` took of it, from the page info the board already loaded. */
+/** A page element's title and the capture `swarm publish` took of it, from the page info the board already loaded. */
 function pageInfoOf(slug: string): { title: string; thumb: string | null } {
   const info = (useInboxStore.getState() as any).pageEmbeds?.[slug];
   const ok = info && !info.missing && !info.locked ? info : null;

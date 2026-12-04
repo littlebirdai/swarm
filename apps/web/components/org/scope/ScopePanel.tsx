@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown, Pencil, X } from "lucide-react";
 import { cn } from "../../../lib/utils";
-import { objectHref } from "@codecast/entities";
+import { objectHref } from "@swarm/entities";
 import { useLineOpen } from "../lines/lineOpen";
 import { TaskListContent } from "../../../app/tasks/page";
 import type { ScopeRef } from "../../../hooks/useScopeQueries";
@@ -42,13 +42,13 @@ import {
   standingLineFor,
   standingLineStale,
   type StandingLine,
-} from "@codecast/org/briefStanding";
+} from "@swarm/org/briefStanding";
 import {
   parsePlaybook,
   playbookIsEmpty,
   roleWakeOf,
   type RoleWake,
-} from "@codecast/org/rolePlaybook";
+} from "@swarm/org/rolePlaybook";
 import { RolePlaybook, RoleWakeLine } from "./RolePlaybook";
 import { ScopeSettings } from "./ScopeSettings";
 import { ScopeLineTab } from "./ScopeLineTab";

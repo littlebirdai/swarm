@@ -1,5 +1,5 @@
 // The Sentry adapter (docs/architecture/external-data.md X7). Sentry already
-// groups errors into issues, so codecast mirrors issues rather than counting
+// groups errors into issues, so swarm mirrors issues rather than counting
 // occurrences: each read hands an issue's whole state (count, users, first and
 // last seen, level, release, status) to ingest.mirrorGroups, which folds it
 // into the issue's event_groups row under the mirror rule in
@@ -66,7 +66,7 @@ import {
   type ImportOutcome,
   type VendorRecording,
 } from "./vendorReplay";
-import type { RrwebEvent } from "@codecast/replay/rrweb";
+import type { RrwebEvent } from "@swarm/replay/rrweb";
 import { HOUR_MS } from "../lib/ingestGroups";
 import { auditOutsideCall, grantUrlFor, type OutsideCall } from "./app";
 import { scopeArgs } from "../ingest";
@@ -74,7 +74,7 @@ import {
   VENDOR_ACTIONS,
   sentryStatusAction,
   writeRefusal,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import {
   FETCH_TIMEOUT_MS,
   type IssueStatus,
@@ -922,7 +922,7 @@ export const issueTarget = internalQuery({
   },
 });
 
-/** A recording a Sentry event names, linked to its group so `cast replay show` can import it (X5). */
+/** A recording a Sentry event names, linked to its group so `swarm replay show` can import it (X5). */
 export const linkIssueReplay = internalMutation({
   args: {
     source_id: v.id("event_sources"),

@@ -24,7 +24,7 @@ import {
   undecidedSetupFeatures,
   workspaceFeatureState,
   type TeamFeatureKey,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import { TeamCrest } from "../../components/team/TeamCrest";
 import { activeTeamIdOf } from "../../lib/activeTeam";
 import { RisingCard } from "../../components/RisingCard";
@@ -266,7 +266,7 @@ function showSetupOffer(o: SetupOffer, open: () => void, record = true) {
             tone="strong"
           />
         }
-        title="Turn on all of Codecast"
+        title="Turn on all of Swarm"
         lines={[
           `${o.team.name} has ${listNames(o.names)} off.`,
           "One step turns them on for the whole team.",

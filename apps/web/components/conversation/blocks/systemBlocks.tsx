@@ -26,7 +26,7 @@ import {
 } from "../../monitorRows";
 import { WorkflowRunNodes } from "../../WorkflowRunNodes";
 import { wfStatusMeta, wfFmtTokens } from "../../../lib/workflowRun";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { copyToClipboard } from "../../../lib/utils";
 import {
   useRunWorkflow,
@@ -50,18 +50,18 @@ import {
   type ChatWakePrompt,
   type HuddleSummaryTag,
 } from "../../sessionMessage";
-import { CLOUD_AGENT_ACTION_SUBTYPE } from "@codecast/agent-clients/cloudAgents";
+import { CLOUD_AGENT_ACTION_SUBTYPE } from "@swarm/agent-clients/cloudAgents";
 import {
   stripCompactionProvenance,
   parseScheduledTask,
   type ScheduledTaskFrame,
   type WaitingSession,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import {
   sessionEscalationCaption,
   type SessionEscalationMessage,
-} from "@codecast/messages/sessionEscalation";
-import { parseHuddleDigestContent } from "@codecast/calls/huddleDigest";
+} from "@swarm/messages/sessionEscalation";
+import { parseHuddleDigestContent } from "@swarm/calls/huddleDigest";
 import { RoleFace } from "../../org/RoleFace";
 import { CallTranscriptDisclosure } from "../../calls/TranscriptTurns";
 import { CallVideoStretchChip } from "../../calls/CallVideoStretchChip";
@@ -91,7 +91,7 @@ import { DeliveryFailedBlock } from "./deliveryFailedBlock";
 import {
   DELIVERY_FAILED_SUBTYPE,
   parseDeliveryFailedNotice,
-} from "@codecast/sessions/deliveryFailed";
+} from "@swarm/sessions/deliveryFailed";
 import { UserIcon } from "./shared";
 import {
   agentBorderMap,
@@ -1024,7 +1024,7 @@ function SwitchDivider({
 // R1, revised): the role's face, who moved what where, the whole line as
 // markdown, the time. The same divider in the child's thread and the role's;
 // `conversationShortId` says which side the reader is on.
-// The verb that wrote these machine messages (cast escalate) is gone; the
+// The verb that wrote these machine messages (swarm escalate) is gone; the
 // divider renders the old threads that still carry them.
 export function EscalationDivider({
   escalation,
@@ -1079,7 +1079,7 @@ export function ReviveDivider({
           ? "turn cut by the machine move · continued"
           : "restarted after the agent process exited"
       }
-      content="Codecast sent the agent:"
+      content="Swarm sent the agent:"
       extra={content}
       timestamp={timestamp}
       lead={<RefreshCw className="w-3 h-3" strokeWidth={2.2} />}
@@ -1088,7 +1088,7 @@ export function ReviveDivider({
 }
 
 // A session whose context filled and could not be compacted, restarted by
-// codecast in a fresh context (convex handoff.recoverContext). Same session:
+// swarm in a fresh context (convex handoff.recoverContext). Same session:
 // one line in its thread, opening to the brief the fresh agent started from.
 export function ContextRecoveryDivider({
   recovery,
@@ -1609,7 +1609,7 @@ export function ScheduleWakeupBlock({
   );
 }
 
-// What a `cast send --fyi` / `--done` asks back, on the card's header.
+// What a `swarm send --fyi` / `--done` asks back, on the card's header.
 const SESSION_INTENT_TAG: Record<string, { label: string; tip: string }> = {
   inform: { label: "FYI", tip: "Sent for information: needs no reply" },
   done: { label: "Done", tip: "Closes the exchange: not to be answered" },
@@ -1640,7 +1640,7 @@ export function SessionMessageBlock({
   const relativeTime = useRelativeTime();
   // The SAME card renders an inter-agent teammate broadcast and a subagent's report to the
   // session that launched it — only slightly distinct: a Users icon + "From teammate" + the
-  // sender's own color, or a Bot icon + "Report from" + violet, vs. cast send's
+  // sender's own color, or a Bot icon + "Report from" + violet, vs. swarm send's
   // CornerDownRight + "Message from" + fixed cyan. Neither a teammate id nor a subagent name
   // is a real session, so both render as a plain badge (not an EntityIdPill) that clicks
   // through when the sender resolves to a conversation. A teammate's summary attribute rides
@@ -1668,7 +1668,7 @@ export function SessionMessageBlock({
       ? "text-sol-violet/70"
       : "text-sol-cyan/70";
   // Where the message was WRITTEN. A named sender carries its conversation on
-  // linkToConversationId; a `cast send` names its sender by short id, which the
+  // linkToConversationId; a `swarm send` names its sender by short id, which the
   // server resolves. Either way the jump lands on the turn that ran the send,
   // not at the tail of the sender's thread — see useJumpToSendingMessage.
   const senderRef =
@@ -1820,7 +1820,7 @@ export function SessionMessageBlock({
 // ── Team chat: the anchor's inbound wake and its outbound reply ─────────────
 // A mention in team chat wakes the anchor session with a plain-text prompt
 // (convex/chatWakePrompts.ts buildAnchorWake): the channel, who asked, the quoted thread,
-// and the `cast chat reply` it should run. The transcript shows the exchange
+// and the `swarm chat reply` it should run. The transcript shows the exchange
 // the way chat does — a channel pill, the thread's lines by speaker — and hides
 // the framing that exists only to brief the agent.
 
@@ -1860,7 +1860,7 @@ export function ChatChannelPill({
 }
 
 // A huddle that ended in this session's room. The same turn woke the agent
-// with the summary and the `cast call` pointer; this renders it the way the
+// with the summary and the `swarm call` pointer; this renders it the way the
 // human should read it — the digest, and the transcript unfoldable under it.
 export function HuddleSummaryBlock({
   huddle,
@@ -2339,7 +2339,7 @@ function SystemBlockImpl({
     );
   }
 
-  // A cloud agent action's result (Create PR, Apply, Archive): codecast says it, not the agent.
+  // A cloud agent action's result (Create PR, Apply, Archive): swarm says it, not the agent.
   if (subtype === CLOUD_AGENT_ACTION_SUBTYPE && content) {
     return (
       <div

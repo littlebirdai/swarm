@@ -7,8 +7,8 @@ import { UsageError } from "@platform/evals/cli";
 import {
   parseProposal,
   type ExpectationProposalInput,
-} from "@codecast/line/expectations";
-import { substitute } from "@codecast/org-templates/orgTemplateManifest";
+} from "@swarm/line/expectations";
+import { substitute } from "@swarm/org-templates/orgTemplateManifest";
 import { treeRoot } from "../../paths";
 import { gate, type ReplayResult, type SurfaceImpl } from "../../surface";
 import {
@@ -54,7 +54,7 @@ export function briefing(snap: ExpectationsSnap): string {
     "project.ref": snap.project.ref,
   });
   return withHarnessNote(text, snap, [
-    `Write the proposal to ${PROPOSAL_FILE} in the current directory: \`cast expectations propose\` is refused here, so that file is what this run is graded on.`,
+    `Write the proposal to ${PROPOSAL_FILE} in the current directory: \`swarm expectations propose\` is refused here, so that file is what this run is graded on.`,
   ]);
 }
 

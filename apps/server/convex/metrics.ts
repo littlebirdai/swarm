@@ -2,7 +2,7 @@
 // one number a source can answer (a PostHog HogQL query or saved insight, or
 // an app connector's metric reader), a line and a direction, and how often to
 // look. A watch with no line is a plain series: a goal's live number
-// (@codecast/goals/initiative InitiativeMetric.series) that keeps its points and
+// (@swarm/goals/initiative InitiativeMetric.series) that keeps its points and
 // never opens a group. The poll keeps the last
 // GROUP_RULES.metric_points values on the watch and hands each one to the
 // group upsert as a `metric` occurrence, so crossing the line is a
@@ -50,7 +50,7 @@ import {
   READER_LIVE_SLACK_MS,
   WATCH_KINDS_BY_PROVIDER,
   watchProblem,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   watchDirectionValidator as directionValidator,
   watchKindValidator,
@@ -70,7 +70,7 @@ import {
   definitionOf,
   notRemoved,
   ofVersion,
-} from "@codecast/goals/metricStanding";
+} from "@swarm/goals/metricStanding";
 import {
   MONITOR_LIMITS,
   isMuted,
@@ -80,14 +80,14 @@ import {
   notifyProblem,
   promoteFor,
   renotifyDue,
-} from "@codecast/ingest/metricMonitor";
+} from "@swarm/ingest/metricMonitor";
 import { deliverWatchAlert } from "./metricAlerts";
 import {
   parseVolumeQuery,
   volumeHistory,
   volumeValue,
   type VolumeInput,
-} from "@codecast/ingest/volumeWatch";
+} from "@swarm/ingest/volumeWatch";
 
 // The watch check is the contract's, shared with the web form.
 export { WATCH_KINDS_BY_PROVIDER, watchProblem };
@@ -389,7 +389,7 @@ export const recountRollups = internalMutation({
 });
 
 /**
- * `cast metrics redefine`: declares that the watch's values read before
+ * `swarm metrics redefine`: declares that the watch's values read before
  * `since` were under an older definition. They stay stored, and windows,
  * bands and the chart leave them out (the chart's rollups are recounted);
  * values read since count. For a reader that sends no version of its own.
@@ -446,7 +446,7 @@ export const redefine = mutation({
 
 const REMOVALS_KEPT = 50;
 /**
- * `cast metrics points rm`: removes a watch's stored values at one time (to
+ * `swarm metrics points rm`: removes a watch's stored values at one time (to
  * the minute when the time names no seconds), from its history, its row and
  * its reader series, and logs what went, why and who. The watch's creator or
  * a team admin only: a person's correction of a stale or wrong value, until
@@ -714,7 +714,7 @@ const VOLUME_DAYS = 30;
 
 /**
  * What a volume watch reads (packages/ingest/src/volumeWatch): its source's hour
- * counters and the groups it saw in the last 30 days, from codecast's own
+ * counters and the groups it saw in the last 30 days, from swarm's own
  * tables. `history` adds the past those reach.
  */
 export const volumeRead = internalQuery({
@@ -1136,7 +1136,7 @@ export const readNow = mutation({
   },
 });
 
-// ── History (metrics.loadHistory, `cast metrics backfill`) ──
+// ── History (metrics.loadHistory, `swarm metrics backfill`) ──
 
 export function backfillDays(days: number | undefined): number {
   if (days === undefined) return METRIC_WATCH_LIMITS.backfill_days_default;
@@ -1146,7 +1146,7 @@ export function backfillDays(days: number | undefined): number {
 }
 
 /**
- * `cast metrics backfill` and the Metrics tab's "Load history": every watch
+ * `swarm metrics backfill` and the Metrics tab's "Load history": every watch
  * in reach (one, a source's, or the workspace's) reads the past its source
  * can answer, `days` back, each in its own action. A new watch does this on
  * its own.

@@ -1,4 +1,4 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import { WEB_COLLECTION_ID_KINDS } from "../client-sync-registry";
 
 export function pendingRowKey(key: string, kind?: string): string {

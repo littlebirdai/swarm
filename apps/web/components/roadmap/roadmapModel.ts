@@ -16,8 +16,8 @@ import type {
   InitiativeOwner,
   InitiativeRow,
   InitiativeStatus,
-} from "@codecast/goals/initiative";
-import { isOnProjectBoard } from "@codecast/tasks";
+} from "@swarm/goals/initiative";
+import { isOnProjectBoard } from "@swarm/tasks";
 import { initiativeEnded } from "../../lib/initiatives";
 import type { CompanyDoc, DocGoal, DocProject } from "../company/companyModel";
 import type {

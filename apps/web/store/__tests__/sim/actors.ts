@@ -8,7 +8,7 @@
 //           which reaches dispatch:dispatch through the window's _dispatch
 //   daemon  the mutation names apps/cli/src/syncService.ts sends, under
 //           the user's api token (token principal)
-//   agent   chat:sendMessage with origin "agent", as `cast chat send` from a session
+//   agent   chat:sendMessage with origin "agent", as `swarm chat send` from a session
 //   admin   teams:removeMember as the team's admin
 //   clock   moves the virtual clock; what comes due runs at the next step
 //
@@ -17,8 +17,8 @@
 // raises ("sim client: ...", "sim server: ...", "sim ctx: ...") is a harness
 // gap and propagates.
 
-import type { SimClient } from "@codecast/convex/convex/simBackend.testing";
-import { type AgentStatus } from "@codecast/sessions/agentStatus";
+import type { SimClient } from "@swarm/convex/convex/simBackend.testing";
+import { type AgentStatus } from "@swarm/sessions/agentStatus";
 import { performRedo, performUndo } from "../../undoStack";
 import type { RealmWindow } from "./realm";
 import { daemonDeviceFor, sessionIdFor, type SimWorld } from "./world";
@@ -68,7 +68,7 @@ export interface DaemonActor {
 }
 
 export interface AgentActor {
-  /** `thread`: the label of the root to reply under, as `cast chat send --thread <root>` does. */
+  /** `thread`: the label of the root to reply under, as `swarm chat send --thread <root>` does. */
   says(
     channel: string,
     text: string,

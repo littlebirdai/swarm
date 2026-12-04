@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
     />
-    <title>Codecast: all your coding agents in one workspace</title>
+    <title>Swarm: all your coding agents in one workspace</title>
     <!-- Safari on iOS draws its native "Open in the App Store" strip from this; the id matches SITE_LINKS.appStore. -->
     <meta name="apple-itunes-app" content="app-id=6757820850" />
     <meta
@@ -15,30 +15,36 @@
     />
     <meta
       property="og:title"
-      content="Codecast: all your coding agents in one workspace"
+      content="Swarm: all your coding agents in one workspace"
     />
     <meta
       property="og:description"
       content="Your team and its coding agents in one workspace. Every Claude Code, Codex, Cursor, OpenCode and pi session, searchable and linked to the code it wrote."
     />
-    <meta property="og:site_name" content="codecast" />
+    <meta property="og:site_name" content="Swarm" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://codecast.sh" />
-    <meta property="og:image" content="https://codecast.sh/logo-final.png" />
+    <meta property="og:url" content="https://swarm.littlebird.ai" />
+    <meta
+      property="og:image"
+      content="https://swarm.littlebird.ai/logo-final.png"
+    />
     <meta name="twitter:card" content="summary" />
     <meta
       name="twitter:title"
-      content="Codecast: all your coding agents in one workspace"
+      content="Swarm: all your coding agents in one workspace"
     />
     <meta
       name="twitter:description"
       content="Your team and its coding agents in one workspace. Every Claude Code, Codex, Cursor, OpenCode and pi session, searchable and linked to the code it wrote."
     />
-    <meta name="twitter:image" content="https://codecast.sh/logo-final.png" />
+    <meta
+      name="twitter:image"
+      content="https://swarm.littlebird.ai/logo-final.png"
+    />
     <link
       rel="alternate"
       type="application/rss+xml"
-      title="Codecast blog"
+      title="Swarm blog"
       href="/blog/rss.xml"
     />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -46,7 +52,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Published pages frame from the edge: connect before the first embed asks. -->
-    <link rel="preconnect" href="https://a.codecast.sh" />
+    <link rel="preconnect" href="https://a.swarm.littlebird.ai" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -70,7 +76,7 @@
         if (location.pathname === "/") return;
         // A share link is mostly opened by people who have never used the
         // app: with no saved choice, the page follows their system.
-        var saved = localStorage.getItem("codecast-theme");
+        var saved = localStorage.getItem("swarm-theme");
         var theme =
           saved ||
           (location.pathname.indexOf("/share/") === 0 &&
@@ -82,12 +88,12 @@
         // the system asks for: the loader before it must not flash light.
         if (location.pathname.indexOf("/meet/") === 0) theme = "dark";
         document.documentElement.classList.add(theme);
-        var visualStyle = localStorage.getItem("codecast-visual-style");
+        var visualStyle = localStorage.getItem("swarm-visual-style");
         // Modern has its own key (components/ThemeProvider.tsx says why) and
         // sits on Classic, so it never carries the Minimal class. With the key
         // unset Modern is the default, except for an old Minimal choice
         // (lib/modernStyle.ts).
-        var modern = localStorage.getItem("codecast-modern-style");
+        var modern = localStorage.getItem("swarm-modern-style");
         var minimal = visualStyle === "minimal" || visualStyle === "codex";
         if (modern === "1" || (modern === null && !minimal)) {
           document.documentElement.classList.add("modern-style");
@@ -97,7 +103,7 @@
         // The color theme, as ThemeProvider cached it (lib/theme/colorTheme.ts),
         // or the default one when nothing is cached (plugins/colorThemeBoot.ts).
         try {
-          var cachedTheme = localStorage.getItem("codecast-color-theme");
+          var cachedTheme = localStorage.getItem("swarm-color-theme");
           var themeVars =
             (cachedTheme
               ? JSON.parse(cachedTheme)
@@ -120,8 +126,8 @@
       // A see-through desktop window (the shell's --transparent-window: the
       // palette, the rings, the agent dock) paints nothing while it boots.
       if (
-        window.__CODECAST_ELECTRON__ &&
-        window.__CODECAST_ELECTRON__.isTransparentWindow
+        window.__SWARM_ELECTRON__ &&
+        window.__SWARM_ELECTRON__.isTransparentWindow
       ) {
         document.documentElement.classList.add("transparent-window");
       }
@@ -526,7 +532,7 @@
       </div>
     </div>
     <div id="cc-handoff">
-      <div class="card" role="dialog" aria-label="Opened in Codecast desktop">
+      <div class="card" role="dialog" aria-label="Opened in Swarm desktop">
         <button
           class="dismiss"
           data-cc-handoff-action="browser"
@@ -561,7 +567,7 @@
             </svg>
           </span>
           <div>
-            <div class="title">Opened in Codecast desktop</div>
+            <div class="title">Opened in Swarm desktop</div>
             <div class="sub">This page was sent to the app.</div>
           </div>
         </div>
@@ -584,7 +590,7 @@
         </p>
         <label class="always">
           <input type="checkbox" data-cc-handoff-action="always" />
-          Always open Codecast links in browser
+          Always open Swarm links in browser
         </label>
       </div>
     </div>

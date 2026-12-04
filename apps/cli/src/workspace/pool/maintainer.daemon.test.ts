@@ -12,7 +12,7 @@ import * as path from "node:path";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../../test-helpers/codecastDir.js";
+} from "../../test-helpers/swarmDir.js";
 import { startPoolMaintainer } from "./maintainer.js";
 import { recordWorkspaceCreate } from "./demand.js";
 
@@ -205,7 +205,7 @@ describe("startPoolMaintainer — re-arm after a claim in another process", () =
     const before = calls.length;
     expect(calls.at(-1)!.size).toBe(0);
 
-    // This is what `cast ws acquire` in a separate process writes.
+    // This is what `swarm ws acquire` in a separate process writes.
     await recordWorkspaceCreate(repoRoot);
 
     const deadline = Date.now() + 5_000;

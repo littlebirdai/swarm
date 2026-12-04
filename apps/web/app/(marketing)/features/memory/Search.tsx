@@ -229,7 +229,7 @@ export function SearchLayer() {
       <Shot
         className="mb-5"
         src="/features/memory/search-page.webp"
-        alt="Codecast's Search page: a search box reading Search sessions with phrases, file:, pr:, commit:, filters for Scope (Everyone, Only mine), Match in (Everything, My prompts), Time (All time, 7d, 30d, 90d) and Sort (Recent, Relevant), and operator chips file:, commit:, pr:, label:, author:, repo:, after:, before:"
+        alt="Swarm's Search page: a search box reading Search sessions with phrases, file:, pr:, commit:, filters for Scope (Everyone, Only mine), Match in (Everything, My prompts), Time (All time, 7d, 30d, 90d) and Sort (Recent, Relevant), and operator chips file:, commit:, pr:, label:, author:, repo:, after:, before:"
         width={1600}
         height={760}
         caption="The Search page before you type. Each chip drops its operator into the box."

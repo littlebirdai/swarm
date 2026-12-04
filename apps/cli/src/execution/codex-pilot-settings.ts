@@ -1,8 +1,8 @@
 import type {
   ProviderAdapterClient,
   ProviderOwnedSession,
-} from "@codecast/provider-adapter";
-import type { StartSpec, ResumeSpec } from "@codecast/provider-contract";
+} from "@swarm/provider-adapter";
+import type { StartSpec, ResumeSpec } from "@swarm/provider-contract";
 import type { OwnedWorktreeInfo } from "./driver.js";
 import {
   CodexPilotLeaseLost,
@@ -11,25 +11,22 @@ import {
 import type { OwnedAccount } from "./provider-env.js";
 import { realpathSync, statSync } from "node:fs";
 import { agentSpawnPath } from "../agentSpawnPath.js";
-import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
+import { argumentValidationProblem } from "@swarm/convex-errors/convexErrors";
 import {
   OWNED_RUNTIMES,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
-import type {
-  ClaimGrant,
-  PromptCommandPumpFacade,
-} from "@codecast/edge-client";
-import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
+} from "@swarm/agent-clients/executionBinding";
+import type { ClaimGrant, PromptCommandPumpFacade } from "@swarm/edge-client";
+import type { startRelayLiveness } from "@swarm/edge-client/relay-liveness";
 import {
   EDGE_PROTOCOL_VERSION,
   type CanonicalEvent,
   type EdgeJson,
-} from "@codecast/edge-contract";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
-import type { StableLaunchPrefs } from "@codecast/snippets/stableContext";
+} from "@swarm/edge-contract";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
+import type { StableLaunchPrefs } from "@swarm/snippets/stableContext";
 import type { ParsedMessage } from "../parser.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { withWorktreeConfig } from "../worktreeEnv.js";
 import { deliveryFence } from "./codex-pilot-delivery.js";
@@ -157,8 +154,7 @@ export function ownedProfiles(options: PilotOptions) {
   return {
     immediate: [] as readonly OwnedRuntimeProfile[],
     gated: async (): Promise<readonly OwnedRuntimeProfile[]> => {
-      const { MIN_PROVIDER_VERSIONS } =
-        await import("@codecast/provider-adapter");
+      const { MIN_PROVIDER_VERSIONS } = await import("@swarm/provider-adapter");
       const profiles: OwnedRuntimeProfile[] = [
         codexOwnedProfile(
           options,
@@ -300,8 +296,8 @@ export function startOwnedRelayContact(
   if (!bearer) return;
   const launchRelayPublisher = () => {
     void Promise.all([
-      import("@codecast/edge-client"),
-      import("@codecast/edge-client/relay-liveness"),
+      import("@swarm/edge-client"),
+      import("@swarm/edge-client/relay-liveness"),
     ])
       .then(([{ createHttpEdgeTransport }, { startRelayLiveness }]) => {
         if (signal.aborted) return;

@@ -1,19 +1,19 @@
-// `cast sources` (docs/architecture/external-data.md X1, X10): the feeds of
+// `swarm sources` (docs/architecture/external-data.md X1, X10): the feeds of
 // errors, jobs, checks and metrics into a workspace.
 //
-//   cast sources ls | show <source> | add <provider> [name] | key rotate <source>
-//   cast sources pause|resume|rm <source> | test <source> [--key -]
+//   swarm sources ls | show <source> | add <provider> [name] | key rotate <source>
+//   swarm sources pause|resume|rm <source> | test <source> [--key -]
 //
 // Routes: /cli/sources/* in http.ts (ingest.ts). A keyed source (sdk, http)
 // gets a write-only ingest key, printed once by add and by key rotate; only
 // its hash is stored. A sentry, posthog or app source reads through the
-// workspace's connection, made with `cast integrations connect <provider>`;
+// workspace's connection, made with `swarm integrations connect <provider>`;
 // an app source given --base-url makes that connection itself, with no
-// secret (codecast signs every request, X8).
+// secret (swarm signs every request, X8).
 //
 // add and key rotate also record the source (and a key) in the checkout's
-// codecast.json, the committed config a product reads instead of env vars
-// (codecastJson.ts).
+// swarm.json, the committed config a product reads instead of env vars
+// (swarmJson.ts).
 import type { Command } from "commander";
 import type { PublishDeps } from "./castApi.js";
 import { fmt } from "./colors.js";
@@ -32,10 +32,10 @@ import {
 } from "./externalDataCli.js";
 import { stdinText } from "./sendBody.js";
 import {
-  codecastJsonPath,
+  swarmJsonPath,
   committedIngestKey,
-  writeCodecastJson,
-} from "./codecastJson.js";
+  writeSwarmJson,
+} from "./swarmJson.js";
 import { lineProjectFor } from "./lineScope.js";
 import {
   ADDABLE_SOURCE_PROVIDERS,
@@ -47,11 +47,8 @@ import {
   eventNameRows,
   type EventNameCounts,
   type SourceProvider,
-} from "@codecast/ingest/ingest";
-import {
-  replayBackfillLine,
-  type ReplayBackfill,
-} from "@codecast/replay/replay";
+} from "@swarm/ingest/ingest";
+import { replayBackfillLine, type ReplayBackfill } from "@swarm/replay/replay";
 
 export interface SourceRow {
   _id: string;
@@ -73,11 +70,11 @@ export interface SourceRow {
   promote?: string[];
   fingerprint_prefix?: string;
   config?: Record<string, unknown>;
-  /** A PostHog or Sentry source's bulk import of its recordings (`cast replay import`). */
+  /** A PostHog or Sentry source's bulk import of its recordings (`swarm replay import`). */
   replay_backfill?: ReplayBackfill;
 }
 
-/** `cast sources add` flags: the shared ones, plus one per SOURCE_CONFIG_FIELDS entry, keyed by commander's name for it. */
+/** `swarm sources add` flags: the shared ones, plus one per SOURCE_CONFIG_FIELDS entry, keyed by commander's name for it. */
 export interface SourceAddOptions {
   project?: string;
   baseUrl?: string;
@@ -108,7 +105,7 @@ export function sourceConfigFromFlags(
   return config;
 }
 
-/** The wire body for `cast sources add`, or the one line that says what is wrong. */
+/** The wire body for `swarm sources add`, or the one line that says what is wrong. */
 export function sourceAddBody(
   providerRaw: string,
   name: string | undefined,
@@ -117,7 +114,7 @@ export function sourceAddBody(
   const provider = providerRaw.trim().toLowerCase();
   if ((SYSTEM_SOURCE_PROVIDERS as readonly string[]).includes(provider)) {
     throw new Error(
-      `codecast creates the ${provider} source itself: ${GITHUB_CI_SOURCE_NAME} appears the first time CI on a repository's default branch reports, and triggers name it with --source ${GITHUB_CI_SOURCE_NAME}`,
+      `swarm creates the ${provider} source itself: ${GITHUB_CI_SOURCE_NAME} appears the first time CI on a repository's default branch reports, and triggers name it with --source ${GITHUB_CI_SOURCE_NAME}`,
     );
   }
   if (!(ADDABLE_SOURCE_PROVIDERS as readonly string[]).includes(provider)) {
@@ -154,11 +151,11 @@ function appBaseUrl(provider: string, raw: unknown): { base_url?: string } {
 }
 
 /**
- * Record a source (and a keyed source's new key) in codecast.json, and say
+ * Record a source (and a keyed source's new key) in swarm.json, and say
  * what was written. The file holds nothing secret, so it is meant to be
  * committed; the product reads it instead of env vars.
  */
-export function recordInCodecastJson(
+export function recordInSwarmJson(
   source: Pick<SourceRow, "name" | "short_id" | "workspace">,
   opts: {
     cwd: string;
@@ -167,15 +164,15 @@ export function recordInCodecastJson(
     endpoint: string;
   },
 ): string {
-  const file = codecastJsonPath(opts.cwd, opts.write);
+  const file = swarmJsonPath(opts.cwd, opts.write);
   if (!file)
     return opts.write === false
       ? ""
       : fmt.muted(
-          "  Not in a checkout, so no codecast.json was written: pass --write <path> to record it.",
+          "  Not in a checkout, so no swarm.json was written: pass --write <path> to record it.",
         );
   if (!source.workspace) return "";
-  const out = writeCodecastJson(file, {
+  const out = writeSwarmJson(file, {
     name: source.name,
     source: { id: source.short_id, workspace: source.workspace },
     ingestKey: opts.ingestKey,
@@ -221,7 +218,7 @@ export function formatSourceList(
   now: number = Date.now(),
 ): string {
   if (rows.length === 0)
-    return "No sources. Add one: cast sources add sdk <name>";
+    return "No sources. Add one: swarm sources add sdk <name>";
   return rows.flatMap((s) => sourceHead(s, now)).join("\n");
 }
 
@@ -233,7 +230,7 @@ export function formatSourceDetail(
   if (s.keyed)
     lines.push(
       fmt.muted(
-        `  ingest key ${s.key_prefix ?? "?"}… (cast sources key rotate ${s.name} for a new one)`,
+        `  ingest key ${s.key_prefix ?? "?"}… (swarm sources key rotate ${s.name} for a new one)`,
       ),
     );
   if (s.last_poll_at)
@@ -274,17 +271,17 @@ export function formatNewKey(
     `  ${key}`,
     "",
     fmt.muted(
-      `  The SDK reads it from codecast.json; any HTTP client POSTs batches to ${siteUrl}/cli/ingest/<key>.`,
+      `  The SDK reads it from swarm.json; any HTTP client POSTs batches to ${siteUrl}/cli/ingest/<key>.`,
     ),
-    fmt.muted(`  Check it: cast sources test ${source.name} --key -`),
+    fmt.muted(`  Check it: swarm sources test ${source.name} --key -`),
   ].join("\n");
 }
 
 /** One harmless batch: a counted event, never stored or announced. */
 export function testBatch(now: number = Date.now()) {
   return {
-    sdk: { name: "cast", version: "1" },
-    items: [{ type: "event", name: "codecast.test", at: now }],
+    sdk: { name: "swarm", version: "1" },
+    items: [{ type: "event", name: "swarm.test", at: now }],
   };
 }
 
@@ -331,7 +328,7 @@ export function registerSourcesCommand(
   const add = sources
     .command("add")
     .description(
-      `Add a source (${ADDABLE_SOURCE_PROVIDERS.join(", ")}). sdk and http print their ingest key once; sentry, posthog and app read through the workspace's connection, which holds the host, base url and secret (cast integrations connect <provider>)`,
+      `Add a source (${ADDABLE_SOURCE_PROVIDERS.join(", ")}). sdk and http print their ingest key once; sentry, posthog and app read through the workspace's connection, which holds the host, base url and secret (swarm integrations connect <provider>)`,
     )
     .argument("<provider>", ADDABLE_SOURCE_PROVIDERS.join(" | "))
     .argument(
@@ -363,13 +360,13 @@ export function registerSourcesCommand(
     )
     .option(
       "--base-url <url>",
-      "app: where the app answers; connects it with no secret, since codecast signs every request",
+      "app: where the app answers; connects it with no secret, since swarm signs every request",
     )
     .option(
       "--write <path>",
-      "The codecast.json to record the source in (default: the nearest one up to the checkout root, else the root's)",
+      "The swarm.json to record the source in (default: the nearest one up to the checkout root, else the root's)",
     )
-    .option("--no-write", "Record nothing in codecast.json")
+    .option("--no-write", "Record nothing in swarm.json")
     .option(...TEAM_OPTION)
     .option(...JSON_OPTION)
     .action(
@@ -399,11 +396,11 @@ export function registerSourcesCommand(
         );
         const source: SourceRow = result.source;
         const { siteUrl } = deps.getCliEndpoint();
-        // Keyed sources and app connectors are what a product reads codecast.json for.
+        // Keyed sources and app connectors are what a product reads swarm.json for.
         const recorded =
           KEYED_SOURCE_PROVIDERS.includes(source.provider) ||
           source.provider === "app"
-            ? recordInCodecastJson(source, {
+            ? recordInSwarmJson(source, {
                 cwd: process.cwd(),
                 write: o.write,
                 ingestKey: result.ingest_key,
@@ -415,7 +412,7 @@ export function registerSourcesCommand(
           if (result.ingest_key)
             return `${formatNewKey(source, result.ingest_key, siteUrl)}${tail}`;
           if (source.provider === "app" && body.base_url) {
-            return `${fmt.success(source.short_id)} ${source.name} (app, signed: no secret)${tail}\n${fmt.muted("  Deploy the app with codecast.json and verify the signature (@platform/analytics/codecast-verify), then: cast connector refresh " + source.name)}`;
+            return `${fmt.success(source.short_id)} ${source.name} (app, signed: no secret)${tail}\n${fmt.muted("  Deploy the app with swarm.json and verify the signature (@platform/analytics/swarm-verify), then: swarm connector refresh " + source.name)}`;
           }
           // The connect command names the same workspace the source landed in.
           const where = source.workspace?.startsWith("user:")
@@ -423,7 +420,7 @@ export function registerSourcesCommand(
             : `--team ${o.team && o.team !== "personal" ? o.team : "<name>"}`;
           const connect = KEYED_SOURCE_PROVIDERS.includes(source.provider)
             ? ""
-            : `\n${fmt.muted(source.provider === "app" ? `  Reads through the workspace's app connection: pass --base-url, or cast integrations connect app ${where} --base-url <url> --signed` : `  Reads through the workspace's ${source.provider} connection: cast integrations connect ${source.provider} ${where}`)}`;
+            : `\n${fmt.muted(source.provider === "app" ? `  Reads through the workspace's app connection: pass --base-url, or swarm integrations connect app ${where} --base-url <url> --signed` : `  Reads through the workspace's ${source.provider} connection: swarm integrations connect ${source.provider} ${where}`)}`;
           return `${fmt.success(source.short_id)} ${source.name} (${source.provider})${connect}${tail}`;
         });
       },
@@ -438,9 +435,9 @@ export function registerSourcesCommand(
     .argument("<source>", "Name or src-N")
     .option(
       "--write <path>",
-      "The codecast.json to record the new key in (default: the nearest one up to the checkout root, else the root's)",
+      "The swarm.json to record the new key in (default: the nearest one up to the checkout root, else the root's)",
     )
-    .option("--no-write", "Record nothing in codecast.json")
+    .option("--no-write", "Record nothing in swarm.json")
     .option(...TEAM_OPTION)
     .option(...JSON_OPTION)
     .action(
@@ -455,7 +452,7 @@ export function registerSourcesCommand(
           o.team,
         );
         const { siteUrl } = deps.getCliEndpoint();
-        const recorded = recordInCodecastJson(result.source, {
+        const recorded = recordInSwarmJson(result.source, {
           cwd: process.cwd(),
           write: o.write,
           ingestKey: result.ingest_key,
@@ -596,7 +593,7 @@ export function registerSourcesCommand(
     .option(
       "--key <key>",
       stdinText(
-        "The source's ingest key (default: codecast.json's ingestKey, then $CODECAST_INGEST_KEY)",
+        "The source's ingest key (default: swarm.json's ingestKey, then $SWARM_INGEST_KEY)",
       ),
     )
     .option(...TEAM_OPTION)
@@ -614,17 +611,17 @@ export function registerSourcesCommand(
         );
         if (!source.keyed)
           fail(
-            `${source.name} is a ${source.provider} source and has no ingest key; check its connection with cast integrations ls`,
+            `${source.name} is a ${source.provider} source and has no ingest key; check its connection with swarm integrations ls`,
           );
         const ingestKey = (
           o.key ??
           committedIngestKey(process.cwd()) ??
-          process.env.CODECAST_INGEST_KEY ??
+          process.env.SWARM_INGEST_KEY ??
           ""
         ).trim();
         if (!ingestKey)
           fail(
-            `Pass the key: cast sources test ${source.name} --key - (it starts ${source.key_prefix ?? "cc_ing_"})`,
+            `Pass the key: swarm sources test ${source.name} --key - (it starts ${source.key_prefix ?? "cc_ing_"})`,
           );
         if (source.key_prefix && !ingestKey.startsWith(source.key_prefix))
           fail(

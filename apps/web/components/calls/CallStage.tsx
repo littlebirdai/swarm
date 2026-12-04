@@ -34,7 +34,7 @@ import {
   useTrackedStore,
 } from "../../store/inboxStore";
 import { stageFollowTarget } from "../../lib/follow";
-import { callParticipantKind } from "@codecast/calls/callGuests";
+import { callParticipantKind } from "@swarm/calls/callGuests";
 import {
   getCallTiles,
   getRoom,
@@ -43,8 +43,8 @@ import {
   subscribeCallTiles,
   type ParticipantTile,
 } from "../../lib/calls/callManager";
-import { parseRoomKey } from "@codecast/calls/callRoomKeys";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { parseRoomKey } from "@swarm/calls/callRoomKeys";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useAction } from "convex/react";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
@@ -1223,7 +1223,7 @@ function StageShareButton({ sharing }: { sharing: boolean }) {
   const [open, setOpen] = useState(false);
   const [sources, setSources] = useState<DesktopDisplaySource[] | null>(null);
   const bridge =
-    typeof window !== "undefined" ? window.__CODECAST_ELECTRON__ : undefined;
+    typeof window !== "undefined" ? window.__SWARM_ELECTRON__ : undefined;
   const canPick = !!bridge?.getDisplaySources && !!bridge?.selectDisplaySource;
 
   const onClick = async () => {

@@ -13,15 +13,17 @@ describe("resolveAddress", () => {
     });
   });
 
-  it("opens a codecast link from any copy of the app here", () => {
-    expect(resolveAddress("https://codecast.sh/plans/pl-88#step-2")).toEqual({
+  it("opens a swarm link from any copy of the app here", () => {
+    expect(
+      resolveAddress("https://swarm.littlebird.ai/plans/pl-88#step-2"),
+    ).toEqual({
       kind: "app",
       path: "/plans/pl-88#step-2",
     });
     expect(
-      resolveAddress("http://local.codecast.sh/org?proposal=op-19"),
+      resolveAddress("http://local.swarm.littlebird.ai/org?proposal=op-19"),
     ).toEqual({ kind: "app", path: "/org?proposal=op-19" });
-    expect(resolveAddress("codecast.sh/docs")).toEqual({
+    expect(resolveAddress("swarm.littlebird.ai/docs")).toEqual({
       kind: "app",
       path: "/docs",
     });

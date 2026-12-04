@@ -1,7 +1,7 @@
 // Motion pages: a published page that holds a HyperFrames composition (HTML
 // whose root carries data-composition-id and one paused GSAP timeline at
 // window.__timelines[id]). The server injects the HyperFrames runtime and the
-// cast motion player into such a page; the CLI renders it to MP4 on request.
+// swarm motion player into such a page; the CLI renders it to MP4 on request.
 
 /** The HyperFrames release every motion page runs, the same bytes the npm
  * package ships (dist/hyperframe.runtime.iife.js), pinned by integrity so the
@@ -14,7 +14,7 @@ export const HYPERFRAMES_RUNTIME = {
     "sha384-y4R6WhUur3WlMAj5CABPvXMT2BlKhvFMCeDe80CP69T/tuu3I6JjkZpyw8iM8ASy",
 } as const;
 
-/** Where `cast publish <dir> --render` leaves the MP4 and its manifest inside
+/** Where `swarm publish <dir> --render` leaves the MP4 and its manifest inside
  * the composition's directory, so every later publish of the directory keeps
  * offering the last render. */
 export const MOTION_RENDER_DIR = "cast-render";

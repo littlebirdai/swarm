@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `git` for a prompt dry run (scripts/prompt-dry-run.ts puts this directory
-# first on the run's PATH, beside the guard `cast`). Without a cut it is the
+# first on the run's PATH, beside the guard `swarm`). Without a cut it is the
 # real git, untouched.
 #
 # A served dir with a `cut` file (apps/evals/src/served.ts writeCut) is a

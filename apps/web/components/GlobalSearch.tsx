@@ -6,7 +6,7 @@ import { useShortcutAction } from "../shortcuts";
 import { KeyCap } from "./KeyboardShortcutsHelp";
 import { AppLoader } from "./AppLoader";
 import { useRouter } from "next/navigation";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore, type InboxSession } from "../store/inboxStore";
 import { ContextMenu, useContextMenu } from "./ui/context-menu";
 import { SessionMenuItems } from "./menus/ObjectContextMenus";
@@ -15,8 +15,8 @@ import {
   getSnippet,
   parseSearchTerms,
 } from "../lib/searchHighlight";
-import { parseSessionQuery } from "@codecast/search/sessionQuery";
-import { searchedTermsText } from "@codecast/search/terms";
+import { parseSessionQuery } from "@swarm/search/sessionQuery";
+import { searchedTermsText } from "@swarm/search/terms";
 import {
   useInstantSessionRows,
   mergeSearchRows,

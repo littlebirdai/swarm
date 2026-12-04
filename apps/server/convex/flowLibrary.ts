@@ -5,9 +5,9 @@
 //
 // Two run paths bring a graph here, and nothing else writes it:
 //   - a Claude Code Workflow run: the daemon traces the script (the same
-//     tracer as `cast flow import`) and sends the graph with its first
+//     tracer as `swarm flow import`) and sends the graph with its first
 //     snapshot (workflow_runs.ingestSnapshot);
-//   - `cast workflow run <file>` / `cast flow run` from a session: the runner
+//   - `swarm workflow run <file>` / `swarm flow run` from a session: the runner
 //     reports the graph's hash, and the graph is the workflows row the run
 //     pushed from that file (workflow_runs.updateProgress).
 // A run of a library flow as it stands, a role's line run and a shipped
@@ -22,8 +22,8 @@ import {
   flowGraphAttr,
   publishableFlowSource,
   withGraphAttrs,
-} from "@codecast/flows/flowPool";
-import { LINE_SLUG_RE } from "@codecast/flows/lineSlug";
+} from "@swarm/flows/flowPool";
+import { LINE_SLUG_RE } from "@swarm/flows/lineSlug";
 import { createDataContext } from "./data";
 import {
   isTeamMember,
@@ -112,7 +112,7 @@ export async function recordRunGraph(
 }
 
 /**
- * The runner of a `cast workflow run` reported the graph it runs. A run a
+ * The runner of a `swarm workflow run` reported the graph it runs. A run a
  * session started on a graph it read from a file (the pushed row says where,
  * at this hash) is a session's flow; a role's line run, a shipped template
  * (no file) and a run from no session are not.
@@ -171,7 +171,7 @@ export async function recordScriptRunGraph(
 }
 
 /**
- * A finished Workflow run's graph, sent on its own (`cast flow backfill`): a
+ * A finished Workflow run's graph, sent on its own (`swarm flow backfill`): a
  * run its daemon never traced while it ran takes the graph as ingestSnapshot
  * would have given it. Only the run's own user's token; a run that already
  * holds a graph keeps it.
@@ -305,7 +305,7 @@ const slugOf = (s: string) =>
  * of a library flow. The library row is the workspace's flow by that slug:
  * a save to a slug the library has adds a version of it, a new slug starts
  * one. The graph goes in as the session ran it, made publishable (its kind
- * stated, its draft mark dropped), with its station files, so `cast flow run`
+ * stated, its draft mark dropped), with its station files, so `swarm flow run`
  * materializes it as it does any published flow.
  */
 export const save = mutation({
@@ -334,7 +334,7 @@ export const save = mutation({
     const ext = flowGraphAttr(flow.source, "extends");
     if (ext && isExtendsPath(ext))
       throw new ConvexError(
-        "This graph extends a file of its checkout; publish it from there with cast flow publish",
+        "This graph extends a file of its checkout; publish it from there with swarm flow publish",
       );
     const variantOf = args.variant_of?.trim() || ext || undefined;
     if (variantOf === slug)

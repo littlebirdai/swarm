@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-mentioned-change";
+export * from "@swarm/client-hooks/use-mentioned-change";

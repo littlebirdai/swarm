@@ -3,7 +3,7 @@ import { roleOfConversation } from "./actor";
 import { parseWorkspaceKey, resolveWorkspaceKey } from "./access";
 import { matchHandle, teamRoster } from "./mentionResolve";
 import { liveRoleByHandle, roleByHandleForRead } from "./orgAccess";
-import { roleAssigneeInfo, type AssigneeInfo } from "@codecast/org/orgAssignee";
+import { roleAssigneeInfo, type AssigneeInfo } from "@swarm/org/orgAssignee";
 
 // Resolve a free-form assignee ("Jason", "Jason Benn", an email, a github
 // handle) to a team member's user id. Mirrors the feed member resolver in
@@ -233,7 +233,7 @@ export async function resolveAssigneeStr(
     const anyone = await resolveAssigneeToUserId(ctx, handle, lookupTeam);
     if (!anyone)
       throw new Error(
-        `Nobody answers to @${handle} in this workspace: no teammate and no live role has that handle. Run cast role ls to see the roles here.`,
+        `Nobody answers to @${handle} in this workspace: no teammate and no live role has that handle. Run swarm role ls to see the roles here.`,
       );
     return anyone.toString();
   }
@@ -340,7 +340,7 @@ export async function defaultSessionOwner(
 }
 
 // Who a set of assignee values names, in the contract's shape
-// (@codecast/org/orgAssignee): a role with its face and handle,
+// (@swarm/org/orgAssignee): a role with its face and handle,
 // a person with their name and login. `agent:*` assignees are already names.
 // Unknown values are left out so callers can print the raw value rather than
 // nothing.

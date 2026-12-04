@@ -34,7 +34,7 @@ describe("line ship station", () => {
     fs.mkdirSync(bin);
     log = path.join(tmp, "cast.log");
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/bash\nif [ "$1 $2" = "ws path" ]; then echo "${tmp}"; exit 0; fi\nfor a in "$@"; do printf '%s\\n' "$a"; done >> "${log}"\necho --- >> "${log}"\n`,
       { mode: 0o755 },
     );

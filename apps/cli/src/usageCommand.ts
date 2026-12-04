@@ -1,6 +1,6 @@
-// `cast usage` — the active Claude account's limit windows and what happens
+// `swarm usage` — the active Claude account's limit windows and what happens
 // to a session on this machine if it hits one. Reads the daemon's usage cache
-// (~/.codecast/cc-usage.json, refreshed every ~5 minutes) — nothing here
+// (~/.swarm/cc-usage.json, refreshed every ~5 minutes) — nothing here
 // touches the provider — and applies the same predicates the web meters and
 // the auto-switch decision use, so "N accounts with headroom" is exactly the
 // set auto-switch would choose from.
@@ -24,7 +24,7 @@ import {
   worstUsagePercent,
   type CcUsage,
   type RecoveryMode,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import {
   accountTokenInfo,
   activeAccountSummary,
@@ -281,7 +281,7 @@ export function renderUsageReport(
   return lines.join("\n");
 }
 
-/** One saved account's row in `cast usage --all`. */
+/** One saved account's row in `swarm usage --all`. */
 export interface AccountUsageRow {
   name: string;
   email?: string;
@@ -295,7 +295,7 @@ export interface AccountUsageRow {
     | "exhausted"
     | "no data"
     | "headroom";
-  /** Whether auto-switch would pick it (fallbackProfiles), the same set `cast usage` counts. */
+  /** Whether auto-switch would pick it (fallbackProfiles), the same set `swarm usage` counts. */
   switch_target: boolean;
   /** No window is pegged right now, so a parked session continued here can run. */
   has_room: boolean;
@@ -305,7 +305,7 @@ export interface AccountUsageRow {
   reserved_for?: string;
 }
 
-/** Every saved account with its windows, from the daemon's cache: what `cast usage` says for the active one, for all of them. */
+/** Every saved account with its windows, from the daemon's cache: what `swarm usage` says for the active one, for all of them. */
 export function buildAccountUsage(
   profiles: UsageProfile[],
   now: number,
@@ -356,7 +356,7 @@ export function renderAccountUsage(
   c: Record<string, string>,
 ): string {
   if (!rows.length)
-    return `${c.dim}No saved profiles. Save the current login with:${c.reset} cast accounts save <name>`;
+    return `${c.dim}No saved profiles. Save the current login with:${c.reset} swarm accounts save <name>`;
   const width = Math.max(...rows.map((r) => r.name.length)) + 1;
   const lines = rows.map((r) => {
     const windows =
@@ -406,11 +406,11 @@ export function renderAccountUsage(
   )[0];
   if (active?.has_room)
     lines.push(
-      `${c.dim}Sessions parked on a limit continue now on ${active.name}, the account in use, workers included:${c.reset} cast accounts continue --yes --include-subagents`,
+      `${c.dim}Sessions parked on a limit continue now on ${active.name}, the account in use, workers included:${c.reset} swarm accounts continue --yes --include-subagents`,
     );
   else if (best)
     lines.push(
-      `${c.dim}${active ? `${active.name} is spent; s` : "S"}essions parked on a limit continue now on ${best.name}, workers included:${c.reset} cast accounts use ${best.name} --continue --yes --include-subagents`,
+      `${c.dim}${active ? `${active.name} is spent; s` : "S"}essions parked on a limit continue now on ${best.name}, workers included:${c.reset} swarm accounts use ${best.name} --continue --yes --include-subagents`,
     );
   return lines.join("\n");
 }

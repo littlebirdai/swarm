@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/desktop-panel-transport";
+export * from "@swarm/client-store/desktop-panel-transport";

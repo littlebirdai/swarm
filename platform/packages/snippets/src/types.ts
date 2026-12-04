@@ -1,6 +1,6 @@
 // The shapes a snippet installer works with. No catalog content lives here:
 // each consumer ships its own table of definitions and hands it to the
-// installer. Codecast's SNIPPET_CATALOG satisfies SnippetDefinition
+// installer. Swarm's SNIPPET_CATALOG satisfies SnippetDefinition
 // structurally, so adoption there is an import swap, not a rewrite.
 
 /**

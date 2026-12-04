@@ -277,7 +277,7 @@ describe("reaskRunCore", () => {
     );
     const trial = await waiting({}, { project_id: "projects_trial" });
     await expect(reaskRunCore(trial.ctx, HOST, RUN)).rejects.toThrow(
-      "cast flow trial rerun ct-9 --reask",
+      "swarm flow trial rerun ct-9 --reask",
     );
     const checked = await waiting();
     expect(
@@ -296,7 +296,7 @@ describe("reaskRunCore", () => {
   });
 });
 
-describe("resumeFailedRunCore (cast workflow resume)", () => {
+describe("resumeFailedRunCore (swarm workflow resume)", () => {
   async function failed(
     run: Record<string, any> = {},
     task: Record<string, any> = {},
@@ -466,7 +466,7 @@ describe("resumeFailedRunCore (cast workflow resume)", () => {
         },
       );
     const left = await ended(
-      "merge left to a person: merge is off for this flow; a person turns it on with cast role line --merge on",
+      "merge left to a person: merge is off for this flow; a person turns it on with swarm role line --merge on",
     );
     expect(
       await resumeFailedRunCore(left.ctx, HOST, RUN, "merge", {}, NOW + 1),
@@ -502,7 +502,7 @@ describe("resumeFailedRunCore (cast workflow resume)", () => {
       current_node_id: "merge",
     });
     const merged = await ended(
-      "merged codecast/agentwatch-ct-9 into main at 0123456789 (3 of 25 today)",
+      "merged swarm/agentwatch-ct-9 into main at 0123456789 (3 of 25 today)",
     );
     await expect(
       resumeFailedRunCore(merged.ctx, HOST, RUN, "merge"),
@@ -519,7 +519,7 @@ describe("resumeFailedRunCore (cast workflow resume)", () => {
     const waiting = await failed({ status: "paused", gate_node_id: "decide" });
     await expect(
       resumeFailedRunCore(waiting.ctx, HOST, RUN, "verify"),
-    ).rejects.toThrow("cast workflow reask");
+    ).rejects.toThrow("swarm workflow reask");
     const closed = await failed({}, { status: "done" });
     await expect(
       resumeFailedRunCore(closed.ctx, HOST, RUN, "verify"),
@@ -527,7 +527,7 @@ describe("resumeFailedRunCore (cast workflow resume)", () => {
     const trial = await failed({}, { project_id: "projects_trial" });
     await expect(
       resumeFailedRunCore(trial.ctx, HOST, RUN, "verify"),
-    ).rejects.toThrow("cast flow trial rerun ct-9 --at <station>");
+    ).rejects.toThrow("swarm flow trial rerun ct-9 --at <station>");
     const blank = await failed();
     await expect(
       resumeFailedRunCore(blank.ctx, HOST, RUN, " "),

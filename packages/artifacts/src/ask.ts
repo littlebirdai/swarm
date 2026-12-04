@@ -20,7 +20,7 @@ export type AskBriefInput = {
 
 export function askAgentBrief(input: AskBriefInput): string {
   const spec = artifactSpec(input.doc.doc_type);
-  const cli = `cast ${spec.cli}`;
+  const cli = `swarm ${spec.cli}`;
   const id = input.doc._id;
   const lines = [
     input.prompt.trim(),

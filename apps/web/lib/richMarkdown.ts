@@ -1,1 +1,1 @@
-export * from "@codecast/render/rich-markdown";
+export * from "@swarm/render/rich-markdown";

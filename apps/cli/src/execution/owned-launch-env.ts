@@ -9,7 +9,7 @@ import {
   STABLE_ENV_EXCLUDE,
   STABLE_ENV_MODE,
   type StableLaunchPrefs,
-} from "@codecast/snippets/stableContext";
+} from "@swarm/snippets/stableContext";
 import {
   accountLaunchInfo,
   activeProfileName,
@@ -22,7 +22,7 @@ import {
 import { codecastHooksDir, STABLE_FEED_HOOK } from "../stableContextHooks.js";
 import { writeHarnessFile } from "../harness.js";
 import { shellQuote } from "../shellQuote.js";
-import { STABLE_FEED_HOOK_FILE } from "../codecastOwned.js";
+import { STABLE_FEED_HOOK_FILE } from "../swarmOwned.js";
 import { OwnedOpenError } from "./codex-pilot-settings.js";
 import { claudeApprovalSettings } from "./approval-launch.js";
 import type { EnsureBindingRequest } from "./types.js";

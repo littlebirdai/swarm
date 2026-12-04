@@ -24,7 +24,7 @@ import { encryptRefreshToken, decryptRefreshToken } from "./googleOAuth";
 import {
   APP_DESCRIPTORS,
   APP_INSTALLATION_APPS,
-} from "@codecast/connectors/appDescriptors";
+} from "@swarm/connectors/appDescriptors";
 
 // Token connectors reuse the OAuth connectors' table, crypto and membership
 // rule; these tests pin what is theirs: the config each provider accepts, the
@@ -111,7 +111,7 @@ describe("normalizeBaseUrl", () => {
     expect(normalizeBaseUrl("not a url")).toBeNull();
   });
 
-  test("a host inside codecast's own network is refused at connect time", () => {
+  test("a host inside swarm's own network is refused at connect time", () => {
     for (const url of [
       "https://localhost:8443",
       "https://127.0.0.1",
@@ -122,7 +122,7 @@ describe("normalizeBaseUrl", () => {
       "https://100.64.0.1",
       "https://[::1]",
       "https://[fd00::1]",
-      "https://convex.codecast.sh",
+      "https://convex.swarm.littlebird.ai",
       "https://db.internal",
     ]) {
       expect(normalizeBaseUrl(url)).toBeNull();
@@ -228,7 +228,7 @@ describe("validateToken", () => {
     expect(calls[0].url).toBe("https://eu.posthog.com/api/projects/7/");
   });
 
-  test("app: GETs /codecast/manifest and labels the connection by the manifest name", async () => {
+  test("app: GETs /swarm/manifest and labels the connection by the manifest name", async () => {
     const res = await validateToken(
       "app",
       "secret",
@@ -247,7 +247,7 @@ describe("validateToken", () => {
       label: "Union",
       account_id: "https://api.acme.com",
     });
-    expect(calls[0].url).toBe("https://api.acme.com/codecast/manifest");
+    expect(calls[0].url).toBe("https://api.acme.com/swarm/manifest");
   });
 
   test("an answer that is not the provider's shape is refused, not stored unlabeled", async () => {
@@ -310,7 +310,7 @@ describe("encryption", () => {
     const oauth = await encryptRefreshToken("refresh", KEY);
     expect(await decryptConnectionSecret(oauth, KEY)).toBeNull();
     expect(await decryptRefreshToken(oauth, KEY)).toBe("refresh");
-    expect(TOKEN_CONNECTION_HKDF_INFO).toBe("codecast-token-connection-v1");
+    expect(TOKEN_CONNECTION_HKDF_INFO).toBe("swarm-token-connection-v1");
   });
 });
 

@@ -2,7 +2,7 @@
  * The one-time setup an agent tool needs on the human's machine, surfaced in
  * the conversation where the agent got blocked.
  *
- * `cast browser` needs the Chrome extension installed and paired; `cast
+ * `swarm browser` needs the Chrome extension installed and paired; `swarm
  * computer` needs two macOS grants for its helper. An agent cannot do either:
  * both are a person clicking in Chrome or System Settings. So when a command
  * fails for that reason, it prints one marker line naming the tool, and the
@@ -22,7 +22,7 @@ export const AGENT_SETUP_CONTINUE_MESSAGE: Record<AgentSetupTool, string> = {
   browser:
     "The Chrome extension is connected now. Retry the browser command and continue.",
   computer:
-    "cast computer's Accessibility and Screen Recording permissions are granted now. Retry and continue.",
+    "swarm computer's Accessibility and Screen Recording permissions are granted now. Retry and continue.",
 };
 
 /**
@@ -35,7 +35,7 @@ export function agentSetupPagePath(tool: AgentSetupTool): string {
   return `/setup/${tool}`;
 }
 
-export const AGENT_SETUP_PAGE_ORIGIN = "https://codecast.sh";
+export const AGENT_SETUP_PAGE_ORIGIN = "https://swarm.littlebird.ai";
 
 /** The page's public URL, for text that leaves the app (agent guidance, the extension). */
 export function agentSetupPageUrl(
@@ -67,7 +67,7 @@ export function agentSetupMarker(tool: AgentSetupTool): string {
 
 /** What a command tells the agent beside the marker. */
 export const AGENT_SETUP_AGENT_LINE =
-  "In a codecast session the human now sees a setup card under this command: ask them to finish it there, then retry.";
+  "In a swarm session the human now sees a setup card under this command: ask them to finish it there, then retry.";
 
 /** What a command prints after its own failure text: the agent's next step, then the marker line. */
 export function agentSetupLines(tool: AgentSetupTool): string[] {

@@ -1,12 +1,12 @@
 import { useCallback } from "react";
 import { useConvex, type ConvexReactClient } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 import { isSessionHidden } from "../store/inbox/utils/session-classify";
 import { findDecisionAnchorMessage } from "../lib/decisionQueue";
 import { useOpenSession } from "./useOpenSession";
 
-/** Where a decision was asked: the `cast decide` call's message, found in the
+/** Where a decision was asked: the `swarm decide` call's message, found in the
  *  loaded rows or, when it is older than them, by the server from the decision
  *  id. Null when neither names it. */
 export async function locateDecisionAsk(
@@ -31,7 +31,7 @@ export async function locateDecisionAsk(
 }
 
 // Open the session that asked, in the inbox, as the selected session, and
-// scroll it to the ask itself: the `cast decide` call rendered in the
+// scroll it to the ask itself: the `swarm decide` call rendered in the
 // transcript. Shared by the decision card ("asked 2h ago"), the answer bubble
 // ("the ask"), and the decision page's "Talk to the session", so every surface
 // jumps the same way.

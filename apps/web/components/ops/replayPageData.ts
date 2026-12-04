@@ -3,13 +3,13 @@
 import { useMemo, useRef, useState } from "react";
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { needsVendorImport, type ReplayEvent } from "@codecast/replay/replay";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { needsVendorImport, type ReplayEvent } from "@swarm/replay/replay";
 import {
   foldRepeatNavs,
   parseReplayEvents,
   sortReplayEvents,
-} from "@codecast/replay/events";
+} from "@swarm/replay/events";
 import { useOpsGroups, useOpsReplayTimeline } from "../../hooks/useSyncOps";
 import { CONVEX_URL } from "../../lib/convexUrl";
 import { decodeReplayChunk } from "./opsModel";

@@ -2,7 +2,7 @@
 // commit screen can use it without the browser's transport.
 import { useMemo, useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useWatchEffect } from "./use-watch-effect";
 

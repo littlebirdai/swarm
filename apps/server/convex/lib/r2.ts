@@ -4,10 +4,10 @@
 // which and how a URL into it is minted.
 //
 // Two buckets, kept apart on purpose:
-//   media            codecast-media, behind the public media.codecast.sh
+//   media            swarm-media, behind the public media.swarm.littlebird.ai
 //                    domain: published pages' video, addressed by content hash
 //                    so a URL is only known to someone who has the page.
-//   call recordings  codecast-call-recordings, with no public domain at all.
+//   call recordings  swarm-call-recordings, with no public domain at all.
 //                    A huddle's video is read only through a short-lived URL
 //                    minted after the same access check the call page runs,
 //                    and its credentials can touch nothing else.
@@ -22,15 +22,15 @@
 // a person deletes its run (the presser or a team admin), or when its team is
 // deleted (callRecordings.purgeTeamRecordings, TEAM_RECORDINGS_PURGE_GRACE_MS
 // after the delete, so an operator's restoreTeam inside it stays whole).
-// Either way the frames shared from its files (`cast call snap --share`,
+// Either way the frames shared from its files (`swarm call snap --share`,
 // public images in Convex storage) go with it; a deleted team's go at the
 // delete itself, since a public URL cannot wait behind a check, so shared
 // frames do not survive a restore. Account deletion leaves recordings
 // alone for the same reason it leaves the call records: a call belongs to
 // its team, not to whoever was in it.
 
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
-import { type CallRecordingKind } from "@codecast/calls/callRecordings";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
+import { type CallRecordingKind } from "@swarm/calls/callRecordings";
 import { presignUrl } from "./awsSigV4";
 
 export type R2Bucket = {
@@ -40,7 +40,7 @@ export type R2Bucket = {
   bucket: string;
 };
 
-/** codecast-media, or null when media hosting is not configured. */
+/** swarm-media, or null when media hosting is not configured. */
 export function mediaBucketFromEnv():
   | (R2Bucket & { publicBase: string })
   | null {
@@ -52,9 +52,9 @@ export function mediaBucketFromEnv():
     endpoint,
     accessKeyId,
     secretAccessKey,
-    bucket: process.env.R2_BUCKET || "codecast-media",
+    bucket: process.env.R2_BUCKET || "swarm-media",
     publicBase: (
-      process.env.MEDIA_PUBLIC_BASE || "https://media.codecast.sh"
+      process.env.MEDIA_PUBLIC_BASE || "https://media.swarm.littlebird.ai"
     ).replace(/\/$/, ""),
   };
 }
@@ -71,13 +71,13 @@ export function callRecordingsBucketFromEnv(): R2Bucket | null {
   return { endpoint, accessKeyId, secretAccessKey, bucket };
 }
 
-/** The private session replays bucket (codecast-replays, external-data.md
+/** The private session replays bucket (swarm-replays, external-data.md
  *  X5), or null when replays are not configured. Like call recordings: the
  *  account endpoint, and a token scoped to this bucket alone. Lifecycle
  *  rules expire REPLAYS_ROOT and MOMENTS_30D_ROOT after 30 days. */
 export function replaysBucketFromEnv(): R2Bucket | null {
   const endpoint = process.env.R2_ENDPOINT;
-  const bucket = process.env.REPLAYS_R2_BUCKET || "codecast-replays";
+  const bucket = process.env.REPLAYS_R2_BUCKET || "swarm-replays";
   const accessKeyId = process.env.REPLAYS_R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.REPLAYS_R2_SECRET_ACCESS_KEY;
   if (!endpoint || !accessKeyId || !secretAccessKey) return null;

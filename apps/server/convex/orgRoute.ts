@@ -1,6 +1,6 @@
-// `cast route` and `POST /cli/route` (docs/architecture/org-staffing.md S35):
+// `swarm route` and `POST /cli/route` (docs/architecture/org-staffing.md S35):
 // one request in, the owner out, with the line of the rule that placed it.
-// The rule is @codecast/org/orgRoute routeWork; the semantic router
+// The rule is @swarm/org/orgRoute routeWork; the semantic router
 // (lib/orgRouter) reads what the rule cannot place. A landing is a task in
 // the owner's area, assigned to the owner, and a role is woken with one line
 // naming it, so the role starts it or recommends it by its switch (S23.1).
@@ -27,9 +27,9 @@ import {
   routerRequest,
   type RouterRoster,
 } from "./lib/orgRouter";
-import { routeWork, type RouteLanding } from "@codecast/org/orgRoute";
-import { isWholeWorkspaceRole, type OwnedWork } from "@codecast/org/orgLead";
-import { parseStandingSection } from "@codecast/org/briefStanding";
+import { routeWork, type RouteLanding } from "@swarm/org/orgRoute";
+import { isWholeWorkspaceRole, type OwnedWork } from "@swarm/org/orgLead";
+import { parseStandingSection } from "@swarm/org/briefStanding";
 import { roleCharterOf } from "./lib/roleCharter";
 
 type Boundary = { team_id?: Id<"teams">; scope_user_id?: Id<"users"> };
@@ -39,7 +39,7 @@ const TITLE_MAX = 120;
 
 /** The roster the router reads: every live role that can own work, as lib/orgRouter wants it.
  *  Every project, plan and task title in it is one the viewer may read: the
- *  roster goes into a model prompt and back out through `cast route --dry`,
+ *  roster goes into a model prompt and back out through `swarm route --dry`,
  *  and by_team_id is ROUTING, so a project routed to the team can still be
  *  private to its owner. */
 export async function routerRoster(
@@ -286,7 +286,7 @@ export type RouteResult = {
   why: string;
   /** Line 4: what the router said. */
   confidence?: number;
-  /** Nothing filed: the caller picks one (`cast route --to`). */
+  /** Nothing filed: the caller picks one (`swarm route --to`). */
   choices?: Array<{ handle: string; confidence?: number; reason: string }>;
   dry: boolean;
   task?: { id: string; short_id: string } | null;
@@ -311,7 +311,7 @@ export const route = action({
   handler: async (ctx, args): Promise<RouteResult> => {
     const request = args.request.trim();
     if (!request)
-      throw new Error('A request to route: cast route "<the request>"');
+      throw new Error('A request to route: swarm route "<the request>"');
     const p: Prepared = await ctx.runQuery(internal.orgRoute.prepare, {
       api_token: args.api_token,
       team_id: args.team_id,
@@ -373,7 +373,7 @@ export const route = action({
       firstLine.trim().slice(0, TITLE_MAX) || request.slice(0, TITLE_MAX);
     const description = [
       rest.join("\n").trim(),
-      `Routed by cast route (line ${p.landing.line}: ${why}).`,
+      `Routed by swarm route (line ${p.landing.line}: ${why}).`,
     ]
       .filter(Boolean)
       .join("\n\n");

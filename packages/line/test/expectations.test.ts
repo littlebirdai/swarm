@@ -790,7 +790,7 @@ describe("a person's edits by hand", () => {
 });
 
 describe("citationFromInput", () => {
-  test("reads codecast ids and links", () => {
+  test("reads swarm ids and links", () => {
     expect(citationFromInput("ct-512")).toEqual({
       kind: "task",
       ref: "ct-512",
@@ -799,11 +799,15 @@ describe("citationFromInput", () => {
       kind: "call",
       ref: "cl-96:58",
     });
-    expect(citationFromInput("https://codecast.sh/decisions/sd-346")).toEqual({
+    expect(
+      citationFromInput("https://swarm.littlebird.ai/decisions/sd-346"),
+    ).toEqual({
       kind: "decision",
       ref: "sd-346",
     });
-    expect(citationFromInput("https://codecast.sh/tasks/ct-77")).toEqual({
+    expect(
+      citationFromInput("https://swarm.littlebird.ai/tasks/ct-77"),
+    ).toEqual({
       kind: "task",
       ref: "ct-77",
     });
@@ -817,7 +821,7 @@ describe("citationFromInput", () => {
     });
     expect(
       citationFromInput(
-        "https://codecast.sh/chat/team?m=j57abcdefghijklmnopqrstu",
+        "https://swarm.littlebird.ai/chat/team?m=j57abcdefghijklmnopqrstu",
       ),
     ).toEqual({ kind: "chat", ref: "#team/j57abcdefghijklmnopqrstu" });
   });

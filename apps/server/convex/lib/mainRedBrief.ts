@@ -10,9 +10,9 @@ import { recordExternalEventOnce } from "../externalEvents";
 import { enqueueServerMessage } from "../pendingMessages";
 import { createTaskAs } from "../taskCreate";
 import { commitBySha } from "../deployTargetsState";
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
-import { mainRedBrief } from "@codecast/line/mainRed";
-import type { MainRedPayload } from "@codecast/line/mainRed";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
+import { mainRedBrief } from "@swarm/line/mainRed";
+import type { MainRedPayload } from "@swarm/line/mainRed";
 
 const DAY = 86_400_000;
 
@@ -56,7 +56,7 @@ export function linkScope(
       };
 }
 
-/** The event's row (cast events ls) and its triggers, in the workspace it belongs to. */
+/** The event's row (swarm events ls) and its triggers, in the workspace it belongs to. */
 export async function announce(
   ctx: any,
   to: {
@@ -106,12 +106,12 @@ async function tellSession(
   clientId: string,
 ): Promise<void> {
   await enqueueServerMessage(ctx, conv, conv.user_id, {
-    content: formatSessionMessage("unknown", text, { name: "codecast" }),
+    content: formatSessionMessage("unknown", text, { name: "swarm" }),
     client_id: clientId,
   });
 }
 
-/** The codecast user a GitHub login names, when the workspace admits them. */
+/** The swarm user a GitHub login names, when the workspace admits them. */
 async function memberByLogin(
   ctx: any,
   login: string | undefined,

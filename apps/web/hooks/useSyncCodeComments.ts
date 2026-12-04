@@ -4,7 +4,7 @@
 // arrive in one payload and land in the `codeComments` store key; the page
 // reads the store and never the query (the registered-feeds guard enforces
 // that).
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 import type { CodeCommentRow } from "../lib/prView";

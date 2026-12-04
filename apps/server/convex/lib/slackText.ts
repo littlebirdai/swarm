@@ -1,20 +1,20 @@
-// Slack mrkdwn ↔ codecast markdown. Pure functions, no I/O, shared by the
+// Slack mrkdwn ↔ swarm markdown. Pure functions, no I/O, shared by the
 // inbound apply path (a Slack line becomes a chat row) and the outbound push
 // (a chat row becomes a Slack post). The two directions are not exact inverses
 // — Slack has no headers, tables or nested emphasis — but a line that makes the
 // round trip must still read as the same sentence, and nothing a Slack person
-// typed may turn into a codecast mention of somebody they did not name.
+// typed may turn into a swarm mention of somebody they did not name.
 
 import {
   emojiToShortcode,
   replaceShortcodes,
   shortcodeToEmoji,
-} from "@codecast/chat";
-import { parseLinkPreviewUrl } from "@codecast/entities";
+} from "@swarm/chat";
+import { parseLinkPreviewUrl } from "@swarm/entities";
 
 export { emojiToShortcode, shortcodeToEmoji };
 
-// Emoji shortcodes live in @codecast/chat (the full Slack/iamcal set).
+// Emoji shortcodes live in @swarm/chat (the full Slack/iamcal set).
 // slackToMarkdown calls replaceShortcodes after the other mrkdwn rules.
 
 // ── Entities and code protection ─────────────────────────────────────────────
@@ -57,10 +57,10 @@ function protectCode(
   };
 }
 
-// ── Slack → codecast ─────────────────────────────────────────────────────────
+// ── Slack → swarm ─────────────────────────────────────────────────────────
 
 export type SlackInboundResolver = {
-  /** A Slack user id to how the line should name them: a codecast handle when
+  /** A Slack user id to how the line should name them: a swarm handle when
    *  the person is a mapped teammate (renders as a real mention), else a
    *  display name (renders as bold text so it can never page the wrong
    *  teammate). Null when nothing is known. */
@@ -100,7 +100,7 @@ function angleToken(inner: string, resolve: SlackInboundResolver): string {
     if (known?.handle) return `@${known.handle}`;
     const name = known?.name || m[2] || m[1];
     // A zero width space after the @ keeps this out of the mention grammar on
-    // both server and client: a Slack name must never page a codecast teammate
+    // both server and client: a Slack name must never page a swarm teammate
     // who happens to share it. A known person is a link to them instead.
     if (known?.href)
       return `[@\u200b${name.replace(/[[\]]/g, "")}](${known.href})`;
@@ -139,7 +139,7 @@ function angleToken(inner: string, resolve: SlackInboundResolver): string {
   return inner;
 }
 
-/** Convert one Slack mrkdwn message body to codecast markdown. */
+/** Convert one Slack mrkdwn message body to swarm markdown. */
 export function slackToMarkdown(
   text: string,
   resolve: SlackInboundResolver,
@@ -302,10 +302,10 @@ export function slackAttachmentsToMarkdown(
   return cards.join("\n\n");
 }
 
-// ── codecast → Slack ─────────────────────────────────────────────────────────
+// ── swarm → Slack ─────────────────────────────────────────────────────────
 
 export type SlackOutboundResolver = {
-  /** A codecast mention handle to the Slack user id it should page, or null. */
+  /** A swarm mention handle to the Slack user id it should page, or null. */
   handleToSlackUser: (handle: string) => string | null;
   /** Absolute URL for an object short id (ct-12, pl-3, a session id) so a pill
    *  survives the trip as a link, or null to leave it as text. */
@@ -316,9 +316,9 @@ const HANDLE_RE = /(^|[^\w/])@([A-Za-z0-9][A-Za-z0-9_-]{0,38})\b/g;
 const ENTITY_ID_RE = /(^|[^\w-])((?:ct|pl|tr)-\d+)\b/g;
 
 /** Whether a message carries a web link standing alone on its line, the one
- *  shape codecast draws as a preview card. Slack is asked to unfurl only
+ *  shape swarm draws as a preview card. Slack is asked to unfurl only
  *  then, so the mirror shows the same preview and a line of object pills
- *  (which travel as codecast.sh links) does not unfurl into a stack of cards. */
+ *  (which travel as swarm.littlebird.ai links) does not unfurl into a stack of cards. */
 export function hasStandalonePreviewLink(md: string): boolean {
   return md.split("\n").some((line) => {
     const t = line.trim();
@@ -329,7 +329,7 @@ export function hasStandalonePreviewLink(md: string): boolean {
   });
 }
 
-/** Convert codecast markdown to Slack mrkdwn. */
+/** Convert swarm markdown to Slack mrkdwn. */
 export function markdownToSlack(
   md: string,
   resolve: SlackOutboundResolver,
@@ -384,7 +384,7 @@ export function markdownToSlack(
   return restore(out).trim();
 }
 
-/** The name Slack shows over a mirrored codecast line. Agents are marked so a
+/** The name Slack shows over a mirrored swarm line. Agents are marked so a
  *  Slack reader never mistakes a machine for the teammate hosting it. */
 export function slackDisplayName(author: {
   name: string;

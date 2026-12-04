@@ -1,4 +1,4 @@
-import type { SteerRequest } from "@codecast/provider-contract";
+import type { SteerRequest } from "@swarm/provider-contract";
 import type { SessionUpdate } from "./acp-schema";
 import type { DurablePayload, Emit } from "./provider-events";
 import type { providerEnvelope } from "./provider-session";

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { act } from "react";
 import ReactMarkdown from "react-markdown";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { entityRemarkPlugins } from "../lib/remarkEntityIds";
 import { mountWeb } from "../test-helpers/mountWeb";
 import { EntityAwareCode, EntityAwareLink } from "./EntityIdPill";

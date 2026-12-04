@@ -1,7 +1,7 @@
 /**
- * Is another program already running this session? A session Codecast lists
+ * Is another program already running this session? A session Swarm lists
  * but did not start (another app's agent runner, a person's own terminal) is
- * resumed in a Codecast tmux to deliver a message. If the other program's
+ * resumed in a Swarm tmux to deliver a message. If the other program's
  * agent is still alive, that resume starts a second process appending to the
  * same transcript, and the app that owns the session can no longer run it
  * (GitHub #88). The delivery path missed those processes: its lookup skips a
@@ -10,7 +10,7 @@
  *
  * Proof here is the process's own command line naming the session, so the
  * answer is never a guess from timing or the working directory. Processes
- * Codecast runs itself (its tmux servers, its Claude SDK hosts, the daemon)
+ * Swarm runs itself (its tmux servers, its Claude SDK hosts, the daemon)
  * are not foreign: the delivery path reaches those directly.
  */
 
@@ -47,13 +47,13 @@ export function parsePsRows(out: string): PsRow[] {
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// A Codecast pane lives on a per-session tmux server (`tmux -L cast-…`); the
+// A Swarm pane lives on a per-session tmux server (`tmux -L cast-…`); the
 // SDK backend runs its agent under `_claude-sdk-host`.
 const OWN_RUNNER = new RegExp(
   `(?:^|/)tmux\\s.*-L\\s*${escapeRe(SESSION_SOCKET_PREFIX)}|\\s_claude-sdk-host(?:\\s|$)`,
 );
 
-/** The live agent process outside Codecast that runs `sessionId`, or null. */
+/** The live agent process outside Swarm that runs `sessionId`, or null. */
 export function foreignSessionWriter(
   rows: PsRow[],
   sessionId: string,

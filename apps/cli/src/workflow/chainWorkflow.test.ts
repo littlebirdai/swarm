@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type {
   AgentChainSpec,
   AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import {
   compileChainWorkflow,
   compileParallelWorkflow,
@@ -143,7 +143,7 @@ describe("compileChainWorkflow (the-line.md L7)", () => {
   });
 });
 
-describe("compileParallelWorkflow (the-line.md L7, cast exec -j)", () => {
+describe("compileParallelWorkflow (the-line.md L7, swarm exec -j)", () => {
   test("two inputs become a component fanout, one node each, and a tripleoctagon fanin", () => {
     const g = compileParallelWorkflow([
       "write the tests\nmore",
@@ -242,7 +242,7 @@ describe("unrecordedRun", () => {
     await run.node("input-1", "running");
     await run.finish("exit", "completed");
     expect(run.runId).toBeUndefined();
-    expect(notes).toEqual(["cast exec: run not recorded (not signed in)"]);
+    expect(notes).toEqual(["swarm exec: run not recorded (not signed in)"]);
   });
 });
 

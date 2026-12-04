@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/page-comment-stubs";
+export * from "@swarm/client-store/page-comment-stubs";

@@ -26,7 +26,7 @@ import {
   timeAgo,
   typeColors,
 } from "../../lib/notificationTypes";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { AssistantMark } from "../simple/AssistantMark";
 import { ParticipantRequestActions } from "./participant-request-actions";
 

@@ -11,20 +11,20 @@ import {
   metricReading,
   type InitiativeMetric,
   type MetricSeries,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   metricPeriodMs,
   parseMetricWindow,
   shareScale,
   windowSlotTimes,
-} from "@codecast/goals/metricStanding";
+} from "@swarm/goals/metricStanding";
 import {
   envMde,
   readMde,
   targetKind,
   PREDICTION_READ,
   type PredictionTarget,
-} from "@codecast/goals/predictedEffect";
+} from "@swarm/goals/predictedEffect";
 import { seriesLookup, watchIn } from "./metricSeries";
 
 const DAY = 86_400_000;
@@ -196,7 +196,7 @@ export async function targetSense(
       .first();
     if (!goal || goal.workspace !== workspace)
       return {
-        error: `No goal ${sid} in this workspace (cast goals lists them)`,
+        error: `No goal ${sid} in this workspace (swarm goals lists them)`,
       };
     const m = (goal.metrics ?? []).find((x: Metric) => x.key === key) as
       | Metric
@@ -224,7 +224,7 @@ export async function targetSense(
     );
     if (!attempts.length && !goal)
       return {
-        error: `No environment ${env} in this workspace: no goal lists it and it has no attempts (cast env ls)`,
+        error: `No environment ${env} in this workspace: no goal lists it and it has no attempts (swarm env ls)`,
       };
     return {
       kind,
@@ -236,7 +236,7 @@ export async function targetSense(
   const watch = await watchIn(ctx, workspace, ref);
   if (!watch)
     return {
-      error: `No metric watch ${ref} in this workspace (cast metrics ls lists them)`,
+      error: `No metric watch ${ref} in this workspace (swarm metrics ls lists them)`,
     };
   const named = (row: MetricRow) =>
     (row.metrics ?? []).filter((m) => m.series === ref) as Metric[];

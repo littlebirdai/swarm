@@ -7,7 +7,7 @@
 // Every row carries `workspace` (the access key) and, where it routes, an
 // optional `team_id`, as ingest rows do (CLAUDE.md, Workspace access vs
 // routing). Moment bodies never live in a row: they are kept on the
-// extractor's host or, when a person chose codecast storage, in R2.
+// extractor's host or, when a person chose swarm storage, in R2.
 
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
@@ -86,7 +86,7 @@ export const momentsTables = {
     who: v.optional(v.string()),
     /** extracted_at minus event_at. */
     gap_ms: v.optional(v.number()),
-    storage: v.optional(v.union(v.literal("host"), v.literal("codecast"))),
+    storage: v.optional(v.union(v.literal("host"), v.literal("swarm"))),
     /** R2 key in the replays bucket, while the body is kept (body_expires_at). */
     body_key: v.optional(v.string()),
     body_bytes: v.optional(v.number()),
@@ -94,7 +94,7 @@ export const momentsTables = {
     blocks: v.optional(v.number()),
     error: v.optional(v.string()),
     judged_at: v.optional(v.number()),
-    /** The bulk start that opened it (`cast line reviews start --batch`), carried to its agent reviews. */
+    /** The bulk start that opened it (`swarm line reviews start --batch`), carried to its agent reviews. */
     batch: v.optional(v.string()),
     /** Lines a pending re-read was scoped to (`retry --again --lines`): the next judging grades all, files and lets go only these. */
     rejudge_lines: v.optional(v.array(v.string())),
@@ -120,7 +120,7 @@ export const momentsTables = {
     .index("by_short_id", ["short_id"]),
 
   // LL7. A product's extractor for one moment kind, as its repo published it:
-  // .codecast/moments/<kind>.ts, run on the publishing machine.
+  // .swarm/moments/<kind>.ts, run on the publishing machine.
   moment_extractors: defineTable({
     workspace: v.string(),
     source_id: v.id("event_sources"),
@@ -139,7 +139,7 @@ export const momentsTables = {
     .index("by_source_kind", ["source_id", "kind"])
     .index("by_device", ["device_id"]),
 
-  // LL8. A codecast judge as its repo published it: .codecast/judges/<name>.md.
+  // LL8. A swarm judge as its repo published it: .swarm/judges/<name>.md.
   judges: defineTable({
     workspace: v.string(),
     team_id: v.optional(v.id("teams")),

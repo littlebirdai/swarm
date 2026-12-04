@@ -7,8 +7,8 @@ import { internalQuery, mutation } from "./functions";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { vendorRefusalFromDb } from "./lib/vendorGuard";
-import { stripInjectionNoise } from "@codecast/messages/machineMessages";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
+import { stripInjectionNoise } from "@swarm/messages/machineMessages";
+import { parseJointMessage } from "@swarm/messages/jointMessage";
 import {
   isMachineCarrierText,
   type SuggestionOutcome,
@@ -30,7 +30,7 @@ export const record = mutation({
 });
 
 // The composer take rate, from the outcome log: per person and ISO week, of
-// the replies typed in the codecast composer while a suggestion was on show,
+// the replies typed in the swarm composer while a suggestion was on show,
 // how many took it. Replies from a terminal, a decision card, or a client
 // that was not showing the suggestion are not in it, so it reads high for
 // people who answer elsewhere. Only rows that carry `shown` count, so the

@@ -1,4 +1,4 @@
-// `cast flow` (docs/architecture/flows.md): the team's library of structured
+// `swarm flow` (docs/architecture/flows.md): the team's library of structured
 // flows and its live flows. A flow is a .cast graph; a whole flow takes a
 // change to done, a variant extends a flow and changes only what differs, a
 // segment does one part of the path. A live flow is a flow switched on, with
@@ -50,12 +50,12 @@ export interface FlowDeps {
     body: Record<string, any>,
     opts?: { timeoutMs?: number; throwOnError?: boolean },
   ) => Promise<any>;
-  /** The session this `cast` runs inside (its codecast id or agent session id), or undefined at a plain shell. */
+  /** The session this `swarm` runs inside (its codecast id or agent session id), or undefined at a plain shell. */
   callingSession: () => string | undefined;
   realCwd: () => string;
   /** The workspace a read names: the team given, else the one this shell reads. */
   readWorkspace: (team?: string) => Promise<Workspace>;
-  /** The team this directory is mapped to (`cast teams map`, directoryTeam.ts), or null when none is. */
+  /** The team this directory is mapped to (`swarm teams map`, directoryTeam.ts), or null when none is. */
   directoryTeam: () => Promise<string | null>;
   /** The workspace a write names outright (a team, or it stops with why). */
   writeWorkspace: (team?: string) => Promise<Workspace>;
@@ -102,7 +102,7 @@ async function sessionTitleOf(
   return t && t !== "New Session" ? t.slice(0, 120) : null;
 }
 
-/** What `cast flow run` prints for a change upstream already holds: JSON for a caller that parses it (`--json`), else a sentence. */
+/** What `swarm flow run` prints for a change upstream already holds: JSON for a caller that parses it (`--json`), else a sentence. */
 export function landedOutput(
   json: boolean,
   what: string,
@@ -180,7 +180,7 @@ export async function taskChange(
       : null;
 }
 
-/** The task a session is bound to (its task pulse, written by `cast task start`), while that task is still open. */
+/** The task a session is bound to (its task pulse, written by `swarm task start`), while that task is still open. */
 async function boundOpenTask(
   agentSession: string | undefined,
   deps: Pick<FlowDeps, "cliPost">,
@@ -210,7 +210,7 @@ async function cast(
   return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
 
-/** When each way of putting work in a flow fits: what `cast flow --help` says after the verbs. */
+/** When each way of putting work in a flow fits: what `swarm flow --help` says after the verbs. */
 export const FLOW_HELP = `
 Choosing a flow:
   A library flow that fits the work runs as it stands: it carries what the team has learned.
@@ -218,20 +218,20 @@ Choosing a flow:
   extended: name it with extends and fill its slots with steps you write. The rest stays the team's.
   A flow written whole fits only when nothing in the library has the shape of the work.
 
-  cast flow run                             the workspace's default flow (cast flow ls marks it),
+  swarm flow run                             the workspace's default flow (swarm flow ls marks it),
                                             on this session's own edits; --task, --branch, --pr name another change
-  cast flow run change                      a library flow by name, on this session's own edits
-  cast flow run - <<'EOF'                   a flow written here, checked before it starts
+  swarm flow run change                      a library flow by name, on this session's own edits
+  swarm flow run - <<'EOF'                   a flow written here, checked before it starts
   digraph flaky_fix {
     graph [extends="quick-change"]
     subgraph check { reproduce -> prove }   steps that fill the backbone's check slot
   }
   EOF
 
-  cast flow edit change add lint --after pr --fix brief --run "bun run lint"
-                                            a project's own step, one line in its flow (cast flow edit --help)
+  swarm flow edit change add lint --after pr --fix brief --run "bun run lint"
+                                            a project's own step, one line in its flow (swarm flow edit --help)
 
-  cast flow show <flow> lists a flow's slots. A flow written here is kept in .codecast/session-flows/
+  swarm flow show <flow> lists a flow's slots. A flow written here is kept in .swarm/session-flows/
   as this session's draft; its run draws in the conversation, where it can be saved to the library.
   A run keeps the station prompts it started with: an edited flow reaches it only at a gate answered
   after the edit, or when the run moves onto a newer version. The line profile's $line.* values are
@@ -346,14 +346,14 @@ export function registerFlowCommands(
       if (defaultFlow)
         console.log(
           dim(
-            `Run this session's change through ${defaultFlow.slug}, the default:  cast flow run`,
+            `Run this session's change through ${defaultFlow.slug}, the default:  swarm flow run`,
           ),
         );
       console.log(
-        dim("Run this session's change through one:  cast flow run <flow>"),
+        dim("Run this session's change through one:  swarm flow run <flow>"),
       );
       console.log(
-        dim("See a flow's stations and routes:        cast flow show <flow>"),
+        dim("See a flow's stations and routes:        swarm flow show <flow>"),
       );
     });
 
@@ -438,7 +438,7 @@ export function registerFlowCommands(
       if (found.runs_from)
         console.log(
           dim(
-            `runs from ${found.runs_from}${found.runs_from === "library" ? " (cast flow versions " + found.slug + ")" : ""}`,
+            `runs from ${found.runs_from}${found.runs_from === "library" ? " (swarm flow versions " + found.slug + ")" : ""}`,
           ),
         );
       if (found.extends) printVariantChanges(found.extends, base, changes);
@@ -591,7 +591,7 @@ export function registerFlowCommands(
         for (const e of f.errors) console.error(`✗ ${e}`);
         process.exit(1);
       }
-      const { flowPathWords } = await import("@codecast/flows/flowPool");
+      const { flowPathWords } = await import("@swarm/flows/flowPool");
       console.log(
         `✓ ${f.label} (${f.kind}${f.draft ? `, draft of ${f.draft}` : ""}): ${flowPathWords(f).path}`,
       );
@@ -604,7 +604,7 @@ export function registerFlowCommands(
   flow
     .command("publish <flow>")
     .description(
-      "Publish a repo flow to the team's pool, where every member sees and runs it (cast flow ls, the Flows page)",
+      "Publish a repo flow to the team's pool, where every member sees and runs it (swarm flow ls, the Flows page)",
     )
     .option(
       "--team <name>",
@@ -621,7 +621,7 @@ export function registerFlowCommands(
       }
       if (found.where === "team" || found.where === "pushed") {
         console.error(
-          `${found.slug} is already published${found.by ? ` by ${found.by}` : ""}. Publish from the repo file it came from (.codecast/flows/${found.slug}.cast).`,
+          `${found.slug} is already published${found.by ? ` by ${found.by}` : ""}. Publish from the repo file it came from (.swarm/flows/${found.slug}.cast).`,
         );
         process.exit(1);
       }
@@ -649,14 +649,14 @@ export function registerFlowCommands(
         console.error((r.err || r.out).trim());
         process.exit(1);
       }
-      const { flowPathWords } = await import("@codecast/flows/flowPool");
+      const { flowPathWords } = await import("@swarm/flows/flowPool");
       console.log(`✓ ${found.label} published: ${flowPathWords(found).path}`);
     });
 
   flow
     .command("run [flow]")
     .description(
-      "Run a change through a flow (a library name, a file, or - for a graph on stdin; none runs the workspace's default flow, the one cast flow ls marks): this session's own edits by default, or a task, branch, pull request or the whole shared checkout",
+      "Run a change through a flow (a library name, a file, or - for a graph on stdin; none runs the workspace's default flow, the one swarm flow ls marks): this session's own edits by default, or a task, branch, pull request or the whole shared checkout",
     )
     .option(
       "--task <id>",
@@ -670,7 +670,7 @@ export function registerFlowCommands(
     .option("--pr <number>", "The change is this pull request's head branch")
     .option(
       "--checkout",
-      "The change is everything uncommitted in this shared checkout, a commit per session that wrote it (as cast ship checkout plans a pass); each finding goes to the sessions that wrote the files it names",
+      "The change is everything uncommitted in this shared checkout, a commit per session that wrote it (as swarm ship checkout plans a pass); each finding goes to the sessions that wrote the files it names",
     )
     .option(
       "--title <text>",
@@ -686,7 +686,7 @@ export function registerFlowCommands(
     )
     .option(
       "--device <name>",
-      'Run the whole flow on this machine of yours (id, label or hostname), in its checkout of this repository; "here" keeps it on this one. Default: cast config flow.device',
+      'Run the whole flow on this machine of yours (id, label or hostname), in its checkout of this repository; "here" keeps it on this one. Default: swarm config flow.device',
     )
     .option("--dry-run", "Say what would run on what, and start nothing")
     .option(
@@ -746,13 +746,13 @@ export function registerFlowCommands(
         // No flow named: the workspace's default, by the rule the web's pickers use (flows.md FL4).
         if (!named && read.failed) {
           console.error(
-            `Could not read the workspace's flows, so its default flow is unknown (${read.failed}): name the flow to run (cast flow ls)`,
+            `Could not read the workspace's flows, so its default flow is unknown (${read.failed}): name the flow to run (swarm flow ls)`,
           );
           process.exit(1);
         }
         if (!named && !read.defaultFlow) {
           console.error(
-            "No flow here takes a session's change, so there is no default to run: name one (cast flow ls)",
+            "No flow here takes a session's change, so there is no default to run: name one (swarm flow ls)",
           );
           process.exit(1);
         }
@@ -779,7 +779,7 @@ export function registerFlowCommands(
             `✗ ${found.slug} is a backbone: ${empty.map((s) => s.id).join(", ")} ${empty.length === 1 ? "is a slot" : "are slots"} left to fill. Run a flow that extends it and fills ${empty.length === 1 ? "it" : "them"}:`,
           );
           console.error(
-            `  cast flow run - <<'EOF'\n  digraph <name> {\n    graph [extends="${found.slug}"]\n${empty.map((s) => `    subgraph ${s.id} { ... }   // ${s.slot!.does}`).join("\n")}\n  }\n  EOF`,
+            `  swarm flow run - <<'EOF'\n  digraph <name> {\n    graph [extends="${found.slug}"]\n${empty.map((s) => `    subgraph ${s.id} { ... }   // ${s.slot!.does}`).join("\n")}\n  }\n  EOF`,
           );
           process.exit(1);
         }
@@ -789,7 +789,7 @@ export function registerFlowCommands(
           }).stdout ?? ""
         ).trim();
         if (!top) {
-          console.error("cast flow run works inside a git checkout");
+          console.error("swarm flow run works inside a git checkout");
           process.exit(1);
         }
         // The machine the whole run goes to (ct-98920, workflow/placedChange.ts); null is here.
@@ -1256,7 +1256,7 @@ export function registerFlowCommands(
           } catch (err) {
             // The run is going; the checkout's hold says another pass has it, so a second pass is not kept out.
             console.error(
-              `${err instanceof Error ? err.message : String(err)} Run ${runId} is going; cancel it (cast workflow cancel ${runId}) if the other pass holds the same files.`,
+              `${err instanceof Error ? err.message : String(err)} Run ${runId} is going; cancel it (swarm workflow cancel ${runId}) if the other pass holds the same files.`,
             );
             process.exitCode = 1;
           }
@@ -1306,14 +1306,14 @@ export function registerFlowCommands(
           for (const h of change.held)
             console.log(`  held out: ${h.path} (${h.why})`);
         } else if (change) console.log(`  on ${change.branch}`);
-        console.log(dim(`  run ${runId} · cast workflow runs --task ${task}`));
+        console.log(dim(`  run ${runId} · swarm workflow runs --task ${task}`));
       },
     );
 
   flow
     .command("refreeze <run>")
     .description(
-      "For a run placed on another machine (cast flow run --device): freeze this session's edits again onto the run's branch, without touching this tree, and push it for that machine to fetch",
+      "For a run placed on another machine (swarm flow run --device): freeze this session's edits again onto the run's branch, without touching this tree, and push it for that machine to fetch",
     )
     .action(async (runId: string) =>
       (await import("./workflow/placedChange.js")).refreezeRunCommand(
@@ -1423,7 +1423,7 @@ export function registerFlowCommands(
   flow
     .command("import <script>")
     .description(
-      "Turn a Claude Code workflow script (a path, or a wf_ run id) into a flow under .codecast/flows/",
+      "Turn a Claude Code workflow script (a path, or a wf_ run id) into a flow under .swarm/flows/",
     )
     .option("--as <kind>", "segment or line", "segment")
     .option(
@@ -1462,7 +1462,7 @@ export function registerFlowCommands(
           console.log(dim(`  ${path.relative(cwd, p)}`));
         for (const n of out.notes) console.log(`  ${n}`);
         console.log(
-          `\nThis is your draft: it still carries the task it ran for, so only this session sees it in the pool. To publish it, make it general: name each station and the flow for what it does in any change, give it a description that names no one task, rewrite the prompts above the same way (the task's words become $task_title, $task_description, $acceptance_criteria, $branch), delete draft= from its graph line, then: cast flow publish ${out.slug}`,
+          `\nThis is your draft: it still carries the task it ran for, so only this session sees it in the pool. To publish it, make it general: name each station and the flow for what it does in any change, give it a description that names no one task, rewrite the prompts above the same way (the task's words become $task_title, $task_description, $acceptance_criteria, $branch), delete draft= from its graph line, then: swarm flow publish ${out.slug}`,
         );
       },
     );
@@ -1472,7 +1472,7 @@ export function registerFlowCommands(
   flow
     .command("hold <until> <why>")
     .description(
-      "Hold a live flow's new runs until a time (90m, 6h, 2d or a date and time, at most 48h): a second hold keeps the later end; cast flow unhold clears it",
+      "Hold a live flow's new runs until a time (90m, 6h, 2d or a date and time, at most 48h): a second hold keeps the later end; swarm flow unhold clears it",
     )
     .option("--flow <flow>", "The live flow (default: the team's one)")
     .option(

@@ -1,6 +1,6 @@
 # Multi-client architecture
 
-codecast drives eight agent CLIs (Claude Code, Codex, Cursor, Gemini, OpenCode,
+swarm drives eight agent CLIs (Claude Code, Codex, Cursor, Gemini, OpenCode,
 pi, Grok and Muse) through one descriptor registry instead of per-client
 branching scattered across the daemon. This note explains the registry, the one
 spelling seam, and how to add a ninth client.
@@ -12,7 +12,7 @@ pure isomorphic data, so the Convex runtime, the Node daemon, and the browser al
 import it.
 
 - `AgentClientId`: the one named union, `"claude" | "codex" | "cursor" | "gemini" | "opencode" | "pi" | "grok" | "muse"`. This is the daemon's internal spelling and the registry key.
-- `AGENT_CLIENTS`: a `Record<AgentClientId, AgentClientDescriptor>`. Each descriptor holds every per-client fact the daemon used to hardcode: the binary, the headless print mode `cast exec` uses, the resume command, the transcript roots, the watcher kind, the tmux prefix, the prompt-ready pattern, the model/effort config, and the opt-in capabilities.
+- `AGENT_CLIENTS`: a `Record<AgentClientId, AgentClientDescriptor>`. Each descriptor holds every per-client fact the daemon used to hardcode: the binary, the headless print mode `swarm exec` uses, the resume command, the transcript roots, the watcher kind, the tmux prefix, the prompt-ready pattern, the model/effort config, and the opt-in capabilities.
 
 Before the registry, the daemon repeated the inline union across roughly twenty
 signatures and translated the Convex spelling at each boundary by hand. Every one
@@ -69,7 +69,7 @@ tmux-name filters recognize a new client's panes without a literal edit.
 
 Work through the registry outward:
 
-1. **Descriptor**: add the id to `AgentClientId` and `ConvexAgentType`, a case to `fromConvexAgentType` and `parseExecutionAgentClientId`, and a full `AGENT_CLIENTS` entry (binary, `printMode`, `resumeCmd`, `transcriptRoots`, `watcherKind`, `promptReadyPattern`, `tmuxPrefix`, `capabilities`, and `modelConfig` only if codecast can actually control the model).
+1. **Descriptor**: add the id to `AgentClientId` and `ConvexAgentType`, a case to `fromConvexAgentType` and `parseExecutionAgentClientId`, and a full `AGENT_CLIENTS` entry (binary, `printMode`, `resumeCmd`, `transcriptRoots`, `watcherKind`, `promptReadyPattern`, `tmuxPrefix`, `capabilities`, and `modelConfig` only if swarm can actually control the model).
 2. **Watcher**: if the transcripts are a new JSONL layout, the generic `jsonl-dir` watcher may already cover it; a database-backed client needs its own SQLite-style watcher like Cursor's and OpenCode's.
 3. **Parser**: add a `parseTranscriptFor` case that returns `ParsedMessage[]`.
 4. **Classifier**: add a `classifyTranscriptTailFor` entry if the tail is classifiable. If it isn't, leave it out and let it defer; do not invent one.

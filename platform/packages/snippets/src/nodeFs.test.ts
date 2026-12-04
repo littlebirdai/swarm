@@ -1,5 +1,5 @@
 // The Node adapter against real files. Two things only it can prove: the mode
-// stays the file owner's (ported from codecast's snippets.fileMode.test.ts),
+// stays the file owner's (ported from swarm's snippets.fileMode.test.ts),
 // and a skipped write really leaves the mtime alone. Everything else runs on
 // the in-memory filesystem in the other suites.
 //

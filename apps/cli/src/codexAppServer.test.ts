@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -482,8 +482,8 @@ describe("CodexAppServer sandbox restatement", () => {
 describe("CodexAppServer protocol", () => {
   test("start, resume and fork export workspace ports without changing sandbox", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "codex-worktree-env-"));
-    const cwd = path.join(root, ".codecast/worktrees/cloud-test");
-    const stateDir = path.join(root, ".codecast/workspaces/cloud-test");
+    const cwd = path.join(root, ".swarm/worktrees/cloud-test");
+    const stateDir = path.join(root, ".swarm/workspaces/cloud-test");
     fs.mkdirSync(stateDir, { recursive: true });
     fs.writeFileSync(
       path.join(stateDir, "state.json"),
@@ -571,7 +571,7 @@ describe("CodexAppServer protocol", () => {
       params: {
         clientInfo: {
           name: "codecast",
-          title: "Codecast Daemon",
+          title: "Swarm Daemon",
           version: "1.0.0",
         },
         capabilities: { experimentalApi: true },

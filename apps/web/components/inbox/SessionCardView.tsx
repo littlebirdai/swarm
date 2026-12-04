@@ -4,10 +4,10 @@ import { SessionTaskChip } from "../work/SessionTaskChip";
 import { Pin, Star, Clock, EyeOff, Square, Workflow } from "lucide-react";
 import { runHref } from "../../lib/decisionLinks";
 import Link from "next/link";
-import { withSafetyBlock } from "@codecast/agent-clients/apiErrorBanner";
-import { isClosedSession } from "@codecast/inbox/closedSession";
-import { isStashHidden } from "@codecast/inbox/inboxProjection";
-import type { UserRest } from "@codecast/inbox/inboxProjection";
+import { withSafetyBlock } from "@swarm/agent-clients/apiErrorBanner";
+import { isClosedSession } from "@swarm/inbox/closedSession";
+import { isStashHidden } from "@swarm/inbox/inboxProjection";
+import type { UserRest } from "@swarm/inbox/inboxProjection";
 import { NOTICE_DOT, NOTICE_ROW_WORD } from "../../lib/hostedNotice";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import {
@@ -16,7 +16,7 @@ import {
   formatRowTime,
   sessionCardTitle,
 } from "../../lib/sessionCard";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { AvatarImg } from "../../lib/avatarCache";
 import { ImageLightbox } from "../ImageGallery";
 import { FormattedSummary } from "../FormattedSummary";

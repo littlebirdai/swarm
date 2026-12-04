@@ -17,10 +17,7 @@ function writeWebDist(contents: string) {
 
 function writeCliBinary(contents: string) {
   mkdirSync(join(root, "apps/web/binaries"), { recursive: true });
-  writeFileSync(
-    join(root, "apps/web/binaries/codecast-darwin-arm64"),
-    contents,
-  );
+  writeFileSync(join(root, "apps/web/binaries/swarm-darwin-arm64"), contents);
 }
 
 beforeEach(() => {

@@ -3,7 +3,7 @@
 // edge that closes a loop is refused with its path (TG4), and every graph and
 // label change writes task_history through one helper (TG11).
 import { describe, expect, test } from "bun:test";
-import { isUnblocked } from "@codecast/tasks/graph";
+import { isUnblocked } from "@swarm/tasks/graph";
 import type { FunctionArgs } from "convex/server";
 import {
   scheduledJobs,
@@ -41,7 +41,7 @@ const list = (
 describe("ready (TG1)", () => {
   // The bug: list's page drops done tasks before the ready filter, which then
   // looked each blocker up in that page, so a finished blocker never cleared.
-  test("cast task ready lists a task whose blocker finished", async () => {
+  test("swarm task ready lists a task whose blocker finished", async () => {
     const { t } = await setup([
       { short_id: "ct-1", status: "done" },
       { short_id: "ct-2", blocked_by: ["ct-1"] },
@@ -433,7 +433,7 @@ describe("edges that cannot loop (TG4)", () => {
         blocked_by: ["#42"],
       }),
     ).rejects.toThrow(
-      '"#42" is a wait, not a task: add it with cast task dep ct-1 --blocked-by "#42"',
+      '"#42" is a wait, not a task: add it with swarm task dep ct-1 --blocked-by "#42"',
     );
     await expect(
       t.mutation(api.taskUpdate.update, {

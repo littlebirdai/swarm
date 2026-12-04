@@ -1,9 +1,9 @@
 // A repository's changes as the grid and the chip draw them (docs/architecture/changes.md CH4):
 // each change's row, the one action a person can take on it, and the groups by who acts next.
-import type { ChangeTone, Lifecycle } from "@codecast/line/change-lifecycle";
+import type { ChangeTone, Lifecycle } from "@swarm/line/change-lifecycle";
 import type { RepoChange } from "../use-repo-changes";
 import type { ChangeOwner } from "./assemble";
-import { isMineCommit } from "@codecast/client-models/deploys/targets";
+import { isMineCommit } from "@swarm/client-models/deploys/targets";
 
 /** Where a chip and its journey lead, and the one thing a person can do now. */
 export type ChangeLinks = {

@@ -8,15 +8,15 @@ import { readPoolState } from "./state.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../../test-helpers/codecastDir.js";
+} from "../../test-helpers/swarmDir.js";
 
 let repoRoot: string;
 let home: IsolatedCodecastDir;
 const handles: Array<{ stop: () => Promise<void> }> = [];
 
 beforeEach(() => {
-  // Warming a slot reserves ports under CODECAST_DIR; without this the suite
-  // writes into the human's real ~/.codecast (ct-49576).
+  // Warming a slot reserves ports under SWARM_DIR; without this the suite
+  // writes into the human's real ~/.swarm (ct-49576).
   home = isolateCodecastDir();
   repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ws-pool-maint-"));
   execSync("git init -q -b main", { cwd: repoRoot });

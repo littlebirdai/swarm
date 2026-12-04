@@ -16,7 +16,7 @@ import {
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Eight genuine screenshots of the Codecast iPhone app, run in the iOS simulator
+// Eight genuine screenshots of the Swarm iPhone app, run in the iOS simulator
 // against this checkout on 2026-11-02 and signed in to a real account. The
 // sessions in them were run for this post in a throwaway repository
 // (/tmp/tidebook): a Claude Code session and a Codex session, each started by hand
@@ -77,7 +77,7 @@ export default function ClaudeCodeFromYourPhonePost() {
           >
             You start Claude Code in a terminal on your laptop, give it a job,
             and walk away. Ten minutes later it has a question, or it wants
-            permission to write a file, and it waits. Codecast&apos;s iPhone app
+            permission to write a file, and it waits. Swarm&apos;s iPhone app
             shows you that session, lets you answer the question or approve the
             edit, and sends your next message to the same terminal, as if you
             had typed it there.
@@ -86,7 +86,7 @@ export default function ClaudeCodeFromYourPhonePost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "November 2026"}
@@ -111,13 +111,13 @@ export default function ClaudeCodeFromYourPhonePost() {
         </Prompt>
         <P>
           Then we put the laptop down and picked up the phone. Everything below
-          happened in the Codecast app on an iPhone, while Claude Code kept
-          running in that terminal.
+          happened in the Swarm app on an iPhone, while Claude Code kept running
+          in that terminal.
         </P>
 
         <H2>The session list</H2>
         <P>
-          The app opens on the same inbox as the Codecast web and desktop apps.
+          The app opens on the same inbox as the Swarm web and desktop apps.
           Sessions sit under who acts next: <em>Needs You</em> when the agent is
           waiting on you, <em>Working</em> while it runs. We had also started
           Codex in a second terminal on the same project, asking it to check the
@@ -128,14 +128,14 @@ export default function ClaudeCodeFromYourPhonePost() {
         <CardShot
           src={`${DIR}/inbox.png`}
           width={402}
-          alt="The Codecast inbox on iPhone, narrowed to the tidebook project: tides.py --days option under Needs You, and Check whether README.md describes every option under Working"
+          alt="The Swarm inbox on iPhone, narrowed to the tidebook project: tides.py --days option under Needs You, and Check whether README.md describes every option under Working"
           caption="Claude Code waiting on us, Codex still working."
         />
 
         <P>
-          Neither session was started from Codecast. The Codecast app on the
-          laptop picks up Claude Code and Codex sessions as they run and keeps
-          the list current on every device you sign in on.
+          Neither session was started from Swarm. The Swarm app on the laptop
+          picks up Claude Code and Codex sessions as they run and keeps the list
+          current on every device you sign in on.
         </P>
 
         <H2>Answering its question</H2>
@@ -285,7 +285,7 @@ export default function ClaudeCodeFromYourPhonePost() {
 
         <P>
           The session ran on the laptop, in the demo folder, and noticed the
-          uncommitted work the first session had left there. Sessions Codecast
+          uncommitted work the first session had left there. Sessions Swarm
           starts run in Claude Code&apos;s bypass permissions mode by default,
           so this one didn&apos;t stop to ask before editing or running
           anything.
@@ -293,9 +293,8 @@ export default function ClaudeCodeFromYourPhonePost() {
 
         <H2>What you need</H2>
         <P>
-          A Codecast account, the Codecast app on the laptop (your empty inbox
-          shows the one-line install command), and the Codecast app for iPhone
-          from the{" "}
+          A Swarm account, the Swarm app on the laptop (your empty inbox shows
+          the one-line install command), and the Swarm app for iPhone from the{" "}
           <a
             href="https://apps.apple.com/app/id6757820850"
             className="underline"
@@ -309,16 +308,16 @@ export default function ClaudeCodeFromYourPhonePost() {
           answers to reach it. You don&apos;t need a team for any of this. If
           you were looking for Anthropic&apos;s own ways to reach Claude Code
           remotely, their documentation covers those; this post covers only what
-          Codecast does.
+          Swarm does.
         </P>
 
         <blockquote
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them, on
-          your own or with your team.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them, on your
+          own or with your team.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -347,7 +346,7 @@ export default function ClaudeCodeFromYourPhonePost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All eight screenshots are the Codecast iPhone app, running in the iOS
+          All eight screenshots are the Swarm iPhone app, running in the iOS
           simulator on a local build on 2026-11-02 and signed in to a real
           account. The sessions were run for this post in a throwaway
           repository: Claude Code and Codex were each started by hand in a

@@ -20,12 +20,12 @@ import {
   newGithubAppInstallNonce,
   githubAppInstallUrlFor,
   GITHUB_INSTALL_INTENT_TTL_MS,
-} from "@codecast/connectors/githubAppInstallState";
+} from "@swarm/connectors/githubAppInstallState";
 import {
   isAppConnectionScope,
   type AppConnectionScope,
-} from "@codecast/connectors/appDescriptors";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
+} from "@swarm/connectors/appDescriptors";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
 import { sha256Hex } from "./lib/hash";
 import {
   GITHUB_API_BASE,
@@ -318,7 +318,7 @@ export const cacheToken = internalMutation({
  * ========================================================================== */
 //
 // GitHub sends the install callback to a public URL and echoes back whatever
-// `state` the install link carried. That state used to name the Codecast user
+// `state` the install link carried. That state used to name the Swarm user
 // and team the installation would bind to, so anyone who could write a state
 // could choose the workspace an installation landed in — their own, for
 // someone else's organisation, or a colleague's team for an installation they
@@ -1477,7 +1477,7 @@ const BACKFILL_FILES_CAP = 100;
 /**
  * Bring a team installation's pull requests in when the App lands on an
  * account or gains repositories. Until this ran, a pull request existed for
- * codecast only once GitHub sent a webhook about it, so every pull request
+ * swarm only once GitHub sent a webhook about it, so every pull request
  * opened before the install answered "not in this workspace" for as long as
  * nobody touched it. Every open pull request is read (paged), plus the most
  * recently updated closed ones, so the repository's recent history is there

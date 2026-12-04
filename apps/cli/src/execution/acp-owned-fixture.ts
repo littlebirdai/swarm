@@ -5,14 +5,14 @@ import { join, resolve } from "node:path";
 import {
   FENCED_RUNTIME_CAPABILITIES,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
   type DeliverySettleRequest,
   type PermitsNextResponse,
-} from "@codecast/edge-contract";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+} from "@swarm/edge-contract";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { createCodexOwnedPilot } from "./codex-owned-pilot.js";

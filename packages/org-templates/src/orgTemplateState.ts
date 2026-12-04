@@ -46,7 +46,7 @@ const href = (value: string | undefined, label: string): string => {
     )
   )
     throw new Error(
-      `${label} must be a link or a codecast short id a person can open`,
+      `${label} must be a link or a swarm short id a person can open`,
     );
   return value;
 };
@@ -85,9 +85,9 @@ export function recordEvidence(
 /**
  * Scoreboard values the manifest declares, each with a source (H7). The one
  * reporting path for a number a role observed: a template instance's
- * scoreboard and an initiative's metrics (@codecast/goals/initiative) both
- * declare keys and both record through here, so `cast org template report`
- * and `cast initiative report` read and refuse the same way.
+ * scoreboard and an initiative's metrics (@swarm/goals/initiative) both
+ * declare keys and both record through here, so `swarm org template report`
+ * and `swarm initiative report` read and refuse the same way.
  */
 export function recordScores(
   declaring: { scoreboard?: Array<{ key: string }> },

@@ -9,7 +9,7 @@ import {
 import { basename, join } from "node:path";
 
 import type { Command } from "commander";
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 import type { CheckResult, Score } from "@platform/evals";
 import { renderScore } from "@platform/evals/render";
 import { renderOpts } from "@platform/cli-kit/render";
@@ -142,7 +142,7 @@ const ROUTE_GATES = new Set([
  * graded again too, against today's labels; any other surface's, and the
  * judge's verdict, are kept as they were scored.
  * A rep whose harness runs now read as a harness failure (dryRun.ts: the
- * model never answered, or the agent's cast reached the real CLI) becomes
+ * model never answered, or the agent's swarm reached the real CLI) becomes
  * the crash a fresh run would have recorded: no score.json, its result ended
  * `failed`, so `check --batch` runs it again. The first score is kept beside
  * it as score.before-rescore.json, and every score a rescore writes is also

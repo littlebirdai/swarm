@@ -10,29 +10,29 @@ import {
   isLineRun,
   passedUnansweredCard,
   type LineRunEnd,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 import {
   threadStateHeadline,
   threadStateResult,
-} from "@codecast/sessions/threadState";
+} from "@swarm/sessions/threadState";
 import {
   choiceWords,
   closedAtStep,
   isLiveRun,
   runEnd,
-} from "@codecast/line/causeHistory";
+} from "@swarm/line/causeHistory";
 import {
   LINE_PHASES,
   phaseOfStation,
   type LinePhaseKey,
-} from "@codecast/flows/linePhases";
-import { HAND_KILLED } from "@codecast/line/lineWords";
+} from "@swarm/flows/linePhases";
+import { HAND_KILLED } from "@swarm/line/lineWords";
 import {
   runNodeLine,
   runNodeRows,
   scriptLine,
   type RunNodeRow,
-} from "@codecast/flows/workflow-run";
+} from "@swarm/flows/workflow-run";
 import { SHIPPED_LINE } from "./shipped-line.generated";
 import { lineRefHref } from "./line-workspace-url";
 
@@ -108,7 +108,7 @@ export type ReportTask = {
 export type { LinePhaseKey };
 
 /** The line's stations in the six phases a person reads (LE16). Every station
- *  of line.cast sits in exactly one; a project's copy keeps the station ids. */
+ *  of line.swarm sits in exactly one; a project's copy keeps the station ids. */
 /** Plain names for steps whose graph label is shop talk ("Red", "Card",
  *  "Shared text"). Every surface (the map, a trace, a run report) names a
  *  step by its plain word; the graph file's own label is the subtitle a
@@ -290,7 +290,7 @@ const REPORTED: Record<string, string> = {
   "prove:not_reproduced": "Could not reproduce the problem",
 };
 
-/** What a station's session reported (`cast state`): the structured result it
+/** What a station's session reported (`swarm state`): the structured result it
  *  pinned (`result`, its `outcome`), its own first sentence, the prose around
  *  the result (its reasoning), and whether it asked a person. */
 export type StationReport = {

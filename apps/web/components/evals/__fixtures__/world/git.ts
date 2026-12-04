@@ -7,7 +7,7 @@ import {
   EVALS_SHA_RE,
   type CommitRef,
   type CommitResponse,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import type { AttributionGit, AttributionMeta } from "@platform/evals/analysis";
 import { BadRequest } from "@platform/evals/query";
 import { type FixtureState, surfaceDef } from "./model";
@@ -127,7 +127,7 @@ export function fixtureGit(st: FixtureState): FixtureGit {
       return {
         commit: c,
         parents: i > 0 ? [onMain(st.commits[i - 1]).sha] : [],
-        body: `${c.subject}\n\nCodecast-Session: ${c.session}`,
+        body: `${c.subject}\n\nSwarm-Session: ${c.session}`,
         whole: whole || !surface,
         files: files.map(fileStat),
         diff: files.map(fileDiff).join(""),

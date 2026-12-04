@@ -35,7 +35,7 @@ const CONTEXT = {
     cluster_title: "Bookings stall at confirm",
   }),
   "shared.json": JSON.stringify({
-    report: "Pin your answer with cast state.\nOne line, then the json.",
+    report: "Pin your answer with swarm state.\nOne line, then the json.",
     ladder: "1. read\n2. reason",
   }),
 };
@@ -213,7 +213,7 @@ describe("lineHunks", () => {
 });
 
 describe("what a dry run decided", () => {
-  const pin = `cast state --status done - <<'EOF'\nThe mechanism is a stale lock in the booking queue.\n\n\`\`\`json\n{ "cause": "stale-lock", "confidence": "high" }\n\`\`\`\nEOF`;
+  const pin = `swarm state --status done - <<'EOF'\nThe mechanism is a stale lock in the booking queue.\n\n\`\`\`json\n{ "cause": "stale-lock", "confidence": "high" }\n\`\`\`\nEOF`;
   const stream = [
     JSON.stringify({
       type: "assistant",
@@ -226,7 +226,7 @@ describe("what a dry run decided", () => {
           {
             type: "tool_use",
             name: "Bash",
-            input: { command: "cast task show ct-1" },
+            input: { command: "swarm task show ct-1" },
           },
         ],
       },
@@ -265,7 +265,7 @@ describe("what a dry run decided", () => {
   });
 
   test("a pin piped in through printf is read from its arguments", () => {
-    const cmd = `printf '%s\\n' "The window is never checked at dial." "" '\`\`\`json' '{"outcome":"mechanism","statement":"The contact'"'"'s window"}' '\`\`\`' | cast state --status done -`;
+    const cmd = `printf '%s\\n' "The window is never checked at dial." "" '\`\`\`json' '{"outcome":"mechanism","statement":"The contact'"'"'s window"}' '\`\`\`' | swarm state --status done -`;
     const line = JSON.stringify({
       type: "assistant",
       message: {
@@ -281,8 +281,8 @@ describe("what a dry run decided", () => {
 
   test("a pin passed as a quoted argument, after a refused heredoc, is read from the argument", () => {
     const tries = [
-      'cast state --status done - <<\'EOF\'\nFirst try.\n\n```json\n{"outcome":"dissolved"}\n```\nEOF',
-      'cast state --status done "Found it.\n\n\\`\\`\\`json\n{\\"outcome\\":\\"mechanism\\",\\"note\\":\\"the pool\'s gate\\"}\n\\`\\`\\`"',
+      'swarm state --status done - <<\'EOF\'\nFirst try.\n\n```json\n{"outcome":"dissolved"}\n```\nEOF',
+      'swarm state --status done "Found it.\n\n\\`\\`\\`json\n{\\"outcome\\":\\"mechanism\\",\\"note\\":\\"the pool\'s gate\\"}\n\\`\\`\\`"',
     ];
     const stream = tries
       .map((command) =>
@@ -323,7 +323,7 @@ describe("runLineTry", () => {
       {
         try_id: "t1",
         root: "/repo",
-        file: "g.cast",
+        file: "g.swarm",
         node: "investigate",
         model: "opus",
         old_template: OLDT,
@@ -393,7 +393,7 @@ describe("runLineTry", () => {
       {
         try_id: "t2",
         root: "/repo",
-        file: "g.cast",
+        file: "g.swarm",
         node: "investigate",
         model: "opus",
         old_template: OLDT,

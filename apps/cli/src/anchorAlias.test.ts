@@ -5,10 +5,10 @@ import {
   isSeatedAnchor,
 } from "./anchorAlias";
 
-// docs/architecture/org-staffing.md S12: `cast anchor <verb>` forwards to the
+// docs/architecture/org-staffing.md S12: `swarm anchor <verb>` forwards to the
 // role verbs once the anchor is the head of people; a plain anchor is untouched.
 
-describe("cast anchor forwards to the head of people", () => {
+describe("swarm anchor forwards to the head of people", () => {
   const head = {
     _id: "anchor-t",
     org_role_id: "org_roles_cos",
@@ -33,7 +33,7 @@ describe("cast anchor forwards to the head of people", () => {
       from_session: "jxactor",
     });
     expect(fwd.note).toBe(
-      `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE}) · forwarding to cast role wake ${HEAD_OF_PEOPLE_HANDLE}`,
+      `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE}) · forwarding to swarm role wake ${HEAD_OF_PEOPLE_HANDLE}`,
     );
   });
 
@@ -57,10 +57,10 @@ describe("cast anchor forwards to the head of people", () => {
       roleVerb: "org staff",
     });
     expect(headForward(head, "create")!.note).toBe(
-      `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE}) · use cast org staff`,
+      `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE}) · use swarm org staff`,
     );
     expect(headForward(head, "ls")!.note).toBe(
-      `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE}) · use cast role show ${HEAD_OF_PEOPLE_HANDLE}`,
+      `the workspace's agent is its root role (@${HEAD_OF_PEOPLE_HANDLE}) · use swarm role show ${HEAD_OF_PEOPLE_HANDLE}`,
     );
   });
 });

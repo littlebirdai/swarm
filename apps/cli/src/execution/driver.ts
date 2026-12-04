@@ -1,12 +1,12 @@
 import type { OwnedAccount } from "./provider-env.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type {
   OwnedAgent,
   OwnedAgentStatus,
   ReadyBinding,
   RuntimeCapability,
   RuntimeTransport,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   deliveryMatchesPermit,
   FENCED_RUNTIME_CAPABILITIES,
@@ -14,18 +14,18 @@ import {
   OWNED_RUNTIMES,
   ownedRuntimeHandle,
   readyBindingMatchesPermit,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
   type EdgeJson,
-} from "@codecast/edge-contract";
-import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+} from "@swarm/edge-contract";
+import type { ProviderOwnedSession } from "@swarm/provider-adapter";
 import type {
   DeliveryReceiptJournal,
   ResumeSpec,
   StartSpec,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import type { OwnedGateState } from "./owned-agent-version.js";
 import type {
   DriverDeliveryResult,

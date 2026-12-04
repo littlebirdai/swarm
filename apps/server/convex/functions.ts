@@ -15,7 +15,7 @@ import { makeSessionStartsDb } from "./lib/sessionStarts";
 import { withApprovalPolicyWrites } from "./lib/approval-policy-writes.state";
 import { makeWellFormedDb } from "./lib/wellFormed";
 
-const SYNC_ACK = Symbol.for("codecast.syncAckCollector");
+const SYNC_ACK = Symbol.for("swarm.syncAckCollector");
 
 function withChangeLog(ctx: any): any {
   // Compose both infrastructural write boundaries. The principal-view wrapper
@@ -65,7 +65,7 @@ function wrapDefinition(def: any): any {
   return typeof def === "function" ? wrapped : { ...def, handler: wrapped };
 }
 
-// Same call signatures as the generated builders (cast preserves the rich
+// Same call signatures as the generated builders (swarm preserves the rich
 // validator/typing surface; the runtime wrapper only swaps ctx.db).
 export const mutation = ((def: any) =>
   rawMutation(wrapDefinition(def))) as typeof rawMutation;

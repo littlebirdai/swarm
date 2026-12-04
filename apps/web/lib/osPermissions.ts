@@ -1,4 +1,4 @@
-// The OS-level permissions Codecast depends on, as one registry.
+// The OS-level permissions Swarm depends on, as one registry.
 //
 // "OS-level" means the thing System Settings or the browser's site permission
 // decides — not the in-app preference switches. With one of these off, the
@@ -18,7 +18,7 @@
 //             screen share asks per use): nothing to set up
 //
 // The desktop shell reads the OS (apps/desktop/osPermissions.js), and the
-// kinds and the vocabulary are @codecast/desktop-contract/os-permissions; a
+// kinds and the vocabulary are @swarm/desktop-contract/os-permissions; a
 // browser reads its own permission model. The registry, the store/hook
 // (hooks/useOsPermissions.ts), the row (components/permissions/PermissionRow)
 // and the first-run dialog are the only places that know the difference.
@@ -33,7 +33,7 @@ import {
   type OsPermissionKind,
   type PermissionMap,
   type PermissionReadiness,
-} from "@codecast/desktop-contract/os-permissions";
+} from "@swarm/desktop-contract/os-permissions";
 import { bridge, isElectron } from "./desktop";
 
 export { COMPUTER_PERMISSION_KINDS, OS_PERMISSION_KINDS };
@@ -56,7 +56,7 @@ export type OsPermissionInfo = {
   // the dialog for; optional ones are listed but never gate "all set".
   required: boolean;
   // What to say when the grant is not on, for a kind the generic sentence
-  // would describe wrongly — a grant Codecast does not hold itself.
+  // would describe wrongly — a grant Swarm does not hold itself.
   offHint?: string;
 };
 
@@ -64,7 +64,7 @@ export const OS_PERMISSIONS: Record<OsPermissionKind, OsPermissionInfo> = {
   notifications: {
     kind: "notifications",
     label: "Notifications",
-    why: "Messages from your team and sessions waiting on you, when Codecast is in the background.",
+    why: "Messages from your team and sessions waiting on you, when Swarm is in the background.",
     required: true,
   },
   microphone: {
@@ -88,18 +88,17 @@ export const OS_PERMISSIONS: Record<OsPermissionKind, OsPermissionInfo> = {
   computerAccessibility: {
     kind: "computerAccessibility",
     label: "Computer control",
-    why: "An agent can read what a window shows and click in it, in the other apps on this Mac. Granted to codecast computer under Accessibility.",
+    why: "An agent can read what a window shows and click in it, in the other apps on this Mac. Granted to swarm computer under Accessibility.",
     required: false,
-    offHint:
-      "codecast computer is not turned on in the Accessibility list yet.",
+    offHint: "swarm computer is not turned on in the Accessibility list yet.",
   },
   computerScreen: {
     kind: "computerScreen",
     label: "Computer screenshots",
-    why: "An agent can see the window it is working in, to check that an action landed. Granted to codecast computer under Screen Recording.",
+    why: "An agent can see the window it is working in, to check that an action landed. Granted to swarm computer under Screen Recording.",
     required: false,
     offHint:
-      "codecast computer is not turned on in the Screen Recording list yet.",
+      "swarm computer is not turned on in the Screen Recording list yet.",
   },
 };
 
@@ -248,7 +247,7 @@ export function permissionHint(
   if (readiness === "off") {
     if (info.offHint) return info.offHint;
     return isElectron()
-      ? `${label} ${are} turned off for Codecast in System Settings.`
+      ? `${label} ${are} turned off for Swarm in System Settings.`
       : `${label} ${are} blocked for this site — allow ${them} in the site settings (the icon next to the address bar).`;
   }
   if (readiness === "ask")
@@ -341,7 +340,7 @@ export function peekOsPermissions(): PermissionMap {
 }
 
 // ---------------------------------------------------------------------------
-// The codecast computer grants, as their own small store.
+// The swarm computer grants, as their own small store.
 //
 // Same vocabulary, same rows, different economics: one read spawns the CLI,
 // which launches the helper and waits on macOS, and that takes seconds. So it

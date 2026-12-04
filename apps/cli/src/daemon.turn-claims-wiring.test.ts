@@ -11,10 +11,7 @@ import { afterEach, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  authorizesTeardown,
-  verdictFromProbe,
-} from "@codecast/sessions/liveness";
+import { authorizesTeardown, verdictFromProbe } from "@swarm/sessions/liveness";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
 import {
   TurnClaimLedger,
@@ -290,9 +287,7 @@ test("giving up cancels the continue still queued and says why on the session", 
   }
   await w.recovery.request();
   expect(w.calls).toContain("cancel:msg-old");
-  expect(w.calls.some((c) => c.startsWith("error:Codecast restarted"))).toBe(
-    true,
-  );
+  expect(w.calls.some((c) => c.startsWith("error:Swarm restarted"))).toBe(true);
   expect(w.calls).toContain("status:stopped");
   expect(w.ledger.get("sess")).toBeUndefined();
 });

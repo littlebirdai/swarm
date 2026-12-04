@@ -11,7 +11,7 @@ import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals",
+  url: "https://local.swarm.littlebird.ai/evals",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({
@@ -518,9 +518,9 @@ describe("the connected page", () => {
     // The transport's world runs on today's clock, so its run ids are its own: read the answers it gave.
     const res = useEvalsStore.getState().resources;
     const freeze = res[`GET /freeze/${id}`]
-      ?.data as import("@codecast/evals-api/evalsApi").FreezeResponse;
+      ?.data as import("@swarm/evals-api/evalsApi").FreezeResponse;
     const surface = res["GET /surface/settle"]
-      ?.data as import("@codecast/evals-api/evalsApi").SurfaceResponse;
+      ?.data as import("@swarm/evals-api/evalsApi").SurfaceResponse;
     expect(freeze && surface).toBeTruthy();
     const pick = defaultFreezePair(
       freeze.runs,
@@ -572,7 +572,7 @@ describe("the connected page", () => {
 });
 
 describe("another host", () => {
-  // Plain stand-ins for every slot the group draws: a product without codecast's components still gets working views.
+  // Plain stand-ins for every slot the group draws: a product without swarm's components still gets working views.
   const Sheet = {
     Root: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
       open ? <div data-other-sheet>{children}</div> : null,

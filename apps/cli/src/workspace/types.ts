@@ -4,8 +4,8 @@
  *
  * Three-layer architecture:
  *   1. Detection      — heuristic inference of common project types
- *   2. Manifest       — declarative .codecast/workspace.toml overrides
- *   3. Hooks          — arbitrary scripts in .codecast/hooks/*.sh
+ *   2. Manifest       — declarative .swarm/workspace.toml overrides
+ *   3. Hooks          — arbitrary scripts in .swarm/hooks/*.sh
  */
 
 /**
@@ -62,7 +62,7 @@ export interface TeardownSpec {
 }
 
 /**
- * The repo's check command: what `cast workspace check` runs in a worktree
+ * The repo's check command: what `swarm workspace check` runs in a worktree
  * (typecheck + tests, whatever "green" means here). The line's verify station
  * runs it between implement and review (docs/architecture/the-line.md L1).
  * Absent = nothing to run; the check says so and passes.
@@ -73,7 +73,7 @@ export interface VerifySpec {
 
 /**
  * One line of [vault]: the Vault secret an env var takes its value from
- * (docs/architecture/vault.md, Projects). `cast dev` starts a server without a
+ * (docs/architecture/vault.md, Projects). `swarm dev` starts a server without a
  * missing secret unless the line marks it required.
  */
 export interface VaultBinding {
@@ -83,9 +83,9 @@ export interface VaultBinding {
 
 /**
  * Per-workspace browser configuration. When enabled, the workspace may start
- * a headless Chromium of its own on demand (`cast ws browser`,
+ * a headless Chromium of its own on demand (`swarm ws browser`,
  * startWorkspaceBrowser); nothing starts it at acquire, and it stops when the
- * flow station that started it ends, on `cast ws browser --stop` and at
+ * flow station that started it ends, on `swarm ws browser --stop` and at
  * release (ct-98941). The CDP port comes from `cdp_port` (default base=9222
  * range=100), so workspaces at resource index 0, 1, 2 get ports 9222, 9322,
  * 9422 by default.
@@ -98,7 +98,7 @@ export interface BrowserSpec {
   /** Named port spec for CDP. Defaults to {base:9222, range:100}. */
   cdpPort: PortSpec;
   /**
-   * Allowlist of origins `cast browser` may navigate to from this project
+   * Allowlist of origins `swarm browser` may navigate to from this project
    * (see browser/policy.ts for the matching rules). Undefined = no policy;
    * an empty list refuses every site.
    */
@@ -108,7 +108,7 @@ export interface BrowserSpec {
 /**
  * Full workspace manifest: the complete declarative description of how to
  * prepare a worktree. Produced by detection, optionally overridden by a
- * .codecast/workspace.toml file, optionally overridden again by env vars.
+ * .swarm/workspace.toml file, optionally overridden again by env vars.
  */
 /**
  * Machine-level setup for a cloud host, declared beside the workspace setup:
@@ -146,7 +146,7 @@ export interface HostSpec {
  * except dependency and build folders, oversized files and process files.
  */
 /**
- * [run]: commands `cast run` sends to a cloud host while the session stays
+ * [run]: commands `swarm run` sends to a cloud host while the session stays
  * here (run/cli.ts). `install` builds the warm dependency tree a run starts
  * with, keyed by the content of `deps_key` files; each [[run.jobs]] entry
  * matches an argv prefix and says what comes back and how big it is.
@@ -173,7 +173,7 @@ export interface RunJob {
   memoryGb?: number;
   /** The host kills a run that takes longer. */
   timeoutMin?: number;
-  /** The command starts helpers meant to outlive it (cast check's typecheck watchers): no memory scope, so they stay warm between runs. */
+  /** The command starts helpers meant to outlive it (swarm check's typecheck watchers): no memory scope, so they stay warm between runs. */
   keepDaemons?: boolean;
 }
 
@@ -185,7 +185,7 @@ export interface SyncSpec {
 }
 
 /**
- * [ship]: how `cast ship checkout` lands everything uncommitted in a shared
+ * [ship]: how `swarm ship checkout` lands everything uncommitted in a shared
  * checkout (land/shipCheckout.ts).
  */
 export interface ShipSpec {
@@ -200,8 +200,8 @@ export interface ShipSpec {
   /** Deploy steps, each run when the shipped commits touch one of its paths. */
   deploy: ShipDeployStep[];
   /**
-   * The flow a pass runs through (`cast flow run <flow> --checkout`), always named: shipping never takes a default flow.
-   * Set, `cast ship checkout` pushes nothing itself: the flow's stages check, land and deploy the pass.
+   * The flow a pass runs through (`swarm flow run <flow> --checkout`), always named: shipping never takes a default flow.
+   * Set, `swarm ship checkout` pushes nothing itself: the flow's stages check, land and deploy the pass.
    */
   flow?: string;
 }
@@ -214,7 +214,7 @@ export interface ShipDeployStep {
   /** "before_push" runs ahead of the push (a backend the pushed client will call); "after_push" after it. */
   stage: "before_push" | "after_push";
   /**
-   * The deploy target this step sends, when a `[[target]]` of .codecast/deploy.toml names the step
+   * The deploy target this step sends, when a `[[target]]` of .swarm/deploy.toml names the step
    * (`ship = "<name>"`, deploys.md DP10). Filled in by shipSpec, never written in workspace.toml.
    */
   target?: string;
@@ -227,7 +227,7 @@ export interface WorkspaceManifest {
   host?: HostSpec;
   /** [sync]: what travels between a laptop and a cloud host beyond the defaults. */
   sync?: SyncSpec;
-  /** [run]: commands sent to a cloud host with `cast run`. */
+  /** [run]: commands sent to a cloud host with `swarm run`. */
   run?: RunSpec;
   setup: SetupSpec;
   /** Named ports keyed by short name (e.g., "web", "api", "db"). */
@@ -238,7 +238,7 @@ export interface WorkspaceManifest {
   env: Record<string, string>;
   teardown: TeardownSpec;
   verify?: VerifySpec;
-  /** [vault]: env var name → the secret that fills it under `cast vault run` and `cast dev`. */
+  /** [vault]: env var name → the secret that fills it under `swarm vault run` and `swarm dev`. */
   vault?: Record<string, VaultBinding>;
   /** Per-workspace browser configuration (off by default). */
   browser: BrowserSpec;
@@ -252,7 +252,7 @@ export interface WorkspaceManifest {
   detected?: string;
 }
 
-/** Lifecycle hook names; resolved to .codecast/hooks/<name>.sh on disk. */
+/** Lifecycle hook names; resolved to .swarm/hooks/<name>.sh on disk. */
 export type HookName =
   | "before-create"
   | "after-create"
@@ -261,7 +261,7 @@ export type HookName =
   | "before-merge"
   | "after-merge";
 
-/** Possible states of a workspace, persisted in .codecast/workspaces/<name>/state.json. */
+/** Possible states of a workspace, persisted in .swarm/workspaces/<name>/state.json. */
 export type WorkspaceState = "creating" | "ready" | "broken" | "destroying";
 
 /** Outcome of a single contract check. */
@@ -316,7 +316,7 @@ export interface Workspace {
   manifest: WorkspaceManifest;
   /** Computed named ports: name → actual port number. */
   ports: Record<string, number>;
-  /** Computed env vars including CODECAST_* and PORT_<NAME>. */
+  /** Computed env vars including SWARM_* and PORT_<NAME>. */
   env: Record<string, string>;
   /** Current state. */
   state: WorkspaceState;

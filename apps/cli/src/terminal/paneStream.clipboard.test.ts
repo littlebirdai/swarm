@@ -15,8 +15,8 @@ import {
   PANE_CLIPBOARD_MAINTAIN_MS,
   PANE_CLIPBOARD_POLL_MS,
   PANE_CLIPBOARD_WINDOW_MS,
-} from "@codecast/daemon/terminalStream";
-import { TERMINAL_MAX_CLIPBOARD_BYTES } from "@codecast/relay-contract";
+} from "@swarm/daemon/terminalStream";
+import { TERMINAL_MAX_CLIPBOARD_BYTES } from "@swarm/relay-contract";
 
 function clock() {
   let t = 0;
@@ -303,12 +303,12 @@ describe("clipboardBridge", () => {
     expect(tmux.options.get("set-clipboard")).toBe("on");
     second.close?.();
     expect(tmux.options.get("set-clipboard")).toBe("external");
-    expect(tmux.options.has("@codecast-set-clipboard-was")).toBe(false);
+    expect(tmux.options.has("@swarm-set-clipboard-was")).toBe(false);
   });
 
   test("boot cleanup leaves a session alone while one of its panes streams", async () => {
     const tmux = fakeTmux("on");
-    tmux.options.set("@codecast-set-clipboard-was", "external");
+    tmux.options.set("@swarm-set-clipboard-was", "external");
     let watching = true;
     startPaneStream("cc-live:0.1", {
       capture: () => ({

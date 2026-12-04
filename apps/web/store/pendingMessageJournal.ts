@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/pending-message-journal";
+export * from "@swarm/client-store/pending-message-journal";

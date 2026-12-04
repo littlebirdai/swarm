@@ -2,8 +2,8 @@
 // /share/trigger/<token>: a standing instruction to an agent: what it is
 // told, when it fires, and how its last run went.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { formatDateFull, formatDateSmart } from "@codecast/time";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { formatDateFull, formatDateSmart } from "@swarm/time";
 import {
   fmtDuration,
   triggerEventLabel,

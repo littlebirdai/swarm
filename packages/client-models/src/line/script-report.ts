@@ -6,7 +6,7 @@
 // the file paths a script prints for the next step left out, since a path
 // says nothing at a glance. Pure.
 
-import { checksPassWords } from "@codecast/line/changeCard";
+import { checksPassWords } from "@swarm/line/changeCard";
 
 export type CheckRow = { name: string; ok: boolean; detail: string | null };
 export type ScriptChecks = {
@@ -137,7 +137,7 @@ export function evalsOwed(
   return null;
 }
 
-/** A reviewer's verdict as it recorded it (`cast task verdict`): the verdict and each numbered point with pass or fail and its reason. */
+/** A reviewer's verdict as it recorded it (`swarm task verdict`): the verdict and each numbered point with pass or fail and its reason. */
 export type ReviewVerdict = {
   verdict: string;
   points: Array<{ n: number; ok: boolean; why: string }>;

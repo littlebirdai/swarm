@@ -3,10 +3,10 @@ import {
   REFERENCES_SECTION,
   SNIPPET_CATALOG,
   type SectionSpec,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { findOwnedSections } from "@platform/snippets";
 import { AGENT_SCRUBBED_ENV_VARS } from "../../agentEnv.js";
-import { isCodecastHookCommand } from "../../codecastOwned.js";
+import { isCodecastHookCommand } from "../../swarmOwned.js";
 import { PRIVATE_KEY_RE, VENDOR_TOKEN_RE } from "../../secretPatterns.js";
 
 export type MirrorKind =
@@ -400,7 +400,7 @@ export function ownedSectionSpecs(): SectionSpec[] {
   return specs;
 }
 
-/** Every codecast-owned block in `text`, across all specs, outermost first, non-overlapping. */
+/** Every swarm-owned block in `text`, across all specs, outermost first, non-overlapping. */
 export function findAllOwnedSections(
   text: string,
 ): Array<{ start: number; end: number }> {

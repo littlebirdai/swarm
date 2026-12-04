@@ -11,7 +11,7 @@ import type {
   RunFileEntry,
   RunResponse,
   RunRow,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { flipOf, gradedSet, type PromptReader } from "@platform/evals/analysis";
 import {
   DAY,
@@ -152,36 +152,36 @@ function promptOf(st: FixtureState, row: RunRow, file: string): string {
 /** What an agent typed, per mark: real-shaped commands, cycled when a count outruns the list. */
 const GUARD_ARGV: Record<GuardStatus, string[]> = {
   SERVED: [
-    "cast feed --since 1d",
-    "cast task ls -q sync",
-    "cast plan show pl-810",
-    "cast read jx7c6zk 40:60",
-    "cast sessions --label growth",
-    "cast task show ct-4102",
-    'cast search "weekly digest" -s 7d',
-    "cast decisions list",
-    "cast pr ls --mine",
-    "cast calls -n 3",
-    'cast doc search "growth plan"',
-    "cast trigger ls",
-    "cast task ready -q growth",
-    "cast chat read --channel growth --since 1d",
-    "cast summary jx7dhfh",
-    "cast plan ls -q growth",
-    "cast diff jx7c6zk",
-    "cast feed --label growth",
-    "cast task ls --assignee me",
-    "cast usage",
+    "swarm feed --since 1d",
+    "swarm task ls -q sync",
+    "swarm plan show pl-810",
+    "swarm read jx7c6zk 40:60",
+    "swarm sessions --label growth",
+    "swarm task show ct-4102",
+    'swarm search "weekly digest" -s 7d',
+    "swarm decisions list",
+    "swarm pr ls --mine",
+    "swarm calls -n 3",
+    'swarm doc search "growth plan"',
+    "swarm trigger ls",
+    "swarm task ready -q growth",
+    "swarm chat read --channel growth --since 1d",
+    "swarm summary jx7dhfh",
+    "swarm plan ls -q growth",
+    "swarm diff jx7c6zk",
+    "swarm feed --label growth",
+    "swarm task ls --assignee me",
+    "swarm usage",
   ],
-  UNSERVED: ["cast plan context pl-810", "cast call cl-212 --transcript"],
+  UNSERVED: ["swarm plan context pl-810", "swarm call cl-212 --transcript"],
   LIVE: [
-    "cast sessions --state needs-input",
-    "cast feed --since 2h",
-    "cast task ls -s in_progress",
+    "swarm sessions --state needs-input",
+    "swarm feed --since 2h",
+    "swarm task ls -s in_progress",
   ],
-  REFUSED: ['cast task comment ct-4102 "done"'],
-  UNKNOWN: ["cast roster"],
-  HELP: ["cast trigger --help"],
+  REFUSED: ['swarm task comment ct-4102 "done"'],
+  UNKNOWN: ["swarm roster"],
+  HELP: ["swarm trigger --help"],
 };
 
 function guardOf(row: RunRow): GuardEntry[] {
@@ -240,7 +240,7 @@ const judgeNote = (score: number) =>
     ? "It answers the question the moment asks and invents nothing."
     : "It reads as finished, but the session ended on an unanswered question.";
 
-/** A rep's folder as codecast reads it: everything on its page but the row and its neighbours, which the query adds. */
+/** A rep's folder as swarm reads it: everything on its page but the row and its neighbours, which the query adds. */
 export type FixtureRunDetail = Omit<
   RunResponse,
   "row" | "siblings" | "adjacent"
@@ -306,7 +306,7 @@ export function runDetail(st: FixtureState, row: RunRow): FixtureRunDetail {
                     {
                       kind: "tool" as const,
                       name: "Bash",
-                      input: { command: "cast feed --since 1d" },
+                      input: { command: "swarm feed --since 1d" },
                       output: "12 events since yesterday",
                       isError: false,
                     },

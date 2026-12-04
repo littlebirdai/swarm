@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/consequential/kill-review";
+export * from "@swarm/client-models/consequential/kill-review";

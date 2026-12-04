@@ -116,14 +116,14 @@ async function harness(
   exec?: ReturnType<typeof fakeExec>,
 ) {
   const sha = await sha256Hex(NEW);
-  const { fs, files } = memFs({ "/opt/codecast/codecast": "OLD" });
+  const { fs, files } = memFs({ "/opt/swarm/swarm": "OLD" });
   const calls: Call[] = [];
   const manifest = {
     version: "9.9.9",
     released: "2026-09-23T00:00:00Z",
     binaries: {
       "darwin-arm64": {
-        url: `${RELEASE_BASE_URL}/cli/releases/v9.9.9/abc/codecast-darwin-arm64`,
+        url: `${RELEASE_BASE_URL}/cli/releases/v9.9.9/abc/swarm-darwin-arm64`,
         sha256: sha,
         ...manifestEntry,
       },
@@ -132,11 +132,11 @@ async function harness(
   const fetch = releaseFetch(manifest);
   const updater = createCodecastUpdater({
     currentVersion: "1.0.0",
-    stateDir: "/home/u/.codecast",
+    stateDir: "/home/u/.swarm",
     fetch,
     manifestSigning: TEST_SIGNING,
     fs,
-    execPath: "/opt/codecast/codecast",
+    execPath: "/opt/swarm/swarm",
     platform: "darwin",
     arch: "arm64",
     log: () => {},
@@ -147,11 +147,11 @@ async function harness(
     updater,
     calls,
     files,
-    installed: () => dec.decode(files.get("/opt/codecast/codecast")!),
+    installed: () => dec.decode(files.get("/opt/swarm/swarm")!),
   };
 }
 
-describe("cast update download", () => {
+describe("swarm update download", () => {
   it("runs curl with argv, https on every hop, a redirect cap and a size cap", async () => {
     const { updater, calls, installed } = await harness();
     expect(await updater.performUpdate()).toEqual({
@@ -170,14 +170,14 @@ describe("cast update download", () => {
       100 * 1024 * 1024,
     );
     expect(args[args.length - 1]).toBe(
-      `${RELEASE_BASE_URL}/cli/releases/v9.9.9/abc/codecast-darwin-arm64`,
+      `${RELEASE_BASE_URL}/cli/releases/v9.9.9/abc/swarm-darwin-arm64`,
     );
   });
 
   it("passes a hostile URL as one literal argument and never a shell line", async () => {
     const calls: Call[] = [];
     const files = new Map<string, Uint8Array>();
-    const hostile = `https://dl.codecast.sh/x"; touch /tmp/pwn; echo "$(id)`;
+    const hostile = `https://dl.swarm.littlebird.ai/x"; touch /tmp/pwn; echo "$(id)`;
     const download = makeCurlDownload(
       fakeExec(calls, files, { effective: hostile }),
     );
@@ -195,10 +195,10 @@ describe("cast update download", () => {
     const calls: Call[] = [];
     const download = makeCurlDownload(fakeExec(calls, new Map()));
     for (const url of [
-      "http://dl.codecast.sh/x",
+      "http://dl.swarm.littlebird.ai/x",
       "file:///etc/passwd",
       "-o/etc/passwd",
-      "ftp://dl.codecast.sh/x",
+      "ftp://dl.swarm.littlebird.ai/x",
     ]) {
       await expect(
         download(url, "/tmp/dest", {
@@ -219,7 +219,7 @@ describe("cast update download", () => {
       const exec = ((file: string, args: string[]) => {
         calls.push({ file, args });
         writeFileSync(dest, NEW);
-        return "https://mirror.example.net/codecast-darwin-arm64";
+        return "https://mirror.example.net/swarm-darwin-arm64";
       }) as unknown as typeof import("./proc.js").execFileSync;
       void files;
       const download = makeCurlDownload(exec);
@@ -247,18 +247,18 @@ describe("cast update download", () => {
   });
 });
 
-describe("cast update refuses a manifest it cannot trust before curl runs", () => {
+describe("swarm update refuses a manifest it cannot trust before curl runs", () => {
   const cases: Array<
     [string, Partial<{ url: string; sha256: string; size: number }>, string]
   > = [
     [
       "a URL off the release origin",
-      { url: "https://dl.codecast.sh.evil.net/codecast-darwin-arm64" },
+      { url: "https://dl.swarm.littlebird.ai.evil.net/swarm-darwin-arm64" },
       "bad_binary_url_darwin-arm64",
     ],
     [
       "a plain http URL",
-      { url: "http://dl.codecast.sh/codecast-darwin-arm64" },
+      { url: "http://dl.swarm.littlebird.ai/swarm-darwin-arm64" },
       "bad_binary_url_darwin-arm64",
     ],
     [
@@ -273,7 +273,7 @@ describe("cast update refuses a manifest it cannot trust before curl runs", () =
     ],
     [
       "a URL with credentials",
-      { url: "https://a:b@dl.codecast.sh/codecast-darwin-arm64" },
+      { url: "https://a:b@dl.swarm.littlebird.ai/swarm-darwin-arm64" },
       "bad_binary_url_darwin-arm64",
     ],
     ["a malformed digest", { sha256: "$(id)" }, "bad_digest_darwin-arm64"],
@@ -331,7 +331,7 @@ describe("release manifest signature", () => {
     released: "2026-11-10T00:00:00Z",
     binaries: {
       "darwin-arm64": {
-        url: `${RELEASE_BASE_URL}/codecast-darwin-arm64`,
+        url: `${RELEASE_BASE_URL}/swarm-darwin-arm64`,
         sha256: "00".repeat(32),
       },
     },
@@ -394,8 +394,8 @@ describe("darwin code signature gate", () => {
         status: 0,
         stdout: "",
         stderr: team
-          ? `Identifier=sh.codecast.cli\nTeamIdentifier=${team}\n`
-          : "Identifier=sh.codecast.cli\n",
+          ? `Identifier=ai.littlebird.swarm.cli\nTeamIdentifier=${team}\n`
+          : "Identifier=ai.littlebird.swarm.cli\n",
       };
     }) as unknown as typeof import("./proc.js").spawnSync;
   }
@@ -465,14 +465,14 @@ describe("darwin code signature gate", () => {
   });
 
   it("refuses the swap through the real updater when the gate says no", async () => {
-    const { fs, files } = memFs({ "/opt/codecast/codecast": "OLD" });
+    const { fs, files } = memFs({ "/opt/swarm/swarm": "OLD" });
     const sha = await sha256Hex(NEW);
     const fetch = releaseFetch({
       version: "9.9.9",
       released: "",
       binaries: {
         "darwin-arm64": {
-          url: `${RELEASE_BASE_URL}/codecast-darwin-arm64`,
+          url: `${RELEASE_BASE_URL}/swarm-darwin-arm64`,
           sha256: sha,
         },
       },
@@ -483,7 +483,7 @@ describe("darwin code signature gate", () => {
       fetch,
       fs,
       manifestSigning: TEST_SIGNING,
-      execPath: "/opt/codecast/codecast",
+      execPath: "/opt/swarm/swarm",
       platform: "darwin",
       arch: "arm64",
       log: () => {},
@@ -492,13 +492,13 @@ describe("darwin code signature gate", () => {
       // running binary carries the foreign team.
       verifyPlatformSignature: makeDarwinSignatureCheck({
         platform: "darwin",
-        execPath: "/opt/codecast/codecast",
+        execPath: "/opt/swarm/swarm",
         spawn: fakeSpawn(
           new Proxy(
             {},
             {
               get: (_, file) =>
-                file === "/opt/codecast/codecast"
+                file === "/opt/swarm/swarm"
                   ? DARWIN_SIGNING_TEAM
                   : "EVIL123456",
             },
@@ -511,9 +511,9 @@ describe("darwin code signature gate", () => {
       success: false,
       error: "platform_signature_wrong_team",
     });
-    expect(dec.decode(files.get("/opt/codecast/codecast")!)).toBe("OLD");
+    expect(dec.decode(files.get("/opt/swarm/swarm")!)).toBe("OLD");
     expect(
-      [...files.keys()].filter((k) => k.startsWith("/opt/codecast/codecast.")),
+      [...files.keys()].filter((k) => k.startsWith("/opt/swarm/swarm.")),
     ).toEqual([]);
   });
 });

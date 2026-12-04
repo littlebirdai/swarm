@@ -1,9 +1,9 @@
 // Patterns that mean a file holds a live credential, shared by the cloud
-// mirror (cloud/mirror) and `cast ship checkout` (land/shipCheckout.ts).
+// mirror (cloud/mirror) and `swarm ship checkout` (land/shipCheckout.ts).
 // Only the unambiguous ones live here: a private key block, a vendor token
 // with its prefix, a file named like a credential store.
 import * as path from "node:path";
-import { VENDOR_TOKEN_RE } from "@codecast/secrets/secretShapes";
+import { VENDOR_TOKEN_RE } from "@swarm/secrets/secretShapes";
 
 export const PRIVATE_KEY_RE = /^\s*-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/m;
 // The vendor tokens are transcript redaction's own shapes (secrets/src/secretShapes.ts).

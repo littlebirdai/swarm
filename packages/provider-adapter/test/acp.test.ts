@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseCanonicalEvent } from "@codecast/edge-contract";
-import type { SteerRequest } from "@codecast/provider-contract";
-import { providerConformance } from "@codecast/provider-contract/test";
-import { waitFor } from "@codecast/test-helpers/waitFor";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { parseCanonicalEvent } from "@swarm/edge-contract";
+import type { SteerRequest } from "@swarm/provider-contract";
+import { providerConformance } from "@swarm/provider-contract/test";
+import { waitFor } from "@swarm/test-helpers/waitFor";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import * as Scope from "effect/Scope";
 import * as Exit from "effect/Exit";

@@ -51,7 +51,7 @@ import {
   verdictOfRow,
   type Verdict,
 } from "./sessionDecisions";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   isUnblocked,
   failedWaitAdvice,
@@ -75,18 +75,18 @@ import {
   type TaskWait,
   type WaitLabelOptions,
   type WaitTarget,
-} from "@codecast/tasks/graph";
-import { inlineForeignText } from "@codecast/fence/fence";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
-import { normalizeRepository } from "@codecast/pull-requests/prRefs";
+} from "@swarm/tasks/graph";
+import { inlineForeignText } from "@swarm/fence/fence";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
+import { normalizeRepository } from "@swarm/pull-requests/prRefs";
 
 type Ctx = MutationCtx;
 type Task = Doc<"tasks">;
 type PR = Doc<"pull_requests">;
 
-/** Who signs what codecast writes on a task on its own: the waits' and the
+/** Who signs what swarm writes on a task on its own: the waits' and the
  *  graph's comments and notices. */
-export const SENDER = "codecast";
+export const SENDER = "swarm";
 /** Stored text about a wait is read later, in other zones (TG11). */
 const STORED = { absolute: true } as const;
 
@@ -362,7 +362,7 @@ async function taskRepositories(ctx: Ctx, task: Task): Promise<string[]> {
 
 /**
  * A bare `#42`: the task's project names the repository, then the caller's
- * (the CLI's git remote). Several candidates narrow to the ones where codecast
+ * (the CLI's git remote). Several candidates narrow to the ones where swarm
  * sees PR #42; still several, or none, the caller's checkout settles it when
  * it is one of them, else it fails with the candidates.
  */
@@ -403,7 +403,7 @@ const NEVER_CLEARS = "so a wait on it would never clear";
 
 /**
  * Check a target before waiting on it (TG2): one already met is met at once,
- * with a note saying so; one that can never settle (a PR codecast cannot see,
+ * with a note saying so; one that can never settle (a PR swarm cannot see,
  * a closed PR, a dismissed decision, a past time) is refused with the reason.
  */
 async function checkTarget(
@@ -444,7 +444,7 @@ async function checkTarget(
       ? "it has not synced, or does not exist"
       : `no GitHub app installation of yours covers ${t.repository}`;
     throw new Error(
-      `codecast cannot see ${name}: ${why}. A wait on it would never clear.`,
+      `swarm cannot see ${name}: ${why}. A wait on it would never clear.`,
     );
   }
   if (!(await prReachesTask(ctx, pr, task))) {
@@ -519,7 +519,7 @@ export async function addWaitCore(
   if (existing)
     return { wait: existing, met: existing.state === "met", existing: true };
   if (id && !isWaitId(id))
-    throw new Error(`"${id}" is not a wait id (@codecast/tasks newWaitId)`);
+    throw new Error(`"${id}" is not a wait id (@swarm/tasks newWaitId)`);
 
   const check = await checkTarget(ctx, userId, task, target, now);
   const wait: TaskWait = {
@@ -679,7 +679,7 @@ export async function cliCaller(
   return { userId: auth.userId as Id<"users">, writer, by: by as TaskChangeBy };
 }
 
-/** `cast task create --blocked-by #42,2h`: the new task's waits, added inside
+/** `swarm task create --blocked-by #42,2h`: the new task's waits, added inside
  *  its create, so a refused wait files nothing and the task is never ready
  *  before its waits hold it. */
 export async function addWaitsAtCreate(

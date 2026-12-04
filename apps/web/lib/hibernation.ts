@@ -1,8 +1,8 @@
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
 import {
   isHibernated,
   sessionCommandOutcome,
-} from "@codecast/sessions/hibernation";
+} from "@swarm/sessions/hibernation";
 
 export function hibernationCandidate(
   row: any,

@@ -1,4 +1,4 @@
-// Pins the two release workflows against the properties that make the `cast
+// Pins the two release workflows against the properties that make the `swarm
 // computer` helper safe to ship (ct-49524).
 //
 // The helper is a separately signed app bundle that lives INSIDE the darwin CLI
@@ -38,7 +38,7 @@ const step = (name: string) => steps[at(name)];
 
 const BUILD = "Build and sign the binaries";
 const VERIFY_CLI = "Verify the signatures and embedded version";
-const VERIFY_HELPER = "Verify the embedded cast computer helper";
+const VERIFY_HELPER = "Verify the embedded swarm computer helper";
 const MANIFEST = "Write the artifact manifest";
 const DISPATCH = "Dispatch the finalize workflow";
 
@@ -56,12 +56,12 @@ describe("the builder verifies the helper it embedded", () => {
 
   test("it holds the helper to the certificate the repo secrets carry", () => {
     const run = step(VERIFY_HELPER).run;
-    expect(run).toContain('--identity "$CODECAST_SIGN_IDENTITY"');
+    expect(run).toContain('--identity "$SWARM_SIGN_IDENTITY"');
     expect(run).toContain('--team "$SIGN_TEAM_ID"');
     expect(run).toContain('--version "$RELEASE_VERSION"');
     // The same identity the darwin CLI binaries are signed under, so a rotated
     // certificate cannot leave the helper signed by the old one.
-    expect(step(VERIFY_CLI).run).toContain("Authority=$CODECAST_SIGN_IDENTITY");
+    expect(step(VERIFY_CLI).run).toContain("Authority=$SWARM_SIGN_IDENTITY");
   });
 
   test("it runs on the built artifacts, before anything records or ships them", () => {
@@ -84,7 +84,7 @@ describe("both release paths build the helper once", () => {
     const loop = binaries.indexOf('for target in "${targets[@]}"');
     expect(build).toBeGreaterThan(-1);
     expect(build).toBeLessThan(loop);
-    expect(binaries).toContain("export CODECAST_COMPUTER_HELPER_TAR=");
+    expect(binaries).toContain("export SWARM_COMPUTER_HELPER_TAR=");
   });
 
   test("the same script verifies the result after the darwin binaries are signed", () => {
@@ -125,7 +125,7 @@ describe("finalize refuses a manifest that misdescribes the helper", () => {
 
   test("a darwin entry must name a helper", () => {
     expect(validate).toBeDefined();
-    expect(validate.run).toContain("codecast-darwin-*)");
+    expect(validate.run).toContain("swarm-darwin-*)");
     expect(validate.run.replace(/\s+/g, " ")).toContain(
       `'.artifacts[$artifact].computer_helper_sha256 | type == "string" and test("^[0-9a-f]{64}$")'`,
     );
@@ -139,7 +139,7 @@ describe("finalize refuses a manifest that misdescribes the helper", () => {
 
   test("one helper per release: both darwin entries must agree", () => {
     expect(validate.run).toContain(
-      "the two darwin artifacts carry different cast computer helpers",
+      "the two darwin artifacts carry different swarm computer helpers",
     );
   });
 });

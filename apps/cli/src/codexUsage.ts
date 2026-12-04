@@ -14,7 +14,7 @@
 //    logged out, transient error).
 //
 // Cost discipline: a week of rollouts can be hundreds of MB. We keep a
-// per-file cache (~/.codecast/codex-usage-cache.json) keyed by mtime+size and
+// per-file cache (~/.swarm/codex-usage-cache.json) keyed by mtime+size and
 // only tail-read files that changed since the last refresh.
 
 import * as fs from "fs";
@@ -61,7 +61,7 @@ const TAIL_BYTES = 256 * 1024;
 const RATE_LIMIT_FILE_CANDIDATES = 4;
 
 export function codexHome(): string {
-  return process.env.CODECAST_CODEX_HOME || path.join(os.homedir(), ".codex");
+  return process.env.SWARM_CODEX_HOME || path.join(os.homedir(), ".codex");
 }
 
 function cachePath(): string {
@@ -369,7 +369,7 @@ export async function fetchRateLimitsViaAppServer(
         params: {
           clientInfo: {
             name: "codecast",
-            title: "Codecast Daemon",
+            title: "Swarm Daemon",
             version: "1.0.0",
           },
         },

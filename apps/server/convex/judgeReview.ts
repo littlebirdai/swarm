@@ -4,7 +4,7 @@
 // judge step's decision wrong (the line workspace's label, line-workspace.md
 // LW3, which calls findingLabeled), or a line run's proof finds the system
 // behaved well and the judge scored it as a break (judge-defects.json, which
-// the dissolve station hands to `cast signal judge-defects`). Either way the
+// the dissolve station hands to `swarm signal judge-defects`). Either way the
 // finding keeps its place and gains a judge_review, and a short diagnosis
 // run (the shipped judge-review graph) answers one question about it: was
 // the fact needed to judge correctly missing from what the judge saw, or
@@ -46,8 +46,8 @@ import {
   type SignalInput,
 } from "./signals";
 import { runModelCall } from "./modelCalls";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { isExpectationId } from "@codecast/line/expectations";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { isExpectationId } from "@swarm/line/expectations";
 import { latestExpectations } from "./lib/expectationsApply";
 import { leadRoleOf } from "./lineCause";
 import {
@@ -56,7 +56,7 @@ import {
   startRoleRun,
   type LineLoads,
 } from "./orgLine";
-import { lineStartsOn } from "@codecast/org/roleAutonomy";
+import { lineStartsOn } from "@swarm/org/roleAutonomy";
 import { isLiveRunStatus } from "./workflow_runs";
 import {
   caseDetail,
@@ -69,7 +69,7 @@ import {
   JUDGE_REVIEW_ATTEMPTS,
   JUDGE_REVIEW_GRAPH,
   type DiagnosisAnswer,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeReview";
 
 type Review = NonNullable<Doc<"signals">["judge_review"]>;
 type Trigger = Review["trigger"];
@@ -272,7 +272,7 @@ async function diagnosingRole(
   // finding wrong records the diagnosis itself.
   if (project.line_trial)
     return {
-      waiting_on: `${project.title} is a trial, so its flow never starts a diagnosis; the run that ruled it wrong records one with cast signal diagnosis.`,
+      waiting_on: `${project.title} is a trial, so its flow never starts a diagnosis; the run that ruled it wrong records one with swarm signal diagnosis.`,
     };
   const role = await leadRoleOf(ctx, project);
   if (!role)
@@ -619,7 +619,7 @@ async function defectFinding(
 }
 
 /**
- * `cast signal judge-defects <file> --run <id>`: the dissolve station's hand
+ * `swarm signal judge-defects <file> --run <id>`: the dissolve station's hand
  * off (LL11). Each entry of the run's judge-defects.json marks its finding
  * wrong, with the sentence saying what a correct judgment does, and the
  * finding leaves its problem: a proof found it false, so no problem counts it
@@ -693,7 +693,7 @@ export const defectsForCli = mutation({
   },
 });
 
-/** `cast signal diagnosis <sg> --answer missing|misread --fact ... --why ...`: the judge-review graph's last step. */
+/** `swarm signal diagnosis <sg> --answer missing|misread --fact ... --why ...`: the judge-review graph's last step. */
 export const diagnosisForCli = mutation({
   args: {
     api_token: v.string(),

@@ -1,6 +1,6 @@
 import type { ConvexReactClient } from "convex/react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { useAttachCopy } from "../../hooks/useAttachCopy";
 import type { useManagedSessionFields } from "../../hooks/useManagedSessionFields";
 import { sessionRepository } from "../../lib/repoNavigation";

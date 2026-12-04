@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatTaskCommentMessage } from "@codecast/messages/machineMessages";
+import { formatTaskCommentMessage } from "@swarm/messages/machineMessages";
 import {
   isUserMessageNoise,
   sendText,
@@ -9,18 +9,18 @@ import {
   actingPersonOf,
   typedWords,
 } from "./userSend";
-import { AGENT_SETUP_CONTINUE_MESSAGE } from "@codecast/capabilities/agentToolSetup";
+import { AGENT_SETUP_CONTINUE_MESSAGE } from "@swarm/capabilities/agentToolSetup";
 import {
   HUDDLE_FEED_DISREGARD,
   huddleFeedBriefing,
   transcriptChunkHeader,
-} from "@codecast/calls/transcriptChunk";
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+} from "@swarm/calls/transcriptChunk";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   formatScheduledTask,
   formatSessionMessage,
   formatUserMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import {
   addToFlowsMessage,
   runThroughMessage,
@@ -38,7 +38,7 @@ describe("isUserMessageNoise", () => {
     ).toBe(false);
   });
 
-  test("drops cast send session messages", () => {
+  test("drops swarm send session messages", () => {
     expect(
       isUserMessageNoise(
         '<session-message from="jx7c6zk">\ntake the auth half\n</session-message>',
@@ -62,7 +62,7 @@ describe("isUserMessageNoise", () => {
 
   test("drops the CLI's session-move notice (feed regression)", () => {
     const moved =
-      "[codecast] This session just moved to a different machine. It now runs on jb-m5-max in /Users/jasonbenn/code/union-mobile/outreach.";
+      "[swarm] This session just moved to a different machine. It now runs on jb-m5-max in /Users/jasonbenn/code/union-mobile/outreach.";
     expect(isUserMessageNoise(moved)).toBe(true);
   });
 
@@ -84,7 +84,7 @@ describe("isUserMessageNoise", () => {
     ).toBe(true);
     expect(
       isUserMessageNoise(
-        "[codecast team chat — #general]\nSam mentioned you in a thread.",
+        "[swarm team chat — #general]\nSam mentioned you in a thread.",
       ),
     ).toBe(true);
   });

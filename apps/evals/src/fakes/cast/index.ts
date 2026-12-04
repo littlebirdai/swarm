@@ -8,7 +8,7 @@ import {
   type WorldSeed,
 } from "./world";
 
-// The fake `cast`: one call in, the answer prod would give out, the world
+// The fake `swarm`: one call in, the answer prod would give out, the world
 // moved. Null means the fake does not model the call; the guard then does
 // what it always did.
 

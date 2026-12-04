@@ -449,7 +449,7 @@ async function freshTrial(mode: Mode, profile: Profile): Promise<Trial> {
         stdio: ["ignore", "pipe", "pipe", "ipc"],
         env: {
           HOME: root,
-          CODECAST_DIR: path.join(root, ".codecast"),
+          SWARM_DIR: path.join(root, ".swarm"),
           TMPDIR: root,
           TMUX_TMPDIR: root,
           LC_ALL: "C",

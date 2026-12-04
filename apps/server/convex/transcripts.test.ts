@@ -50,7 +50,7 @@ import {
   DELIVER_RETRY_MS,
   removeAgentFromRoom,
 } from "./transcripts";
-import { lineSaidAt } from "@codecast/calls/callRecordings";
+import { lineSaidAt } from "@swarm/calls/callRecordings";
 import { makeFakeDb } from "./testDb";
 import {
   captureFetch,
@@ -58,10 +58,10 @@ import {
   recordGolden,
   type GoldenCase,
 } from "./__golden__/golden.testkit";
-import { characterOf } from "@codecast/org/sessionCharacter";
+import { characterOf } from "@swarm/org/sessionCharacter";
 import { hashToken } from "./apiTokens";
-import { CALL_MEMBER_STALE_MS } from "@codecast/calls/callRoomKeys";
-import { REC_LEASE_STALE_MS } from "@codecast/calls/recordingAudio";
+import { CALL_MEMBER_STALE_MS } from "@swarm/calls/callRoomKeys";
+import { REC_LEASE_STALE_MS } from "@swarm/calls/recordingAudio";
 
 // A recording is the one live transcript with nobody seated in a room, and the
 // orphan sweep has to tell that apart from a huddle everybody left. Getting it
@@ -612,7 +612,7 @@ describe("the huddle digest", () => {
       ),
     ).toBe(true);
     expect(args.body).toContain("agreed to ship the fix behind a flag");
-    expect(args.body).toContain("cast call t1 --transcript");
+    expect(args.body).toContain("swarm call t1 --transcript");
     expect(args.body.endsWith("</huddle-summary>")).toBe(true);
   });
 
@@ -636,7 +636,7 @@ describe("the huddle digest", () => {
     expect(args.body).toContain("You already heard it live");
     // Still the whole digest: the summary, the action items, the pointer.
     expect(args.body).toContain("- Bob: ship the fix behind a flag");
-    expect(args.body).toContain("cast call t1 --transcript");
+    expect(args.body).toContain("swarm call t1 --transcript");
   });
 
   test("a feed pointed somewhere ELSE does not make the digest a record here", async () => {
@@ -737,7 +737,7 @@ describe("the huddle digest", () => {
       });
       const { body } = c._scheduled[0].args;
       expect(body).toContain("Recorded on video: 4:40-7:20.");
-      expect(body).toContain("`cast call snap cl-42:<line>`");
+      expect(body).toContain("`swarm call snap cl-42:<line>`");
     });
 
     test("with words too: the video line sits above the summary", async () => {
@@ -813,7 +813,7 @@ describe("the huddle digest", () => {
     expect(c._scheduled).toEqual([]);
   });
 
-  // A call is something to wake for: `cast trigger add --on call_ended` runs
+  // A call is something to wake for: `swarm trigger add --on call_ended` runs
   // once per call, when its record is there to read.
   describe("call_ended triggers", () => {
     const armed = {
@@ -842,7 +842,7 @@ describe("the huddle digest", () => {
           event_ref: {
             group_short_id: "cl-42",
             title: "Auth rollout",
-            url: "https://codecast.sh/calls/cl-42",
+            url: "https://swarm.littlebird.ai/calls/cl-42",
           },
         },
       ]);
@@ -1074,7 +1074,7 @@ describe("the call history leaves out empty huddles", () => {
 
   // The list keeps `limit` calls per source WHILE it walks. Taking `limit`
   // rows and filtering afterwards let six scratch huddles hide the one real
-  // call behind them (cast calls -n 5 skipped the recorded calls on prod).
+  // call behind them (swarm calls -n 5 skipped the recorded calls on prod).
   const listCtx = (transcripts: any[]) => ({
     db: makeFakeDb({
       transcripts,
@@ -1127,7 +1127,7 @@ describe("the call history leaves out empty huddles", () => {
 
 // The web names a call from its own store and asks the server only for the
 // places it could not find (a session never loaded). The answer is the one
-// `cast calls` prints, and only for calls the viewer may read: a room key is
+// `swarm calls` prints, and only for calls the viewer may read: a room key is
 // never enough to learn a name.
 describe("webCallPlaces names only the calls the viewer may read", () => {
   test("a readable call gets its place, an unreadable one gets nothing", async () => {
@@ -2416,7 +2416,7 @@ describe("pacing the words to a fed agent", () => {
     last_seq: 4,
   });
 
-  test("cast call hold stamps the agent's own route and schedules the catch up at the hold's end", async () => {
+  test("swarm call hold stamps the agent's own route and schedules the catch up at the hold's end", async () => {
     const c = await holdCtx({
       transcripts: [liveHuddle()],
       call_agent_feeds: [
@@ -3182,7 +3182,7 @@ describe("call references (cl-N)", () => {
     });
   });
 
-  // A moment's card is captioned with the line said then, by the rule `cast
+  // A moment's card is captioned with the line said then, by the rule `swarm
   // call snap` names a frame's line by (lineSaidAt over the whole list), found
   // by a search over seq rather than a read of every line.
   test("a moment carries the line the CLI would name, on a long call", async () => {

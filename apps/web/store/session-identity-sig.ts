@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/session-identity-sig";
+export * from "@swarm/client-store/session-identity-sig";

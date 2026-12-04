@@ -1,14 +1,14 @@
 import React from "react";
 import { StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   findEntityInStore,
   entityTypeInStore,
-} from "@codecast/client-models/live-entities";
-import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
+} from "@swarm/client-models/live-entities";
+import { useSyncOrgProposal } from "@swarm/client-hooks/use-sync-org-proposals";
 import { useRouter } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Theme, useTheme, type Palette } from "@/constants/Theme";
@@ -24,19 +24,19 @@ import {
   parseReplayRef,
   replayRefLabelSuffix,
   type EntityType,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import { mobileEntityRoute } from "@/lib/linkRoutes";
 import { openLink } from "@/lib/links";
-import { replayTitle } from "@codecast/client-models/ops/ops-model";
+import { replayTitle } from "@swarm/client-models/ops/ops-model";
 import {
   identityLine,
   identityRowOf,
-} from "@codecast/client-models/session-identity";
-import { useIdentityPrefs } from "@codecast/client-hooks/use-identity-prefs";
+} from "@swarm/client-models/session-identity";
+import { useIdentityPrefs } from "@swarm/client-hooks/use-identity-prefs";
 import { MobileIdentityFace } from "@/components/identity";
 import { useMessageLongPress } from "@/components/MessageLongPress";
-import { deployTitle } from "@codecast/line/deploy-words";
-import { repoObjectTitle } from "@codecast/pull-requests/repo-objects";
+import { deployTitle } from "@swarm/line/deploy-words";
+import { repoObjectTitle } from "@swarm/pull-requests/repo-objects";
 import {
   deployPillState,
   deployPillSuffix,
@@ -45,11 +45,11 @@ import {
   runRefKey,
   type DeployPillState,
   type DeployTone,
-} from "@codecast/line/deploy-pill";
-import { useRefLifecycle } from "@codecast/client-hooks/use-ref-lifecycle";
+} from "@swarm/line/deploy-pill";
+import { useRefLifecycle } from "@swarm/client-hooks/use-ref-lifecycle";
 import { ChangeWords } from "@/components/ChangeText";
-import { useNowWhen } from "@codecast/client-hooks/use-now-when";
-import type { ReachState } from "@codecast/deploys/deployReach";
+import { useNowWhen } from "@swarm/client-hooks/use-now-when";
+import type { ReachState } from "@swarm/deploys/deployReach";
 
 // Detection comes from the shared mention vocabulary, the same tables web reads
 // (packages/entities/src). Mobile used to keep its own copy of the id regex
@@ -351,7 +351,7 @@ export function EntityPill({
   // transient state while resolveIdType is in flight.
   if (!type)
     return fallback !== undefined ? <>{fallback}</> : <RNText>{rawId}</RNText>;
-  // A GitHub Actions run is a deploy only once codecast says so; until then, and for every CI run, it stays its link.
+  // A GitHub Actions run is a deploy only once swarm says so; until then, and for every CI run, it stays its link.
   if (type === "deploy" && !entity && runRefKey(rawId)) return <>{fallback}</>;
 
   // A merged pull request is violet, as on the web.

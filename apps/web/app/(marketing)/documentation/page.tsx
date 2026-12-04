@@ -551,16 +551,16 @@ export default function DocsPage() {
               className="text-lg leading-relaxed"
               style={{ color: SOL.base00 }}
             >
-              Codecast is where you and your team run coding agents. Every
-              Claude Code, Codex, Cursor, Gemini, OpenCode, pi and Grok session
-              lands in one inbox you can watch, answer and search, in the
-              browser, on the Mac and on your phone. This page walks through the
-              app one screen at a time.
+              Swarm is where you and your team run coding agents. Every Claude
+              Code, Codex, Cursor, Gemini, OpenCode, pi and Grok session lands
+              in one inbox you can watch, answer and search, in the browser, on
+              the Mac and on your phone. This page walks through the app one
+              screen at a time.
             </p>
           </div>
           <Screenshot
             src="/docs/app/inbox.webp"
-            alt="The codecast app: navigation on the left, a running agent conversation in the middle, and the inbox of live sessions on the right"
+            alt="The swarm app: navigation on the left, a running agent conversation in the middle, and the inbox of live sessions on the right"
             caption="The conversation you are in, beside the inbox of everything else that is running."
             eager
           />
@@ -615,7 +615,7 @@ export default function DocsPage() {
             Getting started
           </Heading>
           <P className="mb-6">
-            Three steps. Codecast reads the sessions your agents already keep on
+            Three steps. Swarm reads the sessions your agents already keep on
             your computer, so nothing changes about how you run them.
           </P>
 
@@ -627,7 +627,7 @@ export default function DocsPage() {
                 className="underline underline-offset-2"
                 style={{ color: SOL.blue }}
               >
-                codecast.sh
+                swarm.littlebird.ai
               </a>{" "}
               and use it in any browser, or get the apps. The Mac app adds
               native notifications and global shortcuts; the iPhone app pushes
@@ -874,7 +874,7 @@ export default function DocsPage() {
           />
           <Callout type="tip">
             In the Mac app, <Kbd>Ctrl+Option+Space</Kbd> opens the palette from
-            any app, and <Kbd>Cmd+Option+Space</Kbd> brings the codecast window
+            any app, and <Kbd>Cmd+Option+Space</Kbd> brings the swarm window
             forward. Change both in <strong>Settings &gt; Desktop</strong>.
           </Callout>
 
@@ -1147,7 +1147,7 @@ export default function DocsPage() {
             Coding agents
           </Heading>
           <P>
-            Codecast picks up sessions from these agents with no setup beyond
+            Swarm picks up sessions from these agents with no setup beyond
             connecting your computer:
           </P>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-4">
@@ -1272,7 +1272,7 @@ export default function DocsPage() {
             tasks, queue decisions and set triggers from their own terminal, and
             the switches in <strong>Agent Features</strong> decide which of
             these they know about. You never need to type it yourself. This
-            section is for people who script codecast or want to see what their
+            section is for people who script swarm or want to see what their
             agents run.
           </P>
 

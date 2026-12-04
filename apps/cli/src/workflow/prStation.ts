@@ -1,4 +1,4 @@
-// The change flow's PR station (flows.md FL4): `cast flow pr` starts a round.
+// The change flow's PR station (flows.md FL4): `swarm flow pr` starts a round.
 // It clears the last round's verdict files, pushes the run's change branch and
 // opens its pull request, or finds the one already open, which the push has
 // just updated. It leaves `$run_dir/pr.json` and prints the same JSON, so every

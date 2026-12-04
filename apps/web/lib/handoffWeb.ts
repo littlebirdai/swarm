@@ -1,10 +1,10 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { ConvexReactClient } from "convex/react";
-import { findModelOption } from "@codecast/agent-clients/agentClients";
+import { findModelOption } from "@swarm/agent-clients/agentClients";
 
 // Web caller for the session handoff action (`handoff.start`, the same action
-// `cast handoff --to <agent>` runs). The action summarizes the source session
-// with Haiku, composes the starting brief with `cast read` pointers, starts a
+// `swarm handoff --to <agent>` runs). The action summarizes the source session
+// with Haiku, composes the starting brief with `swarm read` pointers, starts a
 // fresh session on the chosen agent/model, and links both rows
 // (handed_off_from / handed_off_to). Both web initiators (the header session
 // control panel and the Cmd+K `agent_handoff` mode) funnel through here.
@@ -27,7 +27,7 @@ export interface StartHandoffResult {
 }
 
 /** The launch flag value for a picker key: the option's cliAlias (the same
- *  value `cast handoff --model` takes), a dynamic id as-is, nothing for
+ *  value `swarm handoff --model` takes), a dynamic id as-is, nothing for
  *  "default". */
 export function handoffModelFlag(
   agentType: string | undefined,

@@ -1,9 +1,9 @@
 // Ask first (docs/architecture/vault.md "Second round"): a read of a secret
 // that needs a person's approval for this session comes back with no values
 // and the decision that person answers. Every read path (get, run, env, otp,
-// cast dev, the browser's sign-in) says it the same way and stops with
+// swarm dev, the browser's sign-in) says it the same way and stops with
 // NEEDS_APPROVAL_EXIT, so a script can tell "wait for a person" from a failure.
-import type { SecretNeedsApproval } from "@codecast/secrets/secrets";
+import type { SecretNeedsApproval } from "@swarm/secrets/secrets";
 
 /** The exit code of a read held for a person's approval. */
 export const NEEDS_APPROVAL_EXIT = 3;
@@ -32,7 +32,7 @@ export function approvalLines(
       : [
           `Add --why "…" so the person sees what it is for; a read with one updates the open decision.`,
         ]),
-    `End your turn dormant naming it, and run this again once the answer wakes you: cast state --status dormant "Waiting on ${ids} to use ${names}"`,
+    `End your turn dormant naming it, and run this again once the answer wakes you: swarm state --status dormant "Waiting on ${ids} to use ${names}"`,
   ];
 }
 

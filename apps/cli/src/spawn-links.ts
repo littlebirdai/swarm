@@ -18,7 +18,7 @@ import { sessionProcessCache } from "./transcript-pass-state.js";
 import { findSessionFile } from "./session-file-index.js";
 import { execFileAsync as _execFileAsync } from "./proc.js";
 import { inheritedConversationOfHeadless } from "./headlessRuns.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import { TmuxSpawnRegistry } from "./tmuxSpawns.js";
 import { declaredSpawnParent } from "./spawnParents.js";
 import { defaultConfigDir } from "./config/configDir.js";
@@ -234,7 +234,7 @@ function readPidRegistrySessionId(pid: number): string | null {
   }
 }
 
-// A headless claude (`claude -p`, which is what `cast exec` runs) has no tty
+// A headless claude (`claude -p`, which is what `swarm exec` runs) has no tty
 // and appends to its transcript without holding it open, so neither lsof nor
 // findSessionProcess finds it. It still registers its own pid.
 function pidsRegisteredForSession(sessionId: string): number[] {
@@ -443,7 +443,7 @@ export async function resolveSpawnerConversation(
   configDir: string = CONFIG_DIR,
 ): Promise<string | null> {
   const own = conversationCache[sessionId];
-  // A launcher that knew its caller (`cast exec`) declared it: no guessing.
+  // A launcher that knew its caller (`swarm exec`) declared it: no guessing.
   const declared = declaredSpawnParent(configDir, sessionId);
   if (declared && "sessionId" in declared) {
     const caller = conversationCache[declared.sessionId];

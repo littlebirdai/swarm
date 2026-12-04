@@ -16,11 +16,11 @@ import {
   type WriteRecord,
 } from "./lib/linePresent.ts";
 
-const GUARD = path.join(import.meta.dir, "line-present-replay-bin", "cast");
+const GUARD = path.join(import.meta.dir, "line-present-replay-bin", "swarm");
 const tmp = (name: string) =>
   fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), `lpr-${name}-`));
 
-/** One call through the recording guard, with no real `cast` on PATH: a read finds nothing to run, a write is recorded and refused. */
+/** One call through the recording guard, with no real `swarm` on PATH: a read finds nothing to run, a write is recorded and refused. */
 function guard(
   runDir: string,
   args: string[],
@@ -299,7 +299,7 @@ describe("the replayed prompt", () => {
   /** A repo with one graph and two checkpoints of one problem. */
   function fixture() {
     const repo = tmp("repo");
-    const graph = path.join(repo, "line", "trial.cast");
+    const graph = path.join(repo, "line", "trial.swarm");
     fs.mkdirSync(path.dirname(graph), { recursive: true });
     fs.writeFileSync(
       graph,
@@ -448,7 +448,7 @@ describe("the preview", () => {
         "-o",
         "Send it back: lead with the intro :: goes to the builder",
         "--context",
-        'I would **ship**. See union:conversation/3f2a9c1e-aaaa-bbbb-cccc-1234567890ab@2026-10-09T14:03:00Z for the case at https://codecast.sh/a/slug-12345678.\n\n> Just tried you by phone\n\n```cast-canvas\n<div data-canvas-title="Before and after"><b style="color:var(--sol-red)">before</b></div>\n```\n\nAfter the canvas.',
+        'I would **ship**. See union:conversation/3f2a9c1e-aaaa-bbbb-cccc-1234567890ab@2026-10-09T14:03:00Z for the case at https://swarm.littlebird.ai/a/slug-12345678.\n\n> Just tried you by phone\n\n```cast-canvas\n<div data-canvas-title="Before and after"><b style="color:var(--sol-red)">before</b></div>\n```\n\nAfter the canvas.',
       ],
     },
   ])!;
@@ -479,7 +479,7 @@ describe("the preview", () => {
     expect(html).toContain(
       '<span class="pv" title="union:conversation/3f2a9c1e-aaaa-bbbb-cccc-1234567890ab@2026-10-09T14:03:00Z">union conversation as of 2026-10-09 14:03Z</span>',
     );
-    expect(html).toContain("https://codecast.sh/a/slug-12345678");
+    expect(html).toContain("https://swarm.littlebird.ai/a/slug-12345678");
     expect(html).toContain(
       '<div class="l">Send it back: lead with the intro</div><div class="d">goes to the builder</div>',
     );

@@ -1,5 +1,5 @@
-// `cast mod`: make, run and share codecast mods (plan pl-839). A mod is a
-// folder with codecast-mod.json and a hooks module; `cast mod dev` bundles it
+// `swarm mod`: make, run and share codecast mods (plan pl-839). A mod is a
+// folder with swarm-mod.json and a hooks module; `swarm mod dev` bundles it
 // with the SDK on every save and pushes it, and the web app picks the new
 // bundle up live. Contract: packages/mods/src/mods.ts. Build: mods/build.ts.
 
@@ -19,14 +19,14 @@ import {
 import { scaffoldFiles } from "./mods/scaffold.js";
 import { formatModGuide } from "./mods/guide.js";
 import { tscInTree } from "./check.js";
-import { MOD_NAME_RE } from "@codecast/mods/mods";
+import { MOD_NAME_RE } from "@swarm/mods/mods";
 import { webBaseUrl } from "./config/readLocalConfig.js";
 import { localDeviceName, localHash } from "./mods/local-identity.js";
 import { registerModGrantCommand } from "./mods/grant-command.js";
 import { registerModGrantsCommand } from "./mods/grants-command.js";
 import { notFoundLine } from "./argChecks.js";
 
-const cwd = () => process.env.CODECAST_CWD || process.cwd();
+const cwd = () => process.env.SWARM_CWD || process.cwd();
 
 function fail(message: string): never {
   console.error(`Error: ${message}`);
@@ -76,7 +76,7 @@ async function reportUnsetSecrets(
     .map((s: any) => s.name);
   if (!unset.length) return;
   console.log(
-    `\nNot set yet: ${unset.join(", ")}. Requests that need ${unset.length === 1 ? "it" : "them"} are refused until the author sets ${unset.length === 1 ? "it" : "them"} on ${webBaseUrl().replace(/\/$/, "")}/mods (or: cast mod secret set ${name} <NAME>, value on stdin). Ask the person for the value; never write a key into the mod's code.`,
+    `\nNot set yet: ${unset.join(", ")}. Requests that need ${unset.length === 1 ? "it" : "them"} are refused until the author sets ${unset.length === 1 ? "it" : "them"} on ${webBaseUrl().replace(/\/$/, "")}/mods (or: swarm mod secret set ${name} <NAME>, value on stdin). Ask the person for the value; never write a key into the mod's code.`,
   );
 }
 
@@ -166,7 +166,7 @@ async function printLogs(
   return last;
 }
 
-/** Typecheck the mod's folder with `cast check` (a watcher for that folder). Absent TypeScript, says so instead of failing. */
+/** Typecheck the mod's folder with `swarm check` (a watcher for that folder). Absent TypeScript, says so instead of failing. */
 function typecheck(dir: string): {
   checked: boolean;
   errors: string[];
@@ -178,7 +178,7 @@ function typecheck(dir: string): {
       errors: [],
       note: "the folder has no TypeScript; bun add -d typescript @types/bun",
     };
-  const res = Bun.spawnSync(["cast", "check", "--json"], {
+  const res = Bun.spawnSync(["swarm", "check", "--json"], {
     cwd: dir,
     stdout: "pipe",
     stderr: "pipe",
@@ -198,7 +198,7 @@ function typecheck(dir: string): {
       errors: [],
       note: (
         res.stderr.toString().trim().split("\n").pop() ||
-        "cast check gave no answer"
+        "swarm check gave no answer"
       ).slice(0, 160),
     };
   }
@@ -238,7 +238,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       console.log(`Created ${path.relative(cwd(), dir) || "."}/`);
       for (const file of Object.keys(scaffoldFiles(name)))
         console.log(`  ${file}`);
-      // The compiler `cast mod build` typechecks with; without it nothing is checked.
+      // The compiler `swarm mod build` typechecks with; without it nothing is checked.
       const install = Bun.spawnSync(["bun", "install", "--silent"], {
         cwd: dir,
         stdout: "ignore",
@@ -246,10 +246,10 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       });
       if (install.exitCode !== 0)
         console.log(
-          `\nbun install failed, so cast mod build cannot typecheck yet: ${install.stderr.toString().trim().split("\n").pop() ?? ""}`,
+          `\nbun install failed, so swarm mod build cannot typecheck yet: ${install.stderr.toString().trim().split("\n").pop() ?? ""}`,
         );
       console.log(
-        `\nNext: read codecast-mod.d.ts, change ui.tsx, then cd ${path.relative(cwd(), dir) || "."} && cast mod push`,
+        `\nNext: read swarm-mod.d.ts, change ui.tsx, then cd ${path.relative(cwd(), dir) || "."} && swarm mod push`,
       );
       console.log(
         `It goes live at ${modUrl(name, "main")}; that link alone on a line in a reply shows it inside the conversation.`,
@@ -365,10 +365,12 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
         console.log(
           `Show a fence by writing an example \`\`\`${build.manifest.fences[0].lang} block in your reply.`,
         );
-      console.log(`cast mod logs ${res.name} shows what it printed and threw.`);
+      console.log(
+        `swarm mod logs ${res.name} shows what it printed and threw.`,
+      );
       if (build.local)
         console.log(
-          `Its local half runs on each of your machines within 30s (cast mod local; cast mod revoke ${res.name} stops it on one)`,
+          `Its local half runs on each of your machines within 30s (swarm mod local; swarm mod revoke ${res.name} stops it on one)`,
         );
       await reportUnsetSecrets(deps, res.name, build.manifest);
     });
@@ -381,7 +383,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
     .action(async (dir: string | undefined) => {
       const root = findModDir(dir ?? cwd());
       if (!root)
-        fail(`no ${MANIFEST_FILE} here or above (cast mod new <name>)`);
+        fail(`no ${MANIFEST_FILE} here or above (swarm mod new <name>)`);
       let name = "";
       let since = Date.now();
       let running = false;
@@ -417,10 +419,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       await cycle();
       let timer: ReturnType<typeof setTimeout> | null = null;
       fs.watch(root, { recursive: true }, (_event, file) => {
-        if (
-          !file ||
-          /node_modules|\.git|codecast-mod\.d\.ts/.test(String(file))
-        )
+        if (!file || /node_modules|\.git|swarm-mod\.d\.ts/.test(String(file)))
           return;
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => void cycle(), 250);
@@ -482,7 +481,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       const res = await apiPost(deps, "/cli/mods/list", {}, { read: true });
       if (options.json) return console.log(JSON.stringify(res.mods, null, 2));
       if (!res.mods?.length)
-        return console.log("No mods yet. cast mod new <name> makes one.");
+        return console.log("No mods yet. swarm mod new <name> makes one.");
       for (const m of res.mods) {
         const state = m.enabled ? "on " : "off";
         const ver = m.version ? `v${m.version}` : "dev";
@@ -506,7 +505,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
         let since = await printLogs(deps, name, 0, Number(options.lines) || 50);
         if (!since)
           console.error(
-            `No logs yet. A mod logs once it runs: open its pane (cast mod open ${name}) in the app, or wait for its local half to start.`,
+            `No logs yet. A mod logs once it runs: open its pane (swarm mod open ${name}) in the app, or wait for its local half to start.`,
           );
         if (!options.follow) return;
         setInterval(async () => {
@@ -530,7 +529,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       );
       if (!res.versions.length)
         return console.log(
-          `${name} has no published versions (rev ${res.rev}, dev only). cast mod publish makes one.`,
+          `${name} has no published versions (rev ${res.rev}, dev only). swarm mod publish makes one.`,
         );
       for (const v of res.versions)
         console.log(
@@ -554,7 +553,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       ) => {
         if (version !== undefined && !/^v?\d+$/.test(version))
           fail(
-            `a version is a number, e.g. cast mod pull ${name} 2 (cast mod versions ${name} lists them)`,
+            `a version is a number, e.g. swarm mod pull ${name} 2 (swarm mod versions ${name} lists them)`,
           );
         const res = await apiPost(
           deps,
@@ -625,13 +624,13 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
   mod
     .command("open <name> [pane]")
     .description(
-      "Print the link to a mod's pane, its first pane by default (pass it to cast browser open to see it)",
+      "Print the link to a mod's pane, its first pane by default (pass it to swarm browser open to see it)",
     )
     .action(async (name: string, pane: string | undefined) => {
       const res = await apiPost(deps, "/cli/mods/list", {}, { read: true });
       const found = res.mods?.find((m: any) => m.name === name);
       if (!found) {
-        console.error(notFoundLine("mod", name, "cast mod ls"));
+        console.error(notFoundLine("mod", name, "swarm mod ls"));
         process.exit(1);
       }
       const panes: string[] = (found.manifest?.panes ?? []).map(
@@ -673,7 +672,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
   mod
     .command("approve <name>")
     .description(
-      "Run a mod's local half on this machine again, after cast mod revoke (the Mods page has the same switch)",
+      "Run a mod's local half on this machine again, after swarm mod revoke (the Mods page has the same switch)",
     )
     .action(async (name: string) => {
       await apiPost(deps, "/cli/mods/local-device", {
@@ -736,7 +735,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
           await new Promise((r) => setTimeout(r, 1500));
         }
         fail(
-          "no machine running its local half answered (cast mod local shows where it runs)",
+          "no machine running its local half answered (swarm mod local shows where it runs)",
         );
       },
     );
@@ -753,7 +752,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
         on: false,
       });
       console.log(
-        `ok ${name} no longer runs here; the daemon stops it within 30s. cast mod approve ${name} brings it back.`,
+        `ok ${name} no longer runs here; the daemon stops it within 30s. swarm mod approve ${name} brings it back.`,
       );
     });
 
@@ -773,9 +772,9 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
         const state = !m.enabled
           ? "off"
           : (m.local_off ?? []).includes(here)
-            ? "off here: cast mod approve"
+            ? "off here: swarm mod approve"
             : m.grant?.state !== "granted"
-              ? `grant ${m.grant?.state ?? "missing"}: cast mod grant ${m.name}`
+              ? `grant ${m.grant?.state ?? "missing"}: swarm mod grant ${m.name}`
               : "runs here";
         console.log(`${m.name.padEnd(24)} ${hash}  ${state}`);
         for (const d of m.local_devices ?? [])
@@ -800,7 +799,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       const value = await readSecretValue(key);
       if (!value)
         fail(
-          "no value given (pipe it on stdin, or type it at the prompt); cast mod secret rm clears one",
+          "no value given (pipe it on stdin, or type it at the prompt); swarm mod secret rm clears one",
         );
       await apiPost(deps, "/cli/mods/secret-set", { name, secret: key, value });
       console.log(`ok ${key} set for ${name}`);
@@ -830,7 +829,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       );
       if (!res.secrets?.length)
         return console.log(
-          `${name} declares no secrets (codecast-mod.json "secrets").`,
+          `${name} declares no secrets (swarm-mod.json "secrets").`,
         );
       for (const s of res.secrets)
         console.log(

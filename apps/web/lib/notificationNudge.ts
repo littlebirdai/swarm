@@ -1,1 +1,1 @@
-export * from "@codecast/notifications/nudge";
+export * from "@swarm/notifications/nudge";

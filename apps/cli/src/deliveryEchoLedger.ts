@@ -23,12 +23,12 @@ import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { canonicalSlashCommand } from "@codecast/agent-clients/slashCommand";
+import { canonicalSlashCommand } from "@swarm/agent-clients/slashCommand";
 import {
   deliveryIdsOf,
   stripPastedContent,
   withoutDeliveryFrames,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import { defaultConfigDir } from "./config/configDir.js";
 import { redactSecrets } from "./redact.js";
 

@@ -13,10 +13,10 @@ function sources(dir: string): string[] {
 }
 
 const FORBIDDEN: [string, RegExp][] = [
-  ["a web app import", /from\s+["'](?:@\/|@codecast\/web\b|(?:\.\.\/)+apps\/)/],
-  ["a self import", /from\s+["']@codecast\/client-store\b/],
+  ["a web app import", /from\s+["'](?:@\/|@swarm\/web\b|(?:\.\.\/)+apps\/)/],
+  ["a self import", /from\s+["']@swarm\/client-store\b/],
   ["import.meta", /\bimport\.meta\b/],
-  ["the desktop shell global", /__CODECAST_ELECTRON__/],
+  ["the desktop shell global", /__SWARM_ELECTRON__/],
   ["Effect", /from\s+["']effect(?:\/|["'])/],
   [
     "a browser storage driver",

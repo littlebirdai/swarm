@@ -3,7 +3,7 @@ import { requireFixture } from "../test-helpers/database.testkit";
 // fills itself from the creating session's bound task, superseding and
 // marking a duplicate move the old task's dependents to the replacement (and
 // refuse a loop) and reopening or unmarking moves them back, related is
-// mirrored on both rows, and every link reaches `cast task show`/`context`
+// mirrored on both rows, and every link reaches `swarm task show`/`context`
 // resolved.
 import { describe, expect, test } from "bun:test";
 import {

@@ -1,7 +1,7 @@
-// a.codecast.sh — edge cache for published HTML artifacts.
+// a.swarm.littlebird.ai — edge cache for published HTML artifacts.
 //
 // GET /<slug>[/<asset-path>] → the same path under
-// https://convex.codecast.sh/cli/a/ (the branded artifact document, or a
+// https://convex.swarm.littlebird.ai/cli/a/ (the branded artifact document, or a
 // bundle asset). /cli/a/<slug> is accepted too so either path shape works,
 // and /cli/{player,data,motion}.js are the scripts a page runs.
 //
@@ -28,7 +28,7 @@
 // Origin redirects (e.g. bundle trailing-slash normalization) point at the
 // origin's path — rewrite Location back onto this host's.
 
-const ORIGIN = "https://convex.codecast.sh";
+const ORIGIN = "https://convex.swarm.littlebird.ai";
 const SLUG_RE = /^[A-Za-z0-9]{6,32}$/;
 const RUNTIME_RE = /^\/cli\/(player|data|motion)\.js$/;
 const FRESH = 60;

@@ -3,8 +3,8 @@ import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./functions";
 import { heldKeysFor, parseWorkspaceKey } from "./lib/accessKeys";
-import { extKeyOf, extKeySlotFor } from "@codecast/mods/ext-collections";
-import { OBJECT_SHORT_ID_RE } from "@codecast/mods/mods";
+import { extKeyOf, extKeySlotFor } from "@swarm/mods/ext-collections";
+import { OBJECT_SHORT_ID_RE } from "@swarm/mods/mods";
 import { verifyApiToken } from "./apiTokens";
 import {
   KEY_INDEX,
@@ -26,7 +26,7 @@ import {
   objectByShortId,
   updateObject,
 } from "./lib/ext-objects.state";
-import type { ModObjectKind } from "@codecast/mods/mods";
+import type { ModObjectKind } from "@swarm/mods/mods";
 import type { Doc, Id } from "./_generated/dataModel";
 import { wireBytes } from "./lib/convex-wire.bytes";
 import { SNAPSHOT_MAX_BYTES } from "./lib/scope-snapshot.budget";

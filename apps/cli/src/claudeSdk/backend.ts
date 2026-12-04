@@ -1,6 +1,6 @@
 // The daemon's Claude SDK backend: which conversations run through an SDK host
 // instead of a tmux pane, and the five things the daemon asks of one (start,
-// deliver, interrupt, stop, reattach). daemon.ts owns everything codecast-wide
+// deliver, interrupt, stop, reattach). daemon.ts owns everything swarm-wide
 // (the status sink, the permission card pipeline, server writes) and passes it
 // in as deps, so this module only knows hosts.
 //
@@ -30,11 +30,11 @@ import type {
   SdkPermissionRequest,
   SdkTurnError,
 } from "./protocol.js";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 
 export interface ClaudeSdkBackendDeps {
   log: (line: string) => void;
-  /** argv that runs cast itself (resolveCastInvocation). */
+  /** argv that runs swarm itself (resolveCastInvocation). */
   castArgv: () => string[];
   /** The account and provider-key prefix a tmux launch line would start with. */
   shellPrefix: (
@@ -373,7 +373,7 @@ export class ClaudeSdkBackend {
         conversationId,
         this.bindings.get(conversationId)?.sessionId ?? client.sessionId,
         snapshot,
-        spec.env.CODECAST_LAUNCH_TOKEN,
+        spec.env.SWARM_LAUNCH_TOKEN,
       );
     return client;
   }
@@ -440,7 +440,7 @@ export class ClaudeSdkBackend {
         conversationId,
         current(),
         a,
-        this.bindings.get(conversationId)?.spec.env.CODECAST_LAUNCH_TOKEN,
+        this.bindings.get(conversationId)?.spec.env.SWARM_LAUNCH_TOKEN,
       );
     });
     client.on("permission", openPrompt);
@@ -516,7 +516,7 @@ export class ClaudeSdkBackend {
             conversationId,
             this.bindings.get(conversationId)?.sessionId ?? attached.sessionId,
             activity,
-            binding.spec.env.CODECAST_LAUNCH_TOKEN,
+            binding.spec.env.SWARM_LAUNCH_TOKEN,
           );
         return attached;
       }
@@ -670,7 +670,7 @@ export class ClaudeSdkBackend {
             conv,
             b.sessionId,
             state.activity,
-            b.spec.env.CODECAST_LAUNCH_TOKEN,
+            b.spec.env.SWARM_LAUNCH_TOKEN,
           );
         if (state)
           this.deps.stopped(

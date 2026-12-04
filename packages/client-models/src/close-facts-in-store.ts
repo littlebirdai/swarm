@@ -9,9 +9,9 @@ import {
   nestedInFlightOf,
   type CloseFacts,
   type CloseRow,
-} from "@codecast/client-store/session-close";
+} from "@swarm/client-store/session-close";
 import { armedInjectTasksFor, type TaskRow } from "./trigger-tasks";
-import { convHasPendingSend } from "@codecast/client-store/inbox-overlays";
+import { convHasPendingSend } from "@swarm/client-store/inbox-overlays";
 
 export type CloseStore = {
   agentTasks?: Record<string, unknown>;

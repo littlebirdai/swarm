@@ -2,8 +2,8 @@
 // statuses, the one rule for which direction a session moves and which daemon
 // does the work, a batch's roll-up, and the staleness and batch limits.
 
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { DEVICE_ONLINE_MS } from "../deviceRouting";
 
 export type MigrationDirection = "to_cloud" | "to_local";
@@ -161,7 +161,7 @@ export function planMigration(opts: {
       const executor = owner ?? mostRecentOnlineLocal;
       if (!executor) {
         skip(
-          "no online local machine can run the transfer (start the codecast daemon on your laptop)",
+          "no online local machine can run the transfer (start the swarm daemon on your laptop)",
         );
         continue;
       }

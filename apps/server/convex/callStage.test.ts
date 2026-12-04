@@ -7,7 +7,7 @@ import schema from "./schema";
 import { api } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 import { hashToken } from "./apiTokens";
-import { STAGE_PIN_LIMIT } from "@codecast/calls/stagePins";
+import { STAGE_PIN_LIMIT } from "@swarm/calls/stagePins";
 import { ensureCallBoard } from "./callStage";
 
 setDefaultTimeout(30_000);
@@ -128,7 +128,7 @@ describe("call stage pins", () => {
     const { t, ids, as } = await world();
     await as(ids.ben).mutation(api.callStage.pin, {
       room_key: ids.room,
-      ref: `https://codecast.sh/docs/${ids.note}`,
+      ref: `https://swarm.littlebird.ai/docs/${ids.note}`,
     });
     const seen = await as(ids.ana).query(api.callStage.listPins, {
       room_key: ids.room,

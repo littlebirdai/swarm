@@ -1,4 +1,4 @@
-// The native apps codecast ships beyond the browser, and which one a given
+// The native apps swarm ships beyond the browser, and which one a given
 // device should be offered. Every upsell surface (the banner, the sidebar
 // footer, the user menu, Settings > Apps, the marketing badges) reads this
 // one module, so a phone is never offered the Mac app and the links, copy and
@@ -12,8 +12,8 @@ import type { ClientDismissed } from "../store/inboxStore";
 export type NativeApp = "mac" | "ios";
 
 export const NATIVE_APP_LINKS: Record<NativeApp, string> = {
-  // The web server 302s this to the pinned dmg on dl.codecast.sh.
-  mac: "https://codecast.sh/download/mac",
+  // The web server 302s this to the pinned dmg on dl.swarm.littlebird.ai.
+  mac: "https://swarm.littlebird.ai/download/mac",
   ios: SITE_LINKS.appStore,
 };
 
@@ -22,7 +22,7 @@ export const NATIVE_APP_COPY: Record<
   { name: string; requires: string; pitch: string; cta: string; nudge: string }
 > = {
   mac: {
-    name: "Codecast for Mac",
+    name: "Swarm for Mac",
     requires: "macOS on Apple Silicon",
     pitch:
       "Native notifications, a menu bar presence, global shortcuts, and meeting detection.",
@@ -30,12 +30,12 @@ export const NATIVE_APP_COPY: Record<
     nudge: "Get the desktop app for a faster, native experience",
   },
   ios: {
-    name: "Codecast for iPhone and iPad",
+    name: "Swarm for iPhone and iPad",
     requires: "iOS 17 or later",
     pitch:
       "A push when an agent needs you. Read, reply and approve from anywhere.",
     cta: "Get it on the App Store",
-    nudge: "Codecast is on the App Store: get a push when an agent needs you",
+    nudge: "Swarm is on the App Store: get a push when an agent needs you",
   },
 };
 

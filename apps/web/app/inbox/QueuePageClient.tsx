@@ -18,7 +18,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTabActive } from "../../hooks/usePagePresence";
 import { urlSessionId } from "../../lib/pathLabel";
 import { ConversationUnavailable } from "../../components/ConversationUnavailable";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { ConversationPlaceholder } from "../../components/ConversationPlaceholder";
@@ -526,7 +526,7 @@ export function SessionPage(props: InboxConversationProps) {
   // The role page paints from the org tree, and the window's tree is the
   // active workspace's. A seat of another workspace holds the tree to its own
   // while it is on screen, the way /line holds its workspace, so a Union role
-  // opens as its page from the Codecast inbox. Only the active tab holds it:
+  // opens as its page from the Swarm inbox. Only the active tab holds it:
   // a background tab never moves the org the rest of the window reads.
   const isActiveTab = useTabActive();
   const seatKey = useInboxStore((s) => {

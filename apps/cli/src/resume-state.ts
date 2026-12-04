@@ -28,7 +28,7 @@ export const lastResumeAt = new Map<string, number>();
 // mutation per session — so the inbox/plans/tasks subscriptions, which collect
 // every managed_sessions row, are invalidated once per flush rather than once
 // per session per 30s. See managedSessions:heartbeatBatch. The tick interval
-// (HEARTBEAT_FLUSH_INTERVAL_MS) is owned by @codecast/sessions/agentStatus: the
+// (HEARTBEAT_FLUSH_INTERVAL_MS) is owned by @swarm/sessions/agentStatus: the
 // window that decides a daemon is dead is derived from it, so the two cannot
 // be set apart from each other.
 export const managedHeartbeatSessions = new Set<string>();

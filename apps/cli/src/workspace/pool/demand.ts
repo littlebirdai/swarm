@@ -11,7 +11,7 @@
  * parallel spawns walks the pool up to the cap.
  *
  * The history lives in its own small file rather than in the pool state,
- * because the maintainer WATCHES it: a `cast ws acquire` in some other process
+ * because the maintainer WATCHES it: a `swarm ws acquire` in some other process
  * records its create here and the daemon's maintainer wakes on the change and
  * re-arms immediately, with no IPC between them. Folding it into the pool
  * state would make the maintainer's own writes wake itself forever.

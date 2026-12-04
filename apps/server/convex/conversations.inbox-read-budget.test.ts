@@ -7,7 +7,7 @@ import { _resetChildAuqProbeCacheForTests } from "./lib/inboxLivenessPlacement";
 import {
   INBOX_WINDOW_CAPS,
   shouldShowInInbox,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 
 // ct-73243: listInboxSessions timed out on heavy accounts ("Function execution
 // timed out (maximum duration: 3s)" and "Your request timed out performing too
@@ -78,7 +78,7 @@ function countingDb(db: any) {
 // pool, a session_owners row (owner_user_id cached the way
 // syncPrimaryOwnerCache writes it), a managed_sessions row, and, unless it is
 // parked (dismissed or stashed), CHILDREN_PER_ROW subagent children. The
-// newest PENDING_DECISIONS rows each hold a pending blocking `cast decide`.
+// newest PENDING_DECISIONS rows each hold a pending blocking `swarm decide`.
 // `windowOf` names the window that admits each top-level row.
 function account(perWindow: (w: Window) => number) {
   const now = Date.now();

@@ -29,7 +29,7 @@ import {
   passageDiff,
   type ChangeField,
   type PassagePart,
-} from "@codecast/org/orgChangeWords";
+} from "@swarm/org/orgChangeWords";
 import {
   isOrgChangeApprovable,
   isOrgChangeDecidable,
@@ -38,7 +38,7 @@ import {
   type OrgChangeReply,
   type OrgChangeStatus,
   type OrgReplyVerdict,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import { useMountEffect } from "../../hooks/useMountEffect";
 import { EntityIdPill } from "../EntityIdPill";
 import { useOverflows } from "../../hooks/useOverflows";
@@ -1176,7 +1176,7 @@ export function FailNote({
 }
 
 /** The subject's name is the sentence's one bold run, or `subject` in its
- *  place: a record that exists reads as its pill, the way codecast names it
+ *  place: a record that exists reads as its pill, the way swarm names it
  *  everywhere else. */
 export function Sentence({
   text,

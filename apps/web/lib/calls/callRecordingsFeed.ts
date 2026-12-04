@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/calls/call-recordings-feed";
+export * from "@swarm/client-hooks/calls/call-recordings-feed";

@@ -1,5 +1,5 @@
 {
-  "name": "codecast-replay-player",
+  "name": "swarm-replay-player",
   "private": true,
   "type": "module",
   "scripts": {

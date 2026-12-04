@@ -6,10 +6,7 @@ import { join } from "node:path";
 import { mock } from "bun:test";
 import { replaceGlobals } from "../../../../test-helpers/globals";
 import { closeDomWindow } from "../../../../test-helpers/domGlobals";
-import {
-  CARD_DECISION_OPTIONS,
-  type ChangeCard,
-} from "@codecast/line/changeCard";
+import { CARD_DECISION_OPTIONS, type ChangeCard } from "@swarm/line/changeCard";
 import {
   openFixDecisionFor,
   openFixDecisions,
@@ -23,7 +20,7 @@ import {
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/line?view=inbox&decision=sd-9",
+  url: "https://swarm.littlebird.ai/line?view=inbox&decision=sd-9",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,
@@ -846,7 +843,7 @@ test("a run waiting at a step its line dropped offers no answers: one reason, on
   // The one act runs from the app: no command to paste. Pressed, it says the run is being asked.
   expect(
     dock.querySelector("[data-line-decision-reask]")!.textContent,
-  ).not.toContain("cast line trial");
+  ).not.toContain("swarm line trial");
   const reask = dock.querySelector(
     "[data-line-reask='ct-100']",
   ) as HTMLButtonElement;

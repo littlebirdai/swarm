@@ -13,12 +13,12 @@ import { REPO_ROOT } from "../paths";
 /**
  * The eval tool a spawned command runs: the checkout's own entry, through the
  * bun running this child (launchd hands the daemon a bare PATH, so `bun` by
- * name may not resolve). CODECAST_EVALS_API_TOOL names another entry, for
+ * name may not resolve). SWARM_EVALS_API_TOOL names another entry, for
  * tests.
  */
 export const evalsTool = (): string[] => [
   process.execPath,
-  process.env.CODECAST_EVALS_API_TOOL ||
+  process.env.SWARM_EVALS_API_TOOL ||
     join(REPO_ROOT, "apps", "evals", "src", "index.ts"),
 ];
 

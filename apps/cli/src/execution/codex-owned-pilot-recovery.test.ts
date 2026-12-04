@@ -214,7 +214,7 @@ test("runtime shutdown retains the edge lease when provider cleanup is unconfirm
     const promptId = f.promptMessages[0]?.toolCalls?.[0]?.id;
     if (!promptId) throw new Error("Expected the published question ID");
     const pilot = f.pilot.pilotFor(f.pilotRequest) as unknown as {
-      session: import("@codecast/provider-adapter").ProviderOwnedSession;
+      session: import("@swarm/provider-adapter").ProviderOwnedSession;
     };
     const confirm = spyOn(pilot.session, "processGone").mockReturnValue(false);
     denyCleanup = true;
@@ -276,8 +276,8 @@ test.each([
   "owned Codex keeps its provider stream when terminal start fails with %s",
   async (failure, attempts) => {
     const f = fixture();
-    const original = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = f.journalDirectory;
+    const original = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = f.journalDirectory;
     try {
       f.failTerminalStart(failure);
       await f.runtime.processWorkUpdate([item(f.pilotRequest)]);
@@ -343,8 +343,8 @@ test.each([
       try {
         await f.dispose();
       } finally {
-        if (original === undefined) delete process.env.CODECAST_DIR;
-        else process.env.CODECAST_DIR = original;
+        if (original === undefined) delete process.env.SWARM_DIR;
+        else process.env.SWARM_DIR = original;
       }
     }
   },

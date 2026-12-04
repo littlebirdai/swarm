@@ -12,8 +12,8 @@ import type {
   UndoCtx,
   UndoSpec,
 } from "@platform/engine";
-import { isClosePatch } from "@codecast/inbox/closedSession";
-import { type UserRest } from "@codecast/inbox/inboxProjection";
+import { isClosePatch } from "@swarm/inbox/closedSession";
+import { type UserRest } from "@swarm/inbox/inboxProjection";
 import type { UndoPolicy } from "../policy";
 import { counted, quoted, sessionTitle } from "../labels";
 import { keepConversationRows } from "../thin-conversation";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -37,7 +37,7 @@ import {
   classifyTmuxLiveState,
   glyphlessPromptPattern,
 } from "./tmuxPaneState.js";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import type { TranscriptTurnState } from "./transcript-turn-status.js";
 import { setSlowSyncFsThresholdForTests, setSlowSyncSink } from "./slowSync.js";
 
@@ -357,7 +357,7 @@ describe("paneReconcileTarget", () => {
     const paneAt = (
       statusLine: string,
     ) => `⏺ Probing the page state and taking a screenshot · 16s
-  ⎿  $ cast browser eval --stdin <<'EOF' 2>&1 | tail -2
+  ⎿  $ swarm browser eval --stdin <<'EOF' 2>&1 | tail -2
      (() => { const st = window.__inboxStore && window.__inboxStore.getState(); return { hasStore: !!st }; })()… (7s)
      (ctrl+b ctrl+b (twice) to run in background)
 

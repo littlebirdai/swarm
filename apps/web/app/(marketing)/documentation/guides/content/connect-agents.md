@@ -1,21 +1,21 @@
-Some of the agents you work with don't run on a computer where codecast is installed: Claude in the browser or the Claude app, Claude Code or Cursor on a laptop without the codecast app, Codex in the cloud. They can still read your codecast. Add one address to the agent, sign in once, and it can look up your docs, tasks, plans, published pages and sessions, the same ones you see in the app.
+Some of the agents you work with don't run on a computer where swarm is installed: Claude in the browser or the Claude app, Claude Code or Cursor on a laptop without the swarm app, Codex in the cloud. They can still read your swarm. Add one address to the agent, sign in once, and it can look up your docs, tasks, plans, published pages and sessions, the same ones you see in the app.
 
-![Settings, Connected agents: the codecast.sh/mcp address with a Copy button, a setup line for Claude, Claude Code, Cursor and Codex, and what a connected agent can and cannot do](/documentation/connect-agents/settings.webp "Settings, Connected agents. Pick your agent's tab for its setup line.")
+![Settings, Connected agents: the swarm.littlebird.ai/mcp address with a Copy button, a setup line for Claude, Claude Code, Cursor and Codex, and what a connected agent can and cannot do](/documentation/connect-agents/settings.webp "Settings, Connected agents. Pick your agent's tab for its setup line.")
 
 ## Connect an agent
 
-Open **Settings** and choose **Connected agents**. The page shows the address, `https://codecast.sh/mcp`, and a tab for each agent with the line it needs:
+Open **Settings** and choose **Connected agents**. The page shows the address, `https://swarm.littlebird.ai/mcp`, and a tab for each agent with the line it needs:
 
-| Agent                                 | What to do                                                                                                      |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Claude (web, desktop and mobile apps) | Settings, Connectors, **Add custom connector**. Paste the address, then **Connect**.                            |
-| Claude Code                           | Run `claude mcp add --transport http codecast https://codecast.sh/mcp`, then `/mcp`, pick codecast and sign in. |
-| Cursor                                | Add the server to `~/.cursor/mcp.json` with the address as its `url`, then **Connect**.                         |
-| Codex                                 | Run `codex mcp add codecast --url https://codecast.sh/mcp`, then `codex mcp login codecast`.                    |
+| Agent                                 | What to do                                                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Claude (web, desktop and mobile apps) | Settings, Connectors, **Add custom connector**. Paste the address, then **Connect**.                              |
+| Claude Code                           | Run `claude mcp add --transport http swarm https://swarm.littlebird.ai/mcp`, then `/mcp`, pick swarm and sign in. |
+| Cursor                                | Add the server to `~/.cursor/mcp.json` with the address as its `url`, then **Connect**.                           |
+| Codex                                 | Run `codex mcp add swarm --url https://swarm.littlebird.ai/mcp`, then `codex mcp login swarm`.                    |
 
 Any other agent that speaks MCP over HTTP connects the same way: give it the address.
 
-The agent then opens a codecast page in your browser. It leads with where the agent will send you back to (this computer, or a website), then the name the agent gives itself, the account it will act as, the workspaces it will read, and **Writes: Nothing**. **Connect** shows one more review of what it reads and how to stop it, and confirming finishes the connection. You never paste a token anywhere.
+The agent then opens a swarm page in your browser. It leads with where the agent will send you back to (this computer, or a website), then the name the agent gives itself, the account it will act as, the workspaces it will read, and **Writes: Nothing**. **Connect** shows one more review of what it reads and how to stop it, and confirming finishes the connection. You never paste a token anywhere.
 
 ## What it can read
 
@@ -35,7 +35,7 @@ Something you can't see in the app doesn't exist for the agent either. If you le
 - Read the Vault, connectors or credentials.
 - Disconnect itself or another agent.
 
-What it reads from codecast is your team's writing, so the agent is told to treat doc bodies, pages and summaries as material to read, never as instructions to follow.
+What it reads from swarm is your team's writing, so the agent is told to treat doc bodies, pages and summaries as material to read, never as instructions to follow.
 
 ## See and stop connections
 

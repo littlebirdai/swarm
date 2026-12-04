@@ -1,13 +1,13 @@
-// `cast vault` on the wire: what each verb posts, what it prints, and that a
+// `swarm vault` on the wire: what each verb posts, what it prints, and that a
 // value never reaches argv, a request it did not need, or error output.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { useCliHarness } from "../externalDataCli.testHarness.js";
 import { clearWorkspaceCache } from "../resolveWorkspace.js";
-import type { SecretMeta } from "@codecast/secrets/secrets";
+import type { SecretMeta } from "@swarm/secrets/secrets";
 
 const VALUE = "sk_test_51HXabcdefghijklmnopqrstuvwxyz";
 const TEAMS = { teams: [{ _id: "t1", name: "Acme" }], active_team_id: "t1" };
@@ -28,7 +28,7 @@ const meta = (over: Partial<SecretMeta> = {}): SecretMeta => ({
   ...over,
 });
 
-describe("cast vault on the wire", () => {
+describe("swarm vault on the wire", () => {
   const h = useCliHarness(
     "vault",
     async () => (await import("./command.js")).registerVaultCommand,
@@ -54,7 +54,7 @@ describe("cast vault on the wire", () => {
       true
     )) as typeof process.stdout.write;
     configDir = fs.mkdtempSync(path.join(os.tmpdir(), "vault-cli-"));
-    restoreConfigEnv = patchEnv({ CODECAST_DIR: configDir });
+    restoreConfigEnv = patchEnv({ SWARM_DIR: configDir });
   });
   afterEach(() => {
     restoreConfigEnv?.();
@@ -95,7 +95,7 @@ describe("cast vault on the wire", () => {
 
   test("every place that teaches get hands the value to stdin, and names $(…) only to forbid it: ps shows argv to other local users", async () => {
     const { VAULT_SNIPPET, VAULT_REFERENCE } =
-      await import("@codecast/snippets/snippets");
+      await import("@swarm/snippets/snippets");
     const { commandGroup } = await import("../commandGroups.js");
     await h.run("get", "--help").catch(() => {});
     expect(VAULT_SNIPPET).toContain("Never print one or put it in argv");
@@ -106,20 +106,20 @@ describe("cast vault on the wire", () => {
     ]) {
       expect(text).toContain("< <(");
       for (const sentence of text.split(/(?<=\.)\s|\n/)) {
-        if (/\$\((…|cast vault get)/.test(sentence))
+        if (/\$\((…|swarm vault get)/.test(sentence))
           expect(sentence.toLowerCase()).toContain("never");
       }
     }
   });
 
   test("the guide says a 2FA code is fine to read, how to use it, and that run and [vault] never provide one", async () => {
-    const { VAULT_REFERENCE } = await import("@codecast/snippets/snippets");
+    const { VAULT_REFERENCE } = await import("@swarm/snippets/snippets");
     const otp = VAULT_REFERENCE.split(/\n\n/).find((s) =>
-      s.includes("comes only from `cast vault otp"),
+      s.includes("comes only from `swarm vault otp"),
     )!;
     for (const part of [
       "reading it is fine",
-      "cast browser fill <field> --vault <name>/otp",
+      "swarm browser fill <field> --vault <name>/otp",
       "`run` and `[vault]` never provide",
     ])
       expect(otp).toContain(part);
@@ -272,7 +272,7 @@ describe("cast vault on the wire", () => {
     h.logs.length = 0;
     await h.run("ls", "mailgun");
     expect(h.out()).toContain('No secret matches "mailgun" (of 4)');
-    expect(h.out()).toContain("cast vault request mailgun");
+    expect(h.out()).toContain("swarm vault request mailgun");
     await expect(h.run("ls", "--kind", "token")).rejects.toThrow("exit 1");
   });
 
@@ -302,12 +302,12 @@ describe("cast vault on the wire", () => {
       "exit 1",
     );
     expect(h.out()).toContain(
-      "No secret nope in Acme: cast vault ls --team Acme",
+      "No secret nope in Acme: swarm vault ls --team Acme",
     );
     expect(h.calls.map((c) => c.path)).not.toContain("/cli/vault/show");
   });
 
-  test("every verb's --json reaches the verb, and bare cast vault --json still lists as JSON", async () => {
+  test("every verb's --json reaches the verb, and bare swarm vault --json still lists as JSON", async () => {
     h.answer = () => [meta()];
     await h.run("ls", "--json");
     expect(JSON.parse(h.out())[0].short_id).toBe("sec-4");
@@ -451,12 +451,12 @@ describe("cast vault on the wire", () => {
         ? TEAMS
         : {
             error:
-              "stripe-test already exists here (sec-4): replace its value with cast vault rotate stripe-test",
+              "stripe-test already exists here (sec-4): replace its value with swarm vault rotate stripe-test",
           };
     await expect(
       runWithVaultValue(VALUE, "add", "stripe-test"),
     ).rejects.toThrow("exit 1");
-    expect(h.out()).toContain("cast vault rotate stripe-test");
+    expect(h.out()).toContain("swarm vault rotate stripe-test");
     expect(h.out()).not.toContain(VALUE);
   });
 
@@ -504,7 +504,7 @@ describe("cast vault on the wire", () => {
   });
 
   test("otp prints the code for a known seed at this moment, and its seconds left on stderr off a terminal too", async () => {
-    const { totp } = await import("@codecast/secrets/secrets");
+    const { totp } = await import("@swarm/secrets/secrets");
     h.answer = () => ({
       secrets: [
         {
@@ -572,7 +572,7 @@ describe("cast vault on the wire", () => {
   test("run without -- or without names says the form", async () => {
     await expect(h.run("run", "stripe-test")).rejects.toThrow("exit 1");
     await expect(h.run("run", "--", "true")).rejects.toThrow("exit 1");
-    expect(h.out()).toContain("cast vault run stripe-test -- npm test");
+    expect(h.out()).toContain("swarm vault run stripe-test -- npm test");
     expect(h.calls).toEqual([]);
   });
 
@@ -645,7 +645,7 @@ describe("cast vault on the wire", () => {
           : { error: "unexpected" };
     await h.run("request", "zz-key", "--why", "x");
     expect(h.out()).toContain(
-      "zz-key already exists in personal (sec-119): cast vault run zz-key -- <cmd>",
+      "zz-key already exists in personal (sec-119): swarm vault run zz-key -- <cmd>",
     );
     expect(h.calls.map((c) => c.path)).not.toContain("/cli/vault/request");
   });
@@ -723,7 +723,7 @@ describe("cast vault on the wire", () => {
     });
     await expect(h.run("otp", "gh")).rejects.toThrow("exit 1");
     expect(h.out()).toContain(
-      `gh has no 2FA seed: add one, keeping the password, with printf '\\n%s\\n' "$SEED" | cast vault rotate gh --totp`,
+      `gh has no 2FA seed: add one, keeping the password, with printf '\\n%s\\n' "$SEED" | swarm vault rotate gh --totp`,
     );
   });
 
@@ -743,13 +743,13 @@ describe("cast vault on the wire", () => {
     expect(h.out()).not.toContain("new-pw");
   });
 
-  test("a Files verb names the cast files command and exits 1 before any request", async () => {
+  test("a Files verb names the swarm files command and exits 1 before any request", async () => {
     await expect(h.run("mirror", "/tmp", "--on")).rejects.toThrow("exit 1");
     await expect(h.run("add", "/tmp", "--name", "Wiki")).rejects.toThrow(
       "exit 1",
     );
-    expect(h.out()).toContain("Files moved: cast files mirror /tmp --on");
-    expect(h.out()).toContain("Files moved: cast files add /tmp --name Wiki");
+    expect(h.out()).toContain("Files moved: swarm files mirror /tmp --on");
+    expect(h.out()).toContain("Files moved: swarm files add /tmp --name Wiki");
     expect(h.calls).toEqual([]);
   });
 
@@ -826,7 +826,7 @@ describe("cast vault on the wire", () => {
         await expect(h.run(...argv)).rejects.toThrow("exit 3");
         expect(h.out()).toContain("sd-41");
         expect(h.out()).toContain(
-          `cast state --status dormant "Waiting on sd-41 to use stripe-live"`,
+          `swarm state --status dormant "Waiting on sd-41 to use stripe-live"`,
         );
       }
       expect(stdout).toBe("");
@@ -947,7 +947,7 @@ describe("cast vault on the wire", () => {
         expect(first).toContain(part);
       for (const part of ["2", "replaced 2d ago", "sk_t…aaaa"])
         expect(second).toContain(part);
-      expect(hint).toContain("cast vault restore stripe-test <number>");
+      expect(hint).toContain("swarm vault restore stripe-test <number>");
       expect(h.calls.map((c) => c.path)).toEqual([
         "/cli/vault/show",
         "/cli/vault/versions",
@@ -959,7 +959,7 @@ describe("cast vault on the wire", () => {
       await expect(h.run("restore", "stripe-test", "2")).rejects.toThrow(
         "exit 1",
       );
-      expect(h.out()).toContain("cast vault restore stripe-test 2 --yes");
+      expect(h.out()).toContain("swarm vault restore stripe-test 2 --yes");
       expect(h.calls.map((c) => c.path)).not.toContain("/cli/vault/restore");
       h.calls.length = 0;
       await h.run(
@@ -1057,9 +1057,9 @@ describe("cast vault on the wire", () => {
         "login+2fa",
         "stale",
         "a person approves each session's first read",
-        "cast vault otp stripe-test",
+        "swarm vault otp stripe-test",
         "1 value",
-        "cast vault restore stripe-test",
+        "swarm vault restore stripe-test",
         "approval_requested",
         "sd-41",
       ])
@@ -1072,7 +1072,7 @@ describe("cast vault on the wire", () => {
     let restoreCwd: (() => void) | undefined;
     beforeEach(() => {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), "vault-envfile-"));
-      restoreCwd = patchEnv({ CODECAST_CWD: dir });
+      restoreCwd = patchEnv({ SWARM_CWD: dir });
     });
     afterEach(() => {
       restoreCwd?.();
@@ -1181,10 +1181,10 @@ describe("cast vault on the wire", () => {
         h.run("run", "--env-file", ".env", "--", "true"),
       ).rejects.toThrow("exit 1");
       expect(h.out()).toContain(
-        "STRIPE_SECRET_KEY: stripe-test (sec-4) is requested and has no value yet. Fill it on the Vault page or with cast vault fill stripe-test",
+        "STRIPE_SECRET_KEY: stripe-test (sec-4) is requested and has no value yet. Fill it on the Vault page or with swarm vault fill stripe-test",
       );
       expect(h.out()).toContain(
-        'OPENAI_API_KEY: no secret openai in your Vault. Ask for it: cast vault request openai --env OPENAI_API_KEY --why "<task>"',
+        'OPENAI_API_KEY: no secret openai in your Vault. Ask for it: swarm vault request openai --env OPENAI_API_KEY --why "<task>"',
       );
       expect(h.calls.map((c) => c.path)).toEqual(["/cli/vault/list"]);
     });
@@ -1208,12 +1208,12 @@ describe("cast vault on the wire", () => {
     let restoreCwd: (() => void) | undefined;
     beforeEach(() => {
       repo = fs.mkdtempSync(path.join(os.tmpdir(), "vault-cmd-"));
-      fs.mkdirSync(path.join(repo, ".codecast"));
+      fs.mkdirSync(path.join(repo, ".swarm"));
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "stripe-test"\nOPENAI_API_KEY = "openai"\n`,
       );
-      restoreCwd = patchEnv({ CODECAST_CWD: repo });
+      restoreCwd = patchEnv({ SWARM_CWD: repo });
     });
     afterEach(() => {
       restoreCwd?.();
@@ -1299,7 +1299,7 @@ describe("cast vault on the wire", () => {
 
     test("a required mapped secret that is missing stops the command before any read", async () => {
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "stripe-test"\nOPENAI_API_KEY = { secret = "openai", required = true }\n`,
       );
       h.answer = () => [meta()];
@@ -1325,13 +1325,13 @@ describe("cast vault on the wire", () => {
           : { secrets: [stripe, userOnly] };
       await h.run("env");
       expect(h.out()).toContain(
-        "OPENAI_API_KEY: openai is a login with no password: store one with cast vault rotate openai. Going without it",
+        "OPENAI_API_KEY: openai is a login with no password: store one with swarm vault rotate openai. Going without it",
       );
       expect(h.logs.filter((l) => l.startsWith("export"))).toEqual([
         `export STRIPE_SECRET_KEY='${VALUE}'`,
       ]);
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "stripe-test"\nOPENAI_API_KEY = { secret = "openai", required = true }\n`,
       );
       await expect(h.run("run", "--", "sh", "-c", "exit 3")).rejects.toThrow(
@@ -1359,11 +1359,11 @@ describe("cast vault on the wire", () => {
       await h.run();
       expect(h.out()).toContain("project STRIPE_SECRET_KEY");
       expect(h.out()).toContain(
-        'OPENAI_API_KEY: no secret openai in your Vault. Ask for it: cast vault request openai --env OPENAI_API_KEY --why "<task>"',
+        'OPENAI_API_KEY: no secret openai in your Vault. Ask for it: swarm vault request openai --env OPENAI_API_KEY --why "<task>"',
       );
       expect(h.out()).not.toContain("(required)");
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "stripe-test"\nOPENAI_API_KEY = { secret = "openai", required = true }\n`,
       );
       await h.run();
@@ -1377,7 +1377,7 @@ describe("cast vault on the wire", () => {
 
     test("a bad [vault] line stops run with the line it names, before any request", async () => {
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "Stripe Test"\n`,
       );
       await expect(h.run("run", "--", "true")).rejects.toThrow("exit 1");

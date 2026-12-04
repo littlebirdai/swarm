@@ -3,4 +3,4 @@ export const effectZone =
 
 export const isEffectModule = (name) => name.startsWith("effect/");
 export const isEffectEntry = (name) =>
-  /^@codecast\/[^/]+\/effect(?:\/|$)/.test(name);
+  /^@swarm\/[^/]+\/effect(?:\/|$)/.test(name);

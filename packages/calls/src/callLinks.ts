@@ -1,11 +1,11 @@
 // How a call reached a session (call_session_links), in words: the call
-// page's chips, the session header's pill and `cast call` all say it the
+// page's chips, the session header's pill and `swarm call` all say it the
 // same way.
 
 import {
   CALL_FRAME_PREFER,
   type CallRecordingKind,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 
 export type CallLinkHow = {
   live: boolean;
@@ -32,7 +32,7 @@ export type CallAnchor =
 
 /** What a call is called in a URL: its short id (`cl-42`) when it has one,
  *  else its full id. The short id is the one the page header shows, agents
- *  cite and `cast call` prints, so the address bar and a copied link name the
+ *  cite and `swarm call` prints, so the address bar and a copied link name the
  *  call the way everything else does. The page reads either. */
 export function callPathRef(call: {
   _id: string;
@@ -107,7 +107,7 @@ export function callViewParam(view?: CallView | null): string | null {
 
 /**
  * The call page at the moment a frame shows, on the picture it shows. Every
- * surface that links a frame (the `cl-42@12:34` embed, `cast call snap`'s
+ * surface that links a frame (the `cl-42@12:34` embed, `swarm call snap`'s
  * call_url, the player's Link button) builds it here, so a link never opens
  * the room under a frame of a screen. `shown` is the file the frame came
  * from: a screen's file names its sharer (`view=screen:<identity>`), the

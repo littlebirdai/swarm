@@ -16,15 +16,15 @@ import {
   formatCountdown,
   peggedWindow,
   worstUsagePercent,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import {
   isFleetProfile,
   profileHasSetupToken,
   profileNeedsSignIn,
-} from "@codecast/convex/convex/ccAccountsShared";
-import { machineSwitchBlock } from "@codecast/machines/machine-account-switch";
-import { useMachineSwitchState } from "@codecast/client-hooks/use-machine-switch-state";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+} from "@swarm/convex/convex/ccAccountsShared";
+import { machineSwitchBlock } from "@swarm/machines/machine-account-switch";
+import { useMachineSwitchState } from "@swarm/client-hooks/use-machine-switch-state";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {
@@ -56,8 +56,8 @@ export default function AccountsScreen() {
         )}
         {loaded && devices.length === 0 && (
           <RNText style={styles.empty}>
-            No machine is reporting accounts. Start codecast on your computer
-            (`cast start`) and they appear here.
+            No machine is reporting accounts. Start swarm on your computer
+            (`swarm start`) and they appear here.
           </RNText>
         )}
         {devices.map((d) => (

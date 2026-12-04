@@ -2,7 +2,7 @@ import type {
   RelayHubStatus,
   RelayHubStatusMeta,
   RelaySubscribeOptions,
-} from "@codecast/relay-client";
+} from "@swarm/relay-client";
 import { useConvex, useConvexAuth } from "convex/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useIsSyncHost } from "../hooks/use-sync-role";
@@ -45,7 +45,7 @@ function ActiveRelayPresence({
     const { account, url, convex, inboxLiveness } = scope;
     const lifetime = new AbortController();
     const load = async () => {
-      const { createRelayClient } = await import("@codecast/relay-client");
+      const { createRelayClient } = await import("@swarm/relay-client");
       if (lifetime.signal.aborted) return;
       const statusListeners = new Map<
         string,

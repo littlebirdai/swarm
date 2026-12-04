@@ -3,7 +3,7 @@
 // shipped, merged and was deployed, the problem coming back after the deploy,
 // and a third attempt live on it.
 import { describe, expect, test } from "bun:test";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { closesArgument, closesSummary, earlierFixes } from "../causeHistory";
 import {
   cameBackCount,
@@ -17,7 +17,7 @@ import {
   carriedBy,
   waitingMerges,
   type DeployMerge,
-} from "@codecast/line/deploys";
+} from "@swarm/line/deploys";
 import {
   buildLineModel,
   carryingDeploys,
@@ -904,7 +904,7 @@ describe("a close that folded the problem into another cause", () => {
     }
   });
 
-  test("into a codecast cause that was resolved: what came after its fix went live came back", () => {
+  test("into a swarm cause that was resolved: what came after its fix went live came back", () => {
     const target = {
       ...queued,
       _id: "t40",

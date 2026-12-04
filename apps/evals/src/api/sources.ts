@@ -4,7 +4,7 @@ import type {
   HealthResponse,
   RunRow,
   SimFailureMoved,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { BadRequest, type EvalsSources } from "@platform/evals/query";
 
 import { listBisects } from "../bisect/state";
@@ -169,5 +169,5 @@ export const codecastSources = {
   },
 } satisfies EvalsSources<RunRow, SurfaceMeta, SimFailureMoved>;
 
-/** Codecast's verdict policy: a rep passes by repPassed and is judged on its ruler (commands/verdict.ts). */
+/** Swarm's verdict policy: a rep passes by repPassed and is judged on its ruler (commands/verdict.ts). */
 export const codecastPolicy = codecastVerdict.policy;

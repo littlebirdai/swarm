@@ -8,7 +8,7 @@ byte-identical.
 STALE MESSAGING BODY — a short stand-in for whatever an older CLI wrote here.
 Installing the `messaging` snippet must replace this block rather than stack a
 second copy under it.
-<!-- /codecast-messaging -->
+<!-- /swarm-messaging -->
 
 ## House rules
 
@@ -19,7 +19,7 @@ A user's own section sitting BETWEEN two codecast blocks. Nothing may move it.
 STALE REFERENCES BODY — the shared section that ten of the eleven snippets
 refresh as a side effect of installing. The one that does not (`visual`) leaves
 this text exactly as it stands.
-<!-- /codecast-references -->
+<!-- /swarm-references -->
 
 ## Deploy notes
 

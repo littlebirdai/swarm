@@ -10,7 +10,7 @@ import {
   renewTriggerLease,
 } from "./lib/daemon-claims.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
@@ -39,10 +39,7 @@ import {
   type EventFilter,
   type PendingEvent,
 } from "./lib/eventFilterValidator";
-import {
-  PENDING_EVENTS_CAP,
-  sourceFilterAdmits,
-} from "@codecast/ingest/ingest";
+import { PENDING_EVENTS_CAP, sourceFilterAdmits } from "@swarm/ingest/ingest";
 import {
   canAccessConversation,
   canAccessProject,
@@ -56,35 +53,35 @@ import {
   getCloudWakeHostForConversation,
 } from "./cloudWake";
 import { enqueueServerMessage, reachableRole } from "./pendingMessages";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   runOwnerWakeOf,
   runParentOf,
   runResultThreadOf,
   triggerRunFrame,
   type RunOutcome,
-} from "@codecast/triggers/triggerLifecycle";
+} from "@swarm/triggers/triggerLifecycle";
 import {
   formatScheduledTask,
   type WaitingSession,
-} from "@codecast/messages/machineMessages";
-import { normalizeThreadState } from "@codecast/sessions/threadState";
-import { type RoleCard } from "@codecast/org/roleCard";
+} from "@swarm/messages/machineMessages";
+import { normalizeThreadState } from "@swarm/sessions/threadState";
+import { type RoleCard } from "@swarm/org/roleCard";
 import {
   triggerFiringSource,
   triggerFiringContinues,
   TRIGGER_PRECHECK_MESSAGE_CHARS,
-} from "@codecast/triggers/triggerPrecheck";
+} from "@swarm/triggers/triggerPrecheck";
 import {
   isChatTriggerEvent,
   isPageTriggerEvent,
   projectChannelRefusal,
-} from "@codecast/triggers/triggerEvents";
-import type { AreaChange } from "@codecast/org/orgAreas";
+} from "@swarm/triggers/triggerEvents";
+import type { AreaChange } from "@swarm/org/orgAreas";
 import {
   isOrgReviewFocusKey,
   type OrgReviewFocusKey,
-} from "@codecast/org/orgReview";
+} from "@swarm/org/orgReview";
 import {
   findRoleEventTrigger,
   ROLE_NEEDS_INPUT_SPEC,
@@ -122,7 +119,7 @@ import {
 import { nextCadenceRun } from "@platform/assistant/cadence";
 import { startHostedConversationFor } from "./assistant/start";
 import { workspaceHasFeature } from "./lib/teamFeatureGuard";
-import { HOSTED_TITLE_MAX_CHARS } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_TITLE_MAX_CHARS } from "@swarm/hosted-assistant/assistant";
 import { isSpawnedWorker } from "./lib/workerSettleTrigger";
 import { roleCharterOf } from "./lib/roleCharter";
 import {
@@ -533,7 +530,7 @@ async function notifyRunAttention(
   if (!user || user.notification_preferences?.[type] === false) return;
   const link = conversationId
     ? undefined
-    : `${process.env.SITE_URL || "https://codecast.sh"}/triggers/${task._id}`;
+    : `${process.env.SITE_URL || "https://swarm.littlebird.ai"}/triggers/${task._id}`;
   const message = `${detail.trim() || "Review this run and decide the next step."} — ${task.title}`;
   const unread = await ctx.db
     .query("notifications")
@@ -672,7 +669,7 @@ async function wakeRunOwner(
     ? (runConv.short_id ?? runConv._id.toString().slice(0, 7))
     : null;
   const run = runRef ? `Run ${runRef} of ${handle}` : `A run of ${handle}`;
-  const read = runRef ? ` Read it with cast read ${runRef}.` : "";
+  const read = runRef ? ` Read it with swarm read ${runRef}.` : "";
   const body =
     outcome === "failed"
       ? spent === "first_slot"
@@ -1023,7 +1020,7 @@ export const createTask = mutation({
     wake_creator: v.optional(v.boolean()),
     status: v.optional(v.union(v.literal("scheduled"), v.literal("paused"))),
     // Any session ref (short id, conversation _id, or Claude session uuid) the
-    // schedule should inject into — `cast trigger add --for <session>`.
+    // schedule should inject into — `swarm trigger add --for <session>`.
     // Resolved own-only: you can bind a schedule only to your own session.
     originating_session_ref: v.optional(v.string()),
     // Session ref of the conversation that is CREATING this trigger —
@@ -1031,7 +1028,7 @@ export const createTask = mutation({
     // for --spawn triggers, so a spawn trigger still traces to its parent.
     // Best-effort: an unresolvable ref never fails creation.
     created_by_session_ref: v.optional(v.string()),
-    // `cast trigger add --project <ref>`: the project this trigger feeds, and
+    // `swarm trigger add --project <ref>`: the project this trigger feeds, and
     // with --spawn (project_spawn) its runs start fresh sessions instead.
     project_id: v.optional(v.id("projects")),
     project_spawn: v.optional(v.boolean()),
@@ -1076,7 +1073,7 @@ export const createTask = mutation({
         auth.userId,
       );
       if (conv) taskArgs.created_by_conversation_id = conv._id.toString();
-      // A codecast id (`--parent jx7c4n2`) names a session that must exist.
+      // A swarm id (`--parent jx7c4n2`) names a session that must exist.
       else if (/^jx[a-z0-9]+$/.test(created_by_session_ref))
         throw new Error(
           `No session of yours matches "${created_by_session_ref}"`,
@@ -1151,7 +1148,7 @@ export const adminRestoreCopiedParents = internalMutation({
 });
 
 // Repair for the rows the clipped-comm bug left orphaned (no creator, no
-// inject binding): the creator's own transcript holds the proof. `cast trigger
+// inject binding): the creator's own transcript holds the proof. `swarm trigger
 // add` prints "Trigger tr-NNN …" into the Bash tool result of the session that
 // ran it, and that message lands seconds after the row was inserted. A global
 // by_timestamp window around created_at finds it without scanning any user's
@@ -1221,7 +1218,7 @@ export const adminBackfillCreatedBy = internalMutation({
           (m) =>
             m.timestamp <= T + 30_000 &&
             (m.tool_calls ?? []).some((c) =>
-              /cast\s+(trigger|schedule)\s+add/.test(c.input),
+              /(?:swarm|cast)\s+(trigger|schedule)\s+add/.test(c.input),
             ),
         );
         // Only an unambiguous single caller counts: two sessions arming
@@ -1260,7 +1257,7 @@ export const listTasks = query({
   args: {
     api_token: v.string(),
     status: v.optional(v.string()),
-    // `cast trigger ls --project`: the project's triggers the caller may
+    // `swarm trigger ls --project`: the project's triggers the caller may
     // manage, whoever armed them, instead of the caller's own.
     project_id: v.optional(v.id("projects")),
   },
@@ -1311,7 +1308,7 @@ export const listTasks = query({
 });
 
 /** A chat trigger's channel, named for the reader when they can read it, so
- *  `cast trigger ls` says which channel it watches. Joined at read, never stored. */
+ *  `swarm trigger ls` says which channel it watches. Joined at read, never stored. */
 async function withChannelNames<T extends { event_filter?: EventFilter }>(
   ctx: TaskCtx,
   userId: Id<"users">,
@@ -1346,7 +1343,7 @@ export const getTask = query({
 });
 
 // Turn a short id ("tr-42") or Convex id into a trigger the caller may
-// manage — same conversation-access rule as the web verbs, so `cast trigger
+// manage — same conversation-access rule as the web verbs, so `swarm trigger
 // pause tr-42` works on a bot-owned trigger the CLI's own-only list can't see.
 export const resolveTask = query({
   args: { api_token: v.string(), ref: v.string() },
@@ -1376,7 +1373,7 @@ export const resolveTask = query({
 });
 
 // The conversation a trigger fires into from the server rather than from a
-// daemon: a hosted conversation (agent_type "codecast", whose turn engine the
+// daemon: a hosted conversation (agent_type "swarm", whose turn engine the
 // enqueue wakes), or one a configured cloud wake host serves. Null leaves the
 // trigger to the owner's daemon (getDueTasks / claimTask).
 async function cloudTriggerConversation(
@@ -2070,7 +2067,7 @@ function completedTaskRunFields(
   return updates;
 }
 
-// A run that asked to look again (`cast trigger complete --again-in`): the
+// A run that asked to look again (`swarm trigger complete --again-in`): the
 // trigger fires once more at that time, whatever its schedule. A recurring one
 // keeps the slot it would have taken, so the run after the recheck returns to
 // the cadence; a one-shot stays armed instead of finishing; an event trigger
@@ -2207,11 +2204,11 @@ function retriesSpentLead(
 // What a finished run does to the conversations around it.
 //
 // 1. The run's own conversation takes the completion as its DECLARATION. A
-//    spawned run that reported its own outcome (`cast trigger complete
+//    spawned run that reported its own outcome (`swarm trigger complete
 //    --summary`, no daemon_id: the daemon's tmux-exit completion means the
 //    agent died without reporting, and that run must keep reading as a death)
 //    has said who acts next: nobody, or with --needs-attention the human. That
-//    is the same claim `cast state --status done|blocked` makes, so it goes
+//    is the same claim `swarm state --status done|blocked` makes, so it goes
 //    through the same writer. Without it the run's process exit reads as a dead
 //    session with output: every clean run filed under Needs You, and the
 //    stall rule pulled a folded one back out seconds after the fold.
@@ -2322,10 +2319,10 @@ export const completeTaskRun = mutation({
     // conversation may not have synced yet at this instant.
     run_session_uuid: v.optional(v.string()),
     // Agent's explicit "the user should read this run" declaration
-    // (`cast trigger complete --needs-attention`). Skips the clean-run fold
+    // (`swarm trigger complete --needs-attention`). Skips the clean-run fold
     // below and keeps the run card escalated in the inbox.
     needs_attention: v.optional(v.boolean()),
-    // `cast trigger complete --again-in`: fire once more at this time
+    // `swarm trigger complete --again-in`: fire once more at this time
     // (rearmedAfterRun). A running trigger cannot be edited, so this is how
     // a run books its own recheck.
     rearm_at: v.optional(v.number()),
@@ -2363,7 +2360,7 @@ export const completeTaskRun = mutation({
     // Keep the run conversation attributable to its schedule even after a
     // later run overwrites last_run_*. This is the backfill for the daemon's
     // post-spawn linkRunConversation — it rides whichever completion is
-    // accepted (the agent's own `cast trigger complete` lands first and wins;
+    // accepted (the agent's own `swarm trigger complete` lands first and wins;
     // the daemon's tmux-exit completion is rejected by the status guard above).
     // Spawn tasks only: for an inject task the agent self-completes from INSIDE
     // the originating session, so its uuid resolves to the originating
@@ -2534,7 +2531,7 @@ export const failTaskRun = mutation({
   },
 });
 
-// The daemon's precheck gate refused this firing: `cast trigger add --precheck`
+// The daemon's precheck gate refused this firing: `swarm trigger add --precheck`
 // ran its shell command in the trigger's project directory and it did not exit
 // 0. No agent was spawned and nothing was injected, so there is no conversation
 // to project a run from — the skip row IS the run record, and webListRuns folds
@@ -2751,7 +2748,7 @@ export const cancelTask = cliTaskAction(applyCancel, getManageableTask);
 export const pauseTask = cliTaskAction(applyPause, getManageableTask);
 export const resumeTask = cliTaskAction(applyResume, getArmableTask);
 // Run now from the CLI, optionally with a review focus: the same act as the
-// web's webRunNow, so `cast trigger run --focus goal_tree` and the Head of
+// web's webRunNow, so `swarm trigger run --focus goal_tree` and the Head of
 // People's "Plan the goal tree" button fire one trigger the same way.
 export const runTaskNow = mutation({
   args: {
@@ -2780,7 +2777,7 @@ export const runTaskNow = mutation({
 // may not have synced yet at that instant), so UUID → conversation resolution
 // happens here at read time. Shared by webList (the /schedules page) and
 // listTasks (the CLI's /cli/tasks/list) so both surfaces agree on
-// last_run_conversation_id — `cast trigger log` reads it from listTasks.
+// last_run_conversation_id — `swarm trigger log` reads it from listTasks.
 async function withResolvedRunConversations(
   ctx: TaskCtx,
   userId: Id<"users">,
@@ -3409,7 +3406,7 @@ type TaskUpdateArgs = {
   // null clears the field: originating_conversation_id null IS `--spawn`.
   originating_conversation_id?: Id<"conversations"> | null;
   target_conversation_id?: Id<"conversations"> | null;
-  // The parent link (`cast trigger update --parent`): attribution only.
+  // The parent link (`swarm trigger update --parent`): attribution only.
   created_by_conversation_id?: Id<"conversations">;
   wake_creator?: boolean;
 };
@@ -3467,11 +3464,11 @@ function snapshotEditable(task: Doc<"agent_tasks">) {
 }
 
 // Edit a schedule in place — the ONLY writer for trigger edits, shared by
-// `cast trigger update` (CLI) and the web edit dialog so the two surfaces
+// `swarm trigger update` (CLI) and the web edit dialog so the two surfaces
 // can't drift. Mirrors insertTask's timing rules. Only scheduled/paused tasks
 // are editable; a running or finished task is rejected. Every effective edit
 // appends an agent_task_revisions row (pre-edit snapshot + who/where/what),
-// so `cast trigger history` can show both the audit trail and any prior
+// so `swarm trigger history` can show both the audit trail and any prior
 // version. A no-op edit (nothing actually differs) writes neither.
 //
 // A role tunes its check from inside the run that check started (S38), when
@@ -3595,7 +3592,7 @@ export async function applyTaskUpdate(
     patch.project_path = args.project_path || undefined;
   if (args.max_runtime_ms !== undefined)
     patch.max_runtime_ms = args.max_runtime_ms;
-  // "" removes the gate — `cast trigger update tr-42 --precheck ""`.
+  // "" removes the gate — `swarm trigger update tr-42 --precheck ""`.
   if (args.precheck !== undefined)
     patch.precheck = args.precheck.trim() || undefined;
   // Removing the gate removes how it was read, and a trigger with no gate has no mode to set.
@@ -3825,7 +3822,7 @@ export const webUpdate = mutation({
   },
 });
 
-// `cast trigger update` — same core, api_token auth. Returns the changed
+// `swarm trigger update` — same core, api_token auth. Returns the changed
 // field names so the CLI can echo what the edit actually did.
 export const updateTask = mutation({
   args: {
@@ -3901,7 +3898,7 @@ export const updateTask = mutation({
 // Full edit history of one trigger, oldest first, with actor names resolved
 // and the task's current editable fields appended — revision N's "after" is
 // revision N+1's before, or `current` for the newest. Shared by the CLI
-// (`cast trigger history`, via /cli/tasks/history) and the web.
+// (`swarm trigger history`, via /cli/tasks/history) and the web.
 async function listTaskRevisions(
   ctx: { db: any },
   userId: Id<"users">,
@@ -4036,7 +4033,7 @@ export async function storedEventFilter(
   if (filter && isPageTriggerEvent(filter.event_type)) {
     if (!filter.page_id?.trim())
       throw new Error(
-        "A page_state trigger watches one page: name it by slug, URL or path (cast publish watch <page>)",
+        "A page_state trigger watches one page: name it by slug, URL or path (swarm publish watch <page>)",
       );
     filter = {
       ...filter,
@@ -4122,11 +4119,11 @@ async function triggerChannel(
       readable.push(ch);
   if (readable.length === 0)
     throw new Error(
-      `No channel you can read matches "${trimmed}" (cast chat channels lists them)`,
+      `No channel you can read matches "${trimmed}" (swarm chat channels lists them)`,
     );
   if (readable.length > 1)
     throw new Error(
-      `"${trimmed}" names a channel in ${readable.length} of your teams: pass its id (cast chat channels)`,
+      `"${trimmed}" names a channel in ${readable.length} of your teams: pass its id (swarm chat channels)`,
     );
   return readable[0];
 }
@@ -4502,7 +4499,7 @@ Do not respond to the instruction itself. Output ONLY the JSON object, no markdo
 
 /** The summarizer's prompt for a hosted routine (hosted_home): what the
  *  person gets, said to them, in the words schedule_routine's summary uses
- *  (assistant/tools/codecast.ts), since Routines and the routine's page show
+ *  (assistant/tools/swarm.ts), since Routines and the routine's page show
  *  it as the routine's description. The schedule is shown beside it, so it
  *  leaves the timing out. */
 export function buildRoutineSummaryPrompt(input: { prompt: string }): string {

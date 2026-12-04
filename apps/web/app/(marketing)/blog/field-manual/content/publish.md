@@ -1,4 +1,4 @@
-Agents produce real artifacts: an audit, a benchmark chart, a mockup, a design doc, a screen recording of a bug fix. Usually those end up as a file in `/tmp` or a wall of markdown in a transcript, and sharing one means copying it somewhere. In codecast, an agent publishes the file and you get a page at `codecast.sh/a/<slug>`. The file is the page's identity: when the agent revises it and publishes again, the same link shows the new version.
+Agents produce real artifacts: an audit, a benchmark chart, a mockup, a design doc, a screen recording of a bug fix. Usually those end up as a file in `/tmp` or a wall of markdown in a transcript, and sharing one means copying it somewhere. In swarm, an agent publishes the file and you get a page at `swarm.littlebird.ai/a/<slug>`. The file is the page's identity: when the agent revises it and publishes again, the same link shows the new version.
 
 HTML ships as written (scripts run, charts draw) in a sandbox with no access to your sign-in. Markdown renders as a clean reading page, and a folder publishes as a small site. A page from a session working a task attaches to the task as evidence.
 

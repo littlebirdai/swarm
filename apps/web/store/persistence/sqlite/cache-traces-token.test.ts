@@ -68,7 +68,7 @@ test("a fresh tab reports one sibling account change when it adopts the durable 
     await c1.flushPersistence();
   });
   const token = origin.storage.getItem(AUTH_JWT_STORAGE_KEY) ?? "";
-  const seed = origin.idb.open("codecast-auth", 1);
+  const seed = origin.idb.open("swarm-auth", 1);
   await new Promise<void>((resolve, reject) => {
     seed.onupgradeneeded = () => seed.result.createObjectStore("tokens");
     seed.onsuccess = () => {

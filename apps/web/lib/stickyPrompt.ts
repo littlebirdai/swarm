@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/sticky-prompt";
+export * from "@swarm/client-models/sticky-prompt";

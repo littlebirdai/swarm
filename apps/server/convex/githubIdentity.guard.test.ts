@@ -1,7 +1,7 @@
 // A claimed GitHub login is not a verified one.
 //
 // `github_username` is read as identity, not decoration: issueSync maps an
-// issue's assignee_login to a codecast user, tasks resolves an @handle to an
+// issue's assignee_login to a swarm user, tasks resolves an @handle to an
 // assignee, and pull_requests attributes a review to a team member. A public
 // mutation (`users.linkGitHub`) used to take the id, the login AND an access
 // token as arguments, so any signed-in account could claim any GitHub login

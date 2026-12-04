@@ -39,7 +39,7 @@
   "apps/cli/learning/bunToMatchObject.learning.test.ts": {
     "swarm/no-comments": 5
   },
-  "apps/cli/npm/bin/codecast.js": {
+  "apps/cli/npm/bin/swarm.js": {
     "swarm/no-comments": 3
   },
   "apps/cli/npm/install.js": {
@@ -936,7 +936,7 @@
   "apps/cli/src/browser/tabId.ts": {
     "swarm/no-comments": 3
   },
-  "apps/cli/src/browser/testCodecastDir.guard.test.ts": {
+  "apps/cli/src/browser/testSwarmDir.guard.test.ts": {
     "swarm/no-comments": 16
   },
   "apps/cli/src/browser/timing.ts": {
@@ -1777,21 +1777,6 @@
   "apps/cli/src/codeAnchorLocal.ts": {
     "swarm/no-blocking-child-process-call": 1,
     "swarm/no-comments": 9
-  },
-  "apps/cli/src/codecastDir.guard.test.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/cli/src/codecastDir.ts": {
-    "swarm/no-comments": 4
-  },
-  "apps/cli/src/codecastJson.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/cli/src/codecastOwned.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/cli/src/codecastOwned.ts": {
-    "swarm/no-comments": 12
   },
   "apps/cli/src/codex-app-server.ts": {
     "swarm/no-comments": 66
@@ -3065,15 +3050,15 @@
     "swarm/no-blocking-child-process-call": 1,
     "swarm/no-comments": 12
   },
-  "apps/cli/src/hosts/providers/codecast.ts": {
-    "swarm/no-blocking-child-process-call": 1,
-    "swarm/no-comments": 2
-  },
   "apps/cli/src/hosts/providers/ec2Start.ts": {
     "swarm/no-comments": 4
   },
   "apps/cli/src/hosts/providers/namespace.ts": {
     "swarm/no-blocking-child-process-call": 1
+  },
+  "apps/cli/src/hosts/providers/swarm.ts": {
+    "swarm/no-blocking-child-process-call": 1,
+    "swarm/no-comments": 2
   },
   "apps/cli/src/hosts/provisionMac.test.ts": {
     "swarm/no-comments": 3
@@ -3113,7 +3098,7 @@
     "swarm/no-comments": 8
   },
   "apps/cli/src/index.ts": {
-    "swarm/no-blocking-child-process-call": 68,
+    "swarm/no-blocking-child-process-call": 67,
     "swarm/no-comments": 1615
   },
   "apps/cli/src/infraExit.ts": {
@@ -4563,6 +4548,21 @@
   "apps/cli/src/supervision.ts": {
     "swarm/no-comments": 138
   },
+  "apps/cli/src/swarmDir.guard.test.ts": {
+    "swarm/no-comments": 19
+  },
+  "apps/cli/src/swarmDir.ts": {
+    "swarm/no-comments": 4
+  },
+  "apps/cli/src/swarmJson.ts": {
+    "swarm/no-comments": 8
+  },
+  "apps/cli/src/swarmOwned.test.ts": {
+    "swarm/no-comments": 1
+  },
+  "apps/cli/src/swarmOwned.ts": {
+    "swarm/no-comments": 12
+  },
   "apps/cli/src/switchCommand.test.ts": {
     "swarm/no-comments": 3
   },
@@ -4760,9 +4760,6 @@
   "apps/cli/src/test-helpers/cloudFetch.ts": {
     "swarm/no-comments": 7
   },
-  "apps/cli/src/test-helpers/codecastDir.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/cli/src/test-helpers/codexCloudFixtures.ts": {
     "swarm/no-comments": 8
   },
@@ -4834,6 +4831,9 @@
   },
   "apps/cli/src/test-helpers/strictStub.ts": {
     "swarm/no-comments": 8
+  },
+  "apps/cli/src/test-helpers/swarmDir.ts": {
+    "swarm/no-comments": 5
   },
   "apps/cli/src/test-helpers/systemPath.ts": {
     "swarm/no-comments": 2
@@ -7524,22 +7524,22 @@
   "apps/mobile/metro.config.test.cjs": {
     "swarm/no-comments": 17
   },
-  "apps/mobile/modules/codecast-live-activity/attributes.test.ts": {
+  "apps/mobile/modules/swarm-live-activity/attributes.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/mobile/modules/codecast-live-activity/index.ts": {
+  "apps/mobile/modules/swarm-live-activity/index.ts": {
     "swarm/no-comments": 5
   },
-  "apps/mobile/modules/codecast-push-prefetch/index.ts": {
+  "apps/mobile/modules/swarm-push-prefetch/index.ts": {
     "swarm/no-comments": 8
   },
-  "apps/mobile/modules/codecast-push-prefetch/prefetch.test.ts": {
+  "apps/mobile/modules/swarm-push-prefetch/prefetch.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/mobile/modules/codecast-share-inbox/index.ts": {
+  "apps/mobile/modules/swarm-share-inbox/index.ts": {
     "swarm/no-comments": 6
   },
-  "apps/mobile/modules/codecast-share-inbox/shareInbox.test.ts": {
+  "apps/mobile/modules/swarm-share-inbox/shareInbox.test.ts": {
     "swarm/no-comments": 4
   },
   "apps/mobile/scripts/audit-export.mjs": {
@@ -8315,11 +8315,11 @@
   "apps/server/convex/assistant/stop.test.ts": {
     "swarm/no-comments": 10
   },
-  "apps/server/convex/assistant/tools/codecast.ts": {
-    "swarm/no-comments": 35
-  },
   "apps/server/convex/assistant/tools/index.ts": {
     "swarm/no-comments": 32
+  },
+  "apps/server/convex/assistant/tools/swarm.ts": {
+    "swarm/no-comments": 35
   },
   "apps/server/convex/assistant/tools/web.test.ts": {
     "swarm/no-comments": 13
@@ -8488,21 +8488,6 @@
   },
   "apps/server/convex/capabilityState.ts": {
     "swarm/no-comments": 364
-  },
-  "apps/server/convex/castCloudEnv.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/server/convex/castCloudEnv.ts": {
-    "swarm/no-comments": 28
-  },
-  "apps/server/convex/castMachineProxy.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/server/convex/castMachines.ts": {
-    "swarm/no-comments": 33
-  },
-  "apps/server/convex/castMachinesSchema.ts": {
-    "swarm/no-comments": 16
   },
   "apps/server/convex/ccAccountsShared.test.ts": {
     "swarm/no-comments": 27
@@ -9716,12 +9701,6 @@
   "apps/server/convex/lib/callValidators.ts": {
     "swarm/no-comments": 6
   },
-  "apps/server/convex/lib/castData.ts": {
-    "swarm/no-comments": 26
-  },
-  "apps/server/convex/lib/castMachineAws.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/server/convex/lib/castMotion.ts": {
     "swarm/no-comments": 28
   },
@@ -9805,9 +9784,6 @@
   },
   "apps/server/convex/lib/codeAnchorValidator.ts": {
     "swarm/no-comments": 2
-  },
-  "apps/server/convex/lib/codecastSigning.ts": {
-    "swarm/no-comments": 9
   },
   "apps/server/convex/lib/commandRuns.ts": {
     "swarm/no-comments": 13
@@ -10637,6 +10613,12 @@
   "apps/server/convex/lib/superseded.ts": {
     "swarm/no-comments": 25
   },
+  "apps/server/convex/lib/swarmData.ts": {
+    "swarm/no-comments": 26
+  },
+  "apps/server/convex/lib/swarmMachineAws.ts": {
+    "swarm/no-comments": 10
+  },
   "apps/server/convex/lib/switchCommands.ts": {
     "swarm/no-comments": 78
   },
@@ -11448,7 +11430,7 @@
     "swarm/no-comments": 6
   },
   "apps/server/convex/passkeys.test.ts": {
-    "swarm/no-comments": 31
+    "swarm/no-comments": 30
   },
   "apps/server/convex/passkeys.testkit.ts": {
     "swarm/no-comments": 12
@@ -12386,6 +12368,21 @@
   "apps/server/convex/supersededProbe.ts": {
     "swarm/no-comments": 5
   },
+  "apps/server/convex/swarmCloudEnv.test.ts": {
+    "swarm/no-comments": 1
+  },
+  "apps/server/convex/swarmCloudEnv.ts": {
+    "swarm/no-comments": 28
+  },
+  "apps/server/convex/swarmMachineProxy.ts": {
+    "swarm/no-comments": 5
+  },
+  "apps/server/convex/swarmMachines.ts": {
+    "swarm/no-comments": 33
+  },
+  "apps/server/convex/swarmMachinesSchema.ts": {
+    "swarm/no-comments": 16
+  },
   "apps/server/convex/sync-log.test.ts": {
     "swarm/no-comments": 16
   },
@@ -12917,9 +12914,6 @@
   "apps/server/convex/workspaceScope.guard.test.ts": {
     "swarm/no-comments": 21
   },
-  "apps/server/scripts/codecast-signing-key.ts": {
-    "swarm/no-comments": 8
-  },
   "apps/server/scripts/gated-push.test.ts": {
     "swarm/no-comments": 6
   },
@@ -12934,6 +12928,9 @@
   },
   "apps/server/scripts/security-inventory.ts": {
     "swarm/no-comments": 39
+  },
+  "apps/server/scripts/swarm-signing-key.ts": {
+    "swarm/no-comments": 8
   },
   "apps/server/test-helpers/access-matrix.testkit.ts": {
     "swarm/no-comments": 7
@@ -28370,12 +28367,6 @@
   "packages/connectors/src/appDescriptors.ts": {
     "swarm/no-comments": 56
   },
-  "packages/connectors/src/codecastConfig.ts": {
-    "swarm/no-comments": 32
-  },
-  "packages/connectors/src/codecastSignature.ts": {
-    "swarm/no-comments": 58
-  },
   "packages/connectors/src/connectorReasons.ts": {
     "swarm/no-comments": 22
   },
@@ -28385,13 +28376,19 @@
   "packages/connectors/src/productView.ts": {
     "swarm/no-comments": 34
   },
+  "packages/connectors/src/swarmConfig.ts": {
+    "swarm/no-comments": 32
+  },
+  "packages/connectors/src/swarmSignature.ts": {
+    "swarm/no-comments": 58
+  },
   "packages/connectors/test/appConnector.test.ts": {
     "swarm/no-comments": 3
   },
-  "packages/connectors/test/codecastSignature.drift.test.ts": {
+  "packages/connectors/test/swarmSignature.drift.test.ts": {
     "swarm/no-comments": 8
   },
-  "packages/connectors/test/codecastSignature.test.ts": {
+  "packages/connectors/test/swarmSignature.test.ts": {
     "swarm/no-comments": 3
   },
   "packages/convex-errors/src/convex-errors.ts": {

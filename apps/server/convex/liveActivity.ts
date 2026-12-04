@@ -9,7 +9,7 @@
 // notifications.deriveConversationVerdict, so the phone can never file a
 // session differently from the web — and pushes it whenever the picture
 // changes. The wire shape and the merge itself are the shared contract
-// (@codecast/sessions/liveActivity).
+// (@swarm/sessions/liveActivity).
 //
 // How a picture reaches the phone is one decision (resolveLiveActivityPush,
 // pure and tested): START through the push-to-start token when nothing runs
@@ -69,7 +69,7 @@ import {
   nextLiveActivityExpiry,
   type LiveActivityContentState,
   type LiveActivitySessionInput,
-} from "@codecast/sessions/liveActivity";
+} from "@swarm/sessions/liveActivity";
 
 export { scheduleLiveActivityRefresh } from "./lib/liveActivityRefresh";
 
@@ -249,7 +249,7 @@ function isStripCandidate(conv: any): boolean {
 }
 
 // What one session says about itself on the strip. The pinned state's first
-// line (`cast state`) names the work in the agent's own words and is the best
+// line (`swarm state`) names the work in the agent's own words and is the best
 // title when it exists; the generated title is the fallback. The detail is the
 // ask when waiting, the error when failed, otherwise the row's subtitle.
 export function liveActivitySessionOf(

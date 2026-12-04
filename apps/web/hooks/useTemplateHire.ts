@@ -2,10 +2,10 @@
 // org-hire.md H3, H11). One module, so the hire dialog and the role page share
 // it and a mount test can stand in for the server with one mock.
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useCallback } from "react";
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
@@ -33,7 +33,7 @@ function fixture(): { catalog?: any[]; instance?: any } | null {
   }
 }
 
-/** The templates this workspace may hire: its own and Codecast's (H1). */
+/** The templates this workspace may hire: its own and Swarm's (H1). */
 export function useTemplateCatalog(teamId: string | undefined) {
   const { data, error } = useQueryNoThrow(
     api.orgTemplates.catalog,
@@ -87,7 +87,7 @@ export function useTemplateInstance(roleId: string | undefined) {
   return { instance, ready: ready || rows.length > 0, error };
 }
 
-/** The workspace's choice to let Codecast learn from its template roles (H12): its state and whether this person may change it. */
+/** The workspace's choice to let Swarm learn from its template roles (H12): its state and whether this person may change it. */
 export function useTemplateLearning(teamId: string | undefined) {
   const { data } = useQueryNoThrow(
     api.orgTemplateLearning.learning,

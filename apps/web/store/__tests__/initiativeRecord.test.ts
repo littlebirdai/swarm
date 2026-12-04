@@ -19,7 +19,7 @@ import {
   applyRecordOp,
   type InitiativeRecordOp,
   type InitiativeRow,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import { useInboxStore } from "../inboxStore";
 import { recordOpsBetween, settleRecordOp } from "../initiativeRecord";
 

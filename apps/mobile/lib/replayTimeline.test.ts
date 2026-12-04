@@ -7,7 +7,7 @@ import {
 
 const MD = [
   "replay rp-1 · 6 events · 5:00.6 · 1 click · 2 errors · 1 failed request",
-  '- 0:00.0 nav /inbox "Codecast"',
+  '- 0:00.0 nav /inbox "Swarm"',
   "- 0:00.5 view: [button] New | [button] Sync",
   "- 0:03.6 **ERROR Server Error ArgumentValidationError**",
   "    Path: .conversation_id",
@@ -40,7 +40,7 @@ describe("parseReplayTimeline", () => {
     expect(rows[0]).toEqual({
       t: 0,
       kind: "nav",
-      text: '/inbox "Codecast"',
+      text: '/inbox "Swarm"',
       detail: [],
     });
     expect(rows[9].t).toBe(3_723_400);

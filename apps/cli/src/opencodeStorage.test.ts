@@ -25,10 +25,10 @@ import { classifyOpencodeTranscriptTail } from "./daemon.js";
 import { parseOpencodeSessionFile } from "./parser.js";
 import { clearPosition } from "./positionTracker.js";
 import type { TranscriptDirEvent } from "./transcriptDirWatcher.js";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 
 // The watcher persists its watermark through positionTracker, which writes
-// positions.json under CODECAST_DIR; without the redirect this suite rewrote
+// positions.json under SWARM_DIR; without the redirect this suite rewrote
 // the human's real file (ct-49597).
 const isolatedCodecastDir = isolateCodecastDir("cast-test-opencode-");
 afterAll(() => isolatedCodecastDir.restore());

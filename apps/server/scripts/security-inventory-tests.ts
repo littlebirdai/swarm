@@ -14,7 +14,7 @@ const SKIP_DIRS = new Set([
   ".expo",
   ".vite",
   "coverage",
-  ".codecast",
+  ".swarm",
   "worktrees",
 ]);
 const REFERENCE =

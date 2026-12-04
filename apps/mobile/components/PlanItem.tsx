@@ -3,7 +3,7 @@ import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
-import type { PlanItem as PlanItemType } from "@codecast/client-store/slices/plans-projects-slice";
+import type { PlanItem as PlanItemType } from "@swarm/client-store/slices/plans-projects-slice";
 import { formatRelativeTime } from "./session-item";
 
 type PlanStatus = "draft" | "active" | "paused" | "done" | "abandoned";

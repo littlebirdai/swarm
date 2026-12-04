@@ -1,4 +1,4 @@
-// `cast sharing`: what a person (or an agent working for them) needs in order
+// `swarm sharing`: what a person (or an agent working for them) needs in order
 // to decide what syncs to codecast and what each team sees, folded into one
 // row per folder. No network: the command module fetches, this decides.
 //
@@ -10,14 +10,14 @@
 //     no rule leaves it private to the owner.
 
 import * as path from "node:path";
-import { startOfDay, type PathShareSummary } from "@codecast/team";
-import { matchDirectoryMapping } from "@codecast/team/directoryRules";
+import { startOfDay, type PathShareSummary } from "@swarm/team";
+import { matchDirectoryMapping } from "@swarm/team/directoryRules";
 import {
   planSyncChange as planWith,
   type SyncChange,
   type SyncPlan,
   type SyncSettings,
-} from "@codecast/team/syncPlan";
+} from "@swarm/team/syncPlan";
 import { isProjectAllowedToSync } from "../syncScope.js";
 import type { Config } from "../config/types.js";
 
@@ -255,7 +255,7 @@ export function resolveFolder(
   if (byName.length === 0)
     return {
       ok: false,
-      error: `no folder named "${ref}". Run \`cast sharing\` to list them, or pass the full path.`,
+      error: `no folder named "${ref}". Run \`swarm sharing\` to list them, or pass the full path.`,
     };
   const choices = byName
     .slice(0, 6)

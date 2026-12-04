@@ -5,14 +5,14 @@ import type {
 } from "../../scope-commit";
 import type { Patch } from "mutative";
 import type { CachedConversation } from "../storage";
-import type { CachedDocDetailRef } from "@codecast/persistence/cached-rows";
-import type { CacheEpoch } from "@codecast/persistence/sqlite/cache-epoch";
+import type { CachedDocDetailRef } from "@swarm/persistence/cached-rows";
+import type { CacheEpoch } from "@swarm/persistence/sqlite/cache-epoch";
 
 export const SQLITE_WORKER_TIMEOUT_MS = 2500;
-export const SQLITE_LOCK_PREFIX = "codecast-sqlite-lock";
-export const SQLITE_CHANNEL_PREFIX = "codecast-sqlite-channel";
-export const SQLITE_EPOCH_STORAGE_KEY = "codecast:sqlite-cache-epoch:v1";
-export const SQLITE_OPFS_DIR_PREFIX = "codecast-sqlite-";
+export const SQLITE_LOCK_PREFIX = "swarm-sqlite-lock";
+export const SQLITE_CHANNEL_PREFIX = "swarm-sqlite-channel";
+export const SQLITE_EPOCH_STORAGE_KEY = "swarm:sqlite-cache-epoch:v1";
+export const SQLITE_OPFS_DIR_PREFIX = "swarm-sqlite-";
 export const SQLITE_DB_FILENAME = "/cache.sqlite3";
 
 export type { CachedDocDetailRef, CacheEpoch };
@@ -29,7 +29,7 @@ export function epochDirectory(
   return `/${SQLITE_OPFS_DIR_PREFIX}${epochId(epoch)}`;
 }
 
-const EPOCH_DIR_PATTERN = /^codecast-sqlite-v(\d+)-a(\d+)-g(\d+)$/;
+const EPOCH_DIR_PATTERN = /^swarm-sqlite-v(\d+)-a(\d+)-g(\d+)$/;
 
 export function parseEpochDirectoryName(
   name: string,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MEDIA_ORIGIN } from "@codecast/pages/castPlayer";
+import { MEDIA_ORIGIN } from "@swarm/pages/castPlayer";
 import {
   FALLBACK_CONVEX_URL,
   convexOrigin,
@@ -33,7 +33,7 @@ describe("resolveConvexUrl", () => {
       null,
       "",
       42,
-      "convex.codecast.sh",
+      "convex.swarm.littlebird.ai",
       "/api",
       "wss://convex.example.test",
       "file:///tmp/convex",

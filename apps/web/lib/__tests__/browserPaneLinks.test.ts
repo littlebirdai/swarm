@@ -28,7 +28,7 @@ describe("loopbackLinkUrl", () => {
   });
 
   it("leaves every other link alone", () => {
-    expect(loopbackLinkUrl("https://codecast.sh/a/xyz")).toBeNull();
+    expect(loopbackLinkUrl("https://swarm.littlebird.ai/a/xyz")).toBeNull();
     expect(loopbackLinkUrl("http://192.168.1.9:3000")).toBeNull();
     expect(loopbackLinkUrl("/tasks/ct-1")).toBeNull();
     expect(loopbackLinkUrl("mailto:a@b.com")).toBeNull();
@@ -75,7 +75,9 @@ describe("typedAddress", () => {
     expect(typedAddress("github.com/anthropics")).toBe(
       "https://github.com/anthropics",
     );
-    expect(typedAddress("  codecast.sh  ")).toBe("https://codecast.sh/");
+    expect(typedAddress("  swarm.littlebird.ai  ")).toBe(
+      "https://swarm.littlebird.ai/",
+    );
   });
 
   // Every keystroke in the palette is also a search; a bare word is a search.

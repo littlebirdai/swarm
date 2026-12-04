@@ -9,15 +9,15 @@ import {
   escapeForeignControlChars,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
-import { checkLabel } from "@codecast/pull-requests/prRefs";
+} from "@swarm/fence/fence";
+import { checkLabel } from "@swarm/pull-requests/prRefs";
 
 type PR = Doc<"pull_requests">;
 
 /**
  * Who wrote a piece of review text, as far as the shepherd can know it.
  * `association` is GitHub's author_association for webhook rows; `teammate`
- * marks a review a codecast user sent through codecast.
+ * marks a review a swarm user sent through swarm.
  */
 type ReviewAuthorship = {
   association?: string;
@@ -177,7 +177,7 @@ function fenceReviewText(
   max: number,
 ): string {
   const standing = line.teammate
-    ? "codecast teammate"
+    ? "swarm teammate"
     : `author_association ${line.association ? inlineForeignText(line.association) : "unknown"}`;
   const text = capForeignText(
     escapeForeignControlChars(body ?? "").trim(),
@@ -334,7 +334,7 @@ export function buildWakePrompt(input: WakePromptInput): string {
       "This pull request was closed without merging. Say what happened and what remains,",
     );
     lines.push(
-      "then end with `cast state --status done` unless something still needs a person.",
+      "then end with `swarm state --status done` unless something still needs a person.",
     );
   } else {
     lines.push(
@@ -347,7 +347,7 @@ export function buildWakePrompt(input: WakePromptInput): string {
       "branch. When you have addressed a reviewer's point, say so on GitHub in reply to",
     );
     lines.push(
-      "their comment (`gh` or `cast pr comment`) so the thread shows the resolution rather",
+      "their comment (`gh` or `swarm pr comment`) so the thread shows the resolution rather",
     );
     lines.push(
       "than going quiet. Being behind alone is not a reason to rebase or push. Update the",
@@ -357,7 +357,7 @@ export function buildWakePrompt(input: WakePromptInput): string {
     );
     lines.push("Do not merge the pull request unless a human asked");
     lines.push(
-      "you to. Keep `cast state` current so the card says where the PR actually stands.",
+      "you to. Keep `swarm state` current so the card says where the PR actually stands.",
     );
     if (comments.length || reviews.some((r) => r.body?.trim())) {
       lines.push("");

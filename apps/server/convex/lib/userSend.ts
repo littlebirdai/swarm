@@ -1,19 +1,19 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { isTeamMember } from "../privacy";
-import { AGENT_SETUP_CONTINUE_MESSAGE } from "@codecast/capabilities/agentToolSetup";
+import { AGENT_SETUP_CONTINUE_MESSAGE } from "@swarm/capabilities/agentToolSetup";
 import {
   huddleExcerptNote,
   isHuddleFeedNotice,
-} from "@codecast/calls/transcriptChunk";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+} from "@swarm/calls/transcriptChunk";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   isMachineDeliveredMessage,
   parseTaskCommentMessage,
   parseUserMessage,
   stripMentionContext,
-} from "@codecast/messages/machineMessages";
-import { isTestArtifactPath } from "@codecast/agent-clients/testArtifacts";
+} from "@swarm/messages/machineMessages";
+import { isTestArtifactPath } from "@swarm/agent-clients/testArtifacts";
 import {
   isStickyEligible,
   stickyPromptContent,
@@ -37,7 +37,7 @@ const NOISE_PREFIXES = [
   "Read the output file to retrieve the result:",
   "[Codecast import]",
   // The CLI's injected session-move notice (sessionMoveNotice.ts).
-  "[codecast]",
+  "[swarm]",
 ];
 const COMMAND_RE =
   /^(<command-name>|<command-message>|<local-command-stdout>|<local-command-stderr>|Caveat:|\/[a-z][\w-]*)/i;
@@ -59,7 +59,7 @@ export function isUserMessageNoise(content: string): boolean {
   if (!content) return true;
   const t = content.trim();
   if (!t) return true;
-  // Machine-delivered user-role turns — cast send session messages, inter-agent
+  // Machine-delivered user-role turns — swarm send session messages, inter-agent
   // teammate broadcasts (with or without <teammate-message> tags), scheduled-task
   // injections, team-chat anchor wakes. Agent coordination, not something the
   // human typed into this session — drop them from "what I wrote".
@@ -141,7 +141,7 @@ export function dayStartUtc(ts: number): number {
 }
 
 // `queued` says who put the message in the session's queue, when it came
-// through one: a person (the composer, `cast send` from a terminal) or a
+// through one: a person (the composer, `swarm send` from a terminal) or a
 // program acting in their name (a spawn brief, an account-switch "continue").
 // Unset for a message that arrived only in the transcript: typed at the
 // terminal, or handed to the agent as its opening prompt.
@@ -168,7 +168,7 @@ export function queuedBy(
 }
 
 // A session a program started: a subagent, a spawned worker, a workflow or
-// trigger run, a headless `claude -p`, or a codecast test run that reached a
+// trigger run, a headless `claude -p`, or a swarm test run that reached a
 // real account before the CLI refused them. Its opening prompt and whatever
 // lands in its terminal were written by the launcher, so only a message a
 // person queued into it is theirs.

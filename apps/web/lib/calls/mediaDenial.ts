@@ -1,1 +1,1 @@
-export * from "@codecast/calls/media-denial";
+export * from "@swarm/calls/media-denial";

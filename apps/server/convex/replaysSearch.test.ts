@@ -1,4 +1,4 @@
-// `cast replay ls` over the store (replaysSearch.ts): every page read, every match counted.
+// `swarm replay ls` over the store (replaysSearch.ts): every page read, every match counted.
 import { describe, expect, test } from "bun:test";
 import { patchReplay } from "./lib/replayIndex";
 import { REPLAY_SEARCH_PAGE } from "./lib/replayReads";
@@ -8,7 +8,7 @@ import { h, teamSource, world } from "./replays.testkit";
 
 const NOW = Date.now();
 
-describe("search (cast replay ls)", () => {
+describe("search (swarm replay ls)", () => {
   const scope = { workspace: "team", team_id: "team_1" };
   test("pages through every recording: matches past one page are all found and counted", async () => {
     const w = world();

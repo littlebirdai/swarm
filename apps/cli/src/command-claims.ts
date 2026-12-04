@@ -28,7 +28,7 @@ const heldClaimsFile = (bootId: string, dir = defaultConfigDir()) =>
 const HELD_CLAIMS_FILE_RE = /^daemon\.claims\.([0-9a-f]+)\.json$/;
 
 // Commands this process holds a lease on and has not finished. A crashed
-// claimer is what the lease grace window is for, but a `cast restart` is the
+// claimer is what the lease grace window is for, but a `swarm restart` is the
 // common case on a busy machine and it is not a crash: without a release the
 // command stays hidden from this device's next daemon for the full two
 // minutes, so a resume or a kill lands that late.

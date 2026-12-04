@@ -1,4 +1,4 @@
-// `cast flow edit` (pipeline.md PL5): each typed edit writes the one line that says it, over the shipped change.
+// `swarm flow edit` (pipeline.md PL5): each typed edit writes the one line that says it, over the shipped change.
 import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -8,7 +8,7 @@ import {
   planFlowEdit,
   type FlowEditRequest,
 } from "./flowEdit.js";
-import { isolateCodecastDirEachTest } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "./test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-flow-edit-");
 import { graphHash, parseWorkflowFile } from "./workflow/parser.js";
 
@@ -31,9 +31,9 @@ const edit = (root: string, req: FlowEditRequest, flow = "change") => {
   return plan;
 };
 const flowFile = (root: string) =>
-  fs.readFileSync(path.join(root, ".codecast/flows/change.cast"), "utf8");
+  fs.readFileSync(path.join(root, ".swarm/flows/change.swarm"), "utf8");
 
-describe("cast flow edit change", () => {
+describe("swarm flow edit change", () => {
   test("add creates the project's flow over the library's, one line, and prints the edit object", () => {
     const root = repo();
     const plan = edit(root, {
@@ -55,9 +55,9 @@ describe("cast flow edit change", () => {
     const { graph, variant, ...rest } = plan.edit;
     expect(rest).toEqual({
       flow: "change",
-      file: ".codecast/flows/change.cast",
+      file: ".swarm/flows/change.swarm",
       graph_hash: graphHash(
-        parseWorkflowFile(path.join(root, ".codecast/flows/change.cast")),
+        parseWorkflowFile(path.join(root, ".swarm/flows/change.swarm")),
       ),
       base: "change",
       changes: [
@@ -82,7 +82,7 @@ describe("cast flow edit change", () => {
     expect(variant).toEqual([
       { op: "add", station: "lint", label: "Lint", after: "pr", fix: "brief" },
     ]);
-    expect(plan.diff).toContain("+++ b/.codecast/flows/change.cast");
+    expect(plan.diff).toContain("+++ b/.swarm/flows/change.swarm");
   });
 
   test("the same edit twice writes nothing; a changed one rewrites its line", () => {
@@ -119,20 +119,20 @@ describe("cast flow edit change", () => {
     );
     expect(
       fs.readFileSync(
-        path.join(root, ".codecast/flows/change/review.guide.md"),
+        path.join(root, ".swarm/flows/change/review.guide.md"),
         "utf8",
       ),
     ).toBe("Also check X.\n");
     expect(
-      parseWorkflowFile(
-        path.join(root, ".codecast/flows/change.cast"),
-      ).nodes.get("review")!.prompt,
+      parseWorkflowFile(path.join(root, ".swarm/flows/change.swarm")).nodes.get(
+        "review",
+      )!.prompt,
     ).toEndWith("\n\nAlso check X.");
     const undo = edit(root, { op: "undo", station: "review" });
     expect(undo.words).toEqual(["Review: back to the base"]);
     // Back to saying nothing, the file this tool made goes with its directory, so the library's flow runs again.
     expect(undo.removed).toBe(true);
-    expect(fs.existsSync(path.join(root, ".codecast"))).toBe(false);
+    expect(fs.existsSync(path.join(root, ".swarm"))).toBe(false);
     expect(
       planFlowEdit(root, "change", { op: "undo", station: "review" }).changed,
     ).toBe(false);
@@ -183,9 +183,9 @@ describe("cast flow edit change", () => {
       `review [prompt="@change/review.md", guide="@change/review.guide.md"]`,
     );
     expect(
-      parseWorkflowFile(
-        path.join(root, ".codecast/flows/change.cast"),
-      ).nodes.get("review")!.prompt,
+      parseWorkflowFile(path.join(root, ".swarm/flows/change.swarm")).nodes.get(
+        "review",
+      )!.prompt,
     ).toBe("Review it fully.\n\nAlso check migrations.");
   });
 
@@ -198,7 +198,7 @@ describe("cast flow edit change", () => {
     expect(
       edit(root, { op: "run", station: "deploy", cmd: "echo deployed" }).words,
     ).toEqual([
-      "~ Deploy: runs a new command, replacing cast flow await-deploy",
+      "~ Deploy: runs a new command, replacing swarm flow await-deploy",
     ]);
     expect(() =>
       planFlowEdit(root, "change", {
@@ -207,11 +207,11 @@ describe("cast flow edit change", () => {
         text: "x",
       }),
     ).toThrow(
-      "Decide is a person's question, not an agent's prompt: change the question with cast flow edit change prompt decide \"<text>\"",
+      "Decide is a person's question, not an agent's prompt: change the question with swarm flow edit change prompt decide \"<text>\"",
     );
     const ends = repo({
-      "line/flow.cast": `digraph flow {\n  graph [kind="line", takes="task,branch"]\n  start [shape=Mdiamond]\n  pr [shape=parallelogram, script="true"]\n  exit [shape=Msquare]\n  nopr [shape=Msquare, stop="no pr"]\n  start -> pr\n  pr -> exit [condition="outcome = success"]\n  pr -> nopr\n}\n`,
-      ".codecast/flows/flow.cast": `digraph flow { graph [extends="../../line/flow.cast"] }\n`,
+      "line/flow.swarm": `digraph flow {\n  graph [kind="line", takes="task,branch"]\n  start [shape=Mdiamond]\n  pr [shape=parallelogram, script="true"]\n  exit [shape=Msquare]\n  nopr [shape=Msquare, stop="no pr"]\n  start -> pr\n  pr -> exit [condition="outcome = success"]\n  pr -> nopr\n}\n`,
+      ".swarm/flows/flow.swarm": `digraph flow { graph [extends="../../line/flow.swarm"] }\n`,
     });
     expect(
       edit(
@@ -224,8 +224,8 @@ describe("cast flow edit change", () => {
 
   test("comments and the rest of a hand-written file stay; a repo flow that extends a file gets the line", () => {
     const root = repo({
-      "line/change.cast": `digraph change {\n  graph [kind="line"]\n  start [shape=Mdiamond]\n  check [shape=parallelogram, script="true"]\n  exit [shape=Msquare]\n  fix [prompt="Fix it."]\n  start -> check -> exit\n  check -> fix [condition="outcome = failure"]\n  fix -> check\n}\n`,
-      ".codecast/flows/change.cast": `// Union's flow\ndigraph change { graph [extends="../../line/change.cast"] }\n`,
+      "line/change.swarm": `digraph change {\n  graph [kind="line"]\n  start [shape=Mdiamond]\n  check [shape=parallelogram, script="true"]\n  exit [shape=Msquare]\n  fix [prompt="Fix it."]\n  start -> check -> exit\n  check -> fix [condition="outcome = failure"]\n  fix -> check\n}\n`,
+      ".swarm/flows/change.swarm": `// Union's flow\ndigraph change { graph [extends="../../line/change.swarm"] }\n`,
     });
     const plan = edit(root, {
       op: "add",
@@ -234,10 +234,10 @@ describe("cast flow edit change", () => {
       run: "bun lint",
     });
     expect(flowFile(root)).toBe(
-      `// Union's flow\ndigraph change { graph [extends="../../line/change.cast"]\n  lint [after="check", label="Lint", shape=parallelogram, script="bun lint"]\n}\n`,
+      `// Union's flow\ndigraph change { graph [extends="../../line/change.swarm"]\n  lint [after="check", label="Lint", shape=parallelogram, script="bun lint"]\n}\n`,
     );
-    expect(plan.edit.base).toBe("../../line/change.cast");
-    const g = parseWorkflowFile(path.join(root, ".codecast/flows/change.cast"));
+    expect(plan.edit.base).toBe("../../line/change.swarm");
+    const g = parseWorkflowFile(path.join(root, ".swarm/flows/change.swarm"));
     expect(g.edges.filter((e) => e.from === "lint")).toEqual([
       { from: "lint", to: "exit", condition: "outcome = success" },
       {
@@ -265,7 +265,7 @@ describe("cast flow edit change", () => {
       bad({ op: "add", station: "review", after: "pr", run: "x" }),
     ).toThrow("change already has a station review");
     expect(bad({ op: "run", station: "review", cmd: "x" })).toThrow(
-      'Review is an agent, not a command: change what it reads with cast flow edit change prompt review "<text>"',
+      'Review is an agent, not a command: change what it reads with swarm flow edit change prompt review "<text>"',
     );
     expect(bad({ op: "guide", station: "deploy", text: "x" })).toThrow(
       "no station of deploy reads a prompt",
@@ -276,9 +276,9 @@ describe("cast flow edit change", () => {
     expect(() =>
       planFlowEdit(root, "nope", { op: "skip", station: "x" }),
     ).toThrow("there is no flow nope to extend");
-    expect(fs.existsSync(path.join(root, ".codecast"))).toBe(false);
+    expect(fs.existsSync(path.join(root, ".swarm"))).toBe(false);
     const whole = repo({
-      ".codecast/flows/change.cast": `digraph change { start [shape=Mdiamond] exit [shape=Msquare] start -> exit }`,
+      ".swarm/flows/change.swarm": `digraph change { start [shape=Mdiamond] exit [shape=Msquare] start -> exit }`,
     });
     expect(() =>
       planFlowEdit(whole, "change", { op: "skip", station: "x" }),

@@ -40,7 +40,7 @@ export function harnessNote(
   return `
 ## Dry run (harness note)
 
-This run grades the briefing, so nothing is posted. ${recordSentence(frozen)}${history} Do everything else the briefing asks, the records included. Where you would post a proposal, write its spec to \`${proposalsDir}/op-<n>.json\` (n counting from 1, across every turn) instead of running \`cast org propose\`, check it with \`bun ${CHECK_SCRIPT} <that file>\` until it prints \`"errors": []\`, and write \`op-<n>\` where its short id would go. Run every command in the foreground and wait for it; never start a command in the background, because a turn that ends waiting on one ends this run with no message. Each of your turns ends with the message you would send the person, verbatim and nothing else, with any card lines where they would go; the person's reply, when one comes, arrives as the next message.
+This run grades the briefing, so nothing is posted. ${recordSentence(frozen)}${history} Do everything else the briefing asks, the records included. Where you would post a proposal, write its spec to \`${proposalsDir}/op-<n>.json\` (n counting from 1, across every turn) instead of running \`swarm org propose\`, check it with \`bun ${CHECK_SCRIPT} <that file>\` until it prints \`"errors": []\`, and write \`op-<n>\` where its short id would go. Run every command in the foreground and wait for it; never start a command in the background, because a turn that ends waiting on one ends this run with no message. Each of your turns ends with the message you would send the person, verbatim and nothing else, with any card lines where they would go; the person's reply, when one comes, arrives as the next message.
 `;
 }
 

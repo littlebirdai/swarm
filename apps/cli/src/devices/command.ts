@@ -1,5 +1,5 @@
 /**
- * `cast devices`: the machines on your account and the ones your teams opened
+ * `swarm devices`: the machines on your account and the ones your teams opened
  * to you, and everything Settings > Machines and Agent features do to them,
  * from the shell. Each verb calls the same server function the web's control
  * does (devices.ts), so the two cannot disagree about what a change means.
@@ -8,23 +8,23 @@ import type { Command } from "commander";
 import {
   CLOUD_AGENT_PROVIDERS,
   cloudAgentSetupSentence,
-} from "@codecast/agent-clients/cloudAgents";
-import { snippetBySlug } from "@codecast/snippets/snippets";
+} from "@swarm/agent-clients/cloudAgents";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import {
   deviceDisplayName,
   distinctDeviceNames,
-} from "@codecast/machines/deviceName";
-import { isMachineSetting } from "@codecast/agent-clients/harnessHooks";
+} from "@swarm/machines/deviceName";
+import { isMachineSetting } from "@swarm/agent-clients/harnessHooks";
 import {
   STALE_MACHINE_MS,
   machineOutOfService,
-} from "@codecast/cloud-hosts/cloudPlacement";
-import type { AgentToolSetupStatus } from "@codecast/capabilities/agentToolSetup";
-import { cliErrorMessage } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/cloud-hosts/cloudPlacement";
+import type { AgentToolSetupStatus } from "@swarm/capabilities/agentToolSetup";
+import { cliErrorMessage } from "@swarm/convex-errors/convexErrors";
 import {
   PROVIDER_KEYS,
   getProviderKeySpec,
-} from "@codecast/provider-keys/providerKeys";
+} from "@swarm/provider-keys/providerKeys";
 import { commandGroup } from "../commandGroups.js";
 import { fmt, icons } from "../colors.js";
 import { formatAgeShort } from "../publishCommand.js";
@@ -50,7 +50,7 @@ export async function backend(): Promise<Backend> {
     b = await convexClient();
   } catch {
     die(
-      "not signed in on this machine: run cast auth (or cast login - with a setup token where there is no browser)",
+      "not signed in on this machine: run swarm auth (or swarm login - with a setup token where there is no browser)",
     );
   }
   const said = <T>(p: Promise<T>): Promise<T> =>
@@ -284,7 +284,7 @@ export function registerDevicesCommand(program: Command): void {
       if (stale.length)
         console.log(
           fmt.muted(
-            `\n${stale.length} inactive (not seen in ${STALE_MACHINE_MS / 3_600_000}h): cast devices rm --stale`,
+            `\n${stale.length} inactive (not seen in ${STALE_MACHINE_MS / 3_600_000}h): swarm devices rm --stale`,
           ),
         );
     });
@@ -467,7 +467,7 @@ export function registerDevicesCommand(program: Command): void {
       const purpose = words.join(" ").trim();
       if (!purpose)
         die(
-          "Name the job it is kept for, e.g. cast devices reserve <device> Union line",
+          "Name the job it is kept for, e.g. swarm devices reserve <device> Union line",
         );
       const b = await backend();
       const d = await ownDevice(b, needle);
@@ -535,7 +535,7 @@ export function registerDevicesCommand(program: Command): void {
         );
       for (const s of res.skipped)
         console.log(
-          `${fmt.warning("kept")}    ${deviceLine(own.find((d) => d.device_id === s.device_id) ?? { device_id: s.device_id })}: ${s.reason === "online" ? "online; stop its daemon (cast stop) first" : s.reason}`,
+          `${fmt.warning("kept")}    ${deviceLine(own.find((d) => d.device_id === s.device_id) ?? { device_id: s.device_id })}: ${s.reason === "online" ? "online; stop its daemon (swarm stop) first" : s.reason}`,
         );
       if (res.skipped.length) process.exitCode = 1;
     });
@@ -543,7 +543,7 @@ export function registerDevicesCommand(program: Command): void {
   devices
     .command("update [devices...]")
     .description(
-      "Update codecast on machines now (works with automatic update off)",
+      "Update swarm on machines now (works with automatic update off)",
     )
     .option("--all", "Every online machine of yours that is behind")
     .action(async (needles: string[], o: { all?: boolean }) => {
@@ -610,7 +610,7 @@ export function registerDevicesCommand(program: Command): void {
   devices
     .command("set <device> <setting> <value>")
     .description(
-      "Turn a snippet or machine setting on or off on a machine (hooks, auto_update, session_trailer, any `cast install` snippet), or set stable to solo|team|off",
+      "Turn a snippet or machine setting on or off on a machine (hooks, auto_update, session_trailer, any `swarm install` snippet), or set stable to solo|team|off",
     )
     .option(
       "--global",
@@ -630,7 +630,7 @@ export function registerDevicesCommand(program: Command): void {
         if (setting === "stable") {
           if (!["solo", "team", "off"].includes(v))
             die(
-              `stable takes solo, team or off (got "${value}"): cast devices set ${needle} stable team`,
+              `stable takes solo, team or off (got "${value}"): swarm devices set ${needle} stable team`,
             );
           args = {
             snippet: "stable",
@@ -644,11 +644,11 @@ export function registerDevicesCommand(program: Command): void {
             : snippetBySlug(setting)?.slug;
           if (!name)
             die(
-              `unknown setting "${setting}": hooks, auto_update, session_trailer, stable, or a snippet (cast install --help lists them)`,
+              `unknown setting "${setting}": hooks, auto_update, session_trailer, stable, or a snippet (swarm install --help lists them)`,
             );
           if (!["on", "off", "true", "false"].includes(v))
             die(
-              `${setting} takes on or off (got "${value}"): cast devices set ${needle} ${setting} off`,
+              `${setting} takes on or off (got "${value}"): swarm devices set ${needle} ${setting} off`,
             );
           args = { snippet: name, enabled: v === "on" || v === "true" };
         }
@@ -690,7 +690,7 @@ export function registerDevicesCommand(program: Command): void {
           );
         if (op !== "set" && op !== "rm")
           die(
-            `the second word is set or rm (got "${op}"): cast devices key ${needle} set ${provider}`,
+            `the second word is set or rm (got "${op}"): swarm devices key ${needle} set ${provider}`,
           );
         const b = await backend();
         const d = await ownDevice(b, needle);
@@ -708,7 +708,7 @@ export function registerDevicesCommand(program: Command): void {
         }
         if (!d.provider_key_pubkey)
           die(
-            `${deviceDisplayName(d)} runs a codecast too old to receive keys; cast devices update ${d.device_id.slice(0, 8)}`,
+            `${deviceDisplayName(d)} runs a codecast too old to receive keys; swarm devices update ${d.device_id.slice(0, 8)}`,
           );
         const key = (
           await promptHiddenSecret(
@@ -818,7 +818,7 @@ export function registerDevicesCommand(program: Command): void {
       ) => {
         if (tool !== "browser" && tool !== "computer")
           die(
-            `tool is browser or computer (got "${tool}"): cast devices setup ${needle} browser`,
+            `tool is browser or computer (got "${tool}"): swarm devices setup ${needle} browser`,
           );
         const b = await backend();
         const d = await ownDevice(b, needle);

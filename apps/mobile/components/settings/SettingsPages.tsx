@@ -12,20 +12,20 @@ import * as Updates from "expo-updates";
 import { useRouter } from "expo-router";
 import { useMutation } from "convex/react";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   resolveImageThumbs,
   resolveShowCharacters,
-} from "@codecast/inbox/ui-pref-defaults";
-import { useSettingsData } from "@codecast/client-hooks/use-sync-settings";
-import { LANE_COPY } from "@codecast/client-models/simple/lane";
+} from "@swarm/inbox/ui-pref-defaults";
+import { useSettingsData } from "@swarm/client-hooks/use-sync-settings";
+import { LANE_COPY } from "@swarm/client-models/simple/lane";
 import { PlanPage } from "@/components/hosted/PlanPage";
 import { MailPage } from "@/components/hosted/MailPage";
 import { VaultPage } from "./VaultPage";
-import { useTeamRosterIdentity } from "@codecast/client-hooks/use-team-roster";
-import { peopleOf } from "@codecast/team/memberKind";
+import { useTeamRosterIdentity } from "@swarm/client-hooks/use-team-roster";
+import { peopleOf } from "@swarm/team/memberKind";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -33,7 +33,7 @@ import { useAuth } from "@/lib/auth";
 import { appAlert, appPrompt, showActionSheet } from "@/lib/popups";
 import { showNotice } from "@/lib/undoBar";
 import { DevicesSection } from "@/components/DevicesSection";
-import { liveActivityNative } from "@/modules/codecast-live-activity";
+import { liveActivityNative } from "@/modules/swarm-live-activity";
 import type { MobileSettingsSection } from "@/lib/settingsSections";
 import {
   SettingsScroll,
@@ -387,7 +387,7 @@ function NotificationsPage() {
           <SettingsGroup title="Delivery">
             <ToggleRow
               label="Wait Until I'm Away From My Mac"
-              description="Hold phone notifications while you're using your Mac at all, not just Codecast. They arrive a few minutes after you step away, or after an hour regardless. Needs an up-to-date Codecast daemon running on a Mac."
+              description="Hold phone notifications while you're using your Mac at all, not just Swarm. They arrive a few minutes after you step away, or after an hour regardless. Needs an up-to-date Swarm daemon running on a Mac."
               value={currentUser?.machine_wide_presence ?? true}
               onValueChange={() =>
                 updatePrefs({
@@ -575,13 +575,13 @@ function TeamPage() {
   const { activeTeamId, activeTeam } = useActiveTeamSettings();
   const regenerateInvite = useMutation(api.teams.regenerateInviteCode);
   const inviteUrl = activeTeam?.invite_code
-    ? `https://codecast.sh/join/${activeTeam.invite_code}`
+    ? `https://swarm.littlebird.ai/join/${activeTeam.invite_code}`
     : null;
 
   const handleShareInvite = useCallback(async () => {
     if (!inviteUrl) return;
     await Share.share({
-      message: `Join my team on Codecast: ${inviteUrl}`,
+      message: `Join my team on Swarm: ${inviteUrl}`,
       url: inviteUrl,
     });
   }, [inviteUrl]);

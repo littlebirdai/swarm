@@ -12,7 +12,7 @@ import type {
   SimSessionSummary,
   StalenessWord,
   SurfaceInfo,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import type { ConvoMessage, Freeze } from "@platform/evals";
 import { BadRequest, keptRead, NotFound } from "@platform/evals/query";
 import { diffRuns } from "@platform/evals/render";
@@ -48,7 +48,7 @@ import {
 } from "./files";
 import { latestSimSession, simSessions } from "./simHistory";
 
-// Codecast's own parts of the shared views (@platform/evals/query builds the rest):
+// Swarm's own parts of the shared views (@platform/evals/query builds the rest):
 // what only codecast's homes hold, its freeze stores and labels, its run
 // folders, the staleness worker and the sim history. Nothing here writes.
 

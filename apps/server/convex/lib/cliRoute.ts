@@ -1,4 +1,4 @@
-// The one way http.ts registers a `cast` CLI route: POST with permissive CORS
+// The one way http.ts registers a `swarm` CLI route: POST with permissive CORS
 // and its OPTIONS preflight, the token's device binding asked before the
 // handler runs, and every error answered in the CLI's shape (cliErrorReply).
 import type { HttpRouter } from "convex/server";
@@ -19,7 +19,7 @@ export function registerCliRoute(
   path: string,
   handler: (ctx: any, body: any) => Promise<any>,
   // forwardDeviceId: this route's own function takes device_id as a real
-  // argument (cast pull's destination, a terminal pane's machine, …), so the
+  // argument (swarm pull's destination, a terminal pane's machine, …), so the
   // field must survive into the body instead of being stripped. It is only
   // ever an argument: the device a token is presented FROM rides inside
   // api_token itself (@platform/auth tokenFormat), so a route whose argument
@@ -49,7 +49,7 @@ export function registerCliRoute(
             return new Response(
               JSON.stringify({
                 error:
-                  "This token is bound to a different machine. Run `cast auth` on this machine to mint its own.",
+                  "This token is bound to a different machine. Run `swarm auth` on this machine to mint its own.",
                 code: "FORBIDDEN",
               }),
               {
@@ -64,7 +64,7 @@ export function registerCliRoute(
         // into a mutation whose validator is a closed `v.object`, so an
         // unrecognised field is a hard rejection — but for routes whose own
         // function REQUIRES device_id, deleting it is an equally hard rejection
-        // the other way (this broke cast pull, vault mirror, and terminal
+        // the other way (this broke swarm pull, vault mirror, and terminal
         // streaming: ct-44344 follow-up).
         if (
           !opts?.forwardDeviceId &&
@@ -91,7 +91,7 @@ export function registerCliRoute(
   registerCliPreflight(http, path);
 }
 
-/** The OPTIONS preflight a `cast` route answers: permissive CORS for POST. */
+/** The OPTIONS preflight a `swarm` route answers: permissive CORS for POST. */
 export function registerCliPreflight(http: HttpRouter, path: string) {
   http.route({ path, method: "OPTIONS", handler: cliPreflight });
 }

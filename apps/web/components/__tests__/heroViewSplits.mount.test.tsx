@@ -32,7 +32,7 @@ import type { TaskRow } from "../triggerTasks";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/",
+  url: "https://swarm.littlebird.ai/",
 });
 const restoreGlobals = replaceGlobals({
   window: Object.assign(dom.window, { innerWidth: 1400 }),
@@ -258,7 +258,7 @@ describe("FramelessPage", () => {
     const html = renderToStaticMarkup(
       <FramelessPage
         title="Q3 funnel report"
-        href="https://codecast.sh/a/hero-report"
+        href="https://swarm.littlebird.ai/a/hero-report"
         caption="Built from the canvas"
         actions={<PublishedPageActions slug="hero-report" />}
         expand={{ expanded: false, onToggle: () => {} }}

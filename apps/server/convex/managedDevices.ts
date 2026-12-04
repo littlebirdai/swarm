@@ -1,10 +1,10 @@
-// Managed devices: a company deploys codecast through an MDM.
+// Managed devices: a company deploys swarm through an MDM.
 //
 // A team admin sets the team's policy (teams.policy), mints enrollment tokens
 // (cc_enr_..., only the hash is stored) and downloads a configuration profile
 // carrying one. A Mac with the profile installed announces itself on
 // POST /cli/enroll (a pending device_enrollment), then signs its person in
-// through the ordinary browser `cast auth` with `&enroll=<id>`; the authorize
+// through the ordinary browser `swarm auth` with `&enroll=<id>`; the authorize
 // page calls completeEnrollment instead of apiTokens.createToken, which checks
 // the person, seats them on the team (the admin's token is the invite), marks
 // the enrollment active and records the team on the device row. From then on
@@ -23,7 +23,7 @@ import {
   type AccessibilityGrant,
   type EnrollResponse,
   type TeamPolicy,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 import { internalMutation, internalQuery, mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -34,20 +34,20 @@ import { teamPolicyRefusal } from "./lib/teamPolicyGuard";
 import { MDM_VENDORS, mdmEmailVariable } from "./lib/mdmVendors";
 
 /**
- * The desktop app, pre-approved for Accessibility (cast computer) by the
- * profile. Its designated requirement, as `codesign -dr - /Applications/Codecast.app`
+ * The desktop app, pre-approved for Accessibility (swarm computer) by the
+ * profile. Its designated requirement, as `codesign -dr - /Applications/Swarm.app`
  * prints it for the Developer ID build (team WRG9THCK9Q).
  */
-export const CODECAST_DESKTOP_ACCESSIBILITY: AccessibilityGrant = {
-  identifier: "sh.codecast.desktop",
+export const SWARM_DESKTOP_ACCESSIBILITY: AccessibilityGrant = {
+  identifier: "ai.littlebird.swarm.desktop",
   identifierType: "bundleID",
   codeRequirement:
-    'identifier "sh.codecast.desktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = WRG9THCK9Q',
+    'identifier "ai.littlebird.swarm.desktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = WRG9THCK9Q',
 };
 
 /** The profile's identifier: stable per team, so installing a newer one replaces the old. */
 export const profileIdentifier = (teamId: string) =>
-  `sh.codecast.team.${teamId}`;
+  `ai.littlebird.swarm.team.${teamId}`;
 
 /** Characters of the secret shown in the token list (after the cc_enr_ prefix). */
 const TOKEN_PREFIX_CHARS = 6;
@@ -263,7 +263,7 @@ export const revokeDeviceEnrollment = mutation({
 
 /**
  * Admin-only: let a removed device back in. The enrollment returns to
- * pending, so the device's next `cast mdm enroll` (at login, or run by hand)
+ * pending, so the device's next `swarm mdm enroll` (at login, or run by hand)
  * signs its person in again and the enrollment completes as it did the first time.
  */
 export const restoreDeviceEnrollment = mutation({
@@ -310,14 +310,14 @@ export const buildEnrollmentProfile = mutation({
         enrollment_token: args.token,
         user_email: mdmEmailVariable(args.mdm),
       },
-      accessibility: [CODECAST_DESKTOP_ACCESSIBILITY],
+      accessibility: [SWARM_DESKTOP_ACCESSIBILITY],
     });
     const slug =
       team.name
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "team";
-    return { filename: `codecast-${slug}.mobileconfig`, mobileconfig };
+    return { filename: `swarm-${slug}.mobileconfig`, mobileconfig };
   },
 });
 
@@ -498,7 +498,7 @@ export const completeEnrollment = mutation({
 });
 
 /**
- * Publishing (`cast publish`) from a device enrolled in a team that turned
+ * Publishing (`swarm publish`) from a device enrolled in a team that turned
  * public sharing off. A published page belongs to its publisher, not to a
  * workspace, so the device is the one side of the rule that always applies;
  * a page that shows a team's live data (cast-data.json) also answers to that

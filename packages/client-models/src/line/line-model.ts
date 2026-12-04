@@ -29,7 +29,7 @@
 //                 liveAt and its basis (deploy | merge | ship), in words
 //     deploys     every deploy that carried one of its merges, and how
 //                 (same commit | deployed after the merge)
-//     coverage    what codecast knows about deploys (unread | none | known)
+//     coverage    what swarm knows about deploys (unread | none | known)
 //     watches     each watch window: start, end, watching|quiet|reopened
 //     regressions occurrences after a fix went live, until the next fix
 //     regressed   the newest fix did not hold
@@ -49,10 +49,10 @@
 // Station words: a visit's received/decided/why come from its station
 // session's pinned report (runReport stationReport, fed by withAgentSessions);
 // the full brief a station was handed is read on demand (useStationInput).
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { causeAsks, causeName, type LineCauseTask } from "../line-flow";
 import {
-  CODECAST_LINE,
+  SWARM_LINE,
   backEdgeSet,
   fileStepLabel,
   gateAnswers,
@@ -126,9 +126,9 @@ import {
   type CloseArgument,
   type CloseKind,
   type RunSaid,
-} from "@codecast/line/causeHistory";
-import { halfOfPhase } from "@codecast/flows/linePhases";
-import type { LabelVerdict } from "@codecast/line/line-labels";
+} from "@swarm/line/causeHistory";
+import { halfOfPhase } from "@swarm/flows/linePhases";
+import type { LabelVerdict } from "@swarm/line/line-labels";
 import { isEmptyFinding, repeatedFindings } from "./finding-evidence";
 import { faultsNaming, stepFaults, type LineFault } from "./line-faults";
 import {
@@ -138,7 +138,7 @@ import {
 } from "./decision-outcome";
 import { drain, yieldEvery, type Sliced } from "../sliced-work";
 
-export { lineLabelKey, type LabelVerdict } from "@codecast/line/line-labels";
+export { lineLabelKey, type LabelVerdict } from "@swarm/line/line-labels";
 
 export {
   historyBrief,
@@ -197,7 +197,7 @@ export type LineModelRows = {
   signals?: ReadonlyArray<MapSignal>;
   decisions?: ReadonlyArray<MapDecision>;
   labels?: ReadonlyArray<LineLabelRow>;
-  /** The drawn graph's row. Without one: codecast's shipped line, else the stations its runs recorded. */
+  /** The drawn graph's row. Without one: swarm's shipped line, else the stations its runs recorded. */
   graph?: LineGraphSource | null;
   /** Shared prompt sections by name, when the caller has their text. */
   shared?: Readonly<Record<string, string>>;
@@ -1351,7 +1351,7 @@ export function* lineModelSteps(
   const signals = rows.signals ?? [];
   const index = yield* rowsIndexSteps(rows.runs, rows.tasks, signals);
   const { graphs, taskById, anyRunByTask, signalsByTask, taskByRef } = index;
-  const key = graphKey || graphs[0]?.key || CODECAST_LINE;
+  const key = graphKey || graphs[0]?.key || SWARM_LINE;
   const isLine = isCodecastLine(key);
   const runs = rows.runs
     .filter((r) => graphKeyOf(r as GraphRun) === key)
@@ -1787,7 +1787,7 @@ export function* lineModelSteps(
   const runById = new Map(reads.map((r) => [r.run._id, r.run]));
   const said = (runId: string) =>
     saidOf(readById.get(runId)?.visits ?? [], steps);
-  // A close that folded its problem into a codecast cause ("ct-4681") counts what comes after once that cause was resolved; a cause named only in the product's own words ("C1") reads as not shipped.
+  // A close that folded its problem into a swarm cause ("ct-4681") counts what comes after once that cause was resolved; a cause named only in the product's own words ("C1") reads as not shipped.
   const foldFixAt = (into: string) => {
     const t = taskByRef.get(into);
     return t && /^(done|closed)$/.test(t.status)

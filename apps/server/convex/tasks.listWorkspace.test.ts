@@ -1,7 +1,7 @@
-// `cast task ls` lists a workspace. The CLI sends its working directory on
+// `swarm task ls` lists a workspace. The CLI sends its working directory on
 // every call, and that path only picks the workspace (a directory mapping);
 // it never narrows the rows. Paths are per machine: a task filed from
-// /Users/ashot/src/codecast and one filed from /home/ubuntu/src/codecast sit
+// /Users/ashot/src/swarm and one filed from /home/ubuntu/src/swarm sit
 // on the same team key, and a listing run from either checkout shows both
 // (ct-93798: `--status in_review` returned 1 of 9 rows from the Linux box).
 import { expect, test } from "bun:test";
@@ -13,8 +13,8 @@ import { hashToken } from "./apiTokens";
 const api = anyApi as any;
 const TOKEN = "d".repeat(64);
 const T0 = 1_790_000_000_000;
-const MAC = "/Users/ashot/src/codecast";
-const LINUX = "/home/ubuntu/src/codecast";
+const MAC = "/Users/ashot/src/swarm";
+const LINUX = "/home/ubuntu/src/swarm";
 const modules = {
   "./_generated/server.ts": () => import("./_generated/server"),
   "./taskComments.ts": () => import("./taskComments"),
@@ -34,7 +34,7 @@ async function setup() {
   const teamId = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", { name: "Founder" } as any);
     const team = await ctx.db.insert("teams", {
-      name: "Codecast",
+      name: "Swarm",
       created_at: T0,
     } as any);
     await ctx.db.patch(owner, { team_id: team, active_team_id: team } as any);
@@ -157,7 +157,7 @@ test("a listing run from one checkout shows the team's tasks filed from any chec
   ]);
 });
 
-// `cast task ready --claim` and the claim frontier hand a session work to
+// `swarm task ready --claim` and the claim frontier hand a session work to
 // take, so the ready frontier stays in the checkout it runs from: a session in
 // one repo never claims a task filed from another.
 test("a ready listing stays in this checkout and leaves out another repo's task", async () => {

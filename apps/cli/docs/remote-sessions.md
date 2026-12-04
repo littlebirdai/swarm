@@ -9,18 +9,18 @@ left off, including conversation history, working tree, and browser substrate.
 
 ```bash
 # Move a session to the Mac (worktree-only)
-cast remote move <sessionId>
+swarm remote move <sessionId>
 
 # Web-inject a message (daemon auto-delivers to the Mac session)
-# → just send it from codecast.sh like normal
+# → just send it from swarm.littlebird.ai like normal
 
 # Bring it back
-cast remote back <sessionId>
+swarm remote back <sessionId>
 
 # One-shot prompt on the remote (without full move)
-cast remote push <sessionId>          # transfer worktree + transcript
-cast remote run  <sessionId> "msg"    # drive via print mode
-cast remote pull <sessionId>          # bring changes back
+swarm remote push <sessionId>          # transfer worktree + transcript
+swarm remote run  <sessionId> "msg"    # drive via print mode
+swarm remote pull <sessionId>          # bring changes back
 ```
 
 ## Spawn on the cloud host
@@ -29,33 +29,33 @@ A move carries an existing session to the box. A cloud spawn starts a fresh
 one there, in its own worktree, from the same manifest local worktrees use:
 
 ```bash
-cast spawn --cloud "port the v1 routes" "write the migration"   # two worktrees, two port sets
-cast spawn --cloud i-0123456789abcdef0 "…"                        # name a registered host
-cast spawn --cloud --subagent "review the diff"                   # nested under this session
-cast fork --cloud "try Redis" "try Postgres"                      # branches run on the host
-cast hosts                                                        # hosts, sessions, worktrees, cost
+swarm spawn --cloud "port the v1 routes" "write the migration"   # two worktrees, two port sets
+swarm spawn --cloud i-0123456789abcdef0 "…"                        # name a registered host
+swarm spawn --cloud --subagent "review the diff"                   # nested under this session
+swarm fork --cloud "try Redis" "try Postgres"                      # branches run on the host
+swarm hosts                                                        # hosts, sessions, worktrees, cost
 ```
 
 What happens, in order (`apps/cli/src/cloud/prepare.ts`):
 
-1. The host is woken if asleep (`ensureUp`), and its codecast device id is
-   learned over SSH and remembered in `~/.codecast/browser/hosts.json`.
+1. The host is woken if asleep (`ensureUp`), and its swarm device id is
+   learned over SSH and remembered in `~/.swarm/browser/hosts.json`.
 2. `/home/ubuntu/work/<repo>` is cloned when missing (bundle over scp, origin
    repaired to the real URL) and brought to `origin/<default branch>`: a fetch
    on the host, or a push of the laptop's `origin/main` over SSH when the host
    cannot reach origin. A dirty checkout there is never reset.
-3. The manifest's `setup.copy` files (`.codecast/workspace.toml`) are copied
+3. The manifest's `setup.copy` files (`.swarm/workspace.toml`) are copied
    into that checkout with rsync over SSH. Nothing goes through Convex.
-4. Each task gets a worktree from the host's own `cast ws acquire --json`, so
+4. Each task gets a worktree from the host's own `swarm ws acquire --json`, so
    install runs there and ports are probed on the machine that binds them.
 5. The row is created already pointed at the worktree and routed at the host's
    device (an ordinary `start_session`). The session sees `PORT_<NAME>` and
-   `CODECAST_WORKTREE_*` in its environment, so `vite --port "$PORT_WEB"`
+   `SWARM_WORKTREE_*` in its environment, so `vite --port "$PORT_WEB"`
    binds the port it was given.
 
 The web's "run in the cloud" toggle does the same through a local daemon:
 the row is parked (`cloud_placement: pending`) and the daemon runs
-`cast cloud start <conversation>` as a child.
+`swarm cloud start <conversation>` as a child.
 
 Lifecycle: the host powers off when the daemon's activity stamp goes stale
 (a dormant session no longer keeps it awake). Work queued for a sleeping host
@@ -67,26 +67,26 @@ clean and its commits are on origin; otherwise it is kept and logged
 
 ## Commands
 
-| Command                       | What it does                                                          |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `cast remote hosts`           | List this device + registered remote Macs                             |
-| `cast remote push <sid>`      | Transfer worktree (git-over-SSH) + transcript + credential            |
-| `cast remote pull <sid>`      | Pull back (git fast-forward, never clobbers; surfaces conflicts)      |
-| `cast remote run <sid> "msg"` | One-shot prompt on the remote (print mode, acceptEdits)               |
-| `cast remote move <sid>`      | **Atomic live handoff**: push + prep + flip ownership + resume on Mac |
-| `cast remote back <sid>`      | **Reverse**: pull + flip ownership back + resume locally              |
+| Command                        | What it does                                                          |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `swarm remote hosts`           | List this device + registered remote Macs                             |
+| `swarm remote push <sid>`      | Transfer worktree (git-over-SSH) + transcript + credential            |
+| `swarm remote pull <sid>`      | Pull back (git fast-forward, never clobbers; surfaces conflicts)      |
+| `swarm remote run <sid> "msg"` | One-shot prompt on the remote (print mode, acceptEdits)               |
+| `swarm remote move <sid>`      | **Atomic live handoff**: push + prep + flip ownership + resume on Mac |
+| `swarm remote back <sid>`      | **Reverse**: pull + flip ownership back + resume locally              |
 
 ## Bulk migration (many sessions, either direction)
 
-`cast remote move` / `back` move one session at a time from the machine that
+`swarm remote move` / `back` move one session at a time from the machine that
 runs it. To move a whole set — the laptop's sessions to the cloud host before
 closing the lid, or the host's sessions back — use the batch rail:
 
-| Where | How                                                                                                                                                                                                                  |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web   | Settings → **Migration**: pick a destination, tick sessions, go. Progress narrates row by row.                                                                                                                       |
-| CLI   | `cast migrate start --to <device> [<short-id…>] [--label x] [--from <device>] [--project <path\|name>] [--all] [--dry-run]` · `cast migrate ls` · `cast migrate show <batch>` · `cast migrate cancel\|retry <batch>` |
-| Inbox | ⌘-click / shift-click cards to select several; right-click → "Move N sessions to…", or ⌘K → "Move to machine…". A single card's menu has "Move to machine" too.                                                      |
+| Where | How                                                                                                                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web   | Settings → **Migration**: pick a destination, tick sessions, go. Progress narrates row by row.                                                                                                                           |
+| CLI   | `swarm migrate start --to <device> [<short-id…>] [--label x] [--from <device>] [--project <path\|name>] [--all] [--dry-run]` · `swarm migrate ls` · `swarm migrate show <batch>` · `swarm migrate cancel\|retry <batch>` |
+| Inbox | ⌘-click / shift-click cards to select several; right-click → "Move N sessions to…", or ⌘K → "Move to machine…". A single card's menu has "Move to machine" too.                                                          |
 
 Selectors AND together and resolve on the server (`sessionMigrations.createBatch`
 `selector`): `--label` is your personal filing (buckets), `--from` a device,
@@ -110,7 +110,7 @@ What happens per session (`apps/cli/src/migrate/runner.ts`, server side
 3. **Quiesce.** Stops the agent at the current owner so the transcript on disk is
    final (mode `idle` refuses while a turn is running; `force` interrupts it
    once the window is spent).
-4. **Transfer.** To the cloud: the same push as `cast remote move` (worktree
+4. **Transfer.** To the cloud: the same push as `swarm remote move` (worktree
    snapshot over git-SSH, gitignored secrets, transcript rsync, credential);
    sessions sharing one worktree push it once. Back to a laptop: the laptop
    pulls the transcript and fast-forwards the worktree with the host's
@@ -124,8 +124,8 @@ What happens per session (`apps/cli/src/migrate/runner.ts`, server side
 
 The work runs on an online LOCAL daemon (it holds the host registry and SSH
 key): the source laptop for a move to the cloud, the destination laptop for a
-move back. The daemon starts a detached `cast migrate run <batch>` and logs to
-`~/.codecast/migrations/<batch>.log`. A runner that dies mid-row leaves a
+move back. The daemon starts a detached `swarm migrate run <batch>` and logs to
+`~/.swarm/migrations/<batch>.log`. A runner that dies mid-row leaves a
 fenced conversation; the server lifts fences nobody has reported on for 30
 minutes and marks the row failed, so the session is served again where it
 still lives.
@@ -142,7 +142,7 @@ into the Mac's project dir. `claude --resume <sid>` continues the conversation.
 **Auth**: the CC OAuth credential is copied from the local Keychain to
 `~/.claude/.credentials.json` on the Mac (plaintext file; the remote CC reads
 it). The token is ~1h TTL; the move always copies a fresh one. For sessions
-running >1h, re-push with `cast remote push`.
+running >1h, re-push with `swarm remote push`.
 
 The other agent logins travel the same way, as one **agent-auth bundle** per
 host (`remote/agentAuth.ts`; applied by the python3 receiver in
@@ -158,27 +158,27 @@ not rotate it; `expiry_date` is the hourly access token); grok with any scope
 entry that has a `key` (an `expires`/`expires_at` is honoured when present);
 opencode/pi per entry, expired `oauth` entries dropped. A file the laptop no
 longer has is deleted on the host only when this same laptop pushed it (the
-host's `~/.codecast/agent-auth-origin.json` records the pushing device per
+host's `~/.swarm/agent-auth-origin.json` records the pushing device per
 path; another laptop's file or a host-local login stays); a present file the
 gate refuses is skipped and logged, the host keeps its copy. The env slice is an allow-list
 (`*_API_KEY` + the provider-key registry) minus `ANTHROPIC_API_KEY`, `*_BASE_URL`,
-proxies, `CLAUDE_CONFIG_DIR`, codecast's own vars, and any value that is a
+proxies, `CLAUDE_CONFIG_DIR`, swarm's own vars, and any value that is a
 path, loopback or contains the laptop home; it is merged read-modify-write into
-the host's `settings.json` with a manifest (`~/.codecast/mirrored-claude-env.json`)
+the host's `settings.json` with a manifest (`~/.swarm/mirrored-claude-env.json`)
 so removals propagate, and the file goes 0600 once it carries a mirrored key.
 
 Host rules: the receiver refuses (exit 3, nothing written) when the bundle's
-`user_id` differs from the host's `~/.codecast/config.json` (the stamp
-`~/.codecast/agent-auth-origin.json` decides only when that file has no
+`user_id` differs from the host's `~/.swarm/config.json` (the stamp
+`~/.swarm/agent-auth-origin.json` decides only when that file has no
 user); a host `~/.codex/auth.json` with a newer `last_refresh` is kept
 (`kept: codex host-fresher` — run `codex login` on the laptop to re-own the
 grant); the host's codex profile snapshots are removed whenever codex auth is
 carried or removed; `[projects."<path>"] trust_level = "trusted"` is
 appended to `~/.codex/config.toml` for the repo checkout (worktrees under it
-inherit trust) and for a moved session's directory (`cast remote move`).
+inherit trust) and for a moved session's directory (`swarm remote move`).
 Pushes are deduped per host on a bundle hash (codex's `last_refresh` moves
 it on every rotation), run on the credential loop's cadence plus a watch on
-the exact source filenames, and never wake a host; `cast hosts sync-auth`
+the exact source filenames, and never wake a host; `swarm hosts sync-auth`
 pushes on demand. See `cloud-workspaces.md` ("Logins and CLIs on the host").
 
 **Ownership**: a `devices` table in Convex tracks each machine. A session's
@@ -186,16 +186,16 @@ pushes on demand. See `cloud-workspaces.md` ("Logins and CLIs on the host").
 Mac; `back` flips it to local. The single-owner invariant prevents both
 daemons from managing the same session simultaneously.
 
-**Daemon**: the Mac runs its own codecast daemon from source
+**Daemon**: the Mac runs its own swarm daemon from source
 (`bun run src/index.ts _daemon`), heartbeating as a distinct remote device.
 A remote daemon only manages sessions it explicitly owns (safety gate in
 `autoResumeSession` — never adopts unowned sessions).
 
 ## Setup (one-time per Mac)
 
-1. **Provision**: Scaleway M1 Mac (24h minimum, ~€2.64/day). `cast hosts provision` (or manually via Scaleway console + register in `~/.codecast/scaleway/hosts.json`).
+1. **Provision**: Scaleway M1 Mac (24h minimum, ~€2.64/day). `swarm hosts provision` (or manually via Scaleway console + register in `~/.swarm/scaleway/hosts.json`).
 
-2. **SSH key**: `~/.codecast/scaleway/<host-id>/id_ed25519` (generated at provision, registered with Scaleway IAM).
+2. **SSH key**: `~/.swarm/scaleway/<host-id>/id_ed25519` (generated at provision, registered with Scaleway IAM).
 
 3. **Install toolchain on the Mac** (via SSH):
 
@@ -208,9 +208,9 @@ A remote daemon only manages sessions it explicitly owns (safety gate in
    # (see scripts/mac-daemon-bootstrap.sh for the build)
    ```
 
-4. **Transfer codecast source**: `git archive HEAD | gzip | scp` + `bun install --linker hoisted`.
+4. **Transfer swarm source**: `git archive HEAD | gzip | scp` + `bun install --linker hoisted`.
 
-5. **Auth codecast daemon**: `cast hosts provision <id>` (or `scripts/mac-full-setup.sh`) writes the Mac's `~/.codecast/config.json`. A token bound to your laptop is never copied: the Mac gets its own, minted for its device. Without provisioning, run `cast auth` on the Mac. Never copy a token by hand.
+5. **Auth swarm daemon**: `swarm hosts provision <id>` (or `scripts/mac-full-setup.sh`) writes the Mac's `~/.swarm/config.json`. A token bound to your laptop is never copied: the Mac gets its own, minted for its device. Without provisioning, run `swarm auth` on the Mac. Never copy a token by hand.
 
 6. **Bootstrap**: `bash scripts/mac-daemon-bootstrap.sh` (overlays CLI source, removes `daemon.js` shadow, starts daemon).
 
@@ -220,13 +220,13 @@ A remote daemon only manages sessions it explicitly owns (safety gate in
 - **Credential ~1h TTL** — move always copies fresh; for long sessions, re-push.
 - **Worktree-only** — the bounded git branch makes the transfer reliable.
 - **`daemon.js` shadow** — committed compiled JS shadows `daemon.ts` under bun. The bootstrap removes it.
-- **First-run dialogs** — the Mac needs pre-seeded `~/.claude.json` (onboarding, theme, folder trust) or resumed sessions hang on interactive prompts. `cast remote move` handles this.
+- **First-run dialogs** — the Mac needs pre-seeded `~/.claude.json` (onboarding, theme, folder trust) or resumed sessions hang on interactive prompts. `swarm remote move` handles this.
 
 ## Architecture
 
 The Mac is "just another device":
 
-- `device_id` derived from `~/.codecast/.machine_key` (unique per machine).
+- `device_id` derived from `~/.swarm/.machine_key` (unique per machine).
 - Daemon heartbeats register the device + its local project roots.
 - Sessions carry `owner_device_id` → single-owner invariant.
 - Moving = flip ownership + enqueue `resume_session` daemon command.

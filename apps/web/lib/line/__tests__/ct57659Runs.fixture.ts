@@ -125,7 +125,7 @@ export const ct57659Run3: ReportRun = {
       node_id: "verify",
       outcome: "success",
       result_preview:
-        'no verify command configured in .codecast/workspace.toml ([verify] command = "..."); nothing to run',
+        'no verify command configured in .swarm/workspace.toml ([verify] command = "..."); nothing to run',
       started_at: 1791396467364,
       status: "completed",
     },
@@ -220,7 +220,7 @@ export const ct57659Run5: ReportRun = {
       node_id: "verify",
       outcome: "success",
       result_preview:
-        'no verify command configured in .codecast/workspace.toml ([verify] command = "..."); nothing to run',
+        'no verify command configured in .swarm/workspace.toml ([verify] command = "..."); nothing to run',
       started_at: 1791398216929,
       status: "completed",
     },
@@ -272,7 +272,7 @@ export const ct57659Run5: ReportRun = {
       node_id: "card",
       outcome: "success",
       result_preview:
-        '* Change card: When Prove fails outright (it could not write a test, so there is no prove.json), the run stops with "the line had no...  v1 -> published\n  https://codecast.sh/a/example0001\n  evidence: attached to ct-57659 at in_review\ncard: /home/dev/codecast/.git/cast-line/line-ct-57659/card.json\npage: /home/dev/codecast/.git/cast-line/line-ct-57659/card.html\n  1 of 1 case fixed · 4 checks pass · 0 examples',
+        '* Change card: When Prove fails outright (it could not write a test, so there is no prove.json), the run stops with "the line had no...  v1 -> published\n  https://swarm.littlebird.ai/a/example0001\n  evidence: attached to ct-57659 at in_review\ncard: /home/dev/codecast/.git/cast-line/line-ct-57659/card.json\npage: /home/dev/codecast/.git/cast-line/line-ct-57659/card.html\n  1 of 1 case fixed · 4 checks pass · 0 examples',
       started_at: 1791398444743,
       status: "completed",
     },

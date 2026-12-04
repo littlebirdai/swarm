@@ -7,7 +7,7 @@
 // a query reads, the action asks, one mutation writes.
 //
 // A run's ground node is the agent version of the same decision, with the
-// same definitions (@codecast/goals/goalsBrief GROUND_FIELDS). Grounding here
+// same definitions (@swarm/goals/goalsBrief GROUND_FIELDS). Grounding here
 // costs one call instead of a hand and a card slot, so the line spends its
 // caps only on causes a person would want worked.
 import { v } from "convex/values";
@@ -40,7 +40,7 @@ import {
   type GoalsBrief,
   type GroundCauseInput,
   type GroundFields,
-} from "@codecast/goals/goalsBrief";
+} from "@swarm/goals/goalsBrief";
 
 /** Causes one pass grounds; a full pass schedules the next at once. */
 export const GROUND_BATCH = 8;
@@ -89,7 +89,7 @@ const GROUND_SCAN = 25;
 /**
  * The oldest ungrounded causes whose workspace's budget has room, at most
  * `limit`. A workspace whose budget is off or spent waits without holding
- * back another's: the oldest causes in the index were Codecast's, budget off,
+ * back another's: the oldest causes in the index were Swarm's, budget off,
  * and they took five of every pass's eight while Union's grounding fell
  * behind by 877 (2026-10-26).
  */
@@ -262,7 +262,7 @@ export async function recordGroundCore(
     });
     return "grounded";
   }
-  const note = `The ground step could not read its answer (${outcome.error}). Ground it by hand: cast task update ${task.short_id} --goal-ref <ref> --category <kind> --risk <level> --readiness <state>`;
+  const note = `The ground step could not read its answer (${outcome.error}). Ground it by hand: swarm task update ${task.short_id} --goal-ref <ref> --category <kind> --risk <level> --readiness <state>`;
   await patchTask(ctx, task, {
     readiness: "needs_context",
     readiness_note: note.slice(0, 500),

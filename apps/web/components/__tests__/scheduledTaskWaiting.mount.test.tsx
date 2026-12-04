@@ -5,11 +5,11 @@ import { act } from "react";
 import { JSDOM } from "jsdom";
 import { replaceGlobals } from "../../test-helpers/globals";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
-import { formatScheduledTask } from "@codecast/messages/machineMessages";
-import { STASHED_RUN_NOTE } from "@codecast/triggers/triggerLifecycle";
+import { formatScheduledTask } from "@swarm/messages/machineMessages";
+import { STASHED_RUN_NOTE } from "@swarm/triggers/triggerLifecycle";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh",
+  url: "https://local.swarm.littlebird.ai",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({
@@ -143,7 +143,7 @@ test("a role's run is one line at rest and opens inline to its card, the waiting
   expect(host.querySelector("[data-role-wake-prompt]")!.textContent).toBe(
     "A session that reports to you is waiting.",
   );
-  expect(detail.textContent).not.toMatch(/STASHED|cast state/);
+  expect(detail.textContent).not.toMatch(/STASHED|swarm state/);
 });
 
 test("a role's run that its turn left without a word is marked; an answered or pending one is not", async () => {

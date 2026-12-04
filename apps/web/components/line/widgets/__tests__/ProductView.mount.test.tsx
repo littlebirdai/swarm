@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { act, type ReactElement } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { replaceGlobals } from "../../../../test-helpers/globals";
 import { mountWeb } from "../../../../test-helpers/mountWeb";
 import {
@@ -75,14 +75,14 @@ test("a refused mint falls back and links the grant page", async () => {
     view: "conversation",
     title: "Conversation",
     error: "views.token is not granted",
-    grant_url: "https://codecast.sh/ops/sources/so-3/grant",
+    grant_url: "https://swarm.littlebird.ai/ops/sources/so-3/grant",
   });
   const m = await mount(
     <ProductView viewRef={ref()} fallback={<p data-ours>our text</p>} />,
   );
   expect(m.host.querySelector("[data-ours]")).not.toBeNull();
   expect(m.host.querySelector(".pv-why a")?.getAttribute("href")).toBe(
-    "https://codecast.sh/ops/sources/so-3/grant",
+    "https://swarm.littlebird.ai/ops/sources/so-3/grant",
   );
   await m.unmount();
 });
@@ -146,27 +146,27 @@ test("a minted url frames the view, sized only by its own frame's tagged message
       );
     });
   await post(
-    { source: "codecast-product-view", type: "ready", height: 400 },
+    { source: "swarm-product-view", type: "ready", height: 400 },
     "https://evil.example",
   );
   await post(
-    { source: "codecast-product-view", type: "ready", height: 400 },
+    { source: "swarm-product-view", type: "ready", height: 400 },
     ORIGIN,
     window,
   );
   await post({ source: "someone-else", type: "ready", height: 400 });
   expect(frame.style.opacity).not.toBe("1");
-  await post({ source: "codecast-product-view", type: "ready", height: 400 });
+  await post({ source: "swarm-product-view", type: "ready", height: 400 });
   expect(frame.style.opacity).toBe("1");
   expect(frame.style.height).toBe("400px");
   // Taller than the fold: folded, with Show all.
-  await post({ source: "codecast-product-view", type: "height", height: 1400 });
+  await post({ source: "swarm-product-view", type: "height", height: 1400 });
   expect(frame.style.height).toBe("560px");
   const more = m.host.querySelector(".pv-more") as HTMLButtonElement;
   await act(() => more.click());
   expect(frame.style.height).toBe("1400px");
   await post({
-    source: "codecast-product-view",
+    source: "swarm-product-view",
     type: "error",
     message: "token expired",
   });
@@ -209,7 +209,7 @@ test("a page opens at most a few views by itself; the rest wait for a click", as
   await m.unmount();
 });
 
-test("a minted url on codecast's own site is never framed: it falls back and says why", async () => {
+test("a minted url on swarm's own site is never framed: it falls back and says why", async () => {
   answer = () => ({
     ok: true,
     app: "Union",
@@ -228,7 +228,7 @@ test("a minted url on codecast's own site is never framed: it falls back and say
   expect(m.host.querySelector("iframe")).toBeNull();
   expect(m.host.querySelector("[data-ours]")).not.toBeNull();
   expect(m.host.querySelector(".pv-why")?.getAttribute("title")).toContain(
-    "codecast's own site",
+    "swarm's own site",
   );
   await m.unmount();
 });

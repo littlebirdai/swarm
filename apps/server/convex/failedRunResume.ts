@@ -1,11 +1,11 @@
-// `cast workflow resume`: a failed line run, or an approved one whose merge was
+// `swarm workflow resume`: a failed line run, or an approved one whose merge was
 // left to a person, tried again from a station of its graph, now, or once its
 // own machine has a free run slot (a queued resume, which the line's sweep
 // carries out ahead of new starts: orgLine.planSweep).
 import { ConvexError, v } from "convex/values";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { endedFailing, endedUnmerged } from "@codecast/line/changeCard";
-import { tookPastStart } from "@codecast/flows/runStart";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { endedFailing, endedUnmerged } from "@swarm/line/changeCard";
+import { tookPastStart } from "@swarm/flows/runStart";
 import { mutation } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
@@ -19,12 +19,12 @@ const resumable = (run: Doc<"workflow_runs">): boolean =>
   endedFailing(run) || endedUnmerged(run);
 
 /**
- * `cast workflow resume <task> --at <station>`: a failed run tried again from a station of its graph, on its own
+ * `swarm workflow resume <task> --at <station>`: a failed run tried again from a station of its graph, on its own
  * branch, once its lead has fixed what failed it. The owner resumes it, as with reask. The run keeps what it made, and
  * a resume is a new attempt: the visits the earlier attempt used, the cap that stops a loop within one attempt, count
  * again from now (`visits_reset_at`, which the runner reads). The caller checks the station against the graph the run
  * will read (as it is now, which the stored workflow may predate). A trial problem resumes under its trial's limits
- * (cast line trial rerun <task> --at). An approved run whose merge station left the merge to a person (the switch was
+ * (swarm line trial rerun <task> --at). An approved run whose merge station left the merge to a person (the switch was
  * off, the day's limit used) resumes the same way, at its merge station.
  */
 export async function resumeFailedRunCore(
@@ -47,11 +47,11 @@ export async function resumeFailedRunCore(
     );
   if (task && (await trialProjectOf(ctx, task)))
     throw new ConvexError(
-      `${task.short_id} is a trial problem: cast flow trial rerun ${task.short_id} --at <station> resumes it under the trial's budget`,
+      `${task.short_id} is a trial problem: swarm flow trial rerun ${task.short_id} --at <station> resumes it under the trial's budget`,
     );
   if (!resumable(run))
     throw new ConvexError(
-      `The run is ${run.status}: only a failed run, or an approved one whose merge was left to a person, is resumed at a station (a run waiting on a decision is asked again with cast workflow reask)`,
+      `The run is ${run.status}: only a failed run, or an approved one whose merge was left to a person, is resumed at a station (a run waiting on a decision is asked again with swarm workflow reask)`,
     );
   const node = at.trim();
   if (!node) throw new ConvexError("Name the station to resume at");

@@ -31,7 +31,7 @@ const MANIFEST = {
     {
       name: "views.token",
       method: "POST",
-      path: "/codecast/views/token",
+      path: "/swarm/views/token",
       input: {
         type: "object",
         properties: {
@@ -122,9 +122,9 @@ async function world(
   const fetchImpl = async (url: string, init: RequestInit) => {
     calls.push({ url, init });
     const path = url.split("?")[0];
-    if (init.method === "GET" && path === `${BASE}/codecast/manifest`)
+    if (init.method === "GET" && path === `${BASE}/swarm/manifest`)
       return Response.json(opts.manifest ?? MANIFEST);
-    if (init.method === "POST" && path === `${BASE}/codecast/views/token`) {
+    if (init.method === "POST" && path === `${BASE}/swarm/views/token`) {
       return (
         opts.token ??
         (() =>
@@ -189,7 +189,7 @@ describe("minting a product view", () => {
       origin: ADMIN,
       expires_at: "2026-10-12T10:10:00Z",
     });
-    const sent = w.calls.find((c) => c.url.endsWith("/codecast/views/token"))!;
+    const sent = w.calls.find((c) => c.url.endsWith("/swarm/views/token"))!;
     expect(JSON.parse(String(sent.init.body))).toEqual({
       view: "conversation",
       id: CONTACT,
@@ -211,7 +211,7 @@ describe("minting a product view", () => {
       view: "call",
       grant_url: expect.stringContaining(w.source.short_id),
     });
-    expect(w.calls.some((c) => c.url.endsWith("/codecast/views/token"))).toBe(
+    expect(w.calls.some((c) => c.url.endsWith("/swarm/views/token"))).toBe(
       false,
     );
   });
@@ -351,7 +351,7 @@ describe("minting a product view", () => {
       action: "views.token",
     });
     const asked = () =>
-      w.calls.filter((c) => c.url.endsWith("/codecast/views/token")).length;
+      w.calls.filter((c) => c.url.endsWith("/swarm/views/token")).length;
     // The team holds the granted app named union. From the caller's personal workspace the same reference finds nothing.
     expect(
       await mint(w, `union:conversation/${CONTACT}`, "u1", "user:u1"),
@@ -451,35 +451,34 @@ describe("readViewToken", () => {
     });
   });
 
-  test("a url on codecast's own site is refused, whatever base url the connection names", () => {
-    // A connection whose base url is codecast.sh, declaring a published page's path: same site as the app around the frame.
-    const own = JSON.stringify({ url: "https://codecast.sh/a/slug" });
+  test("a url on swarm's own site is refused, whatever base url the connection names", () => {
+    // A connection whose base url is swarm.littlebird.ai, declaring a published page's path: same site as the app around the frame.
+    const own = JSON.stringify({ url: "https://swarm.littlebird.ai/a/slug" });
     expect(
       appViews.readViewToken(
         own,
         { path: "/a/slug" },
-        "https://codecast.sh",
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
+        "https://swarm.littlebird.ai",
       ),
     ).toEqual({
-      error:
-        "the app's url is on codecast's own site, which is never framed here",
+      error: "the app's url is on swarm's own site, which is never framed here",
     });
     expect(
       appViews.readViewToken(
-        JSON.stringify({ url: "https://pages.codecast.sh/a/slug" }),
+        JSON.stringify({ url: "https://pages.swarm.littlebird.ai/a/slug" }),
         { path: "/a/slug" },
-        "https://codecast.sh",
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
+        "https://swarm.littlebird.ai",
       ),
     ).toMatchObject({ error: expect.stringContaining("own site") });
-    // Another site frames as before; on loopback only the exact origin is codecast's.
+    // Another site frames as before; on loopback only the exact origin is swarm's.
     expect(
       appViews.readViewToken(
         JSON.stringify({ url: "https://admin.union.example/embed/call" }),
         { path: "/embed/call" },
         "https://union.example",
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
       ),
     ).toMatchObject({ origin: "https://admin.union.example" });
     expect(

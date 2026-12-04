@@ -2,8 +2,8 @@
 // shown by the recent-projects picker. Pure (shared contracts only) so it can be unit
 // tested with `bun test` (see projectPaths.test.ts).
 
-import { isHomeDirectoryPath } from "@codecast/machines/machineSwitch";
-import { worktreeOfPath } from "@codecast/machines/worktrees";
+import { isHomeDirectoryPath } from "@swarm/machines/machineSwitch";
+import { worktreeOfPath } from "@swarm/machines/worktrees";
 
 /** Temp dirs and bare home directories or shallower: never a real project. */
 function isPhantomProjectPath(p: string): boolean {
@@ -24,12 +24,12 @@ function isPhantomProjectPath(p: string): boolean {
  * Rejects temp dirs and bare home directories or shallower (/Users/m1,
  * /home/ubuntu, /root, /): those come from a session whose cwd fell back to
  * $HOME and are phantoms. Strips worktree suffixes (.conductor/<x>,
- * .codecast/worktrees/<x>).
+ * .swarm/worktrees/<x>).
  */
 export function normalizeProjectPath(raw: string): string | null {
   let p = raw.replace(/\/+$/, "");
   p = p.replace(/\/\.conductor\/[^/]+$/, "");
-  p = p.replace(/\/\.codecast\/worktrees\/[^/]+$/, "");
+  p = p.replace(/\/\.(?:swarm|swarm)\/worktrees\/[^/]+$/, "");
   return isPhantomProjectPath(p) ? null : p;
 }
 

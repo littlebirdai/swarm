@@ -9,7 +9,7 @@ import type {
   SimRunRow,
   SimScenario,
   SimSessionSummary,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { makeRng } from "@platform/evals/analysis";
 import { simGridOf } from "../../../../store/__tests__/sim/grid";
 import { simFixtureRun } from "../sim";
@@ -160,7 +160,7 @@ export function buildSim(now: number): FixtureState["sim"] {
     });
   }
   sessions.push({
-    id: "codecast-sim-legacy-1",
+    id: "swarm-sim-legacy-1",
     argv: [],
     gitHead: null,
     dirty: false,

@@ -10,18 +10,18 @@ import {
   kindDescription,
   kindLabel,
 } from "./orgMeta";
-import { ORG_CHANGE_KINDS } from "@codecast/org/orgProposal";
+import { ORG_CHANGE_KINDS } from "@swarm/org/orgProposal";
 
 const P = ORG_STAFFING_FIXTURE_PROPOSAL;
 
 describe("the ask", () => {
   test("the first paragraph is the ask, the rest is the tail, and the evidence line becomes the href behind the Evidence control", () => {
     const md =
-      "**The ask.** Accept the record changes as one group. Then 11 filings.\n\nWhat I looked at: every plan and task.\n\nWhat could not be verified: two sessions.\n\nEvidence, what could not be verified, findings and escalations: https://codecast.sh/a/a6ox";
+      "**The ask.** Accept the record changes as one group. Then 11 filings.\n\nWhat I looked at: every plan and task.\n\nWhat could not be verified: two sessions.\n\nEvidence, what could not be verified, findings and escalations: https://swarm.littlebird.ai/a/a6ox";
     expect(splitAsk(md)).toEqual({
       ask: "**The ask.** Accept the record changes as one group. Then 11 filings.",
       tail: "What I looked at: every plan and task.\n\nWhat could not be verified: two sessions.",
-      evidenceHref: "https://codecast.sh/a/a6ox",
+      evidenceHref: "https://swarm.littlebird.ai/a/a6ox",
     });
     // A single newline before it, or a blank line of spaces, still finds it.
     expect(
@@ -74,10 +74,10 @@ describe("the kind words", () => {
     expect(kindLabel("task_status")).toBe("Tasks to close or reopen");
     expect(kindLabel("rename")).toBe("Changes this version cannot show yet");
     expect(kindDescription("rename")).toBe(
-      'This version of codecast does not know this kind of change ("rename"). Update codecast, or ask the head of people what it does.',
+      'This version of swarm does not know this kind of change ("rename"). Update swarm, or ask the head of people what it does.',
     );
     expect(kindDescription(undefined)).toMatch(
-      /does not know this kind of change\. Update codecast/,
+      /does not know this kind of change\. Update swarm/,
     );
     expect(
       changeLine({

@@ -11,7 +11,7 @@ import {
   smoothPath,
   unionBox,
   type Box,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import type { GestureOverlay, Handle } from "./useBoardGestures";
 import type { BoardEl } from "./boardTypes";
 

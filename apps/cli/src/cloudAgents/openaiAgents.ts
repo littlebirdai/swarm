@@ -1,7 +1,7 @@
 /**
  * OpenAI Agents API (platform.openai.com): the cloud agent adapter for the
  * public, managed Codex harness, driven with an OpenAI API key from Provider
- * Keys (`cast keys set openai`).
+ * Keys (`swarm keys set openai`).
  *
  * A session (`sess_…`) runs in an OpenAI-hosted sandbox. When the codecast
  * session's folder is a GitHub checkout, the sandbox's setup clones that
@@ -25,10 +25,10 @@
  * repository card that says so.
  *
  * The core (watcher.ts, sessions.ts) does the rest, under
- * ~/.codecast/openai-agents/<session id>/, synced as a codex session.
+ * ~/.swarm/openai-agents/<session id>/, synced as a codex session.
  */
 import { randomUUID } from "crypto";
-import { CLOUD_AGENT_PROVIDERS } from "@codecast/agent-clients/cloudAgents";
+import { CLOUD_AGENT_PROVIDERS } from "@swarm/agent-clients/cloudAgents";
 import { threadItemToMessage, type ThreadItem } from "../codex-app-server.js";
 import { shellEscapeForSh } from "../supervision.js";
 import { CloudApiError, KeyedCloudApi, verifyCloudKey } from "./http.js";

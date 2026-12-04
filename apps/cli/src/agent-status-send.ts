@@ -1,14 +1,14 @@
 import { hibernationInFlight } from "./resume-state.js";
 import type { PermissionMode } from "./daemon-commands/dependencies.js";
-import { SETTLE_VERDICT_STATUSES } from "@codecast/sessions/agentStatus";
+import { SETTLE_VERDICT_STATUSES } from "@swarm/sessions/agentStatus";
 import { SyncService } from "./syncService.js";
 import {
   readInventoryAsync,
   toInvocableList,
 } from "./capabilities/inventory.js";
 import { ScanCancelled } from "./scanBatch.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
-import type { OpenTaskReport } from "@codecast/sessions/openTasks";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
+import type { OpenTaskReport } from "@swarm/sessions/openTasks";
 import { log, logConvexFailure } from "./daemon-log.js";
 import { pendingOpenTaskReports } from "./open-task-verification.js";
 import { hookServerHost } from "./hook-server-host.js";

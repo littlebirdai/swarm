@@ -13,7 +13,7 @@
 //
 // A project whose line profile a machine has published (it names the root
 // and the device) keeps its line in its repo instead (line-map.md LX5): the
-// stations come from `.codecast/line/` as published, a station edit travels
+// stations come from `.swarm/line/` as published, a station edit travels
 // the profile's edit path to that machine (useLineStationEdits), and the
 // first one writes the shipped line out into the repo. The workflow copy
 // above is only for a project no machine has published.
@@ -35,10 +35,10 @@ import { LineChip } from "../CustomizedLineChip";
 import { EditStatus } from "./LineValueRow";
 import { useLineStationEdits } from "./useLineStationEdits";
 import { useSendThroughLine } from "../map/useSendThroughLine";
-import { REPO_LINE_REL_DIR } from "@codecast/line/lineProfile";
+import { REPO_LINE_REL_DIR } from "@swarm/line/lineProfile";
 import { MarkdownRenderer } from "../../tools/MarkdownRenderer";
 import { readableTemplate } from "../../../lib/line/lineGraphs";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import {
   editStation,
   forkShippedLine,

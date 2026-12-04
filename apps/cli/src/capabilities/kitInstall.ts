@@ -7,7 +7,7 @@
 //   command   ~/.claude/commands/<name>.md
 //   subagent  ~/.claude/agents/<name>.md
 //
-// Ownership is the ledger at ~/.codecast/capabilities/kit-files.json: every
+// Ownership is the ledger at ~/.swarm/capabilities/kit-files.json: every
 // path this installer wrote, per slug. A target that exists and is not in the
 // ledger belongs to someone else, and the whole item is a conflict: nothing of
 // it is written, nothing of the other file is touched. Removal deletes exactly
@@ -18,7 +18,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { localAgentClient } from "@codecast/agent-clients/agentClients";
+import { localAgentClient } from "@swarm/agent-clients/agentClients";
 import { atomicWriteFile } from "../atomicWrite.js";
 import {
   allowedRoots,
@@ -48,7 +48,7 @@ export interface KitInstallItem {
  * ========================================================================== */
 
 export function kitLedgerPath(home: string): string {
-  return path.join(home, ".codecast", "capabilities", "kit-files.json");
+  return path.join(home, ".swarm", "capabilities", "kit-files.json");
 }
 
 export function readKitLedger(home: string): DriverLedger {
@@ -170,7 +170,7 @@ function removals(slug: string, paths: string[]): PlannedOp[] {
  *  outside every skills dir, so no client keeps loading it as a second skill
  *  of the same name. */
 export function kitAsideRoot(home: string): string {
-  return path.join(home, ".codecast", "capabilities", "aside");
+  return path.join(home, ".swarm", "capabilities", "aside");
 }
 
 /**

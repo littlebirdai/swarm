@@ -1,9 +1,9 @@
-// The provider-key registry: one entry per LLM provider codecast can hold an API
+// The provider-key registry: one entry per LLM provider swarm can hold an API
 // key for. It is the single source of truth shared by the daemon (which injects a
 // managed key as the provider's env var when it launches a client), the CLI
-// (`cast keys …`), and the web (Settings + the inline auth-card key entry).
+// (`swarm keys …`), and the web (Settings + the inline auth-card key entry).
 //
-// Design: codecast NEVER manages keys by default — a client uses whatever auth is
+// Design: swarm NEVER manages keys by default — a client uses whatever auth is
 // already on the system (its own login, or an env var already set). A managed key
 // is purely additive: if the user sets one, the daemon adds `ENVVAR=<key>` to the
 // launch environment; opencode, pi, aider, and most clients read these standard
@@ -27,7 +27,7 @@ export interface ProviderKeySpec {
   consoleUrl: string;
 }
 
-// Ordered by how commonly codecast users reach for them. OpenRouter first: it is a
+// Ordered by how commonly swarm users reach for them. OpenRouter first: it is a
 // single key that fronts every model, the usual answer to "the model won't run".
 export const PROVIDER_KEYS: ProviderKeySpec[] = [
   // Drives Cursor Cloud Agents (api.cursor.com) from the daemon; a User API Key.

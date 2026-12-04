@@ -8,14 +8,14 @@ import {
 
 describe("withEditParam", () => {
   it("inserts ?edit=1 before the owner-key fragment", () => {
-    expect(withEditParam("https://codecast.sh/a/report#o=abc123")).toBe(
-      "https://codecast.sh/a/report?edit=1#o=abc123",
+    expect(withEditParam("https://swarm.littlebird.ai/a/report#o=abc123")).toBe(
+      "https://swarm.littlebird.ai/a/report?edit=1#o=abc123",
     );
   });
 
   it("appends ?edit=1 when there is no fragment", () => {
-    expect(withEditParam("https://codecast.sh/a/report")).toBe(
-      "https://codecast.sh/a/report?edit=1",
+    expect(withEditParam("https://swarm.littlebird.ai/a/report")).toBe(
+      "https://swarm.littlebird.ai/a/report?edit=1",
     );
   });
 });

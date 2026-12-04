@@ -11,11 +11,11 @@ import {
 import * as WebBrowser from "expo-web-browser";
 import * as Haptics from "expo-haptics";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { oauthApprovalCode } from "@codecast/provider-keys/oauthCodePaste";
+import { oauthApprovalCode } from "@swarm/provider-keys/oauthCodePaste";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { readClipboard } from "@/lib/clipboard";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   loginFlowPhase,
   useClaudeSignIn,
@@ -100,7 +100,7 @@ export function SignInSteps({
         </RNView>
         {slow && (
           <RNText style={styles.hint}>
-            Still waiting. If this stays, update codecast on {machine} (`cast
+            Still waiting. If this stays, update swarm on {machine} (`swarm
             update`).
           </RNText>
         )}

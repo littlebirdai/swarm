@@ -1,9 +1,9 @@
-// Types for a codecast mod's hooks module: `import { ... } from "codecast-mod"`.
-// `cast mod new` writes this file into the mod's folder and `cast mod build`
+// Types for a swarm mod's hooks module: `import { ... } from "swarm-mod"`.
+// `swarm mod new` writes this file into the mod's folder and `swarm mod build`
 // resolves the import to the SDK, so the editor and the bundle agree. This file
 // is also the API reference: every event, every `$` method and every element.
 
-declare module "codecast-mod" {
+declare module "swarm-mod" {
   // ---------------------------------------------------------------- registering
 
   /**
@@ -94,9 +94,9 @@ declare module "codecast-mod" {
   };
 
   /**
-   * Every hook is `($, e, next)`. `$` is the codecast API, bound to this
+   * Every hook is `($, e, next)`. `$` is the swarm API, bound to this
    * dispatch. `e` is the event, frozen. `next(e?)` runs the hooks after this one
-   * and then codecast's own behaviour: return it unchanged to pass, call it with
+   * and then swarm's own behaviour: return it unchanged to pass, call it with
    * a changed event to rewrite what the rest see, or return without calling it
    * to answer the event yourself.
    */
@@ -222,7 +222,7 @@ declare module "codecast-mod" {
   };
 
   export interface Api {
-    /** Codecast's data, from the local store. A render that reads a collection re-renders when it changes. */
+    /** Swarm's data, from the local store. A render that reads a collection re-renders when it changes. */
     data: {
       list(collection: Collection, query?: Query): Promise<Row[]>;
       get(collection: Collection, id: string): Promise<Row | null>;
@@ -300,7 +300,7 @@ declare module "codecast-mod" {
       archive(id: string): Promise<void>;
     };
     /**
-     * Color themes: codecast's own and every one the person's mods declare, keyed "<mod>/<theme id>"
+     * Color themes: swarm's own and every one the person's mods declare, keyed "<mod>/<theme id>"
      * (codecast's own are "codecast/<id>"). apply and preview run only from the person's press (a
      * button's onPress, a command), never from a render or an event hook.
      */
@@ -316,7 +316,7 @@ declare module "codecast-mod" {
       >;
       /** The key of the theme the person chose. */
       current(): Promise<string>;
-      /** Make it the person's theme (null: codecast's default). */
+      /** Make it the person's theme (null: swarm's default). */
       apply(key: string | null): Promise<void>;
       /** Show it in this window for `ms` (8s by default, 60s at most) without choosing it; null ends a preview. */
       preview(key: string | null, opts?: { ms?: number }): Promise<void>;
@@ -343,7 +343,7 @@ declare module "codecast-mod" {
     };
     /**
      * Fetch from an origin listed under permissions.fetch. Runs in the sandbox, so the server must allow CORS.
-     * Naming one of the manifest's `secrets` sends the request from codecast's server instead, with that key
+     * Naming one of the manifest's `secrets` sends the request from swarm's server instead, with that key
      * attached; it goes only to the secret's origins, and no browser or code of yours ever sees the key.
      */
     http: {
@@ -364,8 +364,8 @@ declare module "codecast-mod" {
       }>;
     };
     /**
-     * A connected product's readers (`cast connector readers <source>` lists them), called as the
-     * person viewing the mod, for the sources permissions.connectors names. Codecast signs the request,
+     * A connected product's readers (`swarm connector readers <source>` lists them), called as the
+     * person viewing the mod, for the sources permissions.connectors names. Swarm signs the request,
      * so there is no key to hold. Resolves with the reader's answer and throws when it fails.
      */
     connector: {
@@ -422,7 +422,7 @@ declare module "codecast-mod" {
       connectors?: string[];
     };
     /**
-     * Keys the mod's requests need. You set each value on the Mods page (or `cast mod secret set`); codecast
+     * Keys the mod's requests need. You set each value on the Mods page (or `swarm mod secret set`); swarm
      * stores it encrypted and attaches it to a $.http.fetch naming it, only toward `origins` (which
      * permissions.fetch must list). Sent as `Authorization: Bearer <value>`, or raw in `header` when named.
      */
@@ -446,11 +446,11 @@ declare module "codecast-mod" {
     }[];
     fences?: { lang: string; description?: string }[];
     sidebar?: { id: string; title: string }[];
-    /** What agents should know to use this mod well: its objects, its fences, when to reach for them. Write it in AGENTS.md beside the manifest; every session the mod applies to starts with it, and `cast mod guide` prints it. */
+    /** What agents should know to use this mod well: its objects, its fences, when to reach for them. Write it in AGENTS.md beside the manifest; every session the mod applies to starts with it, and `swarm mod guide` prints it. */
     agents?: string;
     /**
      * Color themes the person can pick in Settings > Appearance (or that $.theme.apply sets). Data, not
-     * CSS: a hex value per token for light and/or dark; a token left out keeps codecast's own. Accents
+     * CSS: a hex value per token for light and/or dark; a token left out keeps swarm's own. Accents
      * also recolor every Tailwind scale of their hue, and bg/text the grays.
      *
      * `backdrop` puts a live scene behind the whole app, drawn by on("theme.backdrop", { theme: id }).
@@ -466,13 +466,13 @@ declare module "codecast-mod" {
       dark?: ThemePalette;
       backdrop?: { tint?: number; glass?: number };
     }[];
-    /** The local half: a module the daemon runs on each of your machines (cast mod revoke stops it on one). */
+    /** The local half: a module the daemon runs on each of your machines (swarm mod revoke stops it on one). */
     local?: { main: string; description?: string };
     server?: string;
     /**
      * New kinds of first-class objects. Each gets `<prefix>-<n>` short ids that render as live pills
      * everywhere, a list page (/objects/<prefix>), a page per object (/o/<prefix>-<n>), and
-     * `cast obj <prefix> ...` verbs for agents. Draw the top of an object's page with
+     * `swarm obj <prefix> ...` verbs for agents. Draw the top of an object's page with
      * on("ui.render", { object: "<prefix>" }, ...). Every field shows on the object's page and to agents.
      */
     objects?: {
@@ -510,7 +510,7 @@ declare module "codecast-mod" {
 
   // ---------------------------------------------------------------- elements
 
-  /** What a render returns. Codecast draws it with its own components, themed. */
+  /** What a render returns. Swarm draws it with its own components, themed. */
   export type Node =
     | Element
     | string
@@ -522,7 +522,7 @@ declare module "codecast-mod" {
   export type Element = { t: string; p?: Record<string, unknown>; c?: Node[] };
 
   type Children = { children?: any };
-  /** Theme tokens: an accent name maps to codecast's palette. */
+  /** Theme tokens: an accent name maps to swarm's palette. */
   export type Tone =
     | "default"
     | "muted"
@@ -660,7 +660,7 @@ declare module "codecast-mod" {
     p: Children & { id: string; label: string; count?: number },
   ) => Element;
   export const Badge: (p: Children & { tone?: Tone; dot?: boolean }) => Element;
-  /** A live codecast reference: "ct-123", "pl-8", "tr-4", "bug-14", a session id, "owner/repo#12". Draws as the same pill messages use, titled with the object's own title; `label` shows only until the object resolves. */
+  /** A live swarm reference: "ct-123", "pl-8", "tr-4", "bug-14", a session id, "owner/repo#12". Draws as the same pill messages use, titled with the object's own title; `label` shows only until the object resolves. */
   export const Ref: (p: { id: string; label?: string }) => Element;
   /** An Observable Plot spec, as cast-canvas charts take: { marks: [{ type: "barY", data, x, y }], y: { grid: true } }. */
   export const Chart: (p: {
@@ -755,10 +755,10 @@ declare module "codecast-mod" {
   export function h(type: any, props: any, ...children: any[]): any;
 }
 
-// The local half: `import { type LocalRegister } from "codecast-mod/local"`.
-// It runs in the daemon's sandbox with no node:, Bun or network access. Grant what it calls with cast mod grant:
-// host.exec:cast for $.cast, host.exec:sh for $.sh, write:<prefix> for $.objects, events:session.state for hooks.
-declare module "codecast-mod/local" {
+// The local half: `import { type LocalRegister } from "swarm-mod/local"`.
+// It runs in the daemon's sandbox with no node:, Bun or network access. Grant what it calls with swarm mod grant:
+// host.exec:swarm for $.cast, host.exec:sh for $.sh, write:<prefix> for $.objects, events:session.state for hooks.
+declare module "swarm-mod/local" {
   export type RunResult = { code: number; stdout: string; stderr: string };
   export interface LocalApi {
     /** Publish a value the mod's UI reads with $.local.get(key) and redraws on. Coalesced to one write a second per key. */
@@ -781,7 +781,7 @@ declare module "codecast-mod/local" {
         },
       ): Promise<void>;
     };
-    /** Run a cast command, e.g. $.cast(["task", "ls", "--json"]). */
+    /** Run a swarm command, e.g. $.cast(["task", "ls", "--json"]). */
     cast(
       argv: string[],
       opts?: { cwd?: string; timeoutMs?: number },

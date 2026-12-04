@@ -1,7 +1,7 @@
 // Regenerates codecastDays.json from this repo's own history: the 2026-10-02
 // day the spec is written against, the 10-01 release burst and a 09-30 batch
 // commit. Each commit is projected the way buildDay projects a commits row
-// (spec 7.1 step 1), with the Codecast-Session trailer as its conversation.
+// (spec 7.1 step 1), with the Swarm-Session trailer as its conversation.
 //
 //   bun packages/changes/src/__fixtures__/genCodecastDays.ts
 import { spawnSync } from "node:child_process";
@@ -64,7 +64,7 @@ function project(
   const [meta, ...msg] = git([
     "show",
     "-s",
-    "--format=%H%x1f%an%x1f%ae%x1f%at%x1f%(trailers:key=Codecast-Session,valueonly)%x1e%B",
+    "--format=%H%x1f%an%x1f%ae%x1f%at%x1f%(trailers:key=Swarm-Session,valueonly)%x1e%B",
     sha,
   ]).split("\x1e");
   const [full, author_name, author_email, at, trailer] = meta.split("\x1f");

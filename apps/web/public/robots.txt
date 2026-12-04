@@ -4,4 +4,4 @@ Disallow: /admin/
 Disallow: /palette
 Disallow: /auth/
 
-Sitemap: https://codecast.sh/sitemap.xml
+Sitemap: https://swarm.littlebird.ai/sitemap.xml

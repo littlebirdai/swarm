@@ -4,7 +4,7 @@ import {
   type UnplacedUnread,
 } from "./lib/orgCoverage";
 import { action, query } from "./functions";
-import { isWholeWorkspaceRole } from "@codecast/org/orgLead";
+import { isWholeWorkspaceRole } from "@swarm/org/orgLead";
 import { api } from "./_generated/api";
 import { v } from "convex/values";
 import { Id } from "./_generated/dataModel";
@@ -21,7 +21,7 @@ import {
   type ResolvedScope,
 } from "./org";
 import { findRoleRoutineInAnyStatus } from "./lib/orgRoutine";
-import { parseStandingSection } from "@codecast/org/briefStanding";
+import { parseStandingSection } from "@swarm/org/briefStanding";
 import {
   areaSignalsOf,
   areaStatusLine,
@@ -39,7 +39,7 @@ import {
   type AreaStandingLine,
   type AreaWaitingSession,
   type RoleArea,
-} from "@codecast/org/orgAreas";
+} from "@swarm/org/orgAreas";
 import {
   readWorkspaceInitiatives,
   servedInitiatives,
@@ -51,7 +51,7 @@ import { scopeIds } from "./lib/orgScope";
 import {
   ownsWork,
   projectsWithoutAnOwnerAmongWatchers,
-} from "@codecast/org/orgLead";
+} from "@swarm/org/orgLead";
 import {
   atCap,
   capacity,
@@ -63,16 +63,16 @@ import {
   overloadRatio,
   type RoleLedger,
   type RoleLoad,
-} from "@codecast/org/orgCapacity";
+} from "@swarm/org/orgCapacity";
 import { computeReportingPeople } from "./orgGoals";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
 import {
   activityPlanOf,
   computeStale,
   type ActivityCommit,
   type ActivitySession,
 } from "./lib/orgActivity";
-import { isActiveTask } from "@codecast/tasks";
+import { isActiveTask } from "@swarm/tasks";
 import {
   approxMessageBytes,
   isNavigableUserMessage,
@@ -86,7 +86,7 @@ import { roleCharterOf } from "./lib/roleCharter";
 // decision ladder, the tasks in scope, the send ledger between standing
 // sessions, chat mentions and the role history. Nothing here is stored.
 //
-// The thresholds live in @codecast/org/orgCapacity; this file
+// The thresholds live in @swarm/org/orgCapacity; this file
 // only measures. `roleActivity` is the one reading of a role's wakes and idle
 // time, shared with the analyzer inputs (orgInit.computeAnalysisInputs).
 
@@ -312,7 +312,7 @@ export async function readTurnsSince(
   return out;
 }
 
-/** The statuses a task is still open under (@codecast/tasks TASK_STATUS_CATEGORIES minus done and dropped). */
+/** The statuses a task is still open under (@swarm/tasks TASK_STATUS_CATEGORIES minus done and dropped). */
 export const WORK_STATUSES = [
   "backlog",
   "open",
@@ -337,7 +337,7 @@ export type WorkTasks = {
  *  read is the wrong shape for this: on a large workspace the newest rows are
  *  mined suggestions and closes, and the older open rows, the ones a stale
  *  detector exists for, fall out of the cap. Mined suggestions and dismissed
- *  rows are left out (@codecast/tasks isActiveTask): they are not claims anyone
+ *  rows are left out (@swarm/tasks isActiveTask): they are not claims anyone
  *  filed, so they are neither ledger, nor load, nor a record to bring in line.
  *  Shared by org.health and the analyzer inputs so both count the same rows. */
 export async function readWorkTasks(
@@ -838,13 +838,13 @@ export async function computeOrgHealth(
   });
 
   // A role's tasks and plans, by the ONE scope rule the scope feed, the scope
-  // page and `cast task ls` read (org.resolveScope): the scope's projects, the
+  // page and `swarm task ls` read (org.resolveScope): the scope's projects, the
   // scope's plans plus every plan of a scope project, and the tasks filed
   // under either. Evaluated here over the workspace's complete open set
   // (readWorkTasks) rather than by a second index read per role, which is
   // the same rows at a fraction of the read budget. A whole workspace role
   // holds the remainder: the work it owns by the one ownership rule
-  // (@codecast/org/orgLead ownerOf, org-staffing.md S26), which is what no
+  // (@swarm/org/orgLead ownerOf, org-staffing.md S26), which is what no
   // narrower role covers. `counted` says which rule a row used.
   const tasksTruncated = work.any_truncated;
   const planProject = (planId: any) =>
@@ -1572,7 +1572,7 @@ export const health = query({
 // ── Fanned read (org-staffing.md S3): the CLI/action path that answers on a
 // large workspace by giving the decision ladder its own execution budget. The
 // web query above stays one process and serves cached rows if it ever times
-// out; the CLI reads the action so `cast org health` always returns.
+// out; the CLI reads the action so `swarm org health` always returns.
 export const healthDecisionsPart = query({
   args: {
     api_token: v.optional(v.string()),

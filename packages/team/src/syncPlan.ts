@@ -1,5 +1,5 @@
-// Which folders upload to codecast, and what a change to that writes. The
-// settings page, `cast sharing` and the daemon's sync rule (cli syncScope.ts)
+// Which folders upload to swarm, and what a change to that writes. The
+// settings page, `swarm sharing` and the daemon's sync rule (cli syncScope.ts)
 // read the same lists the same way through here.
 //
 // Two modes: "all" uploads every folder except the excluded ones (and the

@@ -3,12 +3,12 @@
 // manifest and signature every other call to the product takes (sources/app).
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { parseReaderQuery, readMetricAnswer } from "@codecast/ingest/ingest";
+import { parseReaderQuery, readMetricAnswer } from "@swarm/ingest/ingest";
 import {
   buildAppRequest,
   formatActorHeader,
   validateJson,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import { isTokenRefusal } from "../lib/sourceHealth";
 import type { FetchLike } from "../tokenConnectors";
 import {

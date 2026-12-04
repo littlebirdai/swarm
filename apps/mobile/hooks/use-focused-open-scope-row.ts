@@ -1,6 +1,6 @@
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { findRemovedRow } from "@codecast/client-store/removed-rows";
-import { findEntityRow } from "@codecast/client-store/scope-subscription-candidates";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { findRemovedRow } from "@swarm/client-store/removed-rows";
+import { findEntityRow } from "@swarm/client-store/scope-subscription-candidates";
 import { useFocusedScopeViewTarget } from "./use-focused-scope-view-target";
 
 export type OpenScopeRowKind = "task" | "plan" | "project" | "doc";

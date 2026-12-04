@@ -17,7 +17,7 @@ import {
   callParticipantKind,
   isRoomMachineryKind,
   type CallParticipantKind,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import {
   huddleRoomOptions,
   micConstraints,
@@ -523,7 +523,7 @@ export type CallSnapshot = {
 /**
  * Why the media let go, as the page treats it once the server has had its
  * say. The server's view of the guest is the truth and the media's reason is
- * a hint: codecast never closes a LiveKit room itself (an ending puts each
+ * a hint: swarm never closes a LiveKit room itself (an ending puts each
  * guest out by name, which reads "removed"), so a "room closed" that arrives
  * while the server still has the guest admitted is LiveKit's own doing (a
  * node draining, a room it judged empty while a teammate reloaded) and not

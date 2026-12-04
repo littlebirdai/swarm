@@ -1,4 +1,4 @@
-import type { WorkerHealthFields } from "@codecast/machines/worker-health";
+import type { WorkerHealthFields } from "@swarm/machines/worker-health";
 // A machine as the devices feed sends it, with no UI attached, so logic that
 // only needs its shape (managed policy, the phone) can import it without the
 // device badge's components.
@@ -35,16 +35,16 @@ export type Device = WorkerHealthFields & {
     snippets?: Record<string, boolean>;
     stable_mode?: "solo" | "team" | "off";
     stable_global?: boolean;
-    /** Codecast's Claude Code hooks installed here; absent from daemons that
+    /** Swarm's Claude Code hooks installed here; absent from daemons that
      *  predate the switch (their hooks are always installed). */
     hooks_enabled?: boolean;
-    /** May this machine update codecast without being asked each time? */
+    /** May this machine update swarm without being asked each time? */
     auto_update?: boolean;
-    /** Does the session trailer hook add Codecast-Session to commits here?
+    /** Does the session trailer hook add Swarm-Session to commits here?
      *  Absent from daemons that predate the setting. */
     session_trailer?: boolean;
   };
-  /** The cast version the daemon runs, a newer release it could take, and
+  /** The swarm version the daemon runs, a newer release it could take, and
    *  whether it is below the fleet minimum (Settings > Daemon). */
   cli_version?: string;
   update_available?: string;
@@ -81,8 +81,8 @@ export type Device = WorkerHealthFields & {
   loop_freeze_max_ms?: number;
   loop_freeze_top?: string;
   /** A cloud host's own readiness (its heartbeat) and its managing laptop's report (Settings > Machines). */
-  host_readiness?: import("@codecast/cloud-hosts/cloudHostReport").HostReadiness;
-  cloud_host?: import("@codecast/cloud-hosts/cloudHostReport").CloudHostReport;
+  host_readiness?: import("@swarm/cloud-hosts/cloudHostReport").HostReadiness;
+  cloud_host?: import("@swarm/cloud-hosts/cloudHostReport").CloudHostReport;
   /** Work waiting for this host since then (its next beat clears it), and the server's own start of it when it owns one (lib/hostWake). */
   wake_requested_at?: number;
   cloud_wake?: {
@@ -92,16 +92,16 @@ export type Device = WorkerHealthFields & {
     last_error?: string;
   };
   /** Autoscale with this host as the template (devices.cloud_autoscale). */
-  cloud_autoscale?: import("@codecast/cloud-hosts/cloudHostReport").CloudAutoscale;
+  cloud_autoscale?: import("@swarm/cloud-hosts/cloudHostReport").CloudAutoscale;
   /** What keeps this machine from reading a cloud agent provider (its heartbeat): it is not connected to that one. */
-  cloud_agent_blocks?: import("@codecast/agent-clients/cloudAgents").CloudAgentSetupBlock[];
-  tailnet?: import("@codecast/machines/peerTransport").PeerTailnet;
+  cloud_agent_blocks?: import("@swarm/agent-clients/cloudAgents").CloudAgentSetupBlock[];
+  tailnet?: import("@swarm/machines/peerTransport").PeerTailnet;
   direct_links_off?: boolean;
   /** The one job this machine is kept for; automatic placement skips it (devices.reserved_for). */
   reserved_for?: string;
   /** Outcomes with this machine as the source. */
   peer_links?: Array<
-    import("@codecast/machines/peerTransport").PeerLinkOutcome & {
+    import("@swarm/machines/peerTransport").PeerLinkOutcome & {
       to_device_id: string;
       last_relay_ok_at?: number;
     }

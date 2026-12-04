@@ -1,13 +1,13 @@
 # External data: sources, events, replays, metrics and app connectors
 
-Codecast takes in what happens in a team's running product and makes it part
+Swarm takes in what happens in a team's running product and makes it part
 of the work: errors, job failures, health checks, product metrics, session
-replays and the product's own data. Agents read it through `cast`, it wakes
+replays and the product's own data. Agents read it through `swarm`, it wakes
 them through triggers, it files causes on the line through `signals.ingestAs`,
 and people see it in the Ops page.
 
-Codecast does not become an observability store. Its value is the join, from
-an outside fact to a release, a commit, the `Codecast-Session` trailer and the
+Swarm does not become an observability store. Its value is the join, from
+an outside fact to a release, a commit, the `Swarm-Session` trailer and the
 session that wrote the code. So it keeps three shapes of data apart:
 
 | Shape         | Examples                                                                 | Treatment                                                                                                        |
@@ -17,11 +17,11 @@ session that wrote the code. So it keeps three shapes of data apart:
 | Artifacts     | session replays                                                          | Chunks in a private R2 bucket. Convex holds a manifest row and a cached text summary                             |
 
 Business data stays in the product. The app connector reads and acts through
-named readers and actions the product declares; codecast stores the call audit,
+named readers and actions the product declares; swarm stores the call audit,
 never the rows.
 
 Litmus test: the Union ops agent (Aivery, `union-mobile/outreach/backend/src/lib/agent/agents/ops.ts`)
-must be replaceable by a codecast role on the Union team that sees and does
+must be replaceable by a swarm role on the Union team that sees and does
 everything it does. The parity table is in X9.
 
 ## X1. Sources
@@ -32,9 +32,9 @@ A source is one configured feed into a workspace. `event_sources`:
 event_sources {
   workspace, team_id?        access key and routing, stamped by computeWorkspaceKey
   owner_user_id              who set it up; signals file as them (X6)
-  project_id?                the codecast project its signals attach under
+  project_id?                the swarm project its signals attach under
   short_id                   src-N
-  provider                   sentry | posthog | sdk | http | app, which a person adds, and github, which codecast
+  provider                   sentry | posthog | sdk | http | app, which a person adds, and github, which swarm
                              creates itself (github-ci, X7); createSource refuses github and the name github-ci
   name                       unique per workspace, used by --source filters
   connection_id?             app_installations row holding the credential (sentry, posthog, app)
@@ -89,7 +89,7 @@ an explicit `team` (an id, or a name among the caller's own teams,
 `connectTarget`); without one, or with a team the caller is not in,
 `connectWithToken` refuses and lists their teams. It never falls back to
 `active_team_id` or `users.team_id`. The web passes the workspace being looked
-at; the CLI needs `cast integrations connect <provider> --team <name>` or
+at; the CLI needs `swarm integrations connect <provider> --team <name>` or
 `--personal`.
 
 **Lost connections** (`lib/sourceHealth.ts`). Every adapter that polls through
@@ -103,30 +103,30 @@ later ticks. A paused source stays paused. Storing a connection again
 (`storeTokenConnection`) resumes every errored source of that provider in its
 workspace (`resumeSourcesOnConnect`; an app source also refetches its
 manifest, and a source naming a deleted connection row reads through the new
-one), and so does a person's resume (`cast sources resume`, or Resume on the
-Ops source list). `cast sources ls` and the web source list print the status
+one), and so does a person's resume (`swarm sources resume`, or Resume on the
+Ops source list). `swarm sources ls` and the web source list print the status
 and `last_error`.
 
 Write-only ingest keys (`cc_ing_<random>`) are safe to ship in a browser
 bundle. Only the hash is stored; the key is shown once and can be rotated.
 
-**Committed config: codecast.json.** A product sets up codecast with no env
+**Committed config: swarm.json.** A product sets up swarm with no env
 vars and no shared secret in its own deployment. Everything it needs is in a
-committed `codecast.json` (schema and merge in
-`packages/connectors/src/codecastConfig.ts`), which holds nothing secret:
+committed `swarm.json` (schema and merge in
+`packages/connectors/src/swarmConfig.ts`), which holds nothing secret:
 
 ```
 {
-  "endpoint": "https://...",          only when not codecast prod (https://convex.codecast.sh/cli/ingest)
+  "endpoint": "https://...",          only when not swarm prod (https://convex.swarm.littlebird.ai/cli/ingest)
   "ingestKey": "cc_ing_...",          the keyed source's write-only key, public by design like a Sentry DSN
   "sources": { "<name>": { "id": "src-N", "workspace": "team:<id>" } },
   "replay": { "dom": "off", "sampleRate": 0 }   optional; the browser recorder's settings (X5)
 }
 ```
 
-`cast sources add` and `cast sources key rotate` write it (`apps/cli/src/
-codecastJson.ts`): `--write <path>` names the file (a directory means its
-codecast.json), otherwise the nearest existing codecast.json from the working
+`swarm sources add` and `swarm sources key rotate` write it (`apps/cli/src/
+swarmJson.ts`): `--write <path>` names the file (a directory means its
+swarm.json), otherwise the nearest existing swarm.json from the working
 directory up to the checkout root, else one at the root; `--no-write` writes
 nothing, and outside a checkout nothing is written and the command says so.
 The merge records the source under its name, a keyed source's new key (one
@@ -134,13 +134,13 @@ key per file; a new one replaces the old and the command says so) and a
 non-prod endpoint, keeps a `replay` block as it is, keeps key order stable,
 and prints every change; a file
 that does not parse, or carries a key the schema does not know, is left
-alone. The web's Add source shows the same file (`codecastJsonFor`,
+alone. The web's Add source shows the same file (`swarmJsonFor`,
 `components/ops/opsModel.ts`). Readers: the platform SDK
-(`createCodecastSink({ config })`, `initAnalytics({ codecastConfig })`), the
+(`createSwarmSink({ config })`, `initAnalytics({ swarmConfig })`), the
 verifier (X8) and Union's client. An explicit value or env var still wins
-over the file, as an override. `cast sources test` reads the key from the
-file before `$CODECAST_INGEST_KEY`. Codecast's own web reads the committed
-`apps/web/codecast.json`, with `VITE_CODECAST_INGEST_KEY` as the override.
+over the file, as an override. `swarm sources test` reads the key from the
+file before `$SWARM_INGEST_KEY`. Swarm's own web reads the committed
+`apps/web/swarm.json`, with `VITE_SWARM_INGEST_KEY` as the override.
 
 ## X2. The ingest door
 
@@ -170,7 +170,7 @@ past it gets a 429 before its next key is even looked up, so a right guess
 earns nothing either and guessing is bounded. A known key spends nothing from
 that window. A paused source answers 503 with a Retry-After, never a
 stop status, so running SDKs keep backing off and resume on their own after
-`cast sources resume`.
+`swarm sources resume`.
 
 `config.allowed_origins` limits which browser pages may post with a key. With
 the list set, a request whose `Origin` header is not on it gets the 403, and
@@ -189,7 +189,7 @@ An `event` item is counted, not kept: its name goes into the source row's
 group keeps (`countEventNames` in `lib/ingestGroups.ts`), and its props are
 dropped. A source counts at most 50 names separately; a new name past that
 counts under `(other)`, and a name with nothing left in the window frees its
-place. `cast sources show` and the source card list the busiest names over the
+place. `swarm sources show` and the source card list the busiest names over the
 last day (`eventNameRows`).
 
 The Sentry webhook is `/api/webhooks/sentry`; PostHog has no webhook of its
@@ -248,7 +248,7 @@ sample trim reads only the rows it deletes.
 occurrence whose release has a deploy marker with a sha (in the same batch or
 recorded before) stamps it, and a release with none clears it. `getGroup`
 returns that commit and the session that wrote it when the reader may see it,
-and `cast events show` prints it.
+and `swarm events show` prints it.
 
 `external_events` stays the one timeline. Ingestion rows carry `source_id`;
 `listForTeam` and the Changes scans exclude them through the
@@ -325,7 +325,7 @@ unknown replay id answers 400. A replay id outside `[A-Za-z0-9_-]` becomes a pat
 segment with `~` and a hash of the raw id appended, so two ids that sanitize
 alike never share a prefix. Chunks are
 gzipped JSON, uploaded by the SDK straight to a private R2 bucket
-(`codecast-replays`, `replaysBucketFromEnv`) through a presigned PUT from
+(`swarm-replays`, `replaysBucketFromEnv`) through a presigned PUT from
 `POST /cli/ingest/<key>/replay-sign`. Reads go through a short-lived signed
 redirect after an access check. A lifecycle rule on `replays/` expires chunks after 30 days.
 The sign route is registered as `POST /cli/ingest/replay-sign/<key>` (and
@@ -334,11 +334,11 @@ owns `/cli/ingest/`, so the longer prefix routes here, and the door forwards
 the `<key>/replay-sign` spelling to the same handler (`replaysHttp.handleReplaySign`).
 The bucket credentials are `REPLAYS_R2_ACCESS_KEY_ID` and
 `REPLAYS_R2_SECRET_ACCESS_KEY` (a token scoped to the bucket alone), with
-`R2_ENDPOINT` shared and `REPLAYS_R2_BUCKET` defaulting to `codecast-replays`.
+`R2_ENDPOINT` shared and `REPLAYS_R2_BUCKET` defaulting to `swarm-replays`.
 
 Four things read the stream (`packages/replay/src/`); the fourth, `replayMoment` (`moment.ts`), is one moment as text (below, "Playing a replay"):
 
-- `renderTimeline(events)`: the text timeline `cast replay show` prints and the summary stores.
+- `renderTimeline(events)`: the text timeline `swarm replay show` prints and the summary stores.
 - `toRepro(events, baseUrl)`: a Playwright test that replays navigation, clicks, typed placeholders and submits up to the error, then asserts the error does not happen.
 - `fromRrweb(rrwebEvents)`: converts PostHog and Sentry rrweb recordings (meta, incremental mouse interactions, inputs, the console and network plugins) into the same events, so mirrored replays read the same way. A request with no status is a failure only when the browser could have seen one: a performance entry from a browser without `responseStatus` (Safari leaves the field off every entry) counts as failed only when its timings are visible and show no response arrived, and a cross-origin resource or an entry whose timings the browser zeroed is not judged (VENDOR_CONVERTER_VERSION 4).
 - `readVendorCapture(raw)` (`capture.ts`): what an import stores, read once. It runs `fromRrweb` for the stream and `prepareDomCapture` for the page capture, and first converts a PostHog mobile recording (below) into an ordinary rrweb capture.
@@ -388,13 +388,13 @@ screens are images, is drawn as those images (VENDOR_CONVERTER_VERSION 5).
 A PostHog or Sentry recording is imported the first time it is read (X7), or
 all at once by a source's bulk import (`sources/replayBackfill.ts`), shaped
 like the Slack history import (slack-chat-mirror.md, "Bringing channels
-over"). `cast replay import --source <name> [--since 7d|30d|90d|all]`, the
+over"). `swarm replay import --source <name> [--since 7d|30d|90d|all]`, the
 source card on Settings, Integrations and the Ops Replays tab all start the
 same `replayBackfill.start`. Its one state object is the source row's
 `replay_backfill` (status running, done, paused or error; window, since and
 an `until` pinned at the start so pages walk a set new recordings do not
 shift; cursor; listed, imported, skipped, failed; last error), written once
-per page, and every surface reads it (`cast sources show`, `cast replay
+per page, and every surface reads it (`swarm sources show`, `swarm replay
 import --status`, the web line). One scheduled action runs one page: list 10
 recordings (PostHog's `session_recordings` by offset inside `date_from` and
 `date_to`; Sentry's org `replays` list by cursor inside `start` and `end`),
@@ -496,11 +496,11 @@ nothing per mutation. This is the lesson from the August 2026 rrweb slowdown.
 What keeps a recording (`REPLAY_KEEP_REASONS`, sent as the manifest's
 `kept_for`, stored on the row and shown on the replay page): an error the
 sink captures; a rage click (4 clicks on one target inside 1.5 s); a request
-to the page's own site (same registrable domain, so codecast.sh and
-convex.codecast.sh are one site and a blocked ad pixel is not) answering 5xx
+to the page's own site (same registrable domain, so swarm.littlebird.ai and
+convex.swarm.littlebird.ai are one site and a blocked ad pixel is not) answering 5xx
 or taking 8 s or more; a frame that held the main thread 1 s or more
 (long-animation-frame, else longtask); and the app's own `keep(reason)`, a
-short token. `keepOn` turns each off or retunes it. Codecast's web keeps
+short token. `keepOn` turns each off or retunes it. Swarm's web keeps
 every session of a person in their first week (`new_user`). The door caps a
 source at 300 new recordings an hour whatever keeps them.
 
@@ -532,7 +532,7 @@ a fresh snapshot; past 60 DOM chunks the DOM recording stops and the semantic
 one carries on.
 
 Stylesheets. rrweb copies every linked sheet's text into every snapshot by
-default; on the codecast inbox (48 linked sheets, 2.0M characters of CSS)
+default; on the swarm inbox (48 linked sheets, 2.0M characters of CSS)
 that was three quarters of a snapshot: 53 to 68 ms and 4.46 MB, against 16 to
 20 ms and 1.50 MB with `inlineStylesheet: false` (2026-11-14, six runs each).
 So a `<link rel=stylesheet>` stays an href, and when the capture ships the
@@ -548,9 +548,9 @@ was (`applyReplayStyles`) before rrweb rebuilds the page; its CSP still loads
 no remote stylesheet. A sheet the page cannot read (another origin without
 CORS) is drawn without, as rrweb's own inlining would.
 
-An app sets both in its codecast.json `replay` block (X1), which the platform
-and codecast parsers read alike (a drift test holds the two, and the DOM caps,
-equal). Codecast's own web ships `"dom": "onError"`, `"sampleRate": 0.05`.
+An app sets both in its swarm.json `replay` block (X1), which the platform
+and swarm parsers read alike (a drift test holds the two, and the DOM caps,
+equal). Swarm's own web ships `"dom": "onError"`, `"sampleRate": 0.05`.
 
 Measured in Chrome (`platform/packages/analytics/bench/replayDomBench.ts`,
 2026-10-07, layout settled before each step, means over 450 steps). On a
@@ -561,7 +561,7 @@ rrweb (p95 8.4 ms against 3.4 ms). A click plus a keystroke costs 0.2 ms more.
 No rrweb option moves the per-burst cost (masking, blocking and slimDOM
 variants all measured within noise on 2026-11-14), which is why the recorder
 limits when rrweb runs rather than how. The one-off costs were 51 to 66 ms
-for rrweb's start on the synthetic page and, on the codecast inbox with
+for rrweb's start on the synthetic page and, on the swarm inbox with
 stylesheets inlined, 83 to 90 ms and a 56 ms checkout every 30 s; without the
 stylesheets a snapshot of the inbox is about 16 ms.
 
@@ -612,7 +612,7 @@ at the replay's end and a frame asked for past it draws the end.
 rrweb draws only events strictly before the offset it is given, so a moment
 is drawn one millisecond past, and an event at exactly `t` shows.
 
-**The capability.** The player holds no codecast session.
+**The capability.** The player holds no swarm session.
 `replays.playerLink` (an action; `/cli/replays/player-link` for the CLI)
 checks the caller can read the replay and mints
 `<base64url {v, r, u, exp}>.<hex HMAC-SHA256>` for one replay and one person,
@@ -626,15 +626,15 @@ revoked capability and a replay with no capture answer the same 404. The
 answer carries CORS `*`: the capability is the whole authorization. The
 replays bucket already allows GET from any origin.
 
-**The player** is `infra/replay-player`, a Worker on `replay.codecast.sh`, its
-own origin: customer DOM never renders on codecast.sh, nor on a.codecast.sh
+**The player** is `infra/replay-player`, a Worker on `replay.swarm.littlebird.ai`, its
+own origin: customer DOM never renders on swarm.littlebird.ai, nor on a.swarm.littlebird.ai
 where anyone's published HTML runs. `GET /p/<cap>?t=<ms>&mode=frame&controls=0&autoplay=1&assets=remote`
 (`replayPlayerUrl`) serves a page with `script-src 'self'`,
 `Referrer-Policy: no-referrer` and no caching; its script (`src/player.ts`,
 bundled with `@rrweb/replay` into `public/player.js`) reads the manifest and
 the chunks and, unless `replayCaptureProblem` names a reason the capture
 cannot be drawn (then that reason is the page's error, which a frame request
-answers as a 422 and `cast replay snap` prints, instead of a white frame),
+answers as a 422 and `swarm replay snap` prints, instead of a white frame),
 hands them to rrweb's Replayer, whose iframe is sandboxed with
 `allow-same-origin` only (no scripts; rrweb also turns `<script>` into
 `<noscript>`). The replayed page always scrolls at once (an inserted
@@ -644,11 +644,11 @@ so a seek glides instead of landing and a frame is right only if the
 animation ends before it is shot. A second inserted rule hides the cast
 browser extension's agent-tab frame (`html > div[id^=cast-][data-cast-color]`,
 a fixed red border the extension mounts while an agent drives a tab): a
-recording made in such a tab captured it, and it is codecast's chrome, not
+recording made in such a tab captured it, and it is swarm's chrome, not
 the customer's page. Interactive mode has a control bar (hidden by `controls=0`)
 and speaks postMessage with whatever embeds it: the player posts `ready`,
 `time` (on every seek and four times a second while playing), `state`,
-`frame` and `error`, tagged `source: "codecast-replay-player"`, to its
+`frame` and `error`, tagged `source: "swarm-replay-player"`, to its
 parent's origin and nowhere else. It knows that origin from
 `location.ancestorOrigins` where the browser has it; elsewhere (Firefox) it
 holds every message and posts only a bare `hello` to `*`, carrying nothing,
@@ -656,12 +656,12 @@ until its parent sends any command, whose origin it then posts the held
 messages to. The host posts `seek` (`t_ms`, optional `play`), `play`,
 `pause`, `speed` and `hello` (the answer to the player's `hello`, which the
 web channel hook `useReplayPlayerChannel` sends for every host), tagged
-`codecast-replay-host`, and checks `event.origin` against
+`swarm-replay-host`, and checks `event.origin` against
 `REPLAY_PLAYER_ORIGIN`. The player obeys a command only from its parent
 window (`event.source === window.parent`), never from another window that
 found it. Frame mode draws the page at `t`, waits for its images and fonts
-(at most 4 s), exposes `window.__codecastReplay` (state, url, visible text,
-size) and `window.__codecastReplaySeek(t)`, and posts `frame`.
+(at most 4 s), exposes `window.__swarmReplay` (state, url, visible text,
+size) and `window.__swarmReplaySeek(t)`, and posts `frame`.
 
 The page reads the chunks four at a time and counts the bytes as they
 inflate: a chunk past `REPLAY_DOM_LIMITS.chunk_max_inflated_bytes` (48 MB)
@@ -692,12 +692,12 @@ user agent, never a referrer. Frame mode ignores `assets=remote`, and its
 browser is Cloudflare's: the renderer also intercepts every request
 (`frameRequestAllowed`) and lets through only the player's origin, Convex,
 the replays bucket and `data:`/`blob:`. The bucket is pinned: the worker's
-`REPLAYS_BUCKET_URL` (`https://<account>.r2.cloudflarestorage.com/codecast-replays/`,
+`REPLAYS_BUCKET_URL` (`https://<account>.r2.cloudflarestorage.com/swarm-replays/`,
 path style, as Convex signs chunk URLs) is the one R2 prefix the renderer
 and the page's `connect-src` allow; unset, they allow no bucket.
 
 **Frames** are rendered server side, so a cloud host sees what a laptop sees.
-`POST https://replay.codecast.sh/frame { cap, times_ms }` (at most 12 per
+`POST https://replay.swarm.littlebird.ai/frame { cap, times_ms }` (at most 12 per
 request) is first admitted by Convex (`POST /cli/replays/frame-admit { cap }`,
 `replaysHttp.replayFrameAdmit`): the capability opens and its person can
 still read the replay, and both still have frame budget. Each request is a
@@ -714,7 +714,7 @@ answers `{ frames: [{ t_ms, png_base64, url, outline, width, height, error? }] }
 A full browser pool answers 429 with Retry-After. A recording is drawn at its
 own size, scaled down past 1600 px.
 
-**In codecast** one host embeds the player (`apps/web/hooks/useReplayPlayer.ts`
+**In swarm** one host embeds the player (`apps/web/hooks/useReplayPlayer.ts`
 and `components/ops/ReplayPlayerFrame.tsx`): `useReplayPlayerLink`
 mints a capability through `replays.playerLink` each time a player opens,
 `ReplayPlayerIframe` loads it sandboxed `allow-scripts allow-same-origin` (the
@@ -770,7 +770,7 @@ state and nowhere else: it is a short bearer, not a store row.
   follows the recording's shape at the smaller of the embed's width and the
   recording's own, because the player never scales a page up. An agent transcript promotes a lone
   `rp-N` to its card and a lone moment to the player; a tool result reading
-  `Frame of the replay: rp-N@m:ss` (`cast replay snap`) renders as the same
+  `Frame of the replay: rp-N@m:ss` (`swarm replay snap`) renders as the same
   embed where the picture would have been.
 
 **SDK captures** (DOM mode, above) upload through the same sign
@@ -817,7 +817,7 @@ Status changes in Sentry (resolved, regressed) become group transitions. The
 optional webhook (an internal integration's issue and error alert hooks)
 removes the 2-minute lag. Reads on demand: issue detail, latest event with
 stack, and the replay id when present, which is linked to the group. The
-replay is imported the first time it is read (`cast replay show`, or the web
+replay is imported the first time it is read (`swarm replay show`, or the web
 replay page opening it): the replay's detail names its project, then its
 recording segments (`GET /api/0/projects/<org>/<project>/replays/<id>/recording-segments/?download`,
 a list of segments, each a list of rrweb events) are read page by page, at most
@@ -825,8 +825,8 @@ a list of segments, each a list of rrweb events) are read page by page, at most
 The steps PostHog and Sentry share live in `sources/vendorReplay.ts`
 (`importVendorRecording`, and `importLinked` for an existing replay row); each
 adapter supplies only its read. Writes are the actions `issue.resolve`
-(resolve, and reopen) and `issue.ignore`, run by `cast events resolve` and
-`cast events ignore` on a mirrored group only while a person's grant covers
+(resolve, and reopen) and `issue.ignore`, run by `swarm events resolve` and
+`swarm events ignore` on a mirrored group only while a person's grant covers
 them, checked and audited exactly as an app connector's actions are (X8).
 
 Sentry counts are totals, so issues fold through `applyMirror` (lib/ingestGroups.ts),
@@ -844,14 +844,14 @@ URLs and the source's projects, and deduped by `Request-ID` in
 
 **PostHog** (`sources/posthog.ts`). Connection: personal API key, host and
 project id, validated with `GET /api/projects/<id>/`. PostHog stays the
-analytics product: codecast keeps watched metrics, not events.
+analytics product: swarm keeps watched metrics, not events.
 `metric_watches` rows (a HogQL query or an insight id, a threshold, a
 direction, an interval) are polled, their last 60 values kept on the row, and
-crossings become `metric` group transitions. `cast metrics query "<hogql>"`
+crossings become `metric` group transitions. `swarm metrics query "<hogql>"`
 passes a query through and stores nothing.
 
 A watch fills its past instead of waiting 60 polls for a chart
-(`metrics.loadHistory` and `readHistory`, `cast metrics backfill [mw-N]
+(`metrics.loadHistory` and `readHistory`, `swarm metrics backfill [mw-N]
 [--source s] [--days 30]`, the Metrics tab's "Load history"; a new watch
 runs it on creation). An insight answers its own dated series. A HogQL
 query is asked again at past instants with now() bound to each one
@@ -869,10 +869,10 @@ first; a 429 is retried after its Retry-After, and a read that stops partway
 keeps what it has and says why. Watches on one source start 20 s apart.
 Past points go under the polled ones (`mergeMetricHistory`, oldest first)
 and never pass through the group upsert: history fires no alert and the
-watch's state and group follow the live polls alone. Recordings: `cast replay ls
+watch's state and group follow the live polls alone. Recordings: `swarm replay ls
 --source posthog` lists them from the API; `show` imports one (snapshots to
 `fromRrweb` to chunks and `timeline_md`) the first time it is read, and
-`cast replay import` brings every retained one over (X5). Each PostHog and
+`swarm replay import` brings every retained one over (X5). Each PostHog and
 Sentry call keeps its status and Retry-After (`VendorCallError`,
 `lib/tokenHttp` `retry_after_ms`) so the bulk import can wait out a 429 and
 stop on a refused token. A PostHog
@@ -899,8 +899,8 @@ Actions suite does not name its workflow.
 team `resolveTeamForRepository` routes the repository to; a repository no team
 routes to files nowhere), created on the first run with the team's earliest
 admin as owner and `promote: []`, so it fires triggers but files no cause
-until a person turns promotion on with `cast sources set github-ci --promote
-<transitions>`. It is listed by `cast sources ls` like any other, and pausing
+until a person turns promotion on with `swarm sources set github-ci --promote
+<transitions>`. It is listed by `swarm sources ls` like any other, and pausing
 it stops CI filing. A person's
 own source already named `github-ci` keeps the name and CI then files nowhere.
 Each run is one `check` occurrence through `upsertGroup`, the path every feed
@@ -918,7 +918,7 @@ before the first run creates the source (`triggerSourceName`).
 
 ## X8. App connector
 
-The product declares what codecast may read and do. `GET <base_url>/codecast/manifest`
+The product declares what swarm may read and do. `GET <base_url>/swarm/manifest`
 (signed, below) returns:
 
 ```
@@ -935,47 +935,47 @@ dropped, and the manifest parse reports why.
 
 Connecting stores the base url (and a secret, when one is given) as an
 `app_installations` row (`provider: "app"`), fetches and caches the manifest
-in `app_manifests`, and refreshes it daily or on `cast connector refresh`.
-`cast sources add app <name> --base-url <url> --team <t>` (and the web's Add
+in `app_manifests`, and refreshes it daily or on `swarm connector refresh`.
+`swarm sources add app <name> --base-url <url> --team <t>` (and the web's Add
 source, kind App) creates the source and its connection in one step, with no
 secret: `createSource` stores a signed connection (`connectSignedApp` in
 `ingest.ts`, through `tokenConnectors.storeConnection`) in the same
 transaction, and keeps an existing connection to the same base url as it is,
-secret and all. `cast integrations connect app --base-url <url> --signed`, or
+secret and all. `swarm integrations connect app --base-url <url> --signed`, or
 leaving the secret empty on the web form, makes the same connection on its
 own. A signed connection is not called when it is made: the app accepts the
-signature only once its codecast.json names the source, so the manifest is
+signature only once its swarm.json names the source, so the manifest is
 fetched when the source exists, and a refusal then puts the source in `error`
-saying which source and workspace the app's codecast.json must name; after
-the app deploys, `cast connector refresh` recovers it.
+saying which source and workspace the app's swarm.json must name; after
+the app deploys, `swarm connector refresh` recovers it.
 
-**Signed requests.** Codecast signs every request it makes to an app
+**Signed requests.** Swarm signs every request it makes to an app
 connector (the manifest, `read`, `do`, watch polls) with one Ed25519 key, so a
-product verifies codecast with no shared secret. The scheme is one module,
-`packages/connectors/src/codecastSignature.ts`. Headers:
-`Codecast-Signature` (base64url Ed25519 signature), `Codecast-Key-Id`,
-`Codecast-Timestamp` (unix seconds), `Codecast-Source` (src-N),
-`Codecast-Workspace` (`team:<id>` or `user:<id>`), `Codecast-Nonce` (16
-random bytes, base64url), beside `X-Codecast-Actor`. The signed bytes are the
+product verifies swarm with no shared secret. The scheme is one module,
+`packages/connectors/src/swarmSignature.ts`. Headers:
+`Swarm-Signature` (base64url Ed25519 signature), `Swarm-Key-Id`,
+`Swarm-Timestamp` (unix seconds), `Swarm-Source` (src-N),
+`Swarm-Workspace` (`team:<id>` or `user:<id>`), `Swarm-Nonce` (16
+random bytes, base64url), beside `X-Swarm-Actor`. The signed bytes are the
 UTF-8 of seven lines joined by `\n`:
 
 ```
-codecast-signature-v1
+swarm-signature-v1
 <METHOD, uppercase>
 <path and query as requested>
 <lowercase hex sha256 of the body bytes, of the empty string without a body>
-<Codecast-Timestamp>
-<Codecast-Source>
-<Codecast-Workspace>
-<Codecast-Nonce>
+<Swarm-Timestamp>
+<Swarm-Source>
+<Swarm-Workspace>
+<Swarm-Nonce>
 ```
 
-The private key is `CODECAST_SIGNING_KEY`, a Convex deployment env var on
-codecast's side only (`convex/lib/codecastSigning.ts`): one private Ed25519
+The private key is `SWARM_SIGNING_KEY`, a Convex deployment env var on
+swarm's side only (`convex/lib/swarmSigning.ts`): one private Ed25519
 JWK with a `kid`, or a JSON array of them. The first signs and every one is
-published as a JWKS at `GET /.well-known/codecast-keys.json` on the Convex
+published as a JWKS at `GET /.well-known/swarm-keys.json` on the Convex
 site (the Caddy proxy forwards `/.well-known`; cached an hour). Generate one
-with `bun apps/server/scripts/codecast-signing-key.ts <kid>`. To rotate,
+with `bun apps/server/scripts/swarm-signing-key.ts <kid>`. To rotate,
 put the new key first in the array (a verifier refetches the key set when a
 request names a kid it has not seen), then drop the old one once its last
 requests are past the 5 minute window. WebCrypto Ed25519 runs in Convex's
@@ -986,26 +986,26 @@ signed connection's calls fail before anything is sent, naming the env var.
 A verifier accepts a request when the signature verifies under the published
 key the kid names, the timestamp is within 5 minutes of its clock, the nonce
 was not seen in that window (an in-memory memory; only a valid signature
-spends a nonce), and `Codecast-Source` and `Codecast-Workspace` name a source
-its codecast.json lists. Two copies verify: `@platform/analytics/codecast-verify`
-(`createCodecastVerifier({ config })`, `verify(request)` for a Fetch Request or
+spends a nonce), and `Swarm-Source` and `Swarm-Workspace` name a source
+its swarm.json lists. Two copies verify: `@platform/analytics/swarm-verify`
+(`createSwarmVerifier({ config })`, `verify(request)` for a Fetch Request or
 `verifyParts` for any server; fetches and caches the key set) for any product,
-and Union's inline copy (`outreach/backend/src/lib/codecastSignature.ts`,
+and Union's inline copy (`outreach/backend/src/lib/swarmSignature.ts`,
 which takes no dependency). Both are drift tested against the committed
-vectors (`packages/connectors/src/__fixtures__/codecastSignature.vectors.json`) in
-`codecastSignature.drift.test.ts`; Union's half runs where that checkout
+vectors (`packages/connectors/src/__fixtures__/swarmSignature.vectors.json`) in
+`swarmSignature.drift.test.ts`; Union's half runs where that checkout
 exists and is skipped in CI. A path rewriting proxy in front of an app must
-hand its verifier the path codecast requested.
+hand its verifier the path swarm requested.
 
 A bearer secret stays supported for apps that prefer one: a connection made
 with a secret sends it as `Authorization: Bearer` beside the signature.
 
-- `cast connector readers|actions <source>` lists them. The token is `connector` because `cast app` already drives the codecast app itself.
-- `cast connector read <source> <reader> [--arg k=v ...] [--args -] [--json]` calls the reader from a Convex action, signed (and with the secret, if the connection has one). The response goes back to the caller and is not stored. Output is capped at 256 KB.
-- `cast connector do <source> <action> ...` runs only when the action is granted. A high-risk action also needs `--yes` per call. A non-idempotent action takes an idempotency key, sent as a header.
+- `swarm connector readers|actions <source>` lists them. The token is `connector` because `swarm app` already drives the swarm app itself.
+- `swarm connector read <source> <reader> [--arg k=v ...] [--args -] [--json]` calls the reader from a Convex action, signed (and with the secret, if the connection has one). The response goes back to the caller and is not stored. Output is capped at 256 KB.
+- `swarm connector do <source> <action> ...` runs only when the action is granted. A high-risk action also needs `--yes` per call. A non-idempotent action takes an idempotency key, sent as a header.
 - Every call writes an `app_calls` row: who (session, person), reader or action, args hash, status, ms, bytes. Bodies are not stored.
 
-**Grants are a person's.** One grant model covers every write codecast makes
+**Grants are a person's.** One grant model covers every write swarm makes
 outside itself: the source's `grants` list, keyed by action name. An app
 connector's actions are the ones its manifest declares; a vendor source's are
 fixed (`VENDOR_ACTIONS`: Sentry's `issue.resolve` and `issue.ignore`). A grant
@@ -1014,25 +1014,25 @@ take a signed-in web session, a person in the browser under Ops, Apps
 (`sources/app.ts` `grant` and `revoke`, reached from the web through dispatch);
 a call carrying an api token is refused, because an agent runs with one and
 must never approve its own writes. A grant an api token made before this rule
-counts for nothing. `cast connector grant|revoke` only print the page where a
+counts for nothing. `swarm connector grant|revoke` only print the page where a
 person does it (`/ops/apps?app=<src-N>`) and exit non-zero. Every outside write,
 an app's `do` and a Sentry status change alike, passes the one check
-`writeRefusal` (`@codecast/connectors/appConnector`), and a refusal names
+`writeRefusal` (`@swarm/connectors/appConnector`), and a refusal names
 that page.
 
-- Watches turn polled readers into `check` or `job` groups, which is how Union's invariants and job failures arrive without codecast reading its database. A watch that fails (an HTTP error, rows that do not map) records `last_error` in `watch_state` and an error row in the call audit, and nothing else: the source stays `active`, no group or transition is written, no trigger fires. A lost connection is different (X1, Lost connections): no connection, or a 401 or 403 from the app, stops the source in `error` after at most one audited call, and the watches are not polled again until a connection is stored or a person resumes it.
+- Watches turn polled readers into `check` or `job` groups, which is how Union's invariants and job failures arrive without swarm reading its database. A watch that fails (an HTTP error, rows that do not map) records `last_error` in `watch_state` and an error row in the call audit, and nothing else: the source stays `active`, no group or transition is written, no trigger fires. A lost connection is different (X1, Lost connections): no connection, or a 401 or 403 from the app, stops the source in `error` after at most one audited call, and the watches are not polled again until a connection is stored or a person resumes it.
 
 Raw SQL is never a reader.
 
 ## X9. Union parity
 
-| Aivery sees or does                            | Codecast                                                                                                                                                                                     |
+| Aivery sees or does                            | Swarm                                                                                                                                                                                        |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Slack DMs, mentions, threads                   | chat mirror plus anchor (shipped)                                                                                                                                                            |
-| Huddle transcripts                             | `cast calls` (shipped)                                                                                                                                                                       |
+| Huddle transcripts                             | `swarm calls` (shipped)                                                                                                                                                                      |
 | Check-in every 3h                              | `trigger --every 3h` (shipped)                                                                                                                                                               |
 | CI failed                                      | `pr_check_failed` on pull requests; on the default branch `check_failed` and `check_recovered` from the system `github-ci` source, one group per repository and workflow, with no setup (X7) |
-| Claude Code sessions: create, read, send, kill | `cast spawn --subagent`, `read`, `send`, `kill` (shipped)                                                                                                                                    |
+| Claude Code sessions: create, read, send, kill | `swarm spawn --subagent`, `read`, `send`, `kill` (shipped)                                                                                                                                   |
 | Job failures (`job_failed` activities)         | SDK `job_failed` from `logError`, plus a `jobs.failed` watch                                                                                                                                 |
 | `error_logs` and Sentry                        | SDK errors from `logError` and a Sentry source                                                                                                                                               |
 | Invariants (61 checks, every 6h)               | an `invariants.list` watch on the app connector                                                                                                                                              |
@@ -1041,19 +1041,19 @@ Raw SQL is never a reader.
 | AgentWatch findings and spotlights             | the line (signals, causes, owned by the line sessions)                                                                                                                                       |
 | Admin chat with page context                   | out of scope for this plan; noted in the parity doc                                                                                                                                          |
 
-The Union side is one router (`outreach/backend/src/routes/codecast.ts`)
-reached only by a request codecast signed for a source in Union's committed
-`outreach/backend/codecast.json` (`lib/codecastSignature.ts`, checked in
-`middleware/auth.ts`; a `CODECAST_CONNECTOR_KEY` bearer is an optional
+The Union side is one router (`outreach/backend/src/routes/swarm.ts`)
+reached only by a request swarm signed for a source in Union's committed
+`outreach/backend/swarm.json` (`lib/swarmSignature.ts`, checked in
+`middleware/auth.ts`; a `SWARM_CONNECTOR_KEY` bearer is an optional
 fallback when that env var is set), with its own service identity and the
 `aiveryRoutePolicy` deny-list, readers and actions that point at existing
 routes, two new job routes, and one call in `logError`. Union sets no env var
-for codecast: `lib/codecastConfig.ts` imports codecast.json statically (so
-`bun build` bundles it), and `CODECAST_INGEST_KEY` and `CODECAST_INGEST_URL`
-are optional overrides (an empty `CODECAST_INGEST_KEY` turns the hook off).
-Its ingest client (`src/lib/codecastIngest.ts`) sends `GIT_SHA` (CI's short
+for swarm: `lib/swarmConfig.ts` imports swarm.json statically (so
+`bun build` bundles it), and `SWARM_INGEST_KEY` and `SWARM_INGEST_URL`
+are optional overrides (an empty `SWARM_INGEST_KEY` turns the hook off).
+Its ingest client (`src/lib/swarmIngest.ts`) sends `GIT_SHA` (CI's short
 sha) as every batch's release, and the api process posts one `deploy` item at
-boot (`postDeployToCodecast` in `src/index.ts`, fire and forget, skipped
+boot (`postDeployToSwarm` in `src/index.ts`, fire and forget, skipped
 without a key or a built sha) whose version and environment are that same release and
 errorLog's environment, so `last_sha` joins Union error groups to their
 commit. Every api machine of a rollout announces; the door's version and
@@ -1062,14 +1062,14 @@ calls, agents) never announce. The ops role on the
 Union team is armed on `error_new`, `error_regressed`, `job_failed`,
 `check_failed` (which covers both its app connector's invariants and CI on
 main from `github-ci`) and every 3h, and its standing text covers what Aivery's ops
-prompt does with `cast` verbs. Retiring Aivery is the human's call, asked once
+prompt does with `swarm` verbs. Retiring Aivery is the human's call, asked once
 parity is verified end to end.
 
 ## X10. Surfaces
 
-**CLI**: `cast sources` (ls, add, show, key rotate, pause, resume, rm, test),
-`cast events` (ls, groups, show, resolve, ignore, -w), `cast replay` (ls, show,
-repro, snap; `show --at 1:23` prints one moment), `cast metrics` (ls, add, show, query, rm), `cast connector` (ls, readers,
+**CLI**: `swarm sources` (ls, add, show, key rotate, pause, resume, rm, test),
+`swarm events` (ls, groups, show, resolve, ignore, -w), `swarm replay` (ls, show,
+repro, snap; `show --at 1:23` prints one moment), `swarm metrics` (ls, add, show, query, rm), `swarm connector` (ls, readers,
 actions, read, do, calls, refresh; grant and revoke print the browser page
 where a person grants), and `--source` on `cast
 trigger add` and `update` (an unknown source is refused in one line, the
@@ -1077,17 +1077,17 @@ server's message without its stack, through `cliErrorMessage`). Every verb
 takes `--json` and `--team <name|id|personal>`. An eg-N is global, so on
 `events show`, `resolve` and `ignore` `--team` only narrows the lookup: a group
 in another workspace is refused in one line before anything is written.
-`cast sources add` takes no `--host`: where a Sentry or PostHog source reads
-(host, token) is its connection's, made with `cast integrations connect
+`swarm sources add` takes no `--host`: where a Sentry or PostHog source reads
+(host, token) is its connection's, made with `swarm integrations connect
 <provider>`; add only picks what to read through it (`--org`, `--projects`,
 `--project-id`). An app source takes `--base-url`, which makes its signed
-connection in the same step (X8). add and `key rotate` write codecast.json
+connection in the same step (X8). add and `key rotate` write swarm.json
 (X1, `--write`, `--no-write`). An External data
 subsection of the Triggers snippet teaches agents the verbs. The web trigger
 form saves through `eventFilterForSave`, so a `--source` or `--repo` armed from
 the CLI survives an edit.
 
-`cast replay snap rp-N@1:23` (a stretch: `rp-N@1:00-2:30 --every 10s`, or
+`swarm replay snap rp-N@1:23` (a stretch: `rp-N@1:00-2:30 --every 10s`, or
 `--every` alone across the whole replay; a lone moment with `--every` is
 refused, since it means a stretch) mints a capability, has the replay player
 render the frames server side, and writes
@@ -1101,7 +1101,7 @@ frames; a stretch that wants more says where it stopped (the last moment
 drawn, and `truncated` in `--json`). A capability that lapses partway through
 a long snap is minted again for the next batch, and a batch that still fails
 keeps the frames already drawn and marks the rest with the error. A replay
-with no capture says so and prints the text alone. `cast replay show rp-N --at 1:23` (or
+with no capture says so and prints the text alone. `swarm replay show rp-N --at 1:23` (or
 `show rp-N@1:23`) prints the moment without a frame. A moment reference is
 `rp-N@m:ss` (`parseReplayRef`, the call moment's clock grammar); an event
 index form is left out because the timeline prints times, not indices.
@@ -1124,6 +1124,6 @@ inline in transcripts and timelines through `registerExternalEventStyles`.
 
 - Payloads are attacker-controlled text. Runs woken by ingestion get the event as quoted data in the frame, under a line saying so.
 - Every public function authenticates itself and never returns `access_token_enc`, config secrets or key hashes (`public-function-secret-leak.test.ts`).
-- Codecast's signing key never leaves the deployment env; the key set route publishes only the public halves (`publicJwks`). A signed connection stores no secret at all (`access_token_enc` is empty, `tokenConnectors.SIGNED_CONNECTION`).
+- Swarm's signing key never leaves the deployment env; the key set route publishes only the public halves (`publicJwks`). A signed connection stores no secret at all (`access_token_enc` is empty, `tokenConnectors.SIGNED_CONNECTION`).
 - Batch caps: 500 items or 1 MB per request, 20 samples per group, 72 hourly buckets, 60 metric points.
 - Convex is deployed with `apps/server/deploy.sh` before any web or CLI push that calls new functions.

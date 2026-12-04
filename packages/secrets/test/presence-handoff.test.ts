@@ -27,7 +27,7 @@ function rig(opts: {
   const begins = [...opts.begins];
   const enrolledWith: (string | undefined)[] = [];
   const deps: PresenceHandoffDeps = {
-    webBase: "https://codecast.sh/",
+    webBase: "https://swarm.littlebird.ai/",
     begin: async () => begins.shift()!,
     enroll: async (grant) => {
       enrolledWith.push(grant);
@@ -72,8 +72,8 @@ function rig(opts: {
 
 describe("Touch ID handed to the web's confirm page", () => {
   test("the page is the web origin's /confirm with the challenge id", () => {
-    expect(confirmPageUrl("https://codecast.sh/", "k1 7")).toBe(
-      "https://codecast.sh/confirm?c=k1%207",
+    expect(confirmPageUrl("https://swarm.littlebird.ai/", "k1 7")).toBe(
+      "https://swarm.littlebird.ai/confirm?c=k1%207",
     );
   });
 
@@ -81,7 +81,7 @@ describe("Touch ID handed to the web's confirm page", () => {
     const r = rig({ begins: [{ challenge_id: "c1", grant: "c1.g" }] });
     const result = confirmPresenceViaWeb("approve", "d1", r.deps);
     await r.tick();
-    expect(r.pages).toEqual(["https://codecast.sh/confirm?c=c1"]);
+    expect(r.pages).toEqual(["https://swarm.littlebird.ai/confirm?c=c1"]);
     // The page's url carries the challenge id, never the grant string.
     expect(r.pages[0]).not.toContain(".g");
     await r.settle("c1", "granted");
@@ -114,10 +114,10 @@ describe("Touch ID handed to the web's confirm page", () => {
     });
     const result = confirmPresenceViaWeb("approve", "d1", r.deps);
     await r.tick();
-    expect(r.pages).toEqual(["https://codecast.sh/confirm?c=e1"]);
+    expect(r.pages).toEqual(["https://swarm.littlebird.ai/confirm?c=e1"]);
     await r.settle("e1", "used");
     await r.tick();
-    expect(r.pages[1]).toBe("https://codecast.sh/confirm?c=p1");
+    expect(r.pages[1]).toBe("https://swarm.littlebird.ai/confirm?c=p1");
     await r.settle("p1", "granted");
     expect(await result).toBe("p1.g");
   });
@@ -166,7 +166,7 @@ describe("Touch ID handed to the web's confirm page", () => {
     await r.settle("p1", "granted");
     await r.tick();
     expect(r.enrolledWith).toEqual(["p1.g"]);
-    expect(r.pages[1]).toBe("https://codecast.sh/confirm?c=e1");
+    expect(r.pages[1]).toBe("https://swarm.littlebird.ai/confirm?c=e1");
     await r.settle("e1", "used");
     expect(await result).toBe(true);
   });

@@ -2,8 +2,8 @@ import type { FunctionReturnType } from "convex/server";
 import type { InboxOverlayRow } from "./lib/inboxLivenessPlacement";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { LIVE_INBOX_LEASE_END } from "@codecast/inbox/inboxProjection";
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
+import { LIVE_INBOX_LEASE_END } from "@swarm/inbox/inboxProjection";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import {
@@ -188,7 +188,7 @@ test("indexed liveness keeps the latest daemon fallback separate from hosted tur
       message_count: 1,
     });
     const hosted = await rows.conversation(user, {
-      agent_type: "codecast",
+      agent_type: "swarm",
       updated_at: now - 1000,
     });
     const anchor = now - 3 * 60_000;

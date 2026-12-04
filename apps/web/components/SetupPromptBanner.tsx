@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import Link from "next/link";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { X, Terminal, ArrowRight } from "lucide-react";

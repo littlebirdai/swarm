@@ -24,20 +24,20 @@ import {
   TRANSITIONS,
   WATCH_DIRECTIONS,
   WATCH_KINDS,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   REPLAY_BACKFILL_STATUSES,
   REPLAY_BACKFILL_WINDOWS,
   REPLAY_PROVIDERS,
   VENDOR_REFRESH_WHYS,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 
 // The literal lists derive from the shared contract, the way openTaskValidator does, so the two cannot drift.
 const literals = <T extends string>(values: readonly T[]) =>
   v.union(...values.map((value) => v.literal(value)));
 
 export const sourceProviderValidator = literals(SOURCE_PROVIDERS);
-/** What createSource takes: a system provider (github) is codecast's to create. */
+/** What createSource takes: a system provider (github) is swarm's to create. */
 export const addableSourceProviderValidator = literals(
   ADDABLE_SOURCE_PROVIDERS,
 );
@@ -170,9 +170,9 @@ export const sourceConfigValidator = v.object({
   replay_sample_rate: v.optional(v.number()),
   /** Origins the browser SDK may post from (the door's CORS answer). Absent allows any. */
   allowed_origins: v.optional(v.array(v.string())),
-  /** Where moment bodies are kept (learning-loop.md LL7): host by default, codecast when a person chooses it. */
-  moment_storage: v.optional(v.union(v.literal("host"), v.literal("codecast"))),
-  /** How long codecast-stored bodies are kept: 30d by default, keep for as long as the moment exists (decision sd-555). */
+  /** Where moment bodies are kept (learning-loop.md LL7): host by default, swarm when a person chooses it. */
+  moment_storage: v.optional(v.union(v.literal("host"), v.literal("swarm"))),
+  /** How long swarm-stored bodies are kept: 30d by default, keep for as long as the moment exists (decision sd-555). */
   moment_retention: v.optional(v.union(v.literal("30d"), v.literal("keep"))),
   /** Where its judges make model calls (shared JUDGE_BACKENDS): api by default, or subscription on the extracting machine's Claude Code login. */
   judge_on: v.optional(v.union(v.literal("api"), v.literal("subscription"))),
@@ -243,7 +243,7 @@ export const ingestTables = {
     /** "union" makes signal fingerprints union:<segment>:<fp> (X6). */
     fingerprint_prefix: v.optional(v.string()),
     config: v.optional(sourceConfigValidator),
-    /** App connector manifest as JSON (X8), refreshed daily or on `cast connector refresh`. */
+    /** App connector manifest as JSON (X8), refreshed daily or on `swarm connector refresh`. */
     manifest_json: v.optional(v.string()),
     manifest_fetched_at: v.optional(v.number()),
     grants: v.optional(v.array(appGrantValidator)),
@@ -592,7 +592,7 @@ export const ingestTables = {
     .index("by_workspace_at", ["workspace", "at"])
     .index("by_source_at", ["source_id", "at"]),
 
-  // X5. One manifest row per recording. Chunks live in R2 (codecast-replays).
+  // X5. One manifest row per recording. Chunks live in R2 (swarm-replays).
   replays: defineTable({
     workspace: v.string(),
     team_id: v.optional(v.id("teams")),
@@ -799,14 +799,14 @@ export const ingestTables = {
     source_points: v.optional(
       v.array(v.object({ at: v.number(), value: v.number() })),
     ),
-    /** The definition the watch's values are read under (@codecast/goals/metricStanding MetricDefinition): the version a reader last answered or a person declared, when it was set, and the time it covers from (untagged values read earlier are an older definition). */
+    /** The definition the watch's values are read under (@swarm/goals/metricStanding MetricDefinition): the version a reader last answered or a person declared, when it was set, and the time it covers from (untagged values read earlier are an older definition). */
     version: v.optional(v.string()),
     version_at: v.optional(v.number()),
     version_since: v.optional(v.number()),
-    /** Why a person declared the definition (cast metrics redefine), and who. */
+    /** Why a person declared the definition (swarm metrics redefine), and who. */
     version_note: v.optional(v.string()),
     version_by: v.optional(v.id("users")),
-    /** Points a person removed (cast metrics points rm), newest last: what, why, who. */
+    /** Points a person removed (swarm metrics points rm), newest last: what, why, who. */
     point_removals: v.optional(
       v.array(
         v.object({
@@ -823,7 +823,7 @@ export const ingestTables = {
   })
     .index("by_source", ["source_id"])
     .index("by_next_check", ["next_check_at"])
-    // `cast metrics ls` and the Metrics tab list a workspace's watches; refs resolve by short id.
+    // `swarm metrics ls` and the Metrics tab list a workspace's watches; refs resolve by short id.
     .index("by_workspace", ["workspace"])
     .index("by_short_id", ["short_id"]),
 

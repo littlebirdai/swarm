@@ -1,4 +1,4 @@
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 
 /** This conversation's ask that was said yes to and is still running: its
  *  line holds the card's place until the answer lands with the result. */

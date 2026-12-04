@@ -5,7 +5,7 @@ import { findClaim } from "./claims";
 import {
   teamApprovalEntry,
   type ApprovalLayers,
-} from "@codecast/policy/approval-policy";
+} from "@swarm/policy/approval-policy";
 import { permissionProjectKey } from "./permissionRules";
 
 type Card = Doc<"pending_permissions">;

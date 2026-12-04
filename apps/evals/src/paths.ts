@@ -13,10 +13,10 @@ export const REPO_ROOT = join(import.meta.dir, "..", "..", "..");
 
 /**
  * The git tree `stale` hashes and the public freezes live in. The checkout
- * itself, unless a test points CODECAST_EVALS_REPO_ROOT at a scratch repo.
+ * itself, unless a test points SWARM_EVALS_REPO_ROOT at a scratch repo.
  */
 export function treeRoot(): string {
-  return process.env.CODECAST_EVALS_REPO_ROOT || REPO_ROOT;
+  return process.env.SWARM_EVALS_REPO_ROOT || REPO_ROOT;
 }
 
 /** Committed freeze pointers: synthetic fixtures only. */
@@ -29,7 +29,7 @@ export const fixturesDir = (): string =>
 /** A data dir, not a cache: hand labels live here and are precious. */
 export function evalsHome(): string {
   return (
-    process.env.CODECAST_EVALS_HOME ||
+    process.env.SWARM_EVALS_HOME ||
     join(homedir(), ".local", "share", "codecast", "evals")
   );
 }
@@ -70,9 +70,9 @@ export function writeJsonAtomic(path: string, value: unknown): void {
  * The checkout whose harness and guard every model call runs. A bisect probe
  * runs an old tree's surfaces, but the harness is how a rep reaches the model,
  * not what is being bisected, so the probe points this at the checkout that
- * started it (CODECAST_EVALS_HARNESS_ROOT).
+ * started it (SWARM_EVALS_HARNESS_ROOT).
  */
-const HARNESS_ROOT = process.env.CODECAST_EVALS_HARNESS_ROOT || REPO_ROOT;
+const HARNESS_ROOT = process.env.SWARM_EVALS_HARNESS_ROOT || REPO_ROOT;
 
 /** The harness every model call goes through (pl-810). */
 export const DRY_RUN_SCRIPT = join(
@@ -83,14 +83,14 @@ export const DRY_RUN_SCRIPT = join(
   "prompt-dry-run.ts",
 );
 export const DRY_RUN_SCRIPT_REL = "apps/cli/scripts/prompt-dry-run.ts";
-/** The guard `cast` a dry run puts first on PATH; its read list is the one answer to whether a call writes. */
+/** The guard `swarm` a dry run puts first on PATH; its read list is the one answer to whether a call writes. */
 export const GUARD_CAST = join(
   HARNESS_ROOT,
   "apps",
   "cli",
   "scripts",
   "prompt-dry-run-bin",
-  "cast",
+  "swarm",
 );
 /** The file in an agent rep's folder naming the guard classifier its refusals were graded with (replay.ts guardClassifierSha); part of its ruler. */
 export const GUARD_STAMP = "guard.sha";

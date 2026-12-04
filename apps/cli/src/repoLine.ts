@@ -1,7 +1,7 @@
 // The repo as the home of a project's line (docs/architecture/line-map.md LX5).
 //
 // A project's graph and station prompts live beside its profile, in
-// `.codecast/line/`: `line.cast` plus one file per station prompt or script,
+// `.swarm/line/`: `line.swarm` plus one file per station prompt or script,
 // referenced the way the shipped template references templates/line/*
 // (`prompt="@ground.md"`), so parseWorkflowSource with the directory reads
 // them like any workflow file. Nothing is written until a station changes:
@@ -10,17 +10,17 @@
 // project follows the shipped line (and its later updates) once more.
 //
 // Three readers share this module:
-//   - the runner (`cast workflow run`, `run-daemon`): a task-bound run of the
+//   - the runner (`swarm workflow run`, `run-daemon`): a task-bound run of the
 //     line in a checkout that has a repo line runs it ahead of the role's line
 //     and the shipped one (chooseLineSource, repoLineForRun);
 //   - the editor (lineProfileEdit.runLineProfileEdit, the daemon's
 //     line_profile_edit): set_station and reset_station plan their writes
 //     here, checked by the parser before anything is written (planStationEdits);
-//   - the publish (`cast line profile --publish`): the parsed line, its files
+//   - the publish (`swarm line profile --publish`): the parsed line, its files
 //     and its graph_hash ride the profile onto the project row (publishedRepoLine).
 import fs from "node:fs";
 import path from "node:path";
-import lineCast from "./workflow/templates/line.cast" with { type: "text" };
+import lineCast from "./workflow/templates/line.swarm" with { type: "text" };
 import {
   LINE_TEMPLATE_FILES,
   resolveWorkflowSource,
@@ -43,8 +43,8 @@ import {
   REPO_LINE_REL_PATH,
   type LineStationEdit,
   type PublishedRepoLine,
-} from "@codecast/line/lineProfile";
-import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@codecast/flows/lineSlug";
+} from "@swarm/line/lineProfile";
+import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@swarm/flows/lineSlug";
 
 export { REPO_LINE_FILE_RE, REPO_LINE_REL_DIR, REPO_LINE_REL_PATH };
 
@@ -56,17 +56,17 @@ const SHIPPED_PREFIX = "line/";
 
 const REPO_LINE_HEADER = [
   "// This project's line (docs/architecture/line-map.md LX5), written out from",
-  "// the shipped line by cast the first time a station changed. Each station's",
+  "// the shipped line by swarm the first time a station changed. Each station's",
   "// prompt or script is the file its `@<file>` names, beside this one. A run",
   "// bound to a task in this checkout runs this line ahead of the role's line",
-  "// and the shipped one; `cast line profile --publish` shows it in the app.",
+  "// and the shipped one; `swarm line profile --publish` shows it in the app.",
   "",
 ].join("\n");
 
-/** The shipped line as repo files: line.cast with its `@line/<file>` refs made local, and every file they name. */
+/** The shipped line as repo files: line.swarm with its `@line/<file>` refs made local, and every file they name. */
 export function shippedRepoLineFiles(): Record<string, string> {
   const out: Record<string, string> = {
-    "line.cast": REPO_LINE_HEADER + localizeRefs(lineCast),
+    "line.swarm": REPO_LINE_HEADER + localizeRefs(lineCast),
   };
   // LINE_TEMPLATE_FILES also holds other shipped flows' files (change/*); only the line's own belong here.
   for (const [ref, text] of Object.entries(LINE_TEMPLATE_FILES))
@@ -115,7 +115,7 @@ export function lineVersionFile(
 }
 
 /**
- * What `cast workflow run` runs (LX5): a file named on the command line;
+ * What `swarm workflow run` runs (LX5): a file named on the command line;
  * else, for a run bound to a problem, its line version (lineVersionFile);
  * else the repo's line when it exists, the role's line, the shipped one. The
  * repo's line is taken only for a run bound to a task.
@@ -375,9 +375,9 @@ const refOf = (raw: string | null): string | null => {
 // ------------------------------------------------------------- station edits
 
 export interface StationEditPlan {
-  /** Repo-relative paths and their new text, line.cast last. Empty when nothing changed. */
+  /** Repo-relative paths and their new text, line.swarm last. Empty when nothing changed. */
   writes: Array<{ rel: string; content: string }>;
-  /** Repo-relative paths to delete, line.cast first: a reset left the line
+  /** Repo-relative paths to delete, line.swarm first: a reset left the line
    *  equal to the shipped one, so the repo's copy goes and the project runs
    *  the shipped line again. Empty otherwise. */
   removes: string[];
@@ -414,10 +414,10 @@ export function planStationEdits(
   const files = new Map<string, string>();
   const get = (name: string) =>
     files.has(name) ? files.get(name)! : read(name);
-  let cast = get("line.cast");
+  let cast = get("line.swarm");
   if (cast === null)
     throw new LineProfileError(`${REPO_LINE_REL_PATH} could not be read`);
-  const shippedCast = shipped["line.cast"];
+  const shippedCast = shipped["line.swarm"];
   const touched = new Set<string>();
 
   const setText = (
@@ -506,7 +506,7 @@ export function planStationEdits(
     }
   }
 
-  files.set("line.cast", cast);
+  files.set("line.swarm", cast);
   const graph = parseRepoLine(cast, get);
   const graph_hash = graphHash(graph);
   const was = exists ? safeHashes(root) : null;
@@ -535,7 +535,7 @@ export function planStationEdits(
       REPO_LINE_REL_PATH,
       ...fs
         .readdirSync(dir)
-        .filter((n) => n !== "line.cast" && REPO_LINE_FILE_RE.test(n))
+        .filter((n) => n !== "line.swarm" && REPO_LINE_FILE_RE.test(n))
         .map((n) => path.posix.join(REPO_LINE_REL_DIR, n)),
     ];
     return {
@@ -552,7 +552,7 @@ export function planStationEdits(
   const writes: StationEditPlan["writes"] = [];
   const all = new Map<string, string>(exists ? files : [...before, ...files]);
   for (const [name, content] of all) {
-    if (name === "line.cast") continue;
+    if (name === "line.swarm") continue;
     const p = path.join(dir, name);
     if (exists && fs.existsSync(p) && fs.readFileSync(p, "utf8") === content)
       continue;
@@ -576,7 +576,7 @@ export function planStationEdits(
 /** The hash a run of the shipped line records, read from the same files a repo copy starts from. */
 function shippedGraphHash(shipped: Record<string, string>): string {
   return graphHash(
-    parseRepoLine(shipped["line.cast"], (name) => shipped[name] ?? null),
+    parseRepoLine(shipped["line.swarm"], (name) => shipped[name] ?? null),
   );
 }
 

@@ -8,7 +8,7 @@ import { v } from "convex/values";
 import { getAuthenticatedUserId } from "./pendingMessages";
 import { requireUserOrToken } from "./lib/auth";
 import { canAccessConversation } from "./lib/access";
-import { REWIND_ROWS_CAP } from "@codecast/daemon/rewindFiles";
+import { REWIND_ROWS_CAP } from "@swarm/daemon/rewindFiles";
 import type { Doc, Id } from "./_generated/dataModel";
 
 const CHANGED_PATHS_CAP = 200;
@@ -87,7 +87,7 @@ export const record = mutation({
   },
 });
 
-/** Every snapshot of one conversation, oldest first: what `cast diff --turns` and the diff pane read. */
+/** Every snapshot of one conversation, oldest first: what `swarm diff --turns` and the diff pane read. */
 export const listForConversation = query({
   args: {
     api_token: v.optional(v.string()),

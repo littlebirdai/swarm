@@ -172,7 +172,7 @@ export function sdkSessionEnv(
   env[FORCE_PERSISTENCE_VAR] = "1";
   env[SDK_SESSION_ENV] = "1";
   // The host's own launchd label is not Claude's.
-  delete env.CAST_LAUNCHD_LABEL;
+  delete env.SWARM_LAUNCHD_LABEL;
   return env;
 }
 

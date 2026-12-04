@@ -3,7 +3,7 @@ import { ConvexError } from "convex/values";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { reportSignupConversion } from "../../../lib/googleAds";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useState, Suspense, useRef } from "react";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -50,8 +50,8 @@ function CliAuthContent() {
   const provider = oauthProviderButton(searchParams.get("provider"));
   const device =
     searchParams.get("device") ||
-    (isDesktopMode ? "Codecast Desktop" : "CLI Device");
-  // What the server recorded when `cast auth` registered this request: its
+    (isDesktopMode ? "Swarm Desktop" : "CLI Device");
+  // What the server recorded when `swarm auth` registered this request: its
   // device, network and start time. Null for a request that was never
   // registered (an older CLI, the desktop app). The registered device name
   // wins over the URL, which anyone can write.
@@ -150,7 +150,7 @@ function CliAuthContent() {
       } catch (err) {
         // fetch() only throws on a transport failure: nothing is listening on
         // that port — most often because the CLI runs on a DIFFERENT machine
-        // (cast auth over SSH; 127.0.0.1 here is the browser's machine). Fall
+        // (swarm auth over SSH; 127.0.0.1 here is the browser's machine). Fall
         // through to the server relay below: the CLI polls for it by nonce
         // while it waits, so a remote auth still completes hands-free.
         console.error(
@@ -162,11 +162,11 @@ function CliAuthContent() {
       if (response) {
         if (!response.ok) {
           // The server answered but refused — most often a stale nonce from an
-          // earlier `cast auth` run still holding the port.
+          // earlier `swarm auth` run still holding the port.
           console.error("Auth callback rejected:", response.status);
           setStatus("error");
           setErrorMessage(
-            "The CLI rejected this sign-in. It may be left over from an earlier 'cast auth' run.",
+            "The CLI rejected this sign-in. It may be left over from an earlier 'swarm auth' run.",
           );
           return;
         }
@@ -190,7 +190,7 @@ function CliAuthContent() {
       setStatus("error");
       setErrorMessage(
         isDesktopMode
-          ? "Couldn't hand the sign-in to the desktop app. Go back to Codecast and try again."
+          ? "Couldn't hand the sign-in to the desktop app. Go back to Swarm and try again."
           : `Couldn't reach the cast CLI on 127.0.0.1:${port}. It may have stopped waiting.`,
       );
     }
@@ -219,7 +219,7 @@ function CliAuthContent() {
       if (localAuthed) {
         return;
       }
-      // Most people running `cast auth` already have an account — send them to
+      // Most people running `swarm auth` already have an account — send them to
       // sign-in (which links to sign-up), not the other way around. /login
       // preserves return_to and bounces back here once the session exists.
       router.push(loginPath(returnPath));
@@ -338,7 +338,7 @@ function CliAuthContent() {
             )}
             {requestDead ? (
               <Button variant="amber" size="lg" disabled className="w-full">
-                Run cast auth again
+                Run swarm auth again
               </Button>
             ) : wrongAccount ? (
               // The profile names another person: the server would refuse this
@@ -363,8 +363,7 @@ function CliAuthContent() {
             )}
             <p className="text-sol-text-dim text-sm mt-4">
               Didn&apos;t request this from{" "}
-              {isDesktopMode ? "the Codecast app" : "cast auth"}? Close this
-              page.
+              {isDesktopMode ? "the Swarm app" : "swarm auth"}? Close this page.
             </p>
           </div>
         </div>
@@ -418,7 +417,7 @@ function CliAuthContent() {
             <p className="text-sol-text-muted mb-5">{errorMessage}</p>
             {isDesktopMode ? (
               <p className="text-sol-text-muted text-sm">
-                Switch back to the Codecast app and start the sign-in again — it
+                Switch back to the Swarm app and start the sign-in again — it
                 will open a fresh page here.
               </p>
             ) : (
@@ -430,7 +429,7 @@ function CliAuthContent() {
                   <li>
                     Re-run{" "}
                     <code className="font-semibold text-sol-text">
-                      cast auth
+                      swarm auth
                     </code>{" "}
                     in your terminal and complete it within 5 minutes.
                   </li>
@@ -444,7 +443,7 @@ function CliAuthContent() {
                     </a>
                     , generate a token, and run{" "}
                     <code className="font-semibold text-sol-text">
-                      cast login &lt;token&gt;
+                      swarm login &lt;token&gt;
                     </code>
                     .
                   </li>
@@ -482,11 +481,11 @@ function CliAuthContent() {
           {isDesktopMode ? (
             <>
               <p className="text-sol-text-muted mb-6">
-                Codecast will finish signing in on its own in a moment — you can
+                Swarm will finish signing in on its own in a moment — you can
                 close this tab and switch back to it.
               </p>
               <Button asChild variant="amber" size="lg">
-                <a href={buildDesktopDeepLink("/inbox")}>Open Codecast</a>
+                <a href={buildDesktopDeepLink("/inbox")}>Open Swarm</a>
               </Button>
             </>
           ) : (

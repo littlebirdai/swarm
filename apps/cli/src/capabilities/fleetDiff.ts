@@ -1,7 +1,7 @@
-// The fleet diff itself now lives in `@codecast/capabilities/fleetDiff`.
+// The fleet diff itself now lives in `@swarm/capabilities/fleetDiff`.
 //
 // It moved because three runtimes have to render the same verdict — the daemon
-// (`cast cap status`), the browser (`/capabilities`) and Convex (the stored
+// (`swarm cap status`), the browser (`/capabilities`) and Convex (the stored
 // summary) — and only one of them can import a CLI module. While the algorithm
 // lived here the browser could not reach it, so it grew a second model of the
 // same grid with a different vocabulary and two bugs the shared model does not
@@ -29,11 +29,11 @@ export {
   type PinKind,
   type ReportedInventory,
   type RowStatus,
-} from "@codecast/capabilities/fleetDiff";
+} from "@swarm/capabilities/fleetDiff";
 
 import type { InventoryItem } from "./inventory.js";
-import type { FleetRowKind } from "@codecast/capabilities/fleetDiff";
-import type { ObservedScope } from "@codecast/capabilities/capabilities";
+import type { FleetRowKind } from "@swarm/capabilities/fleetDiff";
+import type { ObservedScope } from "@swarm/capabilities/capabilities";
 
 /**
  * The seam, checked at build time.

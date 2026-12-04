@@ -2,11 +2,11 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   TURN_PROJECTION_VERSION,
   TURN_STARTER_PROJECTION_VERSION,
-} from "@codecast/session-contract/turn-projection";
+} from "@swarm/session-contract/turn-projection";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { setupRunLease, start } from "../test-helpers/run-lease.testkit";

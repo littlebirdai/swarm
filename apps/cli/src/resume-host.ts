@@ -1,17 +1,17 @@
 import type { ConversationLifecycle, SyncService } from "./syncService.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type {
   ClaudeSessionInfo,
   ConversationCache,
   PermissionMode,
 } from "./daemon-commands/dependencies.js";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 import type { Config } from "./config/types.js";
 import type { ExportResult } from "./jsonlGenerator.js";
 import type { ConversationProjectInfo } from "./resumePlacement.js";
 import type { OwnerInfo, ResumeOwnerVerdict } from "./resume-state.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
-import type { StableLaunchPrefs } from "@codecast/snippets/stableContext";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
+import type { StableLaunchPrefs } from "@swarm/snippets/stableContext";
 import type { CloudAgentRegistry } from "./cloudAgents/index.js";
 import type { ClaudeSdkBackend } from "./claudeSdk/backend.js";
 import type { autoResumeSessionInner } from "./auto-resume-inner.js";

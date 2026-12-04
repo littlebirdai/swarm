@@ -98,7 +98,7 @@ async function upsertMark(
 
 /** The server's own read mark, for a moment the person needs no telling
  *  about: the hosted engine files a turn that only saved what they asked for
- *  (@codecast/sessions/sessionRead turnIsQuickSave) as read, at the turn's own stamp. */
+ *  (@swarm/sessions/sessionRead turnIsQuickSave) as read, at the turn's own stamp. */
 export async function markReadBySystem(
   ctx: MutationCtx,
   userId: Id<"users">,

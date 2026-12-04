@@ -189,19 +189,19 @@ export const FEATURE_EXPLAINERS: Record<string, FeatureExplainer> = {
     pitch:
       "Slash commands for the rituals that need more than one session can see.",
     youSee: [
-      "/cast-pickup to start from where the team left off, /cast-handoff to pass work on, /cast-ship to see a PR to merge, and more.",
+      "/swarm-pickup to start from where the team left off, /swarm-handoff to pass work on, /swarm-ship to see a PR to merge, and more.",
     ],
     agentsUse: [
       "When you type the command, or when a ritual fits (picking up after a break, ending the day).",
       "Each loads only when used, so they cost nothing until then.",
     ],
-    tryIt: "/cast-why on a line that confuses you.",
+    tryIt: "/swarm-why on a line that confuses you.",
   },
   pr: {
     pitch:
       "The session that opened a pull request looks after it until it merges.",
     youSee: [
-      "Reviews you leave in codecast reach the owning session as one message.",
+      "Reviews you leave in swarm reach the owning session as one message.",
       "Threads answered and resolved, failing checks fixed, without you chasing it.",
     ],
     agentsUse: [
@@ -238,13 +238,13 @@ export const FEATURE_EXPLAINERS: Record<string, FeatureExplainer> = {
   },
   mods: {
     pitch:
-      "Ask an agent for a new view or tool inside codecast, and watch it get built in the conversation.",
+      "Ask an agent for a new view or tool inside swarm, and watch it get built in the conversation.",
     youSee: [
       "New panes, palette commands, sidebar sections and tracked object types, live in the app.",
       "Each change redraws in the thread as the agent pushes it.",
     ],
     agentsUse: [
-      "When you want a dashboard, tracker or control that codecast does not have.",
+      "When you want a dashboard, tracker or control that swarm does not have.",
     ],
     tryIt: "Build me a pane that lists my open PRs with their check status.",
     surface: { label: "Mods", path: "/mods" },

@@ -11,7 +11,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -21,7 +21,7 @@ import { admit, gauge, screen, type ClimbIo } from "./engine";
 import { baseWords, stackBase } from "./base";
 import { hypothesisLine } from "./report";
 import { CARD, ENVS, RUNNER } from "./dryrunFixture";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("climb-stack-state-");
 setDefaultTimeout(120_000);
 
@@ -57,7 +57,7 @@ beforeEach(() => {
   g("config", "user.email", "t@t");
   g("config", "user.name", "t");
   write({
-    ".codecast/envs.toml": ENVS,
+    ".swarm/envs.toml": ENVS,
     "evals/run.mjs": RUNNER,
     "evals/grader.txt": "grade strictly\n",
     "prompt.txt": "pitch\n",

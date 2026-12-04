@@ -2,10 +2,10 @@
 // `Target.activateTarget`, a page-level `Page.bringToFront` and the HTTP
 // `/json/activate` each pull the whole Chrome in front of whatever the human
 // is working in, and the per-call focus guard (focusGuard.ts) only brackets
-// calls that go through runEngine. A raw CDP driver inside cast that sends one
+// calls that go through runEngine. A raw CDP driver inside swarm that sends one
 // of these is invisible to that guard, and the daemon's sentinel can only
 // bounce it a second later, so the human sees the window flash on every call
-// (2026-09-03: `cast app sweep` raised the agent Chrome about forty times in
+// (2026-09-03: `swarm app sweep` raised the agent Chrome about forty times in
 // four minutes).
 //
 // This guard scans every CLI source for the three raise calls and fails on
@@ -14,12 +14,12 @@
 // allowlist; an entry needs a reason the raise is the human's own ask, and a
 // stale entry (a file that no longer raises) fails the guard too.
 
-import { walkSources } from "@codecast/test-helpers/walkSources";
+import { walkSources } from "@swarm/test-helpers/walkSources";
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -75,7 +75,7 @@ describe("no code path raises a browser window over the human", () => {
 // over the bridge the host maps the param onto `tabs.create {active: false}`
 // (bridge/protocol.ts), and in the managed Chrome the same flag is what keeps a
 // pinned tab from raising the window. There is no raise call to grep for, so
-// the omission reads as ordinary code — `cast browser open` in real mode
+// the omission reads as ordinary code — `swarm browser open` in real mode
 // created its tab with a bare `{ url }` and pulled the human's own Chrome
 // forward on every open (found in review of ct-49625).
 //

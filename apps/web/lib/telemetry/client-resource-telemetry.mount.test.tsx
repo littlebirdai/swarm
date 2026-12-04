@@ -1,4 +1,4 @@
-import { CODECAST_EVENTS } from "@codecast/analytics";
+import { SWARM_EVENTS } from "@swarm/analytics";
 import { validateEvent } from "@platform/analytics/catalog";
 import { expect, spyOn, test } from "bun:test";
 import { storageTimings } from "../../store/persistence/storage-timings";
@@ -40,7 +40,7 @@ test("emits persistence timings in the scheduled resource event", async () => {
         idb_write_p95_ms: { put: 12 },
       });
       expect(
-        validateEvent(CODECAST_EVENTS, "client_resource_report", call?.[1]).ok,
+        validateEvent(SWARM_EVENTS, "client_resource_report", call?.[1]).ok,
       ).toBe(true);
     } finally {
       await web.close();

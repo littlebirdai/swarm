@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/org/goals-layout";
+export * from "@swarm/client-models/org/goals-layout";

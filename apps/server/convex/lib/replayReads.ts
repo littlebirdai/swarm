@@ -22,8 +22,8 @@ import {
   REPLAY_SORTS,
   type ReplayMatch,
   type ReplayPeopleSort,
-} from "@codecast/replay/list";
-import { currentTimelineText } from "@codecast/replay/timeline";
+} from "@swarm/replay/list";
+import { currentTimelineText } from "@swarm/replay/timeline";
 
 type Db = { db: any };
 
@@ -448,7 +448,7 @@ export type ReplaySearchFilter = Pick<
 > & { source?: string; group_id?: Id<"event_groups"> };
 
 /**
- * One page of `cast replay ls`'s search over the imported store: the next
+ * One page of `swarm replay ls`'s search over the imported store: the next
  * REPLAY_SEARCH_PAGE recordings of the scope, newest first, inside the date
  * range (read by the index), and the ones among them that match. The caller
  * follows `cursor` until `done`, so every match is found however many
@@ -523,7 +523,7 @@ export async function searchCore(
 }
 
 /**
- * What a source holds in the store, for `cast replay import --status`: how
+ * What a source holds in the store, for `swarm replay import --status`: how
  * many recordings (exact from the tallies once counted, else null), and the
  * oldest and newest start, read by the index.
  */

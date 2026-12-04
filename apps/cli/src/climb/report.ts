@@ -1,11 +1,11 @@
 // What a climb says about itself: the status every agent station reads
-// (`cast climb status`), and the summary the climb leaves on its goal and task
+// (`swarm climb status`), and the summary the climb leaves on its goal and task
 // at the end (candidates tried, what separated, what overfit, guard
 // refusals, cost against the budget, and how it ended).
 import type { Cand, ClimbState, Cut } from "./engine.js";
 import { sign } from "./engine.js";
 import { baseWords } from "./base.js";
-import { hypothesisVerdict } from "@codecast/goals/climb";
+import { hypothesisVerdict } from "@swarm/goals/climb";
 
 /** What the climb has filed so far, in one line: what a failed station still leaves on the record. */
 export function filedLine(s: ClimbState | null): string {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useAction, useMutation } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import {
   Check,
@@ -47,7 +47,7 @@ import {
   describeSendOutcome,
   failedOutcome,
   type SendOutcome,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import { accentVar } from "../../lib/externalEvents";
 import {
   mergeStateMeta,
@@ -58,8 +58,8 @@ import {
 import { prPageHref, toStandaloneHref } from "../../lib/repoView";
 import { useRepoFamily, useRepoLocation } from "../repo/useRepoFamily";
 
-// The verbs of a pull request, in codecast, reaching GitHub. Every one calls
-// the same server function `cast pr` calls (prCli), so the page and the CLI
+// The verbs of a pull request, in swarm, reaching GitHub. Every one calls
+// the same server function `swarm pr` calls (prCli), so the page and the CLI
 // cannot drift. A refusal comes back in GitHub's own words and is shown as is.
 
 const api = _api as any;

@@ -4,12 +4,9 @@
  * only GitHub knows, and every reference form findChange takes.
  */
 import { describe, expect, test } from "bun:test";
-import type {
-  CheckoutRow,
-  CheckoutSession,
-} from "@codecast/machines/checkouts";
-import type { QueueCommit } from "@codecast/deploys/deployTargets";
-import type { DeployReach } from "@codecast/deploys/deployReach";
+import type { CheckoutRow, CheckoutSession } from "@swarm/machines/checkouts";
+import type { QueueCommit } from "@swarm/deploys/deployTargets";
+import type { DeployReach } from "@swarm/deploys/deployReach";
 import {
   assemble,
   findChange,
@@ -119,7 +116,7 @@ const checkouts: CheckoutRow[] = [
   // A worktree on a branch with an open pull request whose CI failed.
   checkout({
     device_id: "mac-1",
-    path: "/Users/ashot/code/app/.codecast/worktrees/change-chips",
+    path: "/Users/ashot/code/app/.swarm/worktrees/change-chips",
     branch: "change-chips",
     ahead: 3,
     head_sha: "c0ffee12345",
@@ -127,7 +124,7 @@ const checkouts: CheckoutRow[] = [
   // One branch on two devices: the older report's session is still a writer.
   checkout({
     device_id: "mac-1",
-    path: "/Users/ashot/code/app/.codecast/worktrees/budget",
+    path: "/Users/ashot/code/app/.swarm/worktrees/budget",
     branch: "evals/budget",
     ahead: 2,
     reported_at: now - 40 * MIN,
@@ -155,7 +152,7 @@ const checkouts: CheckoutRow[] = [
   // A worktree with nothing main lacks: not a change.
   checkout({
     device_id: "mac-1",
-    path: "/Users/ashot/code/app/.codecast/worktrees/idle",
+    path: "/Users/ashot/code/app/.swarm/worktrees/idle",
     branch: "idle-tree",
   }),
 ];
@@ -310,7 +307,7 @@ describe("assemble", () => {
     expect(c.facts.vehicle).toEqual({
       kind: "branch",
       name: "change-chips",
-      worktree: "/Users/ashot/code/app/.codecast/worktrees/change-chips",
+      worktree: "/Users/ashot/code/app/.swarm/worktrees/change-chips",
       pr: 101,
     });
     expect(c.facts.check).toEqual({

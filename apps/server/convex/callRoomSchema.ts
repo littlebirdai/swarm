@@ -273,13 +273,13 @@ export const callRoomTables = {
     // Routing, never access: whose huddle this is. Who may see a pin is who
     // is seated in the room; who may see what it shows is the object's own rule.
     team_id: v.id("teams"),
-    // Canonical (@codecast/calls/stagePins): `doc:<id>`, `a/<slug>`, or a short id.
+    // Canonical (@swarm/calls/stagePins): `doc:<id>`, `a/<slug>`, or a short id.
     ref: v.string(),
     kind: v.union(v.literal("doc"), v.literal("page"), v.literal("object")),
     doc_id: v.optional(v.id("docs")),
     slug: v.optional(v.string()),
     pinned_by: v.id("users"),
-    // Set when an agent in the room pinned it (`cast call pin`).
+    // Set when an agent in the room pinned it (`swarm call pin`).
     pinned_by_session: v.optional(v.id("conversations")),
     at: v.number(),
   })

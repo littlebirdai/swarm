@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileAsync } from "./proc.js";
 import { resourceProbe } from "./resourceProbe.js";
-import type { ResourceProcess } from "@codecast/machines/systemResources";
+import type { ResourceProcess } from "@swarm/machines/systemResources";
 import { sameStartedAt } from "./resourceMonitor.js";
 
 export type LocalData = NonNullable<ResourceProcess["localData"]>;
@@ -47,7 +47,7 @@ const SYSTEM_PREFIXES = [
 ];
 const HOME_TOOL_DIRS = [
   "Library",
-  ".codecast",
+  ".swarm",
   ".claude",
   ".codex",
   ".bun",

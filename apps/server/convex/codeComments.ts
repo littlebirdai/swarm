@@ -3,7 +3,7 @@
 // One table (review_comments) now holds every comment anchored to a file in a
 // repository: the ones GitHub sends us on a pull request, and the ones written
 // here from a source page, a commit page or a diff. A comment written here is a
-// codecast object first — it records the session, task, plan or doc it came
+// swarm object first — it records the session, task, plan or doc it came
 // from — and a GitHub comment second: when the file it points at is part of an
 // open pull request, it is mirrored there so the reviewer sees it where they
 // already work.
@@ -35,7 +35,7 @@ import { canSendProductMessage, enqueueServerMessage } from "./pendingMessages";
 import { webBaseUrl } from "./lib/slackOAuth";
 import { touchThread } from "./threadReads";
 import type { MutationCtx } from "./_generated/server";
-import { codeThreadRootKey } from "@codecast/comments";
+import { codeThreadRootKey } from "@swarm/comments";
 import { codeAnchorValidator } from "./lib/codeAnchorValidator";
 import { isQuoteRow } from "./lib/quoteRows";
 import {
@@ -506,7 +506,7 @@ export const create = mutation({
       created_at: now,
       updated_at: now,
       client_id: args.client_id,
-      codecast_origin: true,
+      swarm_origin: true,
       pending_review: args.pending ? true : undefined,
     });
 
@@ -530,7 +530,7 @@ export const create = mutation({
         ? `PR #${pr.number}: ${pr.title}`
         : "the pull request";
     await recordExternalEvent(ctx, {
-      source: "codecast",
+      source: "swarm",
       team_id: teamId,
       repository: args.repository,
       kind: "code_comment",
@@ -572,7 +572,7 @@ export const create = mutation({
 });
 
 /**
- * Post a codecast comment onto its pull request.
+ * Post a swarm comment onto its pull request.
  *
  * The GitHub comment id comes back into our row, which is what lets the inbound
  * webhook recognize the comment as ours and not ingest it a second time. That
@@ -902,7 +902,7 @@ export const recordThreadId = internalMutation({
 /**
  * Every comment of the thread `comment` sits in: its root, and the root's
  * replies. A thread is one file and line on one pull request, which is how
- * both codecast (parent_id) and GitHub (in_reply_to) chain them.
+ * both swarm (parent_id) and GitHub (in_reply_to) chain them.
  */
 async function threadRows(
   ctx: Ctx,
@@ -1238,7 +1238,7 @@ export const update = mutation({
       throw new Error("Forbidden: only the author may edit a comment");
     }
     // An edited note has not been sent: clearing sent_at puts it back in the
-    // batch so `cast review send` delivers the words the author now means.
+    // batch so `swarm review send` delivers the words the author now means.
     await ctx.db.patch(args.comment_id, {
       content: args.content,
       updated_at: Date.now(),

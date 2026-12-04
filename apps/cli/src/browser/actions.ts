@@ -17,7 +17,7 @@
  */
 
 import type { PageSession } from "./instance.js";
-import { mediaTypeForFile } from "@codecast/files";
+import { mediaTypeForFile } from "@swarm/files";
 import { pageForRef } from "./oopif.js";
 
 export class ElementGone extends Error {
@@ -836,7 +836,7 @@ export async function selectOption(
 const PAGE_UPLOAD_MAX_ENCODED = 60 * 1024 * 1024;
 
 const FILE_ACCESS_HINT =
-  'Chrome lets an extension hand files to a page only with its "Allow access to file URLs" switch: chrome://extensions → Codecast → Details';
+  'Chrome lets an extension hand files to a page only with its "Allow access to file URLs" switch: chrome://extensions → Swarm → Details';
 
 /**
  * Attach files to a file input. Returns how: "native" through Chrome, or

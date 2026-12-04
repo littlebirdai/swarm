@@ -1,13 +1,13 @@
 // The `flow` fenced block's spec, and a flow run's state in words
 // (docs/architecture/flows.md FL6). Pure: components/line/widgets/FlowFence draws it.
-import { segmentTopOf } from "@codecast/flows/flowPool";
-import type { FlowEdit } from "@codecast/flows/flowEdit";
+import { segmentTopOf } from "@swarm/flows/flowPool";
+import type { FlowEdit } from "@swarm/flows/flowEdit";
 import type { ShippedFlow } from "./flow-pool";
-import { asEdit } from "@codecast/line/flow-edit-fence";
+import { asEdit } from "@swarm/line/flow-edit-fence";
 
 export const FLOW_FENCE_LANG = "flow";
 
-/** `edit`: what `cast flow edit` made (pipeline.md PL5); `pipeline`: a repository's pipeline, `owner/repo` (PL6). */
+/** `edit`: what `swarm flow edit` made (pipeline.md PL5); `pipeline`: a repository's pipeline, `owner/repo` (PL6). */
 export type FlowFenceSpec = {
   flow: string | null;
   run: string | null;

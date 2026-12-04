@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
-import type { ClaimGrant } from "@codecast/edge-client";
-import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import type { ClaimGrant } from "@swarm/edge-client";
+import type { ProviderOwnedSession } from "@swarm/provider-adapter";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
 import { createLazyOwnedPromptPump } from "./codex-pilot-settings.js";

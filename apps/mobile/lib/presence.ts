@@ -1,21 +1,21 @@
 // Touch ID for a Vault action on the phone: the platform passkey sheet, run by
 // the app (lib/passkeyCeremony). A binary built before that sheet, or one the
-// OS cannot vouch for codecast.sh, hands off to the web's /confirm page in the
+// OS cannot vouch for swarm.littlebird.ai, hands off to the web's /confirm page in the
 // in-app browser instead, watched over this app's Convex client
-// (@codecast/secrets/presence-handoff).
+// (@swarm/secrets/presence-handoff).
 import * as WebBrowser from "expo-web-browser";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   PRESENCE_TTL_MS,
   type PresenceAction,
   type PresenceGrant,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   addPasskeyViaWeb,
   confirmPresenceViaWeb,
   type OpenedChallenge,
   type PresenceHandoffDeps,
-} from "@codecast/secrets/presence-handoff";
+} from "@swarm/secrets/presence-handoff";
 import { convex } from "@/lib/convex";
 import { nativePasskeyDeps } from "@/lib/nativePasskey";
 import {

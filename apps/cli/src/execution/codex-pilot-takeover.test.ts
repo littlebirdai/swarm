@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
-import type { ClaimGrant } from "@codecast/edge-client";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
+import type { ClaimGrant } from "@swarm/edge-client";
 import type {
   DeliveryReceiptRecord,
   OwnedSession,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

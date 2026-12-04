@@ -4,7 +4,7 @@ import { boardOrderedStatuses } from "../taskStatuses";
 import {
   DEFAULT_TASK_STATUSES,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 
 // A team list with custom statuses sprinkled through, deliberately shuffled so
 // nothing passes by accident of input order.

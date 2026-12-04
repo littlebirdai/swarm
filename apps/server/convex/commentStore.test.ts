@@ -72,7 +72,7 @@ function context(
         { _id: MEMBER, name: "Member", email: "member@x.test" },
         { _id: STRANGER, name: "Stranger", email: "stranger@x.test" },
       ],
-      teams: [{ _id: TEAM, name: "Codecast" }],
+      teams: [{ _id: TEAM, name: "Swarm" }],
       team_memberships: [
         { _id: "m1", user_id: OWNER, team_id: TEAM, visibility: "summary" },
         { _id: "m2", user_id: MEMBER, team_id: TEAM, visibility: "summary" },
@@ -663,12 +663,12 @@ describe("existing review_comments readers never see a conversation comment", ()
     }
   });
 
-  test("pending review, cast review notes, the promise sweep and quote drafts", async () => {
+  test("pending review, swarm review notes, the promise sweep and quote drafts", async () => {
     const { ctx } = await seeded();
     expect(await pendingRowsFor(ctx, OWNER, PR)).toEqual([]);
     expect(
       await (listNotes as any)._handler(ctx, {
-        git_root: "/Users/ashot/src/codecast",
+        git_root: "/Users/ashot/src/swarm",
         include_sent: true,
       }),
     ).toEqual([]);

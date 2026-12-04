@@ -17,13 +17,13 @@ import {
   stableSigningWindow,
   recordingGetParams,
 } from "./r2";
-import { CALL_RECORDING_URL_WINDOW_MS as W } from "@codecast/calls/callRecordings";
+import { CALL_RECORDING_URL_WINDOW_MS as W } from "@swarm/calls/callRecordings";
 
 const bucket = {
   endpoint: "https://acct.r2.cloudflarestorage.com",
   accessKeyId: "k",
   secretAccessKey: "s",
-  bucket: "codecast-call-recordings",
+  bucket: "swarm-call-recordings",
 };
 const ENV = [
   "R2_ENDPOINT",
@@ -50,21 +50,21 @@ describe("buckets from env", () => {
     process.env.R2_ACCESS_KEY_ID = "media-key";
     process.env.R2_SECRET_ACCESS_KEY = "media-secret";
     expect(callRecordingsBucketFromEnv()).toBeNull();
-    process.env.CALL_REC_R2_BUCKET = "codecast-call-recordings";
+    process.env.CALL_REC_R2_BUCKET = "swarm-call-recordings";
     process.env.CALL_REC_R2_ACCESS_KEY_ID = "rec-key";
     process.env.CALL_REC_R2_SECRET_ACCESS_KEY = "rec-secret";
     expect(callRecordingsBucketFromEnv()).toEqual({
       endpoint: bucket.endpoint,
       accessKeyId: "rec-key",
       secretAccessKey: "rec-secret",
-      bucket: "codecast-call-recordings",
+      bucket: "swarm-call-recordings",
     });
     expect(mediaBucketFromEnv()).toEqual({
       endpoint: bucket.endpoint,
       accessKeyId: "media-key",
       secretAccessKey: "media-secret",
-      bucket: "codecast-media",
-      publicBase: "https://media.codecast.sh",
+      bucket: "swarm-media",
+      publicBase: "https://media.swarm.littlebird.ai",
     });
   });
 });
@@ -80,7 +80,7 @@ describe("presigned URLs", () => {
     );
     expect(
       url.startsWith(
-        "https://acct.r2.cloudflarestorage.com/codecast-call-recordings/calls/t1/c1.mp4?",
+        "https://acct.r2.cloudflarestorage.com/swarm-call-recordings/calls/t1/c1.mp4?",
       ),
     ).toBe(true);
     expect(url).toContain("X-Amz-Expires=60");
@@ -231,7 +231,7 @@ describe("fresh URLs and listing", () => {
       "calls/t1/1-live.jpeg",
     ]);
     expect(seen).toHaveLength(2);
-    expect(seen[0].pathname).toBe("/codecast-call-recordings");
+    expect(seen[0].pathname).toBe("/swarm-call-recordings");
     expect(seen[0].searchParams.get("list-type")).toBe("2");
     expect(seen[0].searchParams.get("prefix")).toBe("calls/t1/1-");
     expect(seen[0].searchParams.get("X-Amz-Signature")).toMatch(

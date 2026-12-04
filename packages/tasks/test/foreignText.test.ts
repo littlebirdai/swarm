@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { FOREIGN_TEXT_CAPS } from "@codecast/fence/fence";
+import { FOREIGN_TEXT_CAPS } from "@swarm/fence/fence";
 import {
   buildTaskSpawnPrompt,
   foreignTaskSource,
@@ -168,7 +168,7 @@ describe("foreignTaskSource", () => {
     );
   });
 
-  test("a task filed in codecast names itself", () => {
+  test("a task filed in swarm names itself", () => {
     expect(foreignTaskSource({ short_id: "ct-7" })).toBe("task ct-7");
   });
 });

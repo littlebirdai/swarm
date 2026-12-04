@@ -12,7 +12,7 @@ import { MarkdownRenderer } from "../tools/MarkdownRenderer";
 // beneath the label. Never a pill here and its meaning somewhere else: the
 // reader compares consequences in the same place they click. Cost, risk,
 // evidence and a body render when the option carries them, so the same row
-// serves a two line `cast decide` and a full document option.
+// serves a two line `swarm decide` and a full document option.
 //
 // The whole row is the click target when onPick is given (single answers,
 // multi toggles). A rank row passes its arrows as `trailing` and no onPick,

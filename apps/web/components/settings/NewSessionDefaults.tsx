@@ -1,12 +1,12 @@
 // Settings > Agents > New sessions: where and how a new session starts when
 // the person has not said otherwise in the composer. Each value is a stamped
-// client_state.ui key (@codecast/sessions/newSessionDefaults), so it
+// client_state.ui key (@swarm/sessions/newSessionDefaults), so it
 // follows them to every device; "Last used" clears it.
 import { Bot, FolderGit2, Monitor, Sparkles } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { AGENT_PICKER_OPTIONS } from "@codecast/agent-clients/agentClients";
-import { THIS_DEVICE } from "@codecast/sessions/newSessionDefaults";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { AGENT_PICKER_OPTIONS } from "@swarm/agent-clients/agentClients";
+import { THIS_DEVICE } from "@swarm/sessions/newSessionDefaults";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import { useInboxStore } from "../../store/inboxStore";
 import type { ClientUI } from "../../store/slices/client-state-slice";
 import { useOnlyHostedAgent } from "../../hooks/usePinnedAgents";

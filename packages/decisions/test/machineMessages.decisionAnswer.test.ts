@@ -6,9 +6,9 @@ import {
   parseDecisionAnswer,
   pickAnsweredDecision,
 } from "../src/decisionAnswers";
-import { isMachineDeliveredMessage } from "@codecast/messages/machineMessages";
+import { isMachineDeliveredMessage } from "@swarm/messages/machineMessages";
 
-// The answer to a `cast decide` question is one user message that both the
+// The answer to a `swarm decide` question is one user message that both the
 // agent and every rendering surface read. The first line stays the plain
 // "Decision: <answer>" the agent acts on; the tag carries what the bubble
 // needs to render the answer against its ask.

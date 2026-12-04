@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -34,7 +34,7 @@ async function withHome(run: (home: string) => Promise<void>): Promise<void> {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "daemon-config-dirs-"));
   const restoreEnv = patchEnv({
     HOME: home,
-    CODECAST_DIR: path.join(home, ".codecast"),
+    SWARM_DIR: path.join(home, ".swarm"),
   });
   try {
     fs.mkdirSync(path.join(home, ".claude", "projects"), { recursive: true });

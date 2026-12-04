@@ -52,18 +52,18 @@ NEW_VERSION="$MAJOR.$MINOR.$PATCH"
 # Same trap as the CLI: the bump is arithmetic on a local file, so a checkout
 # behind main computes a version that is already live, and this script would
 # publish older bytes under it and hand the fleet that floor. latest-mac.yml in
-# R2 is what the app's own updater (main.js) reads through dl.codecast.sh. (ct-49566)
+# R2 is what the app's own updater (main.js) reads through dl.swarm.littlebird.ai. (ct-49566)
 # Two commands, not a pipe: `set -e` ignores a failing left-hand side, and a
 # download that quietly produced nothing would compare against an empty string.
-aws s3 cp "s3://$R2_BUCKET/desktop/latest-mac.yml" /tmp/codecast-published-latest-mac.yml \
+aws s3 cp "s3://$R2_BUCKET/desktop/latest-mac.yml" /tmp/swarm-published-latest-mac.yml \
   --endpoint-url "$R2_ENDPOINT"
-PUBLISHED_VERSION=$(awk '/^version:/ {print $2; exit}' /tmp/codecast-published-latest-mac.yml)
+PUBLISHED_VERSION=$(awk '/^version:/ {print $2; exit}' /tmp/swarm-published-latest-mac.yml)
 bun "$REPO_ROOT/scripts/ci/release-version-gate.ts" \
   --channel "Desktop" --published "$PUBLISHED_VERSION" --next "$NEW_VERSION"
 
 jq --arg v "$NEW_VERSION" '.version = $v' package.json > package.json.tmp && mv package.json.tmp package.json
 
-echo "=== Releasing Codecast Desktop v$NEW_VERSION (was v$OLD_VERSION) ==="
+echo "=== Releasing Swarm Desktop v$NEW_VERSION (was v$OLD_VERSION) ==="
 echo ""
 
 # Build (includes code signing + notarization via afterSign hook)
@@ -75,7 +75,7 @@ PATH="$DMG_BUILD_PATH" npm run build 2>&1
 # (v1.1.85: main.js required ./updaterNet but the asar didn't contain it).
 echo ""
 echo "[1.5/4] Verifying asar contains every local require..."
-ASAR="dist/mac-arm64/Codecast.app/Contents/Resources/app.asar"
+ASAR="dist/mac-arm64/Swarm.app/Contents/Resources/app.asar"
 ASAR_LIST=$(npx asar list "$ASAR")
 # Every packaged module, not just the entry points: osPermissions.js is what
 # requires the native addon. A .node keeps its extension and must also sit
@@ -98,10 +98,10 @@ done
 echo ""
 echo "[2/4] Uploading to R2..."
 ARTIFACTS=(
-  "dist/Codecast-${NEW_VERSION}-arm64-mac.zip"
-  "dist/Codecast-${NEW_VERSION}-arm64.dmg"
-  "dist/Codecast-${NEW_VERSION}-arm64-mac.zip.blockmap"
-  "dist/Codecast-${NEW_VERSION}-arm64.dmg.blockmap"
+  "dist/Swarm-${NEW_VERSION}-arm64-mac.zip"
+  "dist/Swarm-${NEW_VERSION}-arm64.dmg"
+  "dist/Swarm-${NEW_VERSION}-arm64-mac.zip.blockmap"
+  "dist/Swarm-${NEW_VERSION}-arm64.dmg.blockmap"
   "dist/latest-mac.yml"
 )
 # Versioned binaries are immutable, but latest-mac.yml is polled for new releases.
@@ -128,7 +128,7 @@ done
 
 echo ""
 echo "[3/4] Verifying upload..."
-REMOTE=$(curl -sf https://dl.codecast.sh/desktop/latest-mac.yml | head -1)
+REMOTE=$(curl -sf https://dl.swarm.littlebird.ai/desktop/latest-mac.yml | head -1)
 if [[ "$REMOTE" != "version: $NEW_VERSION" ]]; then
   echo "  ERROR: Remote latest-mac.yml does not match v$NEW_VERSION"
   echo "  Got: $REMOTE"
@@ -143,25 +143,25 @@ echo "  Verified: $REMOTE"
 # zone, at the upper tier every other edge fills from. Best-effort — a warm
 # failure must never fail the release.
 echo "  Prewarming CDN..."
-for f in "Codecast-${NEW_VERSION}-arm64-mac.zip" "Codecast-${NEW_VERSION}-arm64.dmg"; do
-  curl -so /dev/null --max-time 300 -w "    $f: %{speed_download} B/s\n" "https://dl.codecast.sh/desktop/$f" || echo "    $f: prewarm failed (non-fatal)"
+for f in "Swarm-${NEW_VERSION}-arm64-mac.zip" "Swarm-${NEW_VERSION}-arm64.dmg"; do
+  curl -so /dev/null --max-time 300 -w "    $f: %{speed_download} B/s\n" "https://dl.swarm.littlebird.ai/desktop/$f" || echo "    $f: prewarm failed (non-fatal)"
 done
 
 # Every release is the fleet's floor, as CLI releases are: daemons apply it
 # within five minutes, quitting and relaunching an open app (the same lever
-# as `cast desktop-force-update`). Non-fatal — the artifacts are already
+# as `swarm desktop-force-update`). Non-fatal — the artifacts are already
 # live, and a missed floor is set by hand.
 if [ "$NO_FLOOR" = "1" ]; then
-  echo "  --no-floor: fleet floor left as is (set it with cast desktop-force-update $NEW_VERSION)"
+  echo "  --no-floor: fleet floor left as is (set it with swarm desktop-force-update $NEW_VERSION)"
 else
   echo "  Setting the fleet floor to $NEW_VERSION..."
-  cast desktop-force-update "$NEW_VERSION" || echo "    floor not set (non-fatal): run cast desktop-force-update $NEW_VERSION"
+  swarm desktop-force-update "$NEW_VERSION" || echo "    floor not set (non-fatal): run swarm desktop-force-update $NEW_VERSION"
 fi
 
 echo ""
 echo "[4/4] Updating web download URL and committing..."
 WEB_SERVER="$REPO_ROOT/apps/web/server/index.ts"
-sed -i '' -E "s|Codecast-[0-9]+\\.[0-9]+\\.[0-9]+-arm64\\.dmg|Codecast-${NEW_VERSION}-arm64.dmg|g" "$WEB_SERVER"
+sed -i '' -E "s|Swarm-[0-9]+\\.[0-9]+\\.[0-9]+-arm64\\.dmg|Swarm-${NEW_VERSION}-arm64.dmg|g" "$WEB_SERVER"
 sed -i '' -E "s|MAC_DMG_VERSION = \"[0-9]+\\.[0-9]+\\.[0-9]+\"|MAC_DMG_VERSION = \"${NEW_VERSION}\"|g" "$WEB_SERVER"
 
 cd "$REPO_ROOT"
@@ -173,15 +173,15 @@ else
   git push origin main
 fi
 
-# The desktop target's deploy in codecast (docs/architecture/deploys.md DP11),
-# finishing the deploy codecast asked for when it ran this. Non-fatal. With
+# The desktop target's deploy in swarm (docs/architecture/deploys.md DP11),
+# finishing the deploy swarm asked for when it ran this. Non-fatal. With
 # --no-git the caller commits, so it marks (scripts/deploy-all.sh).
 if [ "$NO_GIT" != "1" ]; then
-  cast ship mark --surface desktop --sha "$(git rev-parse HEAD)" --version "$NEW_VERSION" ${CAST_DEPLOY_ID:+--deploy "$CAST_DEPLOY_ID"} \
-    || echo "  desktop deploy not recorded in codecast (non-fatal)"
+  swarm ship mark --surface desktop --sha "$(git rev-parse HEAD)" --version "$NEW_VERSION" ${SWARM_DEPLOY_ID:+--deploy "$SWARM_DEPLOY_ID"} \
+    || echo "  desktop deploy not recorded in swarm (non-fatal)"
 fi
 
 echo ""
 echo "=== Desktop v$NEW_VERSION released ==="
-echo "  https://dl.codecast.sh/desktop/latest-mac.yml"
-echo "  https://dl.codecast.sh/desktop/Codecast-${NEW_VERSION}-arm64.dmg"
+echo "  https://dl.swarm.littlebird.ai/desktop/latest-mac.yml"
+echo "  https://dl.swarm.littlebird.ai/desktop/Swarm-${NEW_VERSION}-arm64.dmg"

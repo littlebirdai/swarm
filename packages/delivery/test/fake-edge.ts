@@ -7,7 +7,7 @@ import {
   type PermitsNextResponse,
   type TakeoverAckRequest,
   type TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   SupervisorBus,
   type BusMessage,
@@ -15,7 +15,7 @@ import {
   type EdgeBusResult,
   type ProviderDeliverOutcome,
   type ProviderRecoverOutcome,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Effect from "effect/Effect";
 import * as PubSub from "effect/PubSub";
 import { withLive } from "effect/testing/TestClock";

@@ -23,7 +23,7 @@ import { liveReaderUrlRefusal } from "./lib/liveReaderUrl";
 // A repository's deploy targets (docs/architecture/deploys.md DP10 to DP14):
 // published from the checkout, live from whichever path recorded it, the
 // commits on main after the live sha waiting by session with CI, and a deploy
-// of any target asked for from codecast. Synthetic data only.
+// of any target asked for from swarm. Synthetic data only.
 
 const TEAM = "team_1" as any;
 const WS = `team:${TEAM}`;
@@ -154,7 +154,7 @@ async function pushMain(
     t.commits.push({
       _id,
       sha: sha(r.n),
-      message: `change ${r.n}\n\nCodecast-Session: ${r.conv ?? ""}`,
+      message: `change ${r.n}\n\nSwarm-Session: ${r.conv ?? ""}`,
       author_name: "Ana",
       author_email: "a@x",
       timestamp: at,
@@ -288,7 +288,7 @@ describe("the waiting queue (DP12)", () => {
       target: "backend",
       sha: sha(1),
       repository: REPO,
-      source: "cast ship mark",
+      source: "swarm ship mark",
       at: NOW - 9_000,
     });
     await pushMain(
@@ -520,7 +520,7 @@ describe("the waiting queue (DP12)", () => {
     ]);
   });
 
-  test("a live sha codecast never saw on main leaves the queue unknown, not empty", async () => {
+  test("a live sha swarm never saw on main leaves the queue unknown, not empty", async () => {
     const { ctx } = await published();
     await recordDeployMarker(ctx, {
       workspace: WS,
@@ -578,7 +578,7 @@ describe("recording every way a target goes live (DP11)", () => {
       status: "live",
       sha: sha(3),
       dirty: 2,
-      source: "cast ship checkout",
+      source: "swarm ship checkout",
       ship_pass_id: t.ship_passes[0]._id,
     });
     expect(t.ship_passes[0]).toMatchObject({
@@ -701,7 +701,7 @@ describe("recording every way a target goes live (DP11)", () => {
       target: "backend",
       sha: sha(2),
       repository: REPO,
-      source: "cast ship mark",
+      source: "swarm ship mark",
       deploy: asked.short_id,
       dirty: 1,
       at: NOW,
@@ -715,7 +715,7 @@ describe("recording every way a target goes live (DP11)", () => {
   });
 });
 
-describe("deploying a target from codecast (DP13)", () => {
+describe("deploying a target from swarm (DP13)", () => {
   test("Deploy asks for one deploy of main's head, queued on the publishing machine, and refuses a second", async () => {
     const { t, ctx } = await published();
     await pushMain(
@@ -824,7 +824,7 @@ describe("deploying a target from codecast (DP13)", () => {
         ...more,
       });
     await expect(ask({ sha: "f".repeat(40) })).rejects.toThrow(
-      `is not a commit on ${REPO}'s default branch as codecast has read it`,
+      `is not a commit on ${REPO}'s default branch as swarm has read it`,
     );
     await expect(ask({ sha: sha(2) })).rejects.toThrow(
       "is already live on backend",
@@ -1069,7 +1069,7 @@ describe("a repository GitHub does not report", () => {
     const { t, ctx } = await published();
     const c = (n: number, files: string[], conv?: string) => ({
       sha: sha(n),
-      message: `change ${n}${conv ? `\n\nCodecast-Session: ${conv}` : ""}`,
+      message: `change ${n}${conv ? `\n\nSwarm-Session: ${conv}` : ""}`,
       author_name: "Ana",
       author_email: "a@x",
       at: NOW - 10_000 + n,

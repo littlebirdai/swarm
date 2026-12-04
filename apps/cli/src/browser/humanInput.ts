@@ -24,7 +24,7 @@
  * a bot check (challenge.ts; the CLI lists the tab with markChallengedTab),
  * since that site is plainly scoring. The shared config's
  * `browser.human_input: true` turns it on for every tab and `false` keeps it
- * off even there; `CAST_BROWSER_HUMAN_INPUT` (1/on or 0/off) does the same for
+ * off even there; `SWARM_BROWSER_HUMAN_INPUT` (1/on or 0/off) does the same for
  * a process. Even on, only the first KEY_PACED_BURST keys of a burst are
  * paced, so a long `type` costs a few seconds, never one gap per character.
  */
@@ -47,7 +47,7 @@ export function humanInputChoice(
   env: NodeJS.ProcessEnv = process.env,
   setting: () => boolean | undefined = machineSetting,
 ): boolean | undefined {
-  const v = env.CAST_BROWSER_HUMAN_INPUT?.trim();
+  const v = env.SWARM_BROWSER_HUMAN_INPUT?.trim();
   if (v) return !/^(0|false|off|no)$/i.test(v);
   return setting();
 }

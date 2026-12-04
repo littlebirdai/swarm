@@ -1,13 +1,13 @@
 // The line's deploy stage (docs/architecture/deploys.md DP2). Not per
 // problem: it sends the project's shipped fixes that no live deploy has
 // carried yet, together, through the team's own deploy path
-// (`[line.deploy] command` in .codecast/line.toml), and records them on one
-// deploy object (dp-N). `cast line deploy` shows what waits and, with --go,
-// asks for the deploy and runs it here; `cast line deploy run dp-N` runs a
+// (`[line.deploy] command` in .swarm/line.toml), and records them on one
+// deploy object (dp-N). `swarm line deploy` shows what waits and, with --go,
+// asks for the deploy and runs it here; `swarm line deploy run dp-N` runs a
 // deploy the Line page or the line's role asked for (the daemon's
 // line_deploy command). Either way the deploy's steps run as the stations
-// of the shipped line-deploy graph (DP8): `cast line deploy step` runs one,
-// and a failed one comes back to the line through `cast line deploy return`.
+// of the shipped line-deploy graph (DP8): `swarm line deploy step` runs one,
+// and a failed one comes back to the line through `swarm line deploy return`.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -19,14 +19,14 @@ import {
   LINE_DEPLOY_STEPS,
   type LineDeployProfile,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 import { resolveCastInvocation } from "./castInvocation.js";
 import type { ResolvedLineProfile } from "./lineProfile.js";
 import {
   targetFromLineDeploy,
   type DeployTarget,
   type TargetDevPush,
-} from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/deployTargets";
 
 export type DeployStageReply = {
   project: { _id: string; short_id: string | null; title: string | null };
@@ -85,7 +85,7 @@ export function deployEnv(
   for (const [k, v] of Object.entries(base))
     if (!SCRUBBED_ENV.test(k)) env[k] = v;
   for (const [k, v] of Object.entries(vars))
-    env[`CAST_DEPLOY_${k.toUpperCase()}`] = v;
+    env[`SWARM_DEPLOY_${k.toUpperCase()}`] = v;
   return env;
 }
 
@@ -130,7 +130,7 @@ export function originHead(root: string): {
 }
 
 /**
- * The commit `cast deploy --sha` names, in full, when it is on origin's default branch (fetched by originHead): a
+ * The commit `swarm deploy --sha` names, in full, when it is on origin's default branch (fetched by originHead): a
  * deploy makes only a commit of the default branch live. An error in words otherwise.
  */
 export function pinnedSha(
@@ -160,13 +160,13 @@ export function pinnedSha(
   return { sha };
 }
 
-/** The stage in words, for `cast line deploy`. */
+/** The stage in words, for `swarm line deploy`. */
 export function formatStage(s: DeployStageReply): string {
   const out: string[] = [];
   const name = s.project.title ?? s.project.short_id ?? s.project._id;
   if (!s.deploy?.command)
     out.push(
-      `${name}: no deploy stage. Add [line.deploy] command to .codecast/line.toml and publish it (cast line profile --publish).`,
+      `${name}: no deploy stage. Add [line.deploy] command to .swarm/line.toml and publish it (swarm line profile --publish).`,
     );
   else
     out.push(
@@ -191,7 +191,7 @@ export function formatStage(s: DeployStageReply): string {
         `  ${w.task_short_id ?? w.task_id}  ${w.sha.slice(0, 10)}  ${w.task_title ?? ""}`,
       );
     if (s.deploy?.command && !s.open)
-      out.push("", "Send them: cast line deploy --go");
+      out.push("", "Send them: swarm line deploy --go");
   }
   return out.join("\n");
 }
@@ -214,7 +214,7 @@ export function formatSteps(
     .join(" · ");
 }
 
-/** One deploy in words, for `cast line deploy show`. */
+/** One deploy in words, for `swarm line deploy show`. */
 export function formatDeploy(d: any): string {
   const when = (t: number | null) => (t ? new Date(t).toLocaleString() : "-");
   const out = [
@@ -284,7 +284,7 @@ export function runDeployGraph(deploy: string, root: string): number {
     {
       cwd: root,
       stdio: "inherit",
-      env: { ...process.env, CODECAST_CWD: root },
+      env: { ...process.env, SWARM_CWD: root },
     },
   );
   return ran.status ?? 1;
@@ -303,7 +303,7 @@ export function runDeployGraphAsync(
       [...prefixArgs, "workflow", "run", LINE_DEPLOY_GRAPH, "--goal", deploy],
       {
         cwd: root,
-        env: { ...process.env, CODECAST_CWD: root },
+        env: { ...process.env, SWARM_CWD: root },
         stdio: ["ignore", "pipe", "pipe"],
       },
     );
@@ -419,7 +419,7 @@ export async function runDeployStep(opts: {
     log(`${note}\n`);
     return { code: 0, note };
   }
-  const actor = d.started_by?.name ?? "cast";
+  const actor = d.started_by?.name ?? "swarm";
   let tail = "";
   const onData = (chunk: string) => {
     log(chunk);
@@ -658,8 +658,8 @@ export function jobsVerdict(
 }
 
 /**
- * `cast line deploy follow --jobs a,b`: wait for jobs of the deploy path's
- * run (CAST_DEPLOY_URL, set by the step) and exit 0 when they pass, 1 when
+ * `swarm line deploy follow --jobs a,b`: wait for jobs of the deploy path's
+ * run (SWARM_DEPLOY_URL, set by the step) and exit 0 when they pass, 1 when
  * one fails, with its failed log's tail. For a deploy path that runs its
  * own gate and rollout as jobs of one run (Union's deploy.yml), this is how
  * those jobs become the line's gate and rollout stations.
@@ -738,8 +738,8 @@ export async function followJobs(opts: {
 }
 
 /**
- * `cast line deploy ci`: wait for CI's verdict on the deploy sha
- * (CAST_DEPLOY_SHA): the newest finished run of the named workflow on that
+ * `swarm line deploy ci`: wait for CI's verdict on the deploy sha
+ * (SWARM_DEPLOY_SHA): the newest finished run of the named workflow on that
  * commit, or with no workflow named, every check run on it. Green exits 0;
  * red exits 1 with its url; no verdict within the wait exits 1.
  */
@@ -903,7 +903,7 @@ function ghCli(args: string[]): { code: number; out: string } {
 // ── any deploy target (deploys.md DP10 to DP13) ──────────────────────────────
 
 /**
- * The line's deploy sends a target .codecast/deploy.toml declares (deploys.md DP10) when `[line.deploy] target`
+ * The line's deploy sends a target .swarm/deploy.toml declares (deploys.md DP10) when `[line.deploy] target`
  * names one: that file holds the command, so the line runs the target's. A `[line.deploy] command` beside it is a
  * copy for CLIs that read only line.toml, and a copy that drifted from the target is a warning. Every reader of the
  * line's deploy goes through loadLineDeployProfile.
@@ -928,7 +928,7 @@ export async function withDeclaredTarget(
       (t) => t.name === deploy.target,
     );
   } catch {
-    // An unreadable deploy.toml leaves line.toml's own command; `cast line deploy targets` says what is wrong.
+    // An unreadable deploy.toml leaves line.toml's own command; `swarm line deploy targets` says what is wrong.
     return r;
   }
   if (!target?.command) return r;
@@ -947,7 +947,7 @@ export async function withDeclaredTarget(
   };
 }
 
-/** The checkout's line profile with its deploy resolved against .codecast/deploy.toml (withDeclaredTarget). */
+/** The checkout's line profile with its deploy resolved against .swarm/deploy.toml (withDeclaredTarget). */
 export async function loadLineDeployProfile(
   cwd?: string,
 ): Promise<ResolvedLineProfile> {
@@ -955,7 +955,7 @@ export async function loadLineDeployProfile(
   return withDeclaredTarget(loadLineProfile(cwd));
 }
 
-/** This checkout's deploy targets: the [[target]] tables of .codecast/deploy.toml, then the line profile's [line.deploy]. */
+/** This checkout's deploy targets: the [[target]] tables of .swarm/deploy.toml, then the line profile's [line.deploy]. */
 export function targetsOf(read: {
   declared: () => DeployTarget[];
   line: () =>
@@ -1003,7 +1003,7 @@ export function targetDeployProfile(
     target: t.name,
     trigger: "person",
     ...(t.live.kind !== "marker"
-      ? { live: "cast line deploy await-live $deploy" }
+      ? { live: "swarm line deploy await-live $deploy" }
       : {}),
     // A rollback puts an earlier version back: the steps a release waits on and follows with do not apply to it.
     ...(action !== "rollback"
@@ -1034,7 +1034,7 @@ export async function deployProfileFor(
       return {
         profile: null,
         root,
-        why: `No target ${d.target} in this checkout's .codecast/deploy.toml`,
+        why: `No target ${d.target} in this checkout's .swarm/deploy.toml`,
       };
     return {
       profile: targetDeployProfile(
@@ -1051,7 +1051,7 @@ export async function deployProfileFor(
     ...(profile.deploy?.command
       ? {}
       : {
-          why: "No [line.deploy] command in this checkout's .codecast/line.toml",
+          why: "No [line.deploy] command in this checkout's .swarm/line.toml",
         }),
   };
 }
@@ -1085,7 +1085,7 @@ export async function awaitLive(opts: {
   return 1;
 }
 
-/** The targets view in words, for `cast line deploy targets`. */
+/** The targets view in words, for `swarm line deploy targets`. */
 /** "just now", "3m ago", "5h ago", "2d ago". */
 function agoWords(ms: number): string {
   const m = Math.floor(Math.max(0, ms) / 60_000);
@@ -1119,7 +1119,7 @@ export function formatTargets(
   now: number = Date.now(),
 ): string {
   if (!view.targets.length)
-    return "No deploy targets published. Declare one as a [[target]] in .codecast/deploy.toml, then: cast line deploy targets --publish";
+    return "No deploy targets published. Declare one as a [[target]] in .swarm/deploy.toml, then: swarm line deploy targets --publish";
   const out: string[] = [];
   const short = (s: string | null | undefined) => (s ? s.slice(0, 9) : "-");
   for (const t of view.targets) {

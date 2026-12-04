@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -514,7 +514,7 @@ describe("declaredSettleVerdict", () => {
 });
 
 // Turn-boundary regressions (session jx71a1g, 2026-08-20): the agent declared
-// `cast state --status dormant`, a workflow subagent's activity hook flipped the
+// `swarm state --status dormant`, a workflow subagent's activity hook flipped the
 // status to working 2s later, and the settle then read the stamp as an older
 // turn's — filing the parked session under needs-input. A turn starts on
 // DELIVERED INPUT (a synced user turn), never on hook noise the session's own
@@ -1114,7 +1114,7 @@ describe("paneReconcileTarget — a parked waiting over an idle pane is re-deriv
 
 // The restart-proof turn fence: the transcript's own last delivered input,
 // read from a raw JSONL tail. Before this existed, every daemon restart read
-// pre-boot `cast state dormant|done` stamps as untrusted and the boot
+// pre-boot `swarm state dormant|done` stamps as untrusted and the boot
 // reconcile republished "idle" over 17 parked sessions' declared verdicts
 // (2026-08-31).
 describe("transcriptTailTurnStartTs", () => {

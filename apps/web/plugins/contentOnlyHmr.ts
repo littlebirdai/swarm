@@ -18,7 +18,7 @@ import { isCSSRequest, type Plugin } from "vite";
  * modules to update.
  */
 
-const PLUGIN_NAME = "codecast-content-only-hmr";
+const PLUGIN_NAME = "swarm-content-only-hmr";
 
 /** The part of a module node this decision reads. */
 export type GraphNode = {

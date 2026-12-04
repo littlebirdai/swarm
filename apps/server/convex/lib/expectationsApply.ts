@@ -11,7 +11,7 @@ import {
   proposalAnswerAction,
   proposalAnswersError,
   type ExpectationsHow,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 import { canAccessProject } from "./access";
 import { fileTrialCard, stationNodeOf, trialStationOf } from "./trialDecision";
 
@@ -213,7 +213,7 @@ export async function settleExpectationCard(
 }
 
 /**
- * The open proposal a session's own decision is about (`cast decide
+ * The open proposal a session's own decision is about (`swarm decide
  * --proposal xp-N`), or why it cannot be: the proposal must be open, in a
  * project the asker can open, and the answers must be able to settle it.
  */

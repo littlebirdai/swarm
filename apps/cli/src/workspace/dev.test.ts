@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -27,15 +27,15 @@ import { pollUntil } from "../test-helpers/pollUntil.js";
 import type { ServiceSpec, WorkspaceManifest } from "./types.js";
 
 let tmp: string;
-const savedDir = process.env.CODECAST_DIR;
+const savedDir = process.env.SWARM_DIR;
 
 beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cast-dev-"));
-  process.env.CODECAST_DIR = path.join(tmp, "state");
+  process.env.SWARM_DIR = path.join(tmp, "state");
 });
 afterAll(() => {
-  if (savedDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = savedDir;
+  if (savedDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = savedDir;
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -60,7 +60,7 @@ function manifest(
 
 const SERVER = `exec bun -e 'Bun.serve({ port: Number(process.env.PORT_WEB), fetch: () => new Response("ok") })'`;
 
-describe("cast dev engine", () => {
+describe("swarm dev engine", () => {
   test("starts a server on a free port, reuses it, reports it, stops it", async () => {
     const checkout = fs.mkdtempSync(path.join(tmp, "repo-"));
     const m = manifest({
@@ -207,7 +207,7 @@ describe("dev server detection", () => {
   });
 });
 
-describe("cast dev never calls another checkout's server its own", () => {
+describe("swarm dev never calls another checkout's server its own", () => {
   const running: ChildProcess[] = [];
   const started: Array<[DevService, string]> = [];
   afterAll(async () => {
@@ -239,7 +239,7 @@ describe("cast dev never calls another checkout's server its own", () => {
     return root;
   }
 
-  /** A server answering `body` on `port`, run from `cwd` in its own process group like cast dev's. */
+  /** A server answering `body` on `port`, run from `cwd` in its own process group like swarm dev's. */
   async function serve(
     cwd: string,
     port: number,

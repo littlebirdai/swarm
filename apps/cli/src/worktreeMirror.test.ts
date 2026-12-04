@@ -3,7 +3,7 @@ import {
   mergeWorktreesPayload,
   worktreeOfPath,
   type WorktreesPayload,
-} from "@codecast/machines/worktrees";
+} from "@swarm/machines/worktrees";
 import { beforeEach } from "bun:test";
 import {
   buildWorktreeMirror,
@@ -15,7 +15,7 @@ import {
 import type { GitRunner } from "./repoMirror";
 
 const ROOT = "/nonexistent/repo";
-const WT = `${ROOT}/.codecast/worktrees/tips-modes`;
+const WT = `${ROOT}/.swarm/worktrees/tips-modes`;
 const AGENT = `${ROOT}/.claude/worktrees/agent-a1`;
 const LAND = "/nonexistent/repo-land";
 
@@ -264,17 +264,17 @@ describe("worktreeOfPath", () => {
       root: ROOT,
       name: "agent-a1",
     });
-    expect(worktreeOfPath(".codecast/worktrees/tips-modes/app.ts")).toEqual({
-      path: ".codecast/worktrees/tips-modes",
+    expect(worktreeOfPath(".swarm/worktrees/tips-modes/app.ts")).toEqual({
+      path: ".swarm/worktrees/tips-modes",
       root: "",
       name: "tips-modes",
     });
-    expect(worktreeOfPath(`${AGENT}/.codecast/worktrees/inner`)).toEqual({
-      path: `${AGENT}/.codecast/worktrees/inner`,
+    expect(worktreeOfPath(`${AGENT}/.swarm/worktrees/inner`)).toEqual({
+      path: `${AGENT}/.swarm/worktrees/inner`,
       root: AGENT,
       name: "inner",
     });
     expect(worktreeOfPath(`${ROOT}/apps/web`)).toBeNull();
-    expect(worktreeOfPath(`${ROOT}/.codecast/worktrees`)).toBeNull();
+    expect(worktreeOfPath(`${ROOT}/.swarm/worktrees`)).toBeNull();
   });
 });

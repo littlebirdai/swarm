@@ -129,7 +129,7 @@ describe("archiveRefusal", () => {
 });
 
 describe("wantsReinstall", () => {
-  it("cast desktop-update --force reinstalls", () => {
+  it("swarm desktop-update --force reinstalls", () => {
     expect(wantsReinstall({ force: true })).toBe(true);
   });
 
@@ -146,7 +146,7 @@ describe("wantsReinstall", () => {
 // The app's quit helper (electron main.js spawnUpdateSwap) and the daemon's
 // forced swap both run the moment the app exits. They shared one staging
 // folder, and a helper rename during the daemon's copy installed a half-copied
-// bundle: "Codecast is damaged" (2026-09-24).
+// bundle: "Swarm is damaged" (2026-09-24).
 describe("swap beside the app's own quit helper", () => {
   const bundle = (dir: string, name: string, tag: string) => {
     const app = path.join(dir, name);
@@ -198,7 +198,7 @@ describe("swap beside the app's own quit helper", () => {
   };
 
   it("stages under names the app's updater never uses", () => {
-    const p = stagingPaths("/Applications/Codecast.app");
+    const p = stagingPaths("/Applications/Swarm.app");
     expect(new Set([p.incoming, p.old, p.appIncoming, p.appOld]).size).toBe(4);
   });
 
@@ -207,18 +207,15 @@ describe("swap beside the app's own quit helper", () => {
     async () => {
       for (const delay of [0, 0.05, 0.15, 0.3]) {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), "desk-swap-"));
-        const appPath = bundle(dir, "Codecast.app", "old");
-        bundle(dir, ".Codecast.app.incoming", "new"); // the app staged it
+        const appPath = bundle(dir, "Swarm.app", "old");
+        bundle(dir, ".Swarm.app.incoming", "new"); // the app staged it
         const fresh = bundle(dir, "fresh.app", "new"); // the daemon's verified copy
         const helper = appHelper(appPath, delay);
         await waitForAppSwap(appPath, { pollMs: 20 });
         if (!complete(appPath, "new")) swapInBundle(fresh, appPath);
         await helper;
         expect(complete(appPath, "new")).toBe(true);
-        expect(fs.readdirSync(dir).sort()).toEqual([
-          "Codecast.app",
-          "fresh.app",
-        ]);
+        expect(fs.readdirSync(dir).sort()).toEqual(["Swarm.app", "fresh.app"]);
         fs.rmSync(dir, { recursive: true, force: true });
       }
     },
@@ -227,8 +224,8 @@ describe("swap beside the app's own quit helper", () => {
 
   it("clears a staged bundle no helper will ever move", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "desk-swap-"));
-    const appPath = bundle(dir, "Codecast.app", "old");
-    bundle(dir, ".Codecast.app.incoming", "new");
+    const appPath = bundle(dir, "Swarm.app", "old");
+    bundle(dir, ".Swarm.app.incoming", "new");
     expect(await waitForAppSwap(appPath, { timeoutMs: 100, pollMs: 20 })).toBe(
       false,
     );
@@ -245,12 +242,12 @@ describe("swapInBundle", () => {
       const fresh = path.join(dir, "fresh.app");
       fs.mkdirSync(path.join(fresh, "Contents"), { recursive: true });
       fs.writeFileSync(path.join(fresh, "Contents", "Info.plist"), "new");
-      const appPath = path.join(dir, "Codecast.app");
+      const appPath = path.join(dir, "Swarm.app");
       swapInBundle(fresh, appPath);
       expect(
         fs.readFileSync(path.join(appPath, "Contents", "Info.plist"), "utf8"),
       ).toBe("new");
-      expect(fs.readdirSync(dir).sort()).toEqual(["Codecast.app", "fresh.app"]);
+      expect(fs.readdirSync(dir).sort()).toEqual(["Swarm.app", "fresh.app"]);
       fs.rmSync(dir, { recursive: true, force: true });
     },
   );

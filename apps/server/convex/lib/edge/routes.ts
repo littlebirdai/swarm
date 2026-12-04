@@ -30,7 +30,7 @@ import {
   type EventsAppendResponse,
   type HeartbeatResponse,
   type HelloResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type { FunctionArgs, HttpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
@@ -52,7 +52,7 @@ const policy = {
   capabilities: ["heartbeat"],
 };
 function parkingBudgetBytes(): number | undefined {
-  const value = Number(process.env.CODECAST_EDGE_MEMORY_PARKING_BYTES);
+  const value = Number(process.env.SWARM_EDGE_MEMORY_PARKING_BYTES);
   if (
     !Number.isSafeInteger(value) ||
     value <= 0 ||

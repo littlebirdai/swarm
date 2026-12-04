@@ -5,7 +5,7 @@
 module.exports = {
   type: "widget",
   name: "CodecastWidget",
-  displayName: "Codecast",
+  displayName: "Swarm",
   bundleIdentifier: ".widget",
   // ActivityKit rendering needs 16.2; the app itself targets 16.0 and simply
   // ships no strip on 16.0 / 16.1.

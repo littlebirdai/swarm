@@ -13,7 +13,7 @@ import { closeDomWindow } from "../../../../../../test-helpers/domGlobals";
 setDefaultTimeout(60_000);
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/line?view=line",
+  url: "https://local.swarm.littlebird.ai/line?view=line",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({

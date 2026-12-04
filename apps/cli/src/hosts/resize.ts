@@ -1,12 +1,12 @@
 /**
- * `cast hosts resize`: change a Linux host's instance type. EC2 changes a
+ * `swarm hosts resize`: change a Linux host's instance type. EC2 changes a
  * type only on a stopped instance, so this stops the host (ending every
  * session running on it), changes the type, and starts it again when it was
  * awake. Without --yes it prints what would happen and changes nothing.
  */
 
 import type { Command } from "commander";
-import { CLOUD_HOST_SIZES } from "@codecast/cloud-hosts/cloudHostReport";
+import { CLOUD_HOST_SIZES } from "@swarm/cloud-hosts/cloudHostReport";
 import {
   describeInstance,
   ensureUp,
@@ -122,7 +122,7 @@ export function registerHostResizeCommand(
     .option("--yes", "Do it; without this, print what would happen")
     .action(async (id: string, o: { type: string; yes?: boolean }) => {
       const host = readHosts().find((h) => h.id === id);
-      if (!host) throw new Error(`no registered host ${id} (cast hosts ls)`);
+      if (!host) throw new Error(`no registered host ${id} (swarm hosts ls)`);
       const inst = describeInstance(host);
       if (inst?.InstanceType === o.type) {
         console.log(`${id} is already ${o.type}`);

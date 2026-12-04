@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import type { RelayGrantClaims } from "@codecast/relay-contract";
+import type { RelayGrantClaims } from "@swarm/relay-contract";
 
 export function signTestPayload(key: Uint8Array, base64url: string) {
   const message = `v1.${base64url}`;

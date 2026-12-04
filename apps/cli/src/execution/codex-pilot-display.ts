@@ -1,6 +1,6 @@
-import type { CanonicalEvent } from "@codecast/edge-contract";
-import type { RawProviderFrame } from "@codecast/provider-adapter";
-import type { CodexTurnError } from "@codecast/agent-clients/apiErrorBanner";
+import type { CanonicalEvent } from "@swarm/edge-contract";
+import type { RawProviderFrame } from "@swarm/provider-adapter";
+import type { CodexTurnError } from "@swarm/agent-clients/apiErrorBanner";
 import {
   threadItemToMessage,
   threadItemsToMessages,

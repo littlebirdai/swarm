@@ -38,7 +38,7 @@ await seedCachedSession(SESSION, "Publish the launch report", [
     content: [
       "Published it here:",
       "",
-      `https://codecast.sh/a/${SLUG}`,
+      `https://swarm.littlebird.ai/a/${SLUG}`,
       "",
       "The prototype is a Claude artifact:",
       "",
@@ -60,7 +60,7 @@ test("a published page, a Claude artifact and a link render in a message with ev
     expect(describeFailures(page)).toBe("");
     const html = page.container.innerHTML;
     // The published page: its card links the public address and frames it.
-    expect(html).toContain(`href="https://codecast.sh/a/${SLUG}"`);
+    expect(html).toContain(`href="https://swarm.littlebird.ai/a/${SLUG}"`);
     expect(
       [...page.container.querySelectorAll("iframe")].some((f) =>
         f.getAttribute("src")?.includes(SLUG),

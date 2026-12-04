@@ -37,7 +37,7 @@ export function DeviceSettingsFrame({
         <SettingsSection title={title} icon={icon} padded>
           <p className="text-center text-sm text-sol-text-muted">
             No devices yet. Start the daemon with{" "}
-            <code className="font-mono text-sol-text">cast daemon</code> on a
+            <code className="font-mono text-sol-text">swarm daemon</code> on a
             machine to manage it here.
           </p>
         </SettingsSection>
@@ -58,8 +58,8 @@ export function DeviceSettingsFrame({
         <SettingsSection title={title} icon={icon} padded>
           <p className="text-sm text-sol-text-muted">
             This machine&apos;s CLI is too old to report this. Update it with{" "}
-            <code className="font-mono text-sol-text">cast update</code>, and it
-            will show up here.
+            <code className="font-mono text-sol-text">swarm update</code>, and
+            it will show up here.
           </p>
         </SettingsSection>
       )}

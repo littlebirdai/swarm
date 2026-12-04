@@ -1,7 +1,7 @@
 // Meeting bots: a Recall.ai bot attends a meeting on another platform (Zoom,
 // Google Meet, Teams, Webex, GoTo) and the meeting becomes an ordinary
-// codecast call. The call is a transcripts row under `meet:<meet_id>`, so the
-// calls page, `cast calls`, summaries, action items, call_ended triggers and
+// swarm call. The call is a transcripts row under `meet:<meet_id>`, so the
+// calls page, `swarm calls`, summaries, action items, call_ended triggers and
 // live agent feeds all work on it unchanged; what is particular to a meeting
 // bot lives here and in lib/recall.ts.
 //
@@ -13,7 +13,7 @@
 //   realtime webhook    each finished line a person said, by speaker
 //   (both webhooks live in meetingBotsHttp.ts)
 // The sender owns the call (transcripts.canReadCall); a teammate Recall
-// matched by email is filed under their codecast id and reads it too.
+// matched by email is filed under their swarm id and reads it too.
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import {
@@ -25,7 +25,7 @@ import {
 } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { meetRoomKey, parseRoomKey } from "@codecast/calls/callRoomKeys";
+import { meetRoomKey, parseRoomKey } from "@swarm/calls/callRoomKeys";
 import { callsOffReason, recRoutingTeam } from "./callRooms";
 import {
   beginCallRecord,
@@ -245,7 +245,7 @@ export const send = mutation({
   },
 });
 
-/** `cast call join <url>`: from a session, the meeting's words feed that
+/** `swarm call join <url>`: from a session, the meeting's words feed that
  *  session live, the way a session's own huddle does. */
 export const cliSend = mutation({
   args: {
@@ -593,7 +593,7 @@ export const applyStatus = internalMutation({
 });
 
 /** Who said a line: the teammate whose email Recall matched (a calendar
- *  invitee), filed under their codecast id so the call is theirs to read,
+ *  invitee), filed under their swarm id so the call is theirs to read,
  *  else the name the meeting showed under an id stable for this bot. */
 async function speakerOf(
   ctx: any,
@@ -705,7 +705,7 @@ type RecallRecording = {
 
 /** Copy the meeting's mixed video from Recall into the recordings bucket and
  *  file it as the call's video (a ready composite call_recordings row), so
- *  the call page plays it and `cast call snap` reads frames from it the way
+ *  the call page plays it and `swarm call snap` reads frames from it the way
  *  it does a huddle's. Recall's own copy expires after a week. */
 export const saveVideo = internalAction({
   args: { id: v.id("meeting_bots") },
@@ -865,7 +865,7 @@ export const recordVideo = internalMutation({
 const ECHO_WINDOW = 20;
 
 /** A line someone wrote in the meeting's own chat: it joins the call's chat
- *  under the name the meeting showed (or their codecast name when Recall
+ *  under the name the meeting showed (or their swarm name when Recall
  *  matched them to a teammate), and reaches the agents fed the call, the way
  *  a line typed in a huddle's chat does. The bot's own messages are dropped. */
 export const applyChatLine = internalMutation({

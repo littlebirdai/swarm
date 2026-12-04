@@ -2,7 +2,7 @@
 
 import type { PageComment, ThreadRead } from "./threadsTypes";
 import type { Doc, Id } from "./_generated/dataModel";
-import { parseCodeThreadRootKey } from "@codecast/comments";
+import { parseCodeThreadRootKey } from "@swarm/comments";
 import { plainPreview } from "./chatText";
 import { canAccessComment, codeThreadRows } from "./codeComments";
 import {
@@ -149,7 +149,7 @@ function isOthersCodeComment(
   c: Doc<"review_comments">,
   userId: Id<"users">,
 ): boolean {
-  // A GitHub or agent row has no codecast author; it is always news.
+  // A GitHub or agent row has no swarm author; it is always news.
   return !c.author_user_id || String(c.author_user_id) !== String(userId);
 }
 

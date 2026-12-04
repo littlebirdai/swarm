@@ -19,7 +19,7 @@ import {
   replyText,
   type SurfaceRequest,
 } from "./lib/anthropic";
-import { REDIRECT_PATTERN } from "@codecast/messages/redirectWords";
+import { REDIRECT_PATTERN } from "@swarm/messages/redirectWords";
 
 type OutcomeType = "shipped" | "progress" | "blocked" | "unknown";
 type InsightGenStatus = {
@@ -143,7 +143,7 @@ export type InsightMessageRow = {
  * chronological order: the user and assistant turns, each cut to 500
  * characters, sampled to the first 8 and the last 10, plus the tool names seen.
  * A user turn in the cut middle that reads as a redirect (REDIRECT_PATTERN,
- * the words cast-lessons searches for) is kept in place, so the corrections
+ * the words swarm-lessons searches for) is kept in place, so the corrections
  * the insight extracts are not lost to the sampling.
  */
 export function selectInsightContext(

@@ -54,8 +54,8 @@ import {
   guestNoticeLines,
   noticeNews,
   type GuestNotice,
-} from "@codecast/calls/callGuests";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/calls/callGuests";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { Button } from "../../../components/ui/button";
 
 // The call, for a guest: the member's stage (StageViews: the same tiles, the
@@ -105,7 +105,7 @@ export function GuestInCall({
    *  overruled the media where they disagree (guestMediaEnding). The call's
    *  own reason when absent. */
   ended?: CallSnapshot["ended"];
-  /** The page lost touch with codecast's server (the media may be fine). */
+  /** The page lost touch with swarm's server (the media may be fine). */
   serverTrouble: boolean;
   /** The room let them in while they were looking at another tab, so the
    *  page walked them in with the microphone and camera off. */
@@ -387,7 +387,7 @@ export function GuestInCall({
       )}
       {serverTrouble && !out && (
         <Banner tone="yellow" icon={<CloudOff className="h-3.5 w-3.5" />}>
-          Lost touch with codecast for a moment. The call itself is still
+          Lost touch with swarm for a moment. The call itself is still
           connected.
         </Banner>
       )}

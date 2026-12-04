@@ -1,6 +1,6 @@
 # Where these fixtures came from
 
-They characterize `cast install <slug>`: what it writes, byte for byte, for
+They characterize `swarm install <slug>`: what it writes, byte for byte, for
 every slug in `SNIPPET_CATALOG`. They are not a specification. Nothing here says
 the recorded output is right — only that it is what the CLI produced at the
 commit named below, so the next change to it has to be argued for in a diff.
@@ -21,7 +21,7 @@ output the rewrite is supposed to be measured against, which proves nothing.
 
 ```
 git archive 6544b1e4d | tar -x -C /tmp/head-baseline
-# mirror node_modules by symlink, with @codecast/shared pointed at the extraction
+# mirror node_modules by symlink, with @swarm/shared pointed at the extraction
 cd apps/cli
 UPDATE_GOLDEN=1 GOLDEN_CLI_ROOT=/tmp/head-baseline/apps/cli \
 GOLDEN_SLUGS=memory,messaging,forks,tasks,triggers,workflows,visual,publish,state,orchestration \
@@ -42,7 +42,7 @@ survived. The whole difference is in eight markdown files:
 
 | File | Change |
 |---|---|
-| `fresh/memory.md`, `existing/memory.md` | content: `cast link <id>` became `cast link [id]`, plus a new line for `cast link` with no arguments |
+| `fresh/memory.md`, `existing/memory.md` | content: `swarm link <id>` became `swarm link [id]`, plus a new line for `swarm link` with no arguments |
 | `existing/{messaging,forks,tasks,triggers,workflows,state}.md` | position only: the shared `## Referencing objects` block is now refreshed where it already sat, instead of being cut and re-appended at end of file |
 
 The move is the point of the rewrite. The old writer removed the existing block
@@ -77,7 +77,7 @@ a repeat install is byte-identical rather than merely equivalent.
 
 `UPDATE_GOLDEN=1 bun test src/install.golden.test.ts` rewrites the current era in
 place; `GOLDEN_SLUGS=<slug>,<slug>` narrows it to named slugs. Re-record only
-when you meant to change what `cast install` writes, and show the fixture diff in
+when you meant to change what `swarm install` writes, and show the fixture diff in
 the same commit as the change that caused it — a fixture updated on its own is
 indistinguishable from a regression that was goldened away.
 

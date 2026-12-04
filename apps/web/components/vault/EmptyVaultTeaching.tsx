@@ -12,7 +12,7 @@ export function EmptyVaultTeaching() {
         project, point the CLI at it:
       </div>
       <pre className="text-[13px] bg-sol-bg-alt border border-sol-border/30 rounded px-4 py-2 text-sol-text">
-        cast files add ~/notes
+        swarm files add ~/notes
       </pre>
       <div className="text-xs text-sol-text-dim max-w-md">
         Files stay on your machine — the browser reads them directly from the

@@ -6,7 +6,7 @@ import { BlogNav, Terminal, Cmd, SOL, H2, P, Code } from "../blogChrome";
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Genuine output from the codecast checkout on 2026-10-07: `cast diff --turns`
+// Genuine output from the swarm checkout on 2026-10-07: `cast diff --turns`
 // and `--turn` on a real session in this repository, and `git log` on the
 // snapshot chain the daemon keeps. The turn list is trimmed; every omission is
 // marked with an editorial "…". No command here changed anything.
@@ -111,14 +111,14 @@ export default function TreeAtTheEndOfEveryTurnPost() {
           >
             A transcript shows the edits an agent made with its editing tools.
             It never sees what a shell command, a formatter or a person changed.
-            Codecast now records the whole working tree at the end of every
-            turn, as git commits you can diff and rewind to.
+            Swarm now records the whole working tree at the end of every turn,
+            as git commits you can diff and rewind to.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -139,10 +139,10 @@ export default function TreeAtTheEndOfEveryTurnPost() {
           introduced the thing that broke is unanswerable from the record.
         </P>
         <P>
-          The working tree is the only ground truth. So codecast now records the
+          The working tree is the only ground truth. So swarm now records the
           tree itself, at the end of every turn, as a git commit of the
           checkout. The idea is taken whole from Zed&apos;s Delta, which records
-          every edit from every source; codecast gets the same history from git,
+          every edit from every source; swarm gets the same history from git,
           for a fraction of the cost, and the objects never leave your own
           repository.
         </P>
@@ -280,7 +280,7 @@ export default function TreeAtTheEndOfEveryTurnPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -310,17 +310,17 @@ export default function TreeAtTheEndOfEveryTurnPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          The five terminal captures are genuine output from the codecast
-          checkout on 2026-10-07: <Code>cast diff --turns</Code> and{" "}
-          <Code>--turn</Code> on a real session in this repository, and{" "}
-          <Code>git log</Code> on the snapshot chain the daemon keeps. The turn
-          list keeps six of sixty-four rows, the patch keeps its first hunk, and
-          the git log drops nothing; each omission is marked <Code>…</Code>. The
-          rewind command is shown as a command only and was not run: the
-          previous post measured an acquire on this machine at twenty minutes.
-          The timings in the cost section are from the feature&apos;s own design
-          document, measured on 2026-10-06 on this repository. No screenshot:
-          the feature lives in the terminal and in git.
+          The five terminal captures are genuine output from the swarm checkout
+          on 2026-10-07: <Code>cast diff --turns</Code> and <Code>--turn</Code>{" "}
+          on a real session in this repository, and <Code>git log</Code> on the
+          snapshot chain the daemon keeps. The turn list keeps six of sixty-four
+          rows, the patch keeps its first hunk, and the git log drops nothing;
+          each omission is marked <Code>…</Code>. The rewind command is shown as
+          a command only and was not run: the previous post measured an acquire
+          on this machine at twenty minutes. The timings in the cost section are
+          from the feature&apos;s own design document, measured on 2026-10-06 on
+          this repository. No screenshot: the feature lives in the terminal and
+          in git.
         </p>
       </article>
     </main>

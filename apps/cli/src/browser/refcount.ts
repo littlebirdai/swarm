@@ -1,5 +1,5 @@
 /**
- * Shared-fate ownership: who is holding the browser open, and what `cast
+ * Shared-fate ownership: who is holding the browser open, and what `swarm
  * browser stop` may therefore do.
  *
  * One browser serves every agent on the machine, so "stop" cannot mean "kill
@@ -10,11 +10,11 @@
  * browser down. `--force` restores the old shared-fate behaviour, naming who
  * it hits.
  *
- * Two engines drive `cast browser`, so the decision is split in two layers.
+ * Two engines drive `swarm browser`, so the decision is split in two layers.
  * `decideStop` is the engine-agnostic core: given who else holds and who is
  * asking, what happens. Below it, the built-in engine derives holders from
  * its tab-ownership map (`tabsBySession` — the same map that marks `*` and
- * `~` in `cast browser tabs`, deliberately not a second registry) stamped
+ * `~` in `swarm browser tabs`, deliberately not a second registry) stamped
  * with when each holder last acted. The agent-browser engine pins one tab
  * per session and closes only that on `stop` (cliEngine.ts), so it needs no
  * holder count of its own.

@@ -273,7 +273,7 @@ function makePublishCtx(
       const name = getFunctionName(fn as never);
       mutations.push({ name, args });
       return {
-        url: "https://codecast.sh/a/fresh",
+        url: "https://swarm.littlebird.ai/a/fresh",
         version: 1,
         updated: false,
         owner_key: "ok",
@@ -331,7 +331,7 @@ describe("publish route evidence binding", () => {
     });
     expect(stored).toHaveLength(1);
     expect(await res.json()).toMatchObject({
-      url: "https://codecast.sh/a/fresh",
+      url: "https://swarm.littlebird.ai/a/fresh",
       evidence: { task: "ct-1", plan: null, station: "in_progress" },
     });
   });

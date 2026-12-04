@@ -3,7 +3,7 @@ import {
   DEFAULT_MAX_CONCURRENT_HANDLERS,
   SupervisorBus,
   type BusMessage,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -69,7 +69,7 @@ export class TranscriptIngest extends Context.Service<
     ): void;
     stopAllSyncs(): void;
   }
->()("@codecast/transcript-ingest/TranscriptIngest") {
+>()("@swarm/transcript-ingest/TranscriptIngest") {
   static layer(options: TranscriptIngestOptions = {}) {
     return Layer.effect(
       TranscriptIngest,
@@ -322,7 +322,7 @@ export class TranscriptIngest extends Context.Service<
   }
 }
 
-export { SupervisorBus } from "@codecast/edge-supervisor/effect";
+export { SupervisorBus } from "@swarm/edge-supervisor/effect";
 export {
   TranscriptUplinkBridge,
   TranscriptUplinkBridgeError,

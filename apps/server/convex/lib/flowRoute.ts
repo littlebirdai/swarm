@@ -12,8 +12,8 @@
 //
 // Pure, so the run start (workflows.lineRouteFor), the sweep's admission
 // (liveFlows.planLiveFlow) and the flow map name each problem's lane alike.
-import { flowGraphAttr } from "@codecast/flows/flowPool";
-import { JUDGE_CASE_SOURCE } from "@codecast/judges/judgeReview";
+import { flowGraphAttr } from "@swarm/flows/flowPool";
+import { JUDGE_CASE_SOURCE } from "@swarm/judges/judgeReview";
 
 /** The fields of a workflows row the route reads. */
 export type FlowRouteRow = {
@@ -43,7 +43,7 @@ export const NO_JUDGE_FLOW = "no judge flow";
 
 /** An `extends` that names a file (a path, or a .cast), not a library flow by slug. */
 export const isExtendsPath = (ext: string) =>
-  ext.includes("/") || ext.endsWith(".cast");
+  ext.includes("/") || ext.endsWith(".swarm");
 
 /** The checkout file an `extends` path names, read from the row's own file; null for none or a slug. */
 export function extendsFile(

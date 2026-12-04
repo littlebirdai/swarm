@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
-import type { OwnedSession } from "@codecast/provider-contract";
+} from "@swarm/edge-contract";
+import type { OwnedSession } from "@swarm/provider-contract";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { bindingFor, fixture } from "./codex-owned-pilot-fixture.js";

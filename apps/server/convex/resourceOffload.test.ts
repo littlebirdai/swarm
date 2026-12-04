@@ -4,7 +4,7 @@ import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import schema from "./schema";
 import { storeResourceSnapshot } from "./machineResources";
-import type { MachineResourceSnapshot } from "@codecast/machines/systemResources";
+import type { MachineResourceSnapshot } from "@swarm/machines/systemResources";
 
 setDefaultTimeout(60_000);
 

@@ -1,4 +1,4 @@
-// `cast handoff --to <agent>` — hand this session's work to a NEW session on
+// `swarm handoff --to <agent>` — hand this session's work to a NEW session on
 // another agent or model. The server (handoff.start over /cli/handoff) does
 // the brief, the prompt, the spawn and the link; this module holds the pure
 // flag logic and the roster so index.ts stays a thin caller and tests need no
@@ -11,8 +11,8 @@ import {
   parseExecutionAgentClientId,
   toConvexAgentType,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { describeAgentRun } from "@codecast/messages/handoffPrompt";
+} from "@swarm/agent-clients/agentClients";
+import { describeAgentRun } from "@swarm/messages/handoffPrompt";
 
 export interface HandoffFlags {
   to?: string;
@@ -118,7 +118,7 @@ type Colors = {
   reset: string;
 };
 
-/** The roster, in the shape `cast spawn` prints, plus the one instruction the source agent needs. */
+/** The roster, in the shape `swarm spawn` prints, plus the one instruction the source agent needs. */
 export function formatHandoffRoster(
   r: HandoffStartResult,
   c: Colors,
@@ -133,7 +133,7 @@ export function formatHandoffRoster(
     `${c.green}✓${c.reset} handed off ${c.cyan}${r.source.short_id}${c.reset} → ${c.cyan}${s.short_id}${c.reset} on ${c.bold}${describeAgentRun(s.agent_type, s.model)}${c.reset} in ${c.dim}${dir}${c.reset} — in your inbox`,
     `  ${c.dim}brief: ${r.brief_source === "model" ? "model-written" : "fallback (no model brief; assembled from the pinned state and last message)"}${c.reset}`,
     `  ${c.dim}source state pinned done: "Handed off to ${s.short_id} on ${describeAgentRun(s.agent_type, s.model)}"${c.reset}`,
-    `  ${c.yellow}End your turn now.${c.reset} ${s.short_id} continues the work; ${c.dim}cast read ${s.short_id}${c.reset} follows it.`,
+    `  ${c.yellow}End your turn now.${c.reset} ${s.short_id} continues the work; ${c.dim}swarm read ${s.short_id}${c.reset} follows it.`,
   ];
   return lines.join("\n");
 }

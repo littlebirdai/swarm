@@ -11,9 +11,9 @@ import {
 } from "./cloudWakeAws";
 import {
   castCredentials,
-  castMachineCapacityLeft,
-  castMachineWakeHost,
-} from "./lib/castMachineAws";
+  swarmMachineCapacityLeft,
+  swarmMachineWakeHost,
+} from "./lib/swarmMachineAws";
 
 type WakeCtx = {
   db: any;
@@ -27,7 +27,7 @@ const refs = () => (internal as any).cloudWake;
 
 export function configuredCloudWakeHosts() {
   try {
-    return parseCloudWakeAllowlist(process.env.CAST_CLOUD_WAKE_HOSTS);
+    return parseCloudWakeAllowlist(process.env.SWARM_CLOUD_WAKE_HOSTS);
   } catch {
     console.warn("cloud_wake_invalid_allowlist");
     return [];
@@ -42,7 +42,7 @@ export function serverOwnsCloudWake(
 }
 
 /** The host this backend wakes for a device: an allowlisted one
- *  (CAST_CLOUD_WAKE_HOSTS), or a cast machine (castMachines.ts). */
+ *  (SWARM_CLOUD_WAKE_HOSTS), or a swarm machine (swarmMachines.ts). */
 async function serverWakeHost(
   ctx: WakeCtx,
   ownerUserId: string,
@@ -54,7 +54,7 @@ async function serverWakeHost(
     deviceId,
   );
   if (listed) return { host: listed, cast: false };
-  const cast = await castMachineWakeHost(ctx, ownerUserId, deviceId);
+  const cast = await swarmMachineWakeHost(ctx, ownerUserId, deviceId);
   return cast ? { host: cast, cast: true } : undefined;
 }
 
@@ -273,7 +273,7 @@ export async function performCloudWake(
   ctx: any,
   args: WakeRequest,
   start = startCloudInstance,
-  capacityLeft = castMachineCapacityLeft,
+  capacityLeft = swarmMachineCapacityLeft,
 ): Promise<
   | { claimed: false; reason: string }
   | { claimed: true; error?: string; retryable?: boolean; requestId?: string }
@@ -282,14 +282,14 @@ export async function performCloudWake(
   if (!claimed.claimed) return claimed;
   let outcome: { error?: string; retryable?: boolean; requestId?: string };
   try {
-    // A cast machine wakes on codecast's cast-machine keys, and only while
-    // the running cap has room (castMachineAws.ts).
+    // A swarm machine wakes on swarm's cast-machine keys, and only while
+    // the running cap has room (swarmMachineAws.ts).
     const credentials = claimed.cast
       ? castCredentials()
       : {
-          accessKeyId: process.env.CAST_CLOUD_WAKE_AWS_ACCESS_KEY_ID,
-          secretAccessKey: process.env.CAST_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY,
-          sessionToken: process.env.CAST_CLOUD_WAKE_AWS_SESSION_TOKEN,
+          accessKeyId: process.env.SWARM_CLOUD_WAKE_AWS_ACCESS_KEY_ID,
+          secretAccessKey: process.env.SWARM_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY,
+          sessionToken: process.env.SWARM_CLOUD_WAKE_AWS_SESSION_TOKEN,
         };
     if (!credentials?.accessKeyId || !credentials.secretAccessKey)
       throw new CloudWakeAwsError("MissingCredentials");
@@ -484,7 +484,7 @@ export async function requestRemoteWake(
   if (!owner) return false;
   // A row still waiting for a laptop to prepare the host has nothing for the
   // host to do yet: its pending first message is the laptop's work, and
-  // `cast cloud start` wakes the box itself (ensureUp).
+  // `swarm cloud start` wakes the box itself (ensureUp).
   if (conversation?.cloud_placement === "pending") return false;
   const device = await ctx.db
     .query("devices")

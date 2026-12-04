@@ -1,4 +1,4 @@
-import { STATUSLINE_HOOK_SCRIPT } from "./codecastOwned.js";
+import { STATUSLINE_HOOK_SCRIPT } from "./swarmOwned.js";
 import { HOOK_STATE_DIR } from "./config/configDir.js";
 // Claude Code's statusLine command -> codecast daemon, for LIVE account usage,
 // and the one line the terminal gets back for it.
@@ -46,11 +46,11 @@ import { HOOK_STATE_DIR } from "./config/configDir.js";
 //      the line a throttled tick reprints is at most one interval stale, which
 //      is the cadence of the feed itself.
 //
-// Transport is the loopback port in ~/.codecast/hook-port, exactly as
-// codecast-status.sh reads it, so there is one answer to "where is the daemon".
+// Transport is the loopback port in ~/.swarm/hook-port, exactly as
+// swarm-status.sh reads it, so there is one answer to "where is the daemon".
 //
 // The stamp that carries the throttle and the drawn line lives beside it, in
-// ~/.codecast/statusline/, and never in $TMPDIR: it names the account and its
+// ~/.swarm/statusline/, and never in $TMPDIR: it names the account and its
 // usage, and on a shared Linux box /tmp is world readable and its paths are
 // guessable. Under a 0700 directory nobody else can read it, plant a symlink at
 // its path, or race the write.
@@ -72,7 +72,7 @@ export const STATUSLINE_STAMP_DIR = "statusline";
  *  is refreshed on the same tick, so it is never staler than this. */
 export const STATUSLINE_MIN_POST_INTERVAL_S = 15;
 
-export const CODECAST_STATUSLINE_HOOK = `#!/bin/sh
+export const SWARM_STATUSLINE_HOOK = `#!/bin/sh
 # Forwards Claude Code's live rate_limits to the codecast daemon and draws them
 # as one plain line: account, session window, weekly window, reset times.
 
@@ -92,9 +92,9 @@ done
 # Empty means the session runs on the machine's keychain login, which is what
 # the daemon assumes when the field is absent. Anything that could not be a
 # profile name is dropped rather than sanitized: it goes in a URL and on screen.
-case "\${CODECAST_CC_ACCOUNT:-}" in
+case "\${SWARM_CC_ACCOUNT:-}" in
   ''|*[!A-Za-z0-9._-]*) cc_account= ;;
-  *) cc_account=$CODECAST_CC_ACCOUNT ;;
+  *) cc_account=$SWARM_CC_ACCOUNT ;;
 esac
 # Bounded so the drawn line stays inside the cache guard below: a line longer
 # than that is rejected when it is read back, and the tick that reprints it
@@ -270,7 +270,7 @@ cc_port=
 cc_token=
 if [ -n "$cc_post" ]; then
   [ -f "$CC_DIR/hook-port" ] && IFS= read -r cc_port <"$CC_DIR/hook-port" 2>/dev/null
-  # CODECAST_HOOK_TOKEN: proves this post came from a statusline this user
+  # SWARM_HOOK_TOKEN: proves this post came from a statusline this user
   # installed. The daemon greps this marker to tell an upgraded script from one
   # written before the route needed a token (hookAdmission.ts).
   [ -f "$CC_DIR/hook-token" ] && IFS= read -r cc_token <"$CC_DIR/hook-token" 2>/dev/null

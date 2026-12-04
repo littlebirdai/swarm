@@ -1,1 +1,1 @@
-export * from "@codecast/comments/quote-format";
+export * from "@swarm/comments/quote-format";

@@ -1,7 +1,7 @@
 // The team machines on the viewer's teams (teamHosts.list) — store-fed. Mount
 // it where a surface shows them; components read the teamMachines key.
 import { useCallback } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { useConvexSync } from "./useConvexSync";
 import { useQueryNoThrow } from "./useQueryNoThrow";

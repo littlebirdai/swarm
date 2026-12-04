@@ -7,7 +7,7 @@ import {
   elementBounds,
   unionBox,
   type Box,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import type { BoardCamera } from "./useBoardCamera";
 import type { BoardEl } from "./boardTypes";
 import { colorToken, stickyFill } from "./boardColors";

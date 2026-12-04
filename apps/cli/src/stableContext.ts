@@ -1,5 +1,5 @@
 // Stable-context building + recording, shared by the two injection paths:
-//   - `cast stable-context` (the SessionStart hook for Claude Code) — resolves
+//   - `swarm stable-context` (the SessionStart hook for Claude Code) — resolves
 //     env overrides, prints the block to stdout, records what it injected.
 //   - the daemon's Codex threadStart (developerInstructions) — same builder,
 //     records directly against the conversation it is spawning.
@@ -15,15 +15,15 @@ import {
   type StableContextData,
   type StableContextItem,
   type StableFeedMode,
-} from "@codecast/snippets/stableContext";
-import { type StableMode } from "@codecast/snippets/snippets";
+} from "@swarm/snippets/stableContext";
+import { type StableMode } from "@swarm/snippets/snippets";
 import { formatFeedResults } from "./formatter.js";
 import { resolveSiteUrl } from "./config/types.js";
 import type { PushedPoolRow } from "./workflow/flowPool.js";
 import { fetchMappedProjects, teamForDirectory } from "./directoryTeam.js";
-import { orgContextBlock, type OrgWhere } from "@codecast/messages/orgWhere";
-import { fitProjectContextBlock } from "@codecast/projects/projectContext";
-import { restoresTaskContext } from "@codecast/tasks/resumeSources";
+import { orgContextBlock, type OrgWhere } from "@swarm/messages/orgWhere";
+import { fitProjectContextBlock } from "@swarm/projects/projectContext";
+import { restoresTaskContext } from "@swarm/tasks/resumeSources";
 import { formatModGuide } from "./mods/guide.js";
 import { defaultConfigDir } from "./config/configDir.js";
 import { resolveCastInvocation } from "./castInvocation.js";
@@ -355,7 +355,7 @@ const DIR_BLOCK_MAX_AGE_MS = 24 * 60 * 60_000;
 const DIR_BLOCK_REFRESH_MS = 60_000;
 
 /**
- * After stable-feed.sh printed a folder's block (`cast _stable-context-served
+ * After stable-feed.sh printed a folder's block (`swarm _stable-context-served
  * <key> <session id>`): record what the session was given, and refresh the
  * folder's cache and block for the next start.
  */
@@ -583,7 +583,7 @@ export async function buildStableContext(
     // The session's project (session-projects.md SP6). After compaction or a
     // resume the task context hook brings it back, so it is not printed twice.
     // Its instructions give way to fit the budget beside the org, mods and
-    // flows; the whole text stays one command away (cast project show).
+    // flows; the whole text stays one command away (swarm project show).
     const project = reads.where?.project_context;
     const rest = `${reads.mods ?? ""}${!reads.pool || reads.pool.flowsOn === false ? "" : await flowsLine(opts.cwd, reads.pool.rows, reads.pool.defaultFlow)}`;
     let projectBlock = "";
@@ -598,8 +598,8 @@ export async function buildStableContext(
       .filter((conv) => !isExcludedStableItem(String(conv.id ?? ""), exclude))
       .slice(0, limit);
     const verifyNote =
-      "This is a snapshot from session start — `cast feed` / `cast sessions` give the current picture. " +
-      "Before attributing work to a session or messaging it about its work, check its evidence: `cast diff <id>` shows the files it changed, `cast read <id>` its recent turns. " +
+      "This is a snapshot from session start — `swarm feed` / `swarm sessions` give the current picture. " +
+      "Before attributing work to a session or messaging it about its work, check its evidence: `swarm diff <id>` shows the files it changed, `swarm read <id>` its recent turns. " +
       "A session's state says who is paying attention now, not who wrote what.";
     const instruction =
       opts.mode === "team"
@@ -681,12 +681,12 @@ export async function flowsLine(
     const [{ poolFlows, workspaceDefaultFlow }, { flowPathWords }] =
       await Promise.all([
         import("./workflow/flowPool.js"),
-        import("@codecast/flows/flowPool"),
+        import("@swarm/flows/flowPool"),
       ]);
     const pool = poolFlows(cwd ?? process.cwd(), null, pushed).filter(
       (f) => f.takes.includes("branch") && !f.errors.length,
     );
-    // The flow a nameless `cast flow run` runs, by the same rule.
+    // The flow a nameless `swarm flow run` runs, by the same rule.
     const lead = workspaceDefaultFlow(pool, defaultFlow);
     if (!lead) return "";
     const segments = pool
@@ -706,7 +706,7 @@ export async function flowsLine(
           ]
         : []),
     ];
-    return `\n\n<flows>A finished change goes through a flow from the pool before it ships: ${parts.join("; ")}. \`cast flow run\` sends this session's own edits through the default (\`--task ct-N\` a task's branch), \`cast flow run <flow>\` through another, and \`cast flow show <flow>\` says what each step does.</flows>`;
+    return `\n\n<flows>A finished change goes through a flow from the pool before it ships: ${parts.join("; ")}. \`swarm flow run\` sends this session's own edits through the default (\`--task ct-N\` a task's branch), \`swarm flow run <flow>\` through another, and \`swarm flow show <flow>\` says what each step does.</flows>`;
   } catch {
     return "";
   }

@@ -14,11 +14,8 @@
 import { useState } from "react";
 import { useAction } from "convex/react";
 import { toast } from "sonner";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import {
-  APP_DESCRIPTORS,
-  type AppId,
-} from "@codecast/connectors/appDescriptors";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { APP_DESCRIPTORS, type AppId } from "@swarm/connectors/appDescriptors";
 import {
   parseConnectorReturn,
   strippedUrl,

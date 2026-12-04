@@ -1,8 +1,5 @@
 import { resolveRowTargets } from "../removed-rows";
-import type {
-  InitiativeMetric,
-  InitiativeRow,
-} from "@codecast/goals/initiative";
+import type { InitiativeMetric, InitiativeRow } from "@swarm/goals/initiative";
 import {
   attachProjectStubDraft,
   detachProjectStubDraft,

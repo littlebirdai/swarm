@@ -1,7 +1,7 @@
-// `cast flow edit <flow> <op> ...` (docs/architecture/pipeline.md PL5): one
+// `swarm flow edit <flow> <op> ...` (docs/architecture/pipeline.md PL5): one
 // typed edit to a project's flow, written as the one line that says it in the
-// repo's `.codecast/flows/<flow>.cast` (PL3), with a prompt's text in a file
-// beside it (`.codecast/flows/<flow>/<station>.md`). The file is created over
+// repo's `.swarm/flows/<flow>.swarm` (PL3), with a prompt's text in a file
+// beside it (`.swarm/flows/<flow>/<station>.md`). The file is created over
 // the library flow of that name when the repo has none; a repo flow that
 // already extends something (a file path, as Union's does) gets the line
 // added. Nothing is written unless the result parses and validates, the same
@@ -10,14 +10,14 @@
 // command judge the same plan.
 import fs from "node:fs";
 import path from "node:path";
-import { SEGMENT_SEP, foldFlow, flowPathWords } from "@codecast/flows/flowPool";
+import { SEGMENT_SEP, foldFlow, flowPathWords } from "@swarm/flows/flowPool";
 import {
   flowEditWords,
   whenPaths,
   type FlowEdit,
   type FlowEditChange,
-} from "@codecast/flows/flowEdit";
-import { generateUnifiedPatch } from "@codecast/diff";
+} from "@swarm/flows/flowEdit";
+import { generateUnifiedPatch } from "@swarm/diff";
 import {
   graphExtends,
   graphHash,
@@ -88,9 +88,9 @@ const rel = (root: string, abs: string) =>
 
 /** The repo's file for a flow, and the source a new one starts from. */
 export const repoFlowFile = (root: string, flow: string) =>
-  path.join(root, ".codecast", "flows", `${flow}.cast`);
+  path.join(root, ".swarm", "flows", `${flow}.swarm`);
 export const newVariantSource = (flow: string) =>
-  `// How this project's ${flow} differs from the library's: one line per edit (cast flow edit ${flow} --help).\ndigraph ${flow.replace(/[^\w]/g, "_")} {\n  graph [extends="${flow}"]\n}\n`;
+  `// How this project's ${flow} differs from the library's: one line per edit (swarm flow edit ${flow} --help).\ndigraph ${flow.replace(/[^\w]/g, "_")} {\n  graph [extends="${flow}"]\n}\n`;
 
 /** The text an argument names: `-` for stdin, `@file` for a file (relative to cwd), else the text itself. */
 export function argText(arg: string, cwd: string, stdin: () => string): string {
@@ -110,7 +110,7 @@ function parse(file: string, read: ReadFile): WorkflowGraph {
   } catch (err) {
     throw new FlowEditError(
       err instanceof Error
-        ? err.message.replace(/^\S+\.cast: /, "")
+        ? err.message.replace(/^\S+\.swarm: /, "")
         : String(err),
     );
   }
@@ -125,7 +125,7 @@ export function planFlowEdit(
 ): FlowEditPlan {
   if (!/^[\w-]+$/.test(flow))
     throw new FlowEditError(
-      `"${flow}" is not a flow's name: name one from cast flow ls (change, quick-change, ...)`,
+      `"${flow}" is not a flow's name: name one from swarm flow ls (change, quick-change, ...)`,
     );
   const file = repoFlowFile(root, flow);
   const dir = path.dirname(file);
@@ -136,7 +136,7 @@ export function planFlowEdit(
       !resolveFlowSource(flow, dir, (abs) => (abs === file ? null : read(abs)))
     )
       throw new FlowEditError(
-        `there is no flow ${flow} to extend: cast flow ls lists the library's flows`,
+        `there is no flow ${flow} to extend: swarm flow ls lists the library's flows`,
       );
     before = newVariantSource(flow);
   }
@@ -291,12 +291,12 @@ export function planFlowEdit(
       const s = station(id);
       if (req.op === "guide" && ownAdded(s))
         throw new FlowEditError(
-          `${s} is this project's own station, so there is no inherited prompt to add to: change it with cast flow edit ${flow} prompt ${s} "<text>"`,
+          `${s} is this project's own station, so there is no inherited prompt to add to: change it with swarm flow edit ${flow} prompt ${s} "<text>"`,
         );
       const n = now.nodes.get(s)!;
       if (n.type === "command")
         throw new FlowEditError(
-          `${label(s)} runs a command, not a prompt: change it with cast flow edit ${flow} run ${s} "<command>"`,
+          `${label(s)} runs a command, not a prompt: change it with swarm flow edit ${flow} run ${s} "<command>"`,
         );
       const asks =
         n.type === "human" ||
@@ -306,7 +306,7 @@ export function planFlowEdit(
           ));
       if (asks && req.op === "guide")
         throw new FlowEditError(
-          `${label(s)} is a person's question, not an agent's prompt: change the question with cast flow edit ${flow} prompt ${s} "<text>"`,
+          `${label(s)} is a person's question, not an agent's prompt: change the question with swarm flow edit ${flow} prompt ${s} "<text>"`,
         );
       set(
         s,
@@ -334,16 +334,16 @@ export function planFlowEdit(
         );
         if (steps.length > 1)
           throw new FlowEditError(
-            `${label(s)} runs ${steps.length} commands (${steps.map((x) => x.id).join(", ")}): name one, cast flow edit ${flow} run ${steps[0].id} "<command>"`,
+            `${label(s)} runs ${steps.length} commands (${steps.map((x) => x.id).join(", ")}): name one, swarm flow edit ${flow} run ${steps[0].id} "<command>"`,
           );
         if (!steps.length)
           throw new FlowEditError(
-            `${label(s)} is an agent, not a command: change what it reads with cast flow edit ${flow} prompt ${s} "<text>"`,
+            `${label(s)} is an agent, not a command: change what it reads with swarm flow edit ${flow} prompt ${s} "<text>"`,
           );
         target = steps[0].id;
       } else if (n.type !== "command") {
         throw new FlowEditError(
-          `${label(s)} is ${n.type === "human" ? "a person's question" : "an agent"}, not a command: change what it reads with cast flow edit ${flow} prompt ${s} "<text>"`,
+          `${label(s)} is ${n.type === "human" ? "a person's question" : "an agent"}, not a command: change what it reads with swarm flow edit ${flow} prompt ${s} "<text>"`,
         );
       }
       set(target, {
@@ -352,7 +352,7 @@ export function planFlowEdit(
       });
       // A command that replaces one the backbone wrote (Deploy's wait, Check's command) says what it replaces.
       const old = ownAdded(target) ? null : now.nodes.get(target)?.script;
-      // Named by the command it ends in (`cd "$wt" && cast flow await-deploy ...` is cast flow await-deploy).
+      // Named by the command it ends in (`cd "$wt" && swarm flow await-deploy ...` is swarm flow await-deploy).
       const was =
         old && old !== req.cmd
           ? old
@@ -525,8 +525,8 @@ export function planFlowEdit(
 }
 
 /**
- * Writes a plan's files (a null content deletes the file, and the directories that leaves empty up to `.codecast`),
- * and records them as the calling session's writes (land/writeLedger.ts), so `cast flow run` right after takes them
+ * Writes a plan's files (a null content deletes the file, and the directories that leaves empty up to `.swarm`),
+ * and records them as the calling session's writes (land/writeLedger.ts), so `swarm flow run` right after takes them
  * as that session's change.
  */
 export function applyFlowEdit(
@@ -548,7 +548,7 @@ export function applyFlowEdit(
         d = path.dirname(d)
       ) {
         fs.rmdirSync(d);
-        if (path.basename(d) === ".codecast") break;
+        if (path.basename(d) === ".swarm") break;
       }
       continue;
     }

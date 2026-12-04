@@ -13,9 +13,9 @@ import {
   applyFileSession,
   looseSessionsOf,
 } from "./lib/orgSessionFiling";
-import { isWholeWorkspaceRole } from "@codecast/org/orgLead";
-import { matchHandle } from "@codecast/chat";
-import { movedFields } from "@codecast/org/orgChange";
+import { isWholeWorkspaceRole } from "@swarm/org/orgLead";
+import { matchHandle } from "@swarm/chat";
+import { movedFields } from "@swarm/org/orgChange";
 import { action, mutation, query } from "./functions";
 import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
@@ -71,8 +71,8 @@ import {
   withUnplaced,
 } from "./lib/orgCoverage";
 import { planDriverRefs, readUnplaced } from "./orgUnplaced";
-import { isActiveTask } from "@codecast/tasks";
-import { DAILY_CAP_KEYS, type LandedCommit } from "@codecast/org/orgCapacity";
+import { isActiveTask } from "@swarm/tasks";
+import { DAILY_CAP_KEYS, type LandedCommit } from "@swarm/org/orgCapacity";
 import {
   overlapsAmong,
   performCreateRole,
@@ -101,10 +101,10 @@ import {
   roleStartsOnItsOwn,
   trustOf,
 } from "./lib/orgCaps";
-import { autonomyChangeWords } from "@codecast/org/roleAutonomy";
+import { autonomyChangeWords } from "@swarm/org/roleAutonomy";
 import { findDecision } from "./sessionDecisions";
-import { threadStateHeadline } from "@codecast/sessions/threadState";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
+import { threadStateHeadline } from "@swarm/sessions/threadState";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
 import {
   applyProposalChanges,
   extractOrgProposal,
@@ -139,15 +139,15 @@ import {
   type OrgRoleEditChange,
   describeOrgChange,
   applyCharterEdits,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   INITIATIVE_RECORD_MAX,
   INITIATIVE_RECORD_NOUN,
   mergeIntentSources,
   parseIntentSource,
   type IntentSource,
-} from "@codecast/goals/initiative";
-import { keepMetricReads, metricShape } from "@codecast/goals/metricStanding";
+} from "@swarm/goals/initiative";
+import { keepMetricReads, metricShape } from "@swarm/goals/metricStanding";
 import {
   performAddProjects,
   performCreateInitiative,
@@ -165,7 +165,7 @@ import {
   roleCheckOf,
   standingConversationOf,
 } from "./orgRoles";
-import { roleWakeOf } from "@codecast/org/rolePlaybook";
+import { roleWakeOf } from "@swarm/org/rolePlaybook";
 import { roleRoutineFor } from "./lib/orgRoutine";
 import { insertTask } from "./agentTasks";
 import { charterPatch } from "./lib/orgCharter";
@@ -296,7 +296,7 @@ function shapeWork(
     // The plan's own stored progress counts every task under it; the window's
     // tasks hold only the open ones and the ones written lately, so a plan
     // whose work landed months ago read as "0 of 75" here against 88 of 164 on
-    // its page (Codecast pl-313, 2026-09-21), and a run abandoned it as never
+    // its page (Swarm pl-313, 2026-09-21), and a run abandoned it as never
     // started. The window count stands in only where the row carries none.
     const counted = { total: mine.length, done: 0, in_progress: 0, open: 0 };
     for (const t of mine) {
@@ -886,7 +886,7 @@ async function longRunningSessions(
   // doing between wakes, and the scan reads only rows whose status is active
   // and that nobody dismissed from the inbox: a weekly job is parked six days
   // in seven, and a loop a person has reviewed is often tidied away. Two of
-  // Codecast's four routine driven growth sessions were missing for that
+  // Swarm's four routine driven growth sessions were missing for that
   // reason (2026-09-21). Such a session is read from its own row here, with
   // its helpers uncounted (null, not zero), when it belongs to this workspace.
   type Candidate = {
@@ -2112,7 +2112,7 @@ export const takeoverPreview = query({
   },
 });
 
-// One writer for the sentence (@codecast/org/orgProposal.takeoverPhrase), so the
+// One writer for the sentence (@swarm/org/orgProposal.takeoverPhrase), so the
 // note before accept, the note after apply and every page say the same thing.
 export { takeoverPhrase };
 
@@ -2333,7 +2333,7 @@ export async function applyProjects(
           await ctx.db.patch(from._id, {
             status: "done",
             description:
-              `${from.description ?? ""}\n\nMerged into ${into.title} by cast org apply.`.trim(),
+              `${from.description ?? ""}\n\nMerged into ${into.title} by swarm org apply.`.trim(),
             updated_at: now,
           });
           await noteOrgChange(ctx, userId, whereOfRecord(from), {
@@ -2716,7 +2716,7 @@ export async function applyHire(
       });
   return {
     status: "applied",
-    note: `hired @${role.handle} from ${p.template}@${p.version} as ${p.instance}${lead ? `; it leads ${project.title}` : ""}; run cast org template bind ${p.instance} in the checkout (row ${row._id})`,
+    note: `hired @${role.handle} from ${p.template}@${p.version} as ${p.instance}${lead ? `; it leads ${project.title}` : ""}; run swarm org template bind ${p.instance} in the checkout (row ${row._id})`,
     role: roleRef(role),
   };
 }
@@ -2753,12 +2753,12 @@ export async function applyUpgrade(
   );
   return {
     status: "applied",
-    note: `instance ${p.instance} moves to ${p.template}@${p.to} on its next host step (cast org template bind ${p.instance} --to ${p.to}; row ${row._id})`,
+    note: `instance ${p.instance} moves to ${p.template}@${p.to} on its next host step (swarm org template bind ${p.instance} --to ${p.to}; row ${row._id})`,
   };
 }
 
 // A routine is a recurring trigger on the role's standing session, through
-// the same insert every `cast trigger add --every` uses. The first run is one
+// the same insert every `swarm trigger add --every` uses. The first run is one
 // cadence out: the person accepted a rhythm, not an immediate wake.
 export async function applyRoutine(
   ctx: Ctx,
@@ -3300,7 +3300,7 @@ const acceptedRow = <T>(
   );
 
 /** A link of the accepted row as a source: its label is the words said and
- *  its href the address, read by the one parser (a codecast link is the
+ *  its href the address, read by the one parser (a swarm link is the
  *  object it opens). A label that is only an address adds no words, and an
  *  href that is no address leaves the label as it reads alone. */
 function linkSource(e: OrgEvidenceLink): IntentSource {

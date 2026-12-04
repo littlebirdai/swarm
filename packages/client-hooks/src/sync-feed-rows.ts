@@ -1,13 +1,13 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   awaitReplayResult,
   checkReplaySignal,
-} from "@codecast/client-models/inbox-replay-lane";
+} from "@swarm/client-models/inbox-replay-lane";
 import { queryWithSignal } from "./query-with-signal";
 import {
   useInboxStore,
   type InboxSession,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 
 export class UnauthenticatedByIds extends Error {}
 

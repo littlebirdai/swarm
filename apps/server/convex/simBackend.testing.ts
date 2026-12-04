@@ -21,12 +21,12 @@
 //
 // Two dots in the name keep the Convex bundler from treating this file as a
 // function module, so the dynamic imports below never reach the runtime that
-// refuses them. It must not import the bun test module: `cast check convex` has no bun
+// refuses them. It must not import the bun test module: `swarm check convex` has no bun
 // types.
 import { getFunctionName } from "convex/server";
 import { convexToJson, jsonToConvex } from "convex/values";
-import { inboxEpoch } from "@codecast/inbox/inboxProjection";
-import { levenshtein } from "@codecast/search/levenshtein";
+import { inboxEpoch } from "@swarm/inbox/inboxProjection";
+import { levenshtein } from "@swarm/search/levenshtein";
 import { makeFakeDb, schemaIndexes } from "./testDb";
 import schema from "./schema";
 import { validateArgs, type ValidatorJson } from "./simValidate.testing";
@@ -159,7 +159,7 @@ const MODULES: Record<string, () => Promise<any>> = {
   notificationRouter: () => import("./notificationRouter"),
   // The decision queue a host window feeds (the questions bucket's input).
   sessionDecisions: () => import("./sessionDecisions"),
-  // Co-ownership (`cast own`, the owners picker): addSessionOwner and its siblings.
+  // Co-ownership (`swarm own`, the owners picker): addSessionOwner and its siblings.
   sessionOwnership: () => import("./sessionOwnership"),
   // The needs-input check a status settle schedules (checkNeedsInput), which routes a hand's wait up to its role.
   notifications: () => import("./notifications"),

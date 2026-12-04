@@ -5,20 +5,20 @@ import {
   HEARTBEAT_REFRESH_MS,
   HEARTBEAT_ALIVE_MS,
   type AgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import type { NoticeKind } from "@swarm/hosted-assistant/assistant";
 import {
   clearedThreadStateFields,
   type ThreadStateStatus,
-} from "@codecast/sessions/threadState";
+} from "@swarm/sessions/threadState";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { pendingQueueRelinkOwner } from "./pending-queue-relink.state";
-import type { StartHold } from "@codecast/sessions/crash-loop-hold";
-import { isSharedBlockerWaitText } from "@codecast/sessions/shared-blocker";
+import type { StartHold } from "@swarm/sessions/crash-loop-hold";
+import { isSharedBlockerWaitText } from "@swarm/sessions/shared-blocker";
 import { statusWriteIsStale, type StatusStamps } from "./heartbeatPatch";
 import { heartbeatRow, resolveHeartbeat } from "./sessionHeartbeat";
 
@@ -31,7 +31,7 @@ import { heartbeatRow, resolveHeartbeat } from "./sessionHeartbeat";
 // would track "last heard" instead of "entered this status", which idle
 // detection depends on).
 // Refresh last_heartbeat at most this often (HEARTBEAT_REFRESH_MS, owned by
-// @codecast/sessions/agentStatus because the liveness window is derived from it).
+// @swarm/sessions/agentStatus because the liveness window is derived from it).
 // The throttle means the stamp advances on the first flush PAST it, not on the
 // flush cadence: 60s apart in steady state and 85s behind a late flush, which
 // is why HEARTBEAT_ALIVE_MS is derived from this number rather than guessed

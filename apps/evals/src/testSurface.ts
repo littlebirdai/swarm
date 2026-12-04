@@ -3,7 +3,7 @@ import type { ConvoMessage } from "@platform/evals";
 import { STRONG_MODEL } from "./models";
 import type { SurfaceImpl, SurfaceMeta } from "./surface";
 
-// `echo`: a surface for tests only (registered when CODECAST_EVALS_TEST=1).
+// `echo`: a surface for tests only (registered when SWARM_EVALS_TEST=1).
 // Its replay sends the fixture's text through ctx.call and passes when the
 // reply equals it, which a --dry call always does; a fixture with
 // `crash: true` throws before calling, for the crash-streak test.
@@ -13,7 +13,7 @@ export const echoMeta: SurfaceMeta = {
   title: "Echo (tests only)",
   route: "call",
   // A model the replay can send as prod does; a test names another to see how check treats it.
-  model: process.env.CODECAST_EVALS_TEST_ECHO_MODEL || STRONG_MODEL,
+  model: process.env.SWARM_EVALS_TEST_ECHO_MODEL || STRONG_MODEL,
   sources: ["apps/evals/src/testSurface.ts"],
   reps: { check: 2 },
   maxUsdPerRep: 0.001,

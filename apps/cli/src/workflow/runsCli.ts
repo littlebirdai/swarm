@@ -1,4 +1,4 @@
-// `cast workflow runs | show | cancel`: reading a run and stopping one.
+// `swarm workflow runs | show | cancel`: reading a run and stopping one.
 //
 // The list asks the server for slim rows (no station sessions): each session
 // carries its station's report and handoff, and a page of them outgrew the
@@ -138,7 +138,7 @@ const STATUS_MARK: Record<string, string> = {
   pending: "·",
 };
 
-/** `cast workflow show`: the run, then each station it reached in order, with its session, time and outcome. */
+/** `swarm workflow show`: the run, then each station it reached in order, with its session, time and outcome. */
 export function formatRunDetail(
   run: RunListRow,
   labels: Map<string, string> = new Map(),
@@ -199,7 +199,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-/** `cast workflow show <run>`. */
+/** `swarm workflow show <run>`. */
 export async function showRun(
   deps: PublishDeps,
   ref: string,
@@ -230,7 +230,7 @@ export async function showRun(
   if (run.status === "failed")
     console.log(
       fmt.muted(
-        `\n  try it again: cast workflow resume ${run.task_short_id ?? "<ct-N>"} --at <station>`,
+        `\n  try it again: swarm workflow resume ${run.task_short_id ?? "<ct-N>"} --at <station>`,
       ),
     );
   else if (
@@ -238,10 +238,10 @@ export async function showRun(
     run.status === "paused" ||
     run.status === "pending"
   )
-    console.log(fmt.muted(`\n  stop it: cast workflow cancel ${ref}`));
+    console.log(fmt.muted(`\n  stop it: swarm workflow cancel ${ref}`));
 }
 
-/** `cast workflow cancel <run>`. */
+/** `swarm workflow cancel <run>`. */
 export async function cancelRun(
   deps: PublishDeps,
   ref: string,

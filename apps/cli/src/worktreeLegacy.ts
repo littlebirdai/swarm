@@ -1,5 +1,5 @@
 // The plain-git worktree path (daemon.ts createWorktree's fallback when a repo has
-// no workspace.toml): add the worktree under .codecast/worktrees, retrying git's
+// no workspace.toml): add the worktree under .swarm/worktrees, retrying git's
 // lock contention, and copy the setup files a checkout needs.
 import * as fs from "fs";
 import * as os from "os";
@@ -116,7 +116,7 @@ export function execFileToFile(
   });
 }
 
-const CODECAST_WORKTREE_DIR = ".codecast/worktrees";
+const SWARM_WORKTREE_DIR = ".swarm/worktrees";
 
 export interface WorktreeResult {
   worktreePath: string;
@@ -130,7 +130,7 @@ export function createWorktreeLegacy(
   name: string,
   log: (message: string) => void,
 ): WorktreeResult | { error: string } {
-  const worktreeDir = path.join(repoRoot, CODECAST_WORKTREE_DIR);
+  const worktreeDir = path.join(repoRoot, SWARM_WORKTREE_DIR);
   const worktreePath = path.join(worktreeDir, name);
   const branchName = `codecast/${name}`;
 
@@ -225,7 +225,7 @@ export function createWorktreeLegacy(
 }
 
 function assignPortIndex(repoRoot: string): number {
-  const worktreeDir = path.join(repoRoot, CODECAST_WORKTREE_DIR);
+  const worktreeDir = path.join(repoRoot, SWARM_WORKTREE_DIR);
   if (!fs.existsSync(worktreeDir)) return 0;
   const existing = fs.readdirSync(worktreeDir).filter((f) => {
     try {

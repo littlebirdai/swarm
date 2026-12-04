@@ -4,7 +4,7 @@
 //
 // When an agent prints "http://localhost:3000" it is telling you where the
 // thing it just built is running. Following that link takes you out of
-// codecast; opening it as a pane puts it next to the conversation that made
+// swarm; opening it as a pane puts it next to the conversation that made
 // it, which is where it belongs. So the link renders as a pill that opens the
 // pane, and keeps every ordinary link escape hatch: a modified click, the
 // right-click menu, and the address itself in the tooltip.

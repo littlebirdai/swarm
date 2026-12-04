@@ -8,7 +8,7 @@ has a model label what each message did, then writes one report beside the
 earlier ones so a change shows as a moved number.
 
 Everything real (exports, transcripts read, labels, reports, the baseline)
-lives in $CODECAST_EVALS_HOME/org-comms (default ~/.local/share/codecast/evals),
+lives in $SWARM_EVALS_HOME/org-comms (default ~/.local/share/codecast/evals),
 never in git: this repo is public. The study this continues:
 docs/architecture/agent-comms.md.
 
@@ -16,8 +16,8 @@ docs/architecture/agent-comms.md.
         [--user <users id>] [--account <profile>] [--model <id>] [--skip-export]
 
 Whose sessions to read is a Convex users id, given as --user or in
-$CODECAST_ORG_COMMS_USER, else the baseline's own user; it is never written in this file. The first column
-of every report is $CODECAST_EVALS_HOME/org-comms/baseline.json (the
+$SWARM_ORG_COMMS_USER, else the baseline's own user; it is never written in this file. The first column
+of every report is $SWARM_EVALS_HOME/org-comms/baseline.json (the
 2026-10-06 measurement); the run stops before it exports anything when that
 file is absent.
 """
@@ -28,10 +28,10 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 HERE = os.path.dirname(os.path.abspath(__file__))
 # AC3's gap as delivery enforces it today (3 minutes until Oct 22, 1 since).
 CONTEXT_GAP_MS = int(re.search(r"CONTEXT_MIN_GAP_MS = ([\d_]+)", open(os.path.join(REPO, "apps/server/convex/transcripts.ts")).read()).group(1).replace("_", ""))
-HOME = os.path.join(os.environ.get("CODECAST_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
+HOME = os.path.join(os.environ.get("SWARM_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
 HARNESS = os.path.join(REPO, "apps/cli/scripts/prompt-dry-run.ts")
 BASELINE = os.path.join(HOME, "baseline.json")
-USER_ENV = "CODECAST_ORG_COMMS_USER"
+USER_ENV = "SWARM_ORG_COMMS_USER"
 
 
 def convex_data(table, limit, out):
@@ -59,9 +59,9 @@ def load_jsonl(p):
 
 def relation(msg, convs, short):
     sender = msg["sender"]
-    # Codecast's own notices (a reporting line moved, a send still queued) carry
+    # Swarm's own notices (a reporting line moved, a send still queued) carry
     # no agent sender either: they are neither huddle talk nor agent traffic.
-    if sender == "codecast": return "system"
+    if sender == "swarm": return "system"
     if sender == "unknown":
         head = re.sub(r"^<session-message[^>]*>\s*", "", msg["content"])[:120]
         return "huddle-feed" if re.search(r"huddle|talking in this session|voice in the call", head, re.I) else "system"
@@ -82,7 +82,7 @@ LINE_ORDER = ["parent->worker", "worker->parent", "sibling", "ancestor", "descen
 
 def lead(c):
     """The session that drives this one: a subagent's parent, else whoever
-    spawned it (a plain `cast spawn`, or a Line run handing a station its brief)."""
+    spawned it (a plain `swarm spawn`, or a Line run handing a station its brief)."""
     return c.get("parent_conversation_id") or c.get("spawned_by_conversation_id")
 
 
@@ -110,7 +110,7 @@ def fill_long_lived(convs, short, msgs, user):
         convs.setdefault(row["_id"], row)
         if convs[row["_id"]] not in short[row["short_id"]]: short[row["short_id"]].append(convs[row["_id"]])
     try: teams = [t["id"] for t in json.loads(subprocess.run(["cast", "teams", "--json"], capture_output=True, text=True).stdout)]
-    except Exception: sys.exit("monitor.py: `cast teams --json` gave no team list, so role anchors cannot be placed.")
+    except Exception: sys.exit("monitor.py: `swarm teams --json` gave no team list, so role anchors cannot be placed.")
     for team in teams:
         out = subprocess.run(["cast", "org", "ls", "--team", team, "--json"], capture_output=True, text=True, timeout=300).stdout
         try: anchors = json.loads(out).get("anchors", [])
@@ -119,7 +119,7 @@ def fill_long_lived(convs, short, msgs, user):
             add({"_id": x["conversation_id"], "short_id": x["short_id"], "title": x.get("name"), "parent_conversation_id": None,
                  "standing_role_id": x.get("org_role_id"), "session_id": None, "user_id": x.get("bot_user_id")})
     want = {m["conversation_id"] for m in msgs if m["conversation_id"] not in convs}
-    want |= {m["sender"] for m in msgs if m["sender"] not in ("unknown", "codecast") and not short.get(m["sender"])}
+    want |= {m["sender"] for m in msgs if m["sender"] not in ("unknown", "swarm") and not short.get(m["sender"])}
     want = sorted(want)
     for i in range(0, len(want), 25):
         out = subprocess.run(["cast", "sessions", *want[i:i + 25], "--json"], capture_output=True, text=True, timeout=300).stdout
@@ -208,7 +208,7 @@ def main():
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--sample", type=int, default=120)
     ap.add_argument("--user", default=os.environ.get(USER_ENV), help=f"users id whose sessions to read (only their own content is opened); default ${USER_ENV}")
-    ap.add_argument("--account", default=os.environ.get("CODECAST_EVALS_ACCOUNT"))
+    ap.add_argument("--account", default=os.environ.get("SWARM_EVALS_ACCOUNT"))
     ap.add_argument("--model", default="claude-opus-5-5")
     ap.add_argument("--skip-export", action="store_true")
     a = ap.parse_args()
@@ -295,7 +295,7 @@ def main():
     def fetch(m):
         p = os.path.join(ctx_dir, m["_id"] + ".txt")
         if not os.path.exists(p) or os.path.getsize(p) < 50:
-            url = f"https://codecast.sh/conversation/{m['conversation_id']}#msg-{m['echo_message_id']}"
+            url = f"https://swarm.littlebird.ai/conversation/{m['conversation_id']}#msg-{m['echo_message_id']}"
             with open(p, "w") as f: subprocess.run(["cast", "read", url, "-c", "4"], stdout=f, stderr=subprocess.STDOUT, timeout=300)
         return p
     print(f"reading {len(sample)} messages in their recipients' transcripts…", flush=True)

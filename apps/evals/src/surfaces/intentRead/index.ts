@@ -5,7 +5,7 @@ import {
   mayBeTyped,
   typedPart,
 } from "../../../../../apps/server/convex/lib/messageProvenance";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { normalizeQuote } from "../../../../../apps/server/convex/lib/originatorChain";
 import { parseJsonBlock } from "../../../../../apps/server/convex/lib/anthropic";
 import { blindDiff } from "../../../../../apps/cli/src/workflow/blindChange";
@@ -30,10 +30,10 @@ import {
   type SurfaceRequest,
 } from "../../surface";
 
-// The intent segment's Read station (intent.cast, flows.md FL4) replayed as a
+// The intent segment's Read station (intent.swarm, flows.md FL4) replayed as a
 // run posts it: the asker's record rendered by the real flowAsker (one
 // chronological list, timestamps, card answers, the newest-whole fit), the
-// change as `cast flow blind diff` prints it, and the task's prose, through
+// change as `swarm flow blind diff` prints it, and the task's prose, through
 // the station's own prompt and callNodeBody. The gates read the answer the way
 // the segment and the server do: the read -> clear edge, then the citation
 // check (verifyCitation's quote and verdict rules over the lines the read was
@@ -108,7 +108,7 @@ export function askerRecordOf(snap: IntentReadSnap): Record<string, unknown> {
 export function intentReadRequest(snap: IntentReadSnap): SurfaceRequest {
   const g = graph();
   const node = g.nodes.get("read");
-  if (!node) throw new Error("intent.cast has no read station");
+  if (!node) throw new Error("intent.swarm has no read station");
   const context: Record<string, string> = {
     "asker.json": JSON.stringify(askerRecordOf(snap)),
     "change.json": JSON.stringify(snap.change),
@@ -141,7 +141,7 @@ export function answerOf(text: string): Answer | null {
 }
 
 /**
- * What the run would do with the answer: the read -> clear (or clear_card) edge of intent.cast, then the server's
+ * What the run would do with the answer: the read -> clear (or clear_card) edge of intent.swarm, then the server's
  * check of the citation (verifyCitation, verifyCardCitation) over what the read was given: the line or the card
  * exists, is the starter's, holds the quote with whitespace folded, and no non-Ship answer on the task's Ship cards
  * is newer than it.

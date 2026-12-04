@@ -2,14 +2,14 @@
 // its carries and steps, and what happened after each live deploy.
 
 import type { Doc, Id } from "./_generated/dataModel";
-import { LINE_DEPLOY_STEP_LABELS } from "@codecast/deploys/lineDeploy";
+import { LINE_DEPLOY_STEP_LABELS } from "@swarm/deploys/lineDeploy";
 import {
   summarizeAfter,
   type DeployAfter,
   type DeployAfterError,
   type DeployAfterProblem,
   type DeployView,
-} from "@codecast/line/deploys";
+} from "@swarm/line/deploys";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** The after window of a deploy with no later one on its target is capped here. */

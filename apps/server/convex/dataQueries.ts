@@ -29,8 +29,8 @@ import {
   PAGE_DATA_LIMITS,
   capResult,
   parseRefresh,
-} from "@codecast/pages/pageData";
-import { dashboard, type ArtifactElement } from "@codecast/artifacts";
+} from "@swarm/pages/pageData";
+import { dashboard, type ArtifactElement } from "@swarm/artifacts";
 import { PAGE_READERS, queryText, type ReaderScope } from "./lib/pageReaders";
 import { runReader, normalizeRow, dueAt } from "./pageData";
 import { requireAccessibleDoc } from "./lib/access";
@@ -732,17 +732,17 @@ export type SourceRow = {
 
 async function sourcesFor(ctx: any, doc: Doc<"docs">): Promise<SourceRow[]> {
   const workspace = workspaceOf(doc);
-  const out: SourceRow[] = DATA_SOURCES.filter(
-    (s) => s.group === "codecast",
-  ).map((s) => ({
-    _id: `${doc._id}:${s.id}`,
-    doc_id: doc._id,
-    group: "codecast",
-    source: s.id,
-    label: s.label,
-    detail: s.args,
-    columns: s.columns,
-  }));
+  const out: SourceRow[] = DATA_SOURCES.filter((s) => s.group === "swarm").map(
+    (s) => ({
+      _id: `${doc._id}:${s.id}`,
+      doc_id: doc._id,
+      group: "swarm",
+      source: s.id,
+      label: s.label,
+      detail: s.args,
+      columns: s.columns,
+    }),
+  );
   const watches: Doc<"metric_watches">[] = await ctx.db
     .query("metric_watches")
     .withIndex("by_workspace", (q: any) => q.eq("workspace", workspace))
@@ -942,7 +942,7 @@ async function previewAs(
   }
 }
 
-// ── CLI remote verbs: cast data sources | query | check ──
+// ── CLI remote verbs: swarm data sources | query | check ──
 
 const vRemote = {
   user_id: v.id("users"),
@@ -976,7 +976,7 @@ export const cliSources = internalAction({
         `  ${r.source.padEnd(12)} ${r.label}${r.detail ? ` (${r.detail})` : ""}${args}${r.columns ? `  → ${r.columns}` : ""}`,
       );
     }
-    lines.push("", "Run one: cast data query <doc> <source> --args '<json>'");
+    lines.push("", "Run one: swarm data query <doc> <source> --args '<json>'");
     return { text: lines.join("\n"), json: rows };
   },
 });
@@ -1016,7 +1016,7 @@ export const cliQuery = internalAction({
     const source = f.pos[0];
     if (!source || !isDataSource(source))
       throw new ConvexError(
-        `usage: cast data query <doc> <source> --args '<json>'  (sources: ${DATA_SOURCES.map((s) => s.id).join(", ")})`,
+        `usage: swarm data query <doc> <source> --args '<json>'  (sources: ${DATA_SOURCES.map((s) => s.id).join(", ")})`,
       );
     let qargs: Record<string, unknown> = {};
     if (typeof f.flags.args === "string") {

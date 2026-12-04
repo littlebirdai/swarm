@@ -5,7 +5,7 @@ import schema from "./schema";
 import { allModules } from "./testModules.testkit";
 import { internal } from "./_generated/api";
 import { noteMainCiRun } from "./mainRed";
-import type { CiFailure } from "@codecast/line/ciFailures";
+import type { CiFailure } from "@swarm/line/ciFailures";
 
 export const REPO = "acme/app";
 // Red main judges only the repositories listed (mainRedRepos): the test world's is.
@@ -20,7 +20,7 @@ export const failure = (test: string | null, job = "test-cli"): CiFailure => ({
   line: null,
   excerpt: "Expected: 1\nReceived: 2",
 });
-/** The jobs of a run as the jobs API lists them: the named jobs failed, the rest passed, and `verify`, which needs them all, failed with them (as every real codecast red does). */
+/** The jobs of a run as the jobs API lists them: the named jobs failed, the rest passed, and `verify`, which needs them all, failed with them (as every real swarm red does). */
 export const jobsFailing = (...failed: string[]) => [
   ...["test-cli", "test-web"].map((name) => ({
     name,
@@ -112,7 +112,7 @@ export async function world(opts: { personal?: boolean } = {}) {
     t.run(async (ctx) => {
       await ctx.db.insert("commits", {
         sha: sha(n),
-        message: `change ${n}${session ? `\n\nCodecast-Session: ${session}` : ""}`,
+        message: `change ${n}${session ? `\n\nSwarm-Session: ${session}` : ""}`,
         author_name: author,
         author_email: `${author}@x`,
         author_login: author,

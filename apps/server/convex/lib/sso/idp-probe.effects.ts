@@ -1,5 +1,5 @@
-import { ssoEndpointRefusal } from "@codecast/policy/sso-sign-in";
-import type { SsoProtocol } from "@codecast/policy/sso-state";
+import { ssoEndpointRefusal } from "@swarm/policy/sso-sign-in";
+import type { SsoProtocol } from "@swarm/policy/sso-state";
 import {
   SsoIdpError,
   discoverOidc,

@@ -5,7 +5,7 @@ import {
   type OrgBatchHead,
 } from "./lib/orgChangeLog";
 import { releaseOf, visibleTemplate } from "./orgTemplates";
-import { missingRequired } from "@codecast/org-templates/orgTemplateManifest";
+import { missingRequired } from "@swarm/org-templates/orgTemplateManifest";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 import { mutation, query, internalMutation } from "./functions";
 import { internalAction, internalQuery } from "./_generated/server";
@@ -33,7 +33,7 @@ import {
 } from "./orgInit";
 import { roleStartsOnItsOwn } from "./lib/orgCaps";
 import { filesOnlyOwnSessions } from "./lib/orgSessionFiling";
-import { STABILITY } from "@codecast/org/orgCapacity";
+import { STABILITY } from "@swarm/org/orgCapacity";
 import { performProvisionRole, rolesInBoundary } from "./orgRoles";
 import { setInboxStatus } from "./sessionDecisions";
 import { scheduleDecisionSettle } from "./taskWaits";
@@ -72,9 +72,9 @@ import {
   orgRecordRedundancyErrors,
   ORG_SESSION_KINDS,
   roleActedOn,
-} from "@codecast/org/orgProposal";
-import { orgAppliedDiff } from "@codecast/org/orgChange";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/org/orgProposal";
+import { orgAppliedDiff } from "@swarm/org/orgChange";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { roleCharterOf } from "./lib/roleCharter";
 
 // Staffing proposals (docs/architecture/org-staffing.md S4): a set of changes
@@ -848,7 +848,7 @@ async function acceptOne(
   // all runs several changes on one ctx and shares one batch between them.
   takeOrgRows(ctx);
   // A refusal leaves as the core wrote it: the failed row stores it, and the
-  // card, `cast org proposal` and the log show it to the person as is.
+  // card, `swarm org proposal` and the log show it to the person as is.
   const result: ApplyResult = await applyOrgChange(
     ctx,
     userId,
@@ -1583,7 +1583,7 @@ async function routeHire(
     .map((c) => `@${String((c.change as any).handle).replace(/^@/, "")}`)
     .join(", ");
   const sent = await tellRole(ctx, lead._id, {
-    content: `@${hire.author.handle} asks to hire ${names} as a permanent report.\n\n${proposal.short_id}\n\nYou lead @${hire.author.handle}, so you may decide it: \`cast org hire ${proposal.short_id} --approve\` or \`--reject\` with a word why. The person at the top of the line may decide it too.`,
+    content: `@${hire.author.handle} asks to hire ${names} as a permanent report.\n\n${proposal.short_id}\n\nYou lead @${hire.author.handle}, so you may decide it: \`swarm org hire ${proposal.short_id} --approve\` or \`--reject\` with a word why. The person at the top of the line may decide it too.`,
     client_id: `hire-routed:${proposal._id}`,
     ...(conversation ? { from_conversation_id: conversation._id } : {}),
   });
@@ -2115,7 +2115,7 @@ export function formatProposalMessage(o: {
     : o.ask
       ? withAboutAsk(o.body, o.short_id, o.ask.index, o.ask.title)
       : `About ${o.short_id} ("${q(o.title)}"):\n\n${o.body}`;
-  const tail = `(Reply here; the org page shows this thread beside ${o.short_id}. To change the proposal run \`cast org revise ${o.short_id} --remove <n>\`, \`--amend <n> --edits '{...}'\` or \`--add change.json\`; to answer a question on a change so its card shows it, \`--answer <n> --text "..."\`. Applying stays the person's.)`;
+  const tail = `(Reply here; the org page shows this thread beside ${o.short_id}. To change the proposal run \`swarm org revise ${o.short_id} --remove <n>\`, \`--amend <n> --edits '{...}'\` or \`--add change.json\`; to answer a question on a change so its card shows it, \`--answer <n> --text "..."\`. Applying stays the person's.)`;
   const attrs = `proposal="${o.short_id}"${o.change ? ` change="${o.change.seq}"` : ""}${o.ask ? ` ask="${o.ask.index}"` : ""} from="${q(o.from)}"`;
   return `<${PROPOSAL_MESSAGE_TAG} ${attrs}>\n${inner}\n\n${tail}\n</${PROPOSAL_MESSAGE_TAG}>`;
 }
@@ -2706,7 +2706,7 @@ export const decideAsk = mutation({
     }),
 });
 
-/** A lead decides a hire from its standing session (`cast org hire`). */
+/** A lead decides a hire from its standing session (`swarm org hire`). */
 export const decideHire = mutation({
   args: {
     api_token: v.optional(v.string()),

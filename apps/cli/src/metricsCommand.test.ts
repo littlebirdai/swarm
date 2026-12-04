@@ -1,4 +1,4 @@
-// `cast metrics` (external-data.md X7, X10): the watch body and what each verb posts.
+// `swarm metrics` (external-data.md X7, X10): the watch body and what each verb posts.
 import { describe, expect, test } from "bun:test";
 import { SCOPE, useCliHarness } from "./externalDataCli.testHarness.js";
 import {
@@ -104,7 +104,7 @@ describe("lines", () => {
   });
 });
 
-describe("cast metrics on the wire", () => {
+describe("swarm metrics on the wire", () => {
   const h = useCliHarness(
     "metrics",
     async () => (await import("./metricsCommand.js")).registerMetricsCommand,
@@ -322,7 +322,7 @@ describe("a reader watch, and a series with no line", () => {
   });
 });
 
-describe("cast metrics points rm --at", () => {
+describe("swarm metrics points rm --at", () => {
   test("covers the minute, the second or the instant the time names, in UTC unless it names a zone", () => {
     const at = Date.parse("2026-11-11T12:31:00Z");
     expect(parsePointTime("2026-11-11T12:31")).toEqual({

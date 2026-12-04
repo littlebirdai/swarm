@@ -4,8 +4,8 @@
 import {
   parseTeamPolicy,
   teamsHoldRegulatedData,
-} from "@codecast/policy/managedPolicy";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/policy/managedPolicy";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 
 /** Calls `onChange` with the viewer's regulated-data state now and whenever the teams feed changes it. */
 export function watchRegulatedData(

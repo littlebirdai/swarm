@@ -33,18 +33,18 @@ import { RoleFace } from "@/components/org/RoleFace";
 import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { useActiveTeam } from "@/hooks/useWorkspaceArgs";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { filterToWorkspace } from "@codecast/team/workspace-scope";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { filterToWorkspace } from "@swarm/team/workspace-scope";
 import { mobileRouteForUrl } from "@/lib/linkRoutes";
 import { openAppRoute, openLink } from "@/lib/links";
 import { solColor } from "@/lib/solColor";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useScopeFeedStream } from "@codecast/client-hooks/use-scope-feed-stream";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { useScopeFeedStream } from "@swarm/client-hooks/use-scope-feed-stream";
 import {
   useRoleBrief,
   type ScopeRef,
-} from "@codecast/client-hooks/use-scope-queries";
-import { compactAge } from "@codecast/sessions/thread-state-view";
+} from "@swarm/client-hooks/use-scope-queries";
+import { compactAge } from "@swarm/sessions/thread-state-view";
 import {
   FEED_NEUTRAL_TONE,
   feedKindsFor,
@@ -52,24 +52,21 @@ import {
   roleStanding,
   scopeQueryRef,
   scopeSeatOf,
-} from "@codecast/client-hooks/scope-page";
-import {
-  parentName,
-  standingLineOf,
-} from "@codecast/client-models/org/org-meta";
+} from "@swarm/client-hooks/scope-page";
+import { parentName, standingLineOf } from "@swarm/client-models/org/org-meta";
 import {
   FEED_KIND_META,
   type FeedKind,
   type FeedRow,
-} from "@codecast/org/scope-types";
-import type { OrgRole, OrgTree } from "@codecast/org/org-types";
+} from "@swarm/org/scope-types";
+import type { OrgRole, OrgTree } from "@swarm/org/org-types";
 import {
   parseStandingSection,
   projectsWithLines,
   standingLineAgeDays,
   standingLineFor,
   standingLineStale,
-} from "@codecast/org/briefStanding";
+} from "@swarm/org/briefStanding";
 import { EntityPill } from "@/components/EntityPill";
 
 const KIND_ICON: Record<
@@ -372,7 +369,7 @@ function Board({ scope, head }: { scope: ScopeRef; head: React.ReactElement }) {
         void openLink(
           /^https?:/i.test(row.href)
             ? row.href
-            : `https://codecast.sh${row.href}`,
+            : `https://swarm.littlebird.ai${row.href}`,
         );
     },
     [router],

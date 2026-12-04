@@ -4,14 +4,14 @@ import {
   WORKING_SET_RECENCY_MS,
   type InboxProjection,
   type WorkingSetRow,
-} from "@codecast/inbox/inboxProjection";
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
-import { isSessionKilled } from "@codecast/sessions/session-retirement";
+} from "@swarm/inbox/inboxProjection";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
+import { isSessionKilled } from "@swarm/sessions/session-retirement";
 import type { InboxSession } from "./inbox-store";
 import {
   INBOX_FACT_FIELDS,
   INBOX_PROJECTION_FIELDS,
-} from "@codecast/inbox/inboxFields";
+} from "@swarm/inbox/inboxFields";
 import { applySyncPatch, type PendingEntry } from "./sync-protocol";
 
 const SESSIONS_STRIP_FIELD_SET: ReadonlySet<string> = new Set(

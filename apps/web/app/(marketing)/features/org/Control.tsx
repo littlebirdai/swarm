@@ -120,9 +120,9 @@ export function Control() {
       lede={
         <p>
           Each role&apos;s Settings page has a switch for starting work on its
-          own, plus Pause, Split and Retire. Before a split or retire, codecast
+          own, plus Pause, Split and Retire. Before a split or retire, swarm
           copies what the role knows into the briefs that take over its area.
-          Authority outside codecast comes only from a person. Every org change
+          Authority outside swarm comes only from a person. Every org change
           lands in one History, each with Undo.
         </p>
       }
@@ -268,7 +268,7 @@ function Authority() {
       title={
         <>
           <KeyRound className="w-3.5 h-3.5" style={{ color: SOL.orange }} />{" "}
-          Outside codecast
+          Outside swarm
         </>
       }
     >

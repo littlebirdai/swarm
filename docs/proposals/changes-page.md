@@ -20,7 +20,7 @@ Prose is written to be scanned: story headlines aim under 60 characters and deks
 
 ## 1. Intent
 
-A team ships code faster than anyone can read it. On codecast a day is 8 to 45 commits, the average commit touches 23 files, and 12% of commits are version bumps. On Littlebird a day is about 760 commits across dozens of branches. The commit is the wrong unit for reading: it is either release noise or a batch with no single intent.
+A team ships code faster than anyone can read it. On swarm a day is 8 to 45 commits, the average commit touches 23 files, and 12% of commits are version bumps. On Littlebird a day is about 760 commits across dozens of branches. The commit is the wrong unit for reading: it is either release noise or a batch with no single intent.
 
 `/changes` changes the unit of reading to the **story**: one intent, told in plain sentences, built from the team-visible sessions and commits behind it. Each day is an **edition** with a headline, a lead story, sections by code area, and a strip that says what is live right now. Every sentence traces back to its sources, and every "why" says where it came from. A founder catches up on a 45-commit day in about 90 seconds.
 
@@ -52,7 +52,7 @@ There are four levels. The day is the home level and the story is the core unit.
 3. **Evidence** (the drawer inside a story). Deduped commits in mono (sha, subject, DiffStat, author), the session pill with its insight headline and its turns as ask/did pairs, PR pills, and the files grouped by area. From a commit row, `o` opens the existing `/commit/<sha>` page, which has the diff.
 4. **Week** (phase 2, `/changes?w=2026-W40`). A 3 to 5 sentence standfirst, the 5 biggest stories, a release ledger ("cli 1.1.157 to 1.1.163, 7 releases"), and area totals. Built only from the seven day editions, never from raw commits.
 
-Why the story is the unit. A session is the best source of "why", and 79% of codecast commits link to one. A commit carries no single intent often enough (the 10-02 `feat(web): line pages, share pages, org staffing and app updates` holds five stories) that it cannot be the reading unit. A release is the boundary users feel, but most teams have no release signal, so releases are markers on the day, not the unit.
+Why the story is the unit. A session is the best source of "why", and 79% of swarm commits link to one. A commit carries no single intent often enough (the 10-02 `feat(web): line pages, share pages, org staffing and app updates` holds five stories) that it cannot be the reading unit. A release is the boundary users feel, but most teams have no release signal, so releases are markers on the day, not the unit.
 
 Levels left out:
 
@@ -129,7 +129,7 @@ Full width inside `DashboardLayout` (an `isOnChangesPage` flag), `max-w-[1180px]
 
 ### 4.2 Live strip
 
-One tile per **surface** that has at least one release signal in the last 30 days. A surface is a product that ships separately: on codecast `cli`, `desktop`, `extension`, `backend`, `web`. Surfaces are detected, not configured (section 7.3). A team with no release signals gets no strip at all, and a one-line hint in the footer: "Tag releases or post deploy markers to see what is live." This fixes ship-log's flaw where most teams would get a hollow version of its signature visual.
+One tile per **surface** that has at least one release signal in the last 30 days. A surface is a product that ships separately: on swarm `cli`, `desktop`, `extension`, `backend`, `web`. Surfaces are detected, not configured (section 7.3). A team with no release signals gets no strip at all, and a one-line hint in the footer: "Tag releases or post deploy markers to see what is live." This fixes ship-log's flaw where most teams would get a hollow version of its signature visual.
 
 Each tile (CSS grid, `auto-fit, minmax(150px, 1fr)`, gap 8px):
 
@@ -279,7 +279,7 @@ Filters run client-side over store rows and are instant. Repo (single select), a
 
 ## 7. Generation pipeline
 
-All generation lives in a new module `apps/server/convex/changes.ts` (functions) with pure logic in `packages/changes/src/`, exported as `@codecast/changes` (imported by both Convex and web). Building runs inside an internal action that calls small paged internal queries, so the 1s user-JS and 16 MiB caps never apply to clustering.
+All generation lives in a new module `apps/server/convex/changes.ts` (functions) with pure logic in `packages/changes/src/`, exported as `@swarm/changes` (imported by both Convex and web). Building runs inside an internal action that calls small paged internal queries, so the 1s user-JS and 16 MiB caps never apply to clustering.
 
 ### 7.1 Layer 0: facts (deterministic, free)
 
@@ -318,9 +318,9 @@ Output per story: `story_key`, commit shas, visible conversation ids, PR ids, ar
 
 MVP sources, all landing as `external_events` rows so the existing team event stream sees them too:
 
-1. **Version-bump commits on the default branch** (layer 0 regex). Zero setup; covers cli, desktop, extension on codecast.
+1. **Version-bump commits on the default branch** (layer 0 regex). Zero setup; covers cli, desktop, extension on swarm.
 2. **Tag pushes.** `githubWebhooks.ts:1356` returns "Not a branch push" today. Handle `refs/tags/*` there: insert `external_events { kind: "release", repository, payload: {tag, sha} }`.
-3. **Convex deploy marker.** `packages/convex/deploy.sh` runs `cast ship mark --surface backend --sha <HEAD>` after a successful deploy. The CLI command posts to a new authenticated mutation `changes.markDeploy` that inserts `external_events { kind: "deploy", payload: {surface, sha, version?} }` for the repo's team. If the CLI is logged out, the mark is skipped with a warning and the deploy still succeeds.
+3. **Convex deploy marker.** `packages/convex/deploy.sh` runs `swarm ship mark --surface backend --sha <HEAD>` after a successful deploy. The CLI command posts to a new authenticated mutation `changes.markDeploy` that inserts `external_events { kind: "deploy", payload: {surface, sha, version?} }` for the repo's team. If the CLI is logged out, the mark is skipped with a warning and the deploy still succeeds.
 
 Surface detection: a surface exists when it has at least one signal in 30 days. Path map defaults live in `packages/changes/src/surfaces.ts`: cli `apps/cli/` and workspace libraries; desktop `apps/desktop/`, `apps/web/` and workspace libraries; backend `apps/server/`; web `apps/web/` and workspace libraries; extension `apps/browser-extension/`. Teams without a mapped surface but with tags get one surface, `release`, covering everything.
 
@@ -331,7 +331,7 @@ Phase 2: GitHub `release` and `deployment_status` webhooks (Railway web deploys)
 - **When:** for each story whose `inputs_hash` changed and that has settled (no new commit in the cluster for 20 minutes, or the day has ended).
 - **Model:** `STRONG_MODEL` (Sonnet) through `callModel` in `convex/lib/anthropic.ts`, no temperature passed. `max_tokens` 400. Haiku was measured first and kept supplying motives no input stated (14 of 20 eval replays passed against Sonnet's 20 of 20).
 - **Inputs**, in this order:
-  - commit subjects and bodies (body 600 chars, at most 12 commits, largest first, `Codecast-Session` trailer stripped);
+  - commit subjects and bodies (body 600 chars, at most 12 commits, largest first, `Swarm-Session` trailer stripped);
   - per-area diffstat and the top 8 file paths;
   - branch, and the release that carried it;
   - linked PR title and the first 800 chars of its body;
@@ -377,7 +377,7 @@ Haiku 4.5 at $1 / $5 per million tokens in / out; Sonnet at about $3 / $15.
 
 | Team                                            | Stories/day | Story calls                                    | Edition                                | Total/day          |
 | ----------------------------------------------- | ----------- | ---------------------------------------------- | -------------------------------------- | ------------------ |
-| codecast (~20 commits)                          | 9 to 20     | 20 × (2.5k in, 300 out) × 1.5 rewrites ≈ $0.12 | Haiku, 4 × (6k in, 800 out) ≈ $0.04    | about $0.16        |
+| swarm (~20 commits)                             | 9 to 20     | 20 × (2.5k in, 300 out) × 1.5 rewrites ≈ $0.12 | Haiku, 4 × (6k in, 800 out) ≈ $0.04    | about $0.16        |
 | Littlebird (~760 commits, main only gets prose) | ~40 main    | 40 × $0.0045 × 1.5 ≈ $0.27                     | Sonnet, 4 × (15k in, 1.2k out) ≈ $0.25 | about $0.52        |
 | Week (phase 2)                                  |             |                                                | 1 Sonnet call                          | about $0.05 / week |
 
@@ -386,7 +386,7 @@ Haiku 4.5 at $1 / $5 per million tokens in / out; Sonnet at about $3 / $15.
 
 ### 7.9 Evals
 
-Register `changes-story` and `changes-edition` as surfaces in `packages/evals`. Committed synthetic fixtures (the repo is public): a batch commit, a commit-only story with no stated why, a private-session case where the session is withheld, a member at `hidden` level, a Littlebird-style branch flood. Private freezes from the real 2026-10-02 codecast day live in `EVALS_HOME`. Gates in code: valid JSON, length limits, no em dash, `why_source = none` when no input states a reason, no session id or person name outside the inputs (the leak gate). Prompt changes are proven with `./evals check` reaching `separated: better`, never with post-hoc filters.
+Register `changes-story` and `changes-edition` as surfaces in `packages/evals`. Committed synthetic fixtures (the repo is public): a batch commit, a commit-only story with no stated why, a private-session case where the session is withheld, a member at `hidden` level, a Littlebird-style branch flood. Private freezes from the real 2026-10-02 swarm day live in `EVALS_HOME`. Gates in code: valid JSON, length limits, no em dash, `why_source = none` when no input states a reason, no session id or person name outside the inputs (the leak gate). Prompt changes are proven with `./evals check` reaching `separated: better`, never with post-hoc filters.
 
 ## 8. Data model, queries, store, access
 
@@ -448,7 +448,7 @@ Public queries live in `convex/changesQueries.ts`, `markDeploy` in `convex/chang
 - `liveStatus({team_id, repository})`: per surface, the latest ship (version, sha, at, kind) and its waiting story count. Small, deterministic, read from `external_events` `release`/`deploy` rows plus layer 0 release commits cached on stories.
 - `storyEvidence({story_id})`: the story's commit rows, each through `canAccessCommit`. Registered as an extra feed of the existing `commits` collection, so the drawer paints from the same cache `/commit` uses.
 - `inTheWorks({team_id, repository?})`: team-visible insights from the last 48 hours with outcome `progress` or `blocked` (through `teamVisibleInputs()`, returning headline, outcome_type, conversation_id only), open PRs (capped 6), branch aggregates for today.
-- `markDeploy({repository, surface, sha, version?})`: mutation for `cast ship mark`; requires the caller to be a member of the repo's team.
+- `markDeploy({repository, surface, sha, version?})`: mutation for `swarm ship mark`; requires the caller to be a member of the repo's team.
 - Internal: `buildDay`, `rebuildDay`, `writeStory`, `writeEdition`, `invalidateForConversation`, `invalidateForMember`, `reconcile`, `backfill`.
 
 Every read uses a team-scoped index window, never the global `by_timestamp` index that drops a team's commits on `/timeline`.
@@ -514,12 +514,12 @@ Tasks are ordered by dependency. Each owns its files; no two tasks edit the same
 **T1. Schema and team day.** Depends on nothing.
 Files: `convex/schema.ts`, `convex/admin_mergeUser.ts`, `convex/lib/teamDay.ts` (new).
 Work: add `change_stories`, `change_story_inputs`, `change_dirty`; reshape `digests` (optional `user_id` and `events`, new fields, new index); add `teams.timezone` and `teams.features.changes` to the features validator; `teamDayFor(ctx, team_id, timestamp)` returning the YYYY-MM-DD and the day's bounds.
-Accept: `cast check convex` green; `admin_mergeUser` test passes with a team digest row; `teamDay.test.ts` covers UTC fallback and DST boundaries.
+Accept: `swarm check convex` green; `admin_mergeUser` test passes with a team digest row; `teamDay.test.ts` covers UTC fallback and DST boundaries.
 
 **T2. Shared layer 0 logic.** Depends on nothing.
-Files: `packages/changes/src/{classify,dedupe,cluster,surfaces,risks,keys,headline}.ts` and tests, exported as `@codecast/changes`.
+Files: `packages/changes/src/{classify,dedupe,cluster,surfaces,risks,keys,headline}.ts` and tests, exported as `@swarm/changes`.
 Work: pure functions for the release regex and burst grouping, dedupe, area, conventional parse, clustering (a, b, c), release assignment, risk signals, `story_key` and `inputs_hash`.
-Accept: unit tests on fixtures copied from the 10-02 codecast day (scrubbed): the two rebase pairs collapse; the three release commits form one burst with restamp folded in; the 5-area ci commit `e7d2da040` splits into area slices (the line-pages commit `0de614861` touches only `packages/web`); a Littlebird-shaped 760-commit fixture clusters in under 200ms.
+Accept: unit tests on fixtures copied from the 10-02 swarm day (scrubbed): the two rebase pairs collapse; the three release commits form one burst with restamp folded in; the 5-area ci commit `e7d2da040` splits into area slices (the line-pages commit `0de614861` touches only `packages/web`); a Littlebird-shaped 760-commit fixture clusters in under 200ms.
 
 **T3. Access gate.** Depends on T1.
 Files: `convex/lib/changesAccess.ts`, `convex/lib/changesAccess.test.ts`, `convex/changesAccess.guard.test.ts`.
@@ -538,13 +538,13 @@ Accept: 45 inserted commits schedule one rebuild; a visibility flip clears story
 
 **T6. Release and deploy signals.** Depends on T1.
 Files: `convex/githubWebhooks.ts` (tag branch at ~1356), `convex/changesDeploy.ts` (`markDeploy`), `packages/cli/src/shipCommand.ts` (new) and its registration in `packages/cli/src/index.ts`, `packages/convex/deploy.sh`.
-Work: tag pushes insert `release` events; `cast ship mark --surface --sha [--version]`; `deploy.sh` calls it after success and never fails the deploy on a mark failure.
+Work: tag pushes insert `release` events; `swarm ship mark --surface --sha [--version]`; `deploy.sh` calls it after success and never fails the deploy on a mark failure.
 Accept: webhook test with a tag payload; CLI test against the messaging harness; a dry deploy run prints the mark and its result.
 
 **T7. Story and edition prose.** Depends on T4, T5.
 Files: `convex/changesProse.ts`, `convex/changesProse.test.ts`.
 Work: prompt builders reading only `teamVisibleInputs()` output, Haiku story calls with the skip path and settle rule, edition call with the Haiku/Sonnet split, JSON parsing with fallback to deterministic text, token and cost recording, the per-team daily cap.
-Accept: unit tests with a stubbed `callModel` for parse failure, cap reached, and settle deferral; one manual run against the codecast day through `prompt-dry-run.ts --call` produces valid JSON.
+Accept: unit tests with a stubbed `callModel` for parse failure, cap reached, and settle deferral; one manual run against the swarm day through `prompt-dry-run.ts --call` produces valid JSON.
 
 **T8. Evals surfaces.** Depends on T7.
 Files: `packages/evals/src/registry.ts`, `packages/evals/fixtures/changes-story/*`, `packages/evals/fixtures/changes-edition/*`.
@@ -559,7 +559,7 @@ Accept: a non-member gets nothing; a member of team A never sees team B rows; `i
 **T10. Store registrations and feeders.** Depends on T9.
 Files: `packages/web/store/clientSyncRegistry.ts`, `packages/web/store/idb-cache.ts`, `packages/web/hooks/useSyncChanges.ts`.
 Work: four registrations, the extra `commits` feed, replication classification, cache version bump, feeder hook.
-Accept: registry signature test and `registeredFeeds.guard.test.ts` pass; `cast check web` green.
+Accept: registry signature test and `registeredFeeds.guard.test.ts` pass; `swarm check web` green.
 
 **T11. Route and shell wiring.** Depends on nothing in the web code; land after T10 so the page has data.
 Files: `packages/web/src/App.tsx`, `components/TabContent.tsx`, `lib/tabRoutes.ts`, `components/DashboardLayout.tsx`, `src/routes.manifest.ts`, `components/sidebar/SidebarNav.tsx`, `lib/pathLabel.ts` and its test, `components/CommandPalette.tsx`.
@@ -569,7 +569,7 @@ Accept: `routes.manifest.test.ts` and the pathLabel test pass.
 **T12. Page components.** Depends on T10, T11.
 Files: `packages/web/components/changes/` (new): `ChangesPage.tsx`, `ChangesHeader.tsx`, `LiveStrip.tsx`, `EditionHead.tsx`, `LeadStory.tsx`, `SectionBlock.tsx`, `StoryRow.tsx`, `ReleaseStamp.tsx`, `InBrief.tsx`, `InTheWorks.tsx`, `EvidenceDrawer.tsx`, `ChangesFooter.tsx`, `areaColor.ts`, `useChangesUrlState.ts`, `useChangesKeys.ts`; keyframes appended to `app/globals.css`.
 Work: everything in sections 4 to 6 and 9. Reuse `DiffStat`, `MetaDot`, `DottedRow`, `AuthorAvatar` (entityDisplay), `EntityIdPill`, `TextWithMentions`, `CommitLinks`, `Pill`, `PrStatusChip`, `EmptyState`, `KeyCap`, `useFlipAnimation`, `formatDateSmart`, `relTimeShort`. No new `relTime`, no `HEAT_COLOR` or `PROJECT_PALETTE`.
-Accept: `cast check web` green; the theme grep test (T13) passes; keyboard, URL round trip and filters work in the browser.
+Accept: `swarm check web` green; the theme grep test (T13) passes; keyboard, URL round trip and filters work in the browser.
 
 **T13. Guard tests for the web page.** Depends on T12.
 Files: `packages/web/components/changes/__tests__/theme.guard.test.ts`, `.../urlState.test.ts`, `.../readingOrder.test.tsx`.
@@ -579,7 +579,7 @@ Accept: tests pass and fail when a `text-sol-blue` class is added.
 **T14. Rollout.** Depends on all.
 Files: none in code beyond a one-off internal mutation call.
 Work: run `packages/convex/deploy.sh` before pushing web (new functions plus web callers in one change), turn the flag on for Ashot's teams, run the 14-day backfill, watch cost on the rows for 3 days, then evaluate Littlebird.
-Accept: 14 days of codecast editions written; total cost under $5; the verification plan in section 11 passes.
+Accept: 14 days of swarm editions written; total cost under $5; the verification plan in section 11 passes.
 
 ## 11. Verification plan
 
@@ -590,17 +590,17 @@ Accept: 14 days of codecast editions written; total cost under $5; the verificat
 
 **Against prod data** (read-only):
 
-- Dump the 2026-10-02 codecast day and a Littlebird day with `npx convex data` into a scratch dir outside git. Run `buildDay`'s pure core over them locally: codecast yields 6 to 20 stories with the 3 release commits as one burst; Littlebird main yields under 120 stories and branch aggregates for the rest.
+- Dump the 2026-10-02 swarm day and a Littlebird day with `npx convex data` into a scratch dir outside git. Run `buildDay`'s pure core over them locally: swarm yields 6 to 20 stories with the 3 release commits as one burst; Littlebird main yields under 120 stories and branch aggregates for the rest.
 - After T14, compare the written edition against `git log` for the day: every story's shas exist on main, and no story cites a session that `teamVisibleInputs()` rejects (query script asserts this for 14 days).
 - Freeze 5 real stories and 2 editions into `EVALS_HOME`; `./evals check` must pass all gates.
 
-**Browser** (`cast browser` in the human's Chrome, own tab):
+**Browser** (`swarm browser` in the human's Chrome, own tab):
 
 - Screenshots of `/changes` for 2026-10-02 in all four themes (Solarized light and dark, minimal light, graphite dark) at 1440px and 900px wide. Check: no hardcoded Solarized hex visible under minimal and graphite, headline and lead above the fold at 900px tall.
 - States: cold cache (cleared IDB), prose pending (a story row with `prose_status: pending` stubbed through `__inboxStore`), quiet day, no-signal team, filter with zero matches.
 - Keyboard: `[`, `]`, `j`, `k`, `e`, `o`, `u`, `r`, `b`, `Esc`, and a pasted `?story=` link opening the drawer at the right story.
 - Reduced motion on: no animation runs.
-- Uploaded with `cast image`; no local paths.
+- Uploaded with `swarm image`; no local paths.
 
 ## 12. Out of scope, and later phases
 
@@ -618,7 +618,7 @@ Accept: 14 days of codecast editions written; total cost under $5; the verificat
 
 - The Why box: `path` or `path:line` through `repos.getBlame`, the team-scoped resolver, landing on the story with its asks quoted.
 - Short ids for stories (`cs-N`) so chat and tasks render them as live pills.
-- A morning one-line post of the edition headline in the team channel, and a `cast changes` CLI command printing the edition.
+- A morning one-line post of the edition headline in the team channel, and a `swarm changes` CLI command printing the edition.
 - A personal edition for teamless users, with a `workspace` key.
 - Redirect `/timeline` to `/changes?branches=all`; retire `day_timelines`.
 - Public changelog export from stories marked user-facing, replacing the hand-written `changelogData.ts`.
@@ -632,18 +632,18 @@ Accept: 14 days of codecast editions written; total cost under $5; the verificat
 
 ## 13. How each review flaw is resolved
 
-| Flaw                                                     | Resolution                                                                                                                  |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Release wire only knows cli, desktop, extension          | Tag pushes and `cast ship mark` from `deploy.sh` (T6); live strip shows "no signal yet" instead of implying web is not live |
-| Day unit cannot say what is live                         | Live strip with waiting counts on top of the edition                                                                        |
-| `HEAT_COLOR` and `PROJECT_PALETTE` are hardcoded classes | New `areaColor.ts` returning `var(--sol-*)`; a guard test bans accent classes                                               |
-| CSS columns plus hover dek jump and break j/k order      | Grid of independent blocks; dek always rendered in reserved space                                                           |
-| Edition on Sonnet every recompose, 30-minute sweep       | Dirty-row debounce, Haiku by default, 60-minute recompose cap, $2 daily team cap                                            |
-| Member-level visibility ignored                          | `teamVisibleInputs()` applies membership level at session start; membership changes invalidate                              |
-| `resolveCommitSessions` is viewer-scoped                 | Not used in MVP; phase 2 adds a team-scoped resolver                                                                        |
-| Pinch and wheel hijack browser zoom                      | No wheel or pinch handling                                                                                                  |
-| Ship-log visuals collapse for single-surface teams       | Edition is the main view for every team; strip appears only with signals                                                    |
-| Always-on marching dashes                                | No ambient motion; animate only on change                                                                                   |
-| Squash-merge landing via `head_sha`                      | Deferred until `merge_commit_sha` is stored                                                                                 |
-| Turns sent at `summary` visibility                       | Turns pass only at `full` or `detailed`                                                                                     |
-| Private-session commit messages                          | Explicit decision recorded in 8.4 and 12, counted in the footer                                                             |
+| Flaw                                                     | Resolution                                                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Release wire only knows cli, desktop, extension          | Tag pushes and `swarm ship mark` from `deploy.sh` (T6); live strip shows "no signal yet" instead of implying web is not live |
+| Day unit cannot say what is live                         | Live strip with waiting counts on top of the edition                                                                         |
+| `HEAT_COLOR` and `PROJECT_PALETTE` are hardcoded classes | New `areaColor.ts` returning `var(--sol-*)`; a guard test bans accent classes                                                |
+| CSS columns plus hover dek jump and break j/k order      | Grid of independent blocks; dek always rendered in reserved space                                                            |
+| Edition on Sonnet every recompose, 30-minute sweep       | Dirty-row debounce, Haiku by default, 60-minute recompose cap, $2 daily team cap                                             |
+| Member-level visibility ignored                          | `teamVisibleInputs()` applies membership level at session start; membership changes invalidate                               |
+| `resolveCommitSessions` is viewer-scoped                 | Not used in MVP; phase 2 adds a team-scoped resolver                                                                         |
+| Pinch and wheel hijack browser zoom                      | No wheel or pinch handling                                                                                                   |
+| Ship-log visuals collapse for single-surface teams       | Edition is the main view for every team; strip appears only with signals                                                     |
+| Always-on marching dashes                                | No ambient motion; animate only on change                                                                                    |
+| Squash-merge landing via `head_sha`                      | Deferred until `merge_commit_sha` is stored                                                                                  |
+| Turns sent at `summary` visibility                       | Turns pass only at `full` or `detailed`                                                                                      |
+| Private-session commit messages                          | Explicit decision recorded in 8.4 and 12, counted in the footer                                                              |

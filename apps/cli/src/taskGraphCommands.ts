@@ -1,5 +1,5 @@
 // The task graph on the command line (docs/architecture/task-graph.md): one
-// blocker grammar for every flag (TG3), the graph lines `cast task show` and
+// blocker grammar for every flag (TG3), the graph lines `swarm task show` and
 // `context` print (TG12), links that do not block (TG5), and plans that write
 // their own order (TG6).
 
@@ -24,8 +24,8 @@ import {
   type TaskWait,
   type TitledTaskBlocker,
   type WaitLabelOptions,
-} from "@codecast/tasks/graph";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+} from "@swarm/tasks/graph";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   numberedWaveError,
   parseStepLines,
@@ -33,9 +33,9 @@ import {
   stepsFromWaves,
   templateSteps,
   type PlanStep,
-} from "@codecast/tasks/planSteps";
-import { parkingLine } from "@codecast/tasks/resume";
-import { localTimeZone } from "@codecast/time";
+} from "@swarm/tasks/planSteps";
+import { parkingLine } from "@swarm/tasks/resume";
+import { localTimeZone } from "@swarm/time";
 import { checkoutRepository, checkoutWords } from "./checkoutWords.js";
 import { c, fmt } from "./colors.js";
 import { shellEscapeForSh as shq } from "./supervision.js";
@@ -101,7 +101,7 @@ export function routeBlockerRef(
       return { kind: "wait_id", id: trimmed };
     throw new Error(
       opts.removing
-        ? `${parsed.error}. A wait can also be removed by its id (the \`id w…\` that cast task show and context print after each wait)`
+        ? `${parsed.error}. A wait can also be removed by its id (the \`id w…\` that swarm task show and context print after each wait)`
         : parsed.error,
     );
   }
@@ -261,11 +261,11 @@ export function parkAfterBlocking(
 ): string | null {
   if (!sessionId || !open.length || !pulse?.started || !pulse.task) return null;
   if (sameTask(pulse.task, shortId)) return parkingLine(open, shortId);
-  return `This session does not hold ${shortId}, so nothing wakes it when ${open.length === 1 ? "this clears" : "these clear"} (cast task start ${shortId} to hold it).`;
+  return `This session does not hold ${shortId}, so nothing wakes it when ${open.length === 1 ? "this clears" : "these clear"} (swarm task start ${shortId} to hold it).`;
 }
 
 // ---------------------------------------------------------------------------
-// The graph lines of `cast task show` and `context` (TG12)
+// The graph lines of `swarm task show` and `context` (TG12)
 // ---------------------------------------------------------------------------
 
 type LinkRef = { short_id: string; title?: string; status: string };
@@ -357,7 +357,7 @@ export function taskGraphSections(
 }
 
 /**
- * Why `cast task ready` leaves an open task out when no blocker says: the
+ * Why `swarm task ready` leaves an open task out when no blocker says: the
  * server's `not_ready` reason ("Not ready: its parent is being worked"), and
  * whose an ephemeral task is, since only its owner gets it (TG9).
  */
@@ -370,7 +370,7 @@ export function offFrontierLines(
     : [];
   if (t.ephemeral && t.status === "open")
     lines.push(
-      `Ephemeral: only the ${t.created_from_conversation ? "session" : "person"} that filed it gets it from cast task ready`,
+      `Ephemeral: only the ${t.created_from_conversation ? "session" : "person"} that filed it gets it from swarm task ready`,
     );
   return lines;
 }
@@ -445,9 +445,9 @@ export async function createPlanSteps(
 
 /**
  * How to add the steps a refused create left unfiled, in their order. Each one
- * whose blockers were all filed gets its own `cast task create` with them,
+ * whose blockers were all filed gets its own `swarm task create` with them,
  * filed where `base` files steps (a person's board, the plan's project and
- * workspace). The steps that need those follow as a `cast plan steps`
+ * workspace). The steps that need those follow as a `swarm plan steps`
  * heredoc in waves, which puts them after the plan's last wave: by then the
  * steps just created. Appending the whole remainder that way would make the
  * rest of a half-filed wave wait on its own filed siblings.
@@ -480,7 +480,7 @@ function unfiledStepsAdvice(
       ...(s.blocked_by ?? []),
     ];
     return [
-      `  cast task create ${shq(s.title)} --plan ${planId} --found-during none${where}`,
+      `  swarm task create ${shq(s.title)} --plan ${planId} --found-during none${where}`,
       s.description ? ` -d ${shq(s.description)}` : "",
       s.task_type ? ` -t ${s.task_type}` : "",
       s.priority ? ` -p ${s.priority}` : "",
@@ -507,7 +507,7 @@ function unfiledStepsAdvice(
     (waves[wave.get(s)!] ??= []).push(
       `${s.title}${s.description ? ` :: ${s.description.replace(/\s*\n\s*/g, " ")}` : ""}`,
     );
-  const heredoc = `cast plan steps ${planId}${human} - <<'STEPS'\n${waves.map((w) => w.join("\n")).join("\n\n")}\nSTEPS`;
+  const heredoc = `swarm plan steps ${planId}${human} - <<'STEPS'\n${waves.map((w) => w.join("\n")).join("\n\n")}\nSTEPS`;
   const then = later.length
     ? `\nthen the ${later.length} step${later.length === 1 ? "" : "s"} after them, which go after the plan's last wave:\n${heredoc}`
     : "";
@@ -515,7 +515,7 @@ function unfiledStepsAdvice(
 }
 
 /**
- * Steps that name what they need by title (`cast plan import`, `decompose`),
+ * Steps that name what they need by title (`swarm plan import`, `decompose`),
  * ordered so each comes after what it needs: a step may name one further
  * down. A name that is no step's title is a task already filed: `filed` maps
  * an existing title to its id, and a task id (ct-12) passes as is; those ride
@@ -716,7 +716,7 @@ const templateWhere = (t: SavedTemplate) =>
     .filter(Boolean)
     .join(", ");
 
-/** `--template <name>`: a built-in, else a template saved with `cast plan
+/** `--template <name>`: a built-in, else a template saved with `swarm plan
  *  template save`. A name saved in several workspaces takes this
  *  workspace's, and within it your own copy; anything still ambiguous is
  *  refused rather than guessed, naming where each copy lives. Unknown names
@@ -931,7 +931,7 @@ export function registerTaskGraphCommands(
   const template = plan
     .command("template")
     .description(
-      "Save, list or remove plan templates: a plan's steps and their order, which cast plan create --template <name> writes again",
+      "Save, list or remove plan templates: a plan's steps and their order, which swarm plan create --template <name> writes again",
     );
 
   template
@@ -953,7 +953,7 @@ export function registerTaskGraphCommands(
         `${c.green}ok${c.reset} ${result.replaced ? "Replaced" : "Saved"} template "${result.name}": ${result.steps} steps, ${result.edges} edges`,
       );
       console.log(
-        fmt.muted(`  cast plan create "<title>" --template "${result.name}"`),
+        fmt.muted(`  swarm plan create "<title>" --template "${result.name}"`),
       );
     });
 
@@ -986,7 +986,7 @@ export function registerTaskGraphCommands(
       if (!templates?.length)
         return console.log(
           fmt.muted(
-            "No saved templates. Save one with cast plan template save <plan>.",
+            "No saved templates. Save one with swarm plan template save <plan>.",
           ),
         );
       for (const t of templates as SavedTemplate[]) {

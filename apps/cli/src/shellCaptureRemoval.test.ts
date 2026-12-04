@@ -16,10 +16,10 @@ test.each([false, true])(
   (installed) => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-retired-hook-"));
     homes.push(home);
-    const configDir = path.join(home, ".codecast");
+    const configDir = path.join(home, ".swarm");
     const hooksDir = path.join(home, ".claude", "hooks");
     const settingsFile = path.join(home, ".claude", "settings.json");
-    const retired = path.join(hooksDir, "codecast-shell-changes.sh");
+    const retired = path.join(hooksDir, "swarm-shell-changes.sh");
     const events = ["PreToolUse", "PostToolUse", "PostToolUseFailure"];
     const userHook = {
       type: "command",
@@ -54,8 +54,8 @@ test.each([false, true])(
     const env = {
       ...process.env,
       HOME: home,
-      CODECAST_DIR: configDir,
-      CODECAST_NO_AUTO_UPDATE: "1",
+      SWARM_DIR: configDir,
+      SWARM_NO_AUTO_UPDATE: "1",
     };
     for (let i = 0; i < 2; i++) {
       const output = execFileSync(
@@ -77,7 +77,7 @@ test.each([false, true])(
         expect(hooks).toContainEqual(userHook);
         expect(
           hooks.some((hook: any) =>
-            hook.command?.includes("codecast-shell-changes.sh"),
+            hook.command?.includes("swarm-shell-changes.sh"),
           ),
         ).toBe(false);
       }

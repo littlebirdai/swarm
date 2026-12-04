@@ -104,7 +104,7 @@ describe("legacy hook scripts", () => {
 
   test("an old script on disk keeps the grace open, and the daemon upgrades it", () => {
     const home = scratchHome();
-    const file = path.join(home, ".claude", "hooks", "codecast-status.sh");
+    const file = path.join(home, ".claude", "hooks", "swarm-status.sh");
     fs.writeFileSync(
       file,
       "#!/bin/bash\n# codecast status hook from before the token\nexit 0\n",
@@ -147,7 +147,7 @@ describe("legacy hook scripts", () => {
 
   test("a script somebody else owns is never rewritten", () => {
     const home = scratchHome();
-    const file = path.join(home, ".claude", "hooks", "codecast-status.sh");
+    const file = path.join(home, ".claude", "hooks", "swarm-status.sh");
     fs.writeFileSync(file, "#!/bin/bash\n# someone else's script\n", {
       mode: 0o755,
     });
@@ -216,7 +216,7 @@ describe("legacy launch tokens", () => {
 
   // A session codecast once resumed into its own tmux, then resumed by hand in
   // the person's own terminal (`claude --resume <id>` in herdr, Ghostty, …).
-  // That claude has no CODECAST_LAUNCH_TOKEN in its env, so every post it
+  // That claude has no SWARM_LAUNCH_TOKEN in its env, so every post it
   // makes is tokenless, and its SessionStart claim in the session registry
   // says so (`"launch_token":""`). It is not an old script: it is a session
   // codecast no longer launched, and it must report status like one.

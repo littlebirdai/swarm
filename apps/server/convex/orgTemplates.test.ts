@@ -1,7 +1,7 @@
 import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { makeFakeDb } from "./testDb";
 import {
   performAcceptUpgrade,
@@ -25,7 +25,7 @@ import {
   performWriteLoaderCharter,
   refuseHiredRowFromWire,
 } from "./orgTemplates";
-import { templateLoaderPrompt } from "@codecast/org-templates/orgTemplateManifest";
+import { templateLoaderPrompt } from "@swarm/org-templates/orgTemplateManifest";
 import { applyOrgChange } from "./orgInit";
 import { charterText, giveCharter } from "./roleCharter.testkit";
 
@@ -33,12 +33,12 @@ import { charterText, giveCharter } from "./roleCharter.testkit";
 // catalog, the instance row, its record and lessons, driven through the same
 // perform functions the mutations wrap.
 
-const ME = ("u".repeat(31) + "m") as any; // admin of Acme and of the Codecast team
+const ME = ("u".repeat(31) + "m") as any; // admin of Acme and of the Swarm team
 const MATE = ("u".repeat(31) + "t") as any; // Acme member
 const OUT = ("u".repeat(31) + "o") as any; // member of another team only
 const ACME = "teams_acme" as any,
   OTHER = "teams_other" as any,
-  CODECAST = "teams_codecast" as any;
+  SWARM = "teams_swarm" as any;
 const WS = `team:${ACME}`;
 const P = "projects_p";
 
@@ -85,7 +85,7 @@ function fixtures(over: Record<string, any[]> = {}) {
         {
           _id: "m4",
           user_id: ME,
-          team_id: CODECAST,
+          team_id: SWARM,
           role: "admin",
           joined_at: 1,
         },
@@ -93,7 +93,7 @@ function fixtures(over: Record<string, any[]> = {}) {
       teams: [
         { _id: ACME, name: "Acme" },
         { _id: OTHER, name: "Other" },
-        { _id: CODECAST, name: "Codecast" },
+        { _id: SWARM, name: "Swarm" },
       ],
       projects: [
         {
@@ -187,12 +187,12 @@ const D1 = "a".repeat(64),
 const ctx = (db: any) => ({ db }) as any;
 let restoreTemplateTeam: (() => void) | undefined;
 beforeEach(() => {
-  restoreTemplateTeam = patchEnv({ CODECAST_TEMPLATES_TEAM_ID: CODECAST });
+  restoreTemplateTeam = patchEnv({ SWARM_TEMPLATES_TEAM_ID: SWARM });
 });
 afterEach(() => restoreTemplateTeam?.());
 
 describe("publish and catalog", () => {
-  test("a workspace publishes, advances and cannot rewrite a version; Codecast publishing is its admins' act", async () => {
+  test("a workspace publishes, advances and cannot rewrite a version; Swarm publishing is its admins' act", async () => {
     const db = fixtures();
     const first = await performPublish(ctx(db), ME, {
       team_id: ACME,
@@ -257,23 +257,23 @@ describe("publish and catalog", () => {
     ).rejects.toThrow();
     await expect(
       performPublish(ctx(db), MATE, {
-        as_codecast: true,
+        as_swarm: true,
         manifest: manifest(),
         digest: D1,
       }),
     ).rejects.toThrow();
     const shared = await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
     });
-    expect(shared.workspace).toBe("codecast");
-    const restoreEnv = patchEnv({ CODECAST_TEMPLATES_TEAM_ID: undefined });
+    expect(shared.workspace).toBe("swarm");
+    const restoreEnv = patchEnv({ SWARM_TEMPLATES_TEAM_ID: undefined });
     try {
       await expect(
         performPublish(ctx(db), ME, {
-          as_codecast: true,
+          as_swarm: true,
           manifest: manifest("2.2.0"),
           digest: D3,
         }),
@@ -282,7 +282,7 @@ describe("publish and catalog", () => {
       restoreEnv();
     }
   });
-  test("the catalog is one equality against the viewer's key plus Codecast's", async () => {
+  test("the catalog is one equality against the viewer's key plus Swarm's", async () => {
     const db = fixtures();
     await performPublish(ctx(db), ME, {
       team_id: ACME,
@@ -290,7 +290,7 @@ describe("publish and catalog", () => {
       digest: D1,
     });
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D2,
     });
@@ -343,7 +343,7 @@ describe("the instance row, its record and lessons", () => {
       /not available to this workspace/,
     );
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -399,7 +399,7 @@ describe("the instance row, its record and lessons", () => {
   test("evidence, scoreboard and setup through the shared rules; status derives readiness and the ask; lessons reach the publisher only", async () => {
     const db = fixtures();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -439,7 +439,7 @@ describe("the instance row, its record and lessons", () => {
       ...key,
       check: "technical",
       status: "pass",
-      source: "https://codecast.sh/t/ct-1",
+      source: "https://swarm.littlebird.ai/t/ct-1",
       detail: ["routes=38"],
     });
     await performRecordScores(ctx(db), MATE, {
@@ -506,16 +506,16 @@ describe("the instance row, its record and lessons", () => {
     await expect(
       performListLessons(ctx(db), MATE, {
         template_id: "growth",
-        as_codecast: true,
+        as_swarm: true,
       }),
     ).rejects.toThrow();
     const forPublisher = await performListLessons(ctx(db), ME, {
       template_id: "growth",
-      as_codecast: true,
+      as_swarm: true,
     });
     expect(forPublisher).toHaveLength(1);
     expect(forPublisher[0]).toMatchObject({
-      workspace: "codecast",
+      workspace: "swarm",
       from_workspace: WS,
       release: { version: "2.0.0", digest: D1 },
     });
@@ -555,7 +555,7 @@ describe("the hire and upgrade changes through the org apply core (org-hire.md H
   test("a hire writes the placeholder row awaiting its host, makes the role the project's lead, and the host's bind takes the row over by name", async () => {
     const db = fixtures();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -662,7 +662,7 @@ describe("the hire and upgrade changes through the org apply core (org-hire.md H
     ).toEqual(["only recommends: Starts work on its own is off"]);
     // An accepted upgrade waits on the row for the host.
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest("2.1.0"),
       digest: D2,
       status: "stable",
@@ -728,7 +728,7 @@ describe("the loader charter of a web hire (org-hire.md H3)", () => {
     const db = fixtures({ org_roles: [cmoRole(), other] });
     await giveCharter(db, "role-2", "The person's words");
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -826,7 +826,7 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
   test("a release answers with its snapshot url once publish uploaded one; the catalog says which releases can be hired", async () => {
     const db = fixtures();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -847,7 +847,7 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
       manifest: { id: "growth", version: "2.0.0" },
     });
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -879,7 +879,7 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
     const db = fixtures();
     const now = Date.now();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -902,10 +902,10 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
     });
     expect(before.host_step).toEqual({ state: "idle" });
     expect(before.bind_host.device).toBeNull();
-    expect(before.bind_host.reason).toMatch(/Start the codecast app/);
+    expect(before.bind_host.reason).toMatch(/Start the swarm app/);
     await expect(
       performRequestBind(ctx(db), ME, { instance_key: row.instance_key }),
-    ).rejects.toThrow(/Start the codecast app/);
+    ).rejects.toThrow(/Start the swarm app/);
     // The role's standing session runs on a laptop that went quiet; another of the host's machines holds the checkout and is online.
     const old = await insertDevice(db, {
       user_id: ME,
@@ -1055,7 +1055,7 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
         instance_key: row.instance_key,
         secrets: [{ key: "accounts.ads", payload: sealed }],
       }),
-    ).rejects.toThrow(/MacBook runs a codecast too old to receive a secret/);
+    ).rejects.toThrow(/MacBook runs a swarm too old to receive a secret/);
     // Outside the workspace: nothing.
     expect(
       await performInstanceForRole(ctx(db), OUT, { role_id: "role-1" as any }),
@@ -1074,7 +1074,7 @@ describe("a hire's answers after the hire (org-hire.md H3)", () => {
       auth: { getUserIdentity: async () => ({ subject: ME }) },
     } as any;
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: manifest(),
       digest: D1,
       status: "stable",
@@ -1098,7 +1098,7 @@ describe("a hire's answers after the hire (org-hire.md H3)", () => {
       value: "acme.dev",
     });
     expect(stranded.bind).toMatchObject({
-      error: expect.stringMatching(/Start the codecast app/),
+      error: expect.stringMatching(/Start the swarm app/),
     });
     expect(
       (
@@ -1168,7 +1168,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       teams: [
         { _id: ACME, name: "Acme", features: { org: true } },
         { _id: OTHER, name: "Other" },
-        { _id: CODECAST, name: "Codecast" },
+        { _id: SWARM, name: "Swarm" },
       ],
       org_roles: [
         {
@@ -1306,7 +1306,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   const said = (row: any) =>
     row.content
       .replace(
-        /^<session-message from="unknown" name="codecast">\n|\n<\/session-message>$/g,
+        /^<session-message from="unknown" name="swarm">\n|\n<\/session-message>$/g,
         "",
       )
       .split("\n");
@@ -1319,7 +1319,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   test("the standing session is told once what a bind changed: the host step, each new secret, what is missing and where each routine stands", async () => {
     const { db, pending } = seated();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: hired(),
       digest: D1,
       status: "stable",
@@ -1341,7 +1341,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     });
     expect(
       pending[0].content.startsWith(
-        '<session-message from="unknown" name="codecast">\n',
+        '<session-message from="unknown" name="swarm">\n',
       ),
     ).toBe(true);
     expect(said(pending[0])).toEqual([
@@ -1393,7 +1393,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   test("a role nobody can reach is not told, and the bind still lands", async () => {
     const db = fixtures({ pending_messages: [] });
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: hired(),
       digest: D1,
       status: "stable",
@@ -1412,7 +1412,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   test("the role page reads each setup step's filled words and guide, each routine's trigger, and an ask that moves past a skipped step", async () => {
     const { db } = seated();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: hired(),
       digest: D1,
       status: "stable",
@@ -1496,7 +1496,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       ["seo", "SEO weekly for acme.io", "tr-7"],
       ["ads", "Ads", "tr-8"],
     ]);
-    // Skip, from the page or `cast org template setup <instance> <id> --skip`: the ask moves to the next open step.
+    // Skip, from the page or `swarm org template setup <instance> <id> --skip`: the ask moves to the next open step.
     const key = { instance_key: "key-1" };
     await performMarkSetup(ctx(db), MATE, {
       ...key,
@@ -1556,7 +1556,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   test("publish classifies each release against the one before it and refuses a bump smaller than its class", async () => {
     const { db } = seated();
     const first = await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.0.0"),
       digest: D(1),
       status: "stable",
@@ -1576,7 +1576,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     };
     await expect(
       performPublish(ctx(db), ME, {
-        as_codecast: true,
+        as_swarm: true,
         manifest: v("2.0.1", social),
         digest: D(2),
       }),
@@ -1585,7 +1585,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     );
     await expect(
       performPublish(ctx(db), ME, {
-        as_codecast: true,
+        as_swarm: true,
         manifest: v("2.1.0", (m) => {
           m.role.line = "growth";
         }),
@@ -1594,7 +1594,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     ).rejects.toThrow(/an authority release \(Line it runs: none to growth\)/);
     // A dry run answers the same and writes nothing.
     const dry = await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.1.0", social),
       digest: D(2),
       dry_run: true,
@@ -1611,7 +1611,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     ).toHaveLength(1);
     expect(
       await performPublish(ctx(db), ME, {
-        as_codecast: true,
+        as_swarm: true,
         manifest: v("2.0.1"),
         digest: D(3),
         status: "stable",
@@ -1634,7 +1634,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   test("a bind that moves the instance tells its role the versions, the class, the changelog and what a person must do, once", async () => {
     const { db, pending } = seated();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.0.0"),
       digest: D1,
       status: "stable",
@@ -1643,7 +1643,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     await performUpsertInstance(ctx(db), ME, bound({ "accounts.ads": 5 }));
     expect(pending).toHaveLength(1);
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.1.0", (m) => {
         m.routines.push({
           id: "social",
@@ -1686,7 +1686,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   test("the role page's update: class, merged changes, changelogs newest first, names, releases behind", async () => {
     const { db } = seated();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.0.0"),
       digest: D(1),
       status: "stable",
@@ -1710,14 +1710,14 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       release: { version: "2.0.0", class: "structure" },
     });
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.0.1"),
       digest: D(2),
       status: "stable",
       changelog: "## 2.0.1\n- wording",
     });
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.1.0", (m) => {
         m.routines[0].every = "3d";
         m.setup.push({ id: "x", title: "Check X", who: "human" });
@@ -1727,7 +1727,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       changelog: "## 2.1.0\n- cadence\n\n## 2.0.1\n- wording, better",
     });
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.2.0", (m) => {
         m.routines[0].every = "1d";
         m.setup.push({ id: "x", title: "Check X", who: "human" });
@@ -1763,13 +1763,13 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
   test("yank: publisher only, never offered, latest falls back, an instance on it is offered the fallback as a rollback under any policy", async () => {
     const { db } = seated();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.0.0"),
       digest: D(1),
       status: "stable",
     });
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.0.1"),
       digest: D(2),
       status: "stable",
@@ -1782,7 +1782,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     );
     await expect(
       performYank(ctx(db), MATE, {
-        as_codecast: true,
+        as_swarm: true,
         template_id: "growth",
         version: "2.0.1",
         reason: "posts every message twice",
@@ -1790,14 +1790,14 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     ).rejects.toThrow();
     await expect(
       performYank(ctx(db), ME, {
-        as_codecast: true,
+        as_swarm: true,
         template_id: "growth",
         version: "2.0.1",
         reason: "bad",
       }),
     ).rejects.toThrow(/Say why/);
     const yanked = await performYank(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       template_id: "growth",
       version: "2.0.1",
       reason: "posts every message twice",
@@ -1841,7 +1841,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
     ).rejects.toThrow(/yanked/);
     await expect(
       performPublish(ctx(db), ME, {
-        as_codecast: true,
+        as_swarm: true,
         manifest: v("2.0.1"),
         digest: D(2),
         status: "stable",
@@ -1853,10 +1853,10 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       bound({ "accounts.ads": 9 }, { version: "2.0.1", digest: D(2) }),
     );
   });
-  test("retire hides a template from every catalog and keeps its instances; a workspace that retires its own copy hires Codecast's again", async () => {
+  test("retire hides a template from every catalog and keeps its instances; a workspace that retires its own copy hires Swarm's again", async () => {
     const { db } = seated();
     await performPublish(ctx(db), ME, {
-      as_codecast: true,
+      as_swarm: true,
       manifest: v("2.0.1"),
       digest: D(1),
       status: "stable",
@@ -1874,7 +1874,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       ]),
     ).toEqual([
       [WS, "2.0.0"],
-      ["codecast", "2.0.1"],
+      ["swarm", "2.0.1"],
     ]);
     await performUpsertInstance(
       ctx(db),
@@ -1894,13 +1894,13 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
         t.workspace,
         t.latest.version,
       ]),
-    ).toEqual([["codecast", "2.0.1"]]);
+    ).toEqual([["swarm", "2.0.1"]]);
     // The instance hired from the retired copy still reads its pinned release.
     expect(
       (await performInstanceStatus(ctx(db), MATE, { instance_key: "key-1" }))
         .release,
     ).toMatchObject({ version: "2.0.0" });
-    // A new hire of growth resolves to Codecast's.
+    // A new hire of growth resolves to Swarm's.
     await expect(
       performUpsertInstance(ctx(db), ME, {
         ...hire,

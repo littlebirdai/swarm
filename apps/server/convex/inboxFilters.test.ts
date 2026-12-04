@@ -5,8 +5,8 @@ import {
   THROTTLE_BANNER_PREFIX,
   BLOCKED_BANNER_KINDS,
   CONTINUE_BANNER_KINDS,
-} from "@codecast/agent-clients/apiErrorBanner";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+} from "@swarm/agent-clients/apiErrorBanner";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import { describe, expect, test } from "bun:test";
 // The REAL web helpers, imported so the cross-check below enforces the
 // convex/web agreement instead of restating it.
@@ -203,7 +203,7 @@ describe("isViableInboxParent", () => {
 
 // Inbox visibility is now a single filter. Dismissed conversations stay in the
 // inbox — clients categorize them via the `inbox_dismissed_at` field.
-// stashed / dismissed / killed were reported to `cast sessions` as one
+// stashed / dismissed / killed were reported to `swarm sessions` as one
 // "dismissed" figure, hiding the difference that matters operationally: a
 // stashed agent is still RUNNING, a dismissed one was torn down.
 describe("classifyRetirement", () => {
@@ -226,10 +226,10 @@ describe("classifyRetirement", () => {
   });
 
   // The precedence that makes the two kill surfaces agree. applyHideTransition
-  // (cast kill, dismiss→kill) stamps BOTH fields; the killSession command stamps
+  // (swarm kill, dismiss→kill) stamps BOTH fields; the killSession command stamps
   // the marker alone. Without killed-first, one user-visible state would be
   // reported under two different names depending on which surface did the kill.
-  test("cast kill's two stamps still classify as killed, not dismissed", () => {
+  test("swarm kill's two stamps still classify as killed, not dismissed", () => {
     expect(
       classifyRetirement(
         conv({ inbox_dismissed_at: 100, inbox_killed_at: 100 }),
@@ -1724,7 +1724,7 @@ describe("trustedAgentStatus (stale 'working' trust TTL)", () => {
     expect(workStateFor("working", 18 * 60 * 60 * 1000)).toBe("needs_input");
   });
 
-  // Regression for feedForCLI's classifyConv (powers `cast sessions` / the
+  // Regression for feedForCLI's classifyConv (powers `swarm sessions` / the
   // global feed): classifying on the RAW managed status — skipping the coercion
   // — is exactly the bug that pinned long-quiet sessions in WORKING. This locks
   // in that the feed path must coerce before it classifies, matching the inbox.

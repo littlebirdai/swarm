@@ -6,7 +6,7 @@ import {
   type FlowEdgeIn,
   type FlowNodeIn,
   type FlowStationKind,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import { edgeWords } from "./line-model";
 import type { FlowStations } from "./flow-stations";
 

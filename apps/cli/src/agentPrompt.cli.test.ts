@@ -16,9 +16,9 @@ async function run(
   env: Record<string, string> = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agent-origin-cli-"));
-  mkdirSync(join(dir, ".codecast"));
+  mkdirSync(join(dir, ".swarm"));
   for (const [name, data] of Object.entries(config))
-    writeFileSync(join(dir, ".codecast", name), JSON.stringify(data));
+    writeFileSync(join(dir, ".swarm", name), JSON.stringify(data));
   if (env.ORIGIN_TEST_PANE) {
     const bin = join(dir, "bin");
     mkdirSync(bin);

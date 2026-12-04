@@ -45,7 +45,7 @@ async function seed(profile: Record<string, unknown> | null) {
     const project = await ctx.db.insert("projects", {
       user_id: ana,
       workspace: `user:${ana}`,
-      title: "Codecast",
+      title: "Swarm",
       status: "active",
       created_at: now,
       updated_at: now,
@@ -65,7 +65,7 @@ async function seed(profile: Record<string, unknown> | null) {
 describe("editLineProfile", () => {
   test("queues the edit for the publishing machine, at the checkout the row names", async () => {
     const { t, ana, project, dispatch } = await seed({
-      root: "/src/codecast",
+      root: "/src/swarm",
       device_id: "ana-mac",
     });
     const out = await dispatch(String(ana), ["req-1", String(project), EDITS]);
@@ -76,7 +76,7 @@ describe("editLineProfile", () => {
       user_id: ana,
     });
     expect(JSON.parse((cmd as any).args)).toEqual({
-      root: "/src/codecast",
+      root: "/src/swarm",
       edits: EDITS,
     });
     expect((cmd as any).request_id).toBe("req-1");
@@ -84,7 +84,7 @@ describe("editLineProfile", () => {
 
   test("an outbox retry of the same request answers the command already queued", async () => {
     const { t, ana, project, dispatch } = await seed({
-      root: "/src/codecast",
+      root: "/src/swarm",
       device_id: "ana-mac",
     });
     const a = await dispatch(String(ana), ["req-1", String(project), EDITS]);
@@ -94,8 +94,8 @@ describe("editLineProfile", () => {
     expect(all).toHaveLength(1);
   });
 
-  test("refuses a row no current cast has published (no machine to send to)", async () => {
-    const { ana, project, dispatch } = await seed({ root: "/src/codecast" });
+  test("refuses a row no current swarm has published (no machine to send to)", async () => {
+    const { ana, project, dispatch } = await seed({ root: "/src/swarm" });
     await expect(
       dispatch(String(ana), ["req-1", String(project), EDITS]),
     ).rejects.toThrow(/No machine has uploaded/);
@@ -103,7 +103,7 @@ describe("editLineProfile", () => {
 
   test("refuses when the checkout is on another person's machine", async () => {
     const { ana, project, dispatch } = await seed({
-      root: "/src/codecast",
+      root: "/src/swarm",
       device_id: "eve-mac",
     });
     await expect(
@@ -124,7 +124,7 @@ describe("editLineProfile", () => {
 
   test("refuses a viewer who cannot see the project, and an empty edit", async () => {
     const { ana, eve, project, dispatch } = await seed({
-      root: "/src/codecast",
+      root: "/src/swarm",
       device_id: "eve-mac",
     });
     await expect(

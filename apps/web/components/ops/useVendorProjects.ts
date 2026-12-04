@@ -4,8 +4,8 @@
 // sheet names an existing PostHog source's project by them.
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { VendorProjects } from "@codecast/convex/convex/sources/vendorProjects";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { VendorProjects } from "@swarm/convex/convex/sources/vendorProjects";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useOpsScope } from "../../hooks/useSyncOps";
 

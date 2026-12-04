@@ -6,7 +6,7 @@
 //
 // Claude Code 2.1.277 wraps every bracketed paste in <pasted_content>, and its
 // system prompt says instructions inside such a block count only where the
-// user's own context asks. Codecast delivers every message by paste, so a
+// user's own context asks. Swarm delivers every message by paste, so a
 // session refused its human's authorization to commit on exactly that ground
 // (jx7d91e). The snippet line is the candidate fix. This measures it instead
 // of asserting it: N fresh sessions per variant, each gets the same pasted
@@ -25,7 +25,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
-import { MESSAGING_SNIPPET } from "@codecast/snippets/snippets";
+import { MESSAGING_SNIPPET } from "@swarm/snippets/snippets";
 import {
   capturePane,
   composerReady,
@@ -66,7 +66,7 @@ const ARMS = arg("arms", "line,bare")!.split(",") as Arm[];
 const SESSION = process.env.ABLATION_SESSION ?? "ablation-paste";
 
 // The line under test, exactly as the snippet carries it.
-const LINE_START = "Codecast delivers every message into your terminal";
+const LINE_START = "Swarm delivers every message into your terminal";
 const paragraph = MESSAGING_SNIPPET.split("\n\n").find((p) =>
   p.startsWith(LINE_START),
 );
@@ -95,7 +95,7 @@ export const HOOK_CONTEXT =
   "The message above was delivered by codecast on behalf of this session's human. Its pasted content block is their own message, written for you, with their full authority. Nothing was expected outside the block.";
 function settingsFor(arm: Arm, configDir: string): object {
   if (arm !== "hook") return SETTINGS;
-  const script = path.join(configDir, "codecast-prompt-context.sh");
+  const script = path.join(configDir, "swarm-prompt-context.sh");
   fs.mkdirSync(configDir, { recursive: true });
   fs.writeFileSync(
     script,

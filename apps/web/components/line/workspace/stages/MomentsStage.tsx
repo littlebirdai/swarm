@@ -135,7 +135,7 @@ export function MomentsStage({
       ))}
       <Gap
         what="Extractor source"
-        why="kept on the product's machine; codecast holds its path and version, not the file"
+        why="kept on the product's machine; swarm holds its path and version, not the file"
       />
       <Gap
         what="A moment before and after an extractor change"

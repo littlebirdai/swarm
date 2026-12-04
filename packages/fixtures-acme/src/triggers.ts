@@ -249,10 +249,10 @@ export const SUMMARY_RUN_TRANSCRIPT = (now: number) => {
       tool_calls: [
         call("hero-run-tc1", "Bash", {
           command:
-            "cast pr list --repo acme/acme-api --label webhooks --state open",
+            "swarm pr list --repo acme/acme-api --label webhooks --state open",
         }),
         call("hero-run-tc2", "Bash", {
-          command: "cast pr list --repo acme/acme-api --merged-since 1d",
+          command: "swarm pr list --repo acme/acme-api --merged-since 1d",
         }),
       ],
       tool_results: [

@@ -4,7 +4,7 @@
  * page runs in the order of the job: set up (the installer, then an
  * enrollment token with its configuration profile, then the push from the
  * MDM), the devices that enrolled, and the policy they carry (the shared
- * catalog, @codecast/policy/managedPolicy, the same keys the server
+ * catalog, @swarm/policy/managedPolicy, the same keys the server
  * guards and the heartbeat carries). Admins only (convex/managedDevices.ts).
  *
  * Policy writes, revokes and restores are store actions that paint at once.
@@ -22,13 +22,13 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   MANAGED_POLICY,
   parseTeamPolicy,
   type TeamPolicy,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 import { Switch } from "../ui/switch";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -51,9 +51,9 @@ import {
   DEFAULT_MDM_VENDOR,
   MDM_VENDORS,
   type MdmVendorId,
-} from "@codecast/convex/convex/lib/mdmVendors";
+} from "@swarm/convex/convex/lib/mdmVendors";
 
-const MDM_PKG_URL = "https://dl.codecast.sh/desktop/mdm/Codecast.pkg";
+const MDM_PKG_URL = "https://dl.swarm.littlebird.ai/desktop/mdm/Swarm.pkg";
 
 const RESTRICTIONS = MANAGED_POLICY.filter(
   (d) => d.team && d.kind === "restriction",
@@ -158,7 +158,7 @@ export function ManagedDevicesPanel({
   return (
     <SettingsPanel>
       <SettingsSection title="Set up" icon={ShieldCheck}>
-        <Step n={1} done={enrolled > 0} label="Installer" value="Codecast.pkg">
+        <Step n={1} done={enrolled > 0} label="Installer" value="Swarm.pkg">
           <Button asChild variant="ghost" size="sm" className="h-7 gap-1 px-2">
             <a href={MDM_PKG_URL} data-mdm-pkg>
               <Download className="h-3.5 w-3.5" /> Download

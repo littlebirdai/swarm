@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/simple/plan-words";
+export * from "@swarm/client-models/simple/plan-words";

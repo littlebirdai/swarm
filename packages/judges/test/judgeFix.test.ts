@@ -13,8 +13,8 @@ describe("a problem of cases against a judge takes the judge route", () => {
   test("every key it gathers is a case key: by part, by expectation, or a split of one", () => {
     expect(
       isJudgeProblem({
-        issue_key: "judge:codecast:call",
-        fingerprints: ["judge:codecast:call"],
+        issue_key: "judge:swarm:call",
+        fingerprints: ["judge:swarm:call"],
       }),
     ).toBe(true);
     expect(
@@ -23,11 +23,11 @@ describe("a problem of cases against a judge takes the judge route", () => {
       }),
     ).toBe(true);
     expect(
-      isJudgeProblem({ fingerprints: ["judge:codecast:comms:stale-fee-line"] }),
+      isJudgeProblem({ fingerprints: ["judge:swarm:comms:stale-fee-line"] }),
     ).toBe(true);
     expect(
       isJudgeProblem({
-        fingerprints: ["expectation:codecast:ex-agentwatch-trial-8"],
+        fingerprints: ["expectation:swarm:ex-agentwatch-trial-8"],
       }),
     ).toBe(true);
     expect(
@@ -37,7 +37,7 @@ describe("a problem of cases against a judge takes the judge route", () => {
     ).toBe(false);
     expect(
       isJudgeProblem({
-        fingerprints: ["judge:codecast:comms", "evidence:contacts/x:ex-3:aa"],
+        fingerprints: ["judge:swarm:comms", "evidence:contacts/x:ex-3:aa"],
       }),
     ).toBe(false);
     expect(isJudgeProblem({ fingerprints: [] })).toBe(false);
@@ -100,11 +100,11 @@ describe("the judge route's A/B", () => {
       part: {
         against: "extractor",
         name: "the contact-conversation extractor",
-        file: ".codecast/moments/contact-conversation.ts",
+        file: ".swarm/moments/contact-conversation.ts",
       },
       diff: [
         {
-          file: ".codecast/moments/contact-conversation.ts",
+          file: ".swarm/moments/contact-conversation.ts",
           removed: ["const EMAIL_BODY_CAP = 2000;"],
           added: ["const EMAIL_BODY_CAP = 8000;"],
         },

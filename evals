@@ -1,5 +1,5 @@
 #!/bin/sh
-# ./evals: codecast's eval home (apps/evals). Never mounted under `cast`,
+# ./evals: codecast's eval home (apps/evals). Never mounted under `swarm`,
 # so the CLI's boot path and release binaries carry no eval code.
 root="$(cd "$(dirname "$0")" && pwd)"
 exec bun "$root/apps/evals/src/index.ts" "$@"

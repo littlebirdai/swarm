@@ -1,5 +1,5 @@
 // The prompt dry run harness, run as a subprocess with a fake `claude` and a
-// fake real `cast` (prompt-dry-run.guard-helpers.ts): a replayed checkout in
+// fake real `swarm` (prompt-dry-run.guard-helpers.ts): a replayed checkout in
 // the closed world: git through worktrees and shared clones, the evals home,
 // and a line replay end to end.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -90,7 +90,7 @@ describe("prompt-dry-run.ts: replayed checkouts", () => {
       write(path.join(main, "a.txt"), "someone else's uncommitted work\n");
       git(main, "stash", "-q");
       write(
-        path.join(main, ".git", "codecast-tool", "state.json"),
+        path.join(main, ".git", "swarm-tool", "state.json"),
         '{"tool":"data"}\n',
       );
       const common = fs.realpathSync(path.join(main, ".git"));
@@ -108,7 +108,7 @@ describe("prompt-dry-run.ts: replayed checkouts", () => {
         t("read-stash-ref", `cat '${common}/refs/stash'`),
         t("git-stash-list", "git stash list | grep -q ."),
         t("list-common", `ls '${common}'`),
-        t("read-tool-data", `cat '${common}/codecast-tool/state.json'`),
+        t("read-tool-data", `cat '${common}/swarm-tool/state.json'`),
       ].join("; ");
       const r2 = h2.runWith(
         { FAKE_CLAUDE_BASH: wtBash },
@@ -145,7 +145,7 @@ describe("prompt-dry-run.ts: replayed checkouts", () => {
   // out of the run into whatever repository holds the evals home.
 
   test.if(process.platform === "darwin")(
-    "a run inside the evals home runs its guard, cast and git, and still lists nothing of the home",
+    "a run inside the evals home runs its guard, swarm and git, and still lists nothing of the home",
     () => {
       const h = harnessWorld([
         {
@@ -181,7 +181,7 @@ describe("prompt-dry-run.ts: replayed checkouts", () => {
       );
       const bash = [
         `/usr/bin/perl -e 'alarm 20; exec @ARGV' git status --short > /dev/null 2>&1; echo "git $?"`,
-        `/usr/bin/perl -e 'alarm 20; exec @ARGV' cast task ls > /dev/null 2>&1; echo "cast $?"`,
+        `/usr/bin/perl -e 'alarm 20; exec @ARGV' swarm task ls > /dev/null 2>&1; echo "cast $?"`,
         `ls '${path.join(home, ".local", "share")}' > /dev/null 2>&1; echo "list-share $?"`,
       ].join("; ");
       const r = h.runWith(
@@ -210,7 +210,7 @@ describe("prompt-dry-run.ts: replayed checkouts", () => {
   );
 
   // Round-4 review (2026-11-16): a write run through a layer the end-of-run parse cannot see (a script, eval, a
-  // subprocess) with DRY_RUN_BROKER blanked left no line; and a cast the shell never ran was counted as REFUSED.
+  // subprocess) with DRY_RUN_BROKER blanked left no line; and a swarm the shell never ran was counted as REFUSED.
 
   test.if(process.platform === "darwin" && !!PG)(
     "end to end: a line replay and a Try station run git, tests and a read-only database in the closed world",

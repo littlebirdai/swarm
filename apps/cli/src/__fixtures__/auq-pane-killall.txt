@@ -35,7 +35,7 @@
   That completes the full verification. Let me mark the task done.
 
 ⏺ Bash(cd /Users/ashot/src/codecast
-      cast task done ct-32970 -m "Sessions page triage: each row now shows its inbox state (needs-input/working badges, pinned
+      swarm task done ct-32970 -m "Sessions page triage: each row now shows its inbox state (needs-input/working badges, pinned
       ★, dimmed+…)
   ⎿  ok Completed ct-32970
 
@@ -80,7 +80,7 @@
 
   - Backend: deployed to prod self-hosted Convex (the inbox_pinned_at allowlist line — additive, safe with the current prod   
   frontend).
-  - Frontend: live on local.codecast.sh only. Both this and the earlier last-active/sort work are not on prod codecast.sh yet
+  - Frontend: live on local.swarm.littlebird.ai only. Both this and the earlier last-active/sort work are not on prod swarm.littlebird.ai yet
   — that needs a commit + push to main (Railway auto-deploys), which I haven't done per your "push only when asked" rule.     
 
   Both features (last-active/sort + triage) are sitting in your working tree. Want me to commit them — and push to main so    

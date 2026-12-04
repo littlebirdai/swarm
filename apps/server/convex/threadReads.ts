@@ -14,9 +14,9 @@ import { isConversationComment } from "./lib/conversationCommentRows";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { isSilentAgentRow } from "@codecast/chat";
-import { commentThreadRootKey } from "@codecast/comments";
-import { isHumanOrigin } from "@codecast/tasks";
+import { isSilentAgentRow } from "@swarm/chat";
+import { commentThreadRootKey } from "@swarm/comments";
+import { isHumanOrigin } from "@swarm/tasks";
 
 export type ThreadKind =
   | "chat"
@@ -529,7 +529,7 @@ export function isHumanTask(
 
 /** Who a task's comment stream reaches. Membership is earned by a HUMAN act,
  *  never by identity: agents work under their owner's token, so the owner's
- *  name on a task (creator, or assignee through an agent's `cast task start`)
+ *  name on a task (creator, or assignee through an agent's `swarm task start`)
  *  is not attention directed at the owner.
  *
  *  - the owner: when the task is a human task, or their creator subscription

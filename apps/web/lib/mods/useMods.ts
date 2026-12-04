@@ -1,11 +1,11 @@
-// React side of codecast mods: the feeder for the `mods` collection, the set of
+// React side of swarm mods: the feeder for the `mods` collection, the set of
 // rows, the host's running set as a subscription, and useModSurface, which
 // asks a mod to draw one surface and redraws it when the mod says so or when
 // the data it read changes.
 
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { ModNode, ModSurface, ResolvedObject } from "@codecast/mods/mods";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import type { ModNode, ModSurface, ResolvedObject } from "@swarm/mods/mods";
 import { useInboxStore, isConvexId } from "../../store/inboxStore";
 import { useSyncCollection } from "../../hooks/useSyncCollection";
 import { modHost, type ModRow, type ModRuntime } from "./host";

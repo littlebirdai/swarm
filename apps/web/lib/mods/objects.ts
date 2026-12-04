@@ -11,7 +11,7 @@ import {
   OBJECT_REF_SCAN_SOURCE,
   OBJECT_SHORT_ID_RE,
   type ModObjectKind,
-} from "@codecast/mods/mods";
+} from "@swarm/mods/mods";
 import { activeWorkspaceKeyOf } from "../workspaceScope";
 
 export type KindEntry = ModObjectKind & { mod: string; modTitle?: string };

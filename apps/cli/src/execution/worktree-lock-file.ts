@@ -2,7 +2,7 @@ import {
   groupAlive,
   osBootId,
   processIdentity,
-} from "@codecast/provider-adapter/process-identity";
+} from "@swarm/provider-adapter/process-identity";
 import { deviceId } from "../remote/device.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -232,7 +232,7 @@ export function roots(projectPath: string): {
     const common = fs.realpathSync(
       path.resolve(root, git(root, "rev-parse", "--git-common-dir")),
     );
-    return { root, directory: path.join(common, "codecast-locks") };
+    return { root, directory: path.join(common, "swarm-locks") };
   } catch (error) {
     throw new Error(
       `Cannot resolve the git root of ${projectPath}: ${String(error)}`,

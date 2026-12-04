@@ -4,7 +4,7 @@
 // resolveSessionConversation falls back to the managed_sessions link, and the
 // task mutations treat an unresolvable session as enrichment to drop, never a
 // reason to reject the write itself. Regression for the jx73p8k strand, where
-// every `cast task comment/done/update` failed "Conversation not found" for a
+// every `swarm task comment/done/update` failed "Conversation not found" for a
 // whole session and the comment text was lost.
 import { describe, expect, test } from "bun:test";
 import { serverTest } from "../test-helpers/database.testkit";

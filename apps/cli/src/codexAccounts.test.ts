@@ -88,10 +88,10 @@ describe("codexAccounts", () => {
 
   beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codex-accounts-test-"));
-    for (const k of ["CODECAST_CODEX_HOME", "CODECAST_DIR"])
+    for (const k of ["SWARM_CODEX_HOME", "SWARM_DIR"])
       origEnv[k] = process.env[k];
-    process.env.CODECAST_CODEX_HOME = path.join(tmp, "codex");
-    process.env.CODECAST_DIR = path.join(tmp, "codecast");
+    process.env.SWARM_CODEX_HOME = path.join(tmp, "codex");
+    process.env.SWARM_DIR = path.join(tmp, "codecast");
     invalidateCodexAccountsCache();
   });
 
@@ -201,7 +201,7 @@ describe("codexAccounts", () => {
       });
       expect(res.probed.sort()).toEqual(["active", "footage"]);
       // Active probed via the REAL codex home (never a snapshot copy).
-      expect(homes).toContain(process.env.CODECAST_CODEX_HOME);
+      expect(homes).toContain(process.env.SWARM_CODEX_HOME);
       expect(homes).toContain(profileDir("footage"));
       expect(homes).toHaveLength(2);
       const cache = readUsageCache();
@@ -358,7 +358,7 @@ describe("codexAccounts", () => {
         expect(target.active).toBe(true);
         // The live grant rotates; a copy of it goes stale. Both spellings of
         // "the account I am signed into" must read ~/.codex.
-        expect(target.home).toBe(process.env.CODECAST_CODEX_HOME!);
+        expect(target.home).toBe(process.env.SWARM_CODEX_HOME!);
         expect(target.usage?.reset_credits).toEqual({ available: 1 });
       }
     });

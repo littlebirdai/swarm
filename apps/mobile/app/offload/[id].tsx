@@ -32,25 +32,25 @@ import {
   SectionLabel,
   objectStyles,
 } from "@/components/objects/ObjectParts";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   useResourceMonitor,
   useSyncMachineResource,
-} from "@codecast/client-hooks/use-resource-monitor";
-import { useOffloadCommands } from "@codecast/client-hooks/use-offload-commands";
+} from "@swarm/client-hooks/use-resource-monitor";
+import { useOffloadCommands } from "@swarm/client-hooks/use-offload-commands";
 import {
   AUTO,
   SAFE_WAITS,
   movable,
   useOffloadReview,
-} from "@codecast/client-hooks/offload-review-state";
-import { fmtAgo, fmtBytes, fmtCpu } from "@codecast/machines/resource-model";
-import { SPREAD_CEILING, loadShift } from "@codecast/machines/resource-offload";
+} from "@swarm/client-hooks/offload-review-state";
+import { fmtAgo, fmtBytes, fmtCpu } from "@swarm/machines/resource-model";
+import { SPREAD_CEILING, loadShift } from "@swarm/machines/resource-offload";
 import {
   ROW_STATUS_LABEL,
   isRowActive,
   type MigrationRowStatus,
-} from "@codecast/machines/migration-plan";
+} from "@swarm/machines/migration-plan";
 import type {
   OffloadCandidate,
   OffloadDestination,
@@ -59,7 +59,7 @@ import type {
   OffloadRun,
   ResourceSession,
   StayingSession,
-} from "@codecast/machines/resource-types";
+} from "@swarm/machines/resource-types";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const pct = (n: number | undefined) =>

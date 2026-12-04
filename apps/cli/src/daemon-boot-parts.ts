@@ -3,7 +3,7 @@ import type { CursorWatcher } from "./cursorWatcher.js";
 import type { DaemonExecutionRuntime } from "./execution/runtime-rail.js";
 import type { RecursiveWatcher } from "./recursiveWatcher.js";
 import type { SessionWatcher } from "./sessionWatcher.js";
-import type { TranscriptRetryFacade } from "@codecast/transcript-ingest";
+import type { TranscriptRetryFacade } from "@swarm/transcript-ingest";
 import type { DirEventWatcher } from "./transcriptDirWatcher.js";
 import type { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
 

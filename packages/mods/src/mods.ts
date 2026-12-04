@@ -1,23 +1,23 @@
-// Codecast mods: the contract shared by the CLI (which builds and publishes a
+// Swarm mods: the contract shared by the CLI (which builds and publishes a
 // mod), Convex (which stores it) and the web (which runs it in a sandbox and
-// draws what it returns). Design: doc "Codecast mods" (plan pl-839).
+// draws what it returns). Design: doc "Swarm mods" (plan pl-839).
 //
-// A mod is a folder with a `codecast-mod.json` manifest and a hooks module
+// A mod is a folder with a `swarm-mod.json` manifest and a hooks module
 // exporting `register(on)`. The CLI bundles the module together with the SDK
-// (@codecast/mods/sdk) into one script; the web loads that script into an
+// (@swarm/mods/sdk) into one script; the web loads that script into an
 // opaque-origin iframe and talks to it over postMessage with the protocol
 // below. The mod never touches the app's DOM: it returns element trees, and
-// codecast draws them with its own components.
+// swarm draws them with its own components.
 
 import { themeErrors, type ModTheme } from "./theme";
-import { internalHostRefusal } from "@codecast/network/internalHost";
+import { internalHostRefusal } from "@swarm/network/internalHost";
 
 /** Bumped when the host and the SDK baked into a mod stop understanding each other. */
 export const MOD_PROTOCOL = 1;
 
 export const MOD_NAME_RE = /^[a-z][a-z0-9-]{1,39}$/;
 const ID_RE = /^[a-z][a-z0-9-]{0,39}$/;
-/** A fence a mod renders: ```<lang>. Kept out of the names codecast draws itself. */
+/** A fence a mod renders: ```<lang>. Kept out of the names swarm draws itself. */
 const FENCE_RE = /^[a-z][a-z0-9-]{1,39}$/;
 /**
  * Blocks a mod may never claim. A fence's code reaches the mod that draws it,
@@ -199,8 +199,8 @@ export type ModSidebar = { id: string; title: string };
 //
 // A mod can define a new kind of first-class object: `bug-14`, `inc-3`. Rows
 // live in ext_rows while the workspace grants the mod that collection. Its
-// short id is a live pill wherever codecast renders prose, every kind gets a
-// list page, a detail page and `cast obj <prefix>` verbs for agents, and the
+// short id is a live pill wherever swarm renders prose, every kind gets a
+// list page, a detail page and `swarm obj <prefix>` verbs for agents, and the
 // declaring mod can draw its own card and page for it.
 
 export const MOD_OBJECT_FIELD_TYPES = [
@@ -239,7 +239,7 @@ export type ModObjectKind = {
 };
 
 export const OBJECT_PREFIX_RE = /^[a-z]{2,8}$/;
-/** Prefixes codecast already reads as something else; a kind may not claim them. */
+/** Prefixes swarm already reads as something else; a kind may not claim them. */
 export const RESERVED_OBJECT_PREFIXES: ReadonlySet<string> = new Set([
   "ct",
   "pl",
@@ -299,7 +299,7 @@ export type ModManifest = {
     /** App connectors (by source name, e.g. "union") whose readers the mod may call with $.connector.read, as the person viewing it. */
     connectors?: string[];
   };
-  /** Keys the mod's requests need, set by its author and never sent to a browser: codecast attaches one to a $.http.fetch that names it, and only toward its origins. */
+  /** Keys the mod's requests need, set by its author and never sent to a browser: swarm attaches one to a $.http.fetch that names it, and only toward its origins. */
   secrets?: ModSecret[];
   panes?: ModPane[];
   commands?: ModCommand[];
@@ -309,20 +309,20 @@ export type ModManifest = {
   /** Color themes the person can pick in Settings (packages/mods/src/theme.ts): data, applied app-wide. */
   themes?: ModTheme[];
   /**
-   * The local half: a module the codecast daemon runs on a machine you own,
+   * The local half: a module the swarm daemon runs on a machine you own,
    * with that machine's full access (files, processes, network, env). It runs
-   * on each of the author's machines unless revoked there (`cast mod revoke`),
+   * on each of the author's machines unless revoked there (`swarm mod revoke`),
    * and reaches the app through what it publishes and the calls the UI makes.
    */
   local?: { main: string; description?: string };
   server?: string;
-  /** What agents should know to use this mod well (its objects, its fences, when to reach for them), usually from AGENTS.md beside the manifest. Every session the mod applies to starts with it, and `cast mod guide` prints it. */
+  /** What agents should know to use this mod well (its objects, its fences, when to reach for them), usually from AGENTS.md beside the manifest. Every session the mod applies to starts with it, and `swarm mod guide` prints it. */
   agents?: string;
 };
 
 /**
  * A key a mod's requests carry. The author sets the value (the Mods page, or
- * `cast mod secret set`); codecast stores it encrypted and attaches it on the
+ * `swarm mod secret set`); swarm stores it encrypted and attaches it on the
  * server to a `$.http.fetch(url, { secret })` bound for one of `origins`, so no
  * browser, teammate or mod code ever holds it. Sent as `Authorization: Bearer
  * <value>`, or as the raw value of `header` when one is named.
@@ -467,11 +467,11 @@ export function validateManifest(raw: unknown): ManifestCheck {
           );
         else
           for (const origin of o.origins as string[]) {
-            // A secret is attached on codecast's servers, so its origins must be on the public internet.
+            // A secret is attached on swarm's servers, so its origins must be on the public internet.
             const refused = internalHostRefusal(origin);
             if (refused)
               errors.push(
-                `secrets: "${name}" goes to ${origin}, which codecast's servers do not call (${refused})`,
+                `secrets: "${name}" goes to ${origin}, which swarm's servers do not call (${refused})`,
               );
           }
         if (
@@ -508,7 +508,7 @@ export function validateManifest(raw: unknown): ManifestCheck {
       if (needsTitle && typeof o.title !== "string")
         errors.push(`${key}: "${id}" needs a title`);
       if (key === "fences" && RESERVED_FENCES.has(id))
-        errors.push(`fences: "${id}" is a block codecast draws itself`);
+        errors.push(`fences: "${id}" is a block swarm draws itself`);
     }
   };
   list("panes", "id", ID_RE, true);
@@ -547,7 +547,7 @@ export function validateManifest(raw: unknown): ManifestCheck {
           continue;
         }
         if (RESERVED_OBJECT_PREFIXES.has(prefix))
-          errors.push(`objects: "${prefix}" is a prefix codecast already uses`);
+          errors.push(`objects: "${prefix}" is a prefix swarm already uses`);
         if (seen.has(`objects:${prefix}`))
           errors.push(`objects: "${prefix}" is declared twice`);
         seen.add(`objects:${prefix}`);
@@ -852,7 +852,7 @@ export type ModContext = {
   theme: "dark" | "light";
 };
 
-/** Every `$` method the host answers, by its dotted name. `cast mod inspect` reports these. */
+/** Every `$` method the host answers, by its dotted name. `swarm mod inspect` reports these. */
 export const MOD_METHODS = [
   "data.list",
   "data.get",

@@ -1,11 +1,11 @@
 // The two HTTP entries into the Sentry source: the signed webhook
-// (POST /api/webhooks/sentry) and `cast events resolve|ignore|reopen|mute`
+// (POST /api/webhooks/sentry) and `swarm events resolve|ignore|reopen|mute`
 // (/cli/events/set-status). Both work through internal/api functions, so
 // http.ts mounts them without loading sources/sentry.ts, which reaches the big
 // import cycle (ct-92432).
 import { httpAction } from "../_generated/server";
 import { api, internal } from "../_generated/api";
-import type { GroupStatus } from "@codecast/ingest/ingest";
+import type { GroupStatus } from "@swarm/ingest/ingest";
 import { verifyHmacHex } from "./hmac";
 import {
   parseSentryWebhook,
@@ -62,10 +62,10 @@ export const sentryWebhook = httpAction(async (ctx, request) => {
 });
 
 /**
- * `cast events resolve|ignore|reopen|mute` (/cli/events/set-status). A group
+ * `swarm events resolve|ignore|reopen|mute` (/cli/events/set-status). A group
  * mirrored from Sentry is resolved, ignored or reopened in Sentry (on a
  * person's grant), since the next poll follows Sentry's status; a mute is
- * codecast's own and is set here. Sentry decides its own regressions, so a
+ * swarm's own and is set here. Sentry decides its own regressions, so a
  * release named with --in is not used for a mirrored group, and the answer
  * says so.
  */

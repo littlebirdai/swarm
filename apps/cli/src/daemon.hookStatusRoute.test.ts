@@ -2,7 +2,7 @@
 // paths build a file name out of the session id the caller sent: the gate's
 // deferred write during boot, and persistHookStatus once the handler is up.
 // Without a check on the id, `session_id=../config` writes over
-// ~/.codecast/config.json. The route rejects a bad id before either path runs.
+// ~/.swarm/config.json. The route rejects a bad id before either path runs.
 
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";

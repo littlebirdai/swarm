@@ -19,7 +19,7 @@ const BACKOFF_MAX_MS = 15 * 60 * 1000;
 export interface UsageRetryState {
   retry_at: number; // no automated probe of this account before then
   failures: number; // consecutive failures; drives the delay
-  reason: string; // the last failure, as `cast usage` prints it
+  reason: string; // the last failure, as `swarm usage` prints it
   failed_at: number;
   status?: number; // HTTP status, when the endpoint answered at all
   retry_after?: boolean; // the server named the wait; not our own guess

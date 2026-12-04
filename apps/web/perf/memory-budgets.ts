@@ -89,7 +89,7 @@ async function measureWindowPopulatedCollections(roleFlag: string | null) {
   } as any);
 
   const restore = replaceGlobals({
-    window: { __CODECAST_ELECTRON__: roleFlag ? { [roleFlag]: true } : {} },
+    window: { __SWARM_ELECTRON__: roleFlag ? { [roleFlag]: true } : {} },
   });
   const keys = desktopWindowKeys()?.filter((key) =>
     REPLICATED_STORE_KEYS.includes(key),

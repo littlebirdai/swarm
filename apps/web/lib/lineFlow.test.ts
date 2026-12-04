@@ -286,7 +286,7 @@ describe("buildLineFlow", () => {
         // The old run end left a shipped cause in review; a reopened one is open again.
         cause("stale", { status: "in_review", watch_until: NOW + 5 * DAY }),
         cause("reopened", { status: "open" }),
-        // Dissolved by the line (cast task done): done, never shipped.
+        // Dissolved by the line (swarm task done): done, never shipped.
         cause("gone", { status: "done", closed_at: NOW - HOUR }),
         // Closed by a person with no line run: not a ship either.
         cause("hand", { status: "done", closed_at: NOW - HOUR }),
@@ -927,7 +927,7 @@ describe("per project lines (line-profile.md LP1, LP3)", () => {
     expect(
       loose.sense.items.find((s) => s.source === "sentry")?.undeclared,
     ).toBe(true);
-    // People (cast signal add, the map's composer) and lessons are every line's sources (line-map.md LX2).
+    // People (swarm signal add, the map's composer) and lessons are every line's sources (line-map.md LX2).
     expect(
       loose.sense.items.find((s) => s.source === "person")?.undeclared,
     ).toBe(false);

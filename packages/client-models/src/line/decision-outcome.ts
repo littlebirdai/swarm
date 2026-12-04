@@ -7,8 +7,8 @@
 //   lapsed     asked, nobody answered in time, and the run went on without it
 //   withdrawn  taken back, dismissed, or its run ended before anyone answered
 // Only `answered` is an answer. Pure.
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
-import { choiceWords } from "@codecast/line/causeHistory";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
+import { choiceWords } from "@swarm/line/causeHistory";
 import { wouldLabel } from "./fix-decision";
 import { landWithoutYesWords } from "./run-report";
 
@@ -193,7 +193,7 @@ export type NoAnswerRun = OutcomeRun & {
  * cards "withdrawn" with no actor, each run going on to Ship). `by`: who withdrew it; `waited`: how long it was open
  * before the run stopped waiting (ms); `then`: what the landing step did after, from its own output. Null when the
  * run's records say nothing. A run that stops waiting goes on without an answer, and its end takes the card back
- * (convex workflow_runs withdrawOpenGate); a session's `cast decide cancel` fails the run with "gate withdrawn".
+ * (convex workflow_runs withdrawOpenGate); a session's `swarm decide cancel` fails the run with "gate withdrawn".
  */
 export function noAnswerFacts(
   run: NoAnswerRun | null,

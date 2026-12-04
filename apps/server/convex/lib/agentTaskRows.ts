@@ -11,7 +11,7 @@ import {
   type ArmedTriggerKind,
 } from "../dormancy";
 import { internalMutation } from "../functions";
-import { runParentOf } from "@codecast/triggers/triggerLifecycle";
+import { runParentOf } from "@swarm/triggers/triggerLifecycle";
 import { hostedHomeStamp } from "../assistant/routines";
 import { nextCadenceRun } from "@platform/assistant/cadence";
 import { getDocumentSize, v } from "convex/values";
@@ -153,7 +153,7 @@ export async function applyReactivate(ctx: TaskCtx, task: Doc<"agent_tasks">) {
 // assigned via `claude --session-id`) and stamp agent_task_id on it, so the run
 // stays attributable to its schedule forever — not just while it's the latest.
 // A spawned run nests under the session that armed it (runParentOf) as a
-// subagent row, the same shape `cast spawn --subagent` makes, so it never
+// subagent row, the same shape `swarm spawn --subagent` makes, so it never
 // surfaces as a loose inbox card nobody owns. The daemon stamps both
 // at birth (createConversation agent_task_id + parent_conversation_id); this
 // is the backfill for rows born without them. Idempotent; returns the

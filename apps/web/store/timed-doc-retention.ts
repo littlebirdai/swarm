@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/timed-doc-retention";
+export * from "@swarm/client-store/timed-doc-retention";

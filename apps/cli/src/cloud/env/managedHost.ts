@@ -1,8 +1,8 @@
 /**
- * Where `cast cloud` goes when no --host is named: a machine of this person's
- * own in codecast's account. The first run makes a key for it, asks the
- * backend to launch it (browser/codecastMachine.ts), registers it as a host
- * with provider "codecast" and provisions it like any other host. Later runs
+ * Where `swarm cloud` goes when no --host is named: a machine of this person's
+ * own in swarm's account. The first run makes a key for it, asks the
+ * backend to launch it (browser/swarm-machine.ts), registers it as a host
+ * with provider "swarm" and provisions it like any other host. Later runs
  * find it in the registry and wake it.
  */
 
@@ -15,15 +15,15 @@ import {
   upsertHost,
   type CloudHost,
 } from "../../browser/cloudHost.js";
-import { codecastMachine } from "../../hosts/providers/codecast.js";
+import { swarmMachine } from "../../hosts/providers/swarm.js";
 
-export const CODECAST_REGION = "us-west-2";
+export const SWARM_REGION = "us-west-2";
 
 export function managedKeyPath(home = os.homedir()): string {
-  return path.join(home, ".codecast", "cloud", "id_ed25519");
+  return path.join(home, ".swarm", "cloud", "id_ed25519");
 }
 
-/** This laptop's key for its codecast machine, made on first use. */
+/** This laptop's key for its swarm machine, made on first use. */
 export function ensureManagedKey(keyPath = managedKeyPath()): string {
   if (!fs.existsSync(keyPath)) {
     fs.mkdirSync(path.dirname(keyPath), { recursive: true, mode: 0o700 });
@@ -53,34 +53,33 @@ export interface ManagedHostDeps {
   upsert?: (h: CloudHost) => void;
   request?: (publicKey: string) => any;
   key?: () => { path: string; pub: string };
-  /** Provision a host just registered (cast hosts provision). */
+  /** Provision a host just registered (swarm hosts provision). */
   provision?: (id: string) => Promise<void>;
 }
 
-/** The registered codecast machine, or a new one launched, registered and provisioned. */
+/** The registered swarm machine, or a new one launched, registered and provisioned. */
 export async function managedHost(
   log: (l: string) => void,
   deps: ManagedHostDeps = {},
 ): Promise<CloudHost> {
   const existing = (deps.hosts ?? readHosts)().find(
-    (h) => h.provider === "codecast",
+    (h) => h.provider === "swarm",
   );
   if (existing) return existing;
   const key = deps.key?.() ?? {
     path: managedKeyPath(),
     pub: ensureManagedKey(),
   };
-  log("asking codecast for a cloud machine");
+  log("asking swarm for a cloud machine");
   const answer = (
-    deps.request ??
-    ((pub) => codecastMachine("request", { ssh_public_key: pub }))
+    deps.request ?? ((pub) => swarmMachine("request", { ssh_public_key: pub }))
   )(key.pub);
   const id: string | undefined = answer?.instance_id;
-  if (!id) throw new Error("codecast did not return a machine");
+  if (!id) throw new Error("swarm did not return a machine");
   const host: CloudHost = {
     id,
-    provider: "codecast",
-    region: CODECAST_REGION,
+    provider: "swarm",
+    region: SWARM_REGION,
     platform: "linux",
     user: "ubuntu",
     keyPath: key.path,

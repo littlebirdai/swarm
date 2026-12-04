@@ -83,13 +83,13 @@ test("a placed cloud row says what it started from: `<name> @<base7>` and a 'Sta
       seed={{
         source: "origin_main",
         base,
-        reason: "host cast predates seeded worktrees",
+        reason: "host swarm predates seeded worktrees",
       }}
     />,
   );
   expect(origin).toContain(">cloud-aa1122 @abc1234</span>");
   expect(origin).toContain(
-    "Started from origin/main @ abc1234 — host cast predates seeded worktrees",
+    "Started from origin/main @ abc1234 — host swarm predates seeded worktrees",
   );
   // While still preparing there is no seed to show, even if a stale one rides the row.
   const pending = renderToStaticMarkup(

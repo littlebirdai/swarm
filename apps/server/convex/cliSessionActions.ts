@@ -4,7 +4,7 @@ import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { lifecycleDescendantsOf } from "./lib/closeAside";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";
@@ -47,7 +47,7 @@ function resurfaceHiddenSession(conv: Doc<"conversations">) {
   return { wasHidden: Object.keys(patch).length > 0, patch };
 }
 
-// Agent-facing inbox visibility (cast dismiss / undismiss / kill via
+// Agent-facing inbox visibility (swarm dismiss / undismiss / kill via
 // /cli/sessions/*). Field semantics are IDENTICAL to the web inbox gestures and
 // run the same hide-transition side effects (applyHideTransition):
 //   dismiss   — stash: hide from the active inbox, agent keeps running
@@ -193,7 +193,7 @@ export const cliSetSessionVisibility = mutation({
     // `conv` is the pre-patch row — applyHideTransition gates on the transition.
     // The nested group (Task subagents + agent-team teammates) comes down with
     // the card via its built-in cascade — see cascadeHideToNestedChildren.
-    // `cast kill` is an EXPLICIT kill gesture, so it forces teardown even on an
+    // `swarm kill` is an EXPLICIT kill gesture, so it forces teardown even on an
     // already-dismissed session (whose worker a daemon bug may have revived) —
     // a re-asserted quiet dismiss still doesn't.
     const {
@@ -299,7 +299,7 @@ async function queuedOrArmed(
 }
 
 // A flow run retires the session its change came from once that change is live (flows.md FL4): the same kill as
-// `cast kill`, but only when retireRefusal finds nothing it would cut off. A refusal kills nothing and says why; the
+// `swarm kill`, but only when retireRefusal finds nothing it would cut off. A refusal kills nothing and says why; the
 // run then tells the session it is over instead.
 export const cliRetireSession = mutation({
   args: {
@@ -344,7 +344,7 @@ export const cliRetireSession = mutation({
   },
 });
 
-// Agent-facing resume (cast resume <session> --tmux via /cli/sessions/resume) —
+// Agent-facing resume (swarm resume <session> --tmux via /cli/sessions/resume) —
 // the same backend as the web's Resume button. Asks the session's daemon to
 // bring the agent up in a managed pane, WITHOUT killing anything: a session
 // already alive keeps its pane and its running turn (the daemon reuses a
@@ -386,7 +386,7 @@ export const cliResumeSession = mutation({
   },
 });
 
-// Agent-facing hibernate (cast hibernate <session> via /cli/sessions/hibernate).
+// Agent-facing hibernate (swarm hibernate <session> via /cli/sessions/hibernate).
 // Asks the session's daemon to park the pane now, without waiting for the fleet
 // cap to pick it: same teardown, same wake. The card is left exactly where it
 // is — parking a session is not a reason to pull a hidden one back into the
@@ -421,8 +421,8 @@ export const cliHibernateSession = mutation({
   },
 });
 
-// Agent-facing restart (cast restart <session> via /cli/sessions/restart) — the
-// pair to `cast kill <session>`, and the same backend as the web header's
+// Agent-facing restart (swarm restart <session> via /cli/sessions/restart) — the
+// pair to `swarm kill <session>`, and the same backend as the web header's
 // "Restart session": kill the agent, then resume it through the daemon's resume
 // ladder (resume the local transcript → repair from the server copy →
 // reconstitute → start fresh). `repair: true` is the web's escalation rung, which
@@ -473,11 +473,11 @@ export const cliRestartSession = mutation({
   },
 });
 
-// Agent-facing rename (cast rename via /cli/sessions/rename). Stamps the same
+// Agent-facing rename (swarm rename via /cli/sessions/rename). Stamps the same
 // title_is_custom flag as the web Rename control, so the auto-titlers
 // (titleGeneration, idleSummary, cleanup) never overwrite it. Access: anyone
 // with owner-or-team visibility (checkConversationAccess) — a title is shared
-// metadata like a message, so the bar matches `cast send`, not run-or-own.
+// metadata like a message, so the bar matches `swarm send`, not run-or-own.
 // Share-link viewers ("shared") stay read-only.
 export const cliRenameSession = mutation({
   args: {

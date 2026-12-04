@@ -29,7 +29,7 @@ import { copyToClipboard } from "../../lib/utils";
 import { inWorkspace } from "../../lib/workspaceScope";
 import { SelectBox } from "../ui/select-box";
 import type { OrgRole, OrgTree } from "./orgTypes";
-import type { TemplateInput } from "@codecast/org-templates/orgTemplateManifest";
+import type { TemplateInput } from "@swarm/org-templates/orgTemplateManifest";
 import {
   buildOrgTemplateCommand,
   type TemplateDraft,
@@ -98,7 +98,7 @@ export function OrgTemplateHire({
     (p) => p.workspace && inWorkspace(p, `${workspace.kind}:${workspace.id}`),
   );
   const [templateId, setTemplateId] = useState("");
-  // The roles codecast itself offers (org-staffing.md S6, S30), each hidden
+  // The roles swarm itself offers (org-staffing.md S6, S30), each hidden
   // once one stands: the Head of People is a role of this workspace; the
   // Executive Assistant is the person's, read from the seats they can see.
   const anchors = useAnchors();
@@ -668,7 +668,7 @@ export function OrgTemplateHire({
                 {c.kind === "role"
                   ? `A new role ${c.name} @${c.handle}, reporting to ${c.reports_to}${!lead ? `, leading ${project?.title}` : ""}, that starts work on its own`
                   : c.kind === "authority"
-                    ? `Authority outside codecast: ${c.authority.map((g) => `${g.kind} (${g.label})`).join("; ")}`
+                    ? `Authority outside swarm: ${c.authority.map((g) => `${g.kind} (${g.label})`).join("; ")}`
                     : c.kind === "hire"
                       ? `The hire: ${c.template} ${c.version} as ${c.instance} on ${project?.title}`
                       : ""}

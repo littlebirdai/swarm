@@ -9,14 +9,14 @@ import {
   runResultText,
   MAX_RUN_OUTPUT,
 } from "../src/commandRun";
-import { APPROVE_FOR_SESSION } from "@codecast/secrets/secrets";
+import { APPROVE_FOR_SESSION } from "@swarm/secrets/secrets";
 import {
   formatDecisionAnswer,
   parseDecisionAnswer,
 } from "../src/decisionAnswers";
 
 test("a pasted command line parses to the argv the machine runs, and prints back the same", () => {
-  const line = `! cast role authority @ads --team Union --grant '[{"id":"a","limit":{"usd_per_month":5000}}]'`;
+  const line = `! swarm role authority @ads --team Union --grant '[{"id":"a","limit":{"usd_per_month":5000}}]'`;
   const parsed = parseRunCommand(line);
   expect(parsed).toEqual({
     argv: [
@@ -31,22 +31,22 @@ test("a pasted command line parses to the argv the machine runs, and prints back
   });
   const printed = commandLine((parsed as { argv: string[] }).argv);
   expect(printed).toBe(
-    `cast role authority @ads --team Union --grant '[{"id":"a","limit":{"usd_per_month":5000}}]'`,
+    `swarm role authority @ads --team Union --grant '[{"id":"a","limit":{"usd_per_month":5000}}]'`,
   );
   expect(parseRunCommand(printed)).toEqual(parsed);
 });
 
-test("anything but one cast command is refused", () => {
+test("anything but one swarm command is refused", () => {
   for (const line of [
     "",
-    "cast",
-    "cast tasks ls | head",
-    "cast a; cast b",
-    "cast a && cast b",
-    "cast a > out.txt",
-    "cast a 2>&1",
-    "cast decide 'q'",
-    "cast role authority @x --grant -",
+    "swarm",
+    "swarm tasks ls | head",
+    "swarm a; swarm b",
+    "swarm a && swarm b",
+    "swarm a > out.txt",
+    "swarm a 2>&1",
+    "swarm decide 'q'",
+    "swarm role authority @x --grant -",
   ]) {
     expect("error" in parseRunCommand(line)).toBe(true);
   }

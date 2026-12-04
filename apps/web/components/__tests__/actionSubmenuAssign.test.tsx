@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { pending } from "../../test-helpers/testConvex";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { ActionSubmenu } from "../CommandPalette";

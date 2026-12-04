@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react";
 import { Copy, Play, X } from "lucide-react";
 import { toast } from "sonner";
-import { dashboard, type ArtifactElement } from "@codecast/artifacts";
+import { dashboard, type ArtifactElement } from "@swarm/artifacts";
 import { CheckMark, type BlockEnv } from "./blocks";
 import { CheckRows, type RowsScope } from "./CheckRows";
 import { useInboxStore } from "../../store/inboxStore";
@@ -94,7 +94,7 @@ export function CheckPanel({
     ? dashboard.DATA_SOURCES.find((s) => s.id === q.source)
     : undefined;
   const cli = q
-    ? `cast data query ${docId} ${q.source} --args '${JSON.stringify(q.args ?? {})}'`
+    ? `swarm data query ${docId} ${q.source} --args '${JSON.stringify(q.args ?? {})}'`
     : "";
   const shown =
     dashboard.blockValue(block.kind, block, result, env.scope)?.shown ?? null;
@@ -232,7 +232,7 @@ export function CheckPanel({
               }
               className="mt-1 inline-flex items-center gap-1.5 text-meta text-sol-text-muted hover:text-sol-text"
             >
-              <Copy className="w-3 h-3" /> Copy as cast command
+              <Copy className="w-3 h-3" /> Copy as swarm command
             </button>
           </details>
 

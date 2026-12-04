@@ -57,7 +57,7 @@ export const signalTables = {
       v.literal("person"),
       v.literal("held"),
     ),
-    // The moment a codecast judge read when it made this finding (mo-N,
+    // The moment a swarm judge read when it made this finding (mo-N,
     // learning-loop.md LL8); judge, judge_version and severity name the rest.
     moment: v.optional(v.string()),
     // The moments whose newest run of this finding's judge files it (mo-N):
@@ -171,7 +171,7 @@ export const signalTables = {
     // A line's breaks (the-line-model.md LM5): a judge files the expectation
     // id it breaks as the subject, and the expectations page counts them.
     .index("by_workspace_subject", ["workspace", "subject", "created_at"])
-    // One finder's findings, newest first (cast signal ls --source): a window of the whole workspace held a few
+    // One finder's findings, newest first (swarm signal ls --source): a window of the whole workspace held a few
     // hours of them once a judge filed 60 an hour (Oct 26).
     .index("by_workspace_source_created", ["workspace", "source", "created_at"])
     // Findings held because grouping could not compare them, oldest first, for the sweep (findingRegroup.groupAwaiting).

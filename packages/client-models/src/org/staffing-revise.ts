@@ -1,14 +1,14 @@
-import { isOrgQuietChange } from "@codecast/org/orgProposal";
+import { isOrgQuietChange } from "@swarm/org/orgProposal";
 // The conversation is part of the proposal (docs/architecture/org-staffing.md
 // S18): the pane reads the author's thread off the proposal, and reads what
 // the author's revise did to each change so the list shows it under the
 // reader. Pure helpers; the cards render what they return.
-import type { OrgRole, OrgTree } from "@codecast/org/org-types";
+import type { OrgRole, OrgTree } from "@swarm/org/org-types";
 import type {
   OrgChangeRevision,
   OrgProposalChange,
   OrgProposalRow,
-} from "@codecast/org/org-staffing-types";
+} from "@swarm/org/org-staffing-types";
 
 export type ProposalThreadRef = {
   conversationId: string;

@@ -35,7 +35,7 @@ import { isLaunchToken, LAUNCH_TOKEN_VAR } from "../agentEnv.js";
 import { tmuxRunAsync } from "../tmux.js";
 import { tmuxLiteralArg } from "../tmuxPaste.js";
 import type { Config } from "../config/types.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 
 /** Arg-array tmux runner: execFile, never a shell; throws on a failed call. */
 export type TmuxRunner = (
@@ -61,7 +61,7 @@ const defaultTmux: TmuxRunner = async (args, opts) => {
 };
 
 export interface SpawnAgentTmuxDeps {
-  /** ~/.codecast/config.json (for agent flags etc.). */
+  /** ~/.swarm/config.json (for agent flags etc.). */
   config: Config | null;
   /** Structured logger from the daemon; level optional. */
   log: (msg: string, level?: "debug" | "info" | "warn" | "error") => void;

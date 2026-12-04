@@ -1,5 +1,5 @@
 // Watch and learn (docs/architecture/the-line-end-to-end.md LE12), under
-// convex-test: `cast task update --watch-days` sets the watch, the sweep
+// convex-test: `swarm task update --watch-days` sets the watch, the sweep
 // closes a quiet one as resolved, and an answered card gate is recorded as a
 // decision and, for Revise or Drop with a note, files a lesson signal through
 // the signal door.
@@ -15,7 +15,7 @@ import {
   settleClientResolution,
 } from "./sessionDecisions";
 import { gateNote, lessonFingerprint } from "./lineLearn";
-import { verdictOfOption } from "@codecast/line/changeCard";
+import { verdictOfOption } from "@swarm/line/changeCard";
 
 const TOKEN = "w".repeat(64);
 const DAY = 86_400_000;

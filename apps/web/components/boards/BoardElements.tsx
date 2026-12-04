@@ -14,7 +14,7 @@ import {
   stickyLayout,
   unflatten,
   type Box,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import { BOARD_ART_URLS } from "./boardArtUrls";
 import { formatKey } from "./boardMarks";
 import { RichText } from "./BoardRichText";
@@ -25,7 +25,7 @@ import { KeyCap } from "../KeyCap";
 import { usePageInfoRow } from "../../hooks/usePageInfo";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { pageShareUrl } from "../../lib/publishedPageUrls";
-import { PAGE_ESCAPE_MESSAGE } from "@codecast/render/pageTheme";
+import { PAGE_ESCAPE_MESSAGE } from "@swarm/render/pageTheme";
 import { colorToken, shapeFill, stickyFill, tint } from "./boardColors";
 import type { BoardEl } from "./boardTypes";
 
@@ -540,7 +540,7 @@ const StampView = memo(function StampView({ el }: { el: BoardEl }) {
   );
 });
 
-/** A live codecast object: the same card a conversation draws for its reference, in its current state. */
+/** A live swarm object: the same card a conversation draws for its reference, in its current state. */
 const CardView = memo(function CardView({
   el,
   interactive,

@@ -1,7 +1,7 @@
 // Data truth for a run's visits (line-workspace.md LW2), and for a ref
 // carried in the URL.
 import { describe, expect, test } from "bun:test";
-import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
+import { SHIPPED_LINE } from "@swarm/client-models/line/shipped-line.generated";
 import { runVisits, type MapDecision } from "../lineMap";
 import { lineRefHref, lineRefOf } from "../lineWorkspaceUrl";
 import * as F from "./lineFixtures";

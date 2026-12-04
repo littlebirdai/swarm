@@ -105,14 +105,14 @@ function mirrorHome(real: string): string {
 }
 
 async function buildSiteIn(home: string): Promise<string> {
-  const prior = process.env.CODECAST_EVALS_HOME;
-  process.env.CODECAST_EVALS_HOME = home;
+  const prior = process.env.SWARM_EVALS_HOME;
+  process.env.SWARM_EVALS_HOME = home;
   try {
     // Ten years: wide enough to reach every run writeSite would ever list.
     return await writeSite({ since: "520w" });
   } finally {
-    if (prior === undefined) delete process.env.CODECAST_EVALS_HOME;
-    else process.env.CODECAST_EVALS_HOME = prior;
+    if (prior === undefined) delete process.env.SWARM_EVALS_HOME;
+    else process.env.SWARM_EVALS_HOME = prior;
   }
 }
 

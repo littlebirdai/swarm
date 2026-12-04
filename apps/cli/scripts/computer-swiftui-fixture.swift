@@ -87,7 +87,7 @@ final class Fixture: NSObject, NSApplicationDelegate {
             "drags": model.drags,
             "active": NSApp.isActive,
             "activations": model.activations,
-            // Window-local, as `cast computer` takes points: the title bar
+            // Window-local, as `swarm computer` takes points: the title bar
             // sits above the content view.
             "zones": model.zones.mapValues { zone -> [Double] in
                 let titleBar = window.frame.height - window.contentLayoutRect.height

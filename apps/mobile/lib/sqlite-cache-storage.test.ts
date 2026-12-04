@@ -1,15 +1,15 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { OutboxEntry } from "@platform/engine";
-import { CACHE_SCHEMA_VERSION } from "@codecast/client-store/cache-schema-version";
+import { CACHE_SCHEMA_VERSION } from "@swarm/client-store/cache-schema-version";
 import {
   CACHE_VERSION_KEY,
   PENDING_INPUT_PREFIX,
   createSqliteCacheStorage,
   type CachePrincipal,
 } from "./sqlite-cache-storage";
-import { pendingMessageWrites } from "@codecast/client-store/pending-message-journal";
-import { withCacheEvictions } from "@codecast/client-store/cache-eviction";
+import { pendingMessageWrites } from "@swarm/client-store/pending-message-journal";
+import { withCacheEvictions } from "@swarm/client-store/cache-eviction";
 import { migrateLegacyDatabases } from "./sqlite-migration";
 
 const T1 = "j57abcdefghijklmnopqrstuvwxyz012";

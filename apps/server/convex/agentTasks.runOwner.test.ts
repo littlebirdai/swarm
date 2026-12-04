@@ -1043,7 +1043,7 @@ describe("a run's notification opens the run", () => {
     expect(tables.notifications).toHaveLength(1);
     expect(tables.notifications[0]).toMatchObject({
       type: "failed",
-      link: "https://codecast.sh/triggers/agent_tasks_owned",
+      link: "https://swarm.littlebird.ai/triggers/agent_tasks_owned",
     });
   });
 });

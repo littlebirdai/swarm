@@ -52,7 +52,7 @@ function releasableLocks(): {
     releaseFirst: () => releaseFirst(),
     locks: {
       request(name, signal, onAcquired, mode) {
-        if (!name.startsWith("codecast-sqlite-lock:"))
+        if (!name.startsWith("swarm-sqlite-lock:"))
           return fallback.request(name, signal, onAcquired, mode);
         if (signal.aborted) return Promise.resolve();
         count++;

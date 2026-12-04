@@ -1,6 +1,6 @@
 # @platform/design
 
-The family's design tokens, shared by Whisk and codecast's simple lane so the
+The family's design tokens, shared by Whisk and swarm's simple lane so the
 two read as one product while each stays a complete app.
 
 - `src/tokens.ts` is the one home of every value: `PALETTE` (light and dark),
@@ -18,7 +18,7 @@ two read as one product while each stays a complete app.
 - `@platform/design/fonts` loads the three faces from the app's own bundle
   (fontsource), the names `FONTS` puts first. Import it once, beside the
   sheet.
-- `@platform/design/palettes` holds codecast's app palettes as plain hex
+- `@platform/design/palettes` holds swarm's app palettes as plain hex
   objects, safe for a native bundle: `SOLARIZED` (the classic look, light and
   dark), `modernPalette()` (the Modern look, derived from a theme's tokens
   with the same color mixes the web uses), `mixHex()`, and the label hues

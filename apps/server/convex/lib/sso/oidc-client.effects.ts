@@ -4,7 +4,7 @@ import {
   ssoEndpointRefusal,
   type OidcEndpoints,
   type SsoSignInFailure,
-} from "@codecast/policy/sso-sign-in";
+} from "@swarm/policy/sso-sign-in";
 import { guardedFetch, type GuardedFetchOptions } from "../guardedFetch";
 
 const MAX_IDP_BODY = 256_000;

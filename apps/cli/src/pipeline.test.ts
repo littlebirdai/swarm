@@ -10,7 +10,7 @@ import {
   publishRefusal,
 } from "./pipeline.js";
 import { targetDeployProfile } from "./lineDeploy.js";
-import { recentFiles, type PipelineFlow } from "@codecast/deploys/pipeline";
+import { recentFiles, type PipelineFlow } from "@swarm/deploys/pipeline";
 
 // A repository's pipeline from its checkout (pipeline.md PL6). Synthetic repositories only: a bare one (shipped
 // flows), a variant of the shipped change written with the PL3 edits, and acme/widgets (a flow written whole behind
@@ -110,7 +110,7 @@ describe("a checkout with no flows of its own runs the shipped change and line-d
     expect(station(p.release, "gate").who).toBe("eval");
     expect(station(p.release, "watch")).toMatchObject({
       who: "rule",
-      runs: "cast line deploy watch $goal",
+      runs: "swarm line deploy watch $goal",
     });
     expect(station(p.release, "returned")).toMatchObject({
       main: false,
@@ -122,9 +122,9 @@ describe("a checkout with no flows of its own runs the shipped change and line-d
 
 describe("a variant of change written with the PL3 edits", async () => {
   const root = tmp("pipeline-variant-");
-  fs.mkdirSync(path.join(root, ".codecast", "flows"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".swarm", "flows"), { recursive: true });
   fs.writeFileSync(
-    path.join(root, ".codecast", "flows", "change.cast"),
+    path.join(root, ".swarm", "flows", "change.swarm"),
     `digraph change {
   graph [extends="change"]
   lint   [after="pr", label="Lint", when="web/**, docs/", shape=parallelogram, script="bun run lint"]
@@ -138,7 +138,7 @@ describe("a variant of change written with the PL3 edits", async () => {
     expect(p.change).toMatchObject({
       slug: "change",
       base: "change",
-      file: ".codecast/flows/change.cast",
+      file: ".swarm/flows/change.swarm",
     });
     expect(station(p.change, "lint")).toMatchObject({
       own: "added",
@@ -169,20 +169,20 @@ describe("a variant of change written with the PL3 edits", async () => {
 
   test("what an earlier file in the chain gates or skips still reads on the pipeline", async () => {
     const root = tmp("pipeline-chain-");
-    fs.mkdirSync(path.join(root, ".codecast", "flows"), { recursive: true });
+    fs.mkdirSync(path.join(root, ".swarm", "flows"), { recursive: true });
     fs.writeFileSync(
-      path.join(root, ".codecast", "flows", "house.cast"),
+      path.join(root, ".swarm", "flows", "house.swarm"),
       `digraph house { graph [extends="change"] e2e [after="pr", label="E2E", when="{api,web}/src/**, docs/", shape=parallelogram, script="bun run e2e"] decide [skip=true] }`,
     );
     fs.writeFileSync(
-      path.join(root, ".codecast", "flows", "outer.cast"),
-      `digraph outer { graph [extends="house.cast"] e2e [script="bun run e2e --ci"] }`,
+      path.join(root, ".swarm", "flows", "outer.swarm"),
+      `digraph outer { graph [extends="house.swarm"] e2e [script="bun run e2e --ci"] }`,
     );
     const q = await build(root, { teamDefault: "outer" });
     expect(q.change).toMatchObject({
       slug: "outer",
       base: "change",
-      file: ".codecast/flows/house.cast",
+      file: ".swarm/flows/house.swarm",
     });
     expect(station(q.change, "e2e")).toMatchObject({
       own: "added",
@@ -195,16 +195,16 @@ describe("a variant of change written with the PL3 edits", async () => {
 
   test("the team's default flow is Ship's when the repo has no change of its own", async () => {
     const alt = tmp("pipeline-default-");
-    fs.mkdirSync(path.join(alt, ".codecast", "flows"), { recursive: true });
+    fs.mkdirSync(path.join(alt, ".swarm", "flows"), { recursive: true });
     fs.writeFileSync(
-      path.join(alt, ".codecast", "flows", "house.cast"),
+      path.join(alt, ".swarm", "flows", "house.swarm"),
       `digraph house { graph [extends="change"] decide [skip=true] }`,
     );
     const q = await build(alt, { teamDefault: "house" });
     expect(q.change).toMatchObject({
       slug: "house",
       base: "change",
-      file: ".codecast/flows/house.cast",
+      file: ".swarm/flows/house.swarm",
       removed: ["Decide"],
     });
     expect(q.change.stations.some((s) => s.id === "decide")).toBe(false);
@@ -213,9 +213,9 @@ describe("a variant of change written with the PL3 edits", async () => {
 
 test("a repo change that does not parse is what Ship meets, said", async () => {
   const root = tmp("pipeline-broken-");
-  fs.mkdirSync(path.join(root, ".codecast", "flows"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".swarm", "flows"), { recursive: true });
   fs.writeFileSync(
-    path.join(root, ".codecast", "flows", "change.cast"),
+    path.join(root, ".swarm", "flows", "change.swarm"),
     'digraph change { graph [extends="nowhere"] }',
   );
   await expect(build(root)).rejects.toThrow(
@@ -231,7 +231,7 @@ describe("acme/widgets: a flow written whole behind an extends shim, targets who
       slug: "change",
       label: "Change",
       base: null,
-      file: "tools/flow/change.cast",
+      file: "tools/flow/change.swarm",
       removed: [],
     });
     expect(new Set(p.change.stations.map((s) => s.own))).toEqual(
@@ -286,7 +286,7 @@ describe("acme/widgets: a flow written whole behind an extends shim, targets who
       send: "./tools/deploy-api.sh --sha $sha",
       gate: null,
       rollout: null,
-      live: "cast line deploy await-live $deploy",
+      live: "swarm line deploy await-live $deploy",
       finish: null,
     });
     expect(steps.worker).toMatchObject({
@@ -307,15 +307,15 @@ describe("acme/widgets: a flow written whole behind an extends shim, targets who
       live: { kind: "marker" as const },
       policy: "press" as const,
       paths: [],
-      ci: "cast line deploy follow --jobs ci-verdict",
-      gate: "cast line deploy follow --jobs gate,evals",
-      rollout: "cast line deploy follow --jobs deploy",
+      ci: "swarm line deploy follow --jobs ci-verdict",
+      gate: "swarm line deploy follow --jobs gate,evals",
+      rollout: "swarm line deploy follow --jobs deploy",
     };
     expect(pipelineTarget(t).steps).toEqual({
-      ci: "cast line deploy follow --jobs ci-verdict",
+      ci: "swarm line deploy follow --jobs ci-verdict",
       send: "./deploy.sh --sha $sha --no-watch",
-      gate: "cast line deploy follow --jobs gate,evals",
-      rollout: "cast line deploy follow --jobs deploy",
+      gate: "swarm line deploy follow --jobs gate,evals",
+      rollout: "swarm line deploy follow --jobs deploy",
       live: null,
       finish: null,
     });
@@ -335,7 +335,7 @@ describe("acme/widgets: a flow written whole behind an extends shim, targets who
     expect(station(p.release, "live")).toMatchObject({
       varies: true,
       targets: [
-        { name: "api", runs: "cast line deploy await-live $deploy" },
+        { name: "api", runs: "swarm line deploy await-live $deploy" },
         { name: "worker", runs: null },
       ],
     });
@@ -357,7 +357,7 @@ describe("acme/widgets: a flow written whole behind an extends shim, targets who
     expect(station(p.release, "gate").varies).toBeUndefined();
     const text = pipelineLines(p).join("\n");
     expect(text).toContain("runs: varies by target");
-    expect(text).toContain("api: cast line deploy await-live $deploy");
+    expect(text).toContain("api: swarm line deploy await-live $deploy");
     expect(text).toContain("worker: no command: passes");
   });
 });
@@ -417,7 +417,7 @@ describe("a pipeline publishes only from the default branch with its flow files 
       subject: "init",
     });
     expect(recentFiles(pipeline.recent, pipeline.recent.commits[0])).toContain(
-      "tools/flow/change.cast",
+      "tools/flow/change.swarm",
     );
     expect(pipeline.recent.dropped).toBe(0);
     expect(
@@ -425,8 +425,8 @@ describe("a pipeline publishes only from the default branch with its flow files 
         .map((f) => path.relative(fs.realpathSync(root), fs.realpathSync(f)))
         .sort(),
     ).toEqual([
-      ".codecast/flows/change.cast",
-      "tools/flow/change.cast",
+      ".swarm/flows/change.swarm",
+      "tools/flow/change.swarm",
       "tools/flow/change/fix.md",
       "tools/flow/change/review.md",
     ]);
@@ -438,10 +438,7 @@ describe("a pipeline publishes only from the default branch with its flow files 
     const root = repo();
     // A GitHub origin names the repository; origin/main as last fetched stays what the rule compares with.
     sh(root, "remote", "set-url", "origin", "git@github.com:acme/widgets.git");
-    fs.appendFileSync(
-      path.join(root, ".codecast", "deploy.toml"),
-      "\n# edited\n",
-    );
+    fs.appendFileSync(path.join(root, ".swarm", "deploy.toml"), "\n# edited\n");
     const neverCalled = {
       getCliEndpoint: () => {
         throw new Error("a refused publish reached the server");
@@ -451,7 +448,7 @@ describe("a pipeline publishes only from the default branch with its flow files 
     expect(r).toMatchObject({
       repository: "acme/widgets",
       targets: [],
-      skipped: expect.stringContaining(".codecast/deploy.toml"),
+      skipped: expect.stringContaining(".swarm/deploy.toml"),
     });
   });
 
@@ -469,9 +466,9 @@ describe("a pipeline publishes only from the default branch with its flow files 
       "uncommitted flow files: tools/flow/change/review.md",
     );
     sh(root, "checkout", "-q", "--", ".");
-    fs.writeFileSync(path.join(root, ".codecast", "notes.txt"), "x");
-    expect(publishRefusal(root, files)).toContain(".codecast/notes.txt");
-    fs.rmSync(path.join(root, ".codecast", "notes.txt"));
+    fs.writeFileSync(path.join(root, ".swarm", "notes.txt"), "x");
+    expect(publishRefusal(root, files)).toContain(".swarm/notes.txt");
+    fs.rmSync(path.join(root, ".swarm", "notes.txt"));
     fs.writeFileSync(path.join(root, "unrelated.txt"), "x");
     expect(publishRefusal(root, files)).toBeNull();
     sh(

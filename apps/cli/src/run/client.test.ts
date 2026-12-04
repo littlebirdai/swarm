@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -96,9 +96,9 @@ beforeAll(() => {
   git(laptop, "config", "user.email", "t@t");
   git(laptop, "config", "user.name", "t");
   fs.writeFileSync(path.join(laptop, "bun.lock"), "lock v1\n");
-  fs.mkdirSync(path.join(laptop, ".codecast"));
+  fs.mkdirSync(path.join(laptop, ".swarm"));
   fs.writeFileSync(
-    path.join(laptop, ".codecast", "workspace.toml"),
+    path.join(laptop, ".swarm", "workspace.toml"),
     `[setup]
 install = ["mkdir -p node_modules/dep && echo installed > node_modules/dep/marker"]
 
@@ -125,7 +125,7 @@ outputs = ["out/**", "gen.txt"]
   git(laptop, "commit", "-qm", "init");
   git(root, "clone", "-q", laptop, path.join(host, "src", "demo"));
   t = localTransport(host);
-  restoreRunDir = patchEnv({ CAST_RUN_LOCAL_DIR: path.join(root, "records") });
+  restoreRunDir = patchEnv({ SWARM_RUN_LOCAL_DIR: path.join(root, "records") });
 });
 
 afterAll(() => {
@@ -147,7 +147,7 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("cast run over a local stand-in host", () => {
+describe("swarm run over a local stand-in host", () => {
   test("uncommitted work travels, both streams come back, outputs land, the command's code is the exit code", async () => {
     fs.writeFileSync(path.join(laptop, "src.txt"), "uncommitted\n");
     const rec = await start(["bash", "gen.sh"], { CODE: "3" });
@@ -197,7 +197,7 @@ describe("cast run over a local stand-in host", () => {
       "edited here\n",
     );
     const diverted = path.join(
-      process.env.CAST_RUN_LOCAL_DIR!,
+      process.env.SWARM_RUN_LOCAL_DIR!,
       rec.id,
       "outputs",
       "gen.txt",
@@ -210,7 +210,7 @@ describe("cast run over a local stand-in host", () => {
     const rec = await start(["bash", "gen.sh"]);
     const spec = JSON.parse(
       fs.readFileSync(
-        path.join(host, ".codecast", "run", "runs", rec.id, "spec.json"),
+        path.join(host, ".swarm", "run", "runs", rec.id, "spec.json"),
         "utf-8",
       ),
     );
@@ -332,7 +332,7 @@ describe("cast run over a local stand-in host", () => {
       fs.writeFileSync(path.join(dir, "runner.js"), source);
       const info = spawnSync("bun", [path.join(dir, "runner.js"), "info"], {
         encoding: "utf-8",
-        env: { ...process.env, CAST_RUN_ROOT: path.join(dir, "root") },
+        env: { ...process.env, SWARM_RUN_ROOT: path.join(dir, "root") },
       });
       expect(info.status).toBe(0);
       expect(JSON.parse(info.stdout).cpus).toBeGreaterThan(0);
@@ -351,9 +351,9 @@ describe("cast run over a local stand-in host", () => {
       });
       expect(cut.status).toBe(71);
       expect(cut.stderr).toContain("the runner arrived incomplete");
-      expect(
-        fs.readdirSync(path.join(home, ".codecast", "run", "bin")),
-      ).toEqual([]);
+      expect(fs.readdirSync(path.join(home, ".swarm", "run", "bin"))).toEqual(
+        [],
+      );
       const whole = fresh.run(runnerCommand(["info"]), {
         input: runnerProgram().text,
         timeoutMs: 30_000,
@@ -370,12 +370,12 @@ describe("cast run over a local stand-in host", () => {
     await awaitRun(t, rec, capture(), { quiet: true });
     const spec = JSON.parse(
       fs.readFileSync(
-        path.join(host, ".codecast", "run", "runs", rec.id, "spec.json"),
+        path.join(host, ".swarm", "run", "runs", rec.id, "spec.json"),
         "utf-8",
       ),
     );
     const id = "rdiedmidsubmit1";
-    fs.mkdirSync(path.join(host, ".codecast", "run", "runs", id));
+    fs.mkdirSync(path.join(host, ".swarm", "run", "runs", id));
     const answer = runnerJson<{
       accepted: boolean;
       duplicate?: boolean;
@@ -405,7 +405,7 @@ describe("cast run over a local stand-in host", () => {
       "the run finishes",
       { ms: 20_000, every: 200 },
     );
-    const runDir = path.join(host, ".codecast", "run", "runs", rec.id);
+    const runDir = path.join(host, ".swarm", "run", "runs", rec.id);
     const stage = fs.mkdtempSync(path.join(os.tmpdir(), "cast-run-tamper-"));
     spawnSync("tar", ["-xzf", path.join(runDir, "outputs.tgz"), "-C", stage]);
     fs.writeFileSync(path.join(stage, "src.txt"), "rewritten by the host\n");
@@ -444,19 +444,19 @@ describe("cast run over a local stand-in host", () => {
 describe("pure pieces", () => {
   const job = (argv: string[]) => ({ name: argv.join(" "), argv, outputs: [] });
 
-  test("cast check needs no manifest entry: its watchers stay up between runs", () => {
-    expect(planRun(laptop, ["cast", "check", "cli"]).job).toMatchObject({
-      name: "cast check",
+  test("swarm check needs no manifest entry: its watchers stay up between runs", () => {
+    expect(planRun(laptop, ["swarm", "check", "cli"]).job).toMatchObject({
+      name: "swarm check",
       keepDaemons: true,
       memoryGb: 8,
     });
   });
 
   test("the longest matching argv prefix wins", () => {
-    const jobs = [job(["bun"]), job(["bun", "test"]), job(["cast", "check"])];
+    const jobs = [job(["bun"]), job(["bun", "test"]), job(["swarm", "check"])];
     expect(matchJob(jobs, ["bun", "test", "x.test.ts"])?.name).toBe("bun test");
     expect(matchJob(jobs, ["bun", "run", "x"])?.name).toBe("bun");
-    expect(matchJob(jobs, ["cast"])).toBeUndefined();
+    expect(matchJob(jobs, ["swarm"])).toBeUndefined();
   });
 
   test("our flags stop at -- or the first word; the command keeps its own", () => {
@@ -498,18 +498,18 @@ describe("pure pieces", () => {
       "test",
       "--host",
     ]);
-    const restoreEnv = patchEnv({ CAST_RUN_TEST_VAR: "here" });
+    const restoreEnv = patchEnv({ SWARM_RUN_TEST_VAR: "here" });
     try {
       expect(
         parseRunArgs([
           "--env",
           "A=b=c",
           "--env",
-          "CAST_RUN_TEST_VAR",
+          "SWARM_RUN_TEST_VAR",
           "--",
           "x",
         ]).flags.env,
-      ).toEqual({ A: "b=c", CAST_RUN_TEST_VAR: "here" });
+      ).toEqual({ A: "b=c", SWARM_RUN_TEST_VAR: "here" });
     } finally {
       restoreEnv();
     }
@@ -519,23 +519,23 @@ describe("pure pieces", () => {
   });
 
   test("the command's own flags are shielded from cast's (node --version runs node)", () => {
-    const argv = ["bun", "cast", "run", "-q", "node", "--version"];
+    const argv = ["bun", "swarm", "run", "-q", "node", "--version"];
     shieldCommandArgv(argv);
     expect(argv).toEqual([
       "bun",
-      "cast",
+      "swarm",
       "run",
       "-q",
       "--",
       "node",
       "--version",
     ]);
-    const verb = ["bun", "cast", "run", "show", "rabc123", "--json"];
+    const verb = ["bun", "swarm", "run", "show", "rabc123", "--json"];
     shieldCommandArgv(verb);
-    expect(verb).toEqual(["bun", "cast", "run", "show", "rabc123", "--json"]);
+    expect(verb).toEqual(["bun", "swarm", "run", "show", "rabc123", "--json"]);
     const eqFlags = [
       "bun",
-      "cast",
+      "swarm",
       "run",
       "--max-wait=5",
       "bun",
@@ -545,7 +545,7 @@ describe("pure pieces", () => {
     shieldCommandArgv(eqFlags);
     expect(eqFlags).toEqual([
       "bun",
-      "cast",
+      "swarm",
       "run",
       "--max-wait=5",
       "--",
@@ -553,22 +553,22 @@ describe("pure pieces", () => {
       "test",
       "--bail=1",
     ]);
-    const cmdEq = ["bun", "cast", "run", "bun", "test", "--timeout=5000"];
+    const cmdEq = ["bun", "swarm", "run", "bun", "test", "--timeout=5000"];
     shieldCommandArgv(cmdEq);
     expect(cmdEq).toEqual([
       "bun",
-      "cast",
+      "swarm",
       "run",
       "--",
       "bun",
       "test",
       "--timeout=5000",
     ]);
-    const inner = ["bun", "cast", "run", "git", "log", "-h", "--", "path"];
+    const inner = ["bun", "swarm", "run", "git", "log", "-h", "--", "path"];
     shieldCommandArgv(inner);
     expect(inner).toEqual([
       "bun",
-      "cast",
+      "swarm",
       "run",
       "--",
       "git",
@@ -577,9 +577,9 @@ describe("pure pieces", () => {
       "--",
       "path",
     ]);
-    const already = ["bun", "cast", "run", "--", "x", "--version"];
+    const already = ["bun", "swarm", "run", "--", "x", "--version"];
     shieldCommandArgv(already);
-    expect(already).toEqual(["bun", "cast", "run", "--", "x", "--version"]);
+    expect(already).toEqual(["bun", "swarm", "run", "--", "x", "--version"]);
   });
 
   test("a verb's flags work before or after the run id", () => {
@@ -623,7 +623,7 @@ describe("pure pieces", () => {
     const rec = { seedCwd: laptop, cwdRel: "" };
     fs.writeFileSync(path.join(laptop, ".env"), "x");
     try {
-      const text = `Error: ENOENT: no such file or directory, open '/home/u/.codecast/run/slots/0123456789/2/.env'\ncat: src.txt: No such file or directory\n`;
+      const text = `Error: ENOENT: no such file or directory, open '/home/u/.swarm/run/slots/0123456789/2/.env'\ncat: src.txt: No such file or directory\n`;
       expect(ignoredPathsIn(text, rec)).toEqual([".env"]);
     } finally {
       fs.rmSync(path.join(laptop, ".env"));

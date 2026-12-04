@@ -2,8 +2,8 @@ import XCTest
 @testable import CodecastComputerUseCore
 
 final class SocketHandshakeTests: XCTestCase {
-    private let castBinary = "/Users/x/.bun/bin/cast"
-    private let castPeer = SocketHandshake.Peer(executablePath: "/Users/x/.bun/bin/cast", parentChain: [900, 800])
+    private let castBinary = "/Users/x/.bun/bin/swarm"
+    private let castPeer = SocketHandshake.Peer(executablePath: "/Users/x/.bun/bin/swarm", parentChain: [900, 800])
 
     func testAMatchingTokenFromTheCastBinaryIsAuthorized() {
         XCTAssertEqual(
@@ -90,7 +90,7 @@ final class SocketHandshakeTests: XCTestCase {
 
         XCTAssertEqual(payload["protocolVersion"] as? Int, 1)
         XCTAssertEqual(payload["providerVersion"] as? String, "1.2.3")
-        XCTAssertEqual(payload["provider"] as? String, "codecast-computer-macos")
+        XCTAssertEqual(payload["provider"] as? String, "swarm-computer-macos")
         XCTAssertEqual(payload["platform"] as? String, "darwin")
     }
 
@@ -157,7 +157,7 @@ final class AgentSessionOwnershipTests: XCTestCase {
         XCTAssertFalse(ownership.disconnect(second))
     }
 
-    /// Codecast's CLI is short lived, so a drained session must be reclaimable:
+    /// Swarm's CLI is short lived, so a drained session must be reclaimable:
     /// the next command reconnects and finds its element indexes still valid.
     func testAReconnectClaimsTheDrainedSessionAgain() {
         var ownership = AgentSessionOwnership()

@@ -5,7 +5,7 @@
 //
 // PURE isomorphic code: no Node or DOM APIs, no BigInt, so the Convex runtime,
 // the daemon, the browser and React Native all run the same bytes.
-import { fnv1a32 } from "@codecast/hash/fnv1a32";
+import { fnv1a32 } from "@swarm/hash/fnv1a32";
 import {
   ACTIVE_AGENT_STATUSES,
   AGENT_IDLE_GRACE_MS,
@@ -13,16 +13,16 @@ import {
   HEARTBEAT_ALIVE_MS,
   STATUS_TRUST_TTL_MS,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
-import { isMachineDeliveredMessage } from "@codecast/messages/machineMessages";
+} from "@swarm/sessions/agentStatus";
+import { isMachineDeliveredMessage } from "@swarm/messages/machineMessages";
 import {
   isLoopFresh,
   LOOP_OVERDUE_GRACE_MS,
   type LoopState,
-} from "@codecast/sessions/loopState";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/sessions/loopState";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import type { WorkState } from "@swarm/sessions/workState";
 import {
   isNoiseTitle,
   type InboxRowIdentity,
@@ -126,7 +126,7 @@ export type InboxTruncation = (typeof INBOX_TRUNCATION_KINDS)[number];
 // reporting line as ordinary messages and the role that reports to a person
 // raises it in its own standing thread, so a role's card files by its own
 // facts like any session: blocked or waiting in needs input, asking in
-// questions. A standing session that asks (a `cast decide` in its thread) is
+// questions. A standing session that asks (a `swarm decide` in its thread) is
 // no longer hidden by the anchor rule. Nothing lifts a lead for its hands.
 // v15, v16: a fresh start held NEW for its first half hour (v16: only while
 // working). v17 removes it again, so placement equals v14: holding a just
@@ -223,7 +223,7 @@ export interface WorkStateInput {
 }
 
 // A single, coarse "who acts next on this session" label for CLI discovery,
-// the `cast monitor` dashboard, and the web inbox's sections. Collapses the
+// the `swarm monitor` dashboard, and the web inbox's sections. Collapses the
 // inbox's many derived flags into the WORK_STATES buckets (see workState.ts
 // for the meaning of each):
 //   - "working":     the agent is actively producing, has deliverable queued
@@ -423,13 +423,13 @@ export interface InboxPlacementInput extends WorkStateInput {
   isAnchor: boolean;
   /** A person started the latest turn (conversations.last_turn_origin). */
   personTurn?: boolean;
-  /** Own open ask or permission prompt, a pending `cast decide`, or a child's open ask. */
+  /** Own open ask or permission prompt, a pending `swarm decide`, or a child's open ask. */
   asking: boolean;
 }
 
 export type InboxPlacement = { bucket: InboxBucket; work_state: WorkState };
 
-// The agent's own `cast state --status blocked`, read off the row, while the
+// The agent's own `swarm state --status blocked`, read off the row, while the
 // daemon reports the turn settled (idle) or reports nothing at all (the managed
 // row aged out, the machine is gone). A live status that is NOT idle is a
 // fresher signal than the pin: working means the agent moved on, and
@@ -446,7 +446,7 @@ export function isDeclaredBlocked(
 // The process exited AFTER the agent declared the work delivered, with nothing
 // queued behind it. Nobody is owed anything: the exit is the ordinary end of a
 // headless run (every trigger run in a fresh session ends this way, and
-// `cast trigger complete` is its declaration), not a death a human must read.
+// `swarm trigger complete` is its declaration), not a death a human must read.
 // The declaration is read off the row because the daemon's "stopped" replaced
 // the settle status that carried it. Queued work or a hanging message on a
 // dead agent still needs a restart, so those keep the dead arm.
@@ -537,7 +537,7 @@ export function placeInboxRow(input: InboxPlacementInput): InboxPlacement {
   else if (input.snoozed) bucket = "snoozed";
   else if (input.snoozeDue && !input.killed) bucket = "needs_input";
   // A standing session is hidden while it runs its own machine-driven turns,
-  // and surfaces when it needs a person: hard blocked, asking (a `cast decide`
+  // and surfaces when it needs a person: hard blocked, asking (a `swarm decide`
   // in its own thread is how a lead raises a choice, org-staffing.md S28), or
   // answering a turn a person started, whose reply is theirs to read.
   else if (
@@ -1476,7 +1476,7 @@ export function isSessionIdle(input: SessionIdleInput): boolean {
 
 /** A session waiting on something nothing serves: active, no live daemon,
  *  and a trailing user turn or queued input gone quiet. A hosted conversation
- *  (agent_type "codecast") runs in codecast's backend, so a missing daemon is
+ *  (agent_type "swarm") runs in swarm's backend, so a missing daemon is
  *  never why it waits. One rule for the server's enrichment and this
  *  overlay. */
 export function isUnservedSession(input: {
@@ -1800,7 +1800,7 @@ export function placeProjectableRow(
 // ── The whole projection in one call (design C5/C6) ─────────────────────────
 
 // Inputs a replica derives outside the row (never stored on it): the asking
-// flag — own open prompt, pending `cast decide`, or a child's open ask.
+// flag — own open prompt, pending `swarm decide`, or a child's open ask.
 export type InboxProjectionInputs = {
   asking?: (id: string) => boolean;
 };

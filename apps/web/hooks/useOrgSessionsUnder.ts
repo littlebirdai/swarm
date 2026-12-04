@@ -1,6 +1,6 @@
 // One page of org.sessionsUnder (docs/architecture/org-roles.md S4): a per view
 // query, not a registry feed. Lives in hooks/ so the page never names a query.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import type { OrgParentRef, OrgSession } from "../components/org/orgTypes";
 

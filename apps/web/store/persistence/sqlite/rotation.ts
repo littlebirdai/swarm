@@ -178,7 +178,7 @@ export function waitForRotationFallback(
   );
 }
 
-export const CACHE_CONTROL_CHANNEL = "codecast-cache-control:v1";
+export const CACHE_CONTROL_CHANNEL = "swarm-cache-control:v1";
 
 export const quotaMessage = (
   epoch: CacheEpoch,

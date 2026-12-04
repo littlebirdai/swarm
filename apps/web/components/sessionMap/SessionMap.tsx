@@ -50,8 +50,8 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import type { WorkState } from "@codecast/sessions/workState";
-import { objectHref } from "@codecast/entities";
+import type { WorkState } from "@swarm/sessions/workState";
+import { objectHref } from "@swarm/entities";
 import { useInboxStore, type InboxSession } from "../../store/inboxStore";
 import { sessionWorkState } from "../../store/inbox/utils/session-classify";
 import { makeCollectionSig } from "../../store/wakeSig";

@@ -2,7 +2,7 @@
 //
 // Claude Code ships a full plugin manager: it clones marketplaces, downloads
 // plugins, records a commit sha per install, and can list everything on offer.
-// Codecast is a client of that work, never a competitor to it, so this module
+// Swarm is a client of that work, never a competitor to it, so this module
 // only reads. Nothing here installs, enables, or writes a file.
 //
 // There are two ways to get the same catalog, and both are used:
@@ -53,7 +53,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { AGENT_CLIENTS } from "@swarm/agent-clients/agentClients";
 import { execFile } from "../proc.js";
 import { hasBin } from "../doctorClients.js";
 import {

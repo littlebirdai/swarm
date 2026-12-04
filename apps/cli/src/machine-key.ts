@@ -1,5 +1,5 @@
 /**
- * Machine key lifecycle — the single owner of ~/.codecast/.machine_key.
+ * Machine key lifecycle — the single owner of ~/.swarm/.machine_key.
  *
  * The key is a random 32-byte secret that anchors this machine's identity:
  * token encryption derives its cipher key from it (tokenEncryption.ts) and
@@ -53,7 +53,7 @@ export interface MachineKeyResult {
 let cached: MachineKeyResult | null = null;
 
 /** Resolve the machine key against this machine's config dir, once per process.
- *  It follows CODECAST_DIR with everything else (defaultConfigDir): a sandbox
+ *  It follows SWARM_DIR with everything else (defaultConfigDir): a sandbox
  *  that moves config.json must move the key that decrypts its token, or the
  *  reader and the key it needs end up in different directories. */
 export function getMachineKey(): MachineKeyResult {

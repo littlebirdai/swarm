@@ -9,7 +9,7 @@ import { replaceGlobals } from "../test-helpers/globals";
 test("a closed quote is capped the same whether or not it measured as long; opening lifts the cap", async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM('<div id="root"></div>', {
-    url: "https://local.codecast.sh/",
+    url: "https://local.swarm.littlebird.ai/",
   });
   const restore = replaceGlobals({
     window: dom.window,

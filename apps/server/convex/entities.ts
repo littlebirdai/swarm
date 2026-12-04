@@ -4,7 +4,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { getAuthenticatedUserId } from "./pendingMessages";
 
 // Entity tables addressable by pill/link surfaces, in resolution order.
-// Mirrors EntityType in @codecast/entities.
+// Mirrors EntityType in @swarm/entities.
 const ID_TYPE_TABLES = [
   ["docs", "doc"],
   ["tasks", "task"],
@@ -35,7 +35,7 @@ const ID_TYPE_TABLES = [
 export const resolveIdType = query({
   args: { id: v.string(), api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    // The browser, or the CLI with its token (`cast link <id>`).
+    // The browser, or the CLI with its token (`swarm link <id>`).
     const userId = args.api_token
       ? await getAuthenticatedUserId(ctx, args.api_token)
       : await getAuthUserId(ctx);

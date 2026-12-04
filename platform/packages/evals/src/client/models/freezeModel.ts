@@ -5,7 +5,7 @@
 import type { LedgerCell, PromptFilePair, RunResponse, RunRowCore } from "../../contract";
 
 /**
- * The anatomy a product may add to a run response (codecast: its model calls
+ * The anatomy a product may add to a run response (swarm: its model calls
  * and agent turns). A product without it answers from the run's sends alone.
  */
 export interface RunAnatomy {

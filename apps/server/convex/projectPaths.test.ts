@@ -24,8 +24,8 @@ describe("normalizeProjectPath", () => {
   });
 
   test("keeps real project roots", () => {
-    expect(normalizeProjectPath("/Users/ashot/src/codecast")).toBe(
-      "/Users/ashot/src/codecast",
+    expect(normalizeProjectPath("/Users/ashot/src/swarm")).toBe(
+      "/Users/ashot/src/swarm",
     );
     expect(normalizeProjectPath("/home/ubuntu/repos/api")).toBe(
       "/home/ubuntu/repos/api",
@@ -39,18 +39,18 @@ describe("normalizeProjectPath", () => {
     expect(
       normalizeProjectPath("/Users/a/code/work.noindex/GitHub/slack-bot"),
     ).toBe("/Users/a/code/work.noindex/GitHub/slack-bot");
-    expect(normalizeProjectPath("/Users/ashot/src/codecast/apps/web/")).toBe(
-      "/Users/ashot/src/codecast/apps/web",
+    expect(normalizeProjectPath("/Users/ashot/src/swarm/apps/web/")).toBe(
+      "/Users/ashot/src/swarm/apps/web",
     );
   });
 
   test("strips worktree suffixes", () => {
     expect(
-      normalizeProjectPath("/Users/ashot/src/codecast/.conductor/feat-x"),
-    ).toBe("/Users/ashot/src/codecast");
+      normalizeProjectPath("/Users/ashot/src/swarm/.conductor/feat-x"),
+    ).toBe("/Users/ashot/src/swarm");
     expect(
-      normalizeProjectPath("/Users/ashot/src/codecast/.codecast/worktrees/wt1"),
-    ).toBe("/Users/ashot/src/codecast");
+      normalizeProjectPath("/Users/ashot/src/swarm/.swarm/worktrees/wt1"),
+    ).toBe("/Users/ashot/src/swarm");
   });
 
   test("drops temp dirs (incl. macOS /private/var/folders)", () => {
@@ -124,7 +124,7 @@ describe("conversationProjectRoot", () => {
       project_path: "/Users/a/src/cwd-only",
     };
     const roots = knownCheckoutRoots([
-      { git_root: "/Users/a/src/app/.codecast/worktrees/wt1" },
+      { git_root: "/Users/a/src/app/.swarm/worktrees/wt1" },
       { git_root: "/Users/a" },
       pathOnly,
     ]);
@@ -134,7 +134,7 @@ describe("conversationProjectRoot", () => {
   test("a managed worktree's git_root is its repository's checkout", () => {
     const root = "/Users/a/code/work/GitHub/app";
     expect(
-      conversationProjectRoot({ git_root: `${root}/.codecast/worktrees/wt1` }),
+      conversationProjectRoot({ git_root: `${root}/.swarm/worktrees/wt1` }),
     ).toBe(root);
     expect(
       conversationProjectRoot({ git_root: `${root}/.claude/worktrees/wt1` }),

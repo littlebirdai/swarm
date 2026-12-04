@@ -27,7 +27,7 @@
 // not written here: it lives on the role's routine and is read from it
 // (RoleWake below), so the playbook cannot drift from the trigger.
 //
-// One parser for `cast brief`, the role page, the eval gates and the template
+// One parser for `swarm brief`, the role page, the eval gates and the template
 // learning pass, so every reader sees the same entries.
 
 import { TRAILING_DATE, dayAt, listItem, sectionRows } from "./briefStanding";
@@ -80,7 +80,7 @@ export type PlaybookSectionKey =
   | "threads";
 
 /** The sections, in the order a brief holds them, each with the shape of a
- *  line as `cast brief` prints it for a role that has not written one yet.
+ *  line as `swarm brief` prints it for a role that has not written one yet.
  *  The shapes are placeholders, never content. */
 export const PLAYBOOK_SECTIONS: ReadonlyArray<{
   key: PlaybookSectionKey;
@@ -366,9 +366,9 @@ export const briefBudgetWords = (b: BriefBudget): string =>
   `${count(b.chars)} of ${count(b.budget)} characters${b.over ? `, ${count(b.chars - b.budget)} over` : ""}`;
 /** What a role is told when its save is over the budget (orgRoles.performBriefEdit). */
 export const briefOverBudgetMessage = (b: BriefBudget): string =>
-  `The brief is ${briefBudgetWords(b)}: over its budget, so it was not saved. You read it at every wake, so condense it and save again: merge entries that say one thing, drop what is closed or no longer true, and thin old metric readings down to the milestones. An entry you keep keeps its shape and its date. One change at a time: cast brief edit --old "<text>" --new "<text>" (an empty --new drops it).`;
+  `The brief is ${briefBudgetWords(b)}: over its budget, so it was not saved. You read it at every wake, so condense it and save again: merge entries that say one thing, drop what is closed or no longer true, and thin old metric readings down to the milestones. An entry you keep keeps its shape and its date. One change at a time: swarm brief edit --old "<text>" --new "<text>" (an empty --new drops it).`;
 
-/** `cast brief`'s lines about the playbook: the shape of an entry in each
+/** `swarm brief`'s lines about the playbook: the shape of an entry in each
  *  section, so the format has one home and a condensed brief still parses,
  *  and how full the brief is once that matters. */
 export function playbookGuideLines(
@@ -421,8 +421,8 @@ export const roleWakeOf = (t: {
   tuned_at: t.tuned_at ?? null,
 });
 
-/** What a role is told it may change, beside its wake, in `cast brief`. */
-export const WAKE_TUNE_HINT = `yours to change when the pace of the work changes: cast role tune --every <${msToEvery(WAKE_TUNE.min_ms)} to ${msToEvery(WAKE_TUNE.max_ms)}> --precheck "<command>" --focus "<text>" --why "<reason>"`;
+/** What a role is told it may change, beside its wake, in `swarm brief`. */
+export const WAKE_TUNE_HINT = `yours to change when the pace of the work changes: swarm role tune --every <${msToEvery(WAKE_TUNE.min_ms)} to ${msToEvery(WAKE_TUNE.max_ms)}> --precheck "<command>" --focus "<text>" --why "<reason>"`;
 
 /** "1d" reads as every day, "7d" as every week, "12h" as every 12 hours. */
 export function everyWords(every: string): string {
@@ -452,7 +452,7 @@ export function msToEvery(ms: number): string {
 /** Why a cadence is not the role's to set, or null when it is. */
 export function wakeTuneRefusal(everyMs: number): string | null {
   if (everyMs >= WAKE_TUNE.min_ms && everyMs <= WAKE_TUNE.max_ms) return null;
-  return `A role sets its own check between ${msToEvery(WAKE_TUNE.min_ms)} and ${msToEvery(WAKE_TUNE.max_ms)}; ${msToEvery(everyMs)} is outside that. Propose it to the person you report to as a routine change (\`cast org propose\`, kind "routine") with the reason.`;
+  return `A role sets its own check between ${msToEvery(WAKE_TUNE.min_ms)} and ${msToEvery(WAKE_TUNE.max_ms)}; ${msToEvery(everyMs)} is outside that. Propose it to the person you report to as a routine change (\`swarm org propose\`, kind "routine") with the reason.`;
 }
 
 /** The wake in one line: the cadence, the gate, the focus, and why it last changed. */
@@ -475,13 +475,13 @@ export const roleFocusBlock = (
   focus: string | null | undefined,
 ): string | null =>
   focus?.trim()
-    ? `Your focus for this check, which you set yourself (\`cast role tune --focus\` changes it): ${focus.trim()}`
+    ? `Your focus for this check, which you set yourself (\`swarm role tune --focus\` changes it): ${focus.trim()}`
     : null;
 
 // ── Moving a number ──────────────────────────────────────────────────────────
 
 // How a role moves a number (docs/architecture/initiatives-projects-role-page.md
-// I4): the guidance `cast brief` carries when the role's area is read by any
+// I4): the guidance `swarm brief` carries when the role's area is read by any
 // number, a goal's or a project's. Principles, not a script, drawn from what
 // long-running optimisation loops and experimentation practice found works:
 // read the number whole before acting, change one thing against a stated
@@ -501,7 +501,7 @@ export const METRIC_CLIMB_GUIDANCE: readonly string[] = [
   "Choose the next piece of work by its expected effect on the number, how sure the log makes you, and its cost. When the trend cannot reach the target by its date, small tuning is the wrong bet: propose the larger change to the person you report to. Spending past your budget, anything hard to undo, and anything said in the company's name in a new way go to a person first.",
 ];
 
-/** The guidance as `cast brief` prints it, under its heading. */
+/** The guidance as `swarm brief` prints it, under its heading. */
 export const metricClimbLines = (): string[] => [
   "## Moving your numbers",
   ...METRIC_CLIMB_GUIDANCE.map((p) => `- ${p}`),

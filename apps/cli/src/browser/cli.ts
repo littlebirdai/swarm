@@ -1,11 +1,11 @@
 /**
- * `cast browser` — drive a real Chrome from the command line.
+ * `swarm browser` — drive a real Chrome from the command line.
  *
  * Why a CLI and not an MCP server: codecast agents run under four different
  * harnesses (Claude Code, Codex, Cursor, opencode) and the one thing all of
  * them have is a shell. A CLI verb works everywhere the moment the snippet
  * lands in CLAUDE.md, with no per-harness server configuration, and it composes
- * with the rest of `cast`.
+ * with the rest of `swarm`.
  *
  * The process model that follows from that: every invocation is a new process
  * that re-attaches to a browser which outlives it. Nothing may be held in
@@ -153,7 +153,7 @@ import { isRemoteDevice } from "../remote/device.js";
 import { buildHostsCommand } from "../hosts/cli.js";
 import { uploadOne } from "../imageCommand.js";
 import { inlineImageMarker } from "../inlineImage.js";
-import { authorizesTeardown } from "@codecast/sessions/liveness";
+import { authorizesTeardown } from "@swarm/sessions/liveness";
 import type { PublishDeps } from "../castApi.js";
 import { fmt, icons } from "../colors.js";
 import { commandGroup } from "../commandGroups.js";
@@ -213,7 +213,7 @@ async function ensureDriver(): Promise<BrowserDriver> {
     return openDriver().catch(() => {
       die(
         "the browser did not come up after auto-start",
-        "try `cast browser start` directly",
+        "try `swarm browser start` directly",
       );
     });
   }
@@ -309,14 +309,14 @@ function pageLine(url: string, title: string): string {
 /**
  * Should the engine drive, or our built-in CDP driver?
  *
- * The engine wins whenever it is present, and `cast browser start` installs it,
- * so in practice it always is. `CAST_BROWSER_LEGACY=1` forces the built-in
+ * The engine wins whenever it is present, and `swarm browser start` installs it,
+ * so in practice it always is. `SWARM_BROWSER_LEGACY=1` forces the built-in
  * driver — kept as an escape hatch for diagnosing an engine problem without
  * uninstalling anything, and as the honest answer for a machine that cannot
  * install it at all.
  */
 function shouldUseEngine(): boolean {
-  if (process.env.CAST_BROWSER_LEGACY === "1") return false;
+  if (process.env.SWARM_BROWSER_LEGACY === "1") return false;
   const fit = engineFitness();
   if (fit.ok) return true;
   // A cloud host is provisioned without the engine, and nobody there runs the
@@ -413,8 +413,8 @@ export function registerBrowserCommand(
     if (browser) requestBrowserProfile(browser);
   });
 
-  // The host group is shared with the top-level `cast hosts`: same builder,
-  // two mount points, so the documented `cast browser hosts ...` keeps working.
+  // The host group is shared with the top-level `swarm hosts`: same builder,
+  // two mount points, so the documented `swarm browser hosts ...` keeps working.
   buildHostsCommand(br);
 
   // Offering a page to the human is pure network — no Chrome, no tab, nothing
@@ -434,7 +434,7 @@ export function registerBrowserCommand(
 
   // The agent-browser engine drives everything it covers, which is nearly all
   // of it. Our own CDP driver stays behind it as a fallback for a machine that
-  // cannot install the engine — no npm, no network — so `cast browser` keeps
+  // cannot install the engine — no npm, no network — so `swarm browser` keeps
   // working rather than failing on a dependency the agent cannot fix.
   //
   // The choice is made once, at registration, because two implementations of
@@ -478,7 +478,7 @@ export function registerBrowserCommand(
     .addHelpText("after", BROWSER_START_HELP)
     .option(
       "--profile <dir>",
-      "Chrome profile directory to clone (see `cast browser profiles`)",
+      "Chrome profile directory to clone (see `swarm browser profiles`)",
     )
     .option(
       "--channel <name>",
@@ -531,7 +531,7 @@ export function registerBrowserCommand(
       const state = readState();
       if (!state)
         return console.log(
-          `${fmt.muted(icons.dot)} not started — \`cast browser start\``,
+          `${fmt.muted(icons.dot)} not started — \`swarm browser start\``,
         );
       const live = await probeLiveness(state);
       if (!isReachable(live)) {
@@ -539,7 +539,7 @@ export function registerBrowserCommand(
         // so the line the human reads is decided by the same gate the code uses.
         console.log(
           authorizesTeardown(live)
-            ? `${WARN} recorded instance (pid ${state.pid}) is gone — \`cast browser start\` to relaunch`
+            ? `${WARN} recorded instance (pid ${state.pid}) is gone — \`swarm browser start\` to relaunch`
             : `${WARN} browser pid ${state.pid} is running but CDP is not answering — ` +
                 `likely overloaded; retry shortly rather than restarting it`,
         );
@@ -661,7 +661,7 @@ export function registerBrowserCommand(
         if (plan.action === "refuse") {
           die(
             `${plan.others.length} agent session(s) still have tabs in this browser: ${who(plan.others)}`,
-            "this shell has no session identity to release tabs for — `cast browser stop --force` shuts it down for everyone",
+            "this shell has no session identity to release tabs for — `swarm browser stop --force` shuts it down for everyone",
           );
         }
         if (plan.action === "release") {
@@ -679,7 +679,7 @@ export function registerBrowserCommand(
           );
           console.log(
             fmt.muted(
-              "  `cast browser stop --force` shuts it down for everyone",
+              "  `swarm browser stop --force` shuts it down for everyone",
             ),
           );
           return;
@@ -798,7 +798,7 @@ export function registerBrowserCommand(
       console.log(pageLine(snap.url, snap.title));
       console.log(
         fmt.muted(
-          `  real tab ${shortTabId(targetId)} — Chrome shows its debugging banner while cast drives it`,
+          `  real tab ${shortTabId(targetId)} — Chrome shows its debugging banner while swarm drives it`,
         ),
       );
     });
@@ -990,7 +990,7 @@ export function registerBrowserCommand(
               });
           if (signIn) console.log(`${WARN} ${signIn}`);
           console.log(
-            fmt.muted(`  ${tabLine(targetId, "next: cast browser snapshot")}`),
+            fmt.muted(`  ${tabLine(targetId, "next: swarm browser snapshot")}`),
           );
           await emitAutoShot(page, o.shot);
         } catch (err) {
@@ -1088,7 +1088,7 @@ export function registerBrowserCommand(
             );
           console.log(
             fmt.muted(
-              "\n  your real Chrome, via the cast extension. Unmarked tabs are the human's — do not drive them uninvited.",
+              "\n  your real Chrome, via the swarm extension. Unmarked tabs are the human's — do not drive them uninvited.",
             ),
           );
         });
@@ -1223,7 +1223,7 @@ export function registerBrowserCommand(
         console.log(
           autoShotsEnabled()
             ? `${OK} auto screenshots are on — page-changing commands inline a small capture (\`--no-shot\` skips one)`
-            : `${fmt.muted(icons.dot)} auto screenshots are off${ownerKey() ? " (the default for agent sessions)" : ""} — \`cast browser shots on\` enables them`,
+            : `${fmt.muted(icons.dot)} auto screenshots are off${ownerKey() ? " (the default for agent sessions)" : ""} — \`swarm browser shots on\` enables them`,
         );
         return;
       }
@@ -1237,11 +1237,11 @@ export function registerBrowserCommand(
       if (mode !== "on" && mode !== "off")
         die(
           `'${mode}' is not a mode`,
-          "use: cast browser shots on | off | default | status",
+          "use: swarm browser shots on | off | default | status",
         );
       setAutoShots(mode === "on");
       console.log(
-        `${OK} auto screenshots ${mode} (machine-wide; \`cast browser shots default\` restores the per-audience default)`,
+        `${OK} auto screenshots ${mode} (machine-wide; \`swarm browser shots default\` restores the per-audience default)`,
       );
     });
 
@@ -1319,7 +1319,7 @@ export function registerBrowserCommand(
                 `  ${h.role} ${JSON.stringify(refLabel(h))} #e${h.ref}`,
               );
           }
-          console.log(fmt.muted("see everything: cast browser snapshot"));
+          console.log(fmt.muted("see everything: swarm browser snapshot"));
           return;
         }
         for (const h of hits.slice(0, 25))
@@ -1442,7 +1442,7 @@ export function registerBrowserCommand(
           }
           if (abs) console.log(inlineImageMarker(abs));
           if (o.share) {
-            // Same upload path as `cast image`, so the URL renders inline for the
+            // Same upload path as `swarm image`, so the URL renders inline for the
             // human instead of being a dead local path. The alt text becomes the
             // caption under the image, so it should describe what is being shown
             // — the page title is only a fallback for when the agent says nothing.
@@ -1464,7 +1464,7 @@ export function registerBrowserCommand(
     const n = parseInt(String(raw).replace(/^#?e/i, ""), 10);
     if (!Number.isFinite(n))
       die(
-        `'${raw}' is not a ref — refs look like #e1234 and come from \`cast browser snapshot\``,
+        `'${raw}' is not a ref — refs look like #e1234 and come from \`swarm browser snapshot\``,
       );
     return n;
   };
@@ -1877,10 +1877,10 @@ export function registerBrowserCommand(
       "after",
       `
 Steps use the same verbs as the commands:
-  cast browser do "open example.com" "find Sign in" click shot
+  swarm browser do "open example.com" "find Sign in" click shot
 
 Or one per line from stdin, which keeps long flows readable:
-  cast browser do - <<'EOF'
+  swarm browser do - <<'EOF'
   open https://example.com
   find "Sign in"
   click
@@ -1905,7 +1905,7 @@ A step with no ref uses whatever the last \`find\` matched.`,
         if (!plan.length)
           die(
             "no steps given",
-            'try: cast browser do "open example.com" snapshot',
+            'try: swarm browser do "open example.com" snapshot',
           );
 
         await act(o, async (page, state, conn) => {
@@ -2037,7 +2037,7 @@ A step with no ref uses whatever the last \`find\` matched.`,
         if (rec.late) {
           console.log(
             fmt.muted(
-              "  (capture started after this page had already run — earlier logs are missing; `cast browser reload` catches the whole load)",
+              "  (capture started after this page had already run — earlier logs are missing; `swarm browser reload` catches the whole load)",
             ),
           );
         }
@@ -2127,7 +2127,7 @@ A step with no ref uses whatever the last \`find\` matched.`,
         if (rec.late) {
           console.log(
             fmt.muted(
-              "  (capture started after this page had already run — earlier requests are missing; `cast browser reload` catches the whole load)",
+              "  (capture started after this page had already run — earlier requests are missing; `swarm browser reload` catches the whole load)",
             ),
           );
         }

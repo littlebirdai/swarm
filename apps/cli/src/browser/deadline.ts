@@ -1,5 +1,5 @@
 /**
- * One wall-clock budget for a whole `cast browser` verb.
+ * One wall-clock budget for a whole `swarm browser` verb.
  *
  * A verb is a chain of waits, each with its own reasonable limit: the bridge
  * host coming up, the extension reconnecting, a tab created (45 s), an engine
@@ -16,7 +16,7 @@
 
 import { fmt, icons } from "../colors.js";
 
-export const DEADLINE_ENV = "CAST_BROWSER_DEADLINE";
+export const DEADLINE_ENV = "SWARM_BROWSER_DEADLINE";
 export const DEFAULT_DEADLINE_S = 90;
 /** The exit status of a verb whose budget ran out, the same as `timeout(1)`. */
 export const DEADLINE_EXIT = 124;
@@ -69,7 +69,7 @@ export function remainingMs(now = Date.now()): number | undefined {
 export function deadlineHint(stuck: string, seconds: number): string {
   const longer = `allow longer with --deadline ${Math.max(seconds * 2, 120)}`;
   if (/extension|bridge|Chrome's/i.test(stuck))
-    return `\`cast browser extension status\` says whether the Chrome extension is connected; or ${longer}`;
+    return `\`swarm browser extension status\` says whether the Chrome extension is connected; or ${longer}`;
   if (/^opening .*navigate, load/.test(stuck))
     return `the page never finished loading: check that its server answers, or ${longer}`;
   return `the machine may be overloaded: run it again, or ${longer}`;
@@ -91,7 +91,7 @@ export function armVerbDeadline(
   stage = "starting";
   expire = () => {
     write(
-      `${fmt.error(icons.cross)} cast browser ${armedVerb} gave up after ${seconds}s while ${stage}`,
+      `${fmt.error(icons.cross)} swarm browser ${armedVerb} gave up after ${seconds}s while ${stage}`,
     );
     write(`  ${fmt.muted(deadlineHint(stage, seconds))}`);
     process.exit(DEADLINE_EXIT);

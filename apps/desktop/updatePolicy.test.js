@@ -13,14 +13,11 @@ const plist = (v) =>
   `<?xml version="1.0"?><plist><dict>\n\t<key>CFBundleShortVersionString</key>\n\t<string>${v}</string>\n</dict></plist>`;
 
 test("today's feed parses whole", () => {
-  assert.deepEqual(
-    parseFeed(feed("1.1.128", "Codecast-1.1.128-arm64-mac.zip")),
-    {
-      version: "1.1.128",
-      zip: "Codecast-1.1.128-arm64-mac.zip",
-      sha512: "abc==",
-    },
-  );
+  assert.deepEqual(parseFeed(feed("1.1.128", "Swarm-1.1.128-arm64-mac.zip")), {
+    version: "1.1.128",
+    zip: "Swarm-1.1.128-arm64-mac.zip",
+    sha512: "abc==",
+  });
 });
 
 test("a zip that is not a plain file name is dropped", () => {

@@ -6,9 +6,9 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   type ReadyBinding,
   type StartedDeliveryPermit,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import { fake } from "../../../../tests/codex-driver-parity/peers.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { makeBatonConversion } from "./codex-owned-pilot-baton-conversion.js";
@@ -39,7 +39,7 @@ import {
   type CanonicalEvent,
   type DeliverySettleRequest,
   type PermitsNextResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { DaemonExecutionRuntime } from "./runtime-rail.js";
 import type { RuntimeStartRequest } from "./types.js";
 

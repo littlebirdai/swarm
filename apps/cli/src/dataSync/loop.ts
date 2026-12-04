@@ -1,4 +1,4 @@
-// The daemon's data sync tick: every minute, `cast datasync now --quiet` in a
+// The daemon's data sync tick: every minute, `swarm datasync now --quiet` in a
 // child process, so walking and hashing a folder never holds the daemon's
 // event loop. One pass at a time; a pass that runs past its budget is killed
 // and the next tick starts over from the state file.
@@ -30,7 +30,7 @@ export function startDataSyncLoop(o: {
       env: {
         ...process.env,
         PATH: agentSpawnPath(),
-        CODECAST_NO_AUTO_UPDATE: "1",
+        SWARM_NO_AUTO_UPDATE: "1",
       },
     });
     child = c;

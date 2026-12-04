@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/trigger-tasks";
+export * from "@swarm/client-models/trigger-tasks";

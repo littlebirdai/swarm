@@ -12,7 +12,7 @@ import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals/s/settle",
+  url: "https://local.swarm.littlebird.ai/evals/s/settle",
   pretendToBeVisual: true,
 });
 // The epoch sheet is a Radix dialog: its focus scope and dismiss layer walk
@@ -557,7 +557,7 @@ describe("the connected page", () => {
     )
       await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
     expect(missing.container.textContent).toContain("No surface named nope");
-    // Codecast's own words through the host's words slot, as before the shared views.
+    // Swarm's own words through the host's words slot, as before the shared views.
     expect(missing.container.textContent).toContain(
       "The wall lists every surface this checkout's registry knows.",
     );

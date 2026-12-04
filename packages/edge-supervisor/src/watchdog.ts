@@ -27,7 +27,7 @@ const systemClocks: WatchdogClocks = {
 export class Watchdog extends Context.Service<
   Watchdog,
   { arm: Effect.Effect<void>; run: Effect.Effect<never> }
->()("@codecast/edge-supervisor/Watchdog") {
+>()("@swarm/edge-supervisor/Watchdog") {
   static layer(options: WatchdogOptions) {
     const { wallMillis, awakeMillis } = options.clocks ?? systemClocks;
     const sample = Effect.fn("Watchdog.sample")(function* () {

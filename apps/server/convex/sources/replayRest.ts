@@ -37,12 +37,12 @@ import {
   carryFromCapture,
   readVendorCapturePart,
   type CaptureCarry,
-} from "@codecast/replay/capture";
+} from "@swarm/replay/capture";
 import {
   REPLAY_REST_NO_MORE,
   VENDOR_REFRESH_RETRY,
   replayCutAt,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import { replaysBucketFromEnv } from "../lib/r2";
 import { importExternalCore } from "../lib/replayImport";
 import { patchReplay } from "../lib/replayIndex";

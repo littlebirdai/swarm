@@ -1,4 +1,4 @@
-// The finding line grammar a line reviewer writes in `cast task verdict --note`
+// The finding line grammar a line reviewer writes in `swarm task verdict --note`
 // (templates/line/review.md). One finding per line:
 //
 //   <severity> <file>:<line>[-<end>] <what fails>[ -> <disposition>[ owner=<@role|user> due=<date>]]

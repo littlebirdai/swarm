@@ -10,7 +10,7 @@ import {
 import {
   isCodecastHookCommand,
   isCodecastOwnedHomePath,
-} from "../../codecastOwned.js";
+} from "../../swarmOwned.js";
 import { installAllStableHooks } from "../../stableContext.js";
 import {
   maskPins,
@@ -26,7 +26,7 @@ import {
   type ParsedBundle,
   type ParsedFile,
 } from "./bundle.js";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import { isAgentRuntimePath, isDefaultExcluded } from "./discovery.js";
 import {
   dropCodecastHooks,
@@ -80,7 +80,7 @@ export interface MirrorStamp {
    * What the receiver that answered a --verify read can do (see
    * ApplyResult.capabilities). Reported by the binary installed on the host at
    * read time, never stored in mirror.json: a host reinstalled with an older
-   * cast keeps the newer receiver's stamp on disk, and only the running
+   * swarm keeps the newer receiver's stamp on disk, and only the running
    * binary can say what it will do with the next bundle.
    */
   capabilities?: string[];
@@ -142,7 +142,7 @@ async function trackedPaths(root: string): Promise<Set<string> | null> {
   }
 }
 
-export const MIRROR_STAMP_REL = ".codecast/mirror.json";
+export const MIRROR_STAMP_REL = ".swarm/mirror.json";
 
 /**
  * A python3 program, run on a host with a checkout as its one argument, that
@@ -164,8 +164,8 @@ export function mirrorUntouchedInCheckoutScript(): string {
     " if h==v.get('written'): print(k[len(rel)+1:])",
   ].join("\n");
 }
-export const MIRROR_LOCK_REL = ".codecast/mirror.lock";
-export const MIRRORED_ENV_MANIFEST_REL = ".codecast/mirrored-claude-env.json";
+export const MIRROR_LOCK_REL = ".swarm/mirror.lock";
+export const MIRRORED_ENV_MANIFEST_REL = ".swarm/mirrored-claude-env.json";
 export const GITCONFIG_BLOCK_START = "# >>> codecast mirror";
 export const GITCONFIG_BLOCK_END = "# <<< codecast mirror";
 
@@ -272,7 +272,7 @@ function pidAlive(pid: number): boolean {
 }
 
 /**
- * Exclusive ~/.codecast/mirror.lock: an O_EXCL pid+token file. A holder whose
+ * Exclusive ~/.swarm/mirror.lock: an O_EXCL pid+token file. A holder whose
  * pid is dead is broken immediately; an unreadable file older than 5s too;
  * otherwise wait up to 60s in 250ms polls, then give up with the holder's pid.
  */
@@ -830,7 +830,7 @@ function sameHome(a: string, b: string): boolean {
 
 export interface ApplyOptions {
   home: string;
-  /** user_id from the host's ~/.codecast/config.json (undefined = unprovisioned). */
+  /** user_id from the host's ~/.swarm/config.json (undefined = unprovisioned). */
   configUserId: string | undefined;
   previousStamp: MirrorStamp | null;
   /** Re-inject codecast's own content after the merge (default: runHostRefresh). */
@@ -1391,7 +1391,7 @@ export async function applyMirrorBundle(
 
   for (const file of files) {
     if (isCodecastOwnedHomePath(file.path)) {
-      result.errors.push({ path: file.path, error: "codecast-owned path" });
+      result.errors.push({ path: file.path, error: "swarm-owned path" });
       continue;
     }
     try {
@@ -1944,7 +1944,7 @@ export async function applyMirrorBundle(
     (opts.refresh ?? runHostRefresh)(home);
   } catch (err) {
     result.errors.push({
-      path: ".codecast",
+      path: ".swarm",
       error: `refresh failed: ${err instanceof Error ? err.message : String(err)}`,
     });
   }
@@ -2010,7 +2010,7 @@ export async function applyMirrorBundle(
       writeHostMcpOverrides(home, nextOverrides);
     } catch (err) {
       result.errors.push({
-        path: ".codecast/host-mcp-overrides.json",
+        path: ".swarm/host-mcp-overrides.json",
         error: err instanceof Error ? err.message : String(err),
       });
     }
@@ -2074,7 +2074,7 @@ export function adoptFeatureSwitches(
   features: Record<string, unknown> | undefined,
 ): boolean {
   if (!features) return false;
-  const file = path.join(home, ".codecast", "config.json");
+  const file = path.join(home, ".swarm", "config.json");
   let config: Record<string, unknown>;
   try {
     config = JSON.parse(fs.readFileSync(file, "utf-8"));
@@ -2102,7 +2102,7 @@ export function adoptFeatureSwitches(
 }
 
 /**
- * Re-inject codecast's own content: `cast snippets-refresh` out of process
+ * Re-inject codecast's own content: `swarm snippets-refresh` out of process
  * (the same entrypoint this process runs from), the stable-context hooks
  * when stable mode is on, and the settings.json persistence pin.
  */
@@ -2117,7 +2117,7 @@ export function runHostRefresh(home: string): void {
       process.execPath,
       [...(sourceEntry ? [entry] : []), "snippets-refresh"],
       {
-        env: { ...process.env, HOME: home, CODECAST_NO_AUTO_UPDATE: "1" },
+        env: { ...process.env, HOME: home, SWARM_NO_AUTO_UPDATE: "1" },
         stdio: "ignore",
         timeout: 120_000,
       },
@@ -2130,7 +2130,7 @@ export function runHostRefresh(home: string): void {
   let stableMode: string | undefined;
   try {
     stableMode = JSON.parse(
-      fs.readFileSync(path.join(home, ".codecast", "config.json"), "utf-8"),
+      fs.readFileSync(path.join(home, ".swarm", "config.json"), "utf-8"),
     )?.stable_mode;
   } catch {
     /* no config */

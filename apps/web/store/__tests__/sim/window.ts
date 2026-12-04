@@ -38,12 +38,12 @@
 // device's workspace switch, the CLI's) never reaches a sim window.
 
 import { getFunctionName } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   Principal,
   SimBackend,
   SimClient,
-} from "@codecast/convex/convex/simBackend.testing";
+} from "@swarm/convex/convex/simBackend.testing";
 import type { OutboxEntry } from "@platform/engine";
 import { useInboxStore } from "../../inboxStore";
 import { placeInboxRows } from "../../inbox/view/place-inbox-rows";

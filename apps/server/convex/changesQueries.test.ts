@@ -9,8 +9,8 @@ import { convexTest } from "convex-test";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { buildLayerZero } from "@codecast/changes/cluster";
-import { littlebirdDay } from "@codecast/changes/__fixtures__/littlebird";
+import { buildLayerZero } from "@swarm/changes/cluster";
+import { littlebirdDay } from "@swarm/changes/__fixtures__/littlebird";
 import { addDays, localDate } from "./lib/teamDay";
 import {
   dateWindow,
@@ -324,7 +324,7 @@ async function seed() {
     ) =>
       ctx.db.insert("external_events", {
         team_id: team,
-        source: "codecast",
+        source: "swarm",
         repository: REPO,
         kind,
         title: kind,
@@ -673,7 +673,7 @@ describe("a week of Littlebird-sized days", () => {
       } as any);
       await ctx.db.insert("external_events", {
         team_id: team,
-        source: "codecast",
+        source: "swarm",
         repository: REPO,
         kind: "deploy",
         title: "deploy",

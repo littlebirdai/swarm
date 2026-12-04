@@ -13,8 +13,8 @@ import {
   unparkForMove,
 } from "./cloudPlacement";
 import { cloudStartFromArg, cloudWorkspaceValidator } from "./cloudPlacement";
-import { agentTypeChangeRefusal } from "@codecast/agent-clients/agentClients";
-import { cloudPlacementFor } from "@codecast/cloud-hosts/cloudPlacement";
+import { agentTypeChangeRefusal } from "@swarm/agent-clients/agentClients";
+import { cloudPlacementFor } from "@swarm/cloud-hosts/cloudPlacement";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Doc } from "./_generated/dataModel";
 import { requireSessionCommandTarget } from "./daemonCommandUtils";
@@ -24,7 +24,7 @@ import {
   modelAgentKey,
   fromConvexAgentType,
   canSessionBecomeAgent,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { isSessionOwner } from "./sessionOwners";
 import { resolveTeamForPath } from "./privacy";
 import { advanceCommentsAccessRevision } from "./commentViewWrites";
@@ -169,7 +169,7 @@ const reconfigureSessionDefinition = {
       throw new Error("Only the session's runner can move it off the cloud");
     }
     // Un-park: a row parked on the cloud host pointed back at a laptop. The
-    // placement is cancelled (a late `cast cloud start` is fenced by the
+    // placement is cancelled (a late `swarm cloud start` is fenced by the
     // token and removes the worktree it acquired), the live cloud_spawn is
     // superseded, and the normal start below sees a non-pending row.
     let hostTarget: any = null;

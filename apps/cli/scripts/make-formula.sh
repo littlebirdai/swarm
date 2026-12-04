@@ -12,41 +12,40 @@ sha() { jq -r --arg k "$1" '.[$k]' "$CHECKSUMS"; }
 BASE="https://github.com/codecast-sh/codecast/releases/download/v${VERSION}"
 
 cat <<EOF
-class Codecast < Formula
+class Swarm < Formula
   desc "See, steer, and remember every coding agent session"
-  homepage "https://codecast.sh"
+  homepage "https://swarm.littlebird.ai"
   version "${VERSION}"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "${BASE}/codecast-darwin-arm64"
+      url "${BASE}/swarm-darwin-arm64"
       sha256 "$(sha darwin-arm64)"
     else
-      url "${BASE}/codecast-darwin-x64"
+      url "${BASE}/swarm-darwin-x64"
       sha256 "$(sha darwin-x64)"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "${BASE}/codecast-linux-arm64"
+      url "${BASE}/swarm-linux-arm64"
       sha256 "$(sha linux-arm64)"
     else
-      url "${BASE}/codecast-linux-x64"
+      url "${BASE}/swarm-linux-x64"
       sha256 "$(sha linux-x64)"
     end
   end
 
   def install
-    binary = Dir["codecast-*"].first
-    bin.install binary => "codecast"
-    chmod 0755, bin/"codecast"
-    bin.install_symlink "codecast" => "cast"
+    binary = Dir["swarm-*"].first
+    bin.install binary => "swarm"
+    chmod 0755, bin/"swarm"
   end
 
   test do
-    assert_equal version.to_s, shell_output("#{bin}/codecast --version").strip
+    assert_equal version.to_s, shell_output("#{bin}/swarm --version").strip
   end
 end
 EOF

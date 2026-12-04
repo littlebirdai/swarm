@@ -6,8 +6,8 @@ import { convexTest } from "convex-test";
 import schema from "./schema";
 import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";
-import { sendArrival } from "@codecast/messages/sendArrival";
-import { sessionMessageIntentOf } from "@codecast/messages/machineMessages";
+import { sendArrival } from "@swarm/messages/sendArrival";
+import { sessionMessageIntentOf } from "@swarm/messages/machineMessages";
 
 setDefaultTimeout(60_000);
 
@@ -136,7 +136,7 @@ async function setup(target: Target) {
   return { t, ids, send, status };
 }
 
-describe("cast send says when the message arrives", () => {
+describe("swarm send says when the message arrives", () => {
   test("an idle live session takes it now", async () => {
     const { send } = await setup({
       session: { agent_status: "idle", tmux_session: "cc-recv" },
@@ -273,7 +273,7 @@ describe("a message says whether a reply is wanted", () => {
   });
 });
 
-describe("cast send --status", () => {
+describe("swarm send --status", () => {
   test("lists this session's sends newest first, with typed-in and delivered times", async () => {
     const { t, send, status } = await setup({
       session: { agent_status: "idle", tmux_session: "cc-recv" },
@@ -510,7 +510,7 @@ describe("sendArrival", () => {
 describe("a sender name with > keeps the intent readable", () => {
   test("the opening tag is read attribute by attribute", async () => {
     const { formatSessionMessage } =
-      await import("@codecast/messages/machineMessages");
+      await import("@swarm/messages/machineMessages");
     expect(
       sessionMessageIntentOf(
         formatSessionMessage("jx7send", "x", { name: "a>b", intent: "done" }),

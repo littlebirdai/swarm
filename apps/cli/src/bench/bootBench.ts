@@ -1,4 +1,4 @@
-// `cast bench boot`: what a command costs before it does any work.
+// `swarm bench boot`: what a command costs before it does any work.
 //
 // Two meters, because they answer different questions. The static import graph
 // (bootGraph.ts) is the cause — every module reachable from the entry without
@@ -131,7 +131,7 @@ export function renderBootBench(report: BootBenchReport): string {
   ];
   for (const s of report.samples) {
     lines.push(
-      `| cast ${s.argv.join(" ")} | ${s.runs} | ${s.medianCpuMs} | ${s.minCpuMs} | ${s.maxCpuMs} |`,
+      `| swarm ${s.argv.join(" ")} | ${s.runs} | ${s.medianCpuMs} | ${s.minCpuMs} | ${s.maxCpuMs} |`,
     );
   }
   if (report.heaviest.length) {

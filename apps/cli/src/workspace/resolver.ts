@@ -1,10 +1,10 @@
 /**
  * Manifest resolver: merges detection defaults with the user's
- * .codecast/workspace.toml override (if any).
+ * .swarm/workspace.toml override (if any).
  *
  * Merge semantics (lowest → highest precedence):
  *   1. Detection defaults
- *   2. .codecast/workspace.toml file
+ *   2. .swarm/workspace.toml file
  *
  * Per-field rules:
  *   - setup.{copy,share,install,generate,migrate}: file replaces detection per field
@@ -17,7 +17,7 @@
  *   - detected: detection's value is preserved unless the file explicitly
  *     overrides it (rare; mostly a diagnostic label).
  *
- * Env-var overrides (e.g., CODECAST_WORKSPACE_*) are intentionally out of
+ * Env-var overrides (e.g., SWARM_WORKSPACE_*) are intentionally out of
  * scope for v1 — see plan.
  */
 
@@ -39,7 +39,7 @@ export { MANIFEST_REL_PATH };
 
 /**
  * Resolve the merged workspace manifest for a repo.
- * Reads detection + .codecast/workspace.toml; returns the merged result,
+ * Reads detection + .swarm/workspace.toml; returns the merged result,
  * with the project's untracked agent-config files (CLAUDE.local.md, an
  * untracked skill, .claude/settings.local.json, …) appended to setup.copy at
  * file granularity so a worktree — local or cloud — starts with them.

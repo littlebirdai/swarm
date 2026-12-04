@@ -59,8 +59,8 @@ export function NotificationNudgeBanner() {
 
   const message = escalated
     ? verdict.miss.fromPerson
-      ? `${verdict.miss.actor ?? "Someone"} messaged you, and Codecast couldn't show a notification.`
-      : "Codecast had news for you but couldn't show a notification."
+      ? `${verdict.miss.actor ?? "Someone"} messaged you, and Swarm couldn't show a notification.`
+      : "Swarm had news for you but couldn't show a notification."
     : "Desktop notifications are off, so you won't hear when an agent needs you.";
 
   const handleEnable = async () => {

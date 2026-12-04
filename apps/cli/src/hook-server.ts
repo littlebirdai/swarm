@@ -114,7 +114,7 @@ function vaultServerOptions(): VaultServerOptions {
 }
 
 // Remote mirror pusher. Opt-in per vault and off by default, so on a machine
-// where nobody ran `cast vault mirror --on` this starts, finds nothing, and
+// where nobody ran `swarm vault mirror --on` this starts, finds nothing, and
 // costs nothing. It subscribes to the SAME watch hub the browser uses rather
 // than opening a second watcher on the same tree.
 function startVaultMirror(): void {
@@ -280,7 +280,7 @@ export function herdTakeDeps(
         }),
         ...(was
           ? {
-              note: `note: runs on your keychain login (was ${was}); it won't follow cast account switches`,
+              note: `note: runs on your keychain login (was ${was}); it won't follow swarm account switches`,
             }
           : {}),
       };
@@ -428,7 +428,7 @@ export function startHookServer(): http.Server {
       return;
     }
 
-    // A `cast vault` read about to hand out a value: take the Vault's current
+    // A `swarm vault` read about to hand out a value: take the Vault's current
     // values into redaction first, and answer once they are in.
     if (req.method === "POST" && req.url === VAULT_REFRESH_PATH) {
       req.resume();
@@ -442,7 +442,7 @@ export function startHookServer(): http.Server {
       return;
     }
 
-    // `cast herd take` from a herdr pane. It kills an agent, so it takes the
+    // `swarm herd take` from a herdr pane. It kills an agent, so it takes the
     // loopback bearer: the hook token sits in a script every agent runs.
     if (req.method === "POST" && req.url === HERD_TAKE_PATH) {
       if (!hookTokenMatches(hookBearerToken(req.headers), terminalToken())) {

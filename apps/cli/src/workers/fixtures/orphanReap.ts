@@ -52,7 +52,7 @@ io.conversationId = () => conv;
 io.signal = (pid) => {
   signals.push(pid);
 };
-write(path.join(root, ".codecast/session-registry/.keep"), "");
+write(path.join(root, ".swarm/session-registry/.keep"), "");
 fs.mkdirSync(path.join(root, ".codex/sessions"), { recursive: true });
 
 async function fixture() {
@@ -217,7 +217,7 @@ try {
       });
     if (kind === "claims")
       write(
-        path.join(root, ".codecast/session-registry", a.replacement + ".json"),
+        path.join(root, ".swarm/session-registry", a.replacement + ".json"),
         JSON.stringify({ pid: a.pid, ts: Date.now() / 1000, term: "fixture" }),
       );
     if (kind === "start" || kind === "uid")
@@ -249,7 +249,7 @@ try {
     io.panes = originalIo.panes;
     io.processes = originalIo.processes;
     fs.rmSync(
-      path.join(root, ".codecast/session-registry", a.replacement + ".json"),
+      path.join(root, ".swarm/session-registry", a.replacement + ".json"),
       { force: true },
     );
   }

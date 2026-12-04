@@ -1,6 +1,6 @@
 import { governor } from "./loadGovernor.js";
 import { exec } from "./proc.js";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import { promisify } from "util";
 import * as fs from "fs";
 import * as crypto from "crypto";
@@ -25,7 +25,7 @@ import {
 import {
   resolveAgentLaunch,
   type AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import { precheckFingerprint, runTriggerPrecheck } from "./precheckRunner.js";
 import { buildTriggerFrame } from "./triggerFrame.js";
 import {
@@ -36,12 +36,12 @@ import {
   triggerPrecheckApplies,
   triggerPrecheckMode,
   TRIGGER_PRECHECK_STATE_ENV,
-} from "@codecast/triggers/triggerPrecheck";
+} from "@swarm/triggers/triggerPrecheck";
 import {
   precheckMessageBlock,
   triggerLifecycleInstructions,
   STASHED_RUN_NOTE,
-} from "@codecast/triggers/triggerLifecycle";
+} from "@swarm/triggers/triggerLifecycle";
 
 import { resolveCastInvocation } from "./castInvocation.js";
 import { shellArg } from "./shellQuote.js";
@@ -308,7 +308,7 @@ export function buildRunScript(input: {
     "unset CLAUDECODE",
     "unset ANTHROPIC_API_KEY",
     ...(launch.agent === "claude"
-      ? [`export CODECAST_RUN_SESSION_UUID=${shellArg(launch.input.sessionId)}`]
+      ? [`export SWARM_RUN_SESSION_UUID=${shellArg(launch.input.sessionId)}`]
       : []),
     agentInvocation,
     "result=$?",
@@ -497,7 +497,7 @@ export class TaskScheduler {
    * always-awake remote (same bug class as ct-32728/ct-36594).
    *
    * Primary rule: a task runs ONLY on the device it is bound to
-   * (created_device_id, stamped by `cast trigger add`: this machine, or the
+   * (created_device_id, stamped by `swarm trigger add`: this machine, or the
    * one `--device` names). Web-created and
    * legacy tasks carry no device id and fall back to checkout existence.
    */
@@ -647,7 +647,7 @@ export class TaskScheduler {
     const tmuxSession = `ct-${agentType}-${shortId}`;
 
     // Write prompt to temp file to avoid shell quoting issues with newlines
-    const promptFile = `/tmp/codecast-task-${shortId}.txt`;
+    const promptFile = `/tmp/swarm-task-${shortId}.txt`;
     fs.writeFileSync(promptFile, prompt);
 
     let definition: AgentDefinitionSpec | undefined;
@@ -665,7 +665,7 @@ export class TaskScheduler {
     const launch = buildRunLaunch(task, this.config, definition);
     const runSessionUuid =
       launch.agent === "claude" ? launch.input.sessionId : undefined;
-    const scriptFile = `/tmp/codecast-task-${shortId}.sh`;
+    const scriptFile = `/tmp/swarm-task-${shortId}.sh`;
     const scriptBody = buildRunScript({ launch, promptFile, scriptFile });
     fs.writeFileSync(scriptFile, scriptBody, { mode: 0o755 });
 
@@ -794,7 +794,7 @@ export class TaskScheduler {
   }
 
   /**
-   * `cast trigger add --precheck "<shell command>"`: run the gate before
+   * `swarm trigger add --precheck "<shell command>"`: run the gate before
    * spending a session, and record a skipped run when it refuses. Returns true
    * when the caller must stop — no agent is spawned and nothing is injected.
    *

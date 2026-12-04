@@ -38,7 +38,7 @@ export function RemoteMachineSetup({
     securityGroup: "",
     dedicatedHost: "",
   });
-  // `cast hosts create` starts from the newest saved codecast image in the region when no image is named.
+  // `swarm hosts create` starts from the newest saved swarm image in the region when no image is named.
   const { remotes } = useDevices();
   const saved =
     form.platform === "linux"
@@ -75,7 +75,7 @@ export function RemoteMachineSetup({
           </DialogTitle>
           <DialogDescription>
             Set up a machine in your AWS account. Your laptop connects it to
-            Codecast and copies your agent configuration.
+            Swarm and copies your agent configuration.
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-2" aria-label="Operating system">
@@ -143,7 +143,7 @@ export function RemoteMachineSetup({
                 : field(
                     "image",
                     form.platform === "mac"
-                      ? "macOS AMI ID (optional; starts from codecast's base image)"
+                      ? "macOS AMI ID (optional; starts from swarm's base image)"
                       : "Ubuntu 24.04 x86_64 AMI ID",
                     "ami-…",
                   )}

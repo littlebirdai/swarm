@@ -105,7 +105,7 @@ export async function publishWorktreeMirrors(
   const cache = gitSweepHost().readConversationCache();
   for (const [root, sessions] of byMain) {
     if (repoMirrorPrivate.has(root)) continue;
-    // A session seen in a `cast ws` worktree goes into that worktree's own
+    // A session seen in a `swarm ws` worktree goes into that worktree's own
     // record, so the worktree still names it once the session has ended.
     for (const { stateRoot, state } of workspaceStatesFor(
       root,

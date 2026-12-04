@@ -49,7 +49,7 @@ type GitStateSession = {
 
 /** The command that recreates a session's working tree, uncommitted work included, in a new worktree. */
 function pickupCommand(shortId: string): string {
-  return `cast ws acquire pickup-${shortId} --from ${shortId}`;
+  return `swarm ws acquire pickup-${shortId} --from ${shortId}`;
 }
 
 const promptPart =

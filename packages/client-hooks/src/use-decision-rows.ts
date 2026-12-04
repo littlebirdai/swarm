@@ -5,10 +5,10 @@
 // it. `mine` adds the viewer's own queue from every workspace, which is what
 // Mine reads.
 import { useMemo } from "react";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
 import { useCollectionRows } from "./use-collection-rows";
 import { useActiveWorkspaceKey } from "./use-workspace-collection";
-import { inViewerQueue } from "@codecast/client-store/decision-queue";
+import { inViewerQueue } from "@swarm/client-store/decision-queue";
 
 /** What a row of the list shows and is arranged by. */
 export const decisionRowSig = (d: SessionDecisionItem): string =>

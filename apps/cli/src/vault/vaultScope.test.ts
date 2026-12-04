@@ -443,7 +443,7 @@ describe("repo scope", () => {
   test("worktree checkouts are hidden, whole-tree duplicates that they are", () => {
     // Measured on codecast: 19 worktrees held 796 of its 843 markdown files.
     // Admitting them means search returns twenty copies of every note.
-    expect(isVaultPathIgnored(repo, ".codecast/worktrees/fix/docs/a.md")).toBe(
+    expect(isVaultPathIgnored(repo, ".swarm/worktrees/fix/docs/a.md")).toBe(
       true,
     );
     expect(isVaultPathIgnored(repo, "worktrees/fix/docs/a.md")).toBe(true);

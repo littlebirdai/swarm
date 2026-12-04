@@ -118,7 +118,7 @@ export function ownersOf(
   return owners;
 }
 
-/** Codecast's view of the sessions found working in a worktree, and the way to stop one. */
+/** Swarm's view of the sessions found working in a worktree, and the way to stop one. */
 export type RunHands = {
   /** The named sessions that are live, and whether each is working now. */
   live(sessionIds: string[]): Promise<Array<{ id: string; working: boolean }>>;
@@ -164,7 +164,7 @@ export function runHandsVia(
  * earlier run's leftover hand and is stopped; one that only left processes
  * there keeps its session and loses those (a find the box's tips session ran
  * in ct-60857's worktree outlived its tool call's timeout by an hour and
- * refused the next run). So are the tree's typecheck watchers (`cast check`),
+ * refused the next run). So are the tree's typecheck watchers (`swarm check`),
  * which outlive the hands that asked for them. Anything still running in the
  * tree after that refuses too.
  */
@@ -247,7 +247,7 @@ async function freeBranch(
       `Left uncommitted by an earlier run on ${task}`,
     ]);
   }
-  if (fs.existsSync(path.join(repo, ".codecast", "workspaces", slug))) {
+  if (fs.existsSync(path.join(repo, ".swarm", "workspaces", slug))) {
     const { releaseWorkspace } = await import("./workspace/lifecycle.js");
     await releaseWorkspace(repo, slug);
   } else {
@@ -258,7 +258,7 @@ async function freeBranch(
 }
 
 /**
- * Release the worktree of an ended run on a closed problem (`cast line trial
+ * Release the worktree of an ended run on a closed problem (`swarm line trial
  * sweep`): the branch `codecast/<slug>` stays with all its work. Null when no
  * worktree holds the branch; `dry` only says what it would do.
  */
@@ -313,14 +313,14 @@ export async function freshRunBranch(
     if (fs.existsSync(runDir))
       fs.renameSync(runDir, lineRunDir(repo, setAside));
   }
-  if (fs.existsSync(path.join(repo, ".codecast", "workspace.toml"))) {
+  if (fs.existsSync(path.join(repo, ".swarm", "workspace.toml"))) {
     // Built here, ready, so the run's hand attaches to it (daemon createWorktree)
     // rather than to a warm pool slot cut from the checkout's own HEAD.
     const { acquireWorkspace, releaseWorkspace } =
       await import("./workspace/lifecycle.js");
     // A workspace of this name that holds no branch any more (one that broke while it was built) would
     // refuse the start, and every later one, with no runner to say so (ct-59568): it goes first.
-    if (fs.existsSync(path.join(repo, ".codecast", "workspaces", slug)))
+    if (fs.existsSync(path.join(repo, ".swarm", "workspaces", slug)))
       await releaseWorkspace(repo, slug);
     await acquireWorkspace(repo, slug, { branch, startPoint: base });
   } else if (!git(repo, ["branch", "--no-track", branch, base]).ok) {

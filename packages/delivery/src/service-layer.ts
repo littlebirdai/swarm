@@ -1,4 +1,4 @@
-import type { SupervisorBus } from "@codecast/edge-supervisor/effect";
+import type { SupervisorBus } from "@swarm/edge-supervisor/effect";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { deliveryBridgeLayer } from "./bridge";

@@ -7,8 +7,8 @@ import {
   transitionExtGrant,
   type ExtGrantActor,
   type ExtGrantEvent,
-} from "@codecast/mods/ext-grants";
-import { validateExtCollections } from "@codecast/mods/ext-collections";
+} from "@swarm/mods/ext-grants";
+import { validateExtCollections } from "@swarm/mods/ext-collections";
 import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
 import { failOpenLocalCalls } from "./lib/localModGrant";
 import { verifyApiToken } from "@platform/auth/convex";

@@ -1,4 +1,4 @@
-// `cast connector` (docs/architecture/external-data.md X8, X10): what a
+// `swarm connector` (docs/architecture/external-data.md X8, X10): what a
 // product lets codecast read and do. The product declares named readers and
 // actions in its manifest; codecast calls them with the workspace's secret,
 // hands the answer back, and stores only an audit row per call. An action
@@ -7,13 +7,13 @@
 // agent's CLI never grants. A Sentry source's writes (issue.resolve,
 // issue.ignore) are granted the same way and listed by `actions`.
 //
-//   cast connector ls | readers <source> | actions <source> | calls <source> | refresh <source>
-//   cast connector read <source> <reader> [--arg k=v ...] [--args -]
-//   cast connector do <source> <action> [--arg k=v ...] [--args -] [--yes] [--idempotency-key k]
-//   cast connector grant|revoke <source> <action>   (prints the browser page where a person does it)
+//   swarm connector ls | readers <source> | actions <source> | calls <source> | refresh <source>
+//   swarm connector read <source> <reader> [--arg k=v ...] [--args -]
+//   swarm connector do <source> <action> [--arg k=v ...] [--args -] [--yes] [--idempotency-key k]
+//   swarm connector grant|revoke <source> <action>   (prints the browser page where a person does it)
 //
 // Routes: /cli/connector/* in http.ts (sources/app.ts). The token is `connector`
-// because `cast app` drives the codecast app itself.
+// because `swarm app` drives the codecast app itself.
 import type { Command } from "commander";
 import type { PublishDeps } from "./castApi.js";
 import { fmt } from "./colors.js";
@@ -40,7 +40,7 @@ import {
   type AppReader,
   type GrantableAction,
   type JsonSchema,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 
 export interface Capabilities {
   source: {
@@ -140,7 +140,7 @@ export function actionsOf(
 }
 
 /**
- * What `cast connector grant|revoke` prints: grants are a person's, made in
+ * What `swarm connector grant|revoke` prints: grants are a person's, made in
  * the browser, so the verb names the page and the action and fails.
  */
 export function grantElsewhere(
@@ -206,7 +206,7 @@ export function registerConnectorCommand(
   const needManifest = (c: Capabilities): AppManifest =>
     manifestOf(c) ??
     fail(
-      `${c.source.name} has no manifest yet: cast connector refresh ${c.source.name}`,
+      `${c.source.name} has no manifest yet: swarm connector refresh ${c.source.name}`,
     );
 
   connector
@@ -222,7 +222,7 @@ export function registerConnectorCommand(
       emit(o.json, rows, () =>
         rows.length
           ? formatSourceList(rows)
-          : "No app sources. Add one: cast sources add app <name> --base-url https://your.app, then cast integrations connect app",
+          : "No app sources. Add one: swarm sources add app <name> --base-url https://your.app, then swarm integrations connect app",
       );
     });
 

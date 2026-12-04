@@ -3,7 +3,7 @@
 // never answers is a skip too rather than a stalled trigger.
 
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import {
   chmodSync,
   mkdirSync,
@@ -19,7 +19,7 @@ import { pollUntil } from "./test-helpers/pollUntil.js";
 import {
   triggerPrecheckPassed,
   describeTriggerPrecheckFailure,
-} from "@codecast/triggers/triggerPrecheck";
+} from "@swarm/triggers/triggerPrecheck";
 
 function withCwd(run: (cwd: string) => Promise<void>): () => Promise<void> {
   return async () => {
@@ -37,7 +37,7 @@ describe("runTriggerPrecheck", () => {
     "a gate finds the CLIs an agent would, even under launchd's bare PATH",
     withCwd(async (cwd) => {
       // The daemon under launchd has PATH=/usr/bin:/bin:/usr/sbin:/sbin. A gate
-      // that names bun, rg or cast must still resolve them from the user's
+      // that names bun, rg or swarm must still resolve them from the user's
       // install directories, or it exits 127 on every firing and the trigger
       // is dead without saying so.
       const home = join(cwd, "home");

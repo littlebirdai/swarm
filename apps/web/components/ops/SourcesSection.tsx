@@ -9,8 +9,8 @@
 // through its app. A connected vendor with no source gets its own step here.
 //
 // An app source is added with its base url, which makes the workspace's app
-// connection in the same step with no secret: codecast signs every call, and
-// the app commits the codecast.json shown once it exists.
+// connection in the same step with no secret: swarm signs every call, and
+// the app commits the swarm.json shown once it exists.
 //
 // A link can land on one source's row (`#source-<short id>`, the overview's
 // Settings button) or on the section (`#product-sources`): it scrolls there,
@@ -33,7 +33,7 @@ import {
 } from "../../hooks/useSyncOps";
 import { useSettingsData } from "../../hooks/useSyncSettings";
 import type { CreateOpsSourceInput } from "../../store/opsSlice";
-import type { AppConnectionsResult } from "@codecast/connectors/appDescriptors";
+import type { AppConnectionsResult } from "@swarm/connectors/appDescriptors";
 import { CONVEX_URL } from "../../lib/convexUrl";
 import { copyText } from "../../lib/copyText";
 import { relTimeShort } from "../../lib/utils";
@@ -44,7 +44,7 @@ import {
   eventNameRows,
   KEYED_SOURCE_PROVIDERS,
   sourceConfigProblem,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import { ConnectSheet, type SheetKind } from "./ConnectSheet";
 import { openIssueCount } from "./issuesModel";
 import { eventsLast24h, settingsAnchor } from "./sourceViewModel";
@@ -549,7 +549,7 @@ export function AddSourceForm({
   );
 }
 
-/** The source a reveal is for, as codecast.json records it, once the server has answered with its id. */
+/** The source a reveal is for, as swarm.json records it, once the server has answered with its id. */
 const configSource = (r: Reveal): ConfigSource | undefined =>
   r.id && r.workspace
     ? { name: r.name, id: r.id, workspace: r.workspace }
@@ -610,7 +610,7 @@ export function KeyReveal({
             aria-selected={tab === "config"}
             onClick={() => setTab("config")}
           >
-            codecast.json
+            swarm.json
           </button>
           <button
             type="button"
@@ -661,7 +661,7 @@ export function KeyReveal({
   );
 }
 
-/** An app source's setup: the codecast.json the app commits, and the verifier that reads it. Nothing in it is secret. */
+/** An app source's setup: the swarm.json the app commits, and the verifier that reads it. Nothing in it is secret. */
 export function AppReveal({
   reveal,
   onDone,
@@ -681,8 +681,8 @@ export function AppReveal({
       <div className="text-[13px] text-sol-text font-medium">
         {reveal.name} is added
         <span className="text-sol-text-muted font-normal">
-          : commit this codecast.json to the app and verify codecast's signature
-          on its /codecast routes. No secret, no env var.
+          : commit this swarm.json to the app and verify swarm's signature on
+          its /swarm routes. No secret, no env var.
         </span>
       </div>
       <div className="flex items-center gap-2">
@@ -694,7 +694,7 @@ export function AppReveal({
             aria-selected={tab === "config"}
             onClick={() => setTab("config")}
           >
-            codecast.json
+            swarm.json
           </button>
           <button
             type="button"

@@ -137,7 +137,7 @@ export function NativeBackend({
           : undefined,
         visible: false,
         // The offering session, so the shell's pane registry names who may
-        // drive this view from `cast browser`. BrowserPane already confirmed
+        // drive this view from `swarm browser`. BrowserPane already confirmed
         // it against the store's offer row (paneOfferOwner) and stripped any
         // `s=` a pasted link named without an offer behind it.
         session: source.kind === "url" ? source.session : undefined,

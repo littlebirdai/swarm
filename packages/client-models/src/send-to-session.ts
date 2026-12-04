@@ -1,4 +1,4 @@
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 
 /** Send a message into a session the way a composer does: the bubble paints
  *  at once (an optimistic row under a client id) and the send dispatches

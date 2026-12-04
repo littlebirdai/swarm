@@ -1,20 +1,20 @@
-# @codecast/cli
+# @swarm/cli
 
-The `cast` CLI — syncs coding agent conversations (Claude Code, Codex, Cursor, Gemini) and queries them from your terminal or from inside agent sessions.
+The `swarm` CLI — syncs coding agent conversations (Claude Code, Codex, Cursor, Gemini) and queries them from your terminal or from inside agent sessions.
 
 ## Install
 
 ```bash
-curl -fsSL codecast.sh/install | sh    # macOS / Linux
-irm codecast.sh/install.ps1 | iex      # Windows
+curl -fsSL swarm.littlebird.ai/install | sh    # macOS / Linux
+irm swarm.littlebird.ai/install.ps1 | iex      # Windows
 ```
 
 ## Setup
 
 ```bash
-cast auth     # authenticate via browser (works over SSH too)
-cast setup    # auto-start on login
-cast start    # start the sync daemon
+swarm auth     # authenticate via browser (works over SSH too)
+swarm setup    # auto-start on login
+swarm start    # start the sync daemon
 ```
 
 ## Commands
@@ -22,59 +22,59 @@ cast start    # start the sync daemon
 ### Search & Browse
 
 ```bash
-cast search "auth"                # team-wide search
-cast search "bug" -g -s 7d        # global, last 7 days
-cast feed                         # browse recent conversations
-cast read <id> 15:25              # read messages 15-25
-cast read <id> --ask "<question>"  # answer from one session, with line citations
+swarm search "auth"                # team-wide search
+swarm search "bug" -g -s 7d        # global, last 7 days
+swarm feed                         # browse recent conversations
+swarm read <id> 15:25              # read messages 15-25
+swarm read <id> --ask "<question>"  # answer from one session, with line citations
 ```
 
 ### Live Sessions
 
 ```bash
-cast sessions                     # work-state snapshot (needs input / working / idle)
-cast sessions -w                  # stream state changes live
-cast send <id> "text"             # message another session
-cast exec "summarize this repo"   # print mode: run a prompt, print, exit
-cast spawn "audit the auth flow"  # start a session in the inbox
-cast resume auth bug              # search history and resume the match
-cast herd                         # live agents in herdr: a tab each, live state
-cast fork --from 15               # branch a conversation from a message
-cast tree <id>                    # show a conversation's fork tree
-cast accounts                     # save/switch/remove Claude Code account profiles
+swarm sessions                     # work-state snapshot (needs input / working / idle)
+swarm sessions -w                  # stream state changes live
+swarm send <id> "text"             # message another session
+swarm exec "summarize this repo"   # print mode: run a prompt, print, exit
+swarm spawn "audit the auth flow"  # start a session in the inbox
+swarm resume auth bug              # search history and resume the match
+swarm herd                         # live agents in herdr: a tab each, live state
+swarm fork --from 15               # branch a conversation from a message
+swarm tree <id>                    # show a conversation's fork tree
+swarm accounts                     # save/switch/remove Claude Code account profiles
 ```
 
 ### Analysis
 
 ```bash
-cast diff <id>                    # files changed, commits, tools used
-cast diff --today                 # aggregate today's work
-cast summary <id>                 # goal, approach, outcome, files
-cast context "implement auth"     # find relevant prior sessions
-cast ask "how does X work"        # query across sessions
-cast blame src/auth.ts            # which session wrote each line
-cast similar --file src/auth.ts   # sessions that touched a file
+swarm diff <id>                    # files changed, commits, tools used
+swarm diff --today                 # aggregate today's work
+swarm summary <id>                 # goal, approach, outcome, files
+swarm context "implement auth"     # find relevant prior sessions
+swarm ask "how does X work"        # query across sessions
+swarm blame src/auth.ts            # which session wrote each line
+swarm similar --file src/auth.ts   # sessions that touched a file
 ```
 
 ### Tasks, Plans & Triggers
 
 ```bash
-cast task create "Fix bug" -p high
-cast plan create "Overhaul" -g "goal"
-cast plan orchestrate <id>        # run plan tasks in waves across agents
-cast overview                     # top-down view of plans and tasks
-cast trigger add "Check CI" --in 30m
-cast trigger add "Audit deps" --every 1d --spawn   # fresh session per run
+swarm task create "Fix bug" -p high
+swarm plan create "Overhaul" -g "goal"
+swarm plan orchestrate <id>        # run plan tasks in waves across agents
+swarm overview                     # top-down view of plans and tasks
+swarm trigger add "Check CI" --in 30m
+swarm trigger add "Audit deps" --every 1d --spawn   # fresh session per run
 ```
 
 ### Handoff & Tracking
 
 ```bash
-cast handoff                      # generate context transfer doc
-cast handoff --to codex           # continue this session's work in a new session on another agent (or --model opus); links both, pins this one done
-cast bookmark <id> <msg> --name x # save shareable link
-cast decisions add "title" --reason "why"
-cast learn add "name" --description "pattern"
+swarm handoff                      # generate context transfer doc
+swarm handoff --to codex           # continue this session's work in a new session on another agent (or --model opus); links both, pins this one done
+swarm bookmark <id> <msg> --name x # save shareable link
+swarm decisions add "title" --reason "why"
+swarm learn add "name" --description "pattern"
 ```
 
 ### Common Options
@@ -95,7 +95,7 @@ Run the CLI from source code:
 bun run src/index.ts <command>
 
 # Option 2: Install local wrapper (recommended)
-ln -sf $(pwd)/scripts/codecast-local ~/.local/bin/codecast
+ln -sf $(pwd)/scripts/swarm-local ~/.local/bin/swarm
 ```
 
 The wrapper runs from source, so changes take effect immediately without rebuilding.

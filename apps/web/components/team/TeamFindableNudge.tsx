@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useConvex, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { AtSign } from "lucide-react";
 import { toast } from "sonner";
 import { useMountEffect } from "../../hooks/useMountEffect";
@@ -42,7 +42,7 @@ export function useDiscoveryNudge(
 export function coworkersLine(nudge: DiscoveryNudge, teamName: string): string {
   const n = nudge.coworkers_outside;
   return n > 0
-    ? `${n} ${n === 1 ? "person" : "people"} with @${nudge.domain} addresses ${n === 1 ? "uses" : "use"} codecast but ${n === 1 ? "isn't" : "aren't"} on ${teamName}.`
+    ? `${n} ${n === 1 ? "person" : "people"} with @${nudge.domain} addresses ${n === 1 ? "uses" : "use"} swarm but ${n === 1 ? "isn't" : "aren't"} on ${teamName}.`
     : `Coworkers who sign up with an @${nudge.domain} address can find ${teamName} and ask to join.`;
 }
 

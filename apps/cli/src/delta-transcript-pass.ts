@@ -29,10 +29,10 @@ import {
 import { log, logConvexFailure, logTranscriptFailure } from "./daemon-log.js";
 import { extractGrokCwd, isGrokInternalSession } from "./parser.js";
 import { decodeGrokCwdSlug } from "./transcriptDirWatcher.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type { IngestJob } from "./workers/ingestTypes.js";
 import { type SyncService, AuthExpiredError } from "./syncService.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import { decodePiCwdSlug } from "./projectPathResolver.js";
 import { withMirrorSynced, writeMirrorSynced } from "./cloudAgents/index.js";
 import { matchStartedStub, adoptStartedStub } from "./started-stub-adoption.js";

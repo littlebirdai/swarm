@@ -4,8 +4,8 @@ import { bucketSeries } from "./ingest";
 import {
   dropRequestIds,
   failureMessageKey,
-} from "@codecast/signals/signalFingerprint";
-import { routeOf } from "@codecast/replay/issues";
+} from "@swarm/signals/signalFingerprint";
+import { routeOf } from "@swarm/replay/issues";
 import type { OpsGroup, OpsSample } from "./ops-types";
 import { DAY, HOUR } from "./issue-state";
 

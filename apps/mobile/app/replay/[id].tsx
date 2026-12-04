@@ -5,7 +5,7 @@
 // timeline marks and the player opens at) or the row's _id.
 //
 // The row and its text timeline are store rows (useSyncOpsReplay feeds both),
-// so a cached recording paints at once. The player is replay.codecast.sh, its
+// so a cached recording paints at once. The player is replay.swarm.littlebird.ai, its
 // own origin, in the WebView the app loads optionally; a binary without it
 // reads the timeline alone. A tap on a timeline row opens the player there.
 import { useMemo, useRef, useState } from "react";
@@ -20,25 +20,21 @@ import {
 import { useLocalSearchParams } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import {
-  parseReplayRef,
-  replayRefId,
-  replayRefStart,
-} from "@codecast/entities";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { parseReplayRef, replayRefId, replayRefStart } from "@swarm/entities";
 import {
   REPLAY_PLAYER_ORIGIN,
   type ReplayPlayerLink,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import {
   activeMsOf,
   envLine,
   isAnonymous,
   personKey,
   personLabel,
-} from "@codecast/replay/list";
-import { formatReplayTime, urlPath } from "@codecast/replay/events";
-import { routeOf } from "@codecast/replay/issues";
+} from "@swarm/replay/list";
+import { formatReplayTime, urlPath } from "@swarm/replay/events";
+import { routeOf } from "@swarm/replay/issues";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono, uiFace } from "@/constants/fonts";
@@ -65,7 +61,7 @@ import {
   type TimelineKind,
   type TimelineRow,
 } from "@/lib/replayTimeline";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   detailGone,
   useOpsGroups,
@@ -74,8 +70,8 @@ import {
   useOpsReplayTimeline,
   useSyncOpsReplay,
   useSyncOpsReplays,
-} from "@codecast/client-hooks/use-sync-ops";
-import type { OpsReplay } from "@codecast/ingest/ops-types";
+} from "@swarm/client-hooks/use-sync-ops";
+import type { OpsReplay } from "@swarm/ingest/ops-types";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const WebViewComp: any = optionalNative(
@@ -450,10 +446,10 @@ function ReplayBody({
 }
 
 // The player page at top level posts nothing, but once it has drawn the
-// recording it exposes the recorded window's size (window.__codecastReplay),
+// recording it exposes the recorded window's size (window.__swarmReplay),
 // which this reads back so the frame takes the recording's shape, as the web
 // embed sizes its frame from the player's "ready" message.
-const READ_PLAYER_SIZE = `(function(){var n=0;var t=setInterval(function(){var r=window.__codecastReplay;if(r&&r.state==='ready'&&r.width>0&&r.height>0){window.ReactNativeWebView.postMessage(JSON.stringify({width:r.width,height:r.height}));clearInterval(t);}if(++n>150)clearInterval(t);},200);})();true;`;
+const READ_PLAYER_SIZE = `(function(){var n=0;var t=setInterval(function(){var r=window.__swarmReplay;if(r&&r.state==='ready'&&r.width>0&&r.height>0){window.ReactNativeWebView.postMessage(JSON.stringify({width:r.width,height:r.height}));clearInterval(t);}if(++n>150)clearInterval(t);},200);})();true;`;
 // A frame capped at 60% of the screen is wider than a tall recording fitted
 // into it; the player page's white body would show either side, so it takes
 // the app's surface instead.

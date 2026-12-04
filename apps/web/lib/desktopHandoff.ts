@@ -18,9 +18,9 @@
  */
 
 // ---------------------------------------------------------------------------
-// Deep links (codecast:// custom protocol)
+// Deep links (swarm:// custom protocol)
 //
-// The desktop app registers the `codecast://` scheme. A web page running in a
+// The desktop app registers the `swarm://` scheme. A web page running in a
 // browser hands off to the app by navigating to one of these links; the app's
 // native layer forwards the raw URL to the renderer, where
 // `parseDesktopDeepLinkPath` turns it back into an in-app route.
@@ -35,11 +35,11 @@ const DEEP_LINK_HOST = "open";
 // from an automation-driven tab on the sending side.
 export const AUTO_HANDOFF_PARAM = "cc_handoff";
 
-// Build a codecast:// deep link for a root-relative in-app path
-// ("/conversation/x?foo=1" → "codecast://open/conversation/x?foo=1").
+// Build a swarm:// deep link for a root-relative in-app path
+// ("/conversation/x?foo=1" → "swarm://open/conversation/x?foo=1").
 //
 // The real route is nested under a fixed `open` host so the path survives a
-// round trip: a bare `codecast://conversation/x` parses "conversation" as the
+// round trip: a bare `swarm://conversation/x` parses "conversation" as the
 // URL host and drops it, landing the app on the wrong page.
 export function buildDesktopDeepLink(
   pathWithSearch: string,
@@ -48,9 +48,9 @@ export function buildDesktopDeepLink(
   const p = pathWithSearch.startsWith("/")
     ? pathWithSearch
     : `/${pathWithSearch}`;
-  if (!opts?.auto) return `codecast://${DEEP_LINK_HOST}${p}`;
+  if (!opts?.auto) return `swarm://${DEEP_LINK_HOST}${p}`;
   const sep = p.includes("?") ? "&" : "?";
-  return `codecast://${DEEP_LINK_HOST}${p}${sep}${AUTO_HANDOFF_PARAM}=auto`;
+  return `swarm://${DEEP_LINK_HOST}${p}${sep}${AUTO_HANDOFF_PARAM}=auto`;
 }
 
 // Split an incoming deep-link path into the navigable path and whether it was
@@ -71,9 +71,9 @@ export function extractDeepLinkIntent(pathWithSearch: string): {
   };
 }
 
-// Inverse of buildDesktopDeepLink: turn an incoming codecast:// URL into a
+// Inverse of buildDesktopDeepLink: turn an incoming swarm:// URL into a
 // root-relative in-app path, or null when there's nothing navigable. Tolerates
-// the legacy host-as-segment shape (codecast://conversation/x) by folding a
+// the legacy host-as-segment shape (swarm://conversation/x) by folding a
 // non-sentinel host back into the path.
 export function parseDesktopDeepLinkPath(url: string): string | null {
   let u: URL;
@@ -96,7 +96,7 @@ export function parseDesktopDeepLinkPath(url: string): string | null {
 // ---------------------------------------------------------------------------
 
 // Paths that should never auto-hand-off to the desktop app — the marketing
-// site (codecast.sh itself: the landing page and its public pages; a visitor
+// site (swarm.littlebird.ai itself: the landing page and its public pages; a visitor
 // looking at the site is not opening a conversation, and parseDesktopDeepLinkPath
 // already returns null for "/"), auth/oauth flows, the standalone share pages
 // (/share/<kind>/<token>, often opened by people without the app; a
@@ -218,19 +218,19 @@ function isOAuthCallback(search: string): boolean {
 }
 
 // Auto-handoff fires only from the production host. Dev/local origins
-// (local.codecast.sh, localhost) host agent-driven Chrome tabs — automation
+// (local.swarm.littlebird.ai, localhost) host agent-driven Chrome tabs — automation
 // that activates a tab in a frontmost window satisfies foreground + fresh
 // navigation, and a deep link from there show()+focus()es the desktop app
 // onto whatever the agent had open. Manual "open in desktop" affordances
 // (buildDesktopDeepLink call sites) are unaffected.
 export function isAutoHandoffHost(host: string): boolean {
-  return /^(www\.)?codecast\.sh$/i.test(host);
+  return /^(www\.)?swarm\.littlebird\.ai$/i.test(host);
 }
 
 // A genuine foreground tab: visible AND the window holds OS focus. The handoff
 // gate requires this so it stays inert in background or automated tabs — e.g.
 // agent/headless browser tabs that load app pages with no human looking. Those
-// must never yank the desktop app to the front (the "Codecast keeps jumping to
+// must never yank the desktop app to the front (the "Swarm keeps jumping to
 // random sessions" bug: every background page-load was firing a deep link).
 export function isForegroundTab(): boolean {
   if (typeof document === "undefined") return false;
@@ -255,7 +255,7 @@ export function isForegroundTab(): boolean {
 // hears it while holding and boots at once.
 // ---------------------------------------------------------------------------
 
-export const AGENT_TAB_KEY = "codecast-agent-tab";
+export const AGENT_TAB_KEY = "swarm-agent-tab";
 export const AGENT_TAB_EVENT = "cast:driven";
 
 export function isAgentDrivenTab(): boolean {
@@ -290,7 +290,7 @@ export type HandoffContext = {
   // lasts for the tab). Distinct from `preferBrowser`, which is the permanent
   // per-user opt-out.
   skippedUrl: string | null;
-  // A cast browser session drives this tab (isAgentDrivenTab). Never hands
+  // A swarm browser session drives this tab (isAgentDrivenTab). Never hands
   // off: the page is the agent's to look at, and yanking the desktop app onto
   // it was the "keeps jumping to random sessions" bug.
   agentDriven: boolean;
@@ -335,16 +335,16 @@ export function shouldAttemptHandoff(c: HandoffContext): boolean {
 // later one is fast.
 // ---------------------------------------------------------------------------
 
-export const HANDOFF_MIRROR_KEY = "codecast-desktop-handoff";
+export const HANDOFF_MIRROR_KEY = "swarm-desktop-handoff";
 // Set to this instead of "1" to also enable the pre-boot handoff on local dev
 // hosts. Verification only — a local tab is normally excluded because agents
 // drive Chrome there (see isAutoHandoffHost).
 export const HANDOFF_MIRROR_DEV = "dev";
 // Per-tab: "use the browser for THIS page", stored as the URL it was chosen for.
-export const HANDOFF_SKIP_KEY = "codecast-handoff-skip";
+export const HANDOFF_SKIP_KEY = "swarm-handoff-skip";
 // Per-tab: the pre-boot screen took the permanent opt-out, so the app owes the
 // server a prefer_browser_links write once it boots.
-export const HANDOFF_PERSIST_KEY = "codecast-handoff-prefer-browser";
+export const HANDOFF_PERSIST_KEY = "swarm-handoff-prefer-browser";
 
 // Set by the inlined pre-boot script, read by the app entry (src/main.tsx):
 // the gate sent this page to the desktop app, so the app must not boot.
@@ -421,7 +421,7 @@ export type PreBootHandoffContext = {
   // "dev" = also on local hosts (verification), null = never.
   mirror: string | null;
   // The desktop app's renderer loads this very same index.html from
-  // codecast.sh, so the pre-boot script runs inside the app too and must never
+  // swarm.littlebird.ai, so the pre-boot script runs inside the app too and must never
   // fire a deep link at itself.
   isDesktopShell: boolean;
   isTopWindow: boolean;
@@ -448,7 +448,7 @@ export function shouldAttemptPreBootHandoff(c: PreBootHandoffContext): boolean {
     preferBrowser: false,
     isTopWindow: c.isTopWindow,
     foreground: c.foreground,
-    host: c.mirror === HANDOFF_MIRROR_DEV ? "codecast.sh" : c.host,
+    host: c.mirror === HANDOFF_MIRROR_DEV ? "swarm.littlebird.ai" : c.host,
     freshNavigation: c.freshNavigation,
     path: c.path,
     search: c.search,
@@ -475,13 +475,13 @@ export function preBootVerdict(c: PreBootHandoffContext): PreBootVerdict {
     : "boot";
 }
 
-// window.__CODECAST_ELECTRON__ is exposed by the desktop preload before any page
+// window.__SWARM_ELECTRON__ is exposed by the desktop preload before any page
 // script runs, but the user-agent check keeps this honest even on a build whose
 // preload failed to load — a desktop window must never hand off to itself.
 // The twin of lib/desktop.ts's isDesktopShell, copied rather than imported
 // because this file is inlined pre-boot and may import nothing.
 function isDesktopShell(): boolean {
-  if ((window as any).__CODECAST_ELECTRON__) return true;
+  if ((window as any).__SWARM_ELECTRON__) return true;
   return (
     typeof navigator !== "undefined" && / Electron\//.test(navigator.userAgent)
   );
@@ -575,7 +575,7 @@ export type HandoffScreenOptions = {
 };
 
 /**
- * Show the static "Opened in Codecast desktop" screen from index.html and wire
+ * Show the static "Opened in Swarm desktop" screen from index.html and wire
  * its actions. Both the inlined pre-boot script and the React fallback use it,
  * so there is exactly one screen. Returns a function that hides it again.
  *

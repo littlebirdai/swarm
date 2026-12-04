@@ -7,7 +7,7 @@ import { convexTest } from "convex-test";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
-import { parsePageDataDeclaration } from "@codecast/pages/pageData";
+import { parsePageDataDeclaration } from "@swarm/pages/pageData";
 import { storedEventFilter } from "./agentTasks";
 
 const SLUG = "watchslug1";
@@ -220,7 +220,7 @@ describe("watching a page's state", () => {
     const { t, stranger } = await setup();
     const read: any = await t.query(internal.pageState.accountRead, {
       user: stranger,
-      target: `https://codecast.sh/a/${SLUG}`,
+      target: `https://swarm.littlebird.ai/a/${SLUG}`,
     });
     expect(read.collections.find((c: any) => c.id === "secret")).toMatchObject({
       can_read: false,

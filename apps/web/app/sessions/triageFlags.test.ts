@@ -4,7 +4,7 @@ import type { InboxSession } from "../../store/inboxStore";
 
 // The defect ct-41083 is named for: /sessions derived `killed` from
 // inbox_dismissed_at, a field the killSession mutation behind this page's own
-// kill button never writes. (`cast kill` and the web inbox's kill action do
+// kill button never writes. (`swarm kill` and the web inbox's kill action do
 // write it — they were never the gap.)
 type Row = Pick<
   InboxSession,

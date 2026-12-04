@@ -7,7 +7,7 @@ import { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { AvatarImg } from "../lib/avatarCache";
 import { useQuery } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { closeTaskWithGuard, createTaskAndAdopt } from "../lib/taskActions";
 import {

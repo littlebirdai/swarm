@@ -19,9 +19,9 @@ import { liveOutsideTmux } from "./resume-live-target.js";
 import { resetSubagentActivityForTests } from "./subagent-links.js";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
 import { afterAll as restoreCodecastDirAfterAll } from "bun:test";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 
-// Deliveries these tests make record into the delivery echo ledger in CODECAST_DIR.
+// Deliveries these tests make record into the delivery echo ledger in SWARM_DIR.
 const codecastDir = isolateCodecastDir();
 restoreCodecastDirAfterAll(() => codecastDir.restore());
 

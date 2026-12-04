@@ -1,1 +1,1 @@
-export * from "@codecast/triggers/trigger-cadence";
+export * from "@swarm/triggers/trigger-cadence";

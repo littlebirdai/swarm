@@ -11,10 +11,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  SNIPPET_CATALOG,
-  snippetContentHash,
-} from "@codecast/snippets/snippets";
+import { SNIPPET_CATALOG, snippetContentHash } from "@swarm/snippets/snippets";
 import {
   installSectionToFile,
   snippetStale,

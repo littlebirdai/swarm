@@ -17,7 +17,7 @@
 export const CLOUD_LEAVE_OUT_MAX = 200;
 
 /**
- * How long one `cast cloud start` may run: a cold EC2 boot, a clone, an
+ * How long one `swarm cloud start` may run: a cold EC2 boot, a clone, an
  * install and the home mirror, on a laptop that may be heavily loaded, and
  * when autoscale adds a host, its launch and provisioning (10 to 20 min). The
  * daemon kills its child past this, the server keeps a claimed cloud_spawn

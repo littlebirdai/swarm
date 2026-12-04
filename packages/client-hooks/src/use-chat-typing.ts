@@ -1,15 +1,15 @@
-import { visibleInterval } from "@codecast/client-models/window-visible-work";
+import { visibleInterval } from "@swarm/client-models/window-visible-work";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useTrackedStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useTrackedStore } from "@swarm/client-store/inbox-store";
 import { useQueryNoThrow } from "./use-query-no-throw";
-import { isConvexId } from "@codecast/entities";
-import type { ChatMember } from "@codecast/client-models/chat-views";
+import { isConvexId } from "@swarm/entities";
+import type { ChatMember } from "@swarm/client-models/chat-views";
 
 import { useWatchEffect } from "./use-watch-effect";
 import { memberListSig } from "./use-team-roster";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { teamMembersOf } from "@swarm/team/active-team";
 // Typing presence, client half. Deliberately OUTSIDE the store: these rows
 // live for seconds, nothing persists them, and their only reader is the
 // composer strip of the channel on screen. Running them through syncTable/IDB

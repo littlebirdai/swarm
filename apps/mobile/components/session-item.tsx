@@ -20,13 +20,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { cleanUserMessage } from "@codecast/render/session-message";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { showsBlockedBadge } from "@codecast/client-store/inbox/utils/session-classify";
-import { apiErrorBadge } from "@codecast/agent-clients/api-error-badge";
-import { resolveImageThumbs } from "@codecast/inbox/ui-pref-defaults";
-import { useAckAssignment } from "@codecast/client-hooks/use-ack-assignment";
-import { threadStateView } from "@codecast/sessions/thread-state-view";
+import { cleanUserMessage } from "@swarm/render/session-message";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { showsBlockedBadge } from "@swarm/client-store/inbox/utils/session-classify";
+import { apiErrorBadge } from "@swarm/agent-clients/api-error-badge";
+import { resolveImageThumbs } from "@swarm/inbox/ui-pref-defaults";
+import { useAckAssignment } from "@swarm/client-hooks/use-ack-assignment";
+import { threadStateView } from "@swarm/sessions/thread-state-view";
 import { gestureHandler } from "@/lib/gestureHandler";
 import { sessionRowPropsEqual } from "@/lib/session-row-equal";
 import * as Haptics from "expo-haptics";
@@ -36,13 +36,13 @@ import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {
   MOBILE_PULSE,
   MOBILE_SESSION_STYLE,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import { AgentLogoSvg } from "@/components/AgentLogo";
 import { ImageViewer } from "@/components/chat/ImageViewer";
 import {
   IdentityPrefsOverride,
   useIdentityPrefs,
-} from "@codecast/client-hooks/use-identity-prefs";
+} from "@swarm/client-hooks/use-identity-prefs";
 import {
   MobileIdentityFace,
   MobileSessionIdentityLine,
@@ -74,7 +74,7 @@ export type SessionData = {
   is_pinned?: boolean;
   last_user_message?: string | null;
   idle_summary?: string | null;
-  // The agent's pinned "where this stands" line (cast state) and its
+  // The agent's pinned "where this stands" line (swarm state) and its
   // provenance: when it was written, and the message count it was written at.
   thread_state?: string | null;
   thread_state_at?: number | null;
@@ -100,8 +100,8 @@ export type SessionData = {
 };
 
 export * from "@/components/sessionFormat";
-import { useSessionShip } from "@codecast/client-hooks/use-session-ship-state";
-import type { SessionShip } from "@codecast/client-models/ship/session-ship";
+import { useSessionShip } from "@swarm/client-hooks/use-session-ship-state";
+import type { SessionShip } from "@swarm/client-models/ship/session-ship";
 import {
   formatRelativeTime,
   sessionTitle,
@@ -278,7 +278,7 @@ export function SessionItem({
   const sLabel = statusLabel(session);
   const showAuthor = session.author_name && session.is_own === false;
   // Same preview filter as the web inbox cards: machine-delivered messages
-  // (cast send, teammate broadcasts, scheduled tasks) and harness noise never
+  // (swarm send, teammate broadcasts, scheduled tasks) and harness noise never
   // surface as "what the human said".
   const userMessage = cleanUserMessage(session.last_user_message);
   // The agent's pinned thread state, shared with the web card so both surfaces
@@ -461,7 +461,7 @@ export function SessionItem({
           </Pressable>
         )}
         {stateView ? (
-          // The agent's pinned "where this stands" line (cast state) replaces the
+          // The agent's pinned "where this stands" line (swarm state) replaces the
           // generated summary, same rule as the web card. It dims once the
           // thread has run far past the write, so a neglected line stops
           // reading as current.

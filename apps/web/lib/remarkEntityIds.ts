@@ -28,11 +28,11 @@ import {
 import { mdastText } from "./remarkEntityCards";
 import { filesHref } from "./vault/vaultHref";
 import { isObjectRef, objectRefScanRegex } from "./mods/objects";
-import { OBJECT_REF_PREFIX } from "@codecast/mods/mods";
+import { OBJECT_REF_PREFIX } from "@swarm/mods/mods";
 import { VIEW_REF_PREFIX, viewRefScanRegex } from "./productViewRefs";
 
 // Both shapes come from the shared mention vocabulary
-// (@codecast/entities), so registering a new object type there lights it up in prose
+// (@swarm/entities), so registering a new object type there lights it up in prose
 // everywhere at once. The bare 32-char alternative catches full Convex ids —
 // the only handle docs have (no short id). EntityIdPill resolves their table
 // server-side; ids that resolve to nothing render back as plain text.
@@ -77,8 +77,8 @@ function isUrlLabel(text: string, href: string): boolean {
 /**
  * A page URL standing alone on its own line becomes a block-level embed — the
  * page renders inline in the conversation, the way the decision queue frames
- * an attached report. Two kinds of page qualify: a published codecast page
- * (codecast.sh/a/<slug>, payload `artifact:<slug>`) and a public Claude
+ * an attached report. Two kinds of page qualify: a published swarm page
+ * (swarm.littlebird.ai/a/<slug>, payload `artifact:<slug>`) and a public Claude
  * artifact (claude.ai/public/artifacts/<id>, payload `claude:<id>`). Link text
  * the author wrote (`[caption](url)`) rides along as the caption, image-style;
  * a bare autolink has none. Any other public web page (payload

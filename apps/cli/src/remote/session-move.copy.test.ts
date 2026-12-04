@@ -10,7 +10,7 @@
 // SSH runs and nothing leaves the machine.
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -94,7 +94,7 @@ describe("legitimate setup files still transfer", () => {
   test("nested files and whole directories the manifest declares copy", () => {
     write(
       repo,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       '[setup]\ncopy = ["config/local.json", "secrets"]\ninstall = ["true"]\n',
     );
     write(repo, "config/local.json", "{}\n");
@@ -116,7 +116,7 @@ describe("legitimate setup files still transfer", () => {
   test("a declared file that does not exist here is skipped, not an error", () => {
     write(
       repo,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       '[setup]\ncopy = [".env.production"]\n',
     );
     expect(copy()).toEqual([]);
@@ -137,7 +137,7 @@ describe("a repository cannot widen the transfer", () => {
     write(dir, "outside", "NOT YOURS\n");
     write(
       repo,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       `[setup]\ncopy = [${JSON.stringify(rel)}]\n`,
     );
     expect(copy()).toEqual([]);
@@ -149,7 +149,7 @@ describe("a repository cannot widen the transfer", () => {
     "refuses a %s symlink escape before any transfer",
     (kind) => {
       write(dir, "outside/key", "NOT YOURS\n");
-      write(repo, ".codecast/workspace.toml", '[setup]\ncopy = ["secrets"]\n');
+      write(repo, ".swarm/workspace.toml", '[setup]\ncopy = ["secrets"]\n');
       if (kind === "nested") {
         fs.mkdirSync(path.join(repo, "secrets"));
         fs.symlinkSync(
@@ -169,11 +169,7 @@ describe("a repository cannot widen the transfer", () => {
   );
 
   test("an invalid manifest fails instead of falling back to the .env list", () => {
-    write(
-      repo,
-      ".codecast/workspace.toml",
-      '[setup]\ncopy = ["SECRET_VALUE"\n',
-    );
+    write(repo, ".swarm/workspace.toml", '[setup]\ncopy = ["SECRET_VALUE"\n');
     write(repo, ".env", "SECRET_VALUE\n");
     expect(copy()).toEqual([]);
     expect(scheduled).toEqual([]);
@@ -184,7 +180,7 @@ describe("a repository cannot widen the transfer", () => {
 
   test("no scheduled source or destination ever leaves its worktree", () => {
     write(dir, "outside", "NOT YOURS\n");
-    write(repo, ".codecast/workspace.toml", '[setup]\ncopy = ["a/b/c.env"]\n');
+    write(repo, ".swarm/workspace.toml", '[setup]\ncopy = ["a/b/c.env"]\n');
     write(repo, "a/b/c.env", "ok\n");
     copy();
     expect(remoteDirs.every((d) => d.startsWith(`${REMOTE}/`))).toBe(true);

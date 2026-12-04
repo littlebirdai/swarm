@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { formatMonitor } from "./formatter";
 
-// The `cast sessions` SNAPSHOT renderer. The watch stream already handled kills
+// The `swarm sessions` SNAPSHOT renderer. The watch stream already handled kills
 // correctly (a killed row emits `gone`, not a transition), but the snapshot did
 // not: classifyWorkState collapses a retired row to "idle" — kill outranks every
 // other signal — so a killed session printed as an ordinary idle one, with its
@@ -52,7 +52,7 @@ function result(sessions: any[], counts: Record<string, number> = {}) {
 // word from its device was "I am working", with no heartbeat behind it now, is
 // unverifiable: its daemon stopped answering and nobody watched the agent end.
 // Printing it as an ordinary settled row is the rounding-down that
-// @codecast/sessions/liveness exists to stop (ct-49557).
+// @swarm/sessions/liveness exists to stop (ct-49557).
 describe("formatMonitor marks unverifiable liveness", () => {
   const badgeLine = (s: Record<string, any>) =>
     strip(formatMonitor(result([session(s)]), { all: true }))
@@ -139,12 +139,12 @@ describe("formatMonitor renders the killed marker", () => {
 // Where the badge actually shows. A killed row classifies as idle
 // (classifyWorkState gives kill precedence), and the DEFAULT view renders only
 // NEEDS YOU + WORKING, collapsing idle to a "+ N idle" line — so plain
-// `cast sessions` shows no card for a killed session at all, pinned or not.
+// `swarm sessions` shows no card for a killed session at all, pinned or not.
 // That is intended (a killed row IS idle, and idle rows collapse), but the
 // feature is narrower than "the snapshot badges killed rows" suggests, so it
 // gets pinned here rather than left for the next reader to discover.
 describe("formatMonitor default view collapses killed rows", () => {
-  test("plain `cast sessions` renders no card for a killed row", () => {
+  test("plain `swarm sessions` renders no card for a killed row", () => {
     const out = strip(formatMonitor(result([session({ is_killed: true })])));
     expect(out).not.toContain("Ship the thing");
     expect(out).toContain("+ 1 idle");
@@ -250,7 +250,7 @@ describe("formatFeedResults location + activity lines", () => {
             // single-machine feed of your own sessions hides the label.
             user: { name: "sam", email: null },
             recent_files: [
-              "/Users/x/src/app/.codecast/worktrees/cockpit-bill/src/budget/types.ts",
+              "/Users/x/src/app/.swarm/worktrees/cockpit-bill/src/budget/types.ts",
               "/Users/x/src/app/src/budget/page.tsx",
             ],
             tail: [
@@ -270,7 +270,7 @@ describe("formatFeedResults location + activity lines", () => {
     expect(out).toContain("⋮");
     expect(out).toContain("latest answer");
     expect(out).toContain("8999");
-    expect(out).toContain("cast diff");
+    expect(out).toContain("swarm diff");
   });
 
   test("derives worktree residence from recent edit paths when unregistered", () => {
@@ -279,7 +279,7 @@ describe("formatFeedResults location + activity lines", () => {
         conversations: [
           feedConv({
             recent_files: [
-              "/Users/x/src/app/.codecast/worktrees/fix-auth/src/a.ts",
+              "/Users/x/src/app/.swarm/worktrees/fix-auth/src/a.ts",
             ],
           }),
         ],
@@ -320,7 +320,7 @@ describe("formatFeedResults location + activity lines", () => {
 
 describe("worktreeFromPath", () => {
   test("extracts the worktree segment", () => {
-    expect(worktreeFromPath("/a/.codecast/worktrees/fix-auth/src/x.ts")).toBe(
+    expect(worktreeFromPath("/a/.swarm/worktrees/fix-auth/src/x.ts")).toBe(
       "fix-auth",
     );
     expect(worktreeFromPath("/a/src/x.ts")).toBeUndefined();
@@ -358,7 +358,7 @@ describe("feedFilePath", () => {
     ).toBe("apps/cli/src/a.ts");
     expect(
       feedFilePath(
-        "/Users/x/src/app/.codecast/worktrees/fix-auth/apps/cli/src/a.ts",
+        "/Users/x/src/app/.swarm/worktrees/fix-auth/apps/cli/src/a.ts",
         "/Users/x/src/app",
       ),
     ).toBe("apps/cli/src/a.ts");
@@ -405,7 +405,7 @@ describe("formatReadResult surfaces collapsed StructuredOutput payloads", () => 
   test("the collapsed view points at the --full command", () => {
     const out = strip(formatReadResult(readResult));
     expect(out).toContain("StructuredOutput findings[1]");
-    expect(out).toContain("full payload: cast read jx7abcd 2 --full");
+    expect(out).toContain("full payload: swarm read jx7abcd 2 --full");
   });
 
   test("the full view prints the payload and no hint", () => {
@@ -575,8 +575,8 @@ describe("session presence on search, context, and feed", () => {
   });
 });
 
-describe("cast read --ask output", () => {
-  test("cited lines collapse to the ranges cast read takes", async () => {
+describe("swarm read --ask output", () => {
+  test("cited lines collapse to the ranges swarm read takes", async () => {
     const { lineRanges } = await import("./formatter");
     expect(lineRanges([9, 3, 4, 5, 5, 12])).toEqual(["3:5", "9", "12"]);
     expect(lineRanges([])).toEqual([]);
@@ -606,7 +606,7 @@ describe("cast read --ask output", () => {
     );
     const lines = out.split("\n");
     expect(lines[3]).toBe("Mostly not: collab_grants covers it (msg 493).");
-    expect(out).toContain("read: cast read jx77tbn 493:494");
+    expect(out).toContain("read: swarm read jx77tbn 493:494");
     expect(out).toContain(
       "claude-haiku-4-5 · read 118 lines, 20 matched, showed 118 · 23.5k in / 312 out, $0.025 · 8.4s",
     );
@@ -637,7 +637,7 @@ describe("cast read --ask output", () => {
     );
     expect(out).toContain("3000+ lines");
     expect(out).toContain(
-      "read: cast read jx7csbd -40  cast read jx7csbd -4  cast read jx7csbd 12",
+      "read: swarm read jx7csbd -40  swarm read jx7csbd -4  swarm read jx7csbd 12",
     );
     expect(out).toContain(
       "read 3000 lines (too long to read whole: msg 1500 to -1500 not read)",
@@ -719,7 +719,7 @@ describe("formatReadResult fits a page an agent can read whole", () => {
     );
     expect(out).toContain("   3: ");
     expect(out).not.toContain("   4: ");
-    expect(out).toContain("continue: cast read jx7abcd 4:10");
+    expect(out).toContain("continue: swarm read jx7abcd 4:10");
   });
 
   test("a tail read keeps its newest messages", () => {
@@ -732,7 +732,7 @@ describe("formatReadResult fits a page an agent can read whole", () => {
     expect(out).toContain("  -1: ");
     expect(out).not.toContain("  -4: ");
     expect(out).toContain("7 older messages cut");
-    expect(out).toContain("read further back: cast read jx7abcd -10:-4");
+    expect(out).toContain("read further back: swarm read jx7abcd -10:-4");
   });
 
   test("one message larger than the budget is cut, naming the rest", () => {
@@ -743,8 +743,8 @@ describe("formatReadResult fits a page an agent can read whole", () => {
       ),
     );
     expect(out).not.toContain("y".repeat(5000));
-    expect(out).toContain("whole: cast read jx7abcd 1 --full --json");
-    expect(out).toContain("continue: cast read jx7abcd 2:2");
+    expect(out).toContain("whole: swarm read jx7abcd 1 --full --json");
+    expect(out).toContain("continue: swarm read jx7abcd 2:2");
   });
 
   // Every block kept and still past the budget used to index past the end
@@ -757,7 +757,7 @@ describe("formatReadResult fits a page an agent can read whole", () => {
       ),
     );
     expect(out).toContain("message -1 is");
-    expect(out).toContain("whole: cast read jx7abcd -1 --full --json");
+    expect(out).toContain("whole: swarm read jx7abcd -1 --full --json");
   });
 
   test("a short read names the total and how to reach the end", () => {
@@ -769,7 +769,7 @@ describe("formatReadResult fits a page an agent can read whole", () => {
       }),
     );
     expect(out).toContain(
-      "lines 1-20 of 108; next: cast read jx7abcd 21:40; latest: cast read jx7abcd -n 10",
+      "lines 1-20 of 108; next: swarm read jx7abcd 21:40; latest: swarm read jx7abcd -n 10",
     );
   });
 
@@ -786,7 +786,7 @@ describe("formatReadResult fits a page an agent can read whole", () => {
       }),
     );
     expect(out).toContain(
-      "the last 5 of about 9000 lines, counted back from the end; earlier: cast read jx7abcd -10:-6",
+      "the last 5 of about 9000 lines, counted back from the end; earlier: swarm read jx7abcd -10:-6",
     );
   });
 
@@ -802,7 +802,7 @@ describe("formatReadResult fits a page an agent can read whole", () => {
       ),
     );
     expect(out).toContain(
-      '2+ messages contain "retry cap"; more: cast read jx7abcd 32: --grep "retry cap"',
+      '2+ messages contain "retry cap"; more: swarm read jx7abcd 32: --grep "retry cap"',
     );
   });
 
@@ -817,8 +817,8 @@ describe("formatReadResult fits a page an agent can read whole", () => {
 });
 
 // 2487 of 2578 searches were piped through head or grep, and match "lines"
-// were the match's rank, which agents passed to `cast read` as positions.
-describe("cast search output", () => {
+// were the match's rank, which agents passed to `swarm read` as positions.
+describe("swarm search output", () => {
   const result = {
     total_matches: 2,
     conversations: [
@@ -854,8 +854,8 @@ describe("cast search output", () => {
       formatSearchResults(result as any, { text: "retry cap" }),
     );
     expect(out).not.toMatch(/^\s+1: /m);
-    expect(out).toContain("↳ cast read jx7abcd#k57msg -c 3");
-    expect(out).toContain('cast read <id> --grep "retry cap"');
+    expect(out).toContain("↳ swarm read jx7abcd#k57msg -c 3");
+    expect(out).toContain('swarm read <id> --grep "retry cap"');
   });
 
   test("-l prints one line per session with its match count", async () => {
@@ -864,7 +864,7 @@ describe("cast search output", () => {
       formatSearchSessions(result as any, { text: "retry cap" }),
     ).split("\n");
     expect(out[0]).toMatch(/^jx7abcd  2 matches +Retry work  .*300 msgs/);
-    expect(out[1]).toBe('inside one: cast read <id> --grep "retry cap"');
+    expect(out[1]).toBe('inside one: swarm read <id> --grep "retry cap"');
   });
 });
 
@@ -892,7 +892,7 @@ describe("fitReadPage around a linked message", () => {
     expect(text).toContain("237:");
     expect(text).toContain("235:");
     expect(text).not.toContain("233:x");
-    expect(text).toContain("cast read jx7abcd 233:233");
+    expect(text).toContain("swarm read jx7abcd 233:233");
     expect(page.cut).toBe(true);
   });
 
@@ -906,7 +906,7 @@ describe("fitReadPage around a linked message", () => {
       11,
     );
     const text = page.texts.join("");
-    expect(text).toContain("cast read jx7abcd 11 --full --json");
+    expect(text).toContain("swarm read jx7abcd 11 --full --json");
     expect(text).toContain("10:");
     expect(text).toContain("12:");
     expect(text.length).toBeLessThan(24_000);
@@ -959,7 +959,7 @@ describe("formatReadResult with a shared short id", () => {
   test("no note and plain short-id hints when nothing collides", () => {
     const out = strip(formatReadResult(base));
     expect(out).not.toContain("share the short id");
-    expect(out).toContain("cast read jx78gqj 2 --full");
+    expect(out).toContain("swarm read jx78gqj 2 --full");
   });
 
   test("names the other session and uses longer prefixes everywhere", () => {
@@ -981,8 +981,8 @@ describe("formatReadResult with a shared short id", () => {
     expect(out).toContain(
       "2 sessions share the short id jx78gqj. This is jx78gqjj",
     );
-    expect(out).toContain("cast read jx78gqj0   Test PR 16123 on Mac");
-    expect(out).toContain("cast read jx78gqjj 2 --full");
+    expect(out).toContain("swarm read jx78gqj0   Test PR 16123 on Mac");
+    expect(out).toContain("swarm read jx78gqjj 2 --full");
     expect(out).toContain("   jx78gqjj | ");
   });
 });

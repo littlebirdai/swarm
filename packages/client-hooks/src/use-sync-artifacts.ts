@@ -1,6 +1,6 @@
 // Published pages (artifacts) — store-fed. listForWeb is the complete visible
 // set; rows have no server _id, so they are keyed by slug.
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection, keyRowsBy } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 import { useMemo } from "react";

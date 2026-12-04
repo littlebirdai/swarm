@@ -15,10 +15,10 @@ import {
   commitTouchesTarget,
   groupQueueBySession,
   type QueueCommit,
-} from "@codecast/deploys/deployTargets";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
-import { liveDeployOf, type DeployPushSummary } from "@codecast/line/deploys";
-import type { TargetDevPush } from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/deployTargets";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
+import { liveDeployOf, type DeployPushSummary } from "@swarm/line/deploys";
+import type { TargetDevPush } from "@swarm/deploys/deployTargets";
 
 const DAY = 86_400_000;
 /** Commits on main read for one target's queue. */
@@ -83,7 +83,7 @@ export async function mainAtOf(
 }
 
 /**
- * The session behind a commit: its Codecast-Session trailer, else the newest session that worked the task it names.
+ * The session behind a commit: its Swarm-Session trailer, else the newest session that worked the task it names.
  * A line run's commits and a plain `(ct-N)` subject carry no trailer, but name their task.
  */
 export async function commitSession(
@@ -478,7 +478,7 @@ export async function targetState(ctx: any, t: Doc<"deploy_targets">) {
     ),
     last_read: t.last_read ?? null,
     queue: {
-      // False when the live sha is not on main as codecast knows it (no deploy yet, or main's order not backfilled).
+      // False when the live sha is not on main as swarm knows it (no deploy yet, or main's order not backfilled).
       known: after.known,
       truncated: after.truncated,
       commits: touching.length,

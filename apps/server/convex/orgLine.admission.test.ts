@@ -10,8 +10,8 @@ import {
   startPlanned,
   sweepCore,
 } from "./orgLine";
-import { HEAD_OF_PEOPLE_HANDLE } from "@codecast/org/orgLead";
-import { normalizeGitOrigin } from "@codecast/capabilities/capabilityScopes";
+import { HEAD_OF_PEOPLE_HANDLE } from "@swarm/org/orgLead";
+import { normalizeGitOrigin } from "@swarm/capabilities/capabilityScopes";
 import {
   HOST,
   MATE,
@@ -911,7 +911,7 @@ describe("orgLine admission (LE6)", () => {
       expect(await startPlanned(ctx, next, NOW)).toBeNull();
     });
 
-    // A failed problem started again by hand (cast workflow run --task --detach, Start a fix): the sweep's admission, never the asking machine.
+    // A failed problem started again by hand (swarm workflow run --task --detach, Start a fix): the sweep's admission, never the asking machine.
     const failed = (n: number) =>
       cause({
         _id: `tasks_c${n}`,
@@ -1022,7 +1022,7 @@ describe("orgLine admission (LE6)", () => {
       ]);
     });
 
-    // cast flow run --device (ct-98920): a machine named outright takes the whole run, in its checkout, past the pool.
+    // swarm flow run --device (ct-98920): a machine named outright takes the whole run, in its checkout, past the pool.
     test("a run placed on a named machine goes there with its change, never to the pool; an offline one is refused", async () => {
       const { tables, ctx } = await handStart([
         laptop,
@@ -1042,7 +1042,7 @@ describe("orgLine admission (LE6)", () => {
       const { createFromCli } = await import("./workflow_runs");
       const change = {
         source: "session",
-        branch: "codecast/line-ct-c0",
+        branch: "swarm/line-ct-c0",
         worktree: "line-ct-c0",
         tip: "abc",
         base: "abc",
@@ -1118,7 +1118,7 @@ describe("orgLine admission (LE6)", () => {
       );
     });
 
-    test("cast line requeue puts a failed problem back for the sweep; a live, closed or trial problem is refused", async () => {
+    test("swarm line requeue puts a failed problem back for the sweep; a live, closed or trial problem is refused", async () => {
       const { requeueCore } = await import("./orgLine");
       const { ctx, tables } = await handStart([laptop, host("h1", 2)]);
       expect(await requeueCore(ctx, HOST as any, "ct-c0", NOW)).toEqual({

@@ -4,10 +4,7 @@ import {
 } from "./transcript-pass-state.js";
 import { resumeInFlight } from "./resume-state.js";
 import { pendingMessageOutcome } from "./pending-message-outcome.js";
-import {
-  authorizesTeardown,
-  verdictFromProbe,
-} from "@codecast/sessions/liveness";
+import { authorizesTeardown, verdictFromProbe } from "@swarm/sessions/liveness";
 import { sendAgentStatus } from "./agent-status-send.js";
 import { AGENT_STATUS_DIR } from "./hook-status-ingress.js";
 import { findReapTranscript } from "./orphan-reap-policy.js";
@@ -45,7 +42,7 @@ import { daemonWorkersEnabled } from "./workers/bridge.js";
 import { collectScan } from "./workers/scanClient.js";
 import { yieldScanBatch } from "./scanBatch.js";
 import { isSafeStatusSessionId } from "./statusSpool.js";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 import { defaultConfigDir } from "./config/configDir.js";
 import { jsonlTailApiError } from "./pane-transcript-probes.js";
 import { log, logConvexFailure } from "./daemon-log.js";
@@ -283,7 +280,7 @@ export const MACHINE_BOOTED_AT = Date.now() - os.uptime() * 1000;
 
 const REVIVE_LEDGER_FILE =
   process.env.NODE_ENV === "test"
-    ? path.join(process.env.TMPDIR || "/tmp", "codecast-test-revives.json")
+    ? path.join(process.env.TMPDIR || "/tmp", "swarm-test-revives.json")
     : path.join(CONFIG_DIR, "revives.json");
 
 // The status files in the order a pass works them: station hands of workflow
@@ -331,7 +328,7 @@ const TURN_CLAIMS_FILE =
   process.env.NODE_ENV === "test"
     ? path.join(
         process.env.TMPDIR || "/tmp",
-        `codecast-test-turn-claims-${process.pid}.json`,
+        `swarm-test-turn-claims-${process.pid}.json`,
       )
     : path.join(CONFIG_DIR, "turn-claims.json");
 

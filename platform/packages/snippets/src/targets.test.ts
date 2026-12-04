@@ -1,4 +1,4 @@
-// Ported from codecast packages/cli/src/snippets.targets.test.ts. The donor
+// Ported from swarm packages/cli/src/snippets.targets.test.ts. The donor
 // read candidates off its agent client registry and the real filesystem; here
 // the candidates are declared inline and the filesystem is injected, which is
 // the same three rules without the scratch HOME machinery: `always` clients

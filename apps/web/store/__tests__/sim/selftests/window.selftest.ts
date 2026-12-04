@@ -8,12 +8,12 @@
 // The fixture builds only what a window needs (backend, net, realm). The full
 // world, with genesis through real mutations, is sim/world.ts.
 
-import { fencedSeed } from "@codecast/convex/test-helpers/fenced-conversation.testkit";
+import { fencedSeed } from "@swarm/convex/test-helpers/fenced-conversation.testkit";
 import { afterEach, describe, expect, test } from "bun:test";
-import { inboxEpoch } from "@codecast/inbox/inboxProjection";
-import { convexIdFor } from "@codecast/inbox/__fixtures__/inboxProjectionGen";
-import { genTeamWorld } from "@codecast/inbox/__fixtures__/teamWorldGen";
-import { makeSimBackend } from "@codecast/convex/convex/simBackend.testing";
+import { inboxEpoch } from "@swarm/inbox/inboxProjection";
+import { convexIdFor } from "@swarm/inbox/__fixtures__/inboxProjectionGen";
+import { genTeamWorld } from "@swarm/inbox/__fixtures__/teamWorldGen";
+import { makeSimBackend } from "@swarm/convex/convex/simBackend.testing";
 import { snapshotEntries } from "@platform/engine";
 import { useInboxStore } from "../../../inboxStore";
 import { REPLICATED_STORE_KEYS } from "../../../clientSyncRegistry";

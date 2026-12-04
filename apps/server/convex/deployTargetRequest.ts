@@ -1,14 +1,14 @@
-// Asking for a deploy of one target (docs/architecture/deploys.md DP13): the Deploy button, `cast deploy`, a role's
+// Asking for a deploy of one target (docs/architecture/deploys.md DP13): the Deploy button, `swarm deploy`, a role's
 // release and dispatch all go through requestTargetDeployCore; deployTargets.ts holds the mutation.
 import type { Doc, Id } from "./_generated/dataModel";
 import { workspaceGrantsAccess } from "./lib/accessKeys";
 import { nextShortId } from "./counters";
 import { enqueueConfigCommand } from "./users";
-import { DEPLOY_SHORT_ID_PREFIX, liveDeploys } from "@codecast/line/deploys";
+import { DEPLOY_SHORT_ID_PREFIX, liveDeploys } from "@swarm/line/deploys";
 import {
   canRedeploySha,
   commitTouchesTarget,
-} from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/deployTargets";
 import { teamKey } from "./deployTargetsCi";
 import {
   COMMITS_MAX,
@@ -26,7 +26,7 @@ import {
  * sha again (`redeploy`, only for a command that takes `$sha`), or the
  * target's rollback command (`rollback`, back to the live deploy before the
  * current one, or the one named). The machine that published the target runs
- * it (`cast line deploy run dp-N`, the line-deploy graph), and the deploy ends
+ * it (`swarm line deploy run dp-N`, the line-deploy graph), and the deploy ends
  * live or failed.
  */
 export async function requestTargetDeployCore(
@@ -65,7 +65,7 @@ export async function requestTargetDeployCore(
   ).filter((r) => r.name === name);
   if (!candidates.length)
     throw new Error(
-      `No deploy target ${name}: declare it as a [[target]] in .codecast/deploy.toml and publish (cast line deploy targets --publish)`,
+      `No deploy target ${name}: declare it as a [[target]] in .swarm/deploy.toml and publish (swarm line deploy targets --publish)`,
     );
   if (candidates.length > 1)
     throw new Error(
@@ -118,7 +118,7 @@ export async function requestTargetDeployCore(
     sha = of.sha;
     rollbackOf = of.short_id;
   }
-  // A deploy may name the commit it makes live (`cast deploy --sha`): a commit on the default branch, after the live
+  // A deploy may name the commit it makes live (`swarm deploy --sha`): a commit on the default branch, after the live
   // one. Without it the deploy sends main's head, fixed when its first step runs.
   if (args.sha !== undefined) {
     const named = args.sha.trim().toLowerCase();
@@ -127,7 +127,7 @@ export async function requestTargetDeployCore(
       : null;
     if (commit?.main_at == null)
       throw new Error(
-        `${args.sha} is not a commit on ${t.repository}'s default branch as codecast has read it: push it to the default branch (a push GitHub has not reported yet is read within a minute)`,
+        `${args.sha} is not a commit on ${t.repository}'s default branch as swarm has read it: push it to the default branch (a push GitHub has not reported yet is read within a minute)`,
       );
     // The live sha is already live only when prod runs its committed tree: a dirty deploy, or a dev push on top of it
     // (what the targets view shows as dev_push), runs someone's working tree, and deploying the sha puts the commit back.
@@ -195,7 +195,7 @@ export async function requestTargetDeployCore(
       name: user?.name ?? user?.github_username ?? user?.email ?? "someone",
       user_id: userId,
     },
-    source: "codecast",
+    source: "swarm",
     event_ids: [],
     repository: t.repository,
     ...(sha ? { sha } : {}),
@@ -219,7 +219,7 @@ export async function requestTargetDeployCore(
       );
     } catch (err) {
       throw new Error(
-        `${name} runs on the machine that published it, which is not yours: ask its owner, or run \`cast line deploy --target ${name} --go\` there (${err instanceof Error ? err.message : String(err)})`,
+        `${name} runs on the machine that published it, which is not yours: ask its owner, or run \`swarm line deploy --target ${name} --go\` there (${err instanceof Error ? err.message : String(err)})`,
       );
     }
   }

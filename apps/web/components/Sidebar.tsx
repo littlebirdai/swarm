@@ -14,8 +14,8 @@ import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { AvatarImg } from "../lib/avatarCache";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { cleanTitle } from "../lib/conversationProcessor";
 import { visitTimeAgo } from "../lib/recentVisits";
 import { getLabelColor } from "../lib/labelColors";
@@ -25,13 +25,13 @@ import { useCollectionRows } from "../hooks/useCollectionRows";
 import { useNeedsInputCount } from "../hooks/useNeedsInputCount";
 import { useDecisionQueue } from "../hooks/useDecisionQueue";
 import { useThreadUnread } from "../hooks/useThreadsSync";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import {
   conversationProjectRoot,
   foldCheckoutsByRepository,
   knownCheckoutRoots,
   type ProjectTally,
-} from "@codecast/convex/convex/projectPaths";
+} from "@swarm/convex/convex/projectPaths";
 import { readPins, togglePin } from "../lib/sidebarPins";
 import { useConvexSync } from "../hooks/useConvexSync";
 import { useSyncProjects } from "../hooks/useSyncProjects";

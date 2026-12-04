@@ -3,7 +3,7 @@
 // Tokens are minted server side with the auth library's own `auth:store`
 // (type signIn, generateTokens) through an admin client on the deployment
 // (stack.mjs), and put in localStorage under the keys @convex-dev/auth reads,
-// named for the CONVEX origin (https://convex.codecast.sh becomes
+// named for the CONVEX origin (https://convex.swarm.littlebird.ai becomes
 // httpsconvexcodecastsh), never the web origin. The page has to be ON the app
 // origin before the keys are set, so the rig opens a page first, sets them,
 // then opens the app.
@@ -15,7 +15,7 @@
 import { adminClient, prodDeployment } from "./stack.mjs";
 
 // The face row rig's fixtures: the Apple App Review demo accounts in the team
-// "Codecast Review" on prod, the one team with calls on. A reviewer signs into
+// "Swarm Review" on prod, the one team with calls on. A reviewer signs into
 // these, so a run leaves no message and no changed preference behind
 // (endWalkie and leaveCall on every exit; the flows send no text).
 export const IDENTITIES = {

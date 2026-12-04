@@ -1,5 +1,5 @@
 /**
- * The opt-in SSH agent bridge: `cast hosts forward-agent <id>` makes the
+ * The opt-in SSH agent bridge: `swarm hosts forward-agent <id>` makes the
  * laptop daemon hold ONE ssh connection to the host with agent forwarding
  * on, so a process on the box can sign with the laptop's keys while the
  * bridge is up. The fallback for a repo the host's own device key cannot be
@@ -34,7 +34,7 @@ import {
 } from "../remote/session-move.js";
 
 /** Where the host daemon and every session on the box find the forwarded agent. */
-export const HOST_AGENT_SOCK_REL = ".codecast/ssh-agent.sock";
+export const HOST_AGENT_SOCK_REL = ".swarm/ssh-agent.sock";
 export const HOST_AGENT_SOCK = path.join(os.homedir(), HOST_AGENT_SOCK_REL);
 
 /** The remote side's exit code when sshd forwarded no agent socket. */
@@ -47,7 +47,7 @@ export const AGENT_BRIDGE_ARGV0 = "cast-agent-bridge";
 
 export const AGENT_BRIDGE_REMOTE =
   `[ -S "$SSH_AUTH_SOCK" ] || exit ${AGENT_BRIDGE_REFUSED_EXIT}; ` +
-  `mkdir -p ~/.codecast; ln -sfn "$SSH_AUTH_SOCK" ~/${HOST_AGENT_SOCK_REL}; ` +
+  `mkdir -p ~/.swarm; ln -sfn "$SSH_AUTH_SOCK" ~/${HOST_AGENT_SOCK_REL}; ` +
   `(exec -a ${AGENT_BRIDGE_ARGV0} cat >/dev/null); rm -f ~/${HOST_AGENT_SOCK_REL}`;
 
 /**

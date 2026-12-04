@@ -2,8 +2,8 @@ import {
   createProviderAdapter,
   MIN_PROVIDER_VERSIONS,
   type AppServerPromptDetails,
-} from "@codecast/provider-adapter";
-import type { StartSpec } from "@codecast/provider-contract";
+} from "@swarm/provider-adapter";
+import type { StartSpec } from "@swarm/provider-contract";
 import type { ServerResponse } from "node:http";
 import type { SyncService } from "../syncService";
 import { launchBinary } from "../launchCommand";
@@ -75,8 +75,8 @@ export async function runClaudePrint(
     });
     checkOwnedProviderSettings(account, input.cwd);
     const env = ownedProviderEnv("claude", account, {
-      CODECAST_CONVERSATION_ID: run.conversation_id,
-      CODECAST_RUN_ID: run.run_id,
+      SWARM_CONVERSATION_ID: run.conversation_id,
+      SWARM_RUN_ID: run.run_id,
     });
     const instructions = claudeProjectInstructions(input.cwd);
     const hook = await serveUnfencedClaudeHook(

@@ -1,4 +1,4 @@
-// A published page's own screen (cast publish), the phone twin of the web's
+// A published page's own screen (swarm publish), the phone twin of the web's
 // /a/<slug>: the page itself in a WebView framed through the viewer's own
 // gate keys (artifacts.embedInfo, so a password-, email- or team-gated page
 // opens for the reader the app admits), and its comment threads as native
@@ -21,30 +21,30 @@ import {
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Feather from "@expo/vector-icons/Feather";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { pageShareUrl } from "@codecast/entities";
-import { pageEmbedUrl, pageServingOrigin } from "@codecast/pages/pageEdge";
-import { mobileRelativeTime } from "@codecast/render/mobileSessionStyle";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { pageShareUrl } from "@swarm/entities";
+import { pageEmbedUrl, pageServingOrigin } from "@swarm/pages/pageEdge";
+import { mobileRelativeTime } from "@swarm/render/mobileSessionStyle";
 import {
   useInboxStore,
   useTrackedStore,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import {
   newPageCommentClientId,
   withPageCommentStubs,
-} from "@codecast/client-store/page-comment-stubs";
+} from "@swarm/client-store/page-comment-stubs";
 import type {
   PageCommentRow,
   PageThreadRow,
-} from "@codecast/client-store/thread-types";
+} from "@swarm/client-store/thread-types";
 import {
   pageGateKeys,
   usePageEmbedQuery,
   type PageInfo,
-} from "@codecast/client-hooks/page-embed-query";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+} from "@swarm/client-hooks/page-embed-query";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { useConvexSync } from "@swarm/client-hooks/use-convex-sync";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import { useConvexAuth } from "convex/react";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import {

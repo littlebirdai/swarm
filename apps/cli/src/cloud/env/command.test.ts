@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Command } from "commander";
 import { parseCloudEnvArgs, registerCloudEnvAction } from "./command";
 
-test("cast cloud's flags parse by hand", () => {
+test("swarm cloud's flags parse by hand", () => {
   expect(
     parseCloudEnvArgs([
       "--host",
@@ -42,14 +42,14 @@ test("subcommands keep their own --host and --json", async () => {
     });
   await program.parseAsync([
     "node",
-    "cast",
+    "swarm",
     "cloud",
     "start",
     "c1",
     "--host",
     "h1",
   ]);
-  await program.parseAsync(["node", "cast", "cloud", "seed", "--json"]);
+  await program.parseAsync(["node", "swarm", "cloud", "seed", "--json"]);
   expect(start).toEqual({ host: "h1" });
   expect(seed).toEqual({ json: true });
 });

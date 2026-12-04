@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const WEB_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const KEY = "b8d9369f3124415e2171c885fc4dc78d";
-const HOST = "codecast.sh";
+const HOST = "swarm.littlebird.ai";
 
 async function main() {
   if (!process.env.RAILWAY_ENVIRONMENT && !process.env.INDEXNOW_FORCE) {

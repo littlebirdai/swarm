@@ -108,7 +108,7 @@ async function seedBacklog() {
     } as any);
     const workflow = await ctx.db.insert("workflows", {
       user_id: owner,
-      name: "codecast_fix",
+      name: "swarm_fix",
       nodes: [{ id: "build" }, { id: "card" }],
       edges: [],
       created_at: 1,
@@ -137,7 +137,7 @@ async function seedBacklog() {
         team_id: team,
         session_id: `sess-${i}`,
         short_id: `jx${i}`,
-        project_path: `/repo/.codecast/worktrees/fix-${i}`,
+        project_path: `/repo/.swarm/worktrees/fix-${i}`,
         started_at: at,
         updated_at: at,
         message_count: 3,
@@ -279,7 +279,7 @@ describe("lineTrial.cards (ct-73205: the line page's feeder timed out at 3s)", (
       } as any);
       const workflow = await ctx.db.insert("workflows", {
         user_id: owner,
-        name: "codecast_fix",
+        name: "swarm_fix",
         nodes: [{ id: "card" }],
         edges: [],
         created_at: 1,
@@ -395,7 +395,7 @@ describe("lineTrial.cards (ct-73205: the line page's feeder timed out at 3s)", (
       const quiet = await project("Quiet");
       const workflow = await ctx.db.insert("workflows", {
         user_id: owner,
-        name: "codecast_fix",
+        name: "swarm_fix",
         nodes: [{ id: "card" }],
         edges: [],
         created_at: 1,

@@ -1,5 +1,5 @@
 import { test, it, expect, describe } from "bun:test";
-import { formatVaultReady } from "@codecast/secrets/vaultMessages";
+import { formatVaultReady } from "@swarm/secrets/vaultMessages";
 import {
   buildNavigatorRows,
   filterNavigatorRows,
@@ -23,9 +23,9 @@ import {
   resolveNavigatorAuthors,
 } from "../messageNavigator";
 import { stickyCommand } from "../../components/conversation/classify";
-import { NAV_ROW_SNIPPET_CHARS } from "@codecast/convex/convex/userMessagesFilter";
+import { NAV_ROW_SNIPPET_CHARS } from "@swarm/convex/convex/userMessagesFilter";
 import { formatSessionMessage } from "../../components/sessionMessage";
-import { MID_WORK_REVIVE_MESSAGE } from "@codecast/messages/machineMessages";
+import { MID_WORK_REVIVE_MESSAGE } from "@swarm/messages/machineMessages";
 
 const msg = (id: string, content: string, timestamp = 0) => ({
   _id: id,

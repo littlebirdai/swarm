@@ -1,11 +1,11 @@
-// Codecast's run anatomy, the tabs its host adds under a run (host.tsx
+// Swarm's run anatomy, the tabs its host adds under a run (host.tsx
 // useRunPanels): every model call, the agent's transcript, what the dry-run
-// guard caught, and the run folder with one file open. These read codecast's
+// guard caught, and the run folder with one file open. These read swarm's
 // own run folder (callN/, agentN/, calls.log, GET /run/:id/file), so they stay
-// in codecast while the run page they sit under is shared.
+// in swarm while the run page they sit under is shared.
 
 import { useState } from "react";
-import type { RunResponse } from "@codecast/evals-api/evalsApi";
+import type { RunResponse } from "@swarm/evals-api/evalsApi";
 import type { RunPanel, RunPanelContext } from "@platform/evals/react";
 import { useEvalsResource } from "../../lib/evals/hooks";
 import { AgentTranscript } from "./AgentTranscript";

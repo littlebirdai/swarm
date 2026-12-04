@@ -1,4 +1,4 @@
-// `cast task ls --plan pl-N --all` on a large team ran out of the server's
+// `swarm task ls --plan pl-N --all` on a large team ran out of the server's
 // 64 MB (Union, Nov 17, ct-95906): the plan filter ran in JS after the whole
 // workspace's tasks were collected. A plan names its tasks, so the listing
 // reads those. The read cap here stands in for the server's memory: the
@@ -13,7 +13,7 @@ import { allModules } from "./testModules.testkit";
 const api = anyApi as any;
 const TOKEN = "e".repeat(64);
 const T0 = 1_790_000_000_000;
-const PATH = "/Users/ashot/src/codecast";
+const PATH = "/Users/ashot/src/swarm";
 const BIG = "x".repeat(20_000);
 const ROWS = 200;
 const READ_CAP = 2 * 1024 * 1024;

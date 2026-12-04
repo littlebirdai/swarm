@@ -1,7 +1,7 @@
 import {
   TERMINAL_MAX_PENDING_INPUTS,
   type RelayServerFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { hubKey } from "./hubs";
 import type { Publication } from "./signals";
 

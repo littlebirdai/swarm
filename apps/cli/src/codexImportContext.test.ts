@@ -29,7 +29,7 @@ function bounded(items: CodexImportItem[]) {
   expect(result.length).toBeLessThanOrEqual(CODEX_IMPORT_MAX_ITEMS);
   expect(bytes(result)).toBeLessThanOrEqual(CODEX_IMPORT_MAX_BYTES);
   expect(result.every((item) => item.type === "message")).toBe(true);
-  expect(JSON.stringify(result)).toContain("cast read jx7b88a");
+  expect(JSON.stringify(result)).toContain("swarm read jx7b88a");
   return result;
 }
 

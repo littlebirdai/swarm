@@ -1,4 +1,4 @@
-import type { RelayOptions } from "@codecast/relay/effect";
+import type { RelayOptions } from "@swarm/relay/effect";
 
 export interface ServerConfig extends RelayOptions {
   hostname: string;

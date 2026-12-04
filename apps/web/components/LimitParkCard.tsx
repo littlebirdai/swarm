@@ -8,7 +8,7 @@
 // same card follows it: which account the session moves to, the restart, the
 // "continue" landing, and finally that it resumed, so the minute a restart
 // takes reads as progress and never as a stuck error. The "what next" line reads the owner machine's recovery
-// flags (auto-switch, resume at reset) so it states what codecast will do,
+// flags (auto-switch, resume at reset) so it states what swarm will do,
 // not a generic "send a message later"; the action row offers the one manual
 // recovery that helps NOW: continue this session on the freshest saved
 // account (a scoped account switch — never the whole blocked fleet), tracked
@@ -27,14 +27,14 @@ import {
   exhaustionBannerCopy,
   isExhaustionCurrent,
   type CcUsage,
-} from "@codecast/convex/convex/ccAccountsShared";
+} from "@swarm/convex/convex/ccAccountsShared";
 import {
   accountDisplayName,
   describeDecision,
   pendingProposal,
   formatAgo,
   standingLabel,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { useLimitRecovery } from "../hooks/useLimitRecovery";
 import { useInboxStore } from "../store/inboxStore";
 import {

@@ -1,7 +1,7 @@
 // Signals: the one typed door in (docs/architecture/the-line-end-to-end.md
 // LE3, LE4, LE12).
 //
-// A finder (a cron, a trigger, a person at `cast signal add`) types what it
+// A finder (a cron, a trigger, a person at `swarm signal add`) types what it
 // saw and calls `ingest`. The door attaches the signal to one cause task, in
 // order: an open cause of the workspace already holding the same fingerprint,
 // in whatever project it sits; else the cause one small model call names among
@@ -25,7 +25,7 @@
 // cause.issue_key; a merged key's rows carry merged_into, which is how the
 // old key keeps resolving.
 import { ConvexError, v } from "convex/values";
-import { isExpectationId } from "@codecast/line/expectations";
+import { isExpectationId } from "@swarm/line/expectations";
 import {
   action,
   internalAction,
@@ -57,17 +57,17 @@ import {
 import { noticeCauseReopened } from "./lineNotices";
 import { titleSimilarity } from "./taskMining";
 import { callModel } from "./lib/anthropic";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   SIGNAL_KINDS,
   type SignalKind,
-} from "@codecast/signals/signalFingerprint";
+} from "@swarm/signals/signalFingerprint";
 import {
   LINE_SIGNAL_CAP,
   LINE_SIGNAL_WINDOW_MS,
   lineProfileContentKey,
   lineProfileUnchanged,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import {
   lineFinderValidator,
   lineProfileFactsValidator,
@@ -108,11 +108,8 @@ import {
 export { attachJudgeRequest, parseAttachJudgeReply, type CauseCandidate };
 import { redirectDependents } from "./taskLinks";
 import { byUser } from "./lib/taskHistory";
-import {
-  JUDGE_CASE_SOURCE,
-  isJudgeProblem,
-} from "@codecast/judges/judgeReview";
-import { ASK_LINE, personAskDue } from "@codecast/decisions/personAsk";
+import { JUDGE_CASE_SOURCE, isJudgeProblem } from "@swarm/judges/judgeReview";
+import { ASK_LINE, personAskDue } from "@swarm/decisions/personAsk";
 
 export { SIGNAL_KINDS, type SignalKind };
 export type SignalAttach =
@@ -162,7 +159,7 @@ const signalArgs = {
   // The earliest what it saw can have happened (signals.happened_after): 0 when the finder cannot date it.
   happened_after: v.optional(v.number()),
   // The role whose run introduced the defect (the fix-loop finder, szz:<sha>):
-  // by id from a server path, by handle from `cast signal add --role`.
+  // by id from a server path, by handle from `swarm signal add --role`.
   role_id: v.optional(v.id("org_roles")),
   role_handle: v.optional(v.string()),
   // Bring findings (learning-loop.md LL3): the fingerprint is the product's
@@ -172,7 +169,7 @@ const signalArgs = {
   judge: v.optional(v.string()),
   judge_version: v.optional(v.string()),
   severity: v.optional(v.number()),
-  // Bring moments (learning-loop.md LL8, LL9): the moment a codecast judge
+  // Bring moments (learning-loop.md LL8, LL9): the moment a swarm judge
   // read, and what happened in words, which grouping compares by meaning.
   moment: v.optional(v.string()),
   similar_text: v.optional(v.string()),
@@ -971,7 +968,7 @@ export async function commitSignal(
 
 /**
  * Sources whose signal is itself the decision to work on it: a person filing
- * one (`cast signal add`, a cause filed from the line page), the lesson the
+ * one (`swarm signal add`, a cause filed from the line page), the lesson the
  * line's learn station files from a person's card answer (LE12), a case
  * against a judge, made from a finding someone found wrong (LL11), and a step
  * of the line's deploy stage that failed (deploys.md DP9).
@@ -1649,7 +1646,7 @@ async function runIngest(
 }
 
 /**
- * The door: `cast signal add` and every finder call this. Returns the signal,
+ * The door: `swarm signal add` and every finder call this. Returns the signal,
  * the cause it reached and how.
  */
 export const ingest = action({
@@ -1856,7 +1853,7 @@ function signalView(row: Doc<"signals">, task: Doc<"tasks"> | null) {
 const TASK_SIGNALS_MAX = 2000;
 
 /**
- * `cast signal ls`: one cause's signals (all of them, with `total`), one
+ * `swarm signal ls`: one cause's signals (all of them, with `total`), one
  * fingerprint's in the workspace (however old, through its index), or the
  * newest of the workspace or of one project in it (`more` when the limit cut
  * the list).
@@ -2213,7 +2210,7 @@ export const foldMoveNotes = internalMutation({
 });
 
 /**
- * `cast signal move`: one fingerprint's signals leave a cause for another, or
+ * `swarm signal move`: one fingerprint's signals leave a cause for another, or
  * for a new cause of their own. A cause is one mechanism; a key attached to
  * the wrong one moves, with both causes' counts and keys kept true, and the
  * door attaches its later signals where it now lives. A product's issue key
@@ -2271,7 +2268,7 @@ export const moveForCli = mutation({
         throw new Error(`${source.short_id} already holds ${fingerprint}`);
       if (issue && target.cause?.issue_key)
         throw new Error(
-          `${target.short_id} is the problem of issue ${target.cause.issue_key}; merge the two issues instead (cast signal merge)`,
+          `${target.short_id} is the problem of issue ${target.cause.issue_key}; merge the two issues instead (swarm signal merge)`,
         );
     } else {
       const { db } = await createWorkContext(ctx, { userId, ...scopeOf(args) });
@@ -2461,7 +2458,7 @@ export async function markAskDoneCore(
 /**
  * "Not this problem" on a finding (line-journeys.md LJ6.3): the finding, with
  * every finding its problem holds under the same key, leaves the problem for
- * a problem of its own, the move `cast signal move` makes with no target. The
+ * a problem of its own, the move `swarm signal move` makes with no target. The
  * problem's own issue key never moves this way (that is a split, LL3). Both
  * problems get the move on their tally note. Nothing here starts a run.
  */
@@ -2788,7 +2785,7 @@ export async function unfoldProblem(
   return back.length;
 }
 
-/** A person merges one problem into another (`cast line dissolve --outcome merged`, or "Merge into" on a twin the
+/** A person merges one problem into another (`swarm line dissolve --outcome merged`, or "Merge into" on a twin the
  *  line reads as the same problem): every report moves to `into`, and `task` is dropped as its duplicate, with a note
  *  on both. `why` follows "Merged into ct-N, ". How many reports moved. */
 export async function mergeProblemInto(
@@ -3290,7 +3287,7 @@ export const retireClosedFindings = internalMutation({
 });
 
 /**
- * `cast line dissolve`: a line closes a problem that needs no new fix, with
+ * `swarm line dissolve`: a line closes a problem that needs no new fix, with
  * the outcome its reason earns (learning-loop.md LL13). The judge was wrong:
  * dropped, the defect already filed against the judge. Another problem holds
  * it: merged into that problem, reports and all. A fix that exists but has not
@@ -3315,7 +3312,7 @@ export const dissolveForCli = mutation({
     note: v.string(),
     // When the fix it names went live: evidence from after it reopens the problem (findingGroups.recursAfterFix).
     fixed_at: v.optional(v.number()),
-    // The station's reason (judge_defect, known_cause, ...), as `cast line dissolve --kind` named it.
+    // The station's reason (judge_defect, known_cause, ...), as `swarm line dissolve --kind` named it.
     kind: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -3562,7 +3559,7 @@ export async function splitIssue(
   return { ...result, split_from: fromKey, moved: rows.length };
 }
 
-/** `cast signal merge --issue A --into B` (LL3). */
+/** `swarm signal merge --issue A --into B` (LL3). */
 export const mergeForCli = mutation({
   args: {
     api_token: v.string(),
@@ -3584,7 +3581,7 @@ export const mergeForCli = mutation({
   },
 });
 
-/** `cast signal split --issue C --from A --title ... [--move sg-1,sg-2]` (LL3). */
+/** `swarm signal split --issue C --from A --title ... [--move sg-1,sg-2]` (LL3). */
 export const splitForCli = mutation({
   args: {
     api_token: v.string(),
@@ -3631,7 +3628,7 @@ export const splitForCli = mutation({
   },
 });
 
-/** `cast signal show sg-N`: one signal with the cause it reached. */
+/** `swarm signal show sg-N`: one signal with the cause it reached. */
 export const showForCli = query({
   args: { api_token: v.string(), signal: v.string() },
   handler: async (ctx, args) => {
@@ -3784,7 +3781,7 @@ export const detailForWeb = query({
 });
 
 /**
- * `cast line profile --publish` (line-profile.md LP3): a repo's resolved line
+ * `swarm line profile --publish` (line-profile.md LP3): a repo's resolved line
  * profile onto the projects its finders file into, so the app shows the whole
  * line and /line can show each finder with its last signal and say when it is
  * silent. One group per project the profile names; each ref resolves inside

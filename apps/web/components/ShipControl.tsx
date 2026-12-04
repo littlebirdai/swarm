@@ -3,7 +3,7 @@
 // One Ship control (docs/architecture/ship.md): the same button on a task's
 // review station, a session's header and a pull request's page. The popover
 // says exactly what a press does (the plan the server resolves, the same one
-// `cast ship run --dry-run` prints), and the line under the button follows
+// `swarm ship run --dry-run` prints), and the line under the button follows
 // the ship session from the store: working, checks running, PR opened,
 // merged, or failed with the failing check named.
 import { useCallback, useMemo, useState } from "react";
@@ -13,7 +13,7 @@ import {
   shipProgress,
   type ShipPhase,
   type ShipProgress,
-} from "@codecast/ship/shipPlan";
+} from "@swarm/ship/shipPlan";
 import { useInboxStore } from "../store/inboxStore";
 import {
   useShipTarget,

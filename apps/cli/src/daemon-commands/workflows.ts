@@ -1,8 +1,8 @@
-import { snippetBySlug } from "@codecast/snippets/snippets";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import {
   isMachineSetting,
   MACHINE_SETTINGS,
-} from "@codecast/agent-clients/harnessHooks";
+} from "@swarm/agent-clients/harnessHooks";
 import * as fs from "fs";
 import { harnessCauseEnv } from "../harness.js";
 import { deviceId } from "../remote/device.js";
@@ -79,7 +79,7 @@ export async function handleWorkflowCommand(
       break;
     }
     case "run_cast": {
-      // A person pressed Run on a `cast decide --run` card (commandRun.ts).
+      // A person pressed Run on a `swarm decide --run` card (commandRun.ts).
       // The command runs as theirs: outside the asking session (its session
       // env stripped, so the CLI sends no from_session), in the session's
       // folder. In the background, so a long command never holds the queue;
@@ -145,8 +145,8 @@ export async function handleWorkflowCommand(
     case "apply_snippet": {
       // Web "Agent Features" changed a setting for THIS device. Run the very CLI
       // command a human would, then heartbeat so the new state round-trips back
-      // within seconds. Two shapes: a boolean snippet (`cast install <slug>` /
-      // `--disable`) or the tri-state stable hook (`cast stable <mode>`).
+      // within seconds. Two shapes: a boolean snippet (`swarm install <slug>` /
+      // `--disable`) or the tri-state stable hook (`swarm stable <mode>`).
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
       const snippet = parsed.snippet;
       // Match aliases too: the web sends pre-rename slugs (e.g. "scheduling"
@@ -163,7 +163,7 @@ export async function handleWorkflowCommand(
         break;
       }
       if (isMachineSetting(snippet) && snippet !== "hooks") {
-        // A config flag only (`cast update --auto` would also run an update).
+        // A config flag only (`swarm update --auto` would also run an update).
         patchConfig({ [MACHINE_SETTINGS[snippet]]: parsed.enabled === true });
         log(
           `[SETTING] ${MACHINE_SETTINGS[snippet]} ${parsed.enabled ? "on" : "off"} (web toggle)`,
@@ -211,13 +211,13 @@ export async function handleWorkflowCommand(
         // next ~30s beat — keeps the Settings control feeling instant.
         await sendHeartbeat().catch(() => {});
       } else {
-        commandOutcome.error = `cast ${cliArgs[0]} failed (exit ${res.code}): ${(res.stderr || res.stdout || "").trim().slice(-300)}`;
+        commandOutcome.error = `swarm ${cliArgs[0]} failed (exit ${res.code}): ${(res.stderr || res.stdout || "").trim().slice(-300)}`;
       }
       break;
     }
     case "org_template_bind": {
       // The web's host step for a role hired from a template (org-hire.md
-      // H3): run `cast org template bind` here, the machine with the checkout.
+      // H3): run `swarm org template bind` here, the machine with the checkout.
       // Secrets arrive sealed to this device's key and become 0600 files the
       // CLI binds by path (orgTemplateBindCommand.ts); no value is logged.
       const { runOrgTemplateBind } =
@@ -241,7 +241,7 @@ export async function handleWorkflowCommand(
       break;
     }
     case "agent_tool_setup": {
-      // The setup card under a `cast browser`/`cast computer` command that
+      // The setup card under a `swarm browser`/`swarm computer` command that
       // needed the Chrome extension or the macOS grants: check reads where
       // they stand here, start opens the next step on this screen.
       const setupArgs = parseAgentToolSetupArgs(commandArgs);

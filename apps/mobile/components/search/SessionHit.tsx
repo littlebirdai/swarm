@@ -6,8 +6,8 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View as RNView } from "react-native";
 import * as Haptics from "expo-haptics";
-import type { SessionSearchRow } from "@codecast/client-hooks/instant-session-search";
-import { stripWrapperTags } from "@codecast/search/terms";
+import type { SessionSearchRow } from "@swarm/client-hooks/instant-session-search";
+import { stripWrapperTags } from "@swarm/search/terms";
 import { Text as RNText } from "@/components/Themed";
 import {
   MobileIdentityFace,

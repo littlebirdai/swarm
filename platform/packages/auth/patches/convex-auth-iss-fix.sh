@@ -84,7 +84,7 @@ apply_reuse_window_patch() {
   # Idempotent: skip if already widened (no 10-second literal left).
   grep -q 'REFRESH_TOKEN_REUSE_WINDOW_MS = 10 \* 1000' "$file" 2>/dev/null || return 0
 
-  sed -i.bak 's/REFRESH_TOKEN_REUSE_WINDOW_MS = 10 \* 1000;.*/REFRESH_TOKEN_REUSE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; \/\/ codecast: widened from 10s to 30 days (reconnect-churn logout fix)/' "$file"
+  sed -i.bak 's/REFRESH_TOKEN_REUSE_WINDOW_MS = 10 \* 1000;.*/REFRESH_TOKEN_REUSE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; \/\/ swarm: widened from 10s to 30 days (reconnect-churn logout fix)/' "$file"
   rm -f "$file.bak"
   echo "[convex-auth-reuse-window] Patched $file"
 }

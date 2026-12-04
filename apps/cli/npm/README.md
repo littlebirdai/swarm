@@ -1,27 +1,27 @@
-# @codecast-sh/cli
+# @swarm-sh/cli
 
-Codecast is where your team sees, steers, and remembers every coding agent session — any agent, any machine.
+Swarm is where your team sees, steers, and remembers every coding agent session — any agent, any machine.
 
-This package installs the `codecast` and `cast` commands. It downloads the compiled binary for your platform from the matching [GitHub release](https://github.com/codecast-sh/codecast/releases) and verifies its SHA-256 checksum.
+This package installs the `swarm` command. It downloads the compiled binary for your platform from the matching [GitHub release](https://github.com/littlebirdai/swarm/releases) and verifies its SHA-256 checksum.
 
 ## Install
 
 ```sh
-npm install -g @codecast-sh/cli
+npm install -g @swarm-sh/cli
 ```
 
 Other channels install the same binary:
 
 ```sh
-curl -fsSL codecast.sh/install | sh      # recommended
-brew install codecast-sh/tap/codecast    # Homebrew
+curl -fsSL swarm.littlebird.ai/install | sh      # recommended
+brew install swarm-sh/tap/swarm    # Homebrew
 ```
 
 ## Get started
 
 ```sh
-cast login
-cast sync
+swarm login
+swarm sync
 ```
 
-Docs: https://codecast.sh/documentation
+Docs: https://swarm.littlebird.ai/documentation

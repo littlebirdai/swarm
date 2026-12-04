@@ -7,10 +7,7 @@ import { afterEach, beforeEach } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import {
-  REFERENCES_SNIPPET,
-  SNIPPET_CATALOG,
-} from "@codecast/snippets/snippets";
+import { REFERENCES_SNIPPET, SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import { findOwnedSections } from "@platform/snippets";
 import { applyMirrorBundle, readStamp } from "./apply";
 import {
@@ -98,7 +95,7 @@ export const HOST_SETTINGS = {
         hooks: [
           {
             type: "command",
-            command: "~/.codecast/orchestration/scripts/agent-complete.sh",
+            command: "~/.swarm/orchestration/scripts/agent-complete.sh",
             timeout: 10000,
           },
         ],
@@ -117,7 +114,7 @@ export const HOST_CODEX_HOOKS = {
         hooks: [
           {
             type: "command",
-            command: "/home/ubuntu/.codecast/hooks/stable-feed-codex.sh",
+            command: "/home/ubuntu/.swarm/hooks/stable-feed-codex.sh",
             additionalContextLimit: 0,
             timeout: 30,
           },
@@ -134,7 +131,7 @@ export function seedHost(): void {
   write(".claude/hooks/thread-state.sh", "#!/bin/sh\n", 0o755);
   write(".codex/config.toml", HOST_CODEX_TOML);
   write(".codex/hooks.json", JSON.stringify(HOST_CODEX_HOOKS, null, 2));
-  write(".codecast/config.json", JSON.stringify({ user_id: "u1" }));
+  write(".swarm/config.json", JSON.stringify({ user_id: "u1" }));
 }
 
 export const source = (device_id = "laptop-1") => ({

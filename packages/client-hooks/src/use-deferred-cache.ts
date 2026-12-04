@@ -1,4 +1,4 @@
-import type { ClientSyncStoreKey } from "@codecast/client-store/client-sync-registry";
+import type { ClientSyncStoreKey } from "@swarm/client-store/client-sync-registry";
 import { useClientRuntime } from "./runtime";
 
 export function useDeferredCache(

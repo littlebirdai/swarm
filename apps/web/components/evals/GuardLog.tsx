@@ -9,7 +9,7 @@ import {
   type GuardCounts,
   type GuardEntry,
   type GuardStatus,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 const GUARD_WORDS: Record<GuardStatus, string> = {
   SERVED: "answered from the frozen world",
@@ -59,7 +59,7 @@ export function GuardLog({
   if (!entries.length) {
     return (
       <div className="ev-card ev-empty-note">
-        The guard logged nothing: this rep typed no cast commands.
+        The guard logged nothing: this rep typed no swarm commands.
       </div>
     );
   }

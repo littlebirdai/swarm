@@ -2,9 +2,9 @@
 // runs up to N reviews at once, each a Claude Code session in the dry-run
 // harness's isolation (scripts/prompt-dry-run.ts: a private config dir, so the
 // session lands in nobody's inbox; the read-only sandbox; the guard in place
-// of `cast`), on the saved subscription profiles that have room.
+// of `swarm`), on the saved subscription profiles that have room.
 //
-// A person turns it on with `cast line reviews run --slots N` (written to
+// A person turns it on with `swarm line reviews run --slots N` (written to
 // agent-reviews.json beside the CLI's state), and the daemon's pass does the
 // rest every 30 seconds: hand back what finished, renew the leases of what
 // runs, stop what ran past its deadline or was taken back, and claim as many
@@ -29,7 +29,7 @@ import os from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { TOOL_PATH, execFileAsync, findOnPath, spawn } from "./proc.js";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import { bunPath } from "./momentsHost.js";
 import { execFileToFile } from "./worktreeLegacy.js";
 import {
@@ -41,14 +41,14 @@ import {
   isUsageExhausted,
   livePercent,
   worstUsagePercent,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import {
   transcriptFromStream,
   type ReviewTranscript,
-} from "@codecast/judges/agentJudges";
+} from "@swarm/judges/agentJudges";
 import { daemonGitArgs } from "./daemon-git.js";
 
-/** What `cast line reviews run` sets on this machine. */
+/** What `swarm line reviews run` sets on this machine. */
 export type ReviewsConfig = {
   /** Reviews at once; 0 is off. */
   slots: number;
@@ -171,8 +171,8 @@ const MODEL_ROUTE =
 const IDENTITY = new Set([
   "CLAUDECODE",
   "CLAUDE_CODE_ENTRYPOINT",
-  "CODECAST_LAUNCH_TOKEN",
-  "CODECAST_SESSION_ID",
+  "SWARM_LAUNCH_TOKEN",
+  "SWARM_SESSION_ID",
   "TMUX",
   "TMUX_PANE",
   "CLAUDE_CONFIG_DIR",
@@ -347,7 +347,7 @@ export async function gatewayFor(
   rel: string,
   log: (l: string) => void,
 ): Promise<Record<string, string>> {
-  const file = path.join(root, ".codecast", "judges", rel);
+  const file = path.join(root, ".swarm", "judges", rel);
   const version = (
     await git(path.dirname(file), ["hash-object", file])
   ).stdout.trim();
@@ -363,7 +363,7 @@ export async function gatewayFor(
     }
   if (!fs.existsSync(file))
     throw new Error(
-      `the judge's gateway ${rel} is not in ${root}/.codecast/judges`,
+      `the judge's gateway ${rel} is not in ${root}/.swarm/judges`,
     );
   // The gateway holds the product's read key itself; it gets no model key either.
   const child = spawn(bunPath(), [file], {
@@ -423,17 +423,17 @@ export function stopGateways(): void {
 
 // ── One run ──
 
-/** The directory of the real `cast` this machine runs, searched past a launchd PATH; null when there is none. */
+/** The directory of the real `swarm` this machine runs, searched past a launchd PATH; null when there is none. */
 export function realCastDir(): string | null {
   const found = findOnPath(
-    "cast",
+    "swarm",
     [TOOL_PATH, codecastPath("bin")].join(path.delimiter),
   );
   return found ? path.dirname(found) : null;
 }
 
 /**
- * One runner per machine: the daemon's pass and a `cast line reviews pass`
+ * One runner per machine: the daemon's pass and a `swarm line reviews pass`
  * share the run directories and the slots, so two at once hand back each
  * other's runs and run twice the slots. The first takes the lock for as long
  * as its process lives; another stands by.
@@ -525,7 +525,7 @@ export function runEnv(
         .filter(Boolean),
     ),
   ].join(",");
-  // The harness's guard hands reads to the first real `cast` on PATH (a script that runs bun), and a daemon started by launchd has neither there.
+  // The harness's guard hands reads to the first real `swarm` on PATH (a script that runs bun), and a daemon started by launchd has neither there.
   return reviewEnv(base, {
     ...gatewayEnv,
     ...(pass ? { DRY_RUN_PASS_ENV: pass } : {}),
@@ -751,7 +751,7 @@ function stopRun(dir: string) {
 
 /**
  * Agent judge sessions run to their end on this machine, outside the runner:
- * `cast line judges try` on an agent judge. Each claim runs in its own
+ * `swarm line judges try` on an agent judge. Each claim runs in its own
  * directory under `under` (never the runner's, so no pass hands it back),
  * on a saved profile with room, its gateway started from `root`. Nothing is
  * handed back or filed; each result is what handBack would have sent.
@@ -775,12 +775,12 @@ export async function tryAgentReviews(
   const harness = harnessScript();
   if (!harness)
     throw new Error(
-      "this cast has no dry-run harness beside it (apps/cli/scripts/prompt-dry-run.ts), so it cannot run an agent judge",
+      "this swarm has no dry-run harness beside it (apps/cli/scripts/prompt-dry-run.ts), so it cannot run an agent judge",
     );
   const castDir = realCastDir();
   if (!castDir)
     throw new Error(
-      "no cast on this machine for the harness's guard to hand reads to",
+      "no swarm on this machine for the harness's guard to hand reads to",
     );
   const cfg = readReviewsConfig();
   const busy = new Map<string, number>();
@@ -794,7 +794,7 @@ export async function tryAgentReviews(
       const account = rankAccounts(profiles, cfg, busy, cooling, now())[0];
       if (!account)
         throw new Error(
-          "no saved profile with a setup token has room for an agent judge session now (cast usage)",
+          "no saved profile with a setup token has room for an agent judge session now (swarm usage)",
         );
       const gw = claim.judge.agent.gateway;
       if (gw && !gatewayEnvs.has(gw))
@@ -927,7 +927,7 @@ export async function tickReviews(
   if (!free || !harness) return { handed, started: 0, running: held.length };
   if (!castDir) {
     deps.log(
-      "[REVIEWS] no cast on this machine for the harness's guard to hand reads to; starting none",
+      "[REVIEWS] no swarm on this machine for the harness's guard to hand reads to; starting none",
     );
     return { handed, started: 0, running: held.length };
   }
@@ -958,7 +958,7 @@ export async function tickReviews(
       const root = cfg.roots?.[claim.source] ?? claim.judge.root;
       if (!root || !fs.existsSync(root))
         throw new Error(
-          `the judge's repo is not on this machine (${root || "no root"}); set it with cast line reviews run --root ${claim.source}=<path>`,
+          `the judge's repo is not on this machine (${root || "no root"}); set it with swarm line reviews run --root ${claim.source}=<path>`,
         );
       const checkout = await checkoutFor(root, inUse, now());
       inUse.add(checkout);

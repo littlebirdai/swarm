@@ -25,7 +25,7 @@ describe("realChromePid", () => {
         },
         {
           pid: 90741,
-          command: `${CHROME} --remote-debugging-port=58489 --user-data-dir=/Users/a/.codecast/browser/profiles/default`,
+          command: `${CHROME} --remote-debugging-port=58489 --user-data-dir=/Users/a/.swarm/browser/profiles/default`,
         },
         {
           pid: 23879,

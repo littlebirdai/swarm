@@ -2,7 +2,7 @@ import type { Command } from "commander";
 import {
   sessionCommandOutcome,
   type SessionCommandOutcome,
-} from "@codecast/sessions/hibernation";
+} from "@swarm/sessions/hibernation";
 
 type ParkingIo = {
   post(path: string, body: Record<string, unknown>): Promise<any>;
@@ -40,21 +40,21 @@ export async function awaitSessionCommand(
 const HIBERNATE_HELP =
   "Park an idle session: stop its agent process, keep the transcript\n\n" +
   "The daemon parks the session only when it is idle (no turn running). The\n" +
-  "next message sent to it (cast send) starts it again, or wake it by hand\n" +
-  "with cast wake. Waits up to 30s for the daemon and prints its result.\n" +
-  "To retire a session for good use cast kill; to take it out of the inbox\n" +
-  "while it keeps running use cast stash.\n\n" +
+  "next message sent to it (swarm send) starts it again, or wake it by hand\n" +
+  "with swarm wake. Waits up to 30s for the daemon and prints its result.\n" +
+  "To retire a session for good use swarm kill; to take it out of the inbox\n" +
+  "while it keeps running use swarm stash.\n\n" +
   "Example:\n" +
-  "  cast hibernate jx7c6zk";
+  "  swarm hibernate jx7c6zk";
 
 const WAKE_HELP =
   "Start a parked (hibernated) session again in its managed pane\n\n" +
   "Brings the agent back without a message; a live agent is left alone.\n" +
   "Waits up to 30s for the daemon and prints its result. To wake a session\n" +
-  "with something to do, send it the message instead: cast send <id> --wake.\n" +
-  'A role\'s standing session: cast role wake @handle "<message>".\n\n' +
+  "with something to do, send it the message instead: swarm send <id> --wake.\n" +
+  'A role\'s standing session: swarm role wake @handle "<message>".\n\n' +
   "Example:\n" +
-  "  cast wake jx7c6zk";
+  "  swarm wake jx7c6zk";
 
 export function registerSessionParkingCommands(
   program: Command,

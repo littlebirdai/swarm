@@ -3,8 +3,8 @@
 // A definition file is markdown with frontmatter, the shape pi's subagent
 // extension (`~/.pi/agent/agents/*.md`) and Claude Code (`~/.claude/agents`)
 // both read: name, description, model, tools in the frontmatter and the system
-// prompt as the body. `cast agent import` reads either, `cast agent export`
-// writes one, and a repo may keep them under `.codecast/agents/`.
+// prompt as the body. `swarm agent import` reads either, `swarm agent export`
+// writes one, and a repo may keep them under `.swarm/agents/`.
 //
 //   ---
 //   name: reviewer
@@ -48,9 +48,9 @@ import {
 import {
   type AgentClientId,
   parseExecutionAgentClientId,
-} from "@codecast/agent-clients/agentClients";
-import { splitFrontmatter } from "@codecast/docs";
-import { parseYamlSubset, toStringList } from "@codecast/vault/parseNote";
+} from "@swarm/agent-clients/agentClients";
+import { splitFrontmatter } from "@swarm/docs";
+import { parseYamlSubset, toStringList } from "@swarm/vault/parseNote";
 
 function frontmatterRecord(front: string): Record<string, unknown> {
   const lines = front.split("\n");

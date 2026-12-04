@@ -26,7 +26,7 @@
 //    Vault value is also matched base64 and base64url encoded at each byte
 //    alignment (inside a Basic auth header, `user:pass` and all) and
 //    percent-encoded (a URL's userinfo), since verbose clients under
-//    `cast vault run` print it that way. An encoded form needs MIN_LENGTH.
+//    `swarm vault run` print it that way. An encoded form needs MIN_LENGTH.
 //  - Matches are exact, longest first, never overlapping, and each becomes
 //    `[redacted:known]` or `[redacted:known:NAME]`. A value that occurs inside
 //    a marker is dropped, so a second pass is a no-op.
@@ -36,13 +36,13 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { mapLimit } from "@codecast/async";
+import { mapLimit } from "@swarm/async";
 import {
   SECRET_REDACTION_MAX,
   SECRET_REDACTION_MIN,
   isCredentialName,
   parseDotenv,
-} from "@codecast/secrets/secretRules";
+} from "@swarm/secrets/secretRules";
 
 /** `vault`: a Vault value, held to SECRET_REDACTION_MIN only (qualifiesAsKnownValue). */
 export type KnownValue = { value: string; name?: string; vault?: true };
@@ -180,7 +180,7 @@ export function collectFromKeyValueLines(
   return out;
 }
 
-/** ~/.codecast/provider-keys.json: `{ providerId: apiKey }`, every value a key. */
+/** ~/.swarm/provider-keys.json: `{ providerId: apiKey }`, every value a key. */
 export function collectFromProviderKeys(text: string): KnownValue[] {
   const out: KnownValue[] = [];
   let parsed: unknown;

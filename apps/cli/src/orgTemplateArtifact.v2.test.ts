@@ -47,7 +47,7 @@ const v2 = (): OrgTemplate => ({
       label: "Apex domain",
       kind: "string",
       required: true,
-      help: "codecast.sh",
+      help: "swarm.littlebird.ai",
     },
     {
       key: "budget.monthly_envelope_usd",
@@ -105,8 +105,8 @@ const v2 = (): OrgTemplate => ({
   ],
   ledgers: [{ id: "cmo", title: "CMO ledger for {{project.name}}" }],
   scoreboard: [{ key: "primary_events", label: "Primary events, last 7 days" }],
-  learn: { review: "codecast" },
-  instance_file: ".codecast/packs/growth.toml",
+  learn: { review: "swarm" },
+  instance_file: ".swarm/packs/growth.toml",
   routines: [
     {
       id: "seo-weekly",
@@ -426,7 +426,7 @@ describe("manifest v2 validation", () => {
           r.learn.review = "nobody";
         }),
       ),
-    ).toThrow(/codecast or publisher/);
+    ).toThrow(/swarm or publisher/);
     expect(() =>
       validateTemplate(
         withoutKey(v2(), (r) => {
@@ -601,7 +601,7 @@ describe("role.line and caps.cards", () => {
     ).toThrow(/missing or unknown fields/);
   });
   test("a line is a workflow slug and a cards cap admits at least one card", () => {
-    for (const line of ["Line", "line.cast", "", "-line", 7])
+    for (const line of ["Line", "line.swarm", "", "-line", 7])
       expect(() =>
         validateTemplate(
           withoutKey(v2(), (row) => {
@@ -677,7 +677,7 @@ describe("the shipped line template", () => {
     const values: Record<string, string> = {
       instance: "codecast",
       "project.ref": "pr-1",
-      "project.name": "Codecast",
+      "project.name": "Swarm",
       "project.dir": "/src/codecast",
       "template.root": "/r",
       "instance.file": "/f",

@@ -125,7 +125,7 @@ export type DepEdge = {
 };
 
 /** Add one edge, mirrored on both rows and refused when it would close a loop
- *  (TG4). `cast task dep` and the web's add-blocker palette (dispatch addBlocker). */
+ *  (TG4). `swarm task dep` and the web's add-blocker palette (dispatch addBlocker). */
 export async function addDepCore(
   ctx: MutationCtx,
   userId: Id<"users">,
@@ -176,7 +176,7 @@ export async function addDepCore(
 
 /** Remove one edge and its mirror. Removing the last open blocker unblocks the
  *  dependent the way a closing blocker does (TG2), so a session parked on it
- *  is woken. `cast task dep --remove` and the web's Blocked by row. */
+ *  is woken. `swarm task dep --remove` and the web's Blocked by row. */
 export async function removeDepCore(
   ctx: MutationCtx,
   userId: Id<"users">,
@@ -191,7 +191,7 @@ export async function removeDepCore(
   const removeEdge = async (ref: string, field: "blocks" | "blocked_by") => {
     const current: string[] = task[field] || [];
     const other = await taskByRef(ctx, ref);
-    // Older plan rows name a blocker by its `_id`, which `cast task show`
+    // Older plan rows name a blocker by its `_id`, which `swarm task show`
     // prints by short id. Both forms are one edge, and every form goes.
     const forms = new Set([
       ref,
@@ -209,7 +209,7 @@ export async function removeDepCore(
           (r) => r === blocker!.short_id || r === String(blocker!._id),
         );
       const hint = backwards
-        ? `; ${waiter!.short_id} waits on ${blocker!.short_id} instead (cast task dep ${waiter!.short_id} --remove-blocked-by ${blocker!.short_id})`
+        ? `; ${waiter!.short_id} waits on ${blocker!.short_id} instead (swarm task dep ${waiter!.short_id} --remove-blocked-by ${blocker!.short_id})`
         : "";
       throw new Error(
         `${task.short_id} has no ${field === "blocks" ? "blocks" : "blocked-by"} dependency on ${ref}${hint}`,

@@ -1,5 +1,5 @@
 import { heartbeatOf } from "./lib/sessionHeartbeat";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import {
   mutation,
   query,
@@ -13,8 +13,8 @@ import {
 } from "./lib/sessionNotify";
 export { deliverSessionNotification, deliverSessionNotificationToParties };
 import { routeUpHears, routeUpWaitingSession } from "./agentTasks";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { openTasksVouchForWaiting } from "@swarm/sessions/openTasks";
 import { v } from "convex/values";
 import { commentIdValidator } from "./lib/conversationCommentRows";
 import { internal } from "./_generated/api";
@@ -844,7 +844,7 @@ export async function performNeedsInputCheck(
   // idle sound skips these, so the push does too. A worktree (local
   // --isolated, path-stamped, or a cloud host's) is a LOCATION, not a parent,
   // so a human-started worktree session pushes. Agent fan-out in worktrees
-  // (cast spawn --isolated/--cloud from inside a session, agent-team fleets)
+  // (swarm spawn --isolated/--cloud from inside a session, agent-team fleets)
   // still stands down at the agent_spawned gate because those rows carry
   // spawned_by_conversation_id / agent_name; a fan-out started from a plain
   // terminal has no spawner and pushes per worker — intended: human-started
@@ -854,7 +854,7 @@ export async function performNeedsInputCheck(
     return { notified: false, reason: "subagent" };
   }
   // The bar is "a session the USER was driving is waiting on THEM". Machine-
-  // initiated sessions never clear it: agent fan-out (cast spawn, agent-team
+  // initiated sessions never clear it: agent fan-out (swarm spawn, agent-team
   // fleets — the same classification that gates the "started coding" team
   // notification) and schedule runs park idle after every turn by design.
   if (isAgentSpawnedConversation(conv)) {
@@ -899,7 +899,7 @@ export async function performNeedsInputCheck(
     return { notified: false, reason: "dup" };
 
   // The waiting turn must have been STARTED by the human. A turn kicked off by
-  // another session's cast send (arrives wrapped in <session-message>) or by a
+  // another session's swarm send (arrives wrapped in <session-message>) or by a
   // schedule injection into a live conversation (<scheduled-task>, the
   // taskScheduler --context current path) parks the session idle without the
   // user having asked anything — that's the machinery talking to itself, not a
@@ -961,7 +961,7 @@ export async function performNeedsInputCheck(
   return { notified: delivered };
 }
 
-// Machine-authored user turns: another session's cast send and the schedule
+// Machine-authored user turns: another session's swarm send and the schedule
 // injector both wrap their prompts in a sentinel tag the human never types.
 function isMachineStartedTurn(content: string | undefined | null): boolean {
   const c = (content || "").trimStart();

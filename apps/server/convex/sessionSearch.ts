@@ -8,8 +8,8 @@ import {
   groupMessagesByConversation,
   originMatch,
 } from "./searchCore";
-import { relevanceTier } from "@codecast/search/terms";
-import { parseSessionQuery } from "@codecast/search/sessionQuery";
+import { relevanceTier } from "@swarm/search/terms";
+import { parseSessionQuery } from "@swarm/search/sessionQuery";
 import { formatSlugAsTitle } from "./lib/conversationBasics";
 import {
   type SearchCandidate,
@@ -110,7 +110,7 @@ export const searchConversations = query({
       operatorRun?.hits.map((h) => [h.conv._id.toString(), h.matchedAt]),
     );
 
-    // Which conversations qualify, as cast search decides it: a short query
+    // Which conversations qualify, as swarm search decides it: a short query
     // needs every word, a longer one at least half, so a sentence degrades to
     // its best matches instead of to nothing. Quoted phrases stay required.
     const ranked = rankConversationsByCoverage(

@@ -17,11 +17,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
-import { useInboxStore, useMyUserId } from "@codecast/client-store/inbox-store";
+import { useInboxStore, useMyUserId } from "@swarm/client-store/inbox-store";
 import {
   roomRecordingLive,
   type RoomRecordingFields,
-} from "@codecast/calls/room-recording-fields";
+} from "@swarm/calls/room-recording-fields";
 import {
   owedStopNotice,
   RECORD_ASK,
@@ -34,21 +34,21 @@ import {
   useRoomRecordingEnded,
   watchRoomRun,
   type StopNoticeCard,
-} from "@codecast/client-hooks/room-recording-end";
+} from "@swarm/client-hooks/room-recording-end";
 import {
   pressRoomRecording,
   pressedRunOf,
   useRecordingCooling,
-} from "@codecast/client-hooks/recording-press";
+} from "@swarm/client-hooks/recording-press";
 import {
   useRoomTranscribeOff,
   useRoomWordsPublic,
-} from "@codecast/client-hooks/use-room-transcribe-off";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { formatCallTime } from "@codecast/entities";
+} from "@swarm/client-hooks/use-room-transcribe-off";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { formatCallTime } from "@swarm/entities";
 import { getLivekit } from "@/lib/calls/livekitNative";
-import { guestIdFromIdentity, markedName } from "@codecast/calls/callGuests";
-import { isRecordingFilming } from "@codecast/calls/callRecordings";
+import { guestIdFromIdentity, markedName } from "@swarm/calls/callGuests";
+import { isRecordingFilming } from "@swarm/calls/callRecordings";
 import { mobileRouteForUrl } from "@/lib/linkRoutes";
 import { openAppRoute } from "@/lib/links";
 
@@ -61,7 +61,7 @@ function VideoTrack(props: any) {
   return View ? <View {...props} /> : null;
 }
 import { Track } from "livekit-client";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Text } from "@/components/Themed";
 import { StatusBar } from "expo-status-bar";
 // The call stage is always dark (Solarized base03), whatever the app scheme:
@@ -104,7 +104,7 @@ import { appAlert } from "@/lib/popups";
 
 // The call stage, phone-shaped. The same design intents as the web stage,
 // re-derived for a hand-held portrait screen:
-//   1. A teammate's screen share owns the stage (that is the codecast
+//   1. A teammate's screen share owns the stage (that is the swarm
 //      gesture); faces shrink to a bottom filmstrip.
 //   2. No share → cameras fill an adaptive grid; nobody on camera → large
 //      avatars with speaking rings.

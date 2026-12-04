@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   hostedApprovalAnswer,
   hostedApprovalState,

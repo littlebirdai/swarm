@@ -19,7 +19,7 @@ import {
 
 describe("isAgentChromeCommand", () => {
   const managed =
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=52523 --user-data-dir=/Users/x/.codecast/browser/profiles/default about:blank";
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=52523 --user-data-dir=/Users/x/.swarm/browser/profiles/default about:blank";
   const rig =
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=9721 --user-data-dir=/tmp/rig/profA --use-fake-device-for-media-stream";
   const humans = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -124,7 +124,7 @@ describe("isAppSwitchChord", () => {
 });
 
 /** The stamps a CLI process leaves for the sentinel: `loginRaisedAt` from
- *  `cast browser login`, `computerRaisedAt` from `cast computer
+ *  `swarm browser login`, `computerRaisedAt` from `swarm computer
  *  --restore-window`. Neither runs in the daemon, so neither can call
  *  noteDeliberateRaise. */
 describe("stampAt", () => {
@@ -175,15 +175,15 @@ describe("stampAt", () => {
 });
 
 test("a cloud host never arms the sentinel: its daemon has no window-server session, where the input probe blocks forever", async () => {
-  const prev = process.env.CODECAST_REMOTE_DEVICE;
-  process.env.CODECAST_REMOTE_DEVICE = "1";
+  const prev = process.env.SWARM_REMOTE_DEVICE;
+  process.env.SWARM_REMOTE_DEVICE = "1";
   const lines: string[] = [];
   try {
     expect(await startFocusSentinel((l) => lines.push(l))).toBeNull();
     expect(lines).toEqual([]);
   } finally {
-    if (prev === undefined) delete process.env.CODECAST_REMOTE_DEVICE;
-    else process.env.CODECAST_REMOTE_DEVICE = prev;
+    if (prev === undefined) delete process.env.SWARM_REMOTE_DEVICE;
+    else process.env.SWARM_REMOTE_DEVICE = prev;
   }
 });
 

@@ -2,7 +2,7 @@
 // see whether any prompt surface is getting worse, and where. One full-width
 // row per surface on a shared time axis of up to 30 days, rows that separated worse
 // sorted first with a magenta edge, "What moved" beside it, and the spend,
-// open bisects and the host's own blocks (codecast: the latest Multiplayer sim
+// open bisects and the host's own blocks (swarm: the latest Multiplayer sim
 // session, through the host's wall slot) at the foot. Open bisects and the
 // attribute key show only where the product runs them (GET /health's
 // capabilities); a row's route, model and staleness only when it has them.
@@ -24,7 +24,7 @@ const SEPARATION_SHORT = { better: "better", worse: "worse", "not-separated": "n
 
 // ── One row ─────────────────────────────────────────────────────────────────
 
-/** Codecast's staleness words, each with its glyph; a product's other words show as the word alone. */
+/** Swarm's staleness words, each with its glyph; a product's other words show as the word alone. */
 const STALE_WORDS: Record<string, string> = {
   fresh: "ran on its sources",
   stale: "its sources changed at HEAD since it last ran",
@@ -79,7 +79,7 @@ function StripTip({ b }: { b: BatchStats }) {
 
 const stripTip = (b: BatchStats): ReactNode => <StripTip b={b} />;
 
-/** What codecast's two routes mean, for the route chip's title. */
+/** What swarm's two routes mean, for the route chip's title. */
 const ROUTE_WORDS: Record<string, string> = { agent: "An agent surface: a headless session with tools", call: "A call surface: one model call" };
 
 interface RowProps {
@@ -318,7 +318,7 @@ function OpenBisects({ bisects, now }: { bisects: BisectSummary[]; now: number }
 }
 
 
-/** `M` is the host's own What moved kinds (codecast: sim failures), drawn through its wall slot. */
+/** `M` is the host's own What moved kinds (swarm: sim failures), drawn through its wall slot. */
 export interface SurfaceWallViewProps<M extends { at: string } = never> {
   data: OverviewResponse<M>;
   /** The wall's clock: the window (up to 30 days) ends here. */

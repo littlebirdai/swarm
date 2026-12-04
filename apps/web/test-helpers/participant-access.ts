@@ -1,1 +1,1 @@
-export * from "@codecast/test-helpers/participant-access";
+export * from "@swarm/test-helpers/participant-access";

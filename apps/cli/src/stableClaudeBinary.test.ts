@@ -18,7 +18,7 @@ function rig() {
     fs.chmodSync(p, 0o755);
     return p;
   };
-  const dir = path.join(root, ".codecast", "bin");
+  const dir = path.join(root, ".swarm", "bin");
   return { root, release, dir };
 }
 

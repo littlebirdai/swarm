@@ -1,4 +1,4 @@
-// The moment a codecast judge read, for the line app (line-workspace.md LW1,
+// The moment a swarm judge read, for the line app (line-workspace.md LW1,
 // learning-loop.md LL8): a finding carries its moment (mo-N), and the web
 // shows that moment with every judge's run on it, and its kept body. The
 // viewer reads a moment when its workspace key grants them access; the CLI's
@@ -17,7 +17,7 @@ import {
   readKeptBody,
   type JudgeRunRow,
 } from "./lib/momentBody";
-import type { MomentRecord } from "@codecast/ingest/moments";
+import type { MomentRecord } from "@swarm/ingest/moments";
 
 /** The moment `ref` names, when this viewer may read it. */
 async function readableMoment(
@@ -83,7 +83,7 @@ export const bodyKeyForWeb = internalQuery({
   },
 });
 
-/** A codecast-kept moment's body (its blocks and refs, as the judge read them). Null when the body stays on the host or its 30 days are up. */
+/** A swarm-kept moment's body (its blocks and refs, as the judge read them). Null when the body stays on the host or its 30 days are up. */
 export const momentBodyForWeb = action({
   args: { moment: v.string() },
   handler: async (ctx, args): Promise<MomentRecord | null> => {

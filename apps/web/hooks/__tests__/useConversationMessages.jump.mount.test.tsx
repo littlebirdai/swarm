@@ -11,7 +11,7 @@ import { closeDomWindow } from "../../test-helpers/domGlobals";
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
-  { url: "https://local.codecast.sh/org", pretendToBeVisual: true },
+  { url: "https://local.swarm.littlebird.ai/org", pretendToBeVisual: true },
 );
 for (const key of [
   "window",
@@ -74,7 +74,7 @@ const { getFunctionName } = await import("convex/server");
 // message's timestamp is answered; everything else stays loading.
 const aroundArgs: any[] = [];
 let aroundAnswer: any = undefined;
-mock.module("@codecast/client-hooks/use-query-no-throw", () => ({
+mock.module("@swarm/client-hooks/use-query-no-throw", () => ({
   useQueryNoThrow: (fn: any, args: unknown) => {
     const name = getFunctionName(fn);
     if (name === "conversationMessages:getMessagesAroundTimestamp") {
@@ -86,12 +86,12 @@ mock.module("@codecast/client-hooks/use-query-no-throw", () => ({
     return { data: undefined };
   },
 }));
-mock.module("@codecast/client-hooks/use-convex-sync", () => ({
+mock.module("@swarm/client-hooks/use-convex-sync", () => ({
   useConvexSync: () => {},
 }));
 let timestampFetch: { resolve: (v: unknown) => void } | null = null;
 const realInboxWarm = { ...(await import("../inbox-warm")) };
-mock.module("@codecast/client-hooks/inbox-warm", () => ({
+mock.module("@swarm/client-hooks/inbox-warm", () => ({
   ...realInboxWarm,
   WARM_DEEP_ROWS: 50,
   deepenConversation: async () => {},

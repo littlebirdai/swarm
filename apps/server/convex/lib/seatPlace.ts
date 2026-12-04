@@ -1,8 +1,8 @@
 // Where a role's seat runs, and as whom. The standing session is the one home
 // of both facts: the daemon rewrites its project_path when it places the
 // session on a machine (the foreign path of another laptop becomes this
-// machine's checkout of the same repo), and a move (cast pull, cast role move,
-// cast migrate) changes its user_id and device. The role and anchor rows keep
+// machine's checkout of the same repo), and a move (swarm pull, swarm role move,
+// swarm migrate) changes its user_id and device. The role and anchor rows keep
 // no copy, so a moved seat needs no second write to stay true.
 //
 // `host_user_id` on the role is who seated it. It answers only while no

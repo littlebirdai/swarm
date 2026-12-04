@@ -1,4 +1,4 @@
-// A `cast decide` drawn where it is named: alone on its line (`sd-N`), or
+// A `swarm decide` drawn where it is named: alone on its line (`sd-N`), or
 // docked above the composer of the session that asked it while it waits. The
 // web draws the same card in both places (DecisionCompactCard,
 // SessionDecisionCard): the question, who is asking, the reasoning, the
@@ -10,8 +10,8 @@ import {
   SKIP_OPTION,
   approvesPersonsAct,
   fallbackLine,
-} from "@codecast/decisions/commandRun";
-import { approvalButtonLabel } from "@codecast/hosted-assistant/assistant";
+} from "@swarm/decisions/commandRun";
+import { approvalButtonLabel } from "@swarm/hosted-assistant/assistant";
 import { useCallback, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -30,21 +30,21 @@ import {
 } from "@/components/decisions/AnswerControls";
 import { openLink } from "@/lib/links";
 import { confirmPresence } from "@/lib/presence";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import type {
   DecisionAnswerInput,
   SessionDecisionItem,
-} from "@codecast/client-store/slices/decisions-slice";
-import { decisionQueueItems } from "@codecast/client-store/decision-queue";
-import { useDecisionDraft } from "@codecast/client-hooks/use-decision-draft";
+} from "@swarm/client-store/slices/decisions-slice";
+import { decisionQueueItems } from "@swarm/client-store/decision-queue";
+import { useDecisionDraft } from "@swarm/client-hooks/use-decision-draft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,
-} from "@codecast/client-hooks/use-sync-decision-detail";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import type { AnswerDraft } from "@codecast/client-models/decision-answer";
-import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";
-import { pageShareUrl } from "@codecast/entities";
+} from "@swarm/client-hooks/use-sync-decision-detail";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import type { AnswerDraft } from "@swarm/client-models/decision-answer";
+import { decisionAnswerLabel } from "@swarm/decisions/decisionAnswers";
+import { pageShareUrl } from "@swarm/entities";
 import { appAlert } from "@/lib/popups";
 
 /** How a decision that no longer waits reads, or null while it waits. */
@@ -154,7 +154,7 @@ export function DecisionCard({
   // Docked above the composer, the card keeps the transcript in view: the
   // question and one-line answers; the reasoning and every other kind of
   // answer are a tap away on the decision's screen.
-  // A permission ask (`cast decide --run`): the question and Yes / Not now,
+  // A permission ask (`swarm decide --run`): the question and Yes / Not now,
   // Yes marked with the fingerprint it confirms with, as on the web
   // (components/conversation/PermissionAsk), with the terminal line at its foot.
   if (docked && row.run && !settledOf(row)) {

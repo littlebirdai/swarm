@@ -4,12 +4,12 @@
 // chart set its window; Live keeps the window pinned to now. Over the rows, a
 // volume chart (raw occurrences from the groups' hourly buckets, or the
 // transitions themselves past their 72 hours) and one swimlane per source
-// with deploys drawn across. Rows are one line each and carry what codecast
+// with deploys drawn across. Rows are one line each and carry what swarm
 // did about them (the task it filed, the session fixing it); a row opens its
 // event in a side panel without leaving the stream. Filter and range live in
 // the URL (`q`, `win`), so a view is a link.
 import Link from "next/link";
-import { entityRoute } from "@codecast/entities";
+import { entityRoute } from "@swarm/entities";
 import {
   type CSSProperties,
   type ReactNode,
@@ -304,7 +304,7 @@ export function TimelineTab({ source }: { source: string | null }) {
     samples,
     range,
   ]);
-  // The rest of the window at the vendor, for the one source in view, when codecast keeps only samples of it.
+  // The rest of the window at the vendor, for the one source in view, when swarm keeps only samples of it.
   const vendorSource =
     scoped ??
     (filter.facets.source.size === 1
@@ -312,7 +312,7 @@ export function TimelineTab({ source }: { source: string | null }) {
       : null);
   const vendor =
     occOn && vendorSource ? vendorStreamUrl(vendorSource, range, filter) : null;
-  // The tasks behind the rows' issues, for the Codecast column's chips (id, state, assignee).
+  // The tasks behind the rows' issues, for the Swarm column's chips (id, state, assignee).
   const rowGroups = useMemo(
     () =>
       occOn

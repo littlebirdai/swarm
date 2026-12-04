@@ -35,7 +35,7 @@ import { applyHideTransition } from "./cleanup";
 import {
   isBootstrapPrompt,
   isSessionMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import { charterText } from "./roleCharter.testkit";
 
 // A role's lifecycle a person can trust (docs/architecture/org-staffing.md
@@ -375,7 +375,7 @@ describe("what a person and a role read", () => {
     const briefing = await briefingFor(ctx, anchor);
     expect(briefing).toContain("You are the **Infra lead** (@infra)");
     expect(briefing).not.toContain("workspace's standing agent");
-    expect(briefing).not.toContain("cast escalate");
+    expect(briefing).not.toContain("swarm escalate");
 
     const retired = await performCreateRole(ctx, ME as any, {
       name: "Old",
@@ -406,14 +406,14 @@ describe("what a person and a role read", () => {
     await lead(ctx);
     const anchor = tables.anchors[0];
     expect(anchor.clean_chat).toBe(true);
-    expect(await briefingFor(ctx, anchor)).toContain("`cast say`");
+    expect(await briefingFor(ctx, anchor)).toContain("`swarm say`");
     const before = tables.pending_messages.length;
     expect(
       await performSetCleanChat(ctx, ME, { anchor_id: anchor._id, on: false }),
     ).toBe(true);
     expect(tables.anchors[0].clean_chat).toBe(false);
     expect(tables.pending_messages).toHaveLength(before + 1);
-    expect(tables.pending_messages.at(-1)!.content).not.toContain("cast say");
+    expect(tables.pending_messages.at(-1)!.content).not.toContain("swarm say");
     expect(tables.pending_messages.at(-1)!.content).toContain(
       "These are your current instructions",
     );
@@ -436,7 +436,7 @@ describe("what a person and a role read", () => {
     });
     await lead(ctx, { reports_to: { kind: "role", role_id: top._id } });
     expect(await briefingFor(ctx, tables.anchors[0])).toContain(
-      "cast role wake @growth",
+      "swarm role wake @growth",
     );
   });
 
@@ -520,7 +520,7 @@ describe("a role's own session belongs to whom the role reports to (S28)", () =>
         session_id: "mine",
         target: { kind: "user", owners: [PEER], mode: "set" } as any,
       }),
-    ).rejects.toThrow("cast org reparent @infra");
+    ).rejects.toThrow("swarm org reparent @infra");
     expect(owners(tables, "mine")).toEqual([ME]);
   });
 });
@@ -532,7 +532,7 @@ describe("a role's own session is retired, never killed (S16)", () => {
     const seat = tables.conversations.find((c) => c._id === "mine")!;
     await expect(
       killConversation(ctx, ME as any, { conversation_id: "mine" as any }),
-    ).rejects.toThrow("cast role retire @infra");
+    ).rejects.toThrow("swarm role retire @infra");
     await expect(
       applyHideTransition(
         ctx,
@@ -552,8 +552,8 @@ describe("a role's own session is retired, never killed (S16)", () => {
   });
 });
 
-describe("a wake reaches the role the way cast send does", () => {
-  test("from a session it names that session, so the role can answer with cast send", async () => {
+describe("a wake reaches the role the way swarm send does", () => {
+  test("from a session it names that session, so the role can answer with swarm send", async () => {
     const { ctx, tables } = world({ conversations: [] });
     pushFenced(
       tables,
@@ -759,6 +759,6 @@ describe("moving a role to the caller's machine", () => {
         role_id: String(role._id),
         device_id: "mydev",
       }),
-    ).rejects.toThrow(/cast role provision/);
+    ).rejects.toThrow(/swarm role provision/);
   });
 });

@@ -1,4 +1,4 @@
-// The server behind `cast pr` and behind the pull request page: every verb
+// The server behind `swarm pr` and behind the pull request page: every verb
 // here takes a CLI token or a signed in session, so both surfaces act through
 // the same code.
 //
@@ -33,7 +33,7 @@ import {
   PASSING_CONCLUSIONS,
   type CheckEntry,
 } from "./lib/gitRefs";
-import { parsePrRef, codecastPrUrl } from "@codecast/pull-requests/prRefs";
+import { parsePrRef, swarmPrUrl } from "@swarm/pull-requests/prRefs";
 import { pullRequestsLinkedToConversation } from "./lib/prSessions";
 import { canAccessConversation, canAccessTask } from "./lib/access";
 
@@ -62,7 +62,7 @@ type PR = Doc<"pull_requests">;
 
 /**
  * The caller: a signed in web session, or a CLI token. One check serves both
- * surfaces, which is what lets the web page and `cast pr` share every verb
+ * surfaces, which is what lets the web page and `swarm pr` share every verb
  * below instead of each carrying its own copy.
  */
 async function requireCaller(
@@ -96,7 +96,7 @@ async function callerTeams(
  * The caller's teams' pull requests that `keep` accepts, each team's newest
  * change first, at most `take` per team. Rows stream through the index and
  * only the kept ones are held: collecting every pull request a team ever had
- * ran out of the function's 64 MB heap on a long-lived team (cast pr ls,
+ * ran out of the function's 64 MB heap on a long-lived team (swarm pr ls,
  * 2026-11-08).
  */
 async function pullRequestsForCaller(
@@ -281,7 +281,7 @@ async function compactRow(ctx: any, pr: PR, session?: any) {
     session_short_id: shepherdSession?.short_id ?? null,
     updated_at: pr.updated_at,
     url: prUrl(pr.repository, pr.number),
-    codecast_url: codecastPrUrl(pr.repository, pr.number),
+    swarm_url: swarmPrUrl(pr.repository, pr.number),
   };
 }
 
@@ -412,7 +412,7 @@ export const show = query({
     const unresolved = [];
     for (const comment of open) {
       // A comment an agent wrote through the CLI carries no GitHub username,
-      // only the session that wrote it. Name that session, the way codecast
+      // only the session that wrote it. Name that session, the way swarm
       // names an agent everywhere else, instead of leaving the author blank.
       let author = comment.author_github_username ?? null;
       if (!author && comment.conversation_id) {
@@ -495,7 +495,7 @@ export const events = query({
 });
 
 /**
- * The reactive query behind `cast pr watch`. It answers with the compact rows
+ * The reactive query behind `swarm pr watch`. It answers with the compact rows
  * only, because the CLI diffs whole frames: a query that returned the timeline
  * too would re-push the entire history on every check run.
  */
@@ -591,7 +591,7 @@ export const shepherd = mutation({
 // ── review threads ───────────────────────────────────────────────────────────
 //
 // Resolving is codeComments' job, the same as commenting. What this adds is
-// naming the thread: a caller reads `cast pr threads`, then says "that one"
+// naming the thread: a caller reads `swarm pr threads`, then says "that one"
 // with a short id or the file and line it sits on.
 
 /** The short form of a comment id: its last 8 characters, as triggers do. */
@@ -633,7 +633,7 @@ async function threadRow(ctx: any, comment: any) {
     anchor_lines: comment.anchor_lines ?? null,
     author: await commentAuthor(ctx, comment),
     resolved: !!comment.resolved,
-    // One line is all a list needs; `cast pr show` carries the whole comment.
+    // One line is all a list needs; `swarm pr show` carries the whole comment.
     first_line: String(comment.content ?? "").split("\n")[0],
     url: comment.html_url ?? null,
     created_at: comment.created_at,
@@ -746,7 +746,7 @@ export const findComment = query({
 //
 // A review is a person's judgement. It goes out under the caller's own GitHub
 // token or it does not go out at all: posting it as the app would put the
-// codecast bot's name on an opinion a person formed, which is a different
+// swarm bot's name on an opinion a person formed, which is a different
 // claim than the one they made. A merge or a close is an operation rather
 // than an opinion, so those fall back to the installation token when the
 // caller has not connected GitHub, and say whose name they went out under.
@@ -789,7 +789,7 @@ const NO_MATCH = "No pull request matched that reference";
  * An error thrown inside an action reaches its caller as text carrying
  * "Uncaught Error:" and a stack frame from the far side, and some deployments
  * prefix a [CONVEX ...] tag as well. None of that belongs in front of somebody
- * who typed `cast pr review`; "Can not approve your own pull request" does.
+ * who typed `swarm pr review`; "Can not approve your own pull request" does.
  */
 export function githubSentence(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
@@ -853,11 +853,11 @@ async function operationToken(
       pr_id: actor.pr.id,
     },
   );
-  return installation ? { token: installation, as: "the codecast app" } : null;
+  return installation ? { token: installation, as: "the swarm app" } : null;
 }
 
 const NO_TOKEN =
-  "No GitHub token to act with: this account has not connected GitHub and the repository has no codecast installation.";
+  "No GitHub token to act with: this account has not connected GitHub and the repository has no swarm installation.";
 
 // What a merge-like verb may carry: the head the person looked at. GitHub
 // refuses when the branch has moved since, so a push that lands while they
@@ -886,7 +886,7 @@ export function heldMessage(
   return (
     `Branch protection holds ${pr.repository}#${pr.number}: ${why}. ` +
     (canBypass
-      ? `${as} may bypass it: cast pr merge --admin, or Bypass protection and merge on the pull request page.`
+      ? `${as} may bypass it: swarm pr merge --admin, or Bypass protection and merge on the pull request page.`
       : `GitHub does not let ${as} bypass it.`)
   );
 }
@@ -896,7 +896,7 @@ export function heldMessage(
  * the caller asked to bypass (`bypass`, what `--admin` sends) and GitHub says
  * their identity may; without the ask it is refused here, so an admin's token
  * never skips a team's required checks by accident, from the page or from an
- * agent running `cast pr merge`.
+ * agent running `swarm pr merge`.
  */
 export const merge = action({
   args: {

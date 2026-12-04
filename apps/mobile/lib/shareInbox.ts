@@ -1,4 +1,4 @@
-// Images shared to Codecast from the iOS share sheet start a new session.
+// Images shared to Swarm from the iOS share sheet start a new session.
 //
 // The share extension (targets/share) leaves the files in the app group and
 // opens the app. Each time the app becomes active, signed in, this takes what
@@ -7,7 +7,7 @@
 
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import { shareInboxNative } from "@/modules/codecast-share-inbox";
+import { shareInboxNative } from "@/modules/swarm-share-inbox";
 import { openCompose } from "@/lib/compose";
 
 function takeShared() {

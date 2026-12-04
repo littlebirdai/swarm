@@ -1,5 +1,5 @@
 // Writes lib/line/__tests__/pipelines.fixture.generated.ts: two pipelines in the
-// contract's shape, parsed with the CLI's own parser. Codecast's own repo runs
+// contract's shape, parsed with the CLI's own parser. Swarm's own repo runs
 // the shipped `change` as is; an example repo runs a change flow it wrote whole.
 // Both release through the shipped line-deploy graph with their deploy targets.
 // The model tests read them.
@@ -17,7 +17,7 @@ import {
   flowNodeAttrOf,
   foldFlow,
   type FlowNodeIn,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import { readDeployTargets } from "../../../apps/cli/src/workspace/deployTargetsFile";
 import { shipSpec } from "../../../apps/cli/src/land/shipCheckout";
 import {
@@ -25,7 +25,7 @@ import {
   LINE_DEPLOY_STEPS,
   type LineDeployProfile,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 import type {
   Pipeline,
   PipelineFlow,
@@ -242,7 +242,7 @@ function codecast(): Pipeline {
     recent: { paths: [], commits: [], dropped: 0 },
     device_id: null,
     change,
-    release: release(lineDeployOf(read(".codecast/line.toml")), ROOT),
+    release: release(lineDeployOf(read(".swarm/line.toml")), ROOT),
   };
 }
 
@@ -295,18 +295,15 @@ live = "marker"
 
 function example(): Pipeline {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pipeline-example-"));
-  fs.mkdirSync(path.join(dir, ".codecast/flows"), { recursive: true });
-  fs.writeFileSync(path.join(dir, ".codecast/flows/change.cast"), EXAMPLE_FLOW);
-  fs.writeFileSync(
-    path.join(dir, ".codecast/deploy.toml"),
-    EXAMPLE_DEPLOY_TOML,
-  );
-  const g = parseWorkflowFile(path.join(dir, ".codecast/flows/change.cast"));
+  fs.mkdirSync(path.join(dir, ".swarm/flows"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".swarm/flows/change.swarm"), EXAMPLE_FLOW);
+  fs.writeFileSync(path.join(dir, ".swarm/deploy.toml"), EXAMPLE_DEPLOY_TOML);
+  const g = parseWorkflowFile(path.join(dir, ".swarm/flows/change.swarm"));
   const change = flowOf(
     "change",
     "Change",
     null,
-    ".codecast/flows/change.cast",
+    ".swarm/flows/change.swarm",
     g,
     (id) => {
       const n = g.nodes.get(id);

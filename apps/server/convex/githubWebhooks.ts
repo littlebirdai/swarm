@@ -1,7 +1,7 @@
 // GitHub webhook ingestion.
 //
 // One route stores every delivery (http.ts), and this file turns deliveries
-// into codecast state: pull request rows that mirror what GitHub knows, review
+// into swarm state: pull request rows that mirror what GitHub knows, review
 // and check history, commits linked back to the sessions that wrote them, one
 // git_event per thing that happened, and a wake for the session shepherding the
 // pull request.
@@ -48,8 +48,8 @@ import {
 } from "./deployTargetsCi";
 import { markCommitDirty } from "./lib/changesDirty";
 import { claimDrain, releaseDrain, renewDrain } from "./lib/drainMarker";
-import { checkLabel, repositoryOwner } from "@codecast/pull-requests/prRefs";
-import { parseReleaseTag } from "@codecast/changes/classify";
+import { checkLabel, repositoryOwner } from "@swarm/pull-requests/prRefs";
+import { parseReleaseTag } from "@swarm/changes/classify";
 import {
   patchPullRequest,
   firePrTrigger as fireTrigger,
@@ -75,15 +75,15 @@ import {
   shortSha,
 } from "./lib/gitRefs";
 import { committedSessionIds } from "./lib/prSessions";
-import { anchorFromDiffHunk } from "@codecast/comments";
+import { anchorFromDiffHunk } from "@swarm/comments";
 
 const MERGE_STATE_DELAY_MS = 15 * 1000;
 // A finished check changes whether GitHub will let the branch merge, but it
 // recomputes mergeable_state lazily: until something asks, the PR reads
-// "unstable" and `cast pr show` disagrees with itself. Asking shortly after the
+// "unstable" and `swarm pr show` disagrees with itself. Asking shortly after the
 // checks settle is what closes that gap.
 const CHECK_MERGE_STATE_DELAY_MS = 10 * 1000;
-// How long a review's webhook wake waits for codecast's own delivery of the
+// How long a review's webhook wake waits for swarm's own delivery of the
 // same review to the owning session (reviews.deliverSubmittedReview).
 const DIRECT_DELIVERY_GRACE_MS = 20 * 1000;
 
@@ -1233,16 +1233,16 @@ export const processReviewEvent = internalMutation({
           ? "changes_requested"
           : "review_submitted";
       const detail = `${author} ${stateWords}`;
-      // A reviewer with a codecast account may have sent this review through
-      // codecast, which hands it to the owning session itself and stamps the
+      // A reviewer with a swarm account may have sent this review through
+      // swarm, which hands it to the owning session itself and stamps the
       // row. This webhook can beat that stamp, so its wake waits a moment and
       // stands down if the session has already heard the review. Anyone else's
       // review wakes the session at once, as before.
-      const viaCodecast = await ctx.db
+      const viaSwarm = await ctx.db
         .query("users")
         .withIndex("by_github_username", (q) => q.eq("github_username", author))
         .first();
-      if (viaCodecast && ctx.scheduler) {
+      if (viaSwarm && ctx.scheduler) {
         await ctx.scheduler.runAfter(
           DIRECT_DELIVERY_GRACE_MS,
           internal.prShepherd.wake,
@@ -1269,7 +1269,7 @@ export const processReviewEvent = internalMutation({
  *
  * Shared by the immediate processor and the catch-up sweep, so both paths
  * produce the same rows, the same event and the same wake. Idempotent: a
- * comment we already hold (including one codecast itself posted, which stores
+ * comment we already hold (including one swarm itself posted, which stores
  * its GitHub id at mirror time) is skipped.
  */
 async function ingestReviewComment(ctx: any, payload: any): Promise<boolean> {
@@ -1278,7 +1278,7 @@ async function ingestReviewComment(ctx: any, payload: any): Promise<boolean> {
   if (!comment || !pullRequest) return false;
 
   // The legacy marker, from before mirrored comments stored their GitHub id.
-  if (comment.body?.includes("codecast_comment_id:")) return false;
+  if (comment.body?.includes("swarm_comment_id:")) return false;
 
   const repository: string = normalizeRepository(
     payload.repository?.full_name ?? pullRequest.base?.repo?.full_name,
@@ -1298,7 +1298,7 @@ async function ingestReviewComment(ctx: any, payload: any): Promise<boolean> {
   const rangeStart: number | undefined =
     comment.start_line ?? comment.original_start_line;
 
-  // A note codecast just submitted in a review may echo back before its GitHub
+  // A note swarm just submitted in a review may echo back before its GitHub
   // id was recorded here. The same words on the same line of the same pull
   // request from a row GitHub has no id for is that note: adopt it.
   const twin = (
@@ -1308,7 +1308,7 @@ async function ingestReviewComment(ctx: any, payload: any): Promise<boolean> {
       .collect()
   ).find(
     (row: any) =>
-      row.codecast_origin &&
+      row.swarm_origin &&
       !row.github_comment_id &&
       row.file_path === comment.path &&
       row.content === comment.body &&
@@ -1357,7 +1357,7 @@ async function ingestReviewComment(ctx: any, payload: any): Promise<boolean> {
     author_kind: "github" as const,
     author_avatar_url: comment.user?.avatar_url,
     conversation_id: pr.shepherd_conversation_id,
-    codecast_origin: false,
+    swarm_origin: false,
   });
 
   const author = comment.user?.login ?? "someone";
@@ -1964,7 +1964,7 @@ export { commitRecordedBy };
  * Sessions record every edit they make (file_changes), and a commit made from a
  * session stores a short hash there. Stored hashes are prefixes, so every stored
  * prefix of a full sha sorts inside [first seven chars, full sha] — the same
- * range scan `cast blame` uses. When no edit row names the sha, a branch that
+ * range scan `swarm blame` uses. When no edit row names the sha, a branch that
  * exactly one linkable session (lib/gitRefs.isConversationLinkable) is sitting
  * on is good enough evidence; two is not, so the commit stays unattributed.
  */
@@ -2146,7 +2146,7 @@ export const processPushEvent = internalMutation({
         message,
         branch,
       );
-      // A Codecast-Session trailer is the session's own word on which session
+      // A Swarm-Session trailer is the session's own word on which session
       // made the commit, so it beats every guess below. A push carries no
       // proof of who wrote the trailer, so it links only a session the team
       // may read, and replaces a link already on the row only when both name
@@ -2670,8 +2670,8 @@ export const postPRCommentIfNeeded = internalMutation({
       };
     }
 
-    const conversationUrl = `https://codecast.sh/conversation/${args.conversation_id}`;
-    const commentBody = `## 🎙️ Codecast Conversation\n\n**${conversation.title || "Untitled Conversation"}**\n\nThis PR was created during a Codecast session.\n\n[View full conversation →](${conversationUrl})`;
+    const conversationUrl = `https://swarm.littlebird.ai/conversation/${args.conversation_id}`;
+    const commentBody = `## 🎙️ Swarm Conversation\n\n**${conversation.title || "Untitled Conversation"}**\n\nThis PR was created during a Swarm session.\n\n[View full conversation →](${conversationUrl})`;
 
     try {
       void ctx.scheduler.runAfter(0, internal.githubApi.postPRComment, {
@@ -2824,7 +2824,7 @@ async function handleIssueCommentCreated(
     return false;
   }
 
-  if (comment.body?.includes("codecast_comment_id:")) {
+  if (comment.body?.includes("swarm_comment_id:")) {
     return false;
   }
 
@@ -2857,7 +2857,7 @@ async function handleIssueCommentCreated(
     updated_at: new Date(comment.updated_at).getTime(),
     author_github_username: comment.user.login,
     author_association: comment.author_association ?? undefined,
-    codecast_origin: false,
+    swarm_origin: false,
   });
 
   return true;

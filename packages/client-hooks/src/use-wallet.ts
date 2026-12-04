@@ -4,13 +4,13 @@
 // open writes nothing, so the query never re-runs for it; summaryAt applies
 // the rollover here on a clock that re-renders only at a period boundary.
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   periodAt,
   summaryAt,
   type WalletSummary,
-} from "@codecast/convex/convex/lib/wallet";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/convex/convex/lib/wallet";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useNowWhen } from "./use-now-when";
 import { useSyncCollection } from "./use-sync-collection";
 

@@ -1,7 +1,7 @@
 // A person's answers to a proposal's cards, as the agent reads them
 // (org-staffing.md S39). Re-exported from orgProposal.ts.
 
-import { proposalChangeRefId } from "@codecast/entities";
+import { proposalChangeRefId } from "@swarm/entities";
 
 /** "a, b and c" */
 export const andList = (xs: string[]) =>
@@ -40,7 +40,7 @@ export type OrgChangeReply = {
   at: number;
   by?: string;
 };
-/** The author's answer to a question on a change (`cast org revise --answer`). */
+/** The author's answer to a question on a change (`swarm org revise --answer`). */
 export type OrgChangeAnswer = { text: string; at: number };
 
 /** The word a surface shows for a verdict: `act` on the control before the

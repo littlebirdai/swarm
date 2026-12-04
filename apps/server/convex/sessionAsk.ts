@@ -1,10 +1,10 @@
-// `cast read <id> --ask "<question>"`: answer a question from ONE session,
+// `swarm read <id> --ask "<question>"`: answer a question from ONE session,
 // checking whether later messages revised the answer.
 //
 // The action runs where the model key lives, so the caller's machine needs
 // none. It:
 //   1. checks the question's length, the caller's access (askHead, the same
-//      rule as `cast read`) and the caller's rate, before any heavy read,
+//      rule as `swarm read`) and the caller's rate, before any heavy read,
 //   2. turns the question into search terms (its own words plus the model's),
 //   3. scans the session in byte-bounded steps (askScan), keeping a clipped
 //      line per message and which terms it mentions, so a whale never holds
@@ -15,17 +15,14 @@
 //   4. picks the lines to show under a character budget (selectAskContext:
 //      best matches, everything later on the same topic, the human's turns,
 //      the tail), and
-//   5. asks the model, which answers with `cast read` line citations.
+//   5. asks the model, which answers with `swarm read` line citations.
 // Both model calls are built by askTermsRequest and askAnswerRequest
 // (lib/sessionAsk.ts), the same builders the evals replay.
 
 import { action, internalAction, internalQuery } from "./functions";
 import type { ActionCtx } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import {
-  explainAskFailure,
-  type AskResult,
-} from "@codecast/sessions/sessionAsk";
+import { explainAskFailure, type AskResult } from "@swarm/sessions/sessionAsk";
 import { internal } from "./_generated/api";
 import { isNonEmptyMessage } from "./conversationSharing";
 import {
@@ -186,11 +183,11 @@ export const askRateMessage = (retryAfterMs: number | undefined) =>
 const ACCESS_ERRORS: Record<string, { code: string; message: string }> = {
   Unauthorized: {
     code: "UNAUTHENTICATED",
-    message: "Unauthorized: run `cast auth`",
+    message: "Unauthorized: run `swarm auth`",
   },
   "User not found": {
     code: "UNAUTHENTICATED",
-    message: "Unauthorized: run `cast auth`",
+    message: "Unauthorized: run `swarm auth`",
   },
   "Conversation not found": {
     code: "NOT_FOUND",

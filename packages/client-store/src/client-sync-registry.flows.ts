@@ -55,7 +55,7 @@ export const FLOW_SYNC_COLLECTIONS = {
   },
   // The viewer's checkouts' own flows (convex repoFlows.forCheckout), one row
   // per checkout as its machine reported it: the Ship picker puts a session's
-  // checkout's flows ahead of the shipped ones of the same slug, as `cast flow
+  // checkout's flows ahead of the shipped ones of the same slug, as `swarm flow
   // run` does there.
   repoFlows: {
     persistence: { kind: "collection", key: "repoFlows", idKind: "convex" },

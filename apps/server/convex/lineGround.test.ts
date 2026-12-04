@@ -21,8 +21,8 @@ import {
   GROUND_OUTPUT_SCHEMA,
   GROUND_PROJECT_FIELD,
   GROUND_PURPOSE,
-} from "@codecast/goals/goalsBrief";
-import { HEAD_OF_PEOPLE_HANDLE } from "@codecast/org/orgLead";
+} from "@swarm/goals/goalsBrief";
+import { HEAD_OF_PEOPLE_HANDLE } from "@swarm/org/orgLead";
 import {
   admissionWait,
   LINE_RUNS_PER_RUNNER,

@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { objectHref, personRefOf } from "../lib/entityLinks";
-import { weeklyCardAllowed } from "@codecast/usage/weeklyCard";
+import { weeklyCardAllowed } from "@swarm/usage/weeklyCard";
 
 function MenuItem({
   icon: Icon,
@@ -154,8 +154,8 @@ export function UserMenu() {
   const handleEnvSwitch = () => {
     const { pathname, search, hash } = window.location;
     const target = isLocal
-      ? `https://codecast.sh${pathname}${search}${hash}`
-      : `http://local.codecast.sh${pathname}${search}${hash}`;
+      ? `https://swarm.littlebird.ai${pathname}${search}${hash}`
+      : `http://local.swarm.littlebird.ai${pathname}${search}${hash}`;
     window.location.href = target;
   };
 

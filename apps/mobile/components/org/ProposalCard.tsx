@@ -19,12 +19,12 @@ import { Text, TextInput } from "@/components/Themed";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { findEntityInStore } from "@codecast/client-models/live-entities";
-import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
-import { useProposalChanges } from "@codecast/client-hooks/proposal-hooks";
-import { batchSendWords } from "@codecast/client-hooks/review-actions";
-import { ledgerLines, newRolesLedger } from "@codecast/team/role-online";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { findEntityInStore } from "@swarm/client-models/live-entities";
+import { useSyncOrgProposal } from "@swarm/client-hooks/use-sync-org-proposals";
+import { useProposalChanges } from "@swarm/client-hooks/proposal-hooks";
+import { batchSendWords } from "@swarm/client-hooks/review-actions";
+import { ledgerLines, newRolesLedger } from "@swarm/team/role-online";
 import {
   changeReply,
   fieldText,
@@ -32,7 +32,7 @@ import {
   subjectStatusWords,
   type RecordGroupCard,
   type SubjectCard,
-} from "@codecast/client-models/org/proposal-subjects";
+} from "@swarm/client-models/org/proposal-subjects";
 import {
   FIELD_ASKS,
   cardEntry,
@@ -49,17 +49,17 @@ import {
   type Proposal,
   type ProposalBatch,
   type SubjectAnswer,
-} from "@codecast/client-hooks/proposal-ledger-model";
+} from "@swarm/client-hooks/proposal-ledger-model";
 import {
   ORG_REPLY_WORDS,
   isOrgChangeApprovable,
   type OrgReplyVerdict,
-} from "@codecast/org/orgProposal";
-import type { ChangeField } from "@codecast/org/orgChangeWords";
+} from "@swarm/org/orgProposal";
+import type { ChangeField } from "@swarm/org/orgChangeWords";
 import type {
   OrgProposalChange,
   OrgProposalListRow,
-} from "@codecast/org/org-staffing-types";
+} from "@swarm/org/org-staffing-types";
 import { appAlert } from "@/lib/popups";
 
 /** The conversation whose send carries a proposal's answers, and whether this

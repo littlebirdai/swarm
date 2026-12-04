@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-scope-view-target";
+export * from "@swarm/client-hooks/use-scope-view-target";

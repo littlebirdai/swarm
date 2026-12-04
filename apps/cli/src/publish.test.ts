@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -297,7 +297,7 @@ describe("pathsToUpload", () => {
 });
 
 describe("showsManageLink", () => {
-  const url = "https://codecast.sh/a/abc";
+  const url = "https://swarm.littlebird.ai/a/abc";
   it("prints the owner link on the first publish only", () => {
     expect(showsManageLink({ url, manage_url: `${url}#o=k` })).toBe(true);
     expect(

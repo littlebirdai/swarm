@@ -8,8 +8,8 @@
 //  - an open role card's lists: the projects it leads and the open tasks in its area.
 // Each comes with a signature over exactly the fields it reads, so the chart
 // re-lays out when a line, a task or a message changes and never on a heartbeat.
-import { threadStateCardLine } from "@codecast/sessions/threadState";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { threadStateCardLine } from "@swarm/sessions/threadState";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import type { InboxSession } from "../../store/inboxStore";
 import type { Message } from "../../store/slices/messages-slice";
 import type { OrgSessionDetail, RoleOpenDetail } from "./orgCardModel";

@@ -16,7 +16,7 @@ import {
 } from "./lib/localModGrant";
 
 /**
- * The local tier of codecast mods (plan pl-839): the half of a mod that the
+ * The local tier of swarm mods (plan pl-839): the half of a mod that the
  * daemon runs on a machine the author owns. This module is the bridge between
  * that half and the app. A daemon fetches the local code of its user's
  * enabled mods (and runs each unless it is turned off for that machine),

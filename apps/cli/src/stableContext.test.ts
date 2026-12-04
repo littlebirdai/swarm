@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -359,7 +359,7 @@ describe("stable-context at session start", () => {
 
   test("a launch's block is rendered ahead and the hook prints it once with no process to start", async () => {
     const home = scratch();
-    const ccDir = path.join(home, ".codecast");
+    const ccDir = path.join(home, ".swarm");
     const cacheDir = path.join(ccDir, "stable-cache");
     globalThis.fetch = serve();
     await prepareLaunchStableContext(config, {
@@ -376,9 +376,9 @@ describe("stable-context at session start", () => {
       Bun.spawnSync(["/bin/bash", hook], {
         env: {
           HOME: home,
-          CODECAST_DIR: ccDir,
-          CODECAST_STABLE_MODE: "team",
-          CODECAST_CONVERSATION_ID: "jx7dddddddddddddddd",
+          SWARM_DIR: ccDir,
+          SWARM_STABLE_MODE: "team",
+          SWARM_CONVERSATION_ID: "jx7dddddddddddddddd",
           PATH: "/usr/bin:/bin",
         },
       }).stdout.toString();
@@ -390,7 +390,7 @@ describe("stable-context at session start", () => {
 
   test("a terminal start prints its folder's block from the script; resumes and exclusions take the full path", async () => {
     const home = scratch();
-    const ccDir = path.join(home, ".codecast");
+    const ccDir = path.join(home, ".swarm");
     const cacheDir = path.join(ccDir, "stable-cache");
     fs.mkdirSync(ccDir, { recursive: true });
     fs.writeFileSync(
@@ -412,7 +412,7 @@ describe("stable-context at session start", () => {
         // No codecast on PATH: only the folder's block can answer.
         env: {
           HOME: home,
-          CODECAST_DIR: ccDir,
+          SWARM_DIR: ccDir,
           PATH: "/usr/bin:/bin:/sbin",
           ...env,
         },
@@ -436,7 +436,7 @@ describe("stable-context at session start", () => {
     expect(
       run(
         { session_id: "s1", cwd: "/repo", source: "startup" },
-        { CODECAST_STABLE_EXCLUDE: "conversation1" },
+        { SWARM_STABLE_EXCLUDE: "conversation1" },
       ),
     ).toBe("");
     expect(
@@ -495,7 +495,7 @@ describe("stable-context at session start", () => {
 
   test("a session launched in a project gets its project block, in a workspace with no roles", async () => {
     const home = scratch();
-    const ccDir = path.join(home, ".codecast");
+    const ccDir = path.join(home, ".swarm");
     const cacheDir = path.join(ccDir, "stable-cache");
     globalThis.fetch = serve([], roleless);
     await prepareLaunchStableContext(config, {
@@ -510,9 +510,9 @@ describe("stable-context at session start", () => {
     const out = Bun.spawnSync(["/bin/bash", hook], {
       env: {
         HOME: home,
-        CODECAST_DIR: ccDir,
-        CODECAST_STABLE_MODE: "team",
-        CODECAST_CONVERSATION_ID: "jx7eeeeeeeeeeeeeeee",
+        SWARM_DIR: ccDir,
+        SWARM_STABLE_MODE: "team",
+        SWARM_CONVERSATION_ID: "jx7eeeeeeeeeeeeeeee",
         PATH: "/usr/bin:/bin",
       },
     }).stdout.toString();
@@ -583,7 +583,7 @@ describe("stable-context at session start", () => {
     expect(Buffer.byteLength(built!.text)).toBeLessThanOrEqual(
       STABLE_CONTEXT_BUDGET,
     );
-    expect(built!.text).toContain("The rest: cast project show pj-t1");
+    expect(built!.text).toContain("The rest: swarm project show pj-t1");
     expect(built!.text).toContain("<org-context");
   });
 
@@ -606,7 +606,7 @@ describe("stable-context at session start", () => {
 describe("stable-context SessionStart hook", () => {
   test("an explicit Claude Team/Solo opt-in installs a usable hook on an off-by-default machine", () => {
     scratchHome = fs.mkdtempSync(
-      path.join(os.tmpdir(), "codecast-stable-context-"),
+      path.join(os.tmpdir(), "swarm-stable-context-"),
     );
     restoreEnv = patchEnv({ HOME: scratchHome });
     const claudeDir = path.join(scratchHome, ".claude");
@@ -714,7 +714,7 @@ describe("stable-context SessionStart hook", () => {
 describe("per-client stable hook installers", () => {
   function freshHome(): string {
     scratchHome = fs.mkdtempSync(
-      path.join(os.tmpdir(), "codecast-stable-clients-"),
+      path.join(os.tmpdir(), "swarm-stable-clients-"),
     );
     restoreEnv = patchEnv({ HOME: scratchHome, XDG_CONFIG_HOME: undefined });
     return scratchHome;
@@ -743,7 +743,7 @@ describe("per-client stable hook installers", () => {
 
     const scriptPath = path.join(
       home,
-      ".codecast",
+      ".swarm",
       "hooks",
       "stable-feed-codex.sh",
     );
@@ -828,7 +828,7 @@ describe("per-client stable hook installers", () => {
 
     const scriptPath = path.join(
       home,
-      ".codecast",
+      ".swarm",
       "hooks",
       "stable-feed-cursor.sh",
     );
@@ -868,11 +868,11 @@ describe("per-client stable hook installers", () => {
 
     const scriptPath = path.join(
       home,
-      ".codecast",
+      ".swarm",
       "hooks",
       "stable-feed-opencode.sh",
     );
-    const pluginPath = path.join(ocDir, "plugins", "codecast-stable.js");
+    const pluginPath = path.join(ocDir, "plugins", "swarm-stable.js");
     const plugin = fs.readFileSync(pluginPath, "utf-8");
     expect(plugin).toContain("experimental.chat.system.transform");
     expect(plugin).toContain(JSON.stringify(scriptPath));
@@ -893,6 +893,6 @@ describe("per-client stable hook installers", () => {
     expect(fs.existsSync(path.join(home, ".codex"))).toBe(false);
     expect(fs.existsSync(path.join(home, ".cursor"))).toBe(false);
     expect(fs.existsSync(path.join(home, ".config", "opencode"))).toBe(false);
-    expect(fs.existsSync(path.join(home, ".codecast", "hooks"))).toBe(false);
+    expect(fs.existsSync(path.join(home, ".swarm", "hooks"))).toBe(false);
   });
 });

@@ -2,10 +2,7 @@ import { expect, test } from "bun:test";
 import net from "node:net";
 import { ConvexClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
-import {
-  MAX_CONCURRENT_MUTATIONS,
-  recoveringWebSocket,
-} from "@codecast/network";
+import { MAX_CONCURRENT_MUTATIONS, recoveringWebSocket } from "@swarm/network";
 import { bindConvexConnectionState } from "./convexConnectionState.js";
 
 test("a disconnected client's mutation backlog drains without another overload or losing writes", async () => {

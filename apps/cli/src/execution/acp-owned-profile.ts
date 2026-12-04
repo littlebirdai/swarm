@@ -1,14 +1,14 @@
 import {
   OWNED_RUNTIMES,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   ACP_PROFILES,
   ACP_PROVIDER_AGENTS,
   MIN_PROVIDER_VERSIONS,
   acpCommand,
   type AcpProviderAgent,
-} from "@codecast/provider-adapter";
+} from "@swarm/provider-adapter";
 import {
   checkOwnedVersion,
   versionStamp,

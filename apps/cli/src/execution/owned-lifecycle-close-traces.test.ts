@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import type { ProviderOwnedSession } from "@swarm/provider-adapter";
 import {
   closeOwnedProvider,
   startOwnedPilotSession,

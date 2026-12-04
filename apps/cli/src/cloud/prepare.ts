@@ -3,21 +3,21 @@
  * the manifest's secret files, and acquire an isolated worktree ON the host.
  *
  * One function, `prepareCloudHost`, is shared by every way a session can land
- * on the box — `cast spawn --cloud`, `cast fork --cloud`, `--subagent --cloud`
+ * on the box — `swarm spawn --cloud`, `swarm fork --cloud`, `--subagent --cloud`
  * and the web's "run in the cloud" (which a local daemon serves through
- * `cast cloud start`). Nothing here touches Convex: the transfer uses the
- * same SSH transport as `cast remote move`. Placement (the Convex
+ * `swarm cloud start`). Nothing here touches Convex: the transfer uses the
+ * same SSH transport as `swarm remote move`. Placement (the Convex
  * side) is `cloud.placeConversation`, called by the entry points after this.
  *
- * The worktree is acquired by the HOST's own `cast ws acquire`, from the same
- * `.codecast/workspace.toml`, so install runs there and ports are probed on
+ * The worktree is acquired by the HOST's own `swarm ws acquire`, from the same
+ * `.swarm/workspace.toml`, so install runs there and ports are probed on
  * the machine that will bind them — several spawns in one command get
  * distinct worktrees and non-colliding ports because the host allocates them.
  * A SHARED session (`--shared`, the composer's toggle) runs in the main
  * checkout instead: claimed in Convex first (cloud.claimSharedCheckout), then
  * `refreshCloudCheckout({ moveHead: true })` + `acquireRemoteRootCheckout`
  * (a fresh `codecast/cloud-<hex>` branch from origin/main and the host's
- * `cast ws root` for ports/install). Everything else is fetch-only.
+ * `swarm ws root` for ports/install). Everything else is fetch-only.
  *
  * Before the checkout is touched, `readyHostHome` brings the host's HOME up
  * to date: the agent logins and the tools they need (remote/agentAuth.ts,
@@ -26,7 +26,7 @@
  * agent config there, stamp-gated so an in-step host costs no ssh.
  */
 
-import type { CloudPlacementStep } from "@codecast/cloud-hosts/cloudPlacementProgress";
+import type { CloudPlacementStep } from "@swarm/cloud-hosts/cloudPlacementProgress";
 import { lastErrorLine, spawnSync } from "../proc.js";
 import { HOST_PATH_EXPORT } from "./syncSide.js";
 import * as path from "node:path";
@@ -108,11 +108,11 @@ import {
   type CheckoutOccupantRow,
   type CloudStartFrom,
   type CloudWorkspaceMode,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 export { refreshRemoteCheckout, type CloudSeed } from "./transfer.js";
 export type { HostGitState } from "./hostGit.js";
-export type { CloudStartFrom } from "@codecast/cloud-hosts/cloudWorkspace";
-export type { CloudWorkspaceMode } from "@codecast/cloud-hosts/cloudWorkspace";
+export type { CloudStartFrom } from "@swarm/cloud-hosts/cloudWorkspace";
+export type { CloudWorkspaceMode } from "@swarm/cloud-hosts/cloudWorkspace";
 export { ROOT_WORKSPACE_NAME } from "../workspace/lifecycle.js";
 
 /** The alive session holding the host's main checkout (cloud.hostSessions row). */
@@ -222,7 +222,7 @@ type Progress = (message: string) => void;
 
 export { remoteRepoPath } from "../remote/session-move.js";
 
-/** The box's codecast device id, read from its own `cast remote hosts` line. */
+/** The box's codecast device id, read from its own `swarm remote hosts` line. */
 export function readHostDeviceId(
   host: RemoteHost,
   run = ssh,
@@ -230,7 +230,7 @@ export function readHostDeviceId(
   try {
     const line = run(
       host,
-      `${HOST_PATH}; cast remote hosts 2>/dev/null | head -1`,
+      `${HOST_PATH}; swarm remote hosts 2>/dev/null | head -1`,
       60_000,
     );
     return /\(([0-9a-f-]{8,})\)/.exec(line)?.[1];
@@ -317,12 +317,12 @@ export async function mirrorForPrepare(
     } else {
       const hint =
         r.reason === "unprovisioned"
-          ? ` — cast hosts provision ${cloudId}`
+          ? ` — swarm hosts provision ${cloudId}`
           : r.reason === "other_device"
-            ? " — cast hosts sync --take-over to take it over"
+            ? " — swarm hosts sync --take-over to take it over"
             : r.reason === "other_home"
               ? " — the bundle was built for a different home directory than the host's"
-              : r.reason?.startsWith("host cast older")
+              : r.reason?.startsWith("host swarm older")
                 ? ` ${cloudId}`
                 : "";
       throw new Error(`${r.reason ?? "incomplete mirror"}${hint}`);
@@ -436,7 +436,7 @@ export interface PushAgentLoginsOptions {
 /**
  * Push the Claude credential and the agent auth bundle to a host, now and
  * synchronously (the prepare path, the wake commands, provisioning,
- * `cast hosts sync-auth`). Never throws: a host with the Claude login alone
+ * `swarm hosts sync-auth`). Never throws: a host with the Claude login alone
  * is still useful. Every skip, kept file and refusal is logged.
  */
 export function pushAgentLoginsNow(
@@ -466,11 +466,11 @@ export function pushAgentLoginsNow(
     claude,
   };
   if (!config?.user_id) {
-    log("agent logins not pushed: not logged in on this laptop — cast login");
+    log("agent logins not pushed: not logged in on this laptop — swarm login");
     return {
       ...base,
       pushed: false,
-      reason: "not logged in on this laptop — cast login",
+      reason: "not logged in on this laptop — swarm login",
       shipped: "",
     };
   }
@@ -604,12 +604,10 @@ export function toolsForPrepare(
         );
     if (report.mcpOverridesInvalid)
       log(
-        `host tools: the host's ~/.codecast/host-mcp-overrides.json did not parse (${report.mcpOverridesInvalid}); treated as empty`,
+        `host tools: the host's ~/.swarm/host-mcp-overrides.json did not parse (${report.mcpOverridesInvalid}); treated as empty`,
       );
     if (report.mcpOverridesWritten)
-      log(
-        "host tools: ~/.codecast/host-mcp-overrides.json rewritten on the host",
-      );
+      log("host tools: ~/.swarm/host-mcp-overrides.json rewritten on the host");
     return report;
   } catch (err) {
     log(
@@ -648,7 +646,7 @@ export interface ReadyHostHomeOptions {
   loginsDeps?: PushAgentLoginsOptions["deps"];
   toolsDeps?: ToolsForPrepareOptions["deps"];
   mirrorDeps?: MirrorForPrepareOptions["mirror"];
-  /** Injection for tests: the host cast step (default: hosts/updateHost castForPrepare). */
+  /** Injection for tests: the host swarm step (default: hosts/updateHost castForPrepare). */
   castStep?: (
     host: RemoteHost,
     platform: HostCastPlatform,
@@ -668,7 +666,7 @@ function hostFreeBytes(host: RemoteHost): number {
 
 export interface ReadyHostHomeReport {
   mirror: string;
-  /** The host cast step's line, when the host is one this laptop registered. */
+  /** The host swarm step's line, when the host is one this laptop registered. */
   cast?: string;
   /** Why the host is still behind this laptop's cast, when it could not be brought up (HostCastBehind). */
   castBehind?: string;
@@ -685,7 +683,7 @@ export interface ReadyHostHomeReport {
  * the device key, the mirrored identity and the read/write probe (see
  * cloud/hostGit.ts). Never throws — a host that cannot push is a host whose
  * pushes fall back to the laptop, not a lost session. Records what it found
- * in the registry (gitPubkey, gitAccess) so `cast hosts ls` can say it
+ * in the registry (gitPubkey, gitAccess) so `swarm hosts ls` can say it
  * without ssh, and names the fix when there is no push access.
  */
 export function gitForPrepare(
@@ -748,7 +746,7 @@ export function gitForPrepare(
     }
     if (!git.access.write && !git.app?.write)
       log(
-        `host has no push access to ${git.access.origin} (${noPushReason(git.access)}) — cast hosts key ${cloudId}`,
+        `host has no push access to ${git.access.origin} (${noPushReason(git.access)}) — swarm hosts key ${cloudId}`,
       );
   }
   if (entry) {
@@ -785,8 +783,8 @@ export function gitForPrepare(
 }
 
 /**
- * The cast step, first of the host-home steps: a host runs at least this
- * laptop's cast before anything starts there
+ * The swarm step, first of the host-home steps: a host runs at least this
+ * laptop's swarm before anything starts there
  * (hosts/updateHost castForPrepare, which throws HostCastBehind otherwise).
  * Only a host this laptop registered is one it provisions and so keeps
  * current; for any other this is undefined.
@@ -801,7 +799,7 @@ export async function readyHostCast(
     log: Progress,
   ) => string,
 ): Promise<string | undefined> {
-  // `cast remote move` knows a host by its address, not its id.
+  // `swarm remote move` knows a host by its address, not its id.
   const entry = readHosts().find(
     (h) => h.id === cloudId || h.address === cloudId,
   );
@@ -814,12 +812,12 @@ export async function readyHostCast(
 
 /**
  * The host-home steps every wake/prepare runs, in a fixed order, each
- * non-fatal and logged: (0) the host's cast brought up to this laptop's, so
+ * non-fatal and logged: (0) the host's swarm brought up to this laptop's, so
  * the host half of every later step is current, (1) agent logins (the Claude credential, the agent
  * auth bundle with the repo checkout as codex trust path, then the tools
  * the repo and the mirrored home need), (2) host git readiness, (3) the
- * home mirror. Callers: prepareCloudHost, `cast cloud wake`,
- * `cast hosts wake`, `cast hosts sync-auth`, provisionLinuxHost (with
+ * home mirror. Callers: prepareCloudHost, `swarm cloud wake`,
+ * `swarm hosts wake`, `swarm hosts sync-auth`, provisionLinuxHost (with
  * force), performMoveToRemote.
  */
 export async function readyHostHome(
@@ -833,12 +831,12 @@ export async function readyHostHome(
   const free = (opts.diskStep ?? hostFreeBytes)(host);
   if (Number.isFinite(free) && free < HOST_MIN_FREE_BYTES) {
     throw new Error(
-      `the host's disk is full (${(free / 1024 ** 2).toFixed(0)} MiB free): remove old worktrees there with cast ws ls and cast ws destroy`,
+      `the host's disk is full (${(free / 1024 ** 2).toFixed(0)} MiB free): remove old worktrees there with swarm ws ls and swarm ws destroy`,
     );
   }
   let logins: AgentLoginsReport | undefined;
   let tools: HostToolsReport | undefined;
-  // A host behind this laptop's cast does not stop the other steps (the next
+  // A host behind this laptop's swarm does not stop the other steps (the next
   // attempt needs them anyway); the report carries it, and what was about to
   // start there refuses on it (wakeCloudHost).
   let cast: string | undefined;
@@ -922,7 +920,7 @@ export interface PrepareCloudHostOptions {
   onProgress?: Progress;
   /** Each placement step as it begins (packages/cloud-hosts/src/cloudPlacementProgress). */
   onStep?: (step: CloudPlacementStep) => void;
-  /** Injection for tests: the host cast step (readyHostHome's castStep). */
+  /** Injection for tests: the host swarm step (readyHostHome's castStep). */
   castStep?: ReadyHostHomeOptions["castStep"];
 }
 
@@ -947,7 +945,7 @@ export async function wakeCloudHost(
   const deviceId = await learnHostDeviceId(up, host);
   if (!deviceId) {
     throw new Error(
-      `${up.id} runs no codecast daemon — provision it first: cast hosts provision ${up.id}`,
+      `${up.id} runs no codecast daemon — provision it first: swarm hosts provision ${up.id}`,
     );
   }
   const repoPath = remoteRepoPath(host, opts.repoRoot);
@@ -1081,11 +1079,11 @@ export function forgetHostCapabilities(): void {
 }
 
 /**
- * Does the host's `cast ws acquire` know `--start-point`? One `--help` over
- * ssh, remembered per address for the process. A host whose cast predates
+ * Does the host's `swarm ws acquire` know `--start-point`? One `--help` over
+ * ssh, remembered per address for the process. A host whose swarm predates
  * seeded worktrees gets origin/main with a visible reason instead of an
  * opaque commander error minutes into the prepare. Only an ANSWER is cached:
- * a probe that never ran (ssh refused, timed out, cast missing) throws, so a
+ * a probe that never ran (ssh refused, timed out, swarm missing) throws, so a
  * user who asked for their checkout never gets origin/main with a wrong
  * reason because the network blinked.
  */
@@ -1094,14 +1092,14 @@ export function hostSupportsStartPoint(host: RemoteHost): boolean {
   if (cached !== undefined) return cached;
   let help: string;
   try {
-    help = ssh(host, `${HOST_PATH}; cast ws acquire --help`, 60_000);
+    help = ssh(host, `${HOST_PATH}; swarm ws acquire --help`, 60_000);
   } catch (err) {
     const e = err as { stderr?: string | Buffer; message?: string };
     const detail = lastErrorLine(
       e.stderr?.toString() || e.message || String(err),
     );
     throw new Error(
-      `cannot check whether the host's cast supports seeded worktrees${detail ? `: ${detail}` : ""}`,
+      `cannot check whether the host's swarm supports seeded worktrees${detail ? `: ${detail}` : ""}`,
     );
   }
   const supported = help.includes("--start-point");
@@ -1115,7 +1113,7 @@ export function hostSupportsStartPoint(host: RemoteHost): boolean {
  * origin/main worktree at the host's refreshed head. `checkout` snapshots the
  * laptop tree; it degrades to origin/main, with the reason recorded, only
  * when the checkout cannot be a seed in principle (not a repo, no commits)
- * or the host's cast predates `--start-point`. Any other failure is fatal:
+ * or the host's swarm predates `--start-point`. Any other failure is fatal:
  * a user who asked for their checkout must not silently get origin/main.
  */
 export async function seedForHost(
@@ -1142,7 +1140,7 @@ export async function seedForHost(
   if (opts.startFrom === "origin_main") return originMain();
   if (!hostSupportsStartPoint(prepared.host)) {
     return originMain(
-      `host cast predates seeded worktrees — cast hosts provision ${prepared.cloud.id}`,
+      `host swarm predates seeded worktrees — swarm hosts provision ${prepared.cloud.id}`,
     );
   }
   try {
@@ -1156,8 +1154,8 @@ export async function seedForHost(
 
 /**
  * The laptop's pre-flight for the host's main checkout: who holds it, by the
- * shared occupancy rule over cloud.hostSessions. `cast remote move` and
- * `cast spawn --shared` ask before any transfer; the server re-checks
+ * shared occupancy rule over cloud.hostSessions. `swarm remote move` and
+ * `swarm spawn --shared` ask before any transfer; the server re-checks
  * authoritatively (claimSharedCheckout / performMoveSessionToDevice).
  */
 export async function fetchRootOccupant(
@@ -1210,7 +1208,7 @@ export function checkoutAloneProbe(
 
 /**
  * A signal guard for a CLI phase that mutates a row it must not strand: the
- * blocking ssh steps of `cast spawn --shared` run for minutes, and a Ctrl-C
+ * blocking ssh steps of `swarm spawn --shared` run for minutes, and a Ctrl-C
  * in the middle would otherwise exit with the pending claim intact (nothing
  * times a CLI park out). Armed, a SIGINT/SIGTERM/SIGHUP only records itself;
  * the caller asks `reason()` after each step and turns it into the error it
@@ -1264,7 +1262,7 @@ export type AcquiredRemoteWorkspace = RemoteWorkspace & {
 };
 
 /**
- * Acquire a worktree on the host with ITS `cast ws acquire --json`. Install
+ * Acquire a worktree on the host with ITS `swarm ws acquire --json`. Install
  * runs there (minutes on a cold node_modules), so the timeout is generous.
  *
  * The name is reserved first (stageCloudInputs). A `checkout` seed is then
@@ -1276,7 +1274,7 @@ export type AcquiredRemoteWorkspace = RemoteWorkspace & {
  * uncommitted work again. Any failure after the push drops the ref. An
  * `origin_main` seed (or none) pre-creates the branch from
  * `refs/remotes/origin/main` so the worktree's base is origin/main whatever
- * the root's HEAD is; `cast ws acquire` attaches to that branch.
+ * the root's HEAD is; `swarm ws acquire` attaches to that branch.
  */
 export async function acquireRemoteWorkspace(
   host: RemoteHost,
@@ -1307,7 +1305,7 @@ export async function acquireRemoteWorkspace(
   const failed = (result: ReturnType<typeof sshRun>): Error => {
     const detail = lastErrorLine(result.stderr);
     return new Error(
-      `cast ws acquire ${name} failed on the host (${result.signal ?? `exit ${result.status}`})${detail ? `: ${detail}` : ""}; workspace retained for inspection`,
+      `swarm ws acquire ${name} failed on the host (${result.signal ?? `exit ${result.status}`})${detail ? `: ${detail}` : ""}; workspace retained for inspection`,
     );
   };
   let ws: RemoteWorkspace;
@@ -1316,7 +1314,7 @@ export async function acquireRemoteWorkspace(
     effective = pushLaptopSeed(host, seedCwd, repoPath, name, seed);
     try {
       const result = sshRun(
-        `${HOST_PATH}; export CODECAST_CLOUD_WORKSPACE=1; cd ${shq(repoPath)} && cast ws acquire ${shq(name)} ${acquireArgs} --branch ${shq(names.primary)}${names.alt ? ` --alt-branch ${shq(names.alt)}` : ""} --start-point ${shq(effective.ref!)}`,
+        `${HOST_PATH}; export SWARM_CLOUD_WORKSPACE=1; cd ${shq(repoPath)} && swarm ws acquire ${shq(name)} ${acquireArgs} --branch ${shq(names.primary)}${names.alt ? ` --alt-branch ${shq(names.alt)}` : ""} --start-point ${shq(effective.ref!)}`,
       );
       if (result.error || result.status !== 0) throw failed(result);
       ws = parseAcquireOutput(name, result.stdout);
@@ -1327,7 +1325,7 @@ export async function acquireRemoteWorkspace(
     }
   } else {
     const result = sshRun(
-      `${HOST_PATH}; export CODECAST_CLOUD_WORKSPACE=1; cd ${shq(repoPath)} && git branch --no-track ${shq(`codecast/${name}`)} refs/remotes/origin/main 2>/dev/null || true; cast ws acquire ${shq(name)} ${acquireArgs}`,
+      `${HOST_PATH}; export SWARM_CLOUD_WORKSPACE=1; cd ${shq(repoPath)} && git branch --no-track ${shq(`codecast/${name}`)} refs/remotes/origin/main 2>/dev/null || true; swarm ws acquire ${shq(name)} ${acquireArgs}`,
     );
     if (result.error || result.status !== 0) throw failed(result);
     ws = parseAcquireOutput(name, result.stdout);
@@ -1362,7 +1360,7 @@ function originMainHead(host: RemoteHost, repoPath: string): string {
  * The SHARED counterpart of acquireRemoteWorkspace, run only AFTER the Convex
  * claim: check out a fresh per-session branch from origin/main in the main
  * checkout, stage the laptop's secret files under the reserved
- * `shared-checkout` record, and run the host's `cast ws root` there (ports,
+ * `shared-checkout` record, and run the host's `swarm ws root` there (ports,
  * the secret copies overwriting the root's, install). The tracked manifest is
  * never written into the root; setup that dirties the tree fails the
  * placement naming the files, so the fix lands upstream (commit the lockfile)
@@ -1409,7 +1407,7 @@ export async function acquireRemoteRootCheckout(
     [
       ...sshBase(host),
       sshDestination(host),
-      `${HOST_PATH}; cd ${q} && cast ws root --input-root ${shq(inputRoot)} --json`,
+      `${HOST_PATH}; cd ${q} && swarm ws root --input-root ${shq(inputRoot)} --json`,
     ],
     {
       encoding: "utf-8",
@@ -1420,28 +1418,28 @@ export async function acquireRemoteRootCheckout(
     },
   );
   if (result.error || result.status !== 0) {
-    // Only commander's own refusal (or no cast at all, 127) means an old
+    // Only commander's own refusal (or no swarm at all, 127) means an old
     // host; any other failure is reported as itself, with its last line.
     if (
       result.status === 127 ||
       /error: unknown command/i.test(result.stderr ?? "")
     ) {
       throw new Error(
-        `host cast predates shared checkouts — re-provision it: cast hosts provision ${host.address}`,
+        `host swarm predates shared checkouts — re-provision it: swarm hosts provision ${host.address}`,
       );
     }
     const detail = lastErrorLine(result.stderr);
     throw new Error(
-      `cast ws root failed on the host (${result.signal ?? `exit ${result.status}`})${detail ? `: ${detail}` : ""}; the checkout is on ${branch} for inspection`,
+      `swarm ws root failed on the host (${result.signal ?? `exit ${result.status}`})${detail ? `: ${detail}` : ""}; the checkout is on ${branch} for inspection`,
     );
   }
   const ws = parseAcquireOutput(ROOT_WORKSPACE_NAME, result.stdout);
-  // `cast ws root` prints the checkout's real path; stageCloudInputs has
+  // `swarm ws root` prints the checkout's real path; stageCloudInputs has
   // already refused a symlink anywhere in repoPath, so the two agree unless
   // the host answered for another repo.
   if (ws.path !== repoPath)
     throw new Error(
-      `cast ws root on the host reported ${ws.path}, not the checkout ${repoPath}`,
+      `swarm ws root on the host reported ${ws.path}, not the checkout ${repoPath}`,
     );
   const status = spawnSync(
     "ssh",
@@ -1483,7 +1481,7 @@ export async function acquireRemoteRootCheckout(
 
 /**
  * Make a checkout a move just pushed runnable where it landed: the host's own
- * `cast ws root` over it (the manifest's secret files, install, generate), the
+ * `swarm ws root` over it (the manifest's secret files, install, generate), the
  * step a shared placement runs, so the moved session finds its dependencies
  * instead of a tree with no node_modules. The move carried the gitignored
  * secret files already, so no input snapshot is staged. Never throws: the
@@ -1499,7 +1497,7 @@ export function readyMovedCheckout(
     [
       ...sshBase(host),
       sshDestination(host),
-      `${HOST_PATH}; cd ${shq(remoteRoot)} && cast ws root --skip-browser --json`,
+      `${HOST_PATH}; cd ${shq(remoteRoot)} && swarm ws root --skip-browser --json`,
     ],
     {
       encoding: "utf-8",
@@ -1510,17 +1508,17 @@ export function readyMovedCheckout(
     },
   );
   if (!r.error && r.status === 0)
-    return "its setup ran there (cast ws root: secret files, dependencies installed)";
+    return "its setup ran there (swarm ws root: secret files, dependencies installed)";
   const detail =
     lastErrorLine(String(r.stderr ?? "")) ??
     (r.error ? r.error.message : `exit ${r.status}`);
-  return `its setup FAILED there (cast ws root: ${detail}); install its dependencies before typechecking or starting a dev server`;
+  return `its setup FAILED there (swarm ws root: ${detail}); install its dependencies before typechecking or starting a dev server`;
 }
 
 /**
  * Drop a worktree this laptop just acquired on the host but could not place
  * (the row was re-pointed or re-parked while the ssh ran). Best-effort: the
- * host's `cast ws destroy` runs teardown, removes the worktree and its state;
+ * host's `swarm ws destroy` runs teardown, removes the worktree and its state;
  * a failure is reported, never thrown — the placement refusal is the outcome
  * the caller prints, and an orphan is cheaper than a crashed child.
  */
@@ -1534,7 +1532,7 @@ export function releaseRemoteWorkspace(
     [
       ...sshBase(host),
       sshDestination(host),
-      `${HOST_PATH}; cd ${shq(repoPath)} && cast ws destroy ${shq(name)}`,
+      `${HOST_PATH}; cd ${shq(repoPath)} && swarm ws destroy ${shq(name)}`,
     ],
     {
       encoding: "utf-8",
@@ -1549,14 +1547,14 @@ export function releaseRemoteWorkspace(
       (result.stderr || result.stdout || "").trim().split("\n").pop() ?? "";
     return {
       removed: false,
-      error: `cast ws destroy ${name} failed on the host (${result.signal ?? `exit ${result.status}`})${detail ? `: ${detail}` : ""}`,
+      error: `swarm ws destroy ${name} failed on the host (${result.signal ?? `exit ${result.status}`})${detail ? `: ${detail}` : ""}`,
     };
   }
   return { removed: true };
 }
 
 /**
- * The workspace from `cast ws acquire --json` output. Install output may
+ * The workspace from `swarm ws acquire --json` output. Install output may
  * precede the JSON line (bun prints to stdout), so the LAST line that looks
  * like JSON is the answer. A broken contract is an error, not a workspace.
  */
@@ -1567,15 +1565,17 @@ export function parseAcquireOutput(name: string, out: string): RemoteWorkspace {
     .reverse()
     .find((l) => l.trimStart().startsWith("{"));
   if (!line)
-    throw new Error(`cast ws acquire ${name} printed no JSON on the host`);
+    throw new Error(`swarm ws acquire ${name} printed no JSON on the host`);
   let ws;
   try {
     ws = JSON.parse(line);
   } catch {
-    throw new Error(`cast ws acquire ${name} printed invalid JSON on the host`);
+    throw new Error(
+      `swarm ws acquire ${name} printed invalid JSON on the host`,
+    );
   }
   if (ws.name !== name)
-    throw new Error(`cast ws acquire ${name} returned a different workspace`);
+    throw new Error(`swarm ws acquire ${name} returned a different workspace`);
   if (
     ws.state !== "ready" ||
     ws.contract?.ok !== true ||
@@ -1608,7 +1608,7 @@ export function parseAcquireOutput(name: string, out: string): RemoteWorkspace {
     )
   ) {
     throw new Error(
-      `cast ws acquire ${name} returned invalid workspace fields`,
+      `swarm ws acquire ${name} returned invalid workspace fields`,
     );
   }
   return {

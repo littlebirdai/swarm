@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/follower-key-residency";
+export * from "@swarm/client-store/follower-key-residency";

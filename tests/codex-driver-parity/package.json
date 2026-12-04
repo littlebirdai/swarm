@@ -1,15 +1,15 @@
 {
-  "name": "@codecast/test-codex-driver-parity",
+  "name": "@swarm/test-codex-driver-parity",
   "private": true,
   "scripts": {
     "test": "bun test"
   },
   "devDependencies": {
-    "@codecast/agent-clients": "workspace:*",
-    "@codecast/edge-client": "workspace:*",
-    "@codecast/edge-contract": "workspace:*",
-    "@codecast/provider-adapter": "workspace:*",
-    "@codecast/provider-contract": "workspace:*",
-    "@codecast/test-helpers": "workspace:*"
+    "@swarm/agent-clients": "workspace:*",
+    "@swarm/edge-client": "workspace:*",
+    "@swarm/edge-contract": "workspace:*",
+    "@swarm/provider-adapter": "workspace:*",
+    "@swarm/provider-contract": "workspace:*",
+    "@swarm/test-helpers": "workspace:*"
   }
 }

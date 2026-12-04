@@ -1,9 +1,9 @@
 import { outboxActionRowKeys } from "./persistence/outbox-action-rows";
 import { revalidateDroppedDocArchive } from "./doc-detail-cache";
 import { getStorePersistence } from "./store-persistence";
-// Codecast's binding of the @platform/engine middleware. The engine owns the
+// Swarm's binding of the @platform/engine middleware. The engine owns the
 // mechanics (mutative drafts, auto-pending, the durable dispatch outbox, the
-// storage watchdog, receipt envelopes); everything codecast-shaped — the sync
+// storage watchdog, receipt envelopes); everything swarm-shaped — the sync
 // registry, the view-motion guard, must-deliver actions, create continuations —
 // is injected here through PlatformConfig. The exported surface is unchanged:
 // consumers keep importing from this module.
@@ -616,9 +616,9 @@ const UNDO_CONFIG: UndoConfig = {
 
 // The middleware reads only `registry` and the hook fields from this config.
 // dbName/dbVersion/syncRegistry belong to the persistence and sync stages of
-// the engine, which codecast still wires through its own idbCache/inboxStore —
+// the engine, which swarm still wires through its own idbCache/inboxStore —
 // they are placeholders until those layers move over too.
-const CODECAST_PLATFORM_CONFIG: PlatformConfig = {
+const SWARM_PLATFORM_CONFIG: PlatformConfig = {
   dbName: "codecast",
   dbVersion: 0,
   registry: CLIENT_SYNC_REGISTRY as any,
@@ -654,14 +654,10 @@ export function mutativeMiddleware(
   config: any,
   opts?: Omit<MiddlewareOptions, "registryMaps">,
 ): any {
-  const middleware = engineMutativeMiddleware(
-    config,
-    CODECAST_PLATFORM_CONFIG,
-    {
-      ...opts,
-      registryMaps: REGISTRY_MAPS,
-    },
-  );
+  const middleware = engineMutativeMiddleware(config, SWARM_PLATFORM_CONFIG, {
+    ...opts,
+    registryMaps: REGISTRY_MAPS,
+  });
   return (set: any, get: any, api: any) =>
     middleware(
       (next: any, replace?: boolean) => {

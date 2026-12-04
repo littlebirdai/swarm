@@ -1,4 +1,4 @@
-// `cast mdm`: what an organization's device management decides on this
+// `swarm mdm`: what an organization's device management decides on this
 // machine, and enrolling it into the team its profile names. The policy itself
 // is resolved by config/managedPolicy.ts; this is the report and the
 // enrollment request. index.ts registers the command, because enrolling ends
@@ -14,7 +14,7 @@ import {
   type EnrollRequest,
   type EnrollResponse,
   type PolicySource,
-} from "@codecast/policy/managedPolicy";
+} from "@swarm/policy/managedPolicy";
 import type { Config } from "./config/types.js";
 import {
   effectivePolicy,
@@ -33,7 +33,7 @@ export interface MdmStatus {
   enrollment: NonNullable<Config["managed_enrollment"]> | null;
   signed_in: boolean;
   policy: Array<{ key: string; name: string; value: unknown; source: string }>;
-  /** The binary is the organization's (Codecast.pkg): updates come from the MDM. */
+  /** The binary is the organization's (Swarm.pkg): updates come from the MDM. */
   managed_install: boolean;
 }
 
@@ -126,7 +126,7 @@ export function formatMdmStatus(s: MdmStatus): string {
   return lines.join("\n");
 }
 
-/** What `cast mdm enroll` should do next on this machine. */
+/** What `swarm mdm enroll` should do next on this machine. */
 export type EnrollStep =
   | { kind: "unmanaged" }
   | { kind: "invalid_token" }

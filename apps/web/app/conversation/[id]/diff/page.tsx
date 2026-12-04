@@ -1,10 +1,10 @@
 import { useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useWatchEffect } from "../../../../hooks/useWatchEffect";
 import { AuthGuard } from "../../../../components/AuthGuard";
 import { DashboardLayout } from "../../../../components/DashboardLayout";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ConversationDiffLayout } from "../../../../components/ConversationDiffLayout";
 import type { ConversationData } from "../../../../components/conversation/types";
 import { useConversationMessages } from "../../../../hooks/use-conversation-messages";

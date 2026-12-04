@@ -161,16 +161,16 @@ test("a same-origin page that retitles itself is followed until it unloads", asy
   }
 });
 
-test("a codecast address is framed as a pane's page; every other address as it stands", async () => {
+test("a swarm address is framed as a pane's page; every other address as it stands", async () => {
   // The app inside the frame reads this flag once, at boot, and draws the
   // route without its own nav rail, tab bar and session rail (PANE_EMBED).
   answer = "refuse";
-  const app = mount("https://codecast.sh/inbox");
+  const app = mount("https://swarm.littlebird.ai/inbox");
   try {
     await app.render();
     await wait(50);
     expect(app.container.querySelector("iframe")!.getAttribute("src")).toBe(
-      "https://codecast.sh/inbox?embed=1",
+      "https://swarm.littlebird.ai/inbox?embed=1",
     );
   } finally {
     await act(() => app.root.unmount());

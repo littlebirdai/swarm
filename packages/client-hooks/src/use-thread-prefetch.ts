@@ -1,10 +1,10 @@
 import { useCallback, useEffect } from "react";
 import { useConvex, type ConvexReactClient } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { ingestChatPage } from "./ingest-chat-page";
-import { isConvexId } from "@codecast/entities";
-import { threadsMissingReplies } from "@codecast/client-models/thread-prefetch";
+import { isConvexId } from "@swarm/entities";
+import { threadsMissingReplies } from "@swarm/client-models/thread-prefetch";
 
 // One-shot thread fetches (lib/threadPrefetch says which), shared by every
 // caller: a root is asked for once at a time, and again only after its last

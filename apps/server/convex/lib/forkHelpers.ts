@@ -3,7 +3,7 @@ import { Doc, Id } from "../_generated/dataModel";
 import {
   AGENT_CLIENTS,
   agentForksNatively,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { assignConversationToBucketForUser } from "../buckets";
 
 // A fork continues the same thread of work, so it inherits the FORKER's label

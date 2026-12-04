@@ -1,5 +1,5 @@
 /**
- * The single source of truth for the on-disk `~/.codecast/config.json` shape.
+ * The single source of truth for the on-disk `~/.swarm/config.json` shape.
  *
  * Two processes write this file through what used to be three separately-declared
  * `Config` interfaces — daemon.ts, index.ts, and claudeWrapper.ts. They had
@@ -10,15 +10,15 @@
  * module declares that union once so every reader sees a faithful superset and no
  * writer can quietly strip a field another process depends on.
  *
- * Every field is optional: the file is built incrementally across `cast auth`,
+ * Every field is optional: the file is built incrementally across `swarm auth`,
  * onboarding, feature toggles, and server round-trips, so any subset may be
  * present on disk at a given moment.
  */
 
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
-import type { VaultInfo } from "@codecast/vault/vaultProtocol";
-import type { CloudSessionSyncField } from "@codecast/agent-clients/cloudSessionSync";
-import type { HeartbeatTeamPolicy } from "@codecast/policy/managedPolicy";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
+import type { VaultInfo } from "@swarm/vault/vaultProtocol";
+import type { CloudSessionSyncField } from "@swarm/agent-clients/cloudSessionSync";
+import type { HeartbeatTeamPolicy } from "@swarm/policy/managedPolicy";
 import { policyRefusal } from "./managedPolicy.js";
 
 /** Per-client extra default CLI params (flag name → value), keyed by client id. */
@@ -62,11 +62,11 @@ export interface Config extends CloudSessionSyncSettings {
   // Explicit name for THIS machine, replacing the derived "macOS - <hostname>".
   // Set it on a provisioned box whose hostname is a UUID (a Scaleway Mac reads as
   // "macOS - 36563bd2-..." otherwise). Read by deviceLabel() in remote/device.ts;
-  // CODECAST_DEVICE_LABEL overrides it for one-off runs.
+  // SWARM_DEVICE_LABEL overrides it for one-off runs.
   device_label?: string;
 
   // --- Sync scope ---
-  // Cursor chat sync (`cast cursor on|off`). Unset = auto: on where the OS
+  // Cursor chat sync (`swarm cursor on|off`). Unset = auto: on where the OS
   // doesn't gate app data, and on macOS only once a prior run recorded the
   // TCC grant — the daemon never triggers the "access data from other apps"
   // prompt at login on its own (see cursorWatcherDecision).
@@ -80,7 +80,7 @@ export interface Config extends CloudSessionSyncSettings {
   // --- Managed policy (config/managedPolicy.ts) ---
   /** Mirrored from the heartbeat: the team policy that applies to this device. Absent when none does. */
   team_policy?: HeartbeatTeamPolicy;
-  /** Written by `cast mdm enroll` once the server accepts the profile's token; token_prefix tells a rotated token apart. */
+  /** Written by `swarm mdm enroll` once the server accepts the profile's token; token_prefix tells a rotated token apart. */
   managed_enrollment?: {
     enrollment_id: string;
     team_id: string;
@@ -109,7 +109,7 @@ export interface Config extends CloudSessionSyncSettings {
   agent_default_params?: AgentDefaultParams;
 
   // Managed provider API keys (pl-207) live in their OWN 0600 file
-  // (~/.codecast/provider-keys.json, see providerKeyStore.ts) — NOT here — because
+  // (~/.swarm/provider-keys.json, see providerKeyStore.ts) — NOT here — because
   // config.json carries device-specific fields that must not travel between
   // machines, whereas the key store is a per-user secret that syncs device→device.
 
@@ -118,7 +118,7 @@ export interface Config extends CloudSessionSyncSettings {
   // rate-limit reset credits instead of moving the machine to another account?
   // Default OFF: a credit is a finite thing the human earned, and redeeming one
   // is not reversible, so nothing spends it on their behalf until they opt in.
-  // `cast accounts codex reset-credit` (a person typing a command) is unaffected.
+  // `swarm accounts codex reset-credit` (a person typing a command) is unaffected.
   codex_reset_credit_auto?: boolean;
 
   // --- Update behavior ---
@@ -126,13 +126,13 @@ export interface Config extends CloudSessionSyncSettings {
   // the daemon updating the desktop app out-of-band, default: on). Both are real
   // writers of this same file, so both fields live here.
   // Off stops every update nobody asked for at that moment: the check any
-  // cast command runs, the daemon's minimum version floor, and the watchdog's
-  // upgrade. `cast update` and the web's Update button still work.
+  // swarm command runs, the daemon's minimum version floor, and the watchdog's
+  // upgrade. `swarm update` and the web's Update button still work.
   auto_update?: boolean;
   desktop_auto_update?: boolean;
 
   // --- Harness ---
-  // Codecast's Claude Code hooks (HARNESS_HOOKS in @codecast/agent-clients/harnessHooks).
+  // Swarm's Claude Code hooks (HARNESS_HOOKS in @swarm/agent-clients/harnessHooks).
   // Unset means on. False removes them and keeps every refresh from putting
   // them back (harnessHooksInstall.ts).
   hooks_enabled?: boolean;
@@ -154,11 +154,11 @@ export interface Config extends CloudSessionSyncSettings {
   visual_version?: string;
   orch_enabled?: boolean;
   orch_version?: string;
-  /** Set when this machine is linked to an account (cast login, cast auth):
+  /** Set when this machine is linked to an account (swarm login, swarm auth):
    *  the daemon's next start uploads every transcript on disk, past the usual
    *  7 day sweep, then clears it (daemon.ts runHistoryImport). */
   history_import_pending?: boolean;
-  /** The cast-* skills snippet (`cast install skills`). */
+  /** The cast-* skills snippet (`swarm install skills`). */
   skills_enabled?: boolean;
   skills_version?: string;
   publish_enabled?: boolean;
@@ -178,14 +178,14 @@ export interface Config extends CloudSessionSyncSettings {
   computer_version?: string;
   check_enabled?: boolean;
   check_version?: string;
-  // Machine-wide site allowlist for `cast browser` — origins agents may
-  // navigate to, unioned with any project list in .codecast/workspace.toml
+  // Machine-wide site allowlist for `swarm browser` — origins agents may
+  // navigate to, unioned with any project list in .swarm/workspace.toml
   // [browser].allow. Undefined = no policy. See browser/policy.ts.
   browser_allow?: string[];
-  // Automatic failure context for `cast browser` steps (console errors, failed
+  // Automatic failure context for `swarm browser` steps (console errors, failed
   // requests, screenshot printed when a step fails). "off" disables it
   // machine-wide; anything else (or unset) leaves it on. Set via
-  // `cast config browser_capture off`; `--no-capture` overrides per command.
+  // `swarm config browser_capture off`; `--no-capture` overrides per command.
   browser_capture?: string;
   chat_enabled?: boolean;
   chat_version?: string;
@@ -213,7 +213,7 @@ export interface Config extends CloudSessionSyncSettings {
   // How much of each capability the installed sections carry: "full" (the
   // default) writes the whole guide into CLAUDE.md, "stub" writes what the
   // capability is and when to reach for it and leaves the flags to
-  // `cast guide <topic>`. Set by `cast install --stubs` / `--full`; every
+  // `swarm guide <topic>`. Set by `swarm install --stubs` / `--full`; every
   // section writer reads it (snippets.ts) so a refresh keeps the mode.
   guidance_mode?: "full" | "stub";
 
@@ -249,12 +249,12 @@ export interface Config extends CloudSessionSyncSettings {
   // monitor only measures on macOS, so on other platforms only the cap above
   // does anything. Only a working agent status restarts the clock; a CPU blip
   // on a resting session pauses it for that tick (nextAwakeIdleMs). The clock
-  // survives daemon restarts and machine sleep through ~/.codecast/awake-idle.json:
+  // survives daemon restarts and machine sleep through ~/.swarm/awake-idle.json:
   // a session keeps its banked idle when its transcript has not changed since
   // the snapshot, and starts from zero when it has. 0 or absent = no idle bar.
   //
   // The daemon reads both knobs from the config it loaded at boot, so editing
-  // them here changes nothing until the daemon restarts (`cast restart`).
+  // them here changes nothing until the daemon restarts (`swarm restart`).
   hibernate_idle_ms?: number;
   // Report what the two knobs above WOULD park, and park nothing. The safe way
   // to turn hibernation on: set the real values with this true, read the
@@ -273,30 +273,30 @@ export interface Config extends CloudSessionSyncSettings {
   // OS-chosen, self-discovered from the server's announce line).
   opencode_server?: { enabled?: boolean; port?: number };
 
-  // --- Browser (`cast browser`, browser/autoShot.ts) ---
+  // --- Browser (`swarm browser`, browser/autoShot.ts) ---
   // Automatic screenshots after page-changing browser commands, so a browsing
-  // thread self-documents. Absent → ON; `cast browser shots off` sets false.
+  // thread self-documents. Absent → ON; `swarm browser shots off` sets false.
   // human_input: paced, curved pointer and key input on the real Chrome
   // (browser/humanInput.ts). Absent → off, except on a tab where a bot check
   // was seen; true turns it on for the machine.
   browser?: { auto_shots?: boolean; human_input?: boolean };
 
-  // --- Vaults (index.ts `cast files`, daemon /vault/* routes) ---
+  // --- Vaults (index.ts `swarm files`, daemon /vault/* routes) ---
   // Directories of markdown the user registered for browsing over the loopback
   // bridge. Managed through vault/vaultRegistry.ts — never hand-edited elsewhere,
   // since the id is derived from the root path.
   vaults?: VaultInfo[];
   /** Project roots the user removed from the vault picker. Discovery would
-   *  otherwise re-offer them on the next listing — `cast files rm` has to mean
+   *  otherwise re-offer them on the next listing — `swarm files rm` has to mean
    *  something for a vault nobody added by hand. */
   vaults_hidden?: string[];
 
   // --- Cloud home mirror (cloud/mirror) ---
   // Ship this laptop's instruction files and agent config (~/.claude, ~/.codex,
   // ~/.grok, ~/.gemini, ~/.agents, ~/.config/opencode, an allowlisted
-  // ~/.gitconfig) to every reachable cloud host. Default ON; `cast config
+  // ~/.gitconfig) to every reachable cloud host. Default ON; `swarm config
   // cloud_mirror_enabled false` stops the daemon ticks and the spawn-time push.
-  // `cast config` stores strings, so readers tolerate "false" as well.
+  // `swarm config` stores strings, so readers tolerate "false" as well.
   cloud_mirror_enabled?: boolean;
   // Comma-separated $HOME-relative globs to leave out (same convention as
   // excluded_paths): `.claude/skills/private-*,.codex/prompts/**`.
@@ -311,18 +311,18 @@ export interface Config extends CloudSessionSyncSettings {
   sync_always?: string;
   sync_never?: string;
 
-  // --- Codecast-Session trailer (sessionTrailer.ts) ---
-  // Default ON: the PreToolUse hook adds a Codecast-Session trailer to each
-  // git commit an agent runs. `cast config session_trailer false` turns it
+  // --- Swarm-Session trailer (sessionTrailer.ts) ---
+  // Default ON: the PreToolUse hook adds a Swarm-Session trailer to each
+  // git commit an agent runs. `swarm config session_trailer false` turns it
   // off on this machine; `git config codecast.sessionTrailer false` in one
-  // repository, CODECAST_SESSION_TRAILER=0 in one environment.
+  // repository, SWARM_SESSION_TRAILER=0 in one environment.
   session_trailer?: boolean;
 
-  // --- Queue limits (cast queue lists every queue) ---
-  // How many `cast spawn --subagent` workers one session (default 10) and this
+  // --- Queue limits (swarm queue lists every queue) ---
+  // How many `swarm spawn --subagent` workers one session (default 10) and this
   // machine (default 24) run at once; a spawn past either waits in a queue
   // (packages/agent-clients/src/subagentFleet.ts). Also the default `--max` of
-  // `cast plan orchestrate` and `autopilot`.
+  // `swarm plan orchestrate` and `autopilot`.
   subagents?: { per_session?: number; per_machine?: number };
   // Typecheck watchers start while their learned memory fits in what the
   // machine has free now, never above its total minus `check.reserve_gb`
@@ -330,7 +330,7 @@ export interface Config extends CloudSessionSyncSettings {
   // `check.per_machine` (default 16), with a few first builds at a time. Interactive jobs run 8 at
   // once by default. Past either, a caller waits its turn (machineCaps.ts).
   check?: { per_machine?: number; reserve_gb?: number };
-  // Where `cast flow run` places a run (workflow/placedChange.ts): `device` for every repository, `devices` keyed by
+  // Where `swarm flow run` places a run (workflow/placedChange.ts): `device` for every repository, `devices` keyed by
   // a repository (owner/name) for one. A device id, label or hostname of the user's own; "here" keeps runs local.
   flow?: { device?: string; devices?: Record<string, string> };
   interactive_jobs?: { per_machine?: number };

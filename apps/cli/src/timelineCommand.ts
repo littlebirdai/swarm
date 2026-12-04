@@ -1,8 +1,8 @@
-// `cast timeline`: a workspace's work as major events (convex workTimeline.ts),
+// `swarm timeline`: a workspace's work as major events (convex workTimeline.ts),
 // oldest first: tasks opened and closed, changes landed, and on request a
 // digest of what is in progress. Built for an outside agent's feed that polls
 // with the cursor it was handed; decisions have their own read
-// (`cast decide ls --answered-since`).
+// (`swarm decide ls --answered-since`).
 import type { Command } from "commander";
 import type { PublishDeps } from "./castApi.js";
 import {
@@ -111,8 +111,8 @@ export function registerTimelineCommand(
     .addHelpText(
       "after",
       `
-  cast timeline --since 2d                              the last two days
-  cast timeline --since 2d --after <cursor> --landed-after <landed_cursor>   the next page, from the cursors a page ends with`,
+  swarm timeline --since 2d                              the last two days
+  swarm timeline --since 2d --after <cursor> --landed-after <landed_cursor>   the next page, from the cursors a page ends with`,
     )
     .action(
       async (o: {

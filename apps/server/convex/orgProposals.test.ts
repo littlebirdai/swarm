@@ -268,7 +268,7 @@ describe("orgProposals.decide", () => {
         kind: "routine",
         handle: "growth",
         title: "Weekly review",
-        prompt: "Run cast org review",
+        prompt: "Run swarm org review",
         every: "7d",
       }),
       change({
@@ -343,7 +343,7 @@ describe("orgProposals.decide", () => {
       originating_conversation_id: S_GROWTH,
       schedule_type: "recurring",
       interval_ms: 7 * 86_400_000,
-      prompt: "Run cast org review",
+      prompt: "Run swarm org review",
       status: "scheduled",
       user_id: ME,
     });
@@ -1229,7 +1229,7 @@ describe("orgProposals.decide plan close cascade and reopen (S9)", () => {
     expect(t.status).toBe("open");
     expect(t.closed_at).toBeUndefined();
     expect(t.review_verdict).toBeUndefined();
-    // Backlog is a status category of every board (@codecast/tasks/statuses), so
+    // Backlog is a status category of every board (@swarm/tasks/statuses), so
     // it is always a valid write; a team's own status names refine it.
     expect(
       await performDecideChange(ctx, ME as any, {
@@ -1460,7 +1460,7 @@ describe("orgProposals.acceptAll seats a role through its adopt, never beside it
       kind: "routine",
       handle: "head-of-people",
       title: "Company review",
-      prompt: "Run cast org review",
+      prompt: "Run swarm org review",
       every: "7d",
     }),
     change({
@@ -2603,7 +2603,7 @@ describe("orgProposals.say", () => {
       "",
       "growth is dead, drop it",
       "",
-      "(Reply here; the org page shows this thread beside op-1. To change the proposal run `cast org revise op-1 --remove <n>`, `--amend <n> --edits '{...}'` or `--add change.json`; to answer a question on a change so its card shows it, `--answer <n> --text \"...\"`. Applying stays the person's.)",
+      "(Reply here; the org page shows this thread beside op-1. To change the proposal run `swarm org revise op-1 --remove <n>`, `--amend <n> --edits '{...}'` or `--add change.json`; to answer a question on a change so its card shows it, `--answer <n> --text \"...\"`. Applying stays the person's.)",
       "</proposal-message>",
     ]);
     // No change named: the header names the proposal.
@@ -2827,7 +2827,7 @@ describe("orgProposals asks (S19)", () => {
 
   test("a reply from an ask's card carries the ask: the index decideAsk takes in the tag, the card's number and title in the header, parsed back", async () => {
     const { parseProposalMessage } =
-      await import("@codecast/messages/machineMessages");
+      await import("@swarm/messages/machineMessages");
     const db = fixtures();
     const r = await performCreateProposal(ctxOf(db), ME as any, {
       team_id: TEAM,
@@ -2874,7 +2874,7 @@ describe("orgProposals asks (S19)", () => {
 // every later one up a place, so a stale Accept on "Trust growth" retired
 // growth. The review's own test asserted that retirement; this is it, inverted.
 describe("a verdict the author revised under the reader is refused (S18)", () => {
-  const { latestOrgRevisionAt } = require("@codecast/org/orgProposal");
+  const { latestOrgRevisionAt } = require("@swarm/org/orgProposal");
   const threeAsks = () =>
     spec(
       [
@@ -3742,7 +3742,7 @@ describe("orgProposals.reply (S39)", () => {
   const {
     proposalReplyText,
     changeSentence,
-  } = require("@codecast/org/orgProposal");
+  } = require("@swarm/org/orgProposal");
   const post = async (
     db: any,
     changes: any[],
@@ -3933,7 +3933,7 @@ describe("orgProposals.reply (S39)", () => {
   });
 
   test("a revised proposal refuses the whole reply and writes nothing; an agent caller, a bad change, a change answered twice and a verdict with no changes are refused", async () => {
-    const { latestOrgRevisionAt } = require("@codecast/org/orgProposal");
+    const { latestOrgRevisionAt } = require("@swarm/org/orgProposal");
     const db = fixtures();
     const p = await post(db, [
       change({ kind: "budget", handle: "growth", caps: { wakes_per_day: 12 } }),
@@ -4201,7 +4201,7 @@ describe("orgProposals.reply (S39)", () => {
     ]);
     // The Head of People's thread is a hosted conversation owned by another
     // admin: readable to the team, but only its owner may give it input.
-    await db.patch(S1 as any, { user_id: MATE, agent_type: "codecast" });
+    await db.patch(S1 as any, { user_id: MATE, agent_type: "swarm" });
     const out = await performReply(ctxOf(db), ME as any, {
       proposal: p.short_id,
       provision: false,

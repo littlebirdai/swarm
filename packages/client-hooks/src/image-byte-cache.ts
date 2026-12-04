@@ -63,7 +63,7 @@ export type ByteCache = {
 // The list is seeded with the ones we know, learned from any fetch REJECTION
 // (a status code is a server answer, not a permission refusal), and re-tested
 // weekly so a CDN that starts sending the header gets its cache back.
-const OPAQUE_ORIGINS_KEY = "codecast:opaque-origins:v1";
+const OPAQUE_ORIGINS_KEY = "swarm:opaque-origins:v1";
 const OPAQUE_RETEST_MS = 7 * 24 * 3600_000;
 const SEEDED_OPAQUE_ORIGINS = [
   "https://avatars.slack-edge.com",
@@ -300,7 +300,7 @@ export function createByteCache(opts: ByteCacheOpts): ByteCache {
  * fetch failure still hands the <img> the network URL to try itself.
  */
 export const imageBytes = createByteCache({
-  cacheName: "codecast:images:v1",
+  cacheName: "swarm:images:v1",
   maxEntries: 500,
   whileResolving: "wait",
   onFailed: "remote",

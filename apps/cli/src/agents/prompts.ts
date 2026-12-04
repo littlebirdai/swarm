@@ -4,14 +4,14 @@
  * Every field a plan or task carries was written by a person, and for a task
  * imported from GitHub or Linear that person is anyone who can open an issue.
  * These builders hand that text to a spawned agent, so it goes through the one
- * fence (@codecast/fence/fence): the plan as reference, the task as the assignment,
+ * fence (@swarm/fence/fence): the plan as reference, the task as the assignment,
  * and every title escaped where it sits on a line of ours (ct-49593).
  */
-import { inlineForeignText } from "@codecast/fence/fence";
-import { resolveMessagingPolicy } from "@codecast/messages/messagingPolicy";
-import { renderFencedPlanRecord } from "@codecast/tasks/planForeignText";
-import { renderFencedTaskRecord } from "@codecast/tasks/foreignText";
-import type { TaskEffort } from "@codecast/tasks/statuses";
+import { inlineForeignText } from "@swarm/fence/fence";
+import { resolveMessagingPolicy } from "@swarm/messages/messagingPolicy";
+import { renderFencedPlanRecord } from "@swarm/tasks/planForeignText";
+import { renderFencedTaskRecord } from "@swarm/tasks/foreignText";
+import type { TaskEffort } from "@swarm/tasks/statuses";
 
 // --- Model Stylesheet Types & Resolution ---
 
@@ -465,7 +465,7 @@ export function buildImplementerPrompt(plan: any, task: any): string {
 
   return `You are implementing a task. Your progress is visible to the team in the codecast dashboard.
 
-Start by binding to this task: \`cast task start ${task.short_id}\`
+Start by binding to this task: \`swarm task start ${task.short_id}\`
 
 ## Context
 ${planContext}
@@ -480,7 +480,7 @@ ${steps ? `\n## Steps\n${steps}\n` : ""}${sharedLog ? `\n${sharedLog}` : ""}
 
 ## When done
 
-\`cast task done ${task.short_id} -m "what you implemented and how you verified it"\`
+\`swarm task done ${task.short_id} -m "what you implemented and how you verified it"\`
 
 ## If problems
 
@@ -525,7 +525,7 @@ ${taskBlock}
 ## Workflow
 
 1) Get context
-- Run \`codecast task context ${task.short_id}\` to understand what was expected
+- Run \`swarm task context ${task.short_id}\` to understand what was expected
 - Run \`git diff main...${branchName}\` to see all changes
 - Read the files that were modified
 
@@ -541,14 +541,14 @@ Check each of these:
 3) Verdict
 If the implementation is good:
 \`\`\`
-codecast task comment ${task.short_id} "## Review: PASS
+swarm task comment ${task.short_id} "## Review: PASS
 
 Summary of what was reviewed and why it passes." -t note
 \`\`\`
 
 If issues found:
 \`\`\`
-codecast task comment ${task.short_id} "## Review: FAIL
+swarm task comment ${task.short_id} "## Review: FAIL
 
 Issues:
 - Issue 1
@@ -560,9 +560,9 @@ Suggested fixes:
 \`\`\`
 
 Mark the task with execution status:
-- PASS: \`codecast task update ${task.short_id} --execution-status done\`
-- Minor concerns: \`codecast task update ${task.short_id} --execution-status done_with_concerns\`
-- FAIL: \`codecast task update ${task.short_id} --execution-status needs_context\``;
+- PASS: \`swarm task update ${task.short_id} --execution-status done\`
+- Minor concerns: \`swarm task update ${task.short_id} --execution-status done_with_concerns\`
+- FAIL: \`swarm task update ${task.short_id} --execution-status needs_context\``;
 }
 
 export function buildCriticPrompt(
@@ -587,7 +587,7 @@ Round: ${roundNumber}
 ## Workflow
 
 1) Get context
-- Run \`codecast plan show ${plan.short_id}\` to understand the plan
+- Run \`swarm plan show ${plan.short_id}\` to understand the plan
 - Read the relevant code files in the scope area
 - Check recent git history for context
 
@@ -622,7 +622,7 @@ The orchestrator will use these findings to create fix tasks or record them in t
 }
 
 // --- Task Prompt Templates ---
-// Per-agent-type templates for spawning agents on tasks via `cast task start`.
+// Per-agent-type templates for spawning agents on tasks via `swarm task start`.
 // Uses {{variable}} syntax for mustache-style interpolation.
 
 export interface TaskPromptInput {
@@ -663,7 +663,7 @@ Labels: {{labels}}
 {{description}}
 
 Work in the current workspace. Inspect the relevant code, make the needed changes, verify them when practical, and update the task with a short summary when done:
-\`cast task done {{id}} -m "summary of what you did"\``;
+\`swarm task done {{id}} -m "summary of what you did"\``;
 
 export function renderTaskPromptTemplate(
   template: string,

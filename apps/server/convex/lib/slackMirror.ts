@@ -3,7 +3,7 @@
 // I/O — so the server (slackSync.ts), the settings dialog and the summary list
 // all read one definition instead of three copies that drift.
 
-export type SlackDirection = "both" | "slack_to_codecast" | "codecast_to_slack";
+export type SlackDirection = "both" | "slack_to_swarm" | "swarm_to_slack";
 
 export type SlackSendAuth = "ready" | "connect" | "reconnect";
 
@@ -103,19 +103,19 @@ export function mergeLinkOptions(
  *  and the store's copy both answer them. */
 type Flowing = { direction: SlackDirection; paused?: boolean };
 
-/** Does a line written in codecast reach Slack? */
+/** Does a line written in swarm reach Slack? */
 export function linkSendsOutbound(link: Flowing): boolean {
   return (
     !link.paused &&
-    (link.direction === "both" || link.direction === "codecast_to_slack")
+    (link.direction === "both" || link.direction === "swarm_to_slack")
   );
 }
 
-/** Does a line written in Slack reach codecast? */
+/** Does a line written in Slack reach swarm? */
 export function linkReceivesInbound(link: Flowing): boolean {
   return (
     !link.paused &&
-    (link.direction === "both" || link.direction === "slack_to_codecast")
+    (link.direction === "both" || link.direction === "slack_to_swarm")
   );
 }
 
@@ -174,29 +174,29 @@ export const MIRROR_STATE_LABEL: Record<SlackMirrorState, string> = {
 /** The glyph beside a mirrored pair, everywhere one is named. */
 export const DIRECTION_ARROW: Record<SlackDirection, string> = {
   both: "⇄",
-  slack_to_codecast: "←",
-  codecast_to_slack: "→",
+  slack_to_swarm: "←",
+  swarm_to_slack: "→",
 };
 
 /** Two or three words, for a pill or a tooltip. */
 export const DIRECTION_LABEL: Record<SlackDirection, string> = {
   both: "both ways",
-  slack_to_codecast: "from Slack",
-  codecast_to_slack: "to Slack",
+  slack_to_swarm: "from Slack",
+  swarm_to_slack: "to Slack",
 };
 
-/** The codecast-side notice: "(…) by Alice." */
+/** The swarm-side notice: "(…) by Alice." */
 export const DIRECTION_FLOW: Record<SlackDirection, string> = {
   both: "both ways",
-  slack_to_codecast: "from Slack only",
-  codecast_to_slack: "to Slack only",
+  slack_to_swarm: "from Slack only",
+  swarm_to_slack: "to Slack only",
 };
 
 /** The Slack-side notice, written from Slack's point of view. */
 export const DIRECTION_SENTENCE: Record<SlackDirection, string> = {
   both: "Messages here appear there and replies come back.",
-  slack_to_codecast: "Messages here appear there.",
-  codecast_to_slack: "Messages from codecast appear here.",
+  slack_to_swarm: "Messages here appear there.",
+  swarm_to_slack: "Messages from swarm appear here.",
 };
 
 /** The Slack roster after one change: a whole read (`set`), or one join or

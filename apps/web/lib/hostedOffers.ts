@@ -1,1 +1,1 @@
-export * from "@codecast/hosted-assistant/hosted-offers";
+export * from "@swarm/hosted-assistant/hosted-offers";

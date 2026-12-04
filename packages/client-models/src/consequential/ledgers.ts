@@ -1,7 +1,7 @@
 // The reviews of the app's other consequential switches and acts, as data
 // (ConsequentialSwitch SwitchLedger). Each is built from what its surface has
 // on hand, and every row is a label and a value a glance takes in.
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 export { openAccountLedger } from "./account-ledgers";
 import {
   MERGES_NEVER,
@@ -31,7 +31,7 @@ const areaOf = (projects: string[]) =>
       ? projects.join(", ")
       : `${projects.length} projects`;
 
-/** A role's own switch (@codecast/org/roleAutonomy): it starts work and answers decisions in its area. */
+/** A role's own switch (@swarm/org/roleAutonomy): it starts work and answers decisions in its area. */
 export function roleAutonomyLedger(r: {
   name: string;
   handle: string;
@@ -1251,7 +1251,7 @@ export function deployTargetLedger(r: {
   };
 }
 
-/** Connecting an outside agent to codecast over MCP (docs/architecture/agent-mcp.md): it reads as this account. */
+/** Connecting an outside agent to swarm over MCP (docs/architecture/agent-mcp.md): it reads as this account. */
 export function agentConnectLedger(r: {
   client: string;
   host: string;
@@ -1289,7 +1289,7 @@ export function agentConnectLedger(r: {
   };
 }
 
-/** Revoking a `cast` token seen reading through /mcp: it also signs that machine's cast out. */
+/** Revoking a `swarm` token seen reading through /mcp: it also signs that machine's swarm out. */
 export function castTokenRevokeLedger(r: {
   name: string;
   lastRead: string;
@@ -1301,8 +1301,8 @@ export function castTokenRevokeLedger(r: {
     figures: [{ value: r.lastRead, label: "last read over MCP" }],
     rows: [
       { k: "Ends", v: "MCP reads with it", tone: "ok" },
-      { k: "Also ends", v: "cast on the machine holding it", tone: "warn" },
-      { k: "To undo", v: "cast auth on that machine" },
+      { k: "Also ends", v: "swarm on the machine holding it", tone: "warn" },
+      { k: "To undo", v: "swarm auth on that machine" },
     ],
     confirm: "Revoke",
     keep: "Keep it",

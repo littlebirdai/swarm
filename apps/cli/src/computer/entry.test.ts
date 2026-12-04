@@ -1,5 +1,5 @@
 /**
- * `cast computer` starts from fastPath.ts → entry.ts, not index.ts.
+ * `swarm computer` starts from fastPath.ts → entry.ts, not index.ts.
  *
  * An agent pays the CLI's startup on every step, and the whole saving is in
  * what this path does not load: index.ts's ~640-module graph, the sync client,
@@ -33,8 +33,8 @@ function cast(args: string[], env: Record<string, string> = {}) {
     timeout: 60_000,
     env: {
       ...process.env,
-      CODECAST_DIR: home,
-      CODECAST_MANAGED_PREFS: path.join(home, "none.json"),
+      SWARM_DIR: home,
+      SWARM_MANAGED_PREFS: path.join(home, "none.json"),
       ...env,
     },
   });
@@ -78,7 +78,7 @@ console.log(JSON.stringify(Object.keys(require.cache)));`;
 test("help comes from the real group registration", () => {
   const r = cast(["computer", "list-apps", "--help"]);
   expect(r.status).toBe(0);
-  expect(r.out).toContain("Usage: cast computer list-apps");
+  expect(r.out).toContain("Usage: swarm computer list-apps");
 });
 
 test("an unknown verb still gets its sibling suggestion", () => {
@@ -91,7 +91,7 @@ test("an unknown verb still gets its sibling suggestion", () => {
 test("a managed policy that turns computer control off still refuses", () => {
   const prefs = path.join(home, "prefs.json");
   fs.writeFileSync(prefs, JSON.stringify({ ComputerControlDisabled: true }));
-  const r = cast(["computer", "list-apps"], { CODECAST_MANAGED_PREFS: prefs });
+  const r = cast(["computer", "list-apps"], { SWARM_MANAGED_PREFS: prefs });
   expect(r.status).toBe(1);
   expect(r.err).toContain("turned off by your device's management profile");
   expect(r.out).toBe("");

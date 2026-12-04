@@ -1,11 +1,11 @@
 /**
  * A plan's own prose, rendered for an agent to read.
  *
- * `cast plan context` exists to hand an agent everything a plan knows, and
- * `cast plan show` prints the same material for a human with an agent watching
+ * `swarm plan context` exists to hand an agent everything a plan knows, and
+ * `swarm plan show` prints the same material for a human with an agent watching
  * the terminal. Both used to interpolate the goal, the plan doc, every comment
  * and every task title straight into stdout. Plan prose is written inside
- * codecast, so it is less hostile than an imported issue body, but a plan
+ * swarm, so it is less hostile than an imported issue body, but a plan
  * lists tasks whose titles arrive from GitHub or Linear through issueSync, and
  * a raw escape or bidi character in any of those repaints the terminal the
  * agent is reading.
@@ -27,7 +27,7 @@ import {
   escapeForeignControlChars,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import {
   notReadyLabel,
   prWords,
@@ -46,7 +46,7 @@ import {
  * A plan body is a design doc an agent is meant to work from, not an issue
  * description, so the 3000 char description cap would cut a real plan in half.
  * It is still bounded: an unbounded body pushes the instructions around it out
- * of the model's attention, and `cast doc show` serves the whole document when
+ * of the model's attention, and `swarm doc show` serves the whole document when
  * a reader needs it.
  */
 export const FOREIGN_PLAN_CAPS = {
@@ -94,7 +94,7 @@ export type ForeignPlanComment = {
 };
 
 /** A plan task as `plans.get` returns it: its graph fields decide which group
- *  it is listed in (graph.ts readiness, as `cast task ready` judges it). */
+ *  it is listed in (graph.ts readiness, as `swarm task ready` judges it). */
 export type ForeignPlanTask = GraphTask & {
   _id?: unknown;
   short_id?: string | null;
@@ -225,8 +225,8 @@ export function renderFencedPlanRecord(
 
 export type PlanTaskListOptions = {
   /**
-   * Print one capped line of each unfinished task's description. `cast plan
-   * context` wants it — it is the agent's whole view of the work — and `cast
+   * Print one capped line of each unfinished task's description. `swarm plan
+   * context` wants it — it is the agent's whole view of the work — and `swarm
    * plan show` does not, because a human is scanning for status.
    */
   descriptions?: boolean;
@@ -277,7 +277,7 @@ export function renderFencedPlanTasks(
   const all = tasks || [];
   if (all.length === 0) return null;
 
-  // Readiness is graph.ts's, the rule `cast task ready` and `cast plan wave`
+  // Readiness is graph.ts's, the rule `swarm task ready` and `swarm plan wave`
   // apply: a finished blocker clears, a wait holds, a worked parent holds.
   const { statusOf, verdicts } = planVerdicts(all, plan.graph_outside);
   const words = opts.words ?? prWords(null);

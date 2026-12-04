@@ -17,7 +17,7 @@ import {
 import {
   JUDGE_REVIEW_ATTEMPTS,
   JUDGE_REVIEW_GRAPH,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeReview";
 import { LINE_RUNS_PER_RUNNER, type LineLoads } from "./orgLine";
 
 const TOKEN = "cast_judge_review_token";
@@ -266,7 +266,7 @@ describe("marking a finding wrong", () => {
       sentence: "The close note is the one the founder asked for.",
     });
     expect(review.waiting_on).toMatch(
-      /is a trial, so its flow never starts a diagnosis; the run that ruled it wrong records one with cast signal diagnosis\.$/,
+      /is a trial, so its flow never starts a diagnosis; the run that ruled it wrong records one with swarm signal diagnosis\.$/,
     );
     expect(
       await s.t.run(async (ctx) => await sweepJudgeReviews(ctx, Date.now())),
@@ -490,7 +490,7 @@ describe("recording a diagnosis", () => {
       subject: "the contact_thread extractor",
     });
     expect(byShort(misread.case_short_id)).toMatchObject({
-      fingerprint: "judge:codecast:comms:sg-101",
+      fingerprint: "judge:swarm:comms:sg-101",
       subject: "the comms judge's prompt",
     });
     expect((await s.get(byShort(input.case_short_id).task_id)).title).toBe(

@@ -6,18 +6,18 @@
 //    newest event, so a burst of messages in one conversation is judged once,
 //    on its newest state.
 // 2. Extraction. The product's repo publishes its extractors
-//    (.codecast/moments/<kind>.ts) and judges (.codecast/judges/<name>.md)
+//    (.swarm/moments/<kind>.ts) and judges (.swarm/judges/<name>.md)
 //    from the machine that will run them. That machine's daemon claims due
 //    moments, runs the extractor in the checkout, and hands back what it
 //    printed.
 // 3. Storage. The body stays on the host unless a person set the source's
-//    moment storage to codecast, where it goes to R2 (the replays bucket):
+//    moment storage to swarm, where it goes to R2 (the replays bucket):
 //    for 30 days under the lifecycle rule on moments-30d/, or for good under
 //    moments/ when the source's retention is keep (decision sd-555). The row
 //    holds only what indexes it.
 // 4. Judging. Each judge for the kind reads the moment in the same action,
 //    from the body in hand, so a host-kept body is never written anywhere in
-//    codecast. Every run is a judge_runs row; a live judge's findings file
+//    swarm. Every run is a judge_runs row; a live judge's findings file
 //    through the signal door, where grouping places them (findingGroups.ts).
 
 import { v } from "convex/values";
@@ -52,12 +52,12 @@ import {
   readKeptBody,
 } from "./lib/momentBody";
 import { putChunk } from "./lib/replayChunks";
-import type { ModelCallResult } from "@codecast/judges/modelCall";
+import type { ModelCallResult } from "@swarm/judges/modelCall";
 import {
   linesSince,
   renderExpectations,
   type ExpectationsVersion,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 import {
   DEFAULT_QUIET_MS,
   MOMENT_LIMITS,
@@ -68,13 +68,13 @@ import {
   type MomentEventItem,
   type MomentRecord,
   type MomentWindow,
-} from "@codecast/ingest/moments";
+} from "@swarm/ingest/moments";
 import { readRulings, type Ruling } from "./judgeRetire";
 import {
   narrowBrief,
   type ExpectationsBrief,
   type JudgeHandoff,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   judgeMoment,
   prepareJudge,
@@ -246,7 +246,7 @@ const judgeArg = v.object({
 });
 
 /**
- * `cast line moments publish`: the whole set a checkout holds for one source.
+ * `swarm line moments publish`: the whole set a checkout holds for one source.
  * Extractors run on the publishing machine; a kind the publish no longer
  * carries stops being extracted, and a judge it no longer carries stops
  * running (its runs stay).
@@ -319,12 +319,12 @@ export const publish = mutation({
       }
       if (!kinds.has(j.moment))
         problems.push(
-          `${j.name}: no extractor for moment kind "${j.moment}" (.codecast/moments/${j.moment}.ts)`,
+          `${j.name}: no extractor for moment kind "${j.moment}" (.swarm/moments/${j.moment}.ts)`,
         );
-      // A review runs wherever a machine claims it, so it reads the moment from codecast, never from the extracting host.
-      if (j.agent && (source.config?.moment_storage ?? "host") !== "codecast")
+      // A review runs wherever a machine claims it, so it reads the moment from swarm, never from the extracting host.
+      if (j.agent && (source.config?.moment_storage ?? "host") !== "swarm")
         problems.push(
-          `${j.name}: an agent judge reads moments kept in codecast; set it with cast sources set ${source.name} --moment-storage codecast`,
+          `${j.name}: an agent judge reads moments kept in swarm; set it with swarm sources set ${source.name} --moment-storage swarm`,
         );
       const { moment, ...rest } = j;
       const fields = {
@@ -369,7 +369,7 @@ export type MomentClaim = {
     version: string;
     timeout_ms: number;
   };
-  storage: "host" | "codecast";
+  storage: "host" | "swarm";
 };
 
 /**
@@ -588,7 +588,7 @@ export const markReady = internalMutation({
   },
 });
 
-/** Where a codecast-stored body lives in the replays bucket: under its retention's prefix and its source, content addressed. */
+/** Where a swarm-stored body lives in the replays bucket: under its retention's prefix and its source, content addressed. */
 export function momentBodyKey(
   sourceId: string,
   shortId: string,
@@ -671,7 +671,7 @@ export const complete = action({
       extracted_at: extractedAt,
       gap_ms: Math.max(0, factsAt - f.moment.event_at),
       extractor: {
-        path: `.codecast/moments/${f.moment.kind}.ts`,
+        path: `.swarm/moments/${f.moment.kind}.ts`,
         version: args.extractor_version,
       },
       window: { from: f.window.from, to: Math.max(f.window.to, factsAt) },
@@ -680,7 +680,7 @@ export const complete = action({
     const storage = f.moment.storage ?? "host";
     let bodyKey: string | undefined;
     const keep = f.source.config?.moment_retention === "keep";
-    if (storage === "codecast") {
+    if (storage === "swarm") {
       const bucket = replaysBucketFromEnv();
       if (!bucket) {
         await ctx.runMutation(internal.moments.markFailed, {
@@ -837,7 +837,7 @@ export const recordRun = internalMutation({
  * A moment whose judging was handed to a machine, being handed back
  * (`/cli/moments/judged`): checked as its hand-in was. The daemon that
  * extracted it names its device, which must still be the one its extractor
- * runs on; a person's `cast line moments rejudge` names their workspace.
+ * runs on; a person's `swarm line moments rejudge` names their workspace.
  * Either way the source must judge on subscription.
  */
 export const judgedFinishing = internalQuery({
@@ -975,7 +975,7 @@ export const judgedForCli = action({
 
 // ── Reads ──
 
-/** `cast line moments ls`: the workspace's newest moments, and its extractors and judges. */
+/** `swarm line moments ls`: the workspace's newest moments, and its extractors and judges. */
 export const listForCli = query({
   args: {
     ...scopeArgs,
@@ -1051,7 +1051,7 @@ export async function publishedOf(ctx: any, sourceId: Id<"event_sources">) {
   return { ex, live };
 }
 
-/** `cast line moments show <mo-N>`: one moment and every judge's run on it. */
+/** `swarm line moments show <mo-N>`: one moment and every judge's run on it. */
 export const showForCli = query({
   args: { ...scopeArgs, moment: v.string() },
   handler: async (ctx, args) => {
@@ -1084,7 +1084,7 @@ export const showForCli = query({
 });
 
 /**
- * `cast line moments retry <mo-N>…`: a failed moment goes round again, its
+ * `swarm line moments retry <mo-N>…`: a failed moment goes round again, its
  * tries reset and due now, for when what failed it (a missing key, a broken
  * extractor) is fixed. Only a failed moment; any other is left as it is.
  * With `again`, a ready moment goes round too: read again by its kind's
@@ -1130,7 +1130,7 @@ export const retryForCli = mutation({
   },
 });
 
-/** A ready moment as `cast line moments rejudge` reads it: its judges, its window and where its kept body is. */
+/** A ready moment as `swarm line moments rejudge` reads it: its judges, its window and where its kept body is. */
 export const rejudging = internalQuery({
   args: { ...scopeArgs, moment: v.string() },
   handler: async (
@@ -1171,7 +1171,7 @@ export const rejudging = internalQuery({
 });
 
 /**
- * `cast line moments rejudge <mo-N>…`: ready moments whose bodies codecast
+ * `swarm line moments rejudge <mo-N>…`: ready moments whose bodies swarm
  * keeps are judged again by their kind's current judges, read with their
  * window. Each judge's earlier findings on the moment that it does not find
  * again leave their problems (judgeRetire.ts), so a judge's new version
@@ -1216,7 +1216,7 @@ export const rejudgeForCli = action({
         out.push({
           moment: ref,
           error:
-            "codecast does not keep this moment's body (host storage, or past its 30 days)",
+            "swarm does not keep this moment's body (host storage, or past its 30 days)",
         });
         continue;
       }
@@ -1239,7 +1239,7 @@ export const rejudgeForCli = action({
   },
 });
 
-/** The team's rulings on any message filed under these evidence scopes (judges.evidenceScopes), so a judge tried off the server reads what a published one reads (`cast line judges ab`). */
+/** The team's rulings on any message filed under these evidence scopes (judges.evidenceScopes), so a judge tried off the server reads what a published one reads (`swarm line judges ab`). */
 export const rulingsForCli = query({
   args: { ...scopeArgs, scopes: v.array(v.string()) },
   handler: async (ctx, args): Promise<Ruling[]> => {
@@ -1268,7 +1268,7 @@ export const bodyKeyFor = internalQuery({
   },
 });
 
-/** A codecast-stored moment's body, for `cast line moments show --body`. Null when the body is on the host or its 30 days are up. */
+/** A swarm-stored moment's body, for `swarm line moments show --body`. Null when the body is on the host or its 30 days are up. */
 export const bodyForCli = action({
   args: { ...scopeArgs, moment: v.string() },
   handler: async (ctx, args): Promise<MomentRecord | null> => {

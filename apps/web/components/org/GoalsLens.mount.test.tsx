@@ -97,7 +97,7 @@ test("goal, project and owner cards wear the proposal's ghost chrome", async () 
   );
   const cardOf = (id: string) => q(`[data-card='${id}']`, el)!;
 
-  expect(cardOf("company").textContent).toContain("Codecast");
+  expect(cardOf("company").textContent).toContain("Swarm");
   expect(q("[data-company-tally]", el)!.textContent).toBe(
     "5 goals · 3 projects",
   );

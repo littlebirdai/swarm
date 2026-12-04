@@ -22,8 +22,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { ChevronRight, Flag, Users } from "lucide-react";
-import type { InitiativeUpdateRow } from "@codecast/goals/initiative";
-import { targetDayStamp } from "@codecast/time";
+import type { InitiativeUpdateRow } from "@swarm/goals/initiative";
+import { targetDayStamp } from "@swarm/time";
 import { useInboxStore } from "../../store/inboxStore";
 import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import { useCoarseNow } from "../../hooks/useCoarseNow";

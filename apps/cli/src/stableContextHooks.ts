@@ -15,10 +15,10 @@ import {
   STABLE_ENV_GLOBAL,
   STABLE_ENV_MODE,
   type StableLaunchPrefs,
-} from "@codecast/snippets/stableContext";
-import { type StableMode } from "@codecast/snippets/snippets";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
-import { STABLE_FEED_HOOK_FILE } from "./codecastOwned.js";
+} from "@swarm/snippets/stableContext";
+import { type StableMode } from "@swarm/snippets/snippets";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
+import { STABLE_FEED_HOOK_FILE } from "./swarmOwned.js";
 import { defaultConfigDir, HOOK_STATE_DIR } from "./config/configDir.js";
 import { STABLE_CONTEXT_SERVED_VERB } from "./fastPath.js";
 
@@ -63,11 +63,11 @@ export function wrapForClient(client: StableHookClient, text: string): string {
 
 // ─── SessionStart hook install ────────────────────────────────────────────────
 // The mode/scope resolution, feed build, exclusion filtering, and the record of
-// what was injected all live in `codecast stable-context` — the script only
+// what was injected all live in `swarm stable-context` — the script only
 // gates the disabled case cheaply so a machine without stable mode never pays a
-// node boot per session start. CODECAST_STABLE_MODE is the daemon's per-session
+// node boot per session start. SWARM_STABLE_MODE is the daemon's per-session
 // override (may enable injection on a machine whose config has no stable_mode,
-// or force it off). Installed by `cast stable` / the install flow, and
+// or force it off). Installed by `swarm stable` / the install flow, and
 // refreshed by the daemon on boot so script updates ship with the CLI.
 
 /** One script template for every client: cheap disabled-case gate (no node
@@ -107,7 +107,7 @@ esac
 # A terminal start (no launch overrides from the daemon) prints its folder's
 # block, rendered by the last refresh, with shell builtins only: a process here
 # costs the agent tens of milliseconds on a loaded machine. A detached
-# \`codecast ${STABLE_CONTEXT_SERVED_VERB}\` records it and refreshes it. A resume, a
+# \`swarm ${STABLE_CONTEXT_SERVED_VERB}\` records it and refreshes it. A resume, a
 # payload this can't read, or a folder with no block takes the full path.
 if [ -z "\${${STABLE_ENV_CONVERSATION_ID}:-}\${${STABLE_ENV_EXCLUDE}:-}\${${STABLE_ENV_MODE}:-}\${${STABLE_ENV_GLOBAL}:-}" ]; then
   INPUT=""; CFG=""; BODY=""
@@ -132,26 +132,26 @@ if [ -z "\${${STABLE_ENV_CONVERSATION_ID}:-}\${${STABLE_ENV_EXCLUDE}:-}\${${STAB
     IFS= read -r -d '' BODY < "$BLOCK" || true
     if [ "\${BODY%%$'\n'*}" = "$MODE|$GLOBAL|$CWD" ]; then
       printf '%s' "\${BODY#*$'\n'}"
-      if command -v codecast >/dev/null 2>&1; then
-        nohup codecast ${STABLE_CONTEXT_SERVED_VERB} "$KEY" "\${SID:-none}" >/dev/null 2>&1 </dev/null &
+      if command -v swarm >/dev/null 2>&1; then
+        nohup swarm ${STABLE_CONTEXT_SERVED_VERB} "$KEY" "\${SID:-none}" >/dev/null 2>&1 </dev/null &
       fi
       exit 0
     fi
   fi
-  command -v codecast >/dev/null 2>&1 || exit 0
-  printf '%s' "$INPUT" | codecast stable-context
+  command -v swarm >/dev/null 2>&1 || exit 0
+  printf '%s' "$INPUT" | swarm stable-context
   exit 0
 fi
 
 `
     : ""
-}if [ -z "\${CODECAST_STABLE_MODE:-}" ]; then
+}if [ -z "\${SWARM_STABLE_MODE:-}" ]; then
   [ -f "$CONFIG_FILE" ] || exit 0
   grep -q '"stable_mode"' "$CONFIG_FILE" 2>/dev/null || exit 0
 fi
 
-command -v codecast >/dev/null 2>&1 || exit 0
-exec codecast stable-context${clientArg}
+command -v swarm >/dev/null 2>&1 || exit 0
+exec swarm stable-context${clientArg}
 `;
 }
 
@@ -192,7 +192,7 @@ export function installStableHook(): void {
 
 // ─── Codex / Cursor / opencode hook install ──────────────────────────────────
 // Same feed, three more delivery mechanisms. The wrapper scripts live under
-// ~/.codecast/hooks/ (codecast-owned — client dot-dirs only get a config
+// ~/.swarm/hooks/ (swarm-owned — client dot-dirs only get a config
 // entry pointing at them). Every installer is a no-op when the client's
 // dot-dir is absent, so enabling stable mode on a machine without a client
 // touches nothing of that client's.
@@ -389,7 +389,7 @@ function opencodeGlobalDir(): string {
 
 function opencodeStablePlugin(scriptPath: string): string {
   return `// CodeCast Stable Mode — injects recent session history into the system prompt.
-// Installed by \`cast stable\`; \`cast stable off\` removes it. Do not edit —
+// Installed by \`swarm stable\`; \`swarm stable off\` removes it. Do not edit —
 // the codecast daemon rewrites this file when the CLI updates.
 export const CodecastStable = async ({ $, directory }) => {
   const script = ${JSON.stringify(scriptPath)};
@@ -422,7 +422,7 @@ export function installStableHookOpencode(): void {
   try {
     const scriptPath = writeStableHookScript("opencode");
     writeHarnessFile(
-      path.join(ocDir, "plugins", "codecast-stable.js"),
+      path.join(ocDir, "plugins", "swarm-stable.js"),
       opencodeStablePlugin(scriptPath),
       "stable-context",
     );
@@ -440,7 +440,7 @@ export function removeStableHookOpencode(): void {
   } catch {}
   try {
     removeHarnessFile(
-      path.join(opencodeGlobalDir(), "plugins", "codecast-stable.js"),
+      path.join(opencodeGlobalDir(), "plugins", "swarm-stable.js"),
       "stable-context",
     );
   } catch {}
@@ -455,7 +455,7 @@ const HOOK_INSTALLERS: Record<StableHookClient, () => void> = {
 
 /** Install the hook for every client present on this machine. Claude installs
  * unconditionally (its hook predates the per-client split); the others no-op
- * without their dot-dir. Used by `cast stable`, `cast install`, and the
+ * without their dot-dir. Used by `swarm stable`, `swarm install`, and the
  * daemon's boot refresh so script updates ship with the CLI. */
 export function installAllStableHooks(): void {
   for (const client of STABLE_HOOK_CLIENTS) HOOK_INSTALLERS[client]();
@@ -496,7 +496,7 @@ export function removeStableHook(): void {
   const hookFile = path.join(home, ".claude", "hooks", STABLE_FEED_HOOK_FILE);
   const settingsFile = path.join(home, ".claude", "settings.json");
 
-  // The script contains no user data and is owned solely by Codecast. Removing
+  // The script contains no user data and is owned solely by Swarm. Removing
   // it as well as its settings entry makes `stable off` an actual uninstall.
   try {
     removeHarnessFile(hookFile, "stable-context");

@@ -29,8 +29,8 @@ import {
   writeSweep,
   handRoleTriggersToRunner,
 } from "./lib/agentTaskRows";
-import { HEAD_OF_PEOPLE_JOB } from "@codecast/org/headOfPeoplePrompt";
-import { defaultAvatarFor, isAvatarKey } from "@codecast/org/orgAvatars";
+import { HEAD_OF_PEOPLE_JOB } from "@swarm/org/headOfPeoplePrompt";
+import { defaultAvatarFor, isAvatarKey } from "@swarm/org/orgAvatars";
 import {
   andList,
   orgAuthorityGrantsError,
@@ -38,12 +38,12 @@ import {
   orgEveryToMs,
   orgTenureError,
   type OrgAuthorityGrant,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   DEFAULT_LINE_SLUG,
   LINE_SLUG_RE,
   lineSlugOf,
-} from "@codecast/flows/lineSlug";
+} from "@swarm/flows/lineSlug";
 import {
   WAKE_TUNE,
   briefBudget,
@@ -52,17 +52,17 @@ import {
   roleWakeOf,
   wakeTuneRefusal,
   type RoleWake,
-} from "@codecast/org/rolePlaybook";
-import { intervalMs } from "@codecast/org-templates/orgTemplateManifest";
+} from "@swarm/org/rolePlaybook";
+import { intervalMs } from "@swarm/org-templates/orgTemplateManifest";
 import {
   EXECUTIVE_ASSISTANT_HANDLE,
   EXECUTIVE_ASSISTANT_NAME,
   leadScopeChange,
   type AssistantReach,
-} from "@codecast/org/orgLead";
-import { EXECUTIVE_ASSISTANT_JOB } from "@codecast/org/executiveAssistantPrompt";
-import { roleIdentity } from "@codecast/org/orgIdentity";
-import { cleanCharacterName } from "@codecast/org/sessionCharacter";
+} from "@swarm/org/orgLead";
+import { EXECUTIVE_ASSISTANT_JOB } from "@swarm/org/executiveAssistantPrompt";
+import { roleIdentity } from "@swarm/org/orgIdentity";
+import { cleanCharacterName } from "@swarm/org/sessionCharacter";
 import { v } from "convex/values";
 import { requireWorkspaceFeature } from "./lib/teamFeatureGuard";
 import { Id, type Doc } from "./_generated/dataModel";
@@ -166,14 +166,14 @@ import {
   resolveRestartTarget,
 } from "./lib/sessionRestartHelpers";
 import { performSetThreadState } from "./sessionThreadState";
-import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
+import { isBootstrapPrompt } from "@swarm/messages/machineMessages";
 import {
   normalizeThreadState,
   parseThreadStateStatus,
-} from "@codecast/sessions/threadState";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/threadState";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { siteUrl } from "./lib/siteUrl";
-import { movedFields, type OrgLogFields } from "@codecast/org/orgChange";
+import { movedFields, type OrgLogFields } from "@swarm/org/orgChange";
 import {
   labelsOf,
   noteOrgChange,
@@ -219,7 +219,7 @@ import {
   defaultTrustFor,
   switchFromStageWord,
   trustForSwitch,
-} from "@codecast/org/roleAutonomy";
+} from "@swarm/org/roleAutonomy";
 
 // Org roles: named seats in the reporting structure (docs/architecture/
 // org-roles.md S1, S2, S5). A role has no standing session in this slice; it is
@@ -647,12 +647,12 @@ export function normalizeAvatar(
   if (!trimmed) return defaultAvatarFor(handle);
   if (!isAvatarKey(trimmed))
     throw new Error(
-      `"${trimmed}" is not an avatar key (see @codecast/org/orgAvatars)`,
+      `"${trimmed}" is not an avatar key (see @swarm/org/orgAvatars)`,
     );
   return trimmed;
 }
 
-// `cast role scope <handle> --add project:<ref> --remove plan:<ref>`: edit the
+// `swarm role scope <handle> --add project:<ref> --remove plan:<ref>`: edit the
 // scope by refs, then run the update path with its rules and its log entry.
 export async function performSetRoleScope(
   ctx: Ctx,
@@ -944,7 +944,7 @@ async function updateRole(
       (isHeadOfPeopleRole(role) || handle === HEAD_OF_PEOPLE_HANDLE)
     ) {
       throw new Error(
-        "The Head of People keeps its handle: retire it with cast role retire, or hire one with cast org staff",
+        "The Head of People keeps its handle: retire it with swarm role retire, or hire one with swarm org staff",
       );
     }
     if (
@@ -1038,7 +1038,7 @@ async function updateRole(
   // A live role that GAINS scope takes over the sessions in it that report to
   // its host and to no role (org-roles-run-work.md R1). Here, in the one role
   // update, so every door that widens a scope inherits the takeover and the
-  // person's one edit (`leave_sessions`): the editor in Settings, `cast role
+  // person's one edit (`leave_sessions`): the editor in Settings, `swarm role
   // scope`, a project's lead, an initiative's owner, a move. A door that
   // called the takeover beside this write is a door that can forget it, and
   // Settings did: its edit never moved a session.
@@ -1284,7 +1284,7 @@ async function performRetireRoleCore(
     role,
     userId,
     "role-retired",
-    `Your role ${role.name} (@${role.handle}) was retired. Stop at a safe point, pin your state with cast state, and end your turn. This session now reports to the role that looks after its area, or to its owner.`,
+    `Your role ${role.name} (@${role.handle}) was retired. Stop at a safe point, pin your state with swarm state, and end your turn. This session now reports to the role that looks after its area, or to its owner.`,
   );
   const standing = await standingConversationOf(ctx, role);
   let stopped: Awaited<ReturnType<typeof cancelTasksOriginatingFrom>> = [];
@@ -1629,7 +1629,7 @@ export async function resetOrgPreview(
 
 // Moving a session in the tree is the ownership gesture (org-staffing.md
 // S11): one core in sessionOwnership.ts serves the org page, the ownership
-// menu and `cast own`/`cast disown`, and it is the one place session_owners
+// menu and `swarm own`/`swarm disown`, and it is the one place session_owners
 // and org_role_id change together. Re-exported so the org callers keep
 // their import.
 export { performReparentSession };
@@ -1665,7 +1665,7 @@ export const create = mutation({
     avatar: v.optional(v.string()),
     given_name: v.optional(v.string()),
     assistant: v.optional(assistantValidator),
-    // `cast role create` provisions the standing session in the same call
+    // `swarm role create` provisions the standing session in the same call
     // unless --no-session; these ride along to provisionStandingAgent.
     provision: v.optional(v.boolean()),
     model: v.optional(v.string()),
@@ -1801,7 +1801,7 @@ export const update = mutation({
     }),
 });
 
-// `cast role scope <handle> --add project:<ref> --remove plan:<ref>` (F1).
+// `swarm role scope <handle> --add project:<ref> --remove plan:<ref>` (F1).
 export const setScope = mutation({
   args: {
     api_token: v.optional(v.string()),
@@ -2010,7 +2010,7 @@ export function normalizeLineSlug(raw: string): string {
   const slug = raw
     .trim()
     .toLowerCase()
-    .replace(/\.cast$/, "");
+    .replace(/\.swarm$/, "");
   if (!LINE_SLUG_RE.test(slug))
     throw new Error(
       "A line slug is 1 to 64 characters of a-z, 0-9 and -, like line or feature",
@@ -2073,7 +2073,7 @@ export async function lineOfRole(
   };
 }
 
-// `cast role line <handle> [--set <slug>]` (L2).
+// `swarm role line <handle> [--set <slug>]` (L2).
 export const line = query({
   args: { api_token: v.optional(v.string()), role_id: v.string() },
   handler: async (ctx, { api_token, ...args }) =>
@@ -2120,7 +2120,7 @@ export const retire = mutation({
   },
 });
 
-// `cast org reset` and the org page's reset (S27). `dry_run` answers what it would remove and changes
+// `swarm org reset` and the org page's reset (S27). `dry_run` answers what it would remove and changes
 // nothing, which is what the confirmation shows.
 export const reset = mutation({
   args: {
@@ -2416,7 +2416,7 @@ async function performProvisionRoleCore(
   if (standing && args.carry_from)
     await carrySeat(ctx, role, args.carry_from, standing);
   // The role's one scheduled wake (org-staffing.md S25): a recurring trigger
-  // on its standing session, the same row a person arms with `cast trigger`.
+  // on its standing session, the same row a person arms with `swarm trigger`.
   if (standing) await ensureRoleRoutine(ctx, { ...role, ...patch }, standing);
   if (!provisioned.already_existed) {
     if (standing)
@@ -2656,7 +2656,7 @@ export async function performStaff(
   // A seat that already stands is left as it is: the standing session, its
   // routine and its first review happened once. Only a seat with no session
   // yet (created earlier without provisioning) is provisioned now.
-  // A seat whose anchor was decommissioned on its own (`cast anchor rm`) is
+  // A seat whose anchor was decommissioned on its own (`swarm anchor rm`) is
   // empty again: staff fills it rather than reporting a dead head as hired.
   const seatAnchor = existing?.anchor_id
     ? await ctx.db.get(existing.anchor_id)
@@ -3117,7 +3117,7 @@ export const seatedHeads = internalQuery({
   },
 });
 
-/** The team a staff write acts on, from the shape `cast anchor create`
+/** The team a staff write acts on, from the shape `swarm anchor create`
  *  posts: a team scope names its team outright, "user" is the personal
  *  workspace whatever the caller's active team, and nothing is guessed from
  *  a pointer (CLAUDE.md: writes must be explicit). */
@@ -3141,7 +3141,7 @@ export const staff = mutation({
     seat: v.optional(v.union(v.literal("existing"), v.literal("fresh"))),
     model: v.optional(v.string()),
     from_session: v.optional(v.string()),
-    // The workspace by kind (org-staffing.md S22), the shape `cast anchor
+    // The workspace by kind (org-staffing.md S22), the shape `swarm anchor
     // create` posts. A write names its workspace outright: a team scope
     // carries its team id, and "user" is the personal workspace whatever the
     // caller's active team; nothing is guessed from a pointer here.
@@ -3159,7 +3159,7 @@ export const staff = mutation({
       "org",
     );
     const out = await performStaff(ctx, userId, { ...args, team_id: teamId });
-    // The shape an older `cast anchor create` reads back.
+    // The shape an older `swarm anchor create` reads back.
     return {
       ...out,
       short_id: out.conversation_short_id,
@@ -3260,7 +3260,7 @@ async function performPauseRoleCore(
     role,
     userId,
     "role-paused",
-    `Your role ${role.name} (@${role.handle}) was paused. Stop at a safe point: finish the step in flight, pin your state with cast state, and end your turn.`,
+    `Your role ${role.name} (@${role.handle}) was paused. Stop at a safe point: finish the step in flight, pin your state with swarm state, and end your turn.`,
   );
   return { ...(await ctx.db.get(role._id)), interrupted };
 }
@@ -3506,7 +3506,7 @@ export async function performRestartRole(
   const conv = await standingConversationOf(ctx, role);
   if (!conv)
     throw new Error(
-      "This role has no standing session yet (cast role create provisions one, or run cast role provision)",
+      "This role has no standing session yet (swarm role create provisions one, or run swarm role provision)",
     );
   if (!args.fresh) {
     // A restart is a person's gesture: it brings a closed, stashed or killed
@@ -3527,7 +3527,7 @@ export async function performRestartRole(
   // A fresh seat would start its routines and opening as if the role ran.
   if (role.status === "paused")
     throw new Error(
-      `@${role.handle} is paused: resume it first (cast role resume @${role.handle}), then restart it fresh`,
+      `@${role.handle} is paused: resume it first (swarm role resume @${role.handle}), then restart it fresh`,
     );
   const shortOf = (c: any) => c.short_id ?? String(c._id).slice(0, 7);
   // A second press: the seat a fresh restart started moments ago, whose start
@@ -3562,7 +3562,7 @@ export async function performRestartRole(
       .first();
     if (!member)
       throw new Error(
-        `${personName(await ctx.db.get(conv.user_id))}, who runs @${role.handle}'s seat, is no longer on the team: run cast role move @${role.handle} on a team member's machine first, then restart it fresh`,
+        `${personName(await ctx.db.get(conv.user_id))}, who runs @${role.handle}'s seat, is no longer on the team: run swarm role move @${role.handle} on a team member's machine first, then restart it fresh`,
       );
   }
   // A message on the fenced delivery path holds a place in the old session's
@@ -3654,7 +3654,7 @@ export async function performRestartRole(
 }
 
 // move — run a role on the caller's machine: its standing session is pulled
-// onto the caller's device the way `cast pull` does it, and across accounts
+// onto the caller's device the way `swarm pull` does it, and across accounts
 // it then runs and bills under the caller. Nothing on the role or its anchor
 // changes: who runs the role and in which folder are read from that session
 // (lib/seatPlace), and the destination daemon resolves the folder to its own
@@ -3688,7 +3688,7 @@ export async function moveStandingSession(
   const standing = await standingConversationOf(ctx, role);
   if (!standing)
     throw new Error(
-      "This role has no standing session yet (cast role provision seats one)",
+      "This role has no standing session yet (swarm role provision seats one)",
     );
   requireOwnedSessionControl(standing);
   const moved = await moveFencedSeat(ctx, userId, standing, deviceId, opts);
@@ -3739,7 +3739,7 @@ async function performSetTrustCore(
         : null;
   if (on === null)
     throw new Error(
-      `Say on or off${args.trust ? ` (not "${args.trust}")` : ""}: cast role autonomy @${role.handle} on|off`,
+      `Say on or off${args.trust ? ` (not "${args.trust}")` : ""}: swarm role autonomy @${role.handle} on|off`,
     );
   const previous = trustOf(role);
   const previousOn = roleStartsOnItsOwn(role);
@@ -3852,7 +3852,7 @@ async function performSetCapsCore(
   return { ...capped, caps: next };
 }
 
-// authority — what the role may do OUTSIDE codecast (org-hire.md H4). The
+// authority — what the role may do OUTSIDE swarm (org-hire.md H4). The
 // list is replaced whole: a grant is given by a person and revoked by a person,
 // and the role reads the result in its frame. Same gate as trust and caps.
 export type StoredAuthority = {
@@ -3944,8 +3944,8 @@ async function performSetAuthorityCore(
     if (charter) {
       const user = await ctx.db.get(userId);
       const content = authority.length
-        ? `Authority outside codecast: may ${authorityWords(authority as any)}`
-        : "Authority outside codecast: none";
+        ? `Authority outside swarm: may ${authorityWords(authority as any)}`
+        : "Authority outside swarm: none";
       await ctx.db.patch(charter._id, {
         entries: [
           ...(charter.entries ?? []),
@@ -3979,8 +3979,8 @@ async function performSetAuthorityCore(
 }
 
 // wake — a person (or their session) writes to the role: a message into its
-// standing session (org-staffing.md S25), delivered exactly as `cast send`
-// delivers it, so the role knows who wrote and can answer with `cast send`.
+// standing session (org-staffing.md S25), delivered exactly as `swarm send`
+// delivers it, so the role knows who wrote and can answer with `swarm send`.
 // From a terminal with no session it carries the person's name.
 export async function performWakeRole(
   ctx: any,
@@ -4008,7 +4008,7 @@ export async function performWakeRole(
   };
 }
 
-// The role read its brief from its own session: the clock `cast brief` diffs
+// The role read its brief from its own session: the clock `swarm brief` diffs
 // against moves to now, so the next read shows what changed since this one.
 export const markBriefRead = internalMutation({
   args: { role_id: v.id("org_roles"), session: v.string() },
@@ -4067,7 +4067,7 @@ export async function performBriefEdit(
     briefDocId = await insertBriefDoc(ctx, userId, role, content);
     await ctx.db.patch(role._id, { brief_doc_id: briefDocId, updated_at: now });
   } else {
-    // `base` is the revision `cast brief` handed out: a person editing the
+    // `base` is the revision `swarm brief` handed out: a person editing the
     // brief, or another session's save, since then refuses this one.
     ({ revision } = await writeDocBody(
       ctx,
@@ -4078,7 +4078,7 @@ export async function performBriefEdit(
         base: args.base,
         force: args.force,
         requireBase: true,
-        reread: `re-read it with \`cast brief${role.handle ? ` @${role.handle}` : ""}\``,
+        reread: `re-read it with \`swarm brief${role.handle ? ` @${role.handle}` : ""}\``,
       },
     ));
   }
@@ -4277,10 +4277,10 @@ export async function applyRoutineTune(
 }
 
 // The first line (plus the Status:/Next:/Blocked: lines) is the standing
-// session's thread state, written through the one path `cast state` uses.
-// The status word after "Status:" is read the way `cast state --status`
+// session's thread state, written through the one path `swarm state` uses.
+// The status word after "Status:" is read the way `swarm state --status`
 // reads its flag; anything else is "working". One mirror for every path that
-// writes a brief: cast brief edit, docs.update, the collab editor's snapshot.
+// writes a brief: swarm brief edit, docs.update, the collab editor's snapshot.
 export async function mirrorBriefState(
   ctx: any,
   role: any,
@@ -4381,7 +4381,7 @@ export async function roleForSession(
     trust: trustOf(role),
     starts_on_its_own: roleStartsOnItsOwn(role),
     review_backend: role.review_backend ?? null,
-    // the-line.md L2: `cast workflow run` with no file runs this slug.
+    // the-line.md L2: `swarm workflow run` with no file runs this slug.
     line_workflow_slug: lineSlugOf(role),
     own_agent: conv.agent_type,
     is_standing: String(conv.standing_role_id ?? "") === String(role._id),

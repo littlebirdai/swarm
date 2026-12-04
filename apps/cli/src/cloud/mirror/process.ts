@@ -247,8 +247,8 @@ export function startMirrorProcess(opts: {
           env: {
             ...process.env,
             PATH: agentSpawnPath(),
-            CODECAST_NO_AUTO_UPDATE: "1",
-            CODECAST_MIRROR_SUPERVISED: "1",
+            SWARM_NO_AUTO_UPDATE: "1",
+            SWARM_MIRROR_SUPERVISED: "1",
           },
         },
       );
@@ -313,7 +313,7 @@ export function watchMirrorParent(
   log: (message: string) => void,
   timeoutMs = 2_000,
 ): () => void {
-  if (process.env.CODECAST_MIRROR_SUPERVISED !== "1") return () => {};
+  if (process.env.SWARM_MIRROR_SUPERVISED !== "1") return () => {};
   process.stdout.on("error", () => {});
   process.stderr.on("error", () => {});
   let lost = false;

@@ -5,7 +5,7 @@
  * acquireWorkspace can hand out a fully-prepared workspace in ~milliseconds
  * instead of waiting on git worktree + bun install per spawn.
  *
- * State lives at <repoRoot>/.codecast/workspaces/_pool/state.json.
+ * State lives at <repoRoot>/.swarm/workspaces/_pool/state.json.
  *
  * Slot states (left-to-right is forward progress):
  *   - empty:    slot exists in state but no worktree yet
@@ -63,7 +63,7 @@ export interface PoolState {
 export const POOL_MAX_AGE_MS = 30 * 60_000;
 
 /** Conventional location of the pool state file. */
-export const POOL_DIR = ".codecast/workspaces/_pool";
+export const POOL_DIR = ".swarm/workspaces/_pool";
 
 function poolStateFile(repoRoot: string): string {
   return path.join(repoRoot, POOL_DIR, "state.json");

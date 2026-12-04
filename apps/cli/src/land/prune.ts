@@ -12,7 +12,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import { execFileAsync } from "../proc.js";
 import { locateWorktree } from "../worktreeEnv.js";
 import { moveToTrash } from "../workspace/trash.js";

@@ -5,7 +5,7 @@
 
 Product design for an organization of agent sessions: leads at workspace, project and plan scope, workers at task scope, each understanding the work at its own level. Builds on version one (the parent directory, plan pl-519), which set the control plane contracts. Version two designs the product those contracts left open.
 
-Proposal plan: pl-544. Published page: https://codecast.sh/a/ry98DnT8971a (version 1, 5 September 2026).
+Proposal plan: pl-544. Published page: https://swarm.littlebird.ai/a/ry98DnT8971a (version 1, 5 September 2026).
 
 This is a proposal. It authorizes nothing and deploys nothing.
 

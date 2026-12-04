@@ -28,9 +28,9 @@ import {
   computeBucketStale,
   placeProjectableRow,
   type InboxBucket,
-} from "@codecast/inbox/inboxProjection";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
-import { rollupParentIdOf } from "@codecast/inbox/inboxMembership";
+} from "@swarm/inbox/inboxProjection";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
+import { rollupParentIdOf } from "@swarm/inbox/inboxMembership";
 import { makeFakeDb } from "./testDb";
 
 // The server half of sync-convergence (docs/architecture/sync-convergence.md):
@@ -161,7 +161,7 @@ describe("overlay projection — placement rules", () => {
     expect(b("done")).toBe("done");
   });
 
-  test("asking: own permission prompt, a pending cast decide, a child's permission prompt, a child's open AskUserQuestion", async () => {
+  test("asking: own permission prompt, a pending swarm decide, a child's permission prompt, a child's open AskUserQuestion", async () => {
     const tables = {
       conversations: [
         conv("own", { updated_at: EPOCH - MIN }),
@@ -1525,7 +1525,7 @@ describe("inboxForCLI path — the same placement, tallied from the stamps", () 
     });
     // Children ARE placed (ct-49761). They used to be the one emission the
     // stamp loop skipped, and because a subagent never becomes a top-level row
-    // that was its only emission — so `cast sessions <subagent-id>`, which
+    // that was its only emission — so `swarm sessions <subagent-id>`, which
     // lists a named child, handed the tally a stampless row and threw.
     expect(row("sub")).toMatchObject({
       work_state: expect.any(String),

@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   Expectation,
   ExpectationCitation,
-} from "@codecast/line/expectations";
+} from "@swarm/line/expectations";
 import { act, type ReactElement } from "react";
 import type { ExpectationsOverviewRow } from "../../../hooks/useSyncExpectationsOverview";
 import type { ProjectExpectationsRow } from "../../../hooks/useSyncProjectExpectations";
@@ -270,7 +270,7 @@ test("the header says what an expectation is and where the document stands; prop
   expect(writes(backend)).toEqual([
     ["resolveExpectationProposal", PID, "xp-7", "apply"],
   ]);
-  expect(host.textContent).not.toContain("cast ");
+  expect(host.textContent).not.toContain("swarm ");
   await done();
 }, 30_000);
 
@@ -476,7 +476,7 @@ test("a project with no expectations explains them and offers both ways to start
   await click(first.querySelector("[data-expectations-write-first]"));
   expectAbsent(host.querySelector("[data-expectations-first-run]"));
   expectPresent(host.querySelector("[data-expectation-add-form]"));
-  expect(host.textContent).not.toContain("cast ");
+  expect(host.textContent).not.toContain("swarm ");
   await done();
 }, 30_000);
 

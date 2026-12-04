@@ -1,1 +1,1 @@
-export * from "@codecast/test-helpers/fake-canvas";
+export * from "@swarm/test-helpers/fake-canvas";

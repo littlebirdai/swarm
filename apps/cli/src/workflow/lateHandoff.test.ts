@@ -22,7 +22,7 @@ import nodeOs from "node:os";
 import { parseWorkflowSource } from "./parser.js";
 import { runWorkflow, type RunOptions } from "./runner.js";
 import { BUILTIN_WORKFLOW_TEMPLATES } from "./templates";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("cast-wf-state-");
 
 const shipped = parseWorkflowSource(BUILTIN_WORKFLOW_TEMPLATES.line);

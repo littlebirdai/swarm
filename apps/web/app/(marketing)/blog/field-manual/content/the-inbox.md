@@ -2,7 +2,7 @@ Run five agents and a new job appears in your day: cycling through terminals ask
 
 Every session, whether it runs Claude Code, Codex, Cursor, OpenCode or pi, on your laptop or a cloud host, lands in one list. The list is not sorted by time. It is grouped by who acts next: you, the agent, a machine, or nobody.
 
-![The codecast web app: navigation on the left, an open Claude Code conversation in the middle, and on the right the inbox grouped into Needs You (1), Done (3) and Working (3), each card showing its agent icon, a pinned state line, project and message count](/blog/field-manual/inbox-hero.webp "The inbox on the right reads top down as whose move it is. The yellow NEEDS YOU and cyan COMPLETE tags on the first two cards are pinned state lines the agents wrote themselves.")
+![The swarm web app: navigation on the left, an open Claude Code conversation in the middle, and on the right the inbox grouped into Needs You (1), Done (3) and Working (3), each card showing its agent icon, a pinned state line, project and message count](/blog/field-manual/inbox-hero.webp "The inbox on the right reads top down as whose move it is. The yellow NEEDS YOU and cyan COMPLETE tags on the first two cards are pinned state lines the agents wrote themselves.")
 
 ## The sections, in order
 
@@ -39,7 +39,7 @@ It reads what the agent's process is doing, what the transcript shows, what the 
 
 > **Why it matters.** The fallthrough is deliberate: a finished turn that nobody classified lands in Needs You, not Done. The system never guesses that work is finished. Silence costs you a glance; a wrong "done" costs you a stalled agent you never look at again.
 
-Two trust limits keep agents honest. "I'm waiting on something" is a promise about a wake. If codecast can see the wake (an armed schedule, a running background task, a worker still producing) the session parks indefinitely. If not, the claim holds for two hours of quiet, and then the card moves back to Needs You marked as an unverified claim. And "done" or "dormant" covers only the turn that says it: after the next wake the agent has to say it again, or the session returns to Needs You.
+Two trust limits keep agents honest. "I'm waiting on something" is a promise about a wake. If swarm can see the wake (an armed schedule, a running background task, a worker still producing) the session parks indefinitely. If not, the claim holds for two hours of quiet, and then the card moves back to Needs You marked as an unverified claim. And "done" or "dormant" covers only the turn that says it: after the next wake the agent has to say it again, or the session returns to Needs You.
 
 ## State lines: the agent's own answer to "where does this stand?"
 

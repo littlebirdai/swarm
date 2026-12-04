@@ -1,6 +1,6 @@
 /**
  * The daemon's half of the setup card (packages/capabilities/src/agentToolSetup.ts): where
- * `cast browser`'s extension and `cast computer`'s grants stand on this
+ * `swarm browser`'s extension and `swarm computer`'s grants stand on this
  * machine, and the step that moves them forward.
  *
  * Both halves are the CLI's own verbs run as children, so the card and a human
@@ -14,16 +14,16 @@ import {
   isAgentSetupTool,
   type AgentToolSetupArgs,
   type AgentToolSetupStatus,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { agentSpawnPath } from "./agentSpawnPath.js";
 import { resolveCastInvocation } from "./castInvocation.js";
 
 export interface AgentToolSetupDeps {
-  /** Runs `cast <args>` to completion and answers its stdout. */
+  /** Runs `swarm <args>` to completion and answers its stdout. */
   runCast: (
     args: string[],
   ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
-  /** Starts `cast <args>` detached and answers its pid. */
+  /** Starts `swarm <args>` detached and answers its pid. */
   startCast?: (args: string[]) => number | undefined;
 }
 
@@ -147,7 +147,7 @@ async function checkAgentTool(
       ? { detail: raw.helperUnavailableReason }
       : !supported
         ? {
-            detail: `cast computer does not run on ${raw.platform ?? "this platform"}`,
+            detail: `swarm computer does not run on ${raw.platform ?? "this platform"}`,
           }
         : {}),
   };

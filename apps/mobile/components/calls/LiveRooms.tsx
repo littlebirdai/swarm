@@ -5,12 +5,12 @@ import { Ionicons } from "@expo/vector-icons";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   useLiveRoomRows,
   type LiveRoomRow,
-} from "@codecast/client-hooks/live-room-rows";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/client-hooks/live-room-rows";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { Text } from "@/components/Themed";
 import {
   SolarizedLight,

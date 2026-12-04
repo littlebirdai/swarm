@@ -2,7 +2,7 @@
 
 The corrections people made to agents working on {{project.ref}} this week are
 the project's cheapest evidence of what its instructions fail to say. Run the
-cast-lessons skill over the last 7 days, scoped to this project's sessions,
+swarm-lessons skill over the last 7 days, scoped to this project's sessions,
 from {{project.dir}} so the profile's project and principles apply (its
 instructions say how to search, cluster, match against the principles and file
 each cluster).

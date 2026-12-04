@@ -1,14 +1,14 @@
-// `cast guide <topic>` — the capability guidance, served by the binary that
+// `swarm guide <topic>` — the capability guidance, served by the binary that
 // will run the commands.
 //
-// The same bodies `cast install` writes into CLAUDE.md (SNIPPET_CATALOG in
-// @codecast/snippets/snippets) printed on demand, under a header naming this
+// The same bodies `swarm install` writes into CLAUDE.md (SNIPPET_CATALOG in
+// @swarm/snippets/snippets) printed on demand, under a header naming this
 // cast's version and daemon build id. That header is the whole point: an
 // agent reading flags out of a CLAUDE.md written months ago has no way to know
 // the binary in $PATH moved on, whereas a guide it just asked for cannot be
 // older than the command it is about to run.
 //
-// It is also what makes stub sections possible (`cast install --stubs`): a
+// It is also what makes stub sections possible (`swarm install --stubs`): a
 // CLAUDE.md then says what a capability is and when to reach for it, and points
 // here for the flags.
 
@@ -18,7 +18,7 @@ import {
   guideText,
   guideTopics,
   snippetBySlug,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { didYouMean, nearMatches } from "./commandSuggestion.js";
 import { DAEMON_BUILD_ID } from "./daemonBuildId.js";
 import { getVersion } from "./update.js";
@@ -27,7 +27,7 @@ import { commandGroup } from "./commandGroups.js";
 
 /** The line that ties a guide to the binary that printed it. */
 export function guideHeader(slug: string): string {
-  return `cast guide ${slug} — cast v${getVersion()} (daemon build ${DAEMON_BUILD_ID})`;
+  return `swarm guide ${slug} — swarm v${getVersion()} (daemon build ${DAEMON_BUILD_ID})`;
 }
 
 export interface GuidePayload {
@@ -52,13 +52,13 @@ export function guidePayload(descriptor: SnippetDescriptor): GuidePayload {
 export function unknownTopicMessage(input: string): string {
   const slugs = guideTopics().map((t) => t.slug);
   const near = didYouMean(
-    nearMatches(input, slugs).map((slug) => `'cast guide ${slug}'`),
+    nearMatches(input, slugs).map((slug) => `'swarm guide ${slug}'`),
   );
   return (
     `unknown guide topic: ${input}\n` +
     (near ? `${near}\n` : "") +
     `topics: ${slugs.join(", ")}\n` +
-    `Run 'cast guide --list' for one line each.`
+    `Run 'swarm guide --list' for one line each.`
   );
 }
 
@@ -91,7 +91,7 @@ function printList(json: boolean): void {
   console.log("");
   console.log(
     fmt.muted(
-      `  cast guide — cast v${getVersion()} (daemon build ${DAEMON_BUILD_ID})`,
+      `  swarm guide — swarm v${getVersion()} (daemon build ${DAEMON_BUILD_ID})`,
     ),
   );
   console.log("");
@@ -100,7 +100,7 @@ function printList(json: boolean): void {
     console.log(`  ${c.cyan}${t.slug.padEnd(width)}${c.reset}  ${t.desc}`);
   }
   console.log("");
-  console.log(fmt.muted(`  cast guide <topic> prints that topic in full.`));
+  console.log(fmt.muted(`  swarm guide <topic> prints that topic in full.`));
   console.log("");
 }
 

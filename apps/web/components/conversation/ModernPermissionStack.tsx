@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatToolName } from "@codecast/render/toolNames";
+import { formatToolName } from "@swarm/render/toolNames";
 import { MenuKeyCaps } from "../KeyboardShortcutsHelp";
 import {
   alwaysAllowLabels,

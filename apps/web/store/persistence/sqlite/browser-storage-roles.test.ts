@@ -17,7 +17,7 @@ import type { SqliteWorkerCacheClient } from "./worker-client";
 
 async function browserStorage(label: string, role: object, opfs: boolean) {
   const window = Object.assign(new EventTarget(), {
-    __CODECAST_ELECTRON__: role,
+    __SWARM_ELECTRON__: role,
   });
   const storage = mapStorage();
   storage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken("userA"));
@@ -94,7 +94,7 @@ test.each([
     await waitUntil(() => discovered() || h.workers.length > 0);
     expect(discovered()).toBe(true);
     expect(
-      h.lockNames.some((name) => name.startsWith("codecast-sqlite-lock:")),
+      h.lockNames.some((name) => name.startsWith("swarm-sqlite-lock:")),
     ).toBe(false);
     expect(h.workers).toHaveLength(0);
     await h.client.close();

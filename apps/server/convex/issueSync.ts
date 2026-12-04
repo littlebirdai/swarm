@@ -78,7 +78,7 @@ import {
   linearDeliveryServesSource,
   resolveLinearLabelIds,
 } from "./lib/issueSyncAccess";
-import { teamTaskStatuses } from "@codecast/tasks/statuses";
+import { teamTaskStatuses } from "@swarm/tasks/statuses";
 import { mintProjectShortId } from "./lib/projectShortId";
 import {
   fireTriggers,
@@ -687,7 +687,7 @@ async function applyRemoteInner(ctx: any, args: ApplyArgs) {
 /**
  * Put the task under the task that mirrors the issue's parent (S2: Linear
  * sub-issues are subtasks here). The link goes through `resolveParentTask`,
- * the same gate `cast task create --parent` uses, so a provider edit can no
+ * the same gate `swarm task create --parent` uses, so a provider edit can no
  * more make a cycle or exceed the depth cap than a person can; a refused link
  * is logged and skipped, never thrown out of the inbound path. A parent the
  * provider named that we do not hold yet is "pending": the pull that brought
@@ -988,7 +988,7 @@ async function parentIssueId(
 /**
  * The provider-side identity of our assignee: every email the user is known
  * by (Linear matches on any of them — the address someone signs into Linear
- * with is often not their codecast login) and their GitHub login.
+ * with is often not their swarm login) and their GitHub login.
  */
 async function providerAssignee(
   ctx: any,
@@ -1314,7 +1314,7 @@ export const newTaskPushContext = internalQuery({
   handler: async (ctx, args) => {
     const task = await ctx.db.get(args.task_id);
     // Ephemeral bookkeeping (task-graph.md TG9) never becomes a provider
-    // issue: outsiders would see it, and codecast cannot take it back.
+    // issue: outsiders would see it, and swarm cannot take it back.
     if (!task || task.external || task.ephemeral || !task.project_id)
       return null;
     const source = await ctx.db

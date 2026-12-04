@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   Bot,
   Check,
@@ -42,11 +42,11 @@ import { useChannelSlackLink } from "../../hooks/useChannelSlackLink";
 import { useSlackConnect } from "../../hooks/useSlackConnect";
 import { SlackLogo } from "../SlackLogo";
 import "./chat.css";
-import { isPerson } from "@codecast/team/memberKind";
+import { isPerson } from "@swarm/team/memberKind";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { AgentCount, AgentPicker, ChannelAgentRows } from "./ChannelAgents";
 import { chatAgentId } from "../../store/chatSlice";
-import { isAgentMember } from "@codecast/team/memberKind";
+import { isAgentMember } from "@swarm/team/memberKind";
 import { teamMembersOf } from "../../lib/activeTeam";
 
 // The people layer of a chat room: who a DM is with, who is inside a private
@@ -541,7 +541,7 @@ function SideMark({
 }) {
   const tone = slack ? " ch-roster-mark-slack" : "";
   if (side === "none") {
-    const why = slack ? "Not matched to a Slack person" : "No codecast account";
+    const why = slack ? "Not matched to a Slack person" : "No swarm account";
     return (
       <span className={`ch-roster-mark ch-roster-mark-none${tone}`} title={why}>
         –

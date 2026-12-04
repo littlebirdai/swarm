@@ -2,7 +2,7 @@
 
 // "Ask this session": side answers about the open conversation (`/btw` in the
 // composer, or this panel's own box), answered by the same read as
-// `cast read <id> --ask` and never sent to the agent. Every `msg N` citation is
+// `swarm read <id> --ask` and never sent to the agent. Every `msg N` citation is
 // a chip that jumps to that message in the transcript.
 //
 // The rows live in the store's sideAnswers collection (hooks/useSideAnswers),
@@ -19,8 +19,8 @@ import {
   type ReactNode,
 } from "react";
 import ReactMarkdownBase from "react-markdown";
-import type { SideAnswerRow } from "@codecast/sessions/sessionAsk";
-import { formatDateFull, relTimeShort } from "@codecast/time";
+import type { SideAnswerRow } from "@swarm/sessions/sessionAsk";
+import { formatDateFull, relTimeShort } from "@swarm/time";
 import { Loader2, MessageCircleQuestion, X } from "lucide-react";
 import { entityRemarkPlugins } from "../../lib/remarkEntityIds";
 import { MESSAGE_MD_COMPONENTS } from "../messageMarkdown";

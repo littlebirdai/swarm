@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -170,7 +170,7 @@ describe("a settle finds a transcript born while an index walk was in flight", (
     let walk: Promise<void> | undefined;
     const restoreEnv = patchEnv({
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     });
     try {
       fs.mkdirSync(path.join(home, ".claude", "projects"), { recursive: true });
@@ -216,7 +216,7 @@ describe("a settle finds a transcript born while an index walk was in flight", (
     const file = path.join(home, "elsewhere", `${ID}.jsonl`);
     const restoreEnv = patchEnv({
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     });
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });

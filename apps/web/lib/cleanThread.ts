@@ -1,8 +1,8 @@
-import { CLOUD_AGENT_ACTION_SUBTYPE } from "@codecast/agent-clients/cloudAgents";
+import { CLOUD_AGENT_ACTION_SUBTYPE } from "@swarm/agent-clients/cloudAgents";
 import {
   DELIVERY_FAILED_SUBTYPE,
   parseDeliveryFailedNotice,
-} from "@codecast/sessions/deliveryFailed";
+} from "@swarm/sessions/deliveryFailed";
 import { sayTextOf } from "../components/castCommand";
 import {
   FOLD_KEPT_USER_KINDS,
@@ -47,7 +47,7 @@ const CONTINUES_EXCHANGE = new Set<UserMessageKind["kind"]>([
  * conversation). The thread is a run of exchanges, each opened by the person
  * (their message, their answer to a decision, a chat mention) or by a machine
  * (a trigger, a colleague's message, a handoff). An exchange shows what the
- * agent said with `cast say` and the cards addressed to the person (a
+ * agent said with `swarm say` and the cards addressed to the person (a
  * question, a decision, a file); its thinking, its tools and the prose
  * between them are working notes and draw nothing. An exchange the person
  * opened that said nothing shows its latest reply, so a question is never

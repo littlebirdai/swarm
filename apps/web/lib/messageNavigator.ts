@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/message-navigator";
+export * from "@swarm/client-models/message-navigator";

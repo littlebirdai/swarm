@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkRatchet, codeOnly } from "@codecast/ratchet";
+import { checkRatchet, codeOnly } from "@swarm/ratchet";
 import { UNDO_POLICY } from "../../store/undo/policy";
 import {
   CLIENT_SYNC_REGISTRY,
@@ -143,7 +143,7 @@ const NOT_THE_ACTIONS_WRITE: Record<string, string> = {
   "app/triggers/page.tsx agentTasks.webCreate":
     "creates a trigger; createSession shares only startHostedConversationFor, which webCreate runs to start a hosted routine's home conversation",
   "app/settings/migrate/page.tsx sessionMigrations.cancelBatch":
-    "cancels a cast migrate batch; a resource offload batch cancels through cancelResourceOffload in the same handler",
+    "cancels a swarm migrate batch; a resource offload batch cancels through cancelResourceOffload in the same handler",
   "components/ConfigEditor.tsx users.sendConfigCommand":
     "lists, reads and writes agent config files through the daemon; editLineProfile sends only line.toml edits through the same command rail",
 };
@@ -250,7 +250,7 @@ const COMMAND_ONLY = new Set(
 // A hook (`useMutation(api.x.y)`) or a Convex client call (`convex.mutation(api.x.y, ...)`).
 const MUTATION_REF =
   /(?:useMutation|\.mutation)\(\s*\(?_?api(?:\s+as\s+any\))?\.((?:\w+\.)*\w+)/g;
-// A cast anywhere along the api path hides nothing: `(api.x as any).y`,
+// A swarm anywhere along the api path hides nothing: `(api.x as any).y`,
 // `(api as any).x.y` and `(api.x as unknown as T).y` all read as `api.x.y`.
 const API_CAST = /\(\s*(_?api(?:\.\w+)*)\s+as\s+[^()]*?\)/g;
 const mutationRefs = (src: string) =>
@@ -328,7 +328,7 @@ describe("gestures on synced collections go through a store action", () => {
     }
   });
 
-  test("a cast on the api path never hides the mutation it reaches", () => {
+  test("a swarm on the api path never hides the mutation it reaches", () => {
     expect(mutationRefs(`useMutation((api.devices as any).enqueueX)`)).toEqual([
       "devices.enqueueX",
     ]);

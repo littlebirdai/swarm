@@ -9,10 +9,10 @@ import {
   membershipSig,
   workspaceRows,
 } from "../../hooks/useWorkspaceCollection";
-import { activeWorkspaceKeyOf } from "@codecast/team/workspace-scope";
+import { activeWorkspaceKeyOf } from "@swarm/team/workspace-scope";
 import { windowOrgTree } from "../orgSlice";
 import { windowOrgHealth } from "../../hooks/useSyncOrgHealth";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { teamMembersOf } from "@swarm/team/active-team";
 import { teamInboxIdsOf } from "../inbox/view/inbox-membership";
 
 // TWO WORKSPACES, ONE CACHE. The store holds rows of every workspace the

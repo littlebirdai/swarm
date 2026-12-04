@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { isHeadOfPeopleRole } from "@swarm/org/orgLead";
 import { act } from "react";
 import { _resetTrailForTests, recordTrail } from "../../lib/navTrail";
 import { parseTabLocation, TabParamsCtx } from "../../lib/tabParams";

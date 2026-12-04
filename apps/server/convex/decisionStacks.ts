@@ -500,7 +500,7 @@ export const setStackPolicy = mutation({
     clear_auto_default: v.optional(v.boolean()),
     delegate: v.optional(v.string()),
     // When the person means to have cleared the stack (the-line.md L10);
-    // `cast stack policy --due <when>`. clear_due removes it.
+    // `swarm stack policy --due <when>`. clear_due removes it.
     due_at: v.optional(v.number()),
     clear_due: v.optional(v.boolean()),
   },

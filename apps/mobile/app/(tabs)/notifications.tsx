@@ -10,12 +10,12 @@ import {
 import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { useNavigation, useRouter } from "expo-router";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { NotificationListSkeleton } from "@/components/SkeletonLoader";
 import { AgentLogoSvg } from "@/components/AgentLogo";
@@ -29,8 +29,8 @@ import { AccessRequestActions } from "@/components/access-request-actions";
 import {
   openAccessRequest,
   useParticipantRequest,
-} from "@codecast/client-hooks/use-participants";
-import { cleanNotificationBody } from "@codecast/notifications/text";
+} from "@swarm/client-hooks/use-participants";
+import { cleanNotificationBody } from "@swarm/notifications/text";
 import {
   notificationActor,
   notificationAgentName,
@@ -41,7 +41,7 @@ import {
   typeTones,
   type NotificationKind,
   type NotificationTone,
-} from "@codecast/notifications/types";
+} from "@swarm/notifications/types";
 
 type Notification = {
   _id: Id<"notifications">;

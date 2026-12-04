@@ -5,7 +5,7 @@ import {
   type CloudAgentProviderId,
   type CloudAgentProviderSpec,
   type CloudAgentSetupBlock,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import type { Device } from "../DeviceBadge";
 import { useSettingsData } from "../../hooks/useSyncSettings";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
@@ -25,7 +25,7 @@ function hasCloudAgentKey(keyProvider: string): ConnectedCheck {
 
 /**
  * A machine is signed in to Codex when its daemon reports the Codex login's
- * account (the accounts feed) and that login has not run out: codecast never
+ * account (the accounts feed) and that login has not run out: swarm never
  * refreshes it, so past its expiry the daemon stops reading Codex Cloud.
  */
 function useCodexSignIn(): SignInCheck {

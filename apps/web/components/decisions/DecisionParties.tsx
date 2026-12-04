@@ -7,7 +7,7 @@ import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { resolveAssigneeInfo } from "../../lib/liveEntities";
 import { Avatar } from "../tasks/TaskCommentStream";
 import { useJumpToDecisionAsk } from "../../hooks/useJumpToDecisionAsk";
-import { isHumanOnlyCategory } from "@codecast/convex/convex/lib/decisionCategory";
+import { isHumanOnlyCategory } from "@swarm/convex/convex/lib/decisionCategory";
 import { SessionGlyph } from "../identity";
 import { identityRowOf } from "../../lib/sessionIdentity";
 import { categoryMeaning } from "../../lib/decisionCategory";

@@ -5,7 +5,7 @@ import { ShortId } from "../../../components/ShortId";
 import { useQuery, usePaginatedQuery } from "convex/react";
 import { AppLoader } from "../../../components/AppLoader";
 import { AvatarImg } from "../../../lib/avatarCache";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import { DashboardLayout } from "../../../components/DashboardLayout";
 import { useParams, useRouter } from "next/navigation";
@@ -32,7 +32,7 @@ import {
   fmtDayLabel,
   type PunchRow,
 } from "../../../components/ActivityCharts";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { DocDates } from "../../../components/DocDates";
 import { ShareControl } from "../../../components/ShareControl";
 import { PageHeader } from "../../../components/ui/page-header";

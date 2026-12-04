@@ -12,7 +12,7 @@ import {
   type DocEditorCursor,
 } from "../../hooks/use-doc-editor-presence";
 import { toast } from "sonner";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   createBaseExtensions,
   createMentionExtension,
@@ -35,7 +35,7 @@ import {
   shouldResyncOnExternalEdit,
 } from "../../lib/docSyncCache";
 import type { SyncApi } from "@convex-dev/prosemirror-sync";
-import { withTitleHeading } from "@codecast/docs";
+import { withTitleHeading } from "@swarm/docs";
 
 const api = _api as any;
 

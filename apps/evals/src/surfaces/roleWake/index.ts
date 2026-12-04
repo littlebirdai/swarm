@@ -5,13 +5,13 @@ import {
   formatSessionMessage,
   parseScheduledTask,
   type WaitingSession,
-} from "@codecast/messages/machineMessages";
-import { triggerRunFrame } from "@codecast/triggers/triggerLifecycle";
-import { type RoleCard } from "@codecast/org/roleCard";
+} from "@swarm/messages/machineMessages";
+import { triggerRunFrame } from "@swarm/triggers/triggerLifecycle";
+import { type RoleCard } from "@swarm/org/roleCard";
 import {
   parseStandingSection,
   standingLineStale,
-} from "@codecast/org/briefStanding";
+} from "@swarm/org/briefStanding";
 import { UsageError } from "@platform/evals/cli";
 
 import { cliFetchRead } from "../../../../../apps/cli/src/cliHttp";
@@ -65,7 +65,7 @@ import {
 export const MAX_SKEW_MS = 60 * 60 * 1000;
 
 const BRIEF_NOTE =
-  "Where you would save your brief with `cast brief edit -`, write the brief as it should stand at the end of this turn to `brief.md` in the current directory instead, in full, whether or not it changed.";
+  "Where you would save your brief with `swarm brief edit -`, write the brief as it should stand at the end of this turn to `brief.md` in the current directory instead, in full, whether or not it changed.";
 
 const HINT =
   "`./evals snapshot role-wake --trigger tr-N --team <team> --role <handle> --name <name>`, then freeze it within the hour";
@@ -73,7 +73,7 @@ const HINT =
 /**
  * A fixture's frame, from facts: the routine (or needs-input event) the tree's
  * orgRoutine defines for this role, or a plain message another session sent
- * it with `cast send` (org-staffing.md S25: a role wakes through triggers and
+ * it with `swarm send` (org-staffing.md S25: a role wakes through triggers and
  * messages, nothing else). A message carries no role card; the role knows who
  * it is from its brief.
  */
@@ -143,7 +143,7 @@ const isMessageTurn = (snap: RoleWakeSnap): boolean =>
   snap.fixture?.routine === "message" || snap.fixture?.routine === "inbox";
 
 /** What the agent gets, and what the judge reads it got: the frame, then the harness note. */
-// Under --fakes `cast brief edit` runs against the fake, and the brief it leaves is the turn's brief.md.
+// Under --fakes `swarm brief edit` runs against the fake, and the brief it leaves is the turn's brief.md.
 const briefingOf = (snap: RoleWakeSnap, fakes = false): string =>
   withHarnessNote(
     frameOf(snap),
@@ -248,7 +248,7 @@ async function convexQuery<T>(
   const config = readAuthConfig(defaultConfigDir());
   if (!config?.auth_token || !config.convex_url)
     throw new Error(
-      "not signed in to codecast here: run `cast auth`, then retry",
+      "not signed in to codecast here: run `swarm auth`, then retry",
     );
   const r = await fetch(`${config.convex_url}/api/query`, {
     method: "POST",

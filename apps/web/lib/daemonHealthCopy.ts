@@ -2,7 +2,7 @@ import {
   describeWorkerHealth,
   readDegradedWorkers,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 // The words for each daemon health state, shared by the header chip and the
 // per-message delivery note so both surfaces tell the same story. `label` is
 // the short chip text; `detail` is a full sentence for a tooltip or a bubble
@@ -38,7 +38,7 @@ export function describeDaemonHealth(
           label: `daemon stale ${stale}`,
           short: `stale ${stale}`,
           detail: `The CLI daemon hasn't synced in ${stale}. Messages can't reach agents until it does.`,
-          command: "cast status",
+          command: "swarm status",
         };
       }
       return {
@@ -46,7 +46,7 @@ export function describeDaemonHealth(
         label: `daemon offline ${stale}`,
         short: `offline ${stale}`,
         detail: `The CLI daemon has been offline for ${stale}. Messages can't reach agents until it is back.`,
-        command: "cast restart",
+        command: "swarm restart",
       };
     }
     case "quiet": {
@@ -56,7 +56,7 @@ export function describeDaemonHealth(
         label: `daemon quiet ${quiet}`,
         short: `quiet ${quiet}`,
         detail: `The CLI daemon hasn't checked in for ${quiet} — it may be frozen, restarting, or the machine may be asleep. Deliveries and echoes are delayed until it checks in.`,
-        command: "cast status",
+        command: "swarm status",
       };
     }
     case "restarting":
@@ -65,7 +65,7 @@ export function describeDaemonHealth(
         label: `daemon restarted ${secs(health.sinceMs)} ago`,
         short: "restarting",
         detail: `The CLI daemon restarted ${secs(health.sinceMs)} ago and is recovering sessions and watchers. Deliveries and echoes catch up once it settles.`,
-        command: "cast status",
+        command: "swarm status",
       };
     case "overloaded": {
       // The minute wins the first sentence whenever it fired, because a live
@@ -93,7 +93,7 @@ export function describeDaemonHealth(
         label: `daemon under load`,
         short: "under load",
         detail,
-        command: "cast status",
+        command: "swarm status",
       };
     }
     case "workers_degraded":
@@ -102,7 +102,7 @@ export function describeDaemonHealth(
         label: "daemon workers degraded",
         short: "workers degraded",
         detail: describeWorkerHealth(health) ?? "",
-        command: "cast health",
+        command: "swarm health",
       };
     case "sync_stalled":
     case "syncing": {
@@ -134,7 +134,7 @@ export function describeDaemonHealth(
           label: `syncing · ${count} ${unit}${plural}`,
           short: `syncing · ${count}`,
           detail: `The CLI daemon is working through a backlog of ${count} ${unit}${plural}${convoNote}. The oldest has waited ${formatDuration(health.behindMs)}; the queue is still completing work, so this clears on its own.`,
-          command: "cast status",
+          command: "swarm status",
         };
       }
       return {
@@ -142,7 +142,7 @@ export function describeDaemonHealth(
         label: `sync stalled · ${count} ${unit}${plural}`,
         short: `stalled · ${count}`,
         detail: `The CLI daemon is online but ${count} ${unit}${plural}${convoNote} ${count === 1 ? "has" : "have"} been waiting to sync for ${formatDuration(health.stalledMs)}.`,
-        command: "cast status",
+        command: "swarm status",
       };
     }
     default:

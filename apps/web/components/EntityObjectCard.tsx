@@ -1234,7 +1234,7 @@ export function EntityObjectCard({
 }: {
   refId: string;
   count: number;
-  /** What a pull request or commit reference renders as when codecast holds
+  /** What a pull request or commit reference renders as when swarm holds
    *  no row for it. Unset, it degrades to the text as written; a reference
    *  named by URL passes the certain pill, whose hover says where it lives. */
   unresolved?: React.ReactNode;
@@ -1324,7 +1324,7 @@ export function EntityObjectCard({
       );
   }
   const isRepoObject = type === "pr" || type === "commit";
-  // Same rule as the pill: a repository reference that names nothing codecast
+  // Same rule as the pill: a repository reference that names nothing swarm
   // knows is the text it was written as, not a "not available" card. One
   // named by URL is certain, so it keeps the pill and the pill's hover says
   // where the object lives.

@@ -8,7 +8,7 @@ import type {
   FreezeResponse,
   LedgerCell,
   RunResponse,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { evalsFixtureWorld } from "./world";
 import {
   defaultFreezePair,

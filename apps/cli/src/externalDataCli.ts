@@ -1,5 +1,5 @@
-// What `cast sources`, `cast events`, `cast replay`, `cast metrics` and
-// `cast connector` share (docs/architecture/external-data.md X10): the scope
+// What `swarm sources`, `swarm events`, `swarm replay`, `swarm metrics` and
+// `swarm connector` share (docs/architecture/external-data.md X10): the scope
 // a read or write goes to, how a verb prints (text, or --json for agents),
 // and how a source is named in a line. Each command module holds only its own
 // verbs.
@@ -89,10 +89,10 @@ export function shortRef(prefix: "eg" | "mw" | "rp", ref: string): string {
 
 /** The command that lists the ids each kind of "not found" refusal names. */
 const LISTERS: [RegExp, string][] = [
-  [/^Group /, "cast events groups"],
-  [/^Metric watch /, "cast metrics ls"],
-  [/^Replay /, "cast replay ls"],
-  [/^Source /, "cast sources ls"],
+  [/^Group /, "swarm events groups"],
+  [/^Metric watch /, "swarm metrics ls"],
+  [/^Replay /, "swarm replay ls"],
+  [/^Source /, "swarm sources ls"],
 ];
 
 /** A "not found" refusal ("Group eg-9 not found.") as the CLI's one not-found line, with the
@@ -124,7 +124,7 @@ async function explainRefusal(
     { read: true, exitOnError: false },
   ).catch(() => null);
   if (!rows?.length)
-    return `${message}. This workspace has no sources yet: cast sources add <provider> <name>.`;
+    return `${message}. This workspace has no sources yet: swarm sources add <provider> <name>.`;
   return `${message}. Sources in this workspace: ${rows.map((s) => `${s.name} (${s.provider})`).join(", ")}.`;
 }
 
@@ -147,7 +147,7 @@ async function sourceElsewhere(
     apiPost(deps, "/cli/teams", {}, { read: true, exitOnError: false }),
   ).catch(() => null);
   if (!roster) return null;
-  const { normalizeSourceName } = await import("@codecast/ingest/ingest");
+  const { normalizeSourceName } = await import("@swarm/ingest/ingest");
   const current: Workspace =
     scope?.workspace === "personal"
       ? { kind: "personal" }

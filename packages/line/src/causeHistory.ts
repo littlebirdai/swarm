@@ -7,8 +7,8 @@
 // causeHistoryForTask), so the timeline a person reads and the brief a
 // station is handed never disagree. Pure.
 //
-// What codecast cannot know, it says. A deploy is known only when someone
-// records it (`cast ship mark`, which apps/server/deploy.sh runs, or a
+// What swarm cannot know, it says. A deploy is known only when someone
+// records it (`swarm ship mark`, which apps/server/deploy.sh runs, or a
 // source that reports deploys); a merge with no recorded deploy after it is
 // "merged, deploy not recorded", never assumed live. A regression is measured
 // from the deploy that carried the fix when one is known, else from the merge,
@@ -20,7 +20,7 @@ import {
   type AnsweredGate,
   type LineRunEnd,
 } from "./lineRunEnd";
-import { parsePrRef } from "@codecast/pull-requests/prRefs";
+import { parsePrRef } from "@swarm/pull-requests/prRefs";
 
 /** What a step is handed when its problem has no earlier attempt (runner and line try alike). */
 export const NO_CAUSE_HISTORY = "No earlier attempt on this problem.";
@@ -241,7 +241,7 @@ export type OccurrenceRow = {
   capped: boolean;
 };
 
-/** A deploy codecast knows of for the project (lineWorkspace.deploys). */
+/** A deploy swarm knows of for the project (lineWorkspace.deploys). */
 export type DeployRow = {
   _id: string;
   /** The project the deploy was sent for; null when it ships the whole workspace's code (deploys.md DP1). */
@@ -253,7 +253,7 @@ export type DeployRow = {
   /** The sha's place in main's order (commits.main_at), when known: the deploy's code holds every merge that reached main by then. */
   cut_at?: number | null;
   repository: string | null;
-  /** A `cast ship mark` surface ("backend"). */
+  /** A `swarm ship mark` surface ("backend"). */
   surface: string | null;
   /** A source's environment ("prod"). */
   environment: string | null;
@@ -519,7 +519,7 @@ export type HistoryRegression = {
   quote: string | null;
 };
 
-/** What codecast knows about the project's deploys: "unread" while the deploys have not arrived, "none" when nothing is recorded. */
+/** What swarm knows about the project's deploys: "unread" while the deploys have not arrived, "none" when nothing is recorded. */
 export type DeployCoverage = {
   state: "unread" | "none" | "known";
   targets: string[];
@@ -687,7 +687,7 @@ function readCoverage(
       state: "none",
       targets: [],
       words:
-        "No deploy of this project is recorded, so when a fix went live is not known. Deploys are recorded by cast ship mark and by a source that reports them.",
+        "No deploy of this project is recorded, so when a fix went live is not known. Deploys are recorded by swarm ship mark and by a source that reports them.",
     };
   }
   const targets = [

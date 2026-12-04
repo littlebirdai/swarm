@@ -1,11 +1,11 @@
-import { isLocalCommandLine } from "@codecast/agent-clients/apiErrorBanner";
+import { isLocalCommandLine } from "@swarm/agent-clients/apiErrorBanner";
 import { readThreadStateStamp } from "./threadStateStamp.js";
 import {
   DECLARED_VERDICT_STATUSES,
   type AgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import type { SessionFileInfo } from "./daemon-commands/dependencies.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import {
   classifyOpencodeTranscriptTail,
   classifyPiTranscriptTail,
@@ -22,7 +22,7 @@ import {
   toOpenTaskReports,
 } from "./open-task-verification.js";
 
-// When each session's CURRENT turn began. A `cast state --status dormant|done`
+// When each session's CURRENT turn began. A `swarm state --status dormant|done`
 // stamp counts as a settle verdict only if written after this, so a declaration
 // never outlives the turn that made it (see declaredSettleVerdict). Empty after
 // a daemon boot, where the boot time stands in: a stamp older than the daemon
@@ -153,10 +153,10 @@ export function classifyTranscriptTail(
 export type SettleVerdict = "idle" | "waiting" | "dormant" | "done";
 
 // The agent's own answer to "who acts next", if it gave one THIS turn: the
-// `cast state --status dormant|done` stamp, trusted only when written after
+// `swarm state --status dormant|done` stamp, trusted only when written after
 // the turn began (turnStartedAt; the daemon's boot when the turn predates it —
 // an older stamp has an unknown turn and is not trusted). Any client — the
-// stamp is a plain file `cast state` writes on this machine, so Codex and the
+// stamp is a plain file `swarm state` writes on this machine, so Codex and the
 // rest declare exactly like Claude.
 export function declaredSettleVerdict(
   sessionId: string,
@@ -237,7 +237,7 @@ export function resolveTurnEndStatus(
 //
 // This is what lets declaredSettleVerdict survive a daemon restart: the
 // in-memory turn mark dies with the process, and the old DAEMON_BOOTED_AT
-// stand-in read every pre-boot `cast state dormant|done` stamp as untrusted —
+// stand-in read every pre-boot `swarm state dormant|done` stamp as untrusted —
 // so a restart's boot reconcile republished "idle" over every parked session's
 // declared verdict (17 live sessions demoted in one restart, 2026-08-31). The
 // transcript is the durable record of delivered input; a stamp newer than the
