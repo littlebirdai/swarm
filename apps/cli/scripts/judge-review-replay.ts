@@ -41,7 +41,10 @@ const fail = (m: string): never => {
 };
 const home = (p: string) => path.resolve(p.replace(/^~(?=\/|$)/, os.homedir()));
 
-const repo = home("~/src/union-mobile");
+const repo = home(
+  arg("repo", process.env.REPLAY_REPO) ??
+    fail("--repo <path> (or REPLAY_REPO)"),
+);
 const graphFile = path.join(repo, "outreach/line/agentwatch-trial-judge.cast");
 const graphName = "agentwatch-trial-judge";
 const station = "review_words";
@@ -49,7 +52,7 @@ const model = arg("model", "claude-opus-5-5")!;
 const ref =
   argv.find((a) => /^ct-\d+$/.test(a)) ??
   fail(
-    "usage: judge-review-replay.ts <ct-N> --prompt <file> --out <dir> [--model id] [--dry]",
+    "usage: judge-review-replay.ts <ct-N> --repo <path> --prompt <file> --out <dir> [--model id] [--dry]",
   );
 const promptFile = home(arg("prompt") ?? fail("--prompt <file>"));
 const out = home(arg("out") ?? fail("--out <dir>"));

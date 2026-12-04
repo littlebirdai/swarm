@@ -3,7 +3,7 @@
     "components": [
       {
         "name": "SessionCard",
-        "file": "/Users/ashot/src/codecast/packages/web/components/GlobalSessionPanel.tsx:1952 (exported memo)",
+        "file": "apps/web/components/GlobalSessionPanel.tsx:1952 (exported memo)",
         "role": "THE real inbox session row. It is used by SessionListPanel (4382, 4411, 4606, 4647, 5009) and draws the agent icon or face, unread dot, title/identity line, star, pinned thread state with a NEEDS YOU/DONE chip, summary, '> last prompt' line, draft/startup lines, and a meta row (author avatar, project dot+label, worktree chip, msg count, branch pill, PR chip, fork/plan/task pills, comment-thread chip, error/unresponsive/pending/idle dots, green working ping, idle time). It also has a hover toolbar (pin/kill/label/stash), a subagent compact variant (2345) and variants for working, dismissed, stashed and snoozed.",
         "props": "session: InboxSession (store/inboxStore.ts:497), isActive, isParentActive?, globalIndex, onSelect(session,e), isSelected?, onDismiss?, onStash?, onDefer?, onPin?, onRestore?, onKill?, onNavigateToSession?, onCardContextMenu?, onPickCharacter?, variant?: default|working|dismissed|stashed|snoozed, forkColorKey?, subRow?: trigger|role, roleSessions?, sessionLabel: string|null, isFavorite: boolean, isUnread?",
         "deps": "Most content comes from the session prop, but it is not props-only. READS: one useTrackedStore at 2030. It is keyed by the fixture _id (blockedReviveRequestedAt, pendingMessages, restartingSessions, drafts, conversations[id]), so fixture ids simply miss. It also reads the VIEWER's globals: clientState.ui (show_agent_icon 2117, show_branch_pill, show_model_badge, inbox_image_thumbs, personify_sessions 2124), currentUser._id, teamMembers (viewersOf), machineRoster and anchors. The result is that a signed-in visitor's own prefs change how the hero looks. SessionIdentityLine/IdentityFace also read personify_sessions through usePersonifyAll (useSyncExternalStore on useInboxStore). useInboxSelection (lib/inboxSelection, a separate non-persisted zustand store) drives SelectTick. imageBytes.useSrc (2140) runs only with the thumbs pref on. CLOCK: useNowWhen 30s (2066) and Date.now() at render (2175, formatIdleDuration). CONVEX: useMutation(api.images.generateUploadUrl) and useMutation(api.pendingMessages.sendMessageToSession) (2242-2243), plus useAckAssignment, which is useMutation(api.sessionOwnership.ackSessionAssignment). Creating these hooks sends nothing, but they need a ConvexProvider, which the marketing tree has (Providers in src/providers.tsx, which page.tsx already relies on via useConvexAuth). RoleHoverCard fires useQueryNoThrow(api.org.roleCard) on hover, only for role rows. BrowserPaneOfferGlyph's query lives in a different export, so the glyph itself is pure. WRITES and navigation on interaction: star calls useInboxStore.getState().toggleFavorite(id) (2609); 'Got it' calls the ackAssignment mutation (2665); the comment chip calls requestNavigate plus setCommentRailOpen (2861); 'spawned by' calls navigateToSession (2926); the label button calls openPalette (3040); a file drop uploads through the mutations; dragstart calls startPaneDrag (2311), which sets dataTransfer and a module var and lazy-imports StageSplitView. Next-link <Link>s go to /org/<short_id> (2627) and to BranchCodeLink's /repo routes (2806), and the compat Link (src/compat/next-link.tsx) navigates with react-router. OTHER: sonner toast, soundKill is not used on the card, ShortcutTooltip brings its own TooltipProvider (KeyboardShortcutsHelp.tsx:299) and lazily mounts Radix, and useTipActions falls back to a no-op context default when TipProvider is missing. No shortcut registration, no analytics, and no portal unless the ImageLightbox opens. PRERENDER BLOCKER: useTrackedStore calls useSyncExternalStore with NO getServerSnapshot (store/inboxStore.ts:12956), so renderToString in src/prerender-entry.tsx (which renders Landing) will throw.",
@@ -12,7 +12,7 @@
       },
       {
         "name": "SessionListPanel (section headers, panel head, list)",
-        "file": "/Users/ashot/src/codecast/packages/web/components/GlobalSessionPanel.tsx:3353 (impl), exported memo at 5201; head at 4709-4860; renderSection closure at 4449",
+        "file": "apps/web/components/GlobalSessionPanel.tsx:3353 (impl), exported memo at 5201; head at 4709-4860; renderSection closure at 4449",
         "role": "The whole inbox column: selection bar, panel head (LabelChipsRow chips, team scope toggle, InboxViewMenu, subagent/bars/old/favorites toggles, blocked pill), BlockedSessionsBanner, the collapsible section headers ('NEEDS YOU (3)' etc., the button at ~4507 with data-sv-sec), and the cards.",
         "props": "onSessionSelect?, activeSessionId?",
         "deps": "Fully store-driven. useTrackedStore over s.sessions (wake-sig), buckets, bucketAssignments, favorites, collapsedSections, sessionDecisions and more (3360-3401). useRouter (3404). A keydown listener (3461). useConvex (3472). useTriggers, a store-fed trigger feeder (3523). useMutation(api.inboxShelves.dismissStaleInboxSessions) (3866). Window drag listeners (4091-4093). useTitlebarHead. Section headers are an inline closure inside the component, not an export. The only way to feed it is to write fixtures into the real inboxStore, which is forbidden here (it would persist to IDB and reach dispatch).",
@@ -21,7 +21,7 @@
       },
       {
         "name": "InboxViewMenu",
-        "file": "/Users/ashot/src/codecast/packages/web/components/InboxViewMenu.tsx:8",
+        "file": "apps/web/components/InboxViewMenu.tsx:8",
         "role": "The view-mode dropdown in the inbox panel head (time/status/label/plans/triggers icons).",
         "props": "value: InboxViewMode, onChange(mode), hasLabels, hasPlans, hasTriggers",
         "deps": "Props only. Local useState, Radix Popover (portal on open), FilterOptionList, ShortcutTooltip. No store reads, no Convex.",
@@ -30,7 +30,7 @@
       },
       {
         "name": "LabelChipsRow",
-        "file": "/Users/ashot/src/codecast/packages/web/components/LabelChipsRow.tsx:55",
+        "file": "apps/web/components/LabelChipsRow.tsx:55",
         "role": "Label/project filter chips in the inbox panel head.",
         "props": "bucketCounts, projectCounts, projectPathByName, dropSessionOnLabel",
         "deps": "useTrackedStore (66) over buckets and the active filters. Clicks call createBucket/updateBucket/set filters on the real store (117-224, 940).",
@@ -39,7 +39,7 @@
       },
       {
         "name": "Sidebar",
-        "file": "/Users/ashot/src/codecast/packages/web/components/Sidebar.tsx:905",
+        "file": "apps/web/components/Sidebar.tsx:905",
         "role": "App nav rail: PinnedRail, 'Conversations' heading, Inbox row with NeedsInputCountBadge (1282-1306), Threads/Questions/Chat/Calls rows, Work (Tasks/Projects/Plans/Docs\u2026) and Agents sections via NavSection, WorkbenchSection.",
         "props": "directoryFilter?, isMobileOpen?, onMobileClose?, isNarrow?, scope?",
         "deps": "usePathname/useRouter (906-907). useSyncTeams (945), useSyncSavedViews (1004) and useSyncProjects (1135): these are FEEDERS that syncTable into the real store. useQuery(api.conversationFavorites.listFavorites) (969). useQueryNoThrow team unread (951). useConvex. useCollectionRows, useWorkspaceCollection. Feature flags (useTeamFeature/useWorkspaceFeature). useCurrentUser. Chat/threads/decision hooks. Lazy modals. Anonymous visitors would fire unauthenticated queries. Signed-in visitors would re-mount feeders and show their real data.",
@@ -48,7 +48,7 @@
       },
       {
         "name": "GlobalSearch",
-        "file": "/Users/ashot/src/codecast/packages/web/components/GlobalSearch.tsx:22",
+        "file": "apps/web/components/GlobalSearch.tsx:22",
         "role": "Top-bar search field ('Search sessions \u2318/') with results panel.",
         "props": "none",
         "deps": "useShortcutAction('search.open') (165) registers a global shortcut. useQueryNoThrow full-text and title search (91, 118) runs as you type. useRouter. useInboxStore teams/sessions. ResizeObserver slot sizing.",
@@ -57,7 +57,7 @@
       },
       {
         "name": "DashboardLayout top bar",
-        "file": "/Users/ashot/src/codecast/packages/web/components/DashboardLayout.tsx:1092-1215",
+        "file": "apps/web/components/DashboardLayout.tsx:1092-1215",
         "role": "App header: sidebar toggle, RecentlyViewedMenu, TeamSwitcher, TeamAvatarBar, GlobalSearch, AccountUsageChip/DaemonStatusChip/SyncStatusChip/ActiveAgentsBadge, New session, AnchorChip, NotificationBell, ThemeToggle, UserMenu.",
         "props": "n/a (inside DashboardLayout)",
         "deps": "Every child is store-bound or query-bound (TeamSwitcher reads s.teams and active_team_id, TeamSwitcher.tsx:37-39). The layout itself mounts HostFeeders and shortcuts.",
@@ -66,7 +66,7 @@
       },
       {
         "name": "AgentTypeIcon / formatAgentType",
-        "file": "/Users/ashot/src/codecast/packages/web/components/AgentTypeIcon.tsx:3,49",
+        "file": "apps/web/components/AgentTypeIcon.tsx:3,49",
         "role": "The agent brand glyph and label on each row (claude_code, codex, cursor, gemini, grok\u2026).",
         "props": "agentType: string, className?",
         "deps": "Pure, using BrandIcons.",
@@ -75,7 +75,7 @@
       },
       {
         "name": "StatusDot",
-        "file": "/Users/ashot/src/codecast/packages/web/components/StatusDot.tsx:10",
+        "file": "apps/web/components/StatusDot.tsx:10",
         "role": "8px top-bar status dot with optional ping. Note that the session row's own dots are inline spans in SessionCard (2836-2880), not this component.",
         "props": "color, ping?, pingDuration?, dotStyle?",
         "deps": "Pure.",
@@ -84,7 +84,7 @@
       },
       {
         "name": "LivenessDot / LivePulseHalo",
-        "file": "/Users/ashot/src/codecast/packages/web/components/LivenessDot.tsx:26,52",
+        "file": "apps/web/components/LivenessDot.tsx:26,52",
         "role": "Liveness dot used on task/plan/session surfaces outside the inbox card.",
         "props": "state: LivenessState, size?, className?",
         "deps": "LivenessDot and LivePulseHalo are pure. ActiveSessionBadge (78) calls useInboxStore.getState() in a handler (112).",
@@ -93,7 +93,7 @@
       },
       {
         "name": "Card sub-chips: SessionWorktreeChip, PrStatusChip, AuthErrorBadge, FormattedSummary, BrowserPaneOfferGlyph, TaskStatusBadge",
-        "file": "/Users/ashot/src/codecast/packages/web/components/SessionWorktreeChip.tsx, PrStatusChip.tsx, AuthErrorBadge.tsx, FormattedSummary.tsx, browser/BrowserPaneOfferChip.tsx:125",
+        "file": "apps/web/components/SessionWorktreeChip.tsx, PrStatusChip.tsx, AuthErrorBadge.tsx, FormattedSummary.tsx, browser/BrowserPaneOfferChip.tsx:125",
         "role": "Badges inside the row's meta line (worktree/cloud host, PR state, blocked-on-usage/login chip, markdown-lite summary).",
         "props": "Each takes plain values (name/branch/preparing\u2026, status, kind/agentType, text, offer).",
         "deps": "No store or Convex reads (grep clean).",
@@ -594,7 +594,7 @@
     "components": [
       {
         "name": "PermissionStack (web, the real permission prompt)",
-        "file": "/Users/ashot/src/codecast/packages/web/components/permission-card.tsx",
+        "file": "apps/web/components/permission-card.tsx",
         "role": "The product's actual Approve/Deny permission card, used in the conversation footer (conversation-view.tsx:4855) and the decision queue (SessionDecisionCard.tsx:478). Single-permission layout at :222-275 (pulsing yellow dot, formatted tool name, mono preview, Approve / optional Allow all / Deny, y/n KeyCaps). Multi-permission layout at :279-349. PermissionCard at :352 is a one-line wrapper. This is the best real source for the phone's permission moment.",
         "deps": "Props: permissions: Permission[] ({_id, conversation_id?, tool_name, arguments_preview?, status, created_at}), onAllowAll?. Data deps: useMutation(api.permissions.updatePermissionStatus) (:121), which fires a REAL server mutation with the fixture id on Approve/Deny (errors are swallowed by .catch at :144/:152). useInboxStore(s => s.resolveSessionQuestion) (:122), which WRITES to the live store (markUnblockedIfLast :133-138) when the last one resolves: a fixture leaks into a signed-in user's real store if conversation_id is set. useEventListener('keydown') (:185-200) is a GLOBAL window listener for bare y/n: on the marketing page any y/n keypress outside an input would approve or deny the fixture. Needs a ConvexProvider (present on the marketing page, which calls useConvexAuth). KeyCap from KeyboardShortcutsHelp; formatToolName from @codecast/shared/render (pure). No router, no portals, no analytics.",
         "presentational": "nearly",
@@ -602,7 +602,7 @@
       },
       {
         "name": "NotificationRow / NotificationGroupRow (web)",
-        "file": "/Users/ashot/src/codecast/packages/web/components/notifications/NotificationRow.tsx",
+        "file": "apps/web/components/notifications/NotificationRow.tsx",
         "role": "The one notification row shared by the bell dropdown and the /notifications page (:76-157). Avatar or agent icon, actor name, type label in its type colour, time ago, unread yellow dot, 2-line message, session chip with SessionGlyph. It is the closest web analogue to the mobile Notifications tab and a good in-app echo of the 'Permission needed' push.",
         "deps": "Props only: notification (any: {type, message, created_at, read, conversation?, actor fields}), onOpen(n), onContextMenu?, size 'bell'|'page', nested?. Helpers from lib/notificationTypes.ts (pure, no imports). AvatarImg (lib/avatarCache.tsx, a byte cache that fetches the avatar URL; skip it by giving no avatar so the agent icon branch renders). BrandIcons/AgentTypeIcon are pure SVG. SessionGlyph (components/identity/SessionGlyph.tsx) READS the store through usePersonifyAll (hooks/usePersonifyAll.ts:9-15, useSyncExternalStore over useInboxStore, read-only; a signed-in visitor's personify setting would show but nothing is written). No Convex, no router, no global listeners.",
         "presentational": "yes",
@@ -610,7 +610,7 @@
       },
       {
         "name": "MobileDrawer (web phone slide-over)",
-        "file": "/Users/ashot/src/codecast/packages/web/components/MobileDrawer.tsx",
+        "file": "apps/web/components/MobileDrawer.tsx",
         "role": "The web app's phone-width slide-over used by DashboardLayout (DashboardLayout.tsx:1386-1403) for the nav (left) and the session list (right) when useIsPhone() is true (viewport < 768px, hooks/useIsPhone.ts:6-18). The only web component that exists specifically for the phone layout.",
         "deps": "Props: open, onOpenChange, side, title, className?, children. Built on the Radix Dialog Sheet (components/ui/sheet.tsx:14,63), so it PORTALS to <body>, sets a focus trap and body scroll lock, and is fixed to the viewport. Phone spacing lives in globals.css under @media (max-width: 767px) (globals.css:1341-1398: safe-area padding, 44px rows), which is a VIEWPORT media query and does not fire inside a small box on a desktop page. Its children in the product (Sidebar, SessionListPanel) are heavily store/Convex/router coupled.",
         "presentational": "no",
@@ -618,7 +618,7 @@
       },
       {
         "name": "SessionCard / SessionListPanel (web session list, the phone drawer's content)",
-        "file": "/Users/ashot/src/codecast/packages/web/components/GlobalSessionPanel.tsx",
+        "file": "apps/web/components/GlobalSessionPanel.tsx",
         "role": "What the web phone layout shows in its right drawer (SessionListPanel, used at DashboardLayout.tsx:1396-1403). SessionCard (:1952) is the real inbox row.",
         "deps": "SessionCard: memo'd component with a 13-dep useTrackedStore (:2030) plus direct useInboxStore.getState() writes on clicks (toggleFavorite :2609, openPalette :3040, navigateToSession :2926). The file imports useQuery/useMutation/useConvex (:8), useRouter from next/navigation (:12). SessionListPanelImpl (:3353) reads the whole store and Convex. Nothing here is props-only.",
         "presentational": "no",
@@ -626,7 +626,7 @@
       },
       {
         "name": "Mobile PermissionCard (iOS app, the real phone permission UI)",
-        "file": "/Users/ashot/src/codecast/packages/mobile/components/PermissionCard.tsx",
+        "file": "apps/mobile/components/PermissionCard.tsx",
         "role": "What the iPhone actually shows inside a session (session/[id].tsx:5072-5078, in the inverted FlatList's header, i.e. just above the composer). Layout :69-110: 2px amber-50% border, 8px radius, amber-10% fill; header row of an 8px #fbbf24 dot + 'Permission Required' 14/600 #e0e0e0; tool name 13/600 #fbbf24 JetBrains Mono; args box rgba(0,0,0,.3) 4px radius, 11px #999 mono, 3 lines max; two flex-1 buttons with 10px vertical padding and 6px radius: Approve #4ade80 with #0d1117 text, Deny #ff6b6b with white text, both 14/600; processing shows '...' at opacity .5.",
         "deps": "React Native (View/TouchableOpacity/StyleSheet/Alert), Themed Text (JetBrains Mono), useMutation(api.permissions.updatePermissionStatus), expo-haptics. Colours are HARDCODED hex (:113-190), not Theme tokens, and read as a dark-mode card.",
         "presentational": "no",
@@ -634,7 +634,7 @@
       },
       {
         "name": "Mobile SessionItem + Inbox tab (iOS app inbox)",
-        "file": "/Users/ashot/src/codecast/packages/mobile/components/session-item.tsx",
+        "file": "apps/mobile/components/session-item.tsx",
         "role": "The iOS inbox row, rendered by app/(tabs)/inbox.tsx (2095 lines; tabs are Inbox, Chat, Tasks, Notifications, Settings per app/(tabs)/_layout.tsx:123-175). Status colour logic is pure and exported: statusColor (:129-138: error red, unresponsive orange, pending accent, working/thinking greenBright #10b981, permission_blocked orange, idle/offline textMuted0), statusLabel (:140-150), cleanTitle, agentLabel, agentColor, projectColor, formatRelativeTime (:62-151).",
         "deps": "RN primitives, PanResponder swipe gestures, expo-haptics, @expo/vector-icons, and it READS the web store directly: useInboxStore from @codecast/web/store/inboxStore (:5), useAckAssignment and threadStateView from web (:6-7). Identity faces via @/components/identity.",
         "presentational": "no",
@@ -642,7 +642,7 @@
       },
       {
         "name": "iOS push banner content (Permission needed)",
-        "file": "/Users/ashot/src/codecast/apps/cli/src/daemon.ts",
+        "file": "apps/cli/src/daemon.ts",
         "role": "Defines what the real push says, for a faithful lock-screen/banner rendering. The daemon creates the notification with title 'codecast - Permission needed' and message = the command or reason truncated to 200 chars (daemon.ts:19665-19672; same title at :10995, :29028, :29965). Server delivery: convex/convex/notifications.ts:34-110 sends title, optional iOS subtitle, body, badge (the bell's unread count), sound 'default', interruptionLevel 'time-sensitive' for addressed types (pushRouter.ts:490 includes permission_request). There are NO Approve/Deny action buttons on the permission push: the only actionable category registered in the app is the huddle ring, Join/Decline (mobile/hooks/usePushNotifications.ts:211-225). Tapping the banner opens the session, where the PermissionCard above is shown.",
         "deps": "None for rendering; this is the copy spec.",
         "presentational": "yes",

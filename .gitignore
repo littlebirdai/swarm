@@ -142,3 +142,5 @@ platform/packages/*/bun.lock
 /codecast-extension-0.1.1.zip.md
 /docs/proposals/agent-organization/v2/review/comparison.md
 *.bun-build
+__pycache__/
+*.py[cod]
