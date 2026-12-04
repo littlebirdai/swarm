@@ -101,7 +101,7 @@ export type SessionData = {
 
 export * from "@/components/sessionFormat";
 import { useSessionShip } from "@codecast/web/hooks/useSessionShipState";
-import type { SessionShip } from "@codecast/web/lib/ship/sessionShip";
+import type { SessionShip } from "@codecast/client-models/ship/session-ship";
 import {
   formatRelativeTime,
   sessionTitle,

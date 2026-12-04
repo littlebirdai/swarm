@@ -40,7 +40,7 @@ import {
   memberHandle,
   dmOtherIds,
 } from "@codecast/chat";
-import { channelDisplayName } from "@codecast/web/lib/chatViews";
+import { channelDisplayName } from "@codecast/client-models/chat-views";
 import {
   MessageRow,
   fromChatView,

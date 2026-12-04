@@ -43,7 +43,7 @@ import {
   type ReportRun,
   type ReportTask,
 } from "../../../../lib/line/runReport";
-import { SHIPPED_LINE } from "../../../../lib/line/shippedLine.generated";
+import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
 import { costParts, costUsd, isLineRun } from "@codecast/line/changeCard";
 import {
   useDecisionDetail,

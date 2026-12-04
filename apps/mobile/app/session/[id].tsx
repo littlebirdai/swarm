@@ -81,12 +81,12 @@ import {
   retryPendingSend,
 } from "@codecast/client-store/inbox-store";
 import { CODECAST_BASE_URL, sharePath } from "@codecast/entities";
-import { sessionIdentity } from "@codecast/web/lib/sessionIdentity";
+import { sessionIdentity } from "@codecast/client-models/session-identity";
 import {
   extractSessionImages,
   mergeSessionImages,
   type SessionImageEntry,
-} from "@codecast/web/lib/sessionImages";
+} from "@codecast/convex/convex/sessionImages";
 import { isResentCopyOfSentMessage } from "@codecast/sessions/stale-draft";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useMobileApprovalQuestion } from "@/lib/use-mobile-approval-question";
@@ -134,7 +134,7 @@ import {
   countCommentsByMessage,
   resolveNavigatorAuthors,
   type NavigatorRow,
-} from "@codecast/web/lib/messageNavigator";
+} from "@codecast/client-models/message-navigator";
 import { resolveMessageSender } from "@codecast/messages/message-sender";
 import { useSenderContext } from "@codecast/web/hooks/useSenderContext";
 import { resolveSessionTitle } from "@codecast/client-models/session-title";
@@ -259,7 +259,7 @@ import {
 import {
   hostedComposerWords,
   hostedLastExchange,
-} from "@codecast/web/lib/hostedComposer";
+} from "@codecast/client-models/hosted-composer";
 import { useAllowanceOut } from "@codecast/client-hooks/use-plan-figures";
 import { hostedConnectionWords } from "@codecast/client-hooks/hosted-connection";
 import { useLinkDown } from "@/hooks/useLinkDown";
@@ -316,7 +316,7 @@ import {
 import {
   classifyUserRows,
   pairCommandExpansions,
-} from "@codecast/web/lib/userRowKinds";
+} from "@codecast/client-models/user-row-kinds";
 import {
   ScrollProgressTrack,
   useScrollProgressBar,
@@ -333,11 +333,11 @@ import {
   parseSkillBlocks,
   parseTeammateMessages,
   stripSystemTags as stripTagsShared,
-} from "@codecast/web/components/conversation/classify";
-import type { ParsedContextBlock } from "@codecast/web/components/conversation/types";
+} from "@codecast/client-models/conversation/classify";
+import type { ParsedContextBlock } from "@codecast/client-models/conversation/types";
 import { sayTextOf } from "@codecast/client-models/cast-command";
 import { useRecordConversationOpen } from "@/lib/accessLogOpen";
-import type { ParsedApiError } from "@codecast/web/components/conversation/types";
+import type { ParsedApiError } from "@codecast/client-models/conversation/types";
 import {
   compactionProgressMessage,
   type CompactionProgress,

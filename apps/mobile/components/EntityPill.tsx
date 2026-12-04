@@ -7,7 +7,7 @@ import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   findEntityInStore,
   entityTypeInStore,
-} from "@codecast/web/lib/liveEntities";
+} from "@codecast/client-models/live-entities";
 import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
 import { useRouter } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
@@ -27,8 +27,11 @@ import {
 } from "@codecast/entities";
 import { mobileEntityRoute } from "@/lib/linkRoutes";
 import { openLink } from "@/lib/links";
-import { replayTitle } from "@codecast/web/components/ops/opsModel";
-import { identityLine, identityRowOf } from "@codecast/web/lib/sessionIdentity";
+import { replayTitle } from "@codecast/client-models/ops/ops-model";
+import {
+  identityLine,
+  identityRowOf,
+} from "@codecast/client-models/session-identity";
 import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
 import { MobileIdentityFace } from "@/components/identity";
 import { useMessageLongPress } from "@/components/MessageLongPress";

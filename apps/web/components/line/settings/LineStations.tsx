@@ -38,7 +38,7 @@ import { useSendThroughLine } from "../map/useSendThroughLine";
 import { REPO_LINE_REL_DIR } from "@codecast/line/lineProfile";
 import { MarkdownRenderer } from "../../tools/MarkdownRenderer";
 import { readableTemplate } from "../../../lib/line/lineGraphs";
-import { SHIPPED_LINE } from "../../../lib/line/shippedLine.generated";
+import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
 import {
   editStation,
   forkShippedLine,

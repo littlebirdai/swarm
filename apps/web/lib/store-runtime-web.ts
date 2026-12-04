@@ -61,6 +61,16 @@ export function configureWebStoreRuntime(): void {
         .then(({ toast }) => toast.error(message))
         .catch(() => {});
     },
+    toastSuccess: (message, description) => {
+      void import("sonner")
+        .then(({ toast }) =>
+          toast.success(
+            message,
+            description !== undefined ? { description } : undefined,
+          ),
+        )
+        .catch(() => {});
+    },
   });
 }
 

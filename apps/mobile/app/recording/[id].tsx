@@ -27,7 +27,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCallDetail, useCallPlaces } from "@codecast/web/hooks/useSyncCalls";
 import { isCallLive } from "@codecast/calls/call-status";
-import { callTitle } from "@codecast/web/lib/calls/roomLabels";
+import { callTitle } from "@codecast/client-models/calls/room-labels";
 import { speakerColor, speakerShortName } from "@codecast/calls/speakers";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useCallRecordings } from "@codecast/web/lib/calls/callRecordingsFeed";

@@ -24,7 +24,7 @@ import { deviceDisplayName } from "@codecast/machines/deviceName";
 import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
 import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 import { lineProjectParam, paintStationEdits } from "./line/lineStations";
-import { SHIPPED_LINE } from "./line/shippedLine.generated";
+import { SHIPPED_LINE } from "@codecast/client-models/line/shipped-line.generated";
 import type { SenseSource } from "./lineFlow";
 import { DISPATCH_REFUSED } from "./session-commands";
 

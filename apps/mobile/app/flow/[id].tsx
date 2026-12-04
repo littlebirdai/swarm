@@ -54,24 +54,27 @@ import { useSyncRuns } from "@codecast/web/hooks/useSyncRuns";
 import { useSyncTeamShipFeeds } from "@codecast/web/hooks/useSessionShipState";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import { compactAge } from "@codecast/sessions/thread-state-view";
-import { flowBySlug, type AppFlow } from "@codecast/web/lib/line/flowPool";
+import {
+  flowBySlug,
+  type AppFlow,
+} from "@codecast/client-models/line/flow-pool";
 import { defaultFlowOf, takesSessionChange } from "@codecast/flows/flowPool";
 import {
   changesAnything,
   libraryEntry,
-} from "@codecast/web/lib/line/flowLibrary";
+} from "@codecast/client-models/line/flow-library";
 import {
   flowDiagram,
   routeTail,
   type DiagramStep,
   type SideRoute,
-} from "@codecast/web/lib/line/flowDiagram";
+} from "@codecast/client-models/line/flow-diagram";
 import {
   flowRunState,
   type FlowRunTone,
-} from "@codecast/web/lib/line/flowFence";
+} from "@codecast/client-models/line/flow-fence";
 import { useFlowStations } from "@codecast/web/lib/line/flowStations";
-import { stationView } from "@codecast/web/lib/line/stationView";
+import { stationView } from "@codecast/client-models/line/station-view";
 import { journeyOf, journeyWords, readableWhy } from "@codecast/ship/journey";
 import { useJourneyViewer } from "@codecast/client-hooks/use-journey-viewer";
 

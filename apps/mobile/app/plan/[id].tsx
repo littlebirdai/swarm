@@ -11,7 +11,7 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { computePlanProgress } from "@codecast/web/lib/liveEntities";
+import { computePlanProgress } from "@codecast/client-models/live-entities";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";

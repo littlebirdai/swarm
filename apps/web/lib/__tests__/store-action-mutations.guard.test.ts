@@ -178,6 +178,7 @@ describe("surfaces write through the store action that owns the write", () => {
       "hooks",
       "lib",
       "../../packages/client-hooks/src",
+      "../../packages/client-models/src",
     ]) {
       for (const f of new Bun.Glob("**/*.{ts,tsx}").scanSync({
         cwd: join(WEB, dir),
@@ -267,6 +268,7 @@ const directSyncedWrites = checkRatchet({
     "hooks",
     "lib",
     "../../packages/client-hooks/src",
+    "../../packages/client-models/src",
   ],
   ignoreDirs: ["__tests__", "__fixtures__"],
   // The guest call page (/meet/<token>) runs signed out: a guest is not a

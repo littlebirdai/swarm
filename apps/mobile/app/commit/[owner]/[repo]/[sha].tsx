@@ -25,8 +25,8 @@ import { useSessionTrailer } from "@codecast/client-hooks/use-session-trailer";
 import { useEnsureCommitFiles } from "@codecast/client-hooks/use-ensure-commit-files";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
-import { PR_STATE_META, prStateKey } from "@codecast/web/lib/prView";
-import { accentVar } from "@codecast/web/lib/externalEvents";
+import { PR_STATE_META, prStateKey } from "@codecast/client-models/pr-view";
+import { accentVar } from "@codecast/client-models/external-events";
 import {
   splitCommitMessage,
   unwrapCommitBody,
