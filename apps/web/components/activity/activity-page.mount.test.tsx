@@ -89,6 +89,7 @@ const React = await import("react");
 const { act, Profiler } = React;
 const { createRoot } = await import("react-dom/client");
 const { MemoryRouter, useLocation } = await import("react-router");
+const hydrationState = await import("../../store/persistence/hydration");
 const { cacheStorage } = await import("../../store/idb-cache");
 let hydrated!: () => void;
 const hydration = new Promise<void>((resolve) => {
@@ -102,7 +103,7 @@ const hydrationSpy = spyOn(cacheStorage, "setHydrating").mockImplementation(
   },
 );
 const { useInboxStore } = await import("../../store/inboxStore");
-await hydration;
+if (hydrationState._hydrating) await hydration;
 hydrationSpy.mockRestore();
 const { ThemeContext } = await import("../ThemeProvider");
 const { default: TeamActivityPage } =
