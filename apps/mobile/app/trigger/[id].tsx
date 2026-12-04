@@ -40,7 +40,7 @@ import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
   useTriggers,
   useTriggerRuns,
-} from "@codecast/web/hooks/useSyncTriggers";
+} from "@codecast/client-hooks/use-sync-triggers";
 import {
   ARMED_STATUSES,
   isTriggerTerminal,

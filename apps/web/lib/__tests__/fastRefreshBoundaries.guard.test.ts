@@ -125,7 +125,6 @@ const ALLOWED = new Set<string>([
   "components/cloudAgents/index.tsx",
   "components/comments/AnchorPlacementNote.tsx",
   "components/conversation/HostedApprovalCard.tsx",
-  "components/conversation/HostedConnection.tsx",
   "components/conversation/HostedMadeLine.tsx",
   "components/conversation/HostedNotice.tsx",
   "components/conversation/HostedStatusLine.tsx",

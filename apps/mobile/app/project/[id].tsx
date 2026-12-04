@@ -18,7 +18,7 @@ import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import {
   useInitiatives,
   useSyncInitiatives,
-} from "@codecast/web/hooks/useInitiatives";
+} from "@codecast/client-hooks/use-initiatives";
 import {
   initiativesOfProject,
   initiativeProgress,

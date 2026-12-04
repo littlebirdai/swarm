@@ -4,8 +4,8 @@ import { describe, expect, test } from "bun:test";
 // an empty in-memory registry, reading the same localStorage.
 async function loadPage(n: number) {
   return (await import(
-    `../labelColors?page=${n}`
-  )) as typeof import("../labelColors");
+    `../src/label-colors?page=${n}`
+  )) as typeof import("../src/label-colors");
 }
 
 describe("label colors", () => {

@@ -39,6 +39,7 @@ import {
   workedTimes,
 } from "../../../components/simple/lane";
 import { useBilling } from "../../../components/simple/billing";
+import { leaveForBillingPage } from "../../../lib/leave-for-billing-page";
 import { useBillingReturn } from "../../../components/simple/useBillingReturn";
 import {
   planDay,
@@ -66,7 +67,7 @@ export default function PlanSettingsPage() {
     lines,
     history,
   } = planFigures;
-  const billing = useBilling();
+  const billing = useBilling(leaveForBillingPage);
   const returned = useBillingReturn(wallet);
   const openSession = useOpenSession();
   const openConversation = (id: string) => {

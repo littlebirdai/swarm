@@ -76,7 +76,7 @@ import {
 import { useFlowStations } from "@codecast/web/lib/line/flowStations";
 import { stationView } from "@codecast/client-models/line/station-view";
 import { journeyOf, journeyWords, readableWhy } from "@codecast/ship/journey";
-import { useJourneyViewer } from "@codecast/web/hooks/useJourneyViewer";
+import { useJourneyViewer } from "@codecast/client-hooks/use-journey-viewer";
 
 type Tone = FlowRunTone;
 const RUNS_FEED = { limit: 200 };

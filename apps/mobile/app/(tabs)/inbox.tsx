@@ -67,7 +67,7 @@ import {
   type TaskRow,
 } from "@codecast/client-models/trigger-tasks";
 import { DecisionsBadge } from "@/components/decisions/DecisionsBadge";
-import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
+import { useTriggers } from "@codecast/client-hooks/use-sync-triggers";
 import { SearchResults } from "@/components/search/SearchResults";
 import { labelHexColor } from "@/lib/labelColors";
 import { SessionListSkeleton } from "@/components/SkeletonLoader";
