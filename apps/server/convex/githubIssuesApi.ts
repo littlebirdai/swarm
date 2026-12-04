@@ -6,7 +6,7 @@
 //
 // One rule runs through every read here: GitHub returns pull requests from the
 // issues endpoints, and a PR carries a `pull_request` key. We drop those. A PR
-// is already a first-class codecast citizen (the pull_requests table); letting
+// is already a first-class swarm citizen (the pull_requests table); letting
 // one in through this door would mint a second, half-populated twin of it.
 
 const GITHUB_API_BASE = "https://api.github.com";

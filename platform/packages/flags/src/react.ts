@@ -1,6 +1,6 @@
 // React hooks for the catalog half. The app injects one hook that returns the
 // current flag source (the active scope's bag and every scope's bag), and
-// gets back the three hooks codecast's web and mobile use. No React import is
+// gets back the three hooks swarm's web and mobile use. No React import is
 // needed: the injected source is the hook, these are selectors over it.
 import {
   type FeatureCatalog,

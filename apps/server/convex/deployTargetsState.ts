@@ -478,7 +478,7 @@ export async function targetState(ctx: any, t: Doc<"deploy_targets">) {
     ),
     last_read: t.last_read ?? null,
     queue: {
-      // False when the live sha is not on main as codecast knows it (no deploy yet, or main's order not backfilled).
+      // False when the live sha is not on main as swarm knows it (no deploy yet, or main's order not backfilled).
       known: after.known,
       truncated: after.truncated,
       commits: touching.length,

@@ -250,7 +250,7 @@ describe("the Free gate", () => {
     const s = await view(t, second.conversationId);
     expect(s.conversation?.hosted_stop).toBe("limit");
     expect(s.messages.at(-1)?.content).toContain(
-      "already has a Free plan on another Codecast account",
+      "already has a Free plan on another Swarm account",
     );
 
     // A paid plan pays its own way, so the mailbox no longer matters.

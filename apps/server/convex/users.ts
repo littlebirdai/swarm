@@ -1081,9 +1081,9 @@ export const daemonHeartbeat = mutation({
       team_id: (await activeTeamMembershipFor(ctx, auth.userId))?.teamId,
       min_cli_version: minVersionConfig?.value ?? undefined,
       agent_default_params: user?.agent_default_params ?? undefined,
-      // The user's codecast default model per client. The daemon mirrors the
+      // The user's swarm default model per client. The daemon mirrors the
       // claude one into ~/.claude/settings.json every beat, so the file (and
-      // with it every bare `claude` terminal) tracks the codecast default even
+      // with it every bare `claude` terminal) tracks the swarm default even
       // after a session's `/model <x>` one-shot rewrote it.
       default_models: user?.default_models ?? undefined,
       // Feature-gated agent snippets this user's teams make available (chat,
@@ -1913,7 +1913,7 @@ const RESERVED_USERNAMES = new Set([
   "u",
   "api",
   "teams",
-  "codecast",
+  "swarm",
   "help",
   "status",
   "me",
@@ -1944,8 +1944,8 @@ export function normalizeUsername(raw: string): {
   return { username };
 }
 
-// Last path segment only — the public profile shows "codecast", never the
-// owner's full "/Users/ashot/src/codecast" home-dir layout.
+// Last path segment only — the public profile shows "swarm", never the
+// owner's full "/Users/ashot/src/swarm" home-dir layout.
 function basenameOf(path?: string): string | null {
   if (!path) return null;
   const parts = path.replace(/\/+$/, "").split("/");
@@ -2809,7 +2809,7 @@ export const getTeamMembers = query({
 
 // There is no linkGitHub. A GitHub identity is written in ONE place, by the
 // auth provider's own profile (auth.ts), because `github_username` is read as
-// identity: it routes an issue's assignee to a codecast user (issueSync), it
+// identity: it routes an issue's assignee to a swarm user (issueSync), it
 // resolves an @handle to an assignee (tasks), and it attributes a pull request
 // event to a team member (pull_requests). The public mutation that used to sit
 // here took a github_id, a username and an access token as ARGUMENTS, so any

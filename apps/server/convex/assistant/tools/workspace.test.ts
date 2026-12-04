@@ -1,5 +1,5 @@
 import { requireFixtureId } from "../../../test-helpers/database.testkit";
-// The codecast tools under convex-test (plan pl-840): tasks, docs, memory and
+// The swarm tools under convex-test (plan pl-840): tasks, docs, memory and
 // routines run the web's own paths as the conversation's owner, stay inside
 // the person's own workspace, and the routine rules of their plan hold. Then
 // toolsFor: only the tools the person's Whisk connection allows, and a note
@@ -19,7 +19,7 @@ import schema from "../../schema";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
-import { codecastTools } from "./codecast";
+import { swarmTools } from "./swarm";
 import { MEMORY_DOC_TITLE } from "./workspace";
 import { connectionNote, MAIL_COMING_NOTE, toolsFor } from "./index";
 import { SEARCH_MAX_PER_TURN } from "./web";
@@ -44,7 +44,7 @@ async function setup() {
     userId: user,
     conversationId: started.conversation_id,
   };
-  const tools = codecastTools(deps);
+  const tools = swarmTools(deps);
   const call = async (name: string, args: unknown = {}) => {
     const tool = tools.find((x) => x.name === name)!;
     const result = await runTool(tool, args, { callId: `call-${name}` });
@@ -763,8 +763,8 @@ describe("routines", () => {
         status: "active",
       } as any),
     );
-    const theirs = codecastTools({ ...deps, userId: other });
-    const onLocal = codecastTools({
+    const theirs = swarmTools({ ...deps, userId: other });
+    const onLocal = swarmTools({
       ...deps,
       conversationId: local as Id<"conversations">,
     });
@@ -805,7 +805,7 @@ async function withEnv<T>(
 }
 const SECRET = "whisk-app-secret";
 const WHISK_ENV = {
-  WHISK_APP_SECRET_CODECAST: SECRET,
+  WHISK_APP_SECRET_SWARM: SECRET,
   WHISK_CONVEX_URL: "https://fox.convex.cloud",
   WHISK_CONNECT_OPEN: "1",
 };
@@ -855,7 +855,7 @@ async function connectWhisk(
 }
 
 describe("toolsFor", () => {
-  test("not connected: codecast and web tools, and a note offering to connect mail and calendar", () =>
+  test("not connected: swarm and web tools, and a note offering to connect mail and calendar", () =>
     withEnv(WHISK_ENV, async () => {
       const { user, conversationId, deps } = await setup();
       const set = await toolsFor(deps, user, conversationId);
@@ -888,7 +888,7 @@ describe("toolsFor", () => {
     const { t, user, conversationId, deps } = await setup();
     await connectWhisk(t, user, "tok");
     const set = await withEnv(
-      { WHISK_APP_SECRET_CODECAST: undefined, WHISK_CONVEX_URL: undefined },
+      { WHISK_APP_SECRET_SWARM: undefined, WHISK_CONVEX_URL: undefined },
       () => toolsFor(deps, user, conversationId),
     );
     expect(

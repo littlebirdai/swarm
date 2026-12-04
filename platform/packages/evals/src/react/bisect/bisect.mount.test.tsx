@@ -110,7 +110,7 @@ const commitAnswer = (sha: string, whole: boolean): CommitResponse => ({
 
 const health = (capabilities?: HealthResponse['capabilities']): HealthResponse => ({ root: '/repo', evalsHome: '/home', gitHead: SHA(9), runsIndexed: 24, index: { state: 'warm', done: 24, total: 24 }, pid: 1, startedAt: NIGHT(0), ...(capabilities ? { capabilities } : {}) });
 
-/** The answers a full product gives, by route: what codecast's api child serves for these pages. */
+/** The answers a full product gives, by route: what swarm's api child serves for these pages. */
 function product(asked: string[] = []) {
   return localTransport(async (req: EvalsBridgeRequest) => {
     asked.push(`${req.method} ${req.path}${req.query && Object.keys(req.query).length ? `?${new URLSearchParams(req.query)}` : ''}`);

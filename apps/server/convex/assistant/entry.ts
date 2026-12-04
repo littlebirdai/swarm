@@ -1,6 +1,6 @@
 // How a hosted conversation starts and wakes (plan pl-840, build spec
 // docs/architecture/hosted-assistant.md "The turn"). A hosted conversation is
-// an ordinary conversations row with agent_type "codecast": the same privacy,
+// an ordinary conversations row with agent_type "swarm": the same privacy,
 // team and short id as any session a person starts, but no device ever
 // claims it and no daemon command is enqueued. Its turns run in this backend.
 //

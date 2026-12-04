@@ -91,7 +91,7 @@ describe("pull request verbs", () => {
   test("draft falls back to the app's token when the person has none", async () => {
     const { ctx, calls } = harness(withoutToken, { draft: true });
     const out = await (draft as any)._handler(ctx, { number: 12, draft: true });
-    expect(out).toMatchObject({ draft: true, as: "the codecast app" });
+    expect(out).toMatchObject({ draft: true, as: "the swarm app" });
     const call = calls.find((c) => c.name.includes("setPullRequestDraft"))!;
     expect(call.args).toMatchObject({
       draft: true,
@@ -209,7 +209,7 @@ describe("pull request verbs", () => {
         bypass: true,
       });
       expect(out.error).toMatch(
-        /up to date with the base first\. GitHub does not let the codecast app bypass it/,
+        /up to date with the base first\. GitHub does not let the swarm app bypass it/,
       );
       expect(calls.some((c) => c.name.includes("mergePullRequest"))).toBe(
         false,

@@ -93,36 +93,31 @@ describe("pathInRepository", () => {
   test("strips the checkout root and nothing else", () => {
     expect(
       pathInRepository(
-        "/Users/a/src/codecast/apps/web/app.tsx",
-        "/Users/a/src/codecast",
+        "/Users/a/src/swarm/apps/web/app.tsx",
+        "/Users/a/src/swarm",
       ),
     ).toBe("apps/web/app.tsx");
     expect(
       pathInRepository(
-        "/Users/a/src/codecast/apps/web/app.tsx",
-        "/Users/a/src/codecast/",
+        "/Users/a/src/swarm/apps/web/app.tsx",
+        "/Users/a/src/swarm/",
       ),
     ).toBe("apps/web/app.tsx");
   });
 
   test("a file outside the checkout, or a session with no root, has no repository path", () => {
     expect(
-      pathInRepository("/Users/a/src/other/x.ts", "/Users/a/src/codecast"),
+      pathInRepository("/Users/a/src/other/x.ts", "/Users/a/src/swarm"),
     ).toBeNull();
     expect(
-      pathInRepository(
-        "/Users/a/src/codecast-two/x.ts",
-        "/Users/a/src/codecast",
-      ),
+      pathInRepository("/Users/a/src/swarm-two/x.ts", "/Users/a/src/swarm"),
     ).toBeNull();
-    expect(
-      pathInRepository("/Users/a/src/codecast/x.ts", undefined),
-    ).toBeNull();
+    expect(pathInRepository("/Users/a/src/swarm/x.ts", undefined)).toBeNull();
   });
 });
 
 describe("sessionInRepository", () => {
-  const roots = new Set(["/Users/a/src/codecast"]);
+  const roots = new Set(["/Users/a/src/swarm"]);
 
   test("a recorded remote decides, whichever way it is spelled", () => {
     expect(
@@ -136,7 +131,7 @@ describe("sessionInRepository", () => {
       sessionInRepository(
         {
           git_remote_url: "https://github.com/other/repo",
-          git_root: "/Users/a/src/codecast",
+          git_root: "/Users/a/src/swarm",
         },
         "codecast-sh/codecast",
         roots,
@@ -147,7 +142,7 @@ describe("sessionInRepository", () => {
   test("a session that never recorded a remote belongs by its checkout", () => {
     expect(
       sessionInRepository(
-        { git_root: "/Users/a/src/codecast/" },
+        { git_root: "/Users/a/src/swarm/" },
         "codecast-sh/codecast",
         roots,
       ),

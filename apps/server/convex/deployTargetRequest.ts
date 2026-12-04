@@ -127,7 +127,7 @@ export async function requestTargetDeployCore(
       : null;
     if (commit?.main_at == null)
       throw new Error(
-        `${args.sha} is not a commit on ${t.repository}'s default branch as codecast has read it: push it to the default branch (a push GitHub has not reported yet is read within a minute)`,
+        `${args.sha} is not a commit on ${t.repository}'s default branch as swarm has read it: push it to the default branch (a push GitHub has not reported yet is read within a minute)`,
       );
     // The live sha is already live only when prod runs its committed tree: a dirty deploy, or a dev push on top of it
     // (what the targets view shows as dev_push), runs someone's working tree, and deploying the sha puts the commit back.
@@ -195,7 +195,7 @@ export async function requestTargetDeployCore(
       name: user?.name ?? user?.github_username ?? user?.email ?? "someone",
       user_id: userId,
     },
-    source: "codecast",
+    source: "swarm",
     event_ids: [],
     repository: t.repository,
     ...(sha ? { sha } : {}),

@@ -7,7 +7,7 @@ export const externalEventTables = {
   // change, review, check result, merge, merge-state change, code comment,
   // or issue change (GitHub issues, Linear). Written only by
   // externalEvents.record (deduped by dedupe_key). Every event names the
-  // codecast objects it belongs to so it can be rendered inline in the
+  // swarm objects it belongs to so it can be rendered inline in the
   // transcript, the team feed and the task, plan and project timelines by
   // one component. Access follows the PR/commit rule: team membership, or
   // access to the linked conversation.
@@ -15,7 +15,7 @@ export const externalEventTables = {
     // Required on git and issue rows. Absent only on an ingestion row from a
     // personal workspace source, which has no team (external-data.md X1).
     team_id: v.optional(v.id("teams")),
-    // github | linear | codecast
+    // github | linear | swarm
     source: v.string(),
     // owner/name for git events; absent for issue trackers without a repo.
     repository: v.optional(v.string()),

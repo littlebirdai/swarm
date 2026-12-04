@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import vectors from "../src/__fixtures__/codecastSignature.vectors.json";
+import vectors from "../src/__fixtures__/swarmSignature.vectors.json";
 import {
   SWARM_KEYS_PATH,
   SIGNATURE_HEADERS,
@@ -11,22 +11,22 @@ import {
   parseSigningKeys,
   pathAndQueryOf,
   publicJwks,
-  signCodecastRequest,
-  verifyCodecastRequest,
-  type CodecastJwk,
+  signSwarmRequest,
+  verifySwarmRequest,
+  type SwarmJwk,
   type VerifyInput,
-} from "../src/codecastSignature";
+} from "../src/swarmSignature";
 import {
-  codecastKeysUrlOf,
-  mergeCodecastConfig,
-  parseCodecastConfig,
-} from "../src/codecastConfig";
+  swarmKeysUrlOf,
+  mergeSwarmConfig,
+  parseSwarmConfig,
+} from "../src/swarmConfig";
 
 const NOW = 1_790_000_000_000;
 const source = { id: "src-12", workspace: "team:k57abc" };
 
 async function signed(
-  key: CodecastJwk,
+  key: SwarmJwk,
   over: Partial<{
     method: string;
     url: string;
@@ -38,13 +38,13 @@ async function signed(
 ) {
   const req = {
     method: "POST",
-    url: "https://api.example.com/api/codecast/jobs/rerun?dry=1",
+    url: "https://api.example.com/api/swarm/jobs/rerun?dry=1",
     body: '{"jobId":"j9"}',
     source: source.id,
     workspace: source.workspace,
     ...over,
   };
-  const headers = await signCodecastRequest(req, key, {
+  const headers = await signSwarmRequest(req, key, {
     now: NOW,
     ...(nonce ? { nonce } : {}),
   });
@@ -54,7 +54,7 @@ async function signed(
 function verifyInput(
   req: { method: string; url: string; body?: string },
   headers: Record<string, string>,
-  keys: CodecastJwk[],
+  keys: SwarmJwk[],
   over: Partial<VerifyInput> = {},
 ): VerifyInput {
   const lower = Object.fromEntries(
@@ -72,16 +72,14 @@ function verifyInput(
   };
 }
 
-describe("codecast request signatures", () => {
-  test("round trip: what codecast signs, a verifier with the published keys accepts", async () => {
+describe("swarm request signatures", () => {
+  test("round trip: what swarm signs, a verifier with the published keys accepts", async () => {
     const key = await generateSigningKey("k1");
     const { req, headers } = await signed(key);
     expect(Object.keys(headers).sort()).toEqual(
       Object.values(SIGNATURE_HEADERS).sort(),
     );
-    expect(
-      await verifyCodecastRequest(verifyInput(req, headers, [key])),
-    ).toEqual({
+    expect(await verifySwarmRequest(verifyInput(req, headers, [key]))).toEqual({
       ok: true,
       kid: "k1",
       source: source.id,
@@ -113,7 +111,7 @@ describe("codecast request signatures", () => {
         verifyInput(
           {
             ...req,
-            url: "https://api.example.com/api/codecast/jobs/cancel?dry=1",
+            url: "https://api.example.com/api/swarm/jobs/cancel?dry=1",
           },
           headers,
           [key],
@@ -124,7 +122,7 @@ describe("codecast request signatures", () => {
         verifyInput(
           {
             ...req,
-            url: "https://api.example.com/api/codecast/jobs/rerun?dry=0",
+            url: "https://api.example.com/api/swarm/jobs/rerun?dry=0",
           },
           headers,
           [key],
@@ -147,12 +145,12 @@ describe("codecast request signatures", () => {
       ],
     ];
     for (const [what, input] of tampered) {
-      const out = await verifyCodecastRequest(input);
+      const out = await verifySwarmRequest(input);
       expect({ what, ok: out.ok }).toEqual({ what, ok: false });
     }
     // A source or workspace the app is configured for, but not the one signed.
     const other = { id: "src-13", workspace: source.workspace };
-    const swapped = await verifyCodecastRequest(
+    const swapped = await verifySwarmRequest(
       verifyInput(
         req,
         { ...headers, [SIGNATURE_HEADERS.source]: other.id },
@@ -165,7 +163,7 @@ describe("codecast request signatures", () => {
       error: "the signature does not match the request",
     });
     const ws = { id: source.id, workspace: "team:other" };
-    const swappedWs = await verifyCodecastRequest(
+    const swappedWs = await verifySwarmRequest(
       verifyInput(
         req,
         { ...headers, [SIGNATURE_HEADERS.workspace]: ws.workspace },
@@ -179,7 +177,7 @@ describe("codecast request signatures", () => {
   test("a validly signed request for a source this app is not configured for is refused", async () => {
     const key = await generateSigningKey("k1");
     const { req, headers } = await signed(key, { source: "src-99" });
-    const out = await verifyCodecastRequest(verifyInput(req, headers, [key]));
+    const out = await verifySwarmRequest(verifyInput(req, headers, [key]));
     expect(out).toMatchObject({ ok: false });
     expect((out as { error: string }).error).toContain("src-99");
   });
@@ -189,21 +187,21 @@ describe("codecast request signatures", () => {
     const { req, headers } = await signed(key);
     expect(
       (
-        await verifyCodecastRequest(
+        await verifySwarmRequest(
           verifyInput(req, headers, [key], { now: NOW + 5 * 60_000 }),
         )
       ).ok,
     ).toBe(true);
     expect(
       (
-        await verifyCodecastRequest(
+        await verifySwarmRequest(
           verifyInput(req, headers, [key], { now: NOW + 5 * 60_000 + 1000 }),
         )
       ).ok,
     ).toBe(false);
     expect(
       (
-        await verifyCodecastRequest(
+        await verifySwarmRequest(
           verifyInput(req, headers, [key], { now: NOW - 6 * 60_000 }),
         )
       ).ok,
@@ -214,19 +212,19 @@ describe("codecast request signatures", () => {
     const key = await generateSigningKey("k1");
     const seen = nonceMemory(100, () => NOW);
     const { req, headers } = await signed(key, {}, "cmVwbGF5");
-    const forged = await verifyCodecastRequest(
+    const forged = await verifySwarmRequest(
       verifyInput({ ...req, body: "{}" }, headers, [key], { seenNonce: seen }),
     );
     expect(forged.ok).toBe(false);
     expect(
       (
-        await verifyCodecastRequest(
+        await verifySwarmRequest(
           verifyInput(req, headers, [key], { seenNonce: seen }),
         )
       ).ok,
     ).toBe(true);
     expect(
-      await verifyCodecastRequest(
+      await verifySwarmRequest(
         verifyInput(req, headers, [key], { seenNonce: seen }),
       ),
     ).toMatchObject({ ok: false, error: expect.stringContaining("replayed") });
@@ -254,19 +252,19 @@ describe("codecast request signatures", () => {
     const byNew = await signed(keys[0]);
     expect(byNew.headers[SIGNATURE_HEADERS.keyId]).toBe("2026-10");
     expect(
-      (await verifyCodecastRequest(verifyInput(byOld.req, byOld.headers, keys)))
+      (await verifySwarmRequest(verifyInput(byOld.req, byOld.headers, keys)))
         .ok,
     ).toBe(true);
     expect(
-      (await verifyCodecastRequest(verifyInput(byNew.req, byNew.headers, keys)))
+      (await verifySwarmRequest(verifyInput(byNew.req, byNew.headers, keys)))
         .ok,
     ).toBe(true);
-    const dropped = await verifyCodecastRequest(
+    const dropped = await verifySwarmRequest(
       verifyInput(byOld.req, byOld.headers, [fresh]),
     );
     expect(dropped).toMatchObject({ ok: false, unknownKid: "2026-09" });
     // A kid naming the wrong key bytes does not verify.
-    const lying = await verifyCodecastRequest(
+    const lying = await verifySwarmRequest(
       verifyInput(byOld.req, byOld.headers, [{ ...fresh, kid: "2026-09" }]),
     );
     expect(lying).toMatchObject({
@@ -303,7 +301,7 @@ describe("codecast request signatures", () => {
       }),
     ).toBe(
       [
-        "codecast-signature-v1",
+        "swarm-signature-v1",
         "GET",
         "/a?b=1",
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -313,19 +311,19 @@ describe("codecast request signatures", () => {
         "n",
       ].join("\n"),
     );
-    expect(SWARM_KEYS_PATH).toBe("/.well-known/codecast-keys.json");
+    expect(SWARM_KEYS_PATH).toBe("/.well-known/swarm-keys.json");
   });
 
   test("the committed vectors still sign and verify the same (verifier copies are drift tested against them)", async () => {
     for (const v of vectors.vectors) {
-      const key = vectors.keys.find((k) => k.kid === v.kid) as CodecastJwk;
-      const headers = await signCodecastRequest(v.request, key, {
+      const key = vectors.keys.find((k) => k.kid === v.kid) as SwarmJwk;
+      const headers = await signSwarmRequest(v.request, key, {
         now: v.now,
         nonce: v.headers[SIGNATURE_HEADERS.nonce as keyof typeof v.headers],
       });
       expect(headers).toEqual(v.headers);
-      const out = await verifyCodecastRequest({
-        ...verifyInput(v.request, v.headers, vectors.keys as CodecastJwk[], {
+      const out = await verifySwarmRequest({
+        ...verifyInput(v.request, v.headers, vectors.keys as SwarmJwk[], {
           now: v.now,
           sources: [{ id: v.request.source, workspace: v.request.workspace }],
         }),
@@ -335,10 +333,10 @@ describe("codecast request signatures", () => {
   });
 });
 
-describe("codecast.json", () => {
+describe("swarm.json", () => {
   test("parses, and refuses unknown keys and malformed sources", () => {
     expect(
-      parseCodecastConfig({
+      parseSwarmConfig({
         ingestKey: "cc_ing_abc",
         sources: { union: { id: "src-4", workspace: "team:k57" } },
       }),
@@ -349,7 +347,7 @@ describe("codecast.json", () => {
         sources: { union: { id: "src-4", workspace: "team:k57" } },
       },
     });
-    const bad = parseCodecastConfig({
+    const bad = parseSwarmConfig({
       secret: "x",
       ingestKey: "sk_live",
       sources: { a: { id: "4" } },
@@ -359,7 +357,7 @@ describe("codecast.json", () => {
   });
 
   test("merge records the source, the new key and a non-prod endpoint, and reports each change", () => {
-    const first = mergeCodecastConfig(null, {
+    const first = mergeSwarmConfig(null, {
       name: "union-errors",
       source: { id: "src-5", workspace: "team:k57" },
       ingestKey: "cc_ing_one",
@@ -373,7 +371,7 @@ describe("codecast.json", () => {
       "sources.union-errors = src-5 (team:k57)",
       "ingestKey set",
     ]);
-    const second = mergeCodecastConfig(first.config, {
+    const second = mergeSwarmConfig(first.config, {
       name: "union",
       source: { id: "src-6", workspace: "team:k57" },
       endpoint: "https://dev.example/cli/ingest/",
@@ -384,7 +382,7 @@ describe("codecast.json", () => {
     ]);
     expect(second.config.endpoint).toBe("https://dev.example/cli/ingest");
     expect(
-      mergeCodecastConfig(second.config, {
+      mergeSwarmConfig(second.config, {
         name: "union",
         source: { id: "src-6", workspace: "team:k57" },
       }).changes,
@@ -397,9 +395,9 @@ describe("codecast.json", () => {
       sources: {},
       replay: { dom: "onError", sampleRate: 0.05 },
     };
-    const parsed = parseCodecastConfig(file);
+    const parsed = parseSwarmConfig(file);
     expect(parsed).toEqual({ ok: true, config: file as never });
-    const bad = parseCodecastConfig({
+    const bad = parseSwarmConfig({
       sources: {},
       replay: { dom: "always", sampleRate: 2, extra: 1 },
     });
@@ -408,7 +406,7 @@ describe("codecast.json", () => {
       'replay.dom must be one of "off", "onError", "sampled"',
       "replay.sampleRate must be a number from 0 to 1",
     ]);
-    const merged = mergeCodecastConfig(parsed.ok ? parsed.config : null, {
+    const merged = mergeSwarmConfig(parsed.ok ? parsed.config : null, {
       name: "web",
       source: { id: "src-9", workspace: "team:k57" },
     });
@@ -421,11 +419,11 @@ describe("codecast.json", () => {
   });
 
   test("the keys URL is the endpoint's origin", () => {
-    expect(codecastKeysUrlOf(null)).toBe(
-      "https://convex.swarm.littlebird.ai/.well-known/codecast-keys.json",
+    expect(swarmKeysUrlOf(null)).toBe(
+      "https://convex.swarm.littlebird.ai/.well-known/swarm-keys.json",
     );
     expect(
-      codecastKeysUrlOf({ endpoint: "https://x.convex.site/cli/ingest" }),
-    ).toBe("https://x.convex.site/.well-known/codecast-keys.json");
+      swarmKeysUrlOf({ endpoint: "https://x.convex.site/cli/ingest" }),
+    ).toBe("https://x.convex.site/.well-known/swarm-keys.json");
   });
 });

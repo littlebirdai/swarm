@@ -1,8 +1,8 @@
-// Product views: a connected app's own screens, framed inside codecast
+// Product views: a connected app's own screens, framed inside swarm
 // (docs/architecture/external-data.md X8, views). The app declares each view
 // in its manifest (`views: [{ name, title, path, params }]`) and mints a
 // short-lived token for one view of one id through its `views.token` action;
-// codecast frames `<app origin><path>?token=<token>` and never holds a
+// swarm frames `<app origin><path>?token=<token>` and never holds a
 // person's session with the app.
 //
 // A reference names one view of one thing in text a model or a person
@@ -16,8 +16,8 @@
 // browser has it, else the origin of the host's first `hello`), and until it
 // knows that origin it posts nothing but a bare `hello`.
 
-export const PRODUCT_VIEW_SOURCE = "codecast-product-view";
-export const PRODUCT_VIEW_HOST_SOURCE = "codecast-product-view-host";
+export const PRODUCT_VIEW_SOURCE = "swarm-product-view";
+export const PRODUCT_VIEW_HOST_SOURCE = "swarm-product-view-host";
 
 export interface ProductViewRef {
   /** The connected app's manifest name, e.g. "union". */
@@ -144,12 +144,12 @@ export function siteOf(host: string): string {
 }
 
 /**
- * Whether a frame url is codecast's own (`self`, the app's url): the same
+ * Whether a frame url is swarm's own (`self`, the app's url): the same
  * origin, or any host on the same site (a published page under swarm.littlebird.ai).
  * A product view frame is sandboxed with scripts and its own origin, which is
  * only safe when that origin is not the page's around it; a frame of our own
  * site could drop its sandbox and read the parent. On a loopback host only the
- * exact origin counts, since a developer's app and codecast share "localhost"
+ * exact origin counts, since a developer's app and swarm share "localhost"
  * on different ports. An address that does not parse counts as our own: refuse.
  */
 export function framesOwnSite(url: string, self: string): boolean {

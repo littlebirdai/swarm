@@ -29,7 +29,7 @@ type Capture = (error: Error, context?: Record<string, unknown>) => void;
 // One "error" and one "unhandledrejection" listener per window, whoever asks
 // for them. An app that shows toasts (setupErrorToasts) owns what a caught
 // error does: its captureError reaches every backend the runtime has. A
-// runtime reporting with no toasts wired (setupErrorCapture: the codecast sink
+// runtime reporting with no toasts wired (setupErrorCapture: the swarm sink
 // in an app that never called setupErrorToasts) is the fallback, so the two
 // never both fire and an error is never reported twice from two listeners.
 let toastOptions: ErrorToastOptions | null = null;
@@ -112,7 +112,7 @@ export function setupErrorToasts(options: ErrorToastOptions) {
 
 /**
  * Report uncaught errors and rejections without toasts. Used by a runtime for
- * a backend that has no global handler of its own (the codecast sink; Sentry
+ * a backend that has no global handler of its own (the swarm sink; Sentry
  * installs its own). When the app also calls setupErrorToasts, the toast path
  * owns the listeners and its captureError is expected to reach the same
  * backend, so this capture stays silent.

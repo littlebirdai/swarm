@@ -23,7 +23,7 @@ export const PROVIDER_KEY_ECDH_NAMED_CURVE = "prime256v1" as const; // node's na
 /** HKDF-SHA256 with an empty salt and this info string derives the AES key from the
  *  ECDH shared secret. The info string domain-separates this use of the shared key. */
 export const PROVIDER_KEY_HKDF_HASH = "SHA-256" as const;
-export const PROVIDER_KEY_HKDF_INFO = "codecast-provider-key-v1";
+export const PROVIDER_KEY_HKDF_INFO = "swarm-provider-key-v1";
 
 /** AES-256-GCM with a 12-byte nonce; the 16-byte auth tag is APPENDED to the
  *  ciphertext (SubtleCrypto's convention), so the daemon splits it off before

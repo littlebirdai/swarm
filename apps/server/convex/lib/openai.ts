@@ -1,6 +1,6 @@
 // Every server request to OpenAI on the deployment's key goes through
 // openaiFetch, so the vendor rule (lib/vendorGuard: a regulated team's content
-// reaches OpenAI only once Codecast holds a BAA with it) has one home.
+// reaches OpenAI only once Swarm holds a BAA with it) has one home.
 import { vendorRefusalFor, type VendorGate } from "./vendorGuard";
 
 /** The refusal for sending this gate's content to OpenAI, or null when it may go. */

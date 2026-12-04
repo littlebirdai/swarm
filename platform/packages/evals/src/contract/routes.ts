@@ -1,7 +1,7 @@
-// Part of the shared evals wire contract (codecast docs/architecture/evals-ui.md):
+// Part of the shared evals wire contract (swarm docs/architecture/evals-ui.md):
 // the neutral route table every party dispatches on, and the bridge protocol
 // (sections 3.4 and 3.5). A product's own routes join the table by
-// intersection, in its own key list (codecast: EvalsRoutes and EVALS_ROUTE_KEYS).
+// intersection, in its own key list (swarm: EvalsRoutes and EVALS_ROUTE_KEYS).
 // PURE isomorphic data: no Node or DOM APIs.
 
 import type { Attribution } from "./bisect";
@@ -43,7 +43,7 @@ export interface EvalsViewRoutes<R extends RunRowCore = RunRowCore, M = never> {
 
 export type EvalsViewRouteKey = keyof EvalsViewRoutes;
 
-/** Every neutral route key, in the order of codecast's table. Typed so a key missing here or misspelled fails to compile. */
+/** Every neutral route key, in the order of swarm's table. Typed so a key missing here or misspelled fails to compile. */
 export const EVALS_VIEW_ROUTE_KEYS = [
   "GET /health",
   "GET /overview",
@@ -98,7 +98,7 @@ export function matchRoute<K extends string>(keys: readonly K[], method: string,
 
 // ── The bridge (section 3.5) ────────────────────────────────────────────────
 
-/** One request to an evals handler. A line protocol adds its own id (codecast's daemon bridge). */
+/** One request to an evals handler. A line protocol adds its own id (swarm's daemon bridge). */
 export interface EvalsBridgeRequest {
   method: string;
   /** Relative to the evals base, without the query. */

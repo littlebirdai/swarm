@@ -48,10 +48,7 @@ describe("Slack composer delivery", () => {
       slackComposerDelivery({ ...link, paused: true }, "alice"),
     ).toBeNull();
     expect(
-      slackComposerDelivery(
-        { ...link, direction: "slack_to_codecast" },
-        "alice",
-      ),
+      slackComposerDelivery({ ...link, direction: "slack_to_swarm" }, "alice"),
     ).toBeNull();
     expect(
       slackComposerDelivery(

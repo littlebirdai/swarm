@@ -11,9 +11,9 @@ import {
 } from "./cloudWakeAws";
 import {
   castCredentials,
-  castMachineCapacityLeft,
-  castMachineWakeHost,
-} from "./lib/castMachineAws";
+  swarmMachineCapacityLeft,
+  swarmMachineWakeHost,
+} from "./lib/swarmMachineAws";
 
 type WakeCtx = {
   db: any;
@@ -42,7 +42,7 @@ export function serverOwnsCloudWake(
 }
 
 /** The host this backend wakes for a device: an allowlisted one
- *  (SWARM_CLOUD_WAKE_HOSTS), or a swarm machine (castMachines.ts). */
+ *  (SWARM_CLOUD_WAKE_HOSTS), or a swarm machine (swarmMachines.ts). */
 async function serverWakeHost(
   ctx: WakeCtx,
   ownerUserId: string,
@@ -54,7 +54,7 @@ async function serverWakeHost(
     deviceId,
   );
   if (listed) return { host: listed, cast: false };
-  const cast = await castMachineWakeHost(ctx, ownerUserId, deviceId);
+  const cast = await swarmMachineWakeHost(ctx, ownerUserId, deviceId);
   return cast ? { host: cast, cast: true } : undefined;
 }
 
@@ -273,7 +273,7 @@ export async function performCloudWake(
   ctx: any,
   args: WakeRequest,
   start = startCloudInstance,
-  capacityLeft = castMachineCapacityLeft,
+  capacityLeft = swarmMachineCapacityLeft,
 ): Promise<
   | { claimed: false; reason: string }
   | { claimed: true; error?: string; retryable?: boolean; requestId?: string }
@@ -282,8 +282,8 @@ export async function performCloudWake(
   if (!claimed.claimed) return claimed;
   let outcome: { error?: string; retryable?: boolean; requestId?: string };
   try {
-    // A swarm machine wakes on codecast's cast-machine keys, and only while
-    // the running cap has room (castMachineAws.ts).
+    // A swarm machine wakes on swarm's cast-machine keys, and only while
+    // the running cap has room (swarmMachineAws.ts).
     const credentials = claimed.cast
       ? castCredentials()
       : {

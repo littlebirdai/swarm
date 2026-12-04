@@ -53,7 +53,7 @@ export const pendingPermissionTables = {
     // delete as the daemon read the disk when the prompt opened.
     intent: v.optional(v.string()),
     removals: v.optional(v.array(permissionRemovalValidator)),
-    // What the call asks for in codecast's own rule terms
+    // What the call asks for in swarm's own rule terms
     // (@swarm/policy/permissionRules): the permission, the patterns it touches, and the
     // rules "always" would keep. An answer re-checks the session's other
     // pending rows against the rules it saved.

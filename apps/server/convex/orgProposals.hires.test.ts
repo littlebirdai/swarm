@@ -428,7 +428,7 @@ describe("a hire carries the answers its template cannot go without", () => {
     {
       _id: "org_templates_growth",
       template_id: "growth",
-      workspace: "codecast",
+      workspace: "swarm",
       name: "CMO",
       description: "d",
       latest: { version: "2.0.0", digest: D },

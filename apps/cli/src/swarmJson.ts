@@ -1,16 +1,16 @@
-// Writing a product's codecast.json from `swarm sources add` and `key rotate`
+// Writing a product's swarm.json from `swarm sources add` and `key rotate`
 // (docs/architecture/external-data.md X1, "Committed config"). The schema and
-// the merge are @swarm/connectors/codecastConfig; this is only where
+// the merge are @swarm/connectors/swarmConfig; this is only where
 // the file is and the read-merge-write around it.
 import fs from "node:fs";
 import path from "node:path";
 import {
   SWARM_CONFIG_FILE,
-  formatCodecastConfig,
-  mergeCodecastConfig,
-  parseCodecastConfig,
-  type CodecastConfigSource,
-} from "@swarm/connectors/codecastConfig";
+  formatSwarmConfig,
+  mergeSwarmConfig,
+  parseSwarmConfig,
+  type SwarmConfigSource,
+} from "@swarm/connectors/swarmConfig";
 
 /** The checkout root above `dir` (the nearest directory holding .git), or null outside a checkout. */
 function checkoutRoot(dir: string): string | null {
@@ -21,12 +21,12 @@ function checkoutRoot(dir: string): string | null {
 }
 
 /**
- * Which codecast.json a source lands in. `--write <path>` names it (a
- * directory means its codecast.json); `--no-write` (false) means none.
- * Otherwise the nearest existing codecast.json from `cwd` up to the checkout
+ * Which swarm.json a source lands in. `--write <path>` names it (a
+ * directory means its swarm.json); `--no-write` (false) means none.
+ * Otherwise the nearest existing swarm.json from `cwd` up to the checkout
  * root, else one at the root; outside a checkout, none.
  */
-export function codecastJsonPath(
+export function swarmJsonPath(
   cwd: string,
   write: string | boolean | undefined,
 ): string | null {
@@ -52,11 +52,11 @@ export type WriteOutcome =
   | { path: string; error: string };
 
 /** Merge a source (and a keyed source's key) into the file, creating it if needed. Never overwrites a file it cannot read. */
-export function writeCodecastJson(
+export function writeSwarmJson(
   file: string,
   add: {
     name: string;
-    source: CodecastConfigSource;
+    source: SwarmConfigSource;
     ingestKey?: string;
     endpoint?: string;
   },
@@ -69,7 +69,7 @@ export function writeCodecastJson(
     } catch {
       return { path: file, error: "is not JSON; left as it is" };
     }
-    const parsed = parseCodecastConfig(raw);
+    const parsed = parseSwarmConfig(raw);
     if (!parsed.ok)
       return {
         path: file,
@@ -77,19 +77,17 @@ export function writeCodecastJson(
       };
     existing = parsed.config;
   }
-  const { config, changes } = mergeCodecastConfig(existing, add);
-  if (changes.length) fs.writeFileSync(file, formatCodecastConfig(config));
+  const { config, changes } = mergeSwarmConfig(existing, add);
+  if (changes.length) fs.writeFileSync(file, formatSwarmConfig(config));
   return { path: file, changes };
 }
 
-/** The ingestKey of the codecast.json `swarm sources add` would write to from `cwd`, if it has one. */
+/** The ingestKey of the swarm.json `swarm sources add` would write to from `cwd`, if it has one. */
 export function committedIngestKey(cwd: string): string | undefined {
-  const file = codecastJsonPath(cwd, undefined);
+  const file = swarmJsonPath(cwd, undefined);
   if (!file || !fs.existsSync(file)) return undefined;
   try {
-    const parsed = parseCodecastConfig(
-      JSON.parse(fs.readFileSync(file, "utf8")),
-    );
+    const parsed = parseSwarmConfig(JSON.parse(fs.readFileSync(file, "utf8")));
     return parsed.ok ? parsed.config.ingestKey : undefined;
   } catch {
     return undefined;

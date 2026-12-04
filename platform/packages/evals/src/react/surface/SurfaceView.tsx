@@ -8,7 +8,7 @@
 //
 // The header shows what the product's surface carries: its gate when the
 // product decides one, its route and model when it has them, and the freeze
-// counts and a check's reps and cost cap when its sources add them (codecast).
+// counts and a check's reps and cost cap when its sources add them (swarm).
 // A key or a toggle for something the product cannot answer (attribution,
 // bisect probes, epochs) is left out, by the capabilities on GET /health.
 
@@ -26,7 +26,7 @@ import { Seismograph } from "./Seismograph";
 /**
  * The header's fields beyond the neutral ones. The query adds the freeze
  * counts for a product that keeps freezes, and a product's own `info` may add
- * the rest (codecast: criteria, sources, reps, maxUsdPerRep). Each shows only
+ * the rest (swarm: criteria, sources, reps, maxUsdPerRep). Each shows only
  * when present.
  */
 export type SurfaceHeaderInfo = SurfaceInfo & {

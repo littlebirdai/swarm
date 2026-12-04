@@ -132,7 +132,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
             platform,
             local_project_roots: [
               platform === "darwin"
-                ? "/Users/codecast/work/app"
+                ? "/Users/swarm/work/app"
                 : "/home/ubuntu/work/app",
             ],
           },
@@ -210,7 +210,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
         {
           ...host(),
           platform: "darwin",
-          local_project_roots: ["/Users/codecast/work/app"],
+          local_project_roots: ["/Users/swarm/work/app"],
         },
         laptop(),
       ],
@@ -220,7 +220,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
         { db: macDb },
         {
           ...base(),
-          paths: ["/Users/codecast/work/app/.swarm/worktrees/x"],
+          paths: ["/Users/swarm/work/app/.swarm/worktrees/x"],
         },
       ),
     ).toBeNull();

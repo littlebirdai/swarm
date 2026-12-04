@@ -378,7 +378,7 @@ export type CardOverlap = {
 };
 
 /**
- * Which lane a problem belongs to when its fix is codecast's own review
+ * Which lane a problem belongs to when its fix is swarm's own review
  * machinery rather than the product (LL11 judge review): a finding a judge got
  * wrong files its case against the judge (`judge:<project>:<judge>`) or the
  * extractor (`extractor:<source>:<kind>`). Those are not the product owner's
@@ -513,10 +513,10 @@ export async function staleGateOf(
 /** Stations whose session writes the fix onto the run's branch, newest last. */
 const BRANCH_STATIONS = new Set(["build", "fix", "implement"]);
 const WORKTREE_PATH =
-  /\/\.(?:swarm|codecast)\/(?:worktrees|workspaces)\/([^/]+)\/?$/;
+  /\/\.(?:swarm|swarm)\/(?:worktrees|workspaces)\/([^/]+)\/?$/;
 
 /**
- * Where a change card's fix lives: the run's branch (`codecast/<slug>`, named by
+ * Where a change card's fix lives: the run's branch (`swarm/<slug>`, named by
  * the worktree its building station ran in, cli lineTrialBranch.ts) and the
  * repository a checkout of the run's directory publishes (repo_sources), so the
  * card's diff can be read against the default branch from that checkout. Null
@@ -566,7 +566,7 @@ export async function cardBranch(
   return source
     ? {
         repository: source.repository,
-        name: `codecast/${slug}`,
+        name: `swarm/${slug}`,
         base: `origin/${source.default_branch || "main"}`,
       }
     : null;
@@ -779,7 +779,7 @@ async function cardView(
     expectations: offGate,
     /** The problem's evidence now; a card on a problem left with none reads stale. */
     evidence,
-    /** Set when the fix is codecast's review machinery (a judge or an extractor), not the product: the card is not the executive's. */
+    /** Set when the fix is swarm's review machinery (a judge or an extractor), not the product: the card is not the executive's. */
     tooling:
       toolingOf(task) ?? (citedSource === JUDGE_CASE_SOURCE ? "judge" : null),
     /** The findings the card cites, as they stand now. */
@@ -1258,7 +1258,7 @@ export const cost = query({
  * What the trial has cost, in two kinds that never add (the review page's
  * header and `swarm line trial`, which the trial ledger reads):
  * - billed: money. The trial's own model calls (judging, grouping, call nodes
- *   on codecast's API key, charged to the project each served), the hand
+ *   on swarm's API key, charged to the project each served), the hand
  *   entries named by the key that billed them, and any line-run session on a
  *   metered provider key.
  * - subscription: line-run sessions on Claude Code and Codex logins. They
@@ -3789,7 +3789,7 @@ export const raiseLimits = mutation({
 
 /**
  * `swarm line trial spend add <usd> <what> --billed-by <key>`: money the trial
- * was billed outside codecast's accounting (a shadow harness or evals on an API
+ * was billed outside swarm's accounting (a shadow harness or evals on an API
  * key). It joins the trial's billed money, which the dispatcher's cap reads.
  * Subscription use (a dry run on a Claude login) bills nothing and is not
  * recorded here.

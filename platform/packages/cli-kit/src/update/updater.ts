@@ -1,4 +1,4 @@
-// Self update for a compiled single binary CLI. Ported from codecast's
+// Self update for a compiled single binary CLI. Ported from swarm's
 // packages/cli/src/update.ts and parameterized: product and binary names, the
 // release base URL, channels, the minimum version source, and every side
 // effect (fetch, file system, download, clock) are injected so the logic runs
@@ -80,18 +80,18 @@ export interface DownloadOptions {
 }
 
 export interface UpdaterConfig {
-  /** Human name, used in messages: "Codecast". */
+  /** Human name, used in messages: "Swarm". */
   productName: string;
-  /** Binary file name and the prefix of every release asset: "codecast". */
+  /** Binary file name and the prefix of every release asset: "swarm". */
   binaryName: string;
-  /** Short alias symlinked beside the binary after an update: "cast". Optional. */
+  /** Short alias symlinked beside the binary after an update: "sw". Optional. */
   aliasName?: string;
   currentVersion: string;
   /** "https://dl.example.com". Manifests and binaries live under it. */
   releaseBaseUrl: string;
   /** First entry is the default channel. Defaults to a single stable channel. */
   channels?: ChannelSpec[];
-  /** Directory for update-state.json, for example ~/.codecast. */
+  /** Directory for update-state.json, for example ~/.swarm. */
   stateDir: string;
   /** The fleet minimum, read from the backend (systemConfig min_cli_version).
    *  Return null when no minimum is set or the backend is unreachable. */
@@ -100,7 +100,7 @@ export interface UpdaterConfig {
   checkIntervalMs?: number;
   /** How long to wait before retrying a failed install of one version. Default 6 hours. */
   retryIntervalMs?: number;
-  /** The name the user types to update: "cast update". Shown in the notice. */
+  /** The name the user types to update: "swarm update". Shown in the notice. */
   updateCommand?: string;
   /** Largest binary the updater will download or install. Default 512 MiB. */
   maxBinaryBytes?: number;
@@ -115,7 +115,7 @@ export interface UpdaterConfig {
   fetch?: typeof fetch;
   fs?: UpdaterFs;
   /** Download `url` to `dest`, honouring the bounds in `opts`. Default streams
-   *  through fetch. Codecast passes a curl based download because fetch is
+   *  through fetch. Swarm passes a curl based download because fetch is
    *  unreliable under launchd. Must throw on any failure. */
   download?: (url: string, dest: string, opts: DownloadOptions) => Promise<void>;
   execPath?: string;
@@ -124,7 +124,7 @@ export interface UpdaterConfig {
   now?: () => number;
   /** Where the updater speaks: its notice and download progress. Stderr by
    *  default, because the notice prints during whatever command ran the check
-   *  and that command's stdout may be read by a program (`cd "$(cast ws path x)"`). */
+   *  and that command's stdout may be read by a program (`cd "$(swarm ws path x)"`). */
   log?: (line: string) => void;
 }
 
@@ -424,7 +424,7 @@ export class Updater {
     this.cfg.fs.writeFileSync(dest, await fetchBounded(this.cfg.fetch, url, opts));
   }
 
-  /** Keep the short alias (for example `cast` beside `codecast`) pointing at
+  /** Keep the short alias (for example `sw` beside `swarm`) pointing at
    *  the binary. Never clobbers a regular file that happens to share the name. */
   ensureAlias(): void {
     const alias = this.cfg.aliasName;

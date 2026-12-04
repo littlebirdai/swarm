@@ -155,7 +155,7 @@ function sendMessages(
 }
 
 /** Forward a Messages call byte for byte under the deployment's key: a cast
- *  machine's model route (castMachineProxy.ts), which streams the raw answer
+ *  machine's model route (swarmMachineProxy.ts), which streams the raw answer
  *  back to the machine. `path` is the route and query, `/v1/messages…`. */
 export function forwardMessages(
   path: string,

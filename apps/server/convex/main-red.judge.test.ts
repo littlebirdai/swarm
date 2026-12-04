@@ -9,7 +9,7 @@ import { REPO, sha, failure, world } from "./mainRed.testkit";
 
 describe("judge, on what GitHub said about two real runs", () => {
   const trackBackend = isolateScheduledFunctions();
-  /** codecast's CI shape: test jobs, and `verify`, which needs them all. */
+  /** swarm's CI shape: test jobs, and `verify`, which needs them all. */
   const WORKFLOW = [
     "name: CI",
     "on: { push: { branches: [main] }, pull_request: { branches: [main] } }",

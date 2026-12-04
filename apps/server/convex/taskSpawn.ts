@@ -245,8 +245,8 @@ export async function spawnSessionForTask(
   // in both places and there is no second outbound path to keep true.
   if (task.external) {
     const commentId = await insertTaskComment(ctx, task._id, {
-      author: "codecast",
-      text: `Codecast session ${shortId} picked this up: ${webBaseUrl()}/conversation/${conversationId}`,
+      author: "swarm",
+      text: `Swarm session ${shortId} picked this up: ${webBaseUrl()}/conversation/${conversationId}`,
       comment_type: "note",
       conversation_id: conversationId,
     });
@@ -367,7 +367,7 @@ export const spawnSessionForTaskInternal = internalMutation({
         .collect();
       if (!comments.some((c) => c.text === text)) {
         await insertTaskComment(ctx, task._id, {
-          author: "codecast",
+          author: "swarm",
           text,
           comment_type: "note",
         });

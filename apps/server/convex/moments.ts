@@ -11,13 +11,13 @@
 //    moments, runs the extractor in the checkout, and hands back what it
 //    printed.
 // 3. Storage. The body stays on the host unless a person set the source's
-//    moment storage to codecast, where it goes to R2 (the replays bucket):
+//    moment storage to swarm, where it goes to R2 (the replays bucket):
 //    for 30 days under the lifecycle rule on moments-30d/, or for good under
 //    moments/ when the source's retention is keep (decision sd-555). The row
 //    holds only what indexes it.
 // 4. Judging. Each judge for the kind reads the moment in the same action,
 //    from the body in hand, so a host-kept body is never written anywhere in
-//    codecast. Every run is a judge_runs row; a live judge's findings file
+//    swarm. Every run is a judge_runs row; a live judge's findings file
 //    through the signal door, where grouping places them (findingGroups.ts).
 
 import { v } from "convex/values";
@@ -321,10 +321,10 @@ export const publish = mutation({
         problems.push(
           `${j.name}: no extractor for moment kind "${j.moment}" (.swarm/moments/${j.moment}.ts)`,
         );
-      // A review runs wherever a machine claims it, so it reads the moment from codecast, never from the extracting host.
-      if (j.agent && (source.config?.moment_storage ?? "host") !== "codecast")
+      // A review runs wherever a machine claims it, so it reads the moment from swarm, never from the extracting host.
+      if (j.agent && (source.config?.moment_storage ?? "host") !== "swarm")
         problems.push(
-          `${j.name}: an agent judge reads moments kept in codecast; set it with swarm sources set ${source.name} --moment-storage codecast`,
+          `${j.name}: an agent judge reads moments kept in swarm; set it with swarm sources set ${source.name} --moment-storage swarm`,
         );
       const { moment, ...rest } = j;
       const fields = {
@@ -369,7 +369,7 @@ export type MomentClaim = {
     version: string;
     timeout_ms: number;
   };
-  storage: "host" | "codecast";
+  storage: "host" | "swarm";
 };
 
 /**
@@ -588,7 +588,7 @@ export const markReady = internalMutation({
   },
 });
 
-/** Where a codecast-stored body lives in the replays bucket: under its retention's prefix and its source, content addressed. */
+/** Where a swarm-stored body lives in the replays bucket: under its retention's prefix and its source, content addressed. */
 export function momentBodyKey(
   sourceId: string,
   shortId: string,
@@ -680,7 +680,7 @@ export const complete = action({
     const storage = f.moment.storage ?? "host";
     let bodyKey: string | undefined;
     const keep = f.source.config?.moment_retention === "keep";
-    if (storage === "codecast") {
+    if (storage === "swarm") {
       const bucket = replaysBucketFromEnv();
       if (!bucket) {
         await ctx.runMutation(internal.moments.markFailed, {
@@ -1171,7 +1171,7 @@ export const rejudging = internalQuery({
 });
 
 /**
- * `swarm line moments rejudge <mo-N>…`: ready moments whose bodies codecast
+ * `swarm line moments rejudge <mo-N>…`: ready moments whose bodies swarm
  * keeps are judged again by their kind's current judges, read with their
  * window. Each judge's earlier findings on the moment that it does not find
  * again leave their problems (judgeRetire.ts), so a judge's new version
@@ -1216,7 +1216,7 @@ export const rejudgeForCli = action({
         out.push({
           moment: ref,
           error:
-            "codecast does not keep this moment's body (host storage, or past its 30 days)",
+            "swarm does not keep this moment's body (host storage, or past its 30 days)",
         });
         continue;
       }
@@ -1268,7 +1268,7 @@ export const bodyKeyFor = internalQuery({
   },
 });
 
-/** A codecast-stored moment's body, for `swarm line moments show --body`. Null when the body is on the host or its 30 days are up. */
+/** A swarm-stored moment's body, for `swarm line moments show --body`. Null when the body is on the host or its 30 days are up. */
 export const bodyForCli = action({
   args: { ...scopeArgs, moment: v.string() },
   handler: async (ctx, args): Promise<MomentRecord | null> => {

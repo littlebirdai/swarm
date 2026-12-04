@@ -1,5 +1,5 @@
 // React Native analytics: PostHog (posthog-react-native) plus Sentry
-// (@sentry/react-native). Lifted from codecast packages/mobile/lib/analytics.ts.
+// (@sentry/react-native). Lifted from swarm packages/mobile/lib/analytics.ts.
 //
 // Sentry and PostHog are NATIVE modules. An OTA ships JS only and can land on a
 // binary built before these deps were added, where a static `import` resolves
@@ -109,7 +109,7 @@ export function initAnalytics(input: AnalyticsConfig) {
   preInit.flush();
 }
 
-/** distinct_id convention: pass the app's own user id (codecast: Convex users._id). */
+/** distinct_id convention: pass the app's own user id (swarm: Convex users._id). */
 export function identifyUser(userId: string, traits?: Record<string, string | number | boolean | null>) {
   if (!config) {
     preInit.add(() => identifyUser(userId, traits));

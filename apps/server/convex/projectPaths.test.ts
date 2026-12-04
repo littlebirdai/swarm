@@ -24,8 +24,8 @@ describe("normalizeProjectPath", () => {
   });
 
   test("keeps real project roots", () => {
-    expect(normalizeProjectPath("/Users/ashot/src/codecast")).toBe(
-      "/Users/ashot/src/codecast",
+    expect(normalizeProjectPath("/Users/ashot/src/swarm")).toBe(
+      "/Users/ashot/src/swarm",
     );
     expect(normalizeProjectPath("/home/ubuntu/repos/api")).toBe(
       "/home/ubuntu/repos/api",
@@ -39,18 +39,18 @@ describe("normalizeProjectPath", () => {
     expect(
       normalizeProjectPath("/Users/a/code/work.noindex/GitHub/slack-bot"),
     ).toBe("/Users/a/code/work.noindex/GitHub/slack-bot");
-    expect(normalizeProjectPath("/Users/ashot/src/codecast/apps/web/")).toBe(
-      "/Users/ashot/src/codecast/apps/web",
+    expect(normalizeProjectPath("/Users/ashot/src/swarm/apps/web/")).toBe(
+      "/Users/ashot/src/swarm/apps/web",
     );
   });
 
   test("strips worktree suffixes", () => {
     expect(
-      normalizeProjectPath("/Users/ashot/src/codecast/.conductor/feat-x"),
-    ).toBe("/Users/ashot/src/codecast");
+      normalizeProjectPath("/Users/ashot/src/swarm/.conductor/feat-x"),
+    ).toBe("/Users/ashot/src/swarm");
     expect(
-      normalizeProjectPath("/Users/ashot/src/codecast/.swarm/worktrees/wt1"),
-    ).toBe("/Users/ashot/src/codecast");
+      normalizeProjectPath("/Users/ashot/src/swarm/.swarm/worktrees/wt1"),
+    ).toBe("/Users/ashot/src/swarm");
   });
 
   test("drops temp dirs (incl. macOS /private/var/folders)", () => {

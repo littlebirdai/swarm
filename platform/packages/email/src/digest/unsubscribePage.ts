@@ -1,4 +1,4 @@
-// The unsubscribe endpoint's responses, ported from codecast's http.ts route.
+// The unsubscribe endpoint's responses, ported from swarm's http.ts route.
 // GET serves the human clicking the footer link; POST serves RFC 8058 one
 // click (fired without opening a page). The app owns the route itself.
 

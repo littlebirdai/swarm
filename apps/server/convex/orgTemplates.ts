@@ -8,7 +8,7 @@
 // Every mutation is a thin wrapper over a `perform*` function that takes the db
 // and the caller, so the fake-db tests drive the same code the mutation runs.
 // Access is the stored workspace key (lib/access): a template row carries its
-// publisher's key or the positive value "codecast"; an instance carries the
+// publisher's key or the positive value "swarm"; an instance carries the
 // hiring workspace's key; a lesson carries the publisher's key.
 import { v } from "convex/values";
 import { mutation, query } from "./functions";
@@ -78,7 +78,7 @@ import { truncateStr } from "@swarm/render/format";
 import { roleCharterOf } from "./lib/roleCharter";
 
 /** The one value beside a workspace key that grants visibility: a template every workspace may hire. */
-export const SWARM_TEMPLATE_ACCESS = "codecast";
+export const SWARM_TEMPLATE_ACCESS = "swarm";
 const RELEASE_STATUSES = ["draft", "canary", "stable"] as const;
 type ReleaseStatus = (typeof RELEASE_STATUSES)[number];
 const digestRe = /^[a-f0-9]{64}$/;
@@ -108,15 +108,15 @@ export async function callerWorkspace(
   return workspaceKey({ type: "personal", userId });
 }
 
-/** Publishing as Codecast is the Codecast team's admins' act; the team is named on the deployment. */
-export async function requireCodecastPublisher(
+/** Publishing as Swarm is the Swarm team's admins' act; the team is named on the deployment. */
+export async function requireSwarmPublisher(
   ctx: Ctx,
   userId: Id<"users">,
 ): Promise<void> {
   const teamId = process.env.SWARM_TEMPLATES_TEAM_ID as Id<"teams"> | undefined;
   if (!teamId)
     throw new Error(
-      "Publishing as codecast is not enabled on this deployment (SWARM_TEMPLATES_TEAM_ID)",
+      "Publishing as swarm is not enabled on this deployment (SWARM_TEMPLATES_TEAM_ID)",
     );
   await requireTeamAdmin(ctx as any, userId, teamId);
 }
@@ -134,8 +134,8 @@ export async function templateRow(
 }
 /**
  * The template a viewer in `access` reads: their own workspace's, else
- * Codecast's. A retired row is skipped, so a workspace that retired its own
- * copy hires Codecast's again; with `pin`, the row that holds that release
+ * Swarm's. A retired row is skipped, so a workspace that retired its own
+ * copy hires Swarm's again; with `pin`, the row that holds that release
  * wins, so an instance keeps reading the row it was hired from, retired or not.
  */
 export async function visibleTemplate(
@@ -174,7 +174,7 @@ const newestGood = (releases: any[]) =>
 
 export type PublishArgs = {
   team_id?: Id<"teams">;
-  as_codecast?: boolean;
+  as_swarm?: boolean;
   manifest: unknown;
   digest: string;
   status?: ReleaseStatus;
@@ -184,14 +184,14 @@ export type PublishArgs = {
   dry_run?: boolean;
 };
 
-/** The workspace a publisher acts in: Codecast's (its admins) or one the caller belongs to. Publish, yank and retire share it. */
+/** The workspace a publisher acts in: Swarm's (its admins) or one the caller belongs to. Publish, yank and retire share it. */
 async function publisherAccess(
   ctx: Ctx,
   userId: Id<"users">,
-  args: { as_codecast?: boolean; team_id?: Id<"teams"> },
+  args: { as_swarm?: boolean; team_id?: Id<"teams"> },
 ): Promise<WorkspaceKey> {
-  if (args.as_codecast) {
-    await requireCodecastPublisher(ctx, userId);
+  if (args.as_swarm) {
+    await requireSwarmPublisher(ctx, userId);
     return SWARM_TEMPLATE_ACCESS;
   }
   return callerWorkspace(ctx, userId, args.team_id);
@@ -331,7 +331,7 @@ export async function performPublish(
 
 export { compareVersions };
 
-/** What the hire form lists: a viewer's own templates and Codecast's, with what each asks for. */
+/** What the hire form lists: a viewer's own templates and Swarm's, with what each asks for. */
 export async function performCatalog(
   ctx: Ctx,
   userId: Id<"users">,
@@ -1226,14 +1226,14 @@ export async function bindHostOf(
       ...base,
       device: null,
       reason:
-        "No machine has run codecast for this workspace's host recently. Start the codecast app on the machine with the project's checkout, then try again.",
+        "No machine has run swarm for this workspace's host recently. Start the swarm app on the machine with the project's checkout, then try again.",
     };
   if (!dir)
     return {
       ...base,
       device: null,
       reason:
-        "The project has no checkout path on record. Start a session in the project's folder once, so codecast learns where it lives.",
+        "The project has no checkout path on record. Start a session in the project's folder once, so swarm learns where it lives.",
     };
   return {
     ...base,
@@ -1363,7 +1363,7 @@ export async function enqueueBind(
     throw new Error(host.reason ?? "No machine can run the host step");
   if (secrets.length && !device.can_receive_secrets)
     throw new Error(
-      `${device.label} runs a codecast too old to receive a secret from the web. Update codecast there, or bind the secret from its terminal.`,
+      `${device.label} runs a swarm too old to receive a secret from the web. Update swarm there, or bind the secret from its terminal.`,
     );
   const [kind, id] = row.workspace.split(":", 2);
   if ((kind !== "team" && kind !== "user") || !id)
@@ -1486,7 +1486,7 @@ export async function performListLessons(
     template_id?: string;
     instance_key?: string;
     team_id?: Id<"teams">;
-    as_codecast?: boolean;
+    as_swarm?: boolean;
   },
 ) {
   if (args.instance_key) {
@@ -1509,10 +1509,10 @@ export async function performListLessons(
     }));
   }
   if (!args.template_id) throw new Error("Name a template or an instance");
-  const access = args.as_codecast
+  const access = args.as_swarm
     ? SWARM_TEMPLATE_ACCESS
     : await callerWorkspace(ctx, userId, args.team_id);
-  if (args.as_codecast) await requireCodecastPublisher(ctx, userId);
+  if (args.as_swarm) await requireSwarmPublisher(ctx, userId);
   const rows: any[] = await ctx.db
     .query("org_template_lessons")
     .withIndex("by_template_status", (q: any) =>
@@ -1541,7 +1541,7 @@ export async function performSetLessonStatus(
   const lesson = await ctx.db.get(args.lesson_id);
   if (!lesson) throw new Error("Lesson not found");
   if (lesson.workspace === SWARM_TEMPLATE_ACCESS)
-    await requireCodecastPublisher(ctx, userId);
+    await requireSwarmPublisher(ctx, userId);
   else if (!(await workspaceGrantsAccess(ctx as any, userId, lesson.workspace)))
     throw new Error("Lesson not found");
   if (args.status === "released" && !args.released_in)
@@ -1609,7 +1609,7 @@ export async function performAcceptUpgrade(
 export type WithdrawArgs = {
   template_id: string;
   team_id?: Id<"teams">;
-  as_codecast?: boolean;
+  as_swarm?: boolean;
 };
 async function ownTemplate(ctx: Ctx, userId: Id<"users">, args: WithdrawArgs) {
   const access = await publisherAccess(ctx, userId, args);
@@ -1745,7 +1745,7 @@ export const publish = mutation({
   args: {
     api_token: v.optional(v.string()),
     team_id: v.optional(v.id("teams")),
-    as_codecast: v.optional(v.boolean()),
+    as_swarm: v.optional(v.boolean()),
     manifest: v.any(),
     digest: v.string(),
     status: v.optional(releaseStatus),
@@ -1760,7 +1760,7 @@ export const publish = mutation({
 const withdrawArgs = {
   api_token: v.optional(v.string()),
   team_id: v.optional(v.id("teams")),
-  as_codecast: v.optional(v.boolean()),
+  as_swarm: v.optional(v.boolean()),
   template_id: v.string(),
 };
 export const yank = mutation({
@@ -1998,7 +1998,7 @@ export const listLessons = query({
     template_id: v.optional(v.string()),
     instance_key: v.optional(v.string()),
     team_id: v.optional(v.id("teams")),
-    as_codecast: v.optional(v.boolean()),
+    as_swarm: v.optional(v.boolean()),
   },
   handler: async (ctx, { api_token, ...args }) =>
     performListLessons(ctx, await requireCaller(ctx, api_token), args),

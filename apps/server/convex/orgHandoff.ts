@@ -2,7 +2,7 @@
 // A role's knowledge is its brief: notes plus the dated lines under "Where it
 // stands". When an area (a project or a plan) moves from one role to another
 // (a retire, a split, a scope edit, a hire that takes an area from a wider
-// role), codecast:
+// role), swarm:
 //
 //   1. copies the outgoing role's standing lines for the moved areas into
 //      each receiver's brief, marked "(from @outgoing)";

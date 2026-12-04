@@ -3852,7 +3852,7 @@ async function performSetCapsCore(
   return { ...capped, caps: next };
 }
 
-// authority — what the role may do OUTSIDE codecast (org-hire.md H4). The
+// authority — what the role may do OUTSIDE swarm (org-hire.md H4). The
 // list is replaced whole: a grant is given by a person and revoked by a person,
 // and the role reads the result in its frame. Same gate as trust and caps.
 export type StoredAuthority = {
@@ -3944,8 +3944,8 @@ async function performSetAuthorityCore(
     if (charter) {
       const user = await ctx.db.get(userId);
       const content = authority.length
-        ? `Authority outside codecast: may ${authorityWords(authority as any)}`
-        : "Authority outside codecast: none";
+        ? `Authority outside swarm: may ${authorityWords(authority as any)}`
+        : "Authority outside swarm: none";
       await ctx.db.patch(charter._id, {
         entries: [
           ...(charter.entries ?? []),

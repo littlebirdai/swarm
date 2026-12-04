@@ -1,5 +1,5 @@
 // The views every product's pages share, built from its rows with the same
-// verdict, flip, epoch and attribution code its CLI prints from (codecast's
+// verdict, flip, epoch and attribution code its CLI prints from (swarm's
 // `./evals check` and `line`). Pure: what a product reads (its index, its
 // registry, its folders, its git) comes in as EvalsSources, so a server, a
 // browser and a test run the same code. A source a product leaves out empties
@@ -197,7 +197,7 @@ const noDetail = (): RunDetail => ({ result: null, score: null, scoreVersions: [
 export function evalsViews<R extends RunRowCore, S extends QuerySurface, M extends { at: string }>(src: EvalsSources<R, S, M>, policy: HandlerPolicy, onRows = rowsMemo()) {
   const v = makeVerdict<VerdictRun>(policy);
   const ruler = policy.ruler;
-  /** Epochs need the prompt files; a product without them has one unbroken run of batches and no strip of epochs. The reader is read per use: a product may build it from its environment each time (codecast). */
+  /** Epochs need the prompt files; a product without them has one unbroken run of batches and no strip of epochs. The reader is read per use: a product may build it from its environment each time (swarm). */
   const epochsFor = (mine: R[], surface: string) => {
     const reader = src.prompts;
     return reader ? epochsOf(mine, surface, reader) : [];
@@ -338,7 +338,7 @@ export function evalsViews<R extends RunRowCore, S extends QuerySurface, M exten
   async function runView(rows: R[], id: string): Promise<RunResponse<R>> {
     const row = rowById(rows, id);
     const detail: RunDetail<R> & { extra?: unknown } = src.run ? await src.run(row) : noDetail();
-    // The contract's key order: the product's detail, then the neighbours, then a product's `extra` (codecast's surface extras).
+    // The contract's key order: the product's detail, then the neighbours, then a product's `extra` (swarm's surface extras).
     const { extra, ...rest } = detail;
     return { row, ...rest, siblings: rows.filter((r) => r.batch !== null && r.batch === row.batch && r.freezeId === row.freezeId && r.id !== row.id), adjacent: adjacentOf(rows, row), ...('extra' in detail ? { extra } : {}) };
   }

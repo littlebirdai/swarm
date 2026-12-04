@@ -206,7 +206,7 @@ export const callTables = {
     // doorkeeper (user_id) let in or put out.
     event_guest_name: v.optional(v.string()),
     // Said in the meeting's own chat on another platform by someone who is
-    // not on codecast (a meeting bot relays it, meetingBots.applyChatLine):
+    // not on swarm (a meeting bot relays it, meetingBots.applyChatLine):
     // the name the meeting showed. The row is owned by the bot's sender, as
     // a line needs a user, and is shown as this person's, never "mine".
     author_name: v.optional(v.string()),

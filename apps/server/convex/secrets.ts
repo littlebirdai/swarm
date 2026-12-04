@@ -117,7 +117,7 @@ const workspaceArgs = {
   personal: v.optional(v.boolean()),
 };
 
-const HKDF_PREFIX = "codecast-secret-v1:";
+const HKDF_PREFIX = "swarm-secret-v1:";
 const MAX_NOTE = 2000;
 const MAX_LIST = 32;
 const EVENTS_SHOWN = 50;
@@ -1758,7 +1758,7 @@ export const requestSigninCapture = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { error: "Sign in to codecast to save a sign-in" };
+    if (!userId) return { error: "Sign in to swarm to save a sign-in" };
     const site = cleanSecretSites([args.site])?.[0];
     if (!site) return { error: "Name the site like github.com" };
     const siteWrong = siteProblem(site);
@@ -2076,7 +2076,7 @@ export const reveal = action({
     args,
   ): Promise<{ payload: SecretPayload } | { error: string }> => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { error: "Sign in to codecast to reveal a secret" };
+    if (!userId) return { error: "Sign in to swarm to reveal a secret" };
     const got = await ctx.runQuery(internal.secrets.readTargets, {
       user_id: userId,
       refs: [args.ref],

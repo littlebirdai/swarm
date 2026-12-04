@@ -128,10 +128,10 @@ describe("externalEventRowToExternalEvent", () => {
     expect(
       externalEventRowToExternalEvent({
         _id: "g8",
-        source: "codecast",
+        source: "swarm",
         created_at: 1,
       }).source,
-    ).toBe("codecast");
+    ).toBe("swarm");
   });
 
   it("builds no repository refs when the row has no repository", () => {

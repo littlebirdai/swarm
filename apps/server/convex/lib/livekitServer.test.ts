@@ -21,7 +21,7 @@ const bucket = {
   endpoint: "https://acct.r2.cloudflarestorage.com",
   accessKeyId: "rk",
   secretAccessKey: "rs",
-  bucket: "codecast-call-recordings",
+  bucket: "swarm-call-recordings",
 };
 const upload = egressS3Upload(bucket);
 const jwtPayload = (token: string) =>
@@ -50,7 +50,7 @@ describe("request bodies", () => {
       secret: "rs",
       region: "auto",
       endpoint: bucket.endpoint,
-      bucket: "codecast-call-recordings",
+      bucket: "swarm-call-recordings",
       force_path_style: true,
     });
   });
@@ -193,7 +193,7 @@ describe("answers", () => {
         duration: "599000000000",
         size: "48211234",
         location:
-          "https://acct.r2.cloudflarestorage.com/codecast-call-recordings/calls/t1/composite-1.mp4",
+          "https://acct.r2.cloudflarestorage.com/swarm-call-recordings/calls/t1/composite-1.mp4",
       },
     ],
   };
@@ -441,7 +441,7 @@ describe("the wire", () => {
     );
     expect(claims).toMatchObject({
       iss: "APIkey",
-      sub: "codecast-server",
+      sub: "swarm-server",
       video: { room: "r", roomRecord: true },
     });
     expect(claims.video.roomJoin).toBeUndefined();

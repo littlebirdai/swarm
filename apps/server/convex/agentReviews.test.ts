@@ -129,7 +129,7 @@ async function setup() {
       name: "app",
       promote: [],
       status: "active",
-      config: { moment_storage: "codecast" },
+      config: { moment_storage: "swarm" },
       created_at: T0,
       updated_at: T0,
     } as any);
@@ -1001,7 +1001,7 @@ describe("agent reviews", () => {
       judges: [REVIEWER],
     });
     expect(r.problems).toEqual([
-      expect.stringContaining("an agent judge reads moments kept in codecast"),
+      expect.stringContaining("an agent judge reads moments kept in swarm"),
     ]);
     await t.mutation(api.moments.publish, {
       ...scope,

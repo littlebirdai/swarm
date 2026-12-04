@@ -46,7 +46,7 @@ const LIFECYCLE_FIELDS = [
 ] as const;
 const PLACEMENT_FIELDS = ["owner_device_id", "user_id"] as const;
 const TERMINAL_PENDING = new Set(["cancelled", "failed", "undeliverable"]);
-const CAUSE = Symbol.for("codecast.writeCause");
+const CAUSE = Symbol.for("swarm.writeCause");
 const MAX_VALUE = 160;
 
 /** Name who is writing, for every lifecycle event this mutation records from here on. */

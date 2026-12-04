@@ -1,4 +1,4 @@
-// Linking a codecast channel to a Slack channel: one mirror per side, the
+// Linking a swarm channel to a Slack channel: one mirror per side, the
 // Slack name wins, history imports, and how outbound failures change a link.
 import { describe, expect, test } from "bun:test";
 import {
@@ -211,14 +211,14 @@ describe("link management", () => {
       link_id: LINK,
       options: { threads: false },
       paused: false,
-      direction: "slack_to_codecast",
+      direction: "slack_to_swarm",
     });
     const link = await ctx.db.get(LINK);
     expect(link.options.threads).toBe(false);
     expect(link.options.reactions).toBe(true);
     expect(link.paused).toBe(false);
     expect(link.last_error).toBeUndefined();
-    expect(link.direction).toBe("slack_to_codecast");
+    expect(link.direction).toBe("slack_to_swarm");
   });
   test("a read-only Slack conversation turns the link one-way instead of erroring forever", async () => {
     const ctx = context(ALICE);
@@ -227,7 +227,7 @@ describe("link management", () => {
       error: "restricted_action_read_only_channel",
     });
     let link = await ctx.db.get(LINK);
-    expect(link.direction).toBe("slack_to_codecast");
+    expect(link.direction).toBe("slack_to_swarm");
     expect(link.slack_read_only).toBe(true);
     expect(link.last_error).toBeUndefined();
     expect(link.paused).toBeFalsy();

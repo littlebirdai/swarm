@@ -122,7 +122,7 @@ struct Mark: View {
     var dotBorder: Color = Palette.ink
 
     var body: some View {
-        let mark = session?.mark ?? AgentMark(agent: "codecast")
+        let mark = session?.mark ?? AgentMark(agent: "swarm")
         ZStack(alignment: .bottomTrailing) {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
                 .fill(mark.tint.opacity(0.22))

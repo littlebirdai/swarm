@@ -49,7 +49,7 @@ describe("command menu action coverage", () => {
     );
   });
   test("a hosted assistant conversation offers no agent moves and no machine move", () => {
-    const hosted = keys("session", { ...session, agent_type: "codecast" });
+    const hosted = keys("session", { ...session, agent_type: "swarm" });
     for (const key of ["agent_switch", "agent_fork", "agent_handoff", "device"])
       expect(hosted).not.toContain(key);
     expect(hosted).toEqual(

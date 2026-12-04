@@ -4,7 +4,7 @@
 // unless the descriptor says otherwise.
 //
 // One catalog, so the settings toggle, the server guard, the client gate and
-// any fan out (codecast's agent snippets) can never disagree about which gates
+// any fan out (swarm's agent snippets) can never disagree about which gates
 // exist. Pure data and pure functions: no Node, no DOM, no network.
 
 export interface FeatureDescriptor<K extends string = string> {
@@ -36,7 +36,7 @@ export interface FeatureCatalog<K extends string, D extends FeatureDescriptor<K>
 }
 
 /** Build a catalog. Duplicate keys throw at definition time. Extra fields on
- *  a descriptor (codecast's `snippets`) are kept and typed. */
+ *  a descriptor (swarm's `snippets`) are kept and typed. */
 export function defineFeatures<const D extends FeatureDescriptor<string>>(
   features: readonly D[],
 ): FeatureCatalog<D["key"], D> {
@@ -99,7 +99,7 @@ export function withFlag<K extends string>(
 }
 
 /**
- * Fan out: for every item some feature attaches (codecast's agent snippets),
+ * Fan out: for every item some feature attaches (swarm's agent snippets),
  * whether at least one holder has that feature on. Items no feature attaches
  * are not listed. `attached` picks the item list off a descriptor.
  */
@@ -139,7 +139,7 @@ export function attachedItemAvailable<K extends string, D extends FeatureDescrip
 
 // ── wording ──────────────────────────────────────────────────────────────────
 
-/** What the scope is called in messages. Codecast: team, Settings → Team. */
+/** What the scope is called in messages. Swarm: team, Settings → Team. */
 export interface ScopeWording {
   /** Noun for the scope: "team", "workspace". */
   noun: string;
@@ -160,7 +160,7 @@ export function featureOffMessage<K extends string>(
 }
 
 /** Copy for the honest landing page of an off feature. Headless; the app
- *  renders it (codecast's TeamFeatureOff). */
+ *  renders it (swarm's TeamFeatureOff). */
 export function featureOffCopy<K extends string>(
   catalog: FeatureCatalog<K, FeatureDescriptor<K>>,
   key: K,

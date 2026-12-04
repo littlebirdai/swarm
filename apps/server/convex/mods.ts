@@ -14,7 +14,7 @@ import { teamSharedMods, withDevice } from "./modLocal";
 import { deleteModState, MOD_STATE_MAX_KEYS } from "./lib/modStateRows";
 
 /**
- * Codecast mods (plan pl-839, packages/mods/src/mods.ts). The CLI pushes a
+ * Swarm mods (plan pl-839, packages/mods/src/mods.ts). The CLI pushes a
  * bundled mod here; the web reads every mod the viewer may see into the store
  * and runs the enabled ones in a sandbox. Access is one rule, the saved_views
  * rule: you own the mod, or it is shared with a team you belong to. Only the

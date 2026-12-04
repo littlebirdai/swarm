@@ -161,7 +161,7 @@ export function planMigration(opts: {
       const executor = owner ?? mostRecentOnlineLocal;
       if (!executor) {
         skip(
-          "no online local machine can run the transfer (start the codecast daemon on your laptop)",
+          "no online local machine can run the transfer (start the swarm daemon on your laptop)",
         );
         continue;
       }

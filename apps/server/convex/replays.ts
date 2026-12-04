@@ -1,6 +1,6 @@
 // Session replays (docs/architecture/external-data.md X5). A replay is a
 // manifest row here and gzipped chunks of ReplayEvent JSON in the private
-// codecast-replays R2 bucket. This module owns the row: the stub a chunk
+// swarm-replays R2 bucket. This module owns the row: the stub a chunk
 // upload or an error's replay_id opens, the manifest update a `replay` ingest
 // item carries, the link from a recording to the error groups that happened
 // in it, the cached text timeline assembled from the chunks, and the import
@@ -747,7 +747,7 @@ export const openImport = internalMutation({
         args.started_at ?? Date.now(),
         { capped: false },
       ))!;
-    // A recording new to codecast is part of what the source sent, on the day it was recorded (ingest countLanded).
+    // A recording new to swarm is part of what the source sent, on the day it was recorded (ingest countLanded).
     if (!known)
       await patchSourceStats(ctx, source, (s) =>
         countLanded(s, [{ at: row.started_at, n: 1 }], Date.now()),

@@ -13,8 +13,8 @@
     "./web-vitals": "./src/webVitals.ts",
     "./native": "./src/native.ts",
     "./server": "./src/server.ts",
-    "./codecast": "./src/codecast.ts",
-    "./codecast-verify": "./src/codecastVerify.ts",
+    "./swarm": "./src/swarm.ts",
+    "./swarm-verify": "./src/swarmVerify.ts",
     "./replay": "./src/replay.ts",
     "./sink": "./src/sink.ts"
   },

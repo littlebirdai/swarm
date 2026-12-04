@@ -410,7 +410,7 @@ describe("team SSO relaxing and clearing", () => {
   test("switching protocol clears the client ID and secret", async () => {
     const s = await setup();
     await s.draft(s.ada, { client_secret: CLIENT_SECRET });
-    expect(await s.row()).toMatchObject({ client_id: "codecast" });
+    expect(await s.row()).toMatchObject({ client_id: "swarm" });
     await s.as(s.ada).mutation(api.teamSso.saveDraft, {
       team_id: s.team,
       protocol: "saml",

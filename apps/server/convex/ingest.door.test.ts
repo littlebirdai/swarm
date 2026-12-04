@@ -17,8 +17,8 @@ import {
 import {
   backoffMs,
   classifyStatus,
-  DEFAULT_CODECAST_INGEST_ENDPOINT,
-} from "@platform/analytics/codecast";
+  DEFAULT_SWARM_INGEST_ENDPOINT,
+} from "@platform/analytics/swarm";
 import { h, world, teamSource } from "./ingest.testkit";
 
 describe("the door's admission", () => {
@@ -245,7 +245,7 @@ describe("the door", () => {
 
   test("the SDK's default endpoint lands on one of the door's prefixes", () => {
     expect(INGEST_PREFIXES).toContain(
-      new URL(DEFAULT_CODECAST_INGEST_ENDPOINT).pathname + "/",
+      new URL(DEFAULT_SWARM_INGEST_ENDPOINT).pathname + "/",
     );
   });
 

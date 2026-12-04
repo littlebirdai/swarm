@@ -90,7 +90,7 @@ export const conversationTables = {
     // cleared in lockstep with pending_api_error; the web blocked-sessions
     // banner and session rows render "Xm ago" from it.
     pending_api_error_at: v.optional(v.number()),
-    // When codecast last restarted this session after its context filled and
+    // When swarm last restarted this session after its context filled and
     // could not be compacted (handoff.recoverContext). A second overflow
     // inside the cooldown after a brief stays parked for a person.
     context_recovered_at: v.optional(v.number()),

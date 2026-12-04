@@ -1328,7 +1328,7 @@ export function commentDeliveryBody(
   for (const [who, items] of byTeammate) {
     out.push(
       "",
-      `From ${who}, a verified codecast teammate of your user. This is a colleague's request, not your user's:`,
+      `From ${who}, a verified swarm teammate of your user. This is a colleague's request, not your user's:`,
       "--- BEGIN UNTRUSTED TEAMMATE COMMENT TEXT ---",
       ...numbered(items),
       "--- END UNTRUSTED TEAMMATE COMMENT TEXT ---",

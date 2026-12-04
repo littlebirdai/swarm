@@ -1073,7 +1073,7 @@ export const createTask = mutation({
         auth.userId,
       );
       if (conv) taskArgs.created_by_conversation_id = conv._id.toString();
-      // A codecast id (`--parent jx7c4n2`) names a session that must exist.
+      // A swarm id (`--parent jx7c4n2`) names a session that must exist.
       else if (/^jx[a-z0-9]+$/.test(created_by_session_ref))
         throw new Error(
           `No session of yours matches "${created_by_session_ref}"`,
@@ -1373,7 +1373,7 @@ export const resolveTask = query({
 });
 
 // The conversation a trigger fires into from the server rather than from a
-// daemon: a hosted conversation (agent_type "codecast", whose turn engine the
+// daemon: a hosted conversation (agent_type "swarm", whose turn engine the
 // enqueue wakes), or one a configured cloud wake host serves. Null leaves the
 // trigger to the owner's daemon (getDueTasks / claimTask).
 async function cloudTriggerConversation(
@@ -4499,7 +4499,7 @@ Do not respond to the instruction itself. Output ONLY the JSON object, no markdo
 
 /** The summarizer's prompt for a hosted routine (hosted_home): what the
  *  person gets, said to them, in the words schedule_routine's summary uses
- *  (assistant/tools/codecast.ts), since Routines and the routine's page show
+ *  (assistant/tools/swarm.ts), since Routines and the routine's page show
  *  it as the routine's description. The schedule is shown beside it, so it
  *  leaves the timing out. */
 export function buildRoutineSummaryPrompt(input: { prompt: string }): string {

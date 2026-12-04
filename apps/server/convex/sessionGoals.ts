@@ -413,7 +413,7 @@ async function askJudge(
       };
     json = r.json;
   } else {
-    // No budget set: the call is codecast's own, like the idle summary's.
+    // No budget set: the call is swarm's own, like the idle summary's.
     const r = await callModelMetered({
       ...spec,
       label: "Goal judge",

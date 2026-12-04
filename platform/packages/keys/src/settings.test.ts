@@ -1,7 +1,7 @@
 import { test, expect, describe } from "bun:test";
 import { createShortcutSettings, bindShortcutStorage, type ShortcutBindings } from "./settings";
 
-// Ported from codecast's electron shortcutSettings.test.js, generalized to a
+// Ported from swarm's electron shortcutSettings.test.js, generalized to a
 // fixture config with the same shape: a retired id whose value migrates to a
 // renamed one, and a historical default that must not carry over.
 

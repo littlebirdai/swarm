@@ -1,5 +1,5 @@
 // The model call contract (docs/architecture/learning-loop.md LL1, LL8): one
-// prompt, one answer, no tools. A graph's call node, a codecast judge and the
+// prompt, one answer, no tools. A graph's call node, a swarm judge and the
 // grouping step all speak it, and the server runs every one of them through
 // convex/lib/anthropic.ts on the deployment's key, charged to the team's
 // monthly model budget (LL10). A call never starts a session.

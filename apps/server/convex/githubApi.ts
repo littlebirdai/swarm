@@ -1815,7 +1815,7 @@ export const searchCode = internalAction({
 
 /**
  * A page of pull requests. Counts only: reviews and checks are a call per pull
- * request, which is what makes GitHub's own list slow, and the codecast row
+ * request, which is what makes GitHub's own list slow, and the swarm row
  * already carries that state for the ones we shepherd.
  */
 export const listPulls = internalAction({
@@ -1842,7 +1842,7 @@ export const listPulls = internalAction({
   },
 });
 
-/** The fields codecast keeps from one pull request object, list or single. */
+/** The fields swarm keeps from one pull request object, list or single. */
 export function mapPull(pull: any) {
   return {
     id: pull.id as number,

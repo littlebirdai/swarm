@@ -29,7 +29,7 @@ function isPhantomProjectPath(p: string): boolean {
 export function normalizeProjectPath(raw: string): string | null {
   let p = raw.replace(/\/+$/, "");
   p = p.replace(/\/\.conductor\/[^/]+$/, "");
-  p = p.replace(/\/\.(?:swarm|codecast)\/worktrees\/[^/]+$/, "");
+  p = p.replace(/\/\.(?:swarm|swarm)\/worktrees\/[^/]+$/, "");
   return isPhantomProjectPath(p) ? null : p;
 }
 

@@ -11,7 +11,7 @@ export interface RelayPoller {
   stop: () => void;
 }
 
-/** A fetch with a per attempt timeout. The cast CLI passes its cliFetch here. */
+/** A fetch with a per attempt timeout. The swarm CLI passes its cliFetch here. */
 export type RelayFetch = (
   url: string,
   init: RequestInit,

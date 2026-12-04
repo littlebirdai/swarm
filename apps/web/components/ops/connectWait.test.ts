@@ -73,14 +73,14 @@ describe("connectWait", () => {
         src({
           provider: "app",
           keyed: false,
-          last_error: "codecast.json did not parse",
+          last_error: "swarm.json did not parse",
         }),
         health(),
       ),
     ).toEqual({
       state: "failing",
       label: "Failing",
-      reason: "codecast.json did not parse",
+      reason: "swarm.json did not parse",
     });
   });
   test("a poll that answered with nothing is connected, not waiting", () => {
@@ -97,7 +97,7 @@ describe("connectWait", () => {
   test("an app reads its manifest first", () => {
     expect(
       connectWait(src({ provider: "app", keyed: false }), health()).label,
-    ).toBe("Reading codecast.json");
+    ).toBe("Reading swarm.json");
     expect(
       connectWait(
         src({ provider: "app", keyed: false, manifest_fetched_at: 3 }),
@@ -105,9 +105,9 @@ describe("connectWait", () => {
       ).state,
     ).toBe("connected");
   });
-  test("the test event is one codecast.test item", () => {
+  test("the test event is one swarm.test item", () => {
     expect(JSON.parse(testEventBody(42)).items).toEqual([
-      { type: "event", name: "codecast.test", at: 42 },
+      { type: "event", name: "swarm.test", at: 42 },
     ]);
   });
 });

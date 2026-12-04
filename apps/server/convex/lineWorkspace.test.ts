@@ -389,7 +389,7 @@ describe("a cause's history", () => {
       const deploy = (repository: string, team: any, sha: string, at: number) =>
         ctx.db.insert("external_events", {
           team_id: team,
-          source: "codecast",
+          source: "swarm",
           repository,
           kind: "deploy",
           title: `backend at ${sha}`,

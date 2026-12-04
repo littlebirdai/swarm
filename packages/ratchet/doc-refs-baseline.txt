@@ -24,4 +24,4 @@ docs/architecture/multiplayer-sim-harness.md scripts/sim.ts
 docs/architecture/sync-sim.md apps/server/.env.local
 docs/architecture/sync-sim.md scripts/rig/stack.mjs
 docs/architecture/union-ops-role.md .github/workflows/deploy.yml
-docs/architecture/union-ops-role.md scripts/codecast-signing-key.ts
+docs/architecture/union-ops-role.md scripts/swarm-signing-key.ts

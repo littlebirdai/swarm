@@ -17,7 +17,7 @@ import { tokenUser } from "./modLocal";
  * mod row's `secrets_set` says which are set and when, for the Mods page.
  */
 
-const MOD_SECRET_HKDF_INFO = "codecast-mod-secret-v1";
+const MOD_SECRET_HKDF_INFO = "swarm-mod-secret-v1";
 const MAX_SECRET = 8_000;
 
 const deploymentKey = () => connectionKey("Mod secrets");

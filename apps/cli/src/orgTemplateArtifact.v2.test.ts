@@ -105,7 +105,7 @@ const v2 = (): OrgTemplate => ({
   ],
   ledgers: [{ id: "cmo", title: "CMO ledger for {{project.name}}" }],
   scoreboard: [{ key: "primary_events", label: "Primary events, last 7 days" }],
-  learn: { review: "codecast" },
+  learn: { review: "swarm" },
   instance_file: ".swarm/packs/growth.toml",
   routines: [
     {

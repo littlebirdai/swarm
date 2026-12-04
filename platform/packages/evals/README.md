@@ -129,7 +129,7 @@ const transport = localTransport(handler);                 // in the page; httpT
 - **Policy.** `passed` and `ruler` say whether a rep passed and which judge
   graded it; the verdict functions are bound to them once (`makeVerdict`).
 - **Cache.** Memory only by contract: get, set, list, follow and drop, with
-  no way to persist. A product may back it with its own store (codecast's
+  no way to persist. A product may back it with its own store (swarm's
   evalsStore).
 - **Host.** Every slot is optional: the router (`useNavigate`, search params),
   the base path, primitives (KeyCap, Sheet, tooltip), key bindings, formatters,
@@ -137,7 +137,7 @@ const transport = localTransport(handler);                 // in the page; httpT
   panels. `resolveEvalsHost` fills the rest with plain defaults.
 - **Styles.** Components import no CSS. Import `tokens.css` and `styles.css`
   once at the mount root. The views read only `--ev-*` tokens, which resolve
-  against the host's `--sol-*` and fall back to codecast's light look.
+  against the host's `--sol-*` and fall back to swarm's light look.
 
 ## Tests
 

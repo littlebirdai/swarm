@@ -4,7 +4,7 @@
 // reply, and the freeze's other runs and epochs for the prompt diffs); the
 // fixture in __fixtures__/run.ts feeds it in the mount test. It reads the app
 // only through its host (react/host.ts): the key hints, and the tabs the host adds
-// after Verdict and Moment (useRunPanels: codecast's calls, agent, guard and
+// after Verdict and Moment (useRunPanels: swarm's calls, agent, guard and
 // files).
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -135,7 +135,7 @@ function ComparePicker({ run, freezeRuns, onClose }: { run: RunResponse; freezeR
   );
 }
 
-/** A page's keys as the host draws them (codecast reads its registry, so a hint never drifts from its binding). */
+/** A page's keys as the host draws them (swarm reads its registry, so a hint never drifts from its binding). */
 function Keys({ actions, children }: { actions: Record<string, string>; children: ReactNode }) {
   return (
     <span className="ev-keys">

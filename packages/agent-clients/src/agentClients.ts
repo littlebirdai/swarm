@@ -43,8 +43,8 @@ import {
 } from "./modelOptions";
 
 /** The single named union for a supported agent client — the daemon's
- *  agent-type spelling and the registry key. Every id but `codecast` is a
- *  local CLI a daemon launches (LocalAgentClientId); `codecast` is the hosted
+ *  agent-type spelling and the registry key. Every id but `swarm` is a
+ *  local CLI a daemon launches (LocalAgentClientId); `swarm` is the hosted
  *  assistant, whose turns run in codecast's backend (plan pl-840). */
 export type AgentClientId =
   | "claude"
@@ -56,10 +56,10 @@ export type AgentClientId =
   | "grok"
   | "muse"
   | "antigravity"
-  | "codecast";
+  | "swarm";
 
 /** The clients a daemon launches, watches and drives through a pane. */
-export type LocalAgentClientId = Exclude<AgentClientId, "codecast">;
+export type LocalAgentClientId = Exclude<AgentClientId, "swarm">;
 
 /** Runtime transports that may create/deliver for a fenced execution binding.
  *  `hosted` is codecast's own backend: no device, no binding, no daemon. */
@@ -102,7 +102,7 @@ export type ConvexAgentType =
   | "grok"
   | "muse"
   | "antigravity"
-  | "codecast";
+  | "swarm";
 
 const CONVEX_BY_ID: Record<AgentClientId, ConvexAgentType> = {
   claude: "claude_code",
@@ -114,7 +114,7 @@ const CONVEX_BY_ID: Record<AgentClientId, ConvexAgentType> = {
   grok: "grok",
   muse: "muse",
   antigravity: "antigravity",
-  codecast: "codecast",
+  swarm: "swarm",
 };
 
 /** Client id → Convex spelling (`claude` → `claude_code`). */
@@ -129,7 +129,7 @@ export function toConvexAgentType(id: AgentClientId): ConvexAgentType {
  * model helpers can route through this one function without a behavior change.
  *
  * `opencode` (phase 1), `pi` (phase 2), `grok`, `muse` and the hosted
- * `codecast` are first-class clients with their own descriptors and map to
+ * `swarm` are first-class clients with their own descriptors and map to
  * themselves; everything unrecognized falls through the `default` case to
  * `claude`.
  */
@@ -153,8 +153,8 @@ export function fromConvexAgentType(
       return "muse";
     case "antigravity":
       return "antigravity";
-    case "codecast":
-      return "codecast";
+    case "swarm":
+      return "swarm";
     default:
       return "claude";
   }
@@ -191,7 +191,7 @@ function formatUnknownAgentType(value: unknown): string {
  * Compatibility aliases are exhaustive and explicit. In particular, `cowork`
  * remains an intentional alias for the Claude client, while nullish and unknown
  * values fail closed instead of entering the historical Claude fallback. The
- * hosted `codecast` client is refused too: nothing on a machine executes it.
+ * hosted `swarm` client is refused too: nothing on a machine executes it.
  */
 export function parseExecutionAgentClientId(
   agentType: unknown,
@@ -493,7 +493,7 @@ export interface AgentClientCommon {
 /** A client that runs in codecast's backend: no binary, no pane, no
  *  transcript on disk, nothing a daemon resumes. Only the common facts. */
 export interface HostedAgentClientDescriptor extends AgentClientCommon {
-  id: "codecast";
+  id: "swarm";
 }
 
 /** Everything the daemon, convex, and web need to know about one local
@@ -1204,11 +1204,11 @@ export const LOCAL_AGENT_CLIENTS: Record<
  *  No model picker: the person's plan picks the model (packages/hosted-assistant/src/assistant).
  *  No fork or reconstitute: the history is the server's own and no local
  *  client can take it over. */
-export const HOSTED_AGENT_CLIENTS: { codecast: HostedAgentClientDescriptor } = {
-  codecast: {
-    id: "codecast",
-    displayName: "Cast",
-    convexId: "codecast",
+export const HOSTED_AGENT_CLIENTS: { swarm: HostedAgentClientDescriptor } = {
+  swarm: {
+    id: "swarm",
+    displayName: "Swarm",
+    convexId: "swarm",
     // Off the developer's agent row until pinned. It still shows wherever it
     // is the default agent (an account with no machine), because a picker
     // always keeps the agent in use (pinnedPickerOptions `keep`).
@@ -1279,7 +1279,7 @@ export function localAgentTypeOf(
   agentType: string | null | undefined,
 ): LocalAgentClientId {
   const id = fromConvexAgentType(agentType);
-  if (id === "codecast") throw new HostedAgentClientError(id);
+  if (id === "swarm") throw new HostedAgentClientError(id);
   return id;
 }
 

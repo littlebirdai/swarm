@@ -70,7 +70,7 @@ describe("a role notice from before the session envelope", () => {
       expect(parseUnwrappedSessionReport(body)).toEqual({
         from: "unknown",
         body,
-        name: "codecast",
+        name: "swarm",
       });
       expect(isMachineDeliveredMessage(body)).toBe(true);
     }

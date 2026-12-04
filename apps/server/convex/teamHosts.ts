@@ -278,7 +278,7 @@ export async function performRemoveTeamHostMember(
 
 /**
  * Queue the admin daemon to take a member off the box: daemon stopped, login
- * locked, keys and codecast login removed, home kept (removeUserRootScript).
+ * locked, keys and swarm login removed, home kept (removeUserRootScript).
  * A join that never got anywhere has nothing on the box to undo.
  */
 async function takeOffMachine(

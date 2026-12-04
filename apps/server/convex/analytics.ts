@@ -12,7 +12,7 @@ import { internalAction } from "./_generated/server";
 //
 // The payload building and the never-throw send live in @platform/analytics
 // (extracted from this file); the key, the host, the "convex" source label and
-// the event catalog are codecast's configuration.
+// the event catalog are swarm's configuration.
 //
 // The key comes from the deployment environment, read the way every other
 // Convex secret is (ct-49565). It used to be a literal in this file, which put

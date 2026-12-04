@@ -2948,7 +2948,7 @@ describe("reconcilePendingSendForSession: an approval's answer in a hosted conve
     }) as any;
   const hosted = (over: Record<string, unknown>) =>
     ({
-      agent_type: "codecast",
+      agent_type: "swarm",
       agent_status: "idle",
       is_idle: false,
       has_pending: false,
@@ -3060,7 +3060,7 @@ describe("reconcilePendingSendForSession: an approval's answer in a hosted conve
       sessions: {
         c1: {
           _id: "c1",
-          agent_type: "codecast",
+          agent_type: "swarm",
           agent_status: "working",
           has_pending: false,
           updated_at: 100,

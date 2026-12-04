@@ -677,7 +677,7 @@ export async function reachableRole(
 // S25): a role hears about its world the way any session does, as a plain
 // message. Null when the role cannot be reached (reachableRole). The sender
 // defaults to the session's host. A bare line always goes out in the envelope
-// `swarm send` uses, from the session that caused it or else from codecast:
+// `swarm send` uses, from the session that caused it or else from swarm:
 // bare, the thread would paint it as the host's own typed words.
 export async function tellRole(
   ctx: any,
@@ -702,7 +702,7 @@ export async function tellRole(
           from.short_id ?? String(from._id).slice(0, 7),
           fields.content,
         )
-      : formatSessionMessage("unknown", fields.content, { name: "codecast" });
+      : formatSessionMessage("unknown", fields.content, { name: "swarm" });
   }
   return await enqueueServerMessage(
     ctx,

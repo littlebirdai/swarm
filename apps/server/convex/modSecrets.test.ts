@@ -243,7 +243,7 @@ test("a teammate's fetch carries the key to its origin and nowhere else", async 
       }),
     ).toMatchObject({
       ok: false,
-      error: expect.stringMatching(/not reachable from codecast's servers/),
+      error: expect.stringMatching(/not reachable from swarm's servers/),
     });
   } finally {
     dns["api.union.test"] = ["93.184.216.34"];

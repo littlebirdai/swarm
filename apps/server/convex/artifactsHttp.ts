@@ -35,7 +35,7 @@ import {
 import { mediaBucketFromEnv, r2Presign } from "./lib/r2";
 import { SWARM_PLAYER_JS } from "./lib/castPlayer";
 import { SWARM_MOTION_JS } from "./lib/castMotion";
-import { SWARM_DATA_JS } from "./lib/castData";
+import { SWARM_DATA_JS } from "./lib/swarmData";
 import { pageUsesData } from "@swarm/pages/pageData";
 import { servePageData, type PageDataSet } from "./pageData";
 import {

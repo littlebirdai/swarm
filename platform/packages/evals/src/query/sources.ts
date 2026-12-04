@@ -36,7 +36,7 @@ export interface EvalsSources<R extends RunRowCore = RunRowCore, S extends Query
   surfaces(): readonly S[] | Promise<readonly S[]>;
   /** The product's own facts about this process and its index. Left out, /health counts the rows. */
   health?(): Omit<HealthResponse, 'capabilities'>;
-  /** What the surface page's header adds to a surface's id, title, route, model, pass mark and gate (codecast: criteria, sources, reps, spend cap). */
+  /** What the surface page's header adds to a surface's id, title, route, model, pass mark and gate (swarm: criteria, sources, reps, spend cap). */
   info?(surface: S): object;
   /** The prompt files each rep wrote: epochs, footing diffs and prompt diffs read them. */
   prompts?: PromptReader;
@@ -46,7 +46,7 @@ export interface EvalsSources<R extends RunRowCore = RunRowCore, S extends Query
     /** One freeze's page without its epochs (the query adds them); null, or NotFound, when no home holds it. */
     get(id: string, rows: R[]): Promise<Omit<FreezeResponse<R>, 'epochs'> | null>;
   };
-  /** Each surface's word for where it stands against its sources (codecast: fresh, stale, ...). Asked before the rows load, so it may run beside them. */
+  /** Each surface's word for where it stands against its sources (swarm: fresh, stale, ...). Asked before the rows load, so it may run beside them. */
   staleness?(): Promise<(surface: string) => string | null>;
   /** One rep's detail. Left out, a run page holds the row, its siblings and its neighbours, and no result, score or sends. */
   run?(row: R): Promise<RunDetail<R>>;
@@ -94,12 +94,12 @@ export interface EvalsSources<R extends RunRowCore = RunRowCore, S extends Query
   /**
    * The change feed (GET /changes), for a product whose rows() is cheap
    * enough to ask on every poll (a local index). The handler keeps the
-   * cursor. `sig` adds what else marks a row as changed (codecast: its score
+   * cursor. `sig` adds what else marks a row as changed (swarm: its score
    * versions); `extra` adds the product's own changed things since the
-   * cursor (codecast: jobs). Left out, the client polls each page it shows.
+   * cursor (swarm: jobs). Left out, the client polls each page it shows.
    */
   changes?: { sig?(row: R): string; extra?(since: number): object };
-  /** The product's own lines on the wall's "What moved", and its own fields beside the wall's (codecast: the sim's newest failure, and `sim`). */
+  /** The product's own lines on the wall's "What moved", and its own fields beside the wall's (swarm: the sim's newest failure, and `sim`). */
   overview?(): { moved?: M[]; fields?: object };
 }
 

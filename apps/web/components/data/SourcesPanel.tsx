@@ -29,7 +29,7 @@ import {
 } from "../../hooks/useDashboardData";
 
 const GROUPS: Array<{ id: string; label: string }> = [
-  { id: "codecast", label: "Codecast" },
+  { id: "swarm", label: "Codecast" },
   { id: "metrics", label: "Metric watches" },
   { id: "product", label: "Product events" },
   { id: "connectors", label: "Connectors" },
@@ -135,7 +135,7 @@ export function SourcesPanel({
 
       {GROUPS.map((g) => {
         const list = rows.filter((r) => r.group === g.id);
-        if (!list.length && !(loading && g.id === "codecast")) return null;
+        if (!list.length && !(loading && g.id === "swarm")) return null;
         return (
           <Field key={g.id} label={g.label}>
             {loading && !list.length ? (

@@ -1,7 +1,7 @@
 # @platform/analytics
 
 Product analytics (PostHog) and error reporting (Sentry) for the platform
-apps, extracted from codecast. Config is injected: the entry points never
+apps, extracted from swarm. Config is injected: the entry points never
 read env vars or carry keys. Each app reads its own env (`VITE_*`,
 `EXPO_PUBLIC_*`, `process.env`) and passes the values in.
 
@@ -22,13 +22,13 @@ Three more subpaths: `@platform/analytics` (the shared config types and
 deduplication/listeners), and `@platform/analytics/web-vitals` (Core Web Vitals
 forwarded to PostHog as `web_vital` events; needs the `web-vitals` peer).
 
-Three codecast subpaths, none with peers: `@platform/analytics/codecast`
-(the sink for codecast's ingest door, and the codecast.json reader),
-`@platform/analytics/codecast-verify` (checks that a request to an app
-connector came from codecast) and `@platform/analytics/replay` (the semantic
-replay recorder). All are described under "Codecast" below.
+Three swarm subpaths, none with peers: `@platform/analytics/swarm`
+(the sink for swarm's ingest door, and the swarm.json reader),
+`@platform/analytics/swarm-verify` (checks that a request to an app
+connector came from swarm) and `@platform/analytics/replay` (the semantic
+replay recorder). All are described under "Swarm" below.
 
-All peers are optional and pinned to codecast's versions: `posthog-js`
+All peers are optional and pinned to swarm's versions: `posthog-js`
 ^1.363.3, `posthog-react-native` ^4.37.6, `@sentry/react` ^10.45.0,
 `@sentry/react-native` ^8.5.0, `web-vitals` ^5.1.0.
 
@@ -43,11 +43,11 @@ initAnalytics({
   sentryDsn: import.meta.env.VITE_SENTRY_DSN,     // omit to disable Sentry
   environment: import.meta.env.DEV ? "development" : "production",
   platform: "web",        // "desktop", "mobile"; a Sentry tag and a PostHog super property
-  appName: "codecast",    // optional; keeps apps sharing one project filterable
+  appName: "swarm",    // optional; keeps apps sharing one project filterable
 });
 ```
 
-Behavior carried over from codecast: Sentry is disabled in development;
+Behavior carried over from swarm: Sentry is disabled in development;
 the web entry captures errors without browser tracing; PostHog session
 replay records only the `sessionReplaySampleRate` fraction of sessions (unset
 records none, and on web never loads the recorder, since it costs main-thread
@@ -65,7 +65,7 @@ passes `scrubUrl`, a rewrite of any string holding a URL or path
 (`"/share/doc/k3y"` to `"/share/doc/:token"`). The web entry runs it on every
 URL that leaves the page: PostHog's `before_send` (page, referrer, element
 hrefs, the person's first URL), Sentry's `beforeSend` and `beforeBreadcrumb`,
-the codecast sink's error url, and the replay recorder's nav and network
+the swarm sink's error url, and the replay recorder's nav and network
 entries (`src/scrub.ts`).
 
 ## Calls made before init
@@ -100,12 +100,12 @@ await analytics.capturePersonless("install_script_downloaded", { script: "sh" })
 with no identity to merge (install script fetches, download redirects): a
 random `distinct_id` plus `$process_person_profile: false`, so no PostHog
 person is created per request. Sends never throw; a PostHog outage must not
-fail a product flow. Fire and forget from the caller side too (codecast
+fail a product flow. Fire and forget from the caller side too (swarm
 schedules a Convex `internalAction` with `runAfter(0, ...)`).
 
 ## The distinct_id convention
 
-`distinct_id` is the app's own user id, on every surface. Codecast passes
+`distinct_id` is the app's own user id, on every surface. Swarm passes
 the Convex `users._id` string to web `identifyUser`, mobile `identifyUser`
 and server `capture`, so browser, mobile and server events merge into one
 PostHog person. Keep this convention in any app that adopts the package.
@@ -116,17 +116,17 @@ The package reads none itself. The conventional names per surface:
 
 - Web (Vite): `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`, `VITE_SENTRY_DSN`
 - Mobile (Expo): `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_SENTRY_DSN`
-- Server: `POSTHOG_KEY`, `POSTHOG_HOST` (codecast's web server reuses `VITE_POSTHOG_KEY`)
+- Server: `POSTHOG_KEY`, `POSTHOG_HOST` (swarm's web server reuses `VITE_POSTHOG_KEY`)
 
 ## Adoption
 
-**codecast** — each donor file becomes a thin wrapper (or a plain import)
+**swarm** — each donor file becomes a thin wrapper (or a plain import)
 around one entry point:
 
 - `packages/web/lib/analytics.ts` → `@platform/analytics/web`. Pass the
   Vite env values and the `desktop`/`web` platform pick; wire
   `setupErrorToasts` with the app's toast renderer and its ignored error
-  patterns (the package no longer hardcodes them). Codecast also passes the
+  patterns (the package no longer hardcodes them). Swarm also passes the
   three optional readers — `summarize`, `describe`, `toError` — so the toast
   title, the dedupe key and the Sentry event all name the failure hidden in
   `cause` rather than the wrapper React threw it inside of. Its recovered
@@ -160,15 +160,15 @@ Then `identifyUser(user.id)` after sign in, `resetUser()` on sign out, and
 (worker, API route) that needs funnel events uses
 `createServerAnalytics` with its own `source` label.
 
-## Codecast
+## Swarm
 
-Codecast (codecast docs/architecture/external-data.md X2, X5) takes in a
+Swarm (swarm docs/architecture/external-data.md X2, X5) takes in a
 product's errors, warning logs, job failures, checks, counted events, deploys
 and session replays, and joins them to the release and the session that wrote
 the code.
 
-**codecast.json.** An app commits its codecast configuration instead of
-setting env vars. `cast sources add` writes it; nothing in it is secret (the
+**swarm.json.** An app commits its swarm configuration instead of
+setting env vars. `swarm sources add` writes it; nothing in it is secret (the
 ingest key only writes into one source, like a Sentry DSN):
 
 ```json
@@ -178,17 +178,17 @@ ingest key only writes into one source, like a Sentry DSN):
 }
 ```
 
-`endpoint` is present only when it is not codecast prod. An optional
+`endpoint` is present only when it is not swarm prod. An optional
 `replay` block configures the recorder (below): `{ "dom": "off" | "onError" |
-"sampled", "sampleRate": 0.05 }`; absent, an app records semantic events only. `parseCodecastJson`
+"sampled", "sampleRate": 0.05 }`; absent, an app records semantic events only. `parseSwarmJson`
 checks one and refuses unknown keys, so a misplaced secret is not carried in
 quietly.
 
-**The sink.** `createCodecastSink({ config?, ingestKey?, endpoint?, release?,
+**The sink.** `createSwarmSink({ config?, ingestKey?, endpoint?, release?,
 environment?, flushMs?, maxBatch? })` batches items to
-`POST <endpoint>/<ingestKey>`. `config` is the parsed codecast.json; an
+`POST <endpoint>/<ingestKey>`. `config` is the parsed swarm.json; an
 explicit `ingestKey` or `endpoint` wins over it, and the endpoint defaults to
-`DEFAULT_CODECAST_INGEST_ENDPOINT`, codecast prod. Nothing is read from env. It
+`DEFAULT_SWARM_INGEST_ENDPOINT`, swarm prod. Nothing is read from env. It
 gzips where `CompressionStream` exists, retries 429 and 5xx with jittered
 backoff (honoring `Retry-After`), splits on 413, drops a batch refused with
 400, and stops for good on 401. In a browser it flushes by `sendBeacon` on
@@ -199,40 +199,40 @@ in a bundle.
 
 ```ts
 // a server or worker
-import codecastJson from "./codecast.json";
-const codecast = createCodecastSink({ config: codecastJson, release: GIT_SHA });
-codecast.jobFailed("send-digest", err, { attempt: 3 });
-codecast.check("db-reachable", ok);
+import swarmJson from "./swarm.json";
+const swarm = createSwarmSink({ config: swarmJson, release: GIT_SHA });
+swarm.jobFailed("send-digest", err, { attempt: 3 });
+swarm.check("db-reachable", ok);
 ```
 
-**Web.** `initAnalytics({ ..., codecastConfig?, codecastIngestKey?, codecastEndpoint?, release? })`
-creates the sink (the key from `codecastIngestKey`, else `codecastConfig`, the codecast.json) (off in development, like Sentry). `captureError` reaches
-Sentry and codecast together, with Sentry's ignore rules applied to both.
+**Web.** `initAnalytics({ ..., swarmConfig?, swarmIngestKey?, swarmEndpoint?, release? })`
+creates the sink (the key from `swarmIngestKey`, else `swarmConfig`, the swarm.json) (off in development, like Sentry). `captureError` reaches
+Sentry and swarm together, with Sentry's ignore rules applied to both.
 Uncaught errors and rejections share ONE listener pair in `./errors`: when the
 app wires `setupErrorToasts`, its captureError reports to both backends; when
-it does not, the runtime registers a codecast-only capture
+it does not, the runtime registers a swarm-only capture
 (`setupErrorCapture`) on the same pair, since Sentry has its own handler.
-`getCodecastSink()` returns the sink for the recorder.
+`getSwarmSink()` returns the sink for the recorder.
 
-**Verifying codecast's calls.** Codecast signs every request it makes to an
+**Verifying swarm's calls.** Swarm signs every request it makes to an
 app connector (the manifest, readers, actions, watch polls) with Ed25519 and
-publishes its public keys at `<codecast origin>/.well-known/codecast-keys.json`.
-`createCodecastVerifier({ config: codecastJson })` fetches that key set
+publishes its public keys at `<swarm origin>/.well-known/swarm-keys.json`.
+`createSwarmVerifier({ config: swarmJson })` fetches that key set
 (cached an hour, refetched at most once a minute when a request names a kid it
 has not seen), and `verify(request)` (a Fetch Request) or `verifyParts({
 method, pathAndQuery, body, header })` (any server) checks the signature, a
 5 minute timestamp window, that the nonce was not seen before (an in-memory
-memory per process), and that `Codecast-Source` and `Codecast-Workspace` name
-a source the codecast.json lists. So an app needs no shared secret. The scheme
-is codecast `packages/connectors/src/codecastSignature.ts`; codecast tests
+memory per process), and that `Swarm-Source` and `Swarm-Workspace` name
+a source the swarm.json lists. So an app needs no shared secret. The scheme
+is swarm `packages/connectors/src/swarmSignature.ts`; swarm tests
 this copy against its committed vectors.
 
 ```ts
-import codecastJson from "./codecast.json";
-import { createCodecastVerifier } from "@platform/analytics/codecast-verify";
+import swarmJson from "./swarm.json";
+import { createSwarmVerifier } from "@platform/analytics/swarm-verify";
 
-const verifier = createCodecastVerifier({ config: codecastJson });
-// before every /codecast/* route
+const verifier = createSwarmVerifier({ config: swarmJson });
+// before every /swarm/* route
 const result = await verifier.verify(request);
 if (!result.ok) return new Response(result.error, { status: 401 });
 ```
@@ -248,11 +248,11 @@ bytes }`, answer `{ upload_url }` or `{ exists: true }`), followed by a
 `replay` manifest item. It never reads an input value, skips `[data-private]`,
 blanks query values, and costs one capture listener per event type plus
 patches on history, console, fetch and XHR: no MutationObserver, nothing per
-frame. The event types match codecast `packages/replay/src/replay.ts`
-and codecast typechecks the two against each other.
+frame. The event types match swarm `packages/replay/src/replay.ts`
+and swarm typechecks the two against each other.
 
 **DOM mode.** `startReplay({ ..., replayDom: "onError" | "sampled" })` (default
-`"off"`) also records the page with rrweb so codecast's player can play the
+`"off"`) also records the page with rrweb so swarm's player can play the
 replay visually; the semantic stream is unchanged. `"onError"` uploads the
 DOM only when an error keeps the recording; `"sampled"` also uploads it from
 the start in sessions `sampleRate` keeps. rrweb (`@rrweb/record`, an optional

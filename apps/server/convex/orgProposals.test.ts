@@ -4201,7 +4201,7 @@ describe("orgProposals.reply (S39)", () => {
     ]);
     // The Head of People's thread is a hosted conversation owned by another
     // admin: readable to the team, but only its owner may give it input.
-    await db.patch(S1 as any, { user_id: MATE, agent_type: "codecast" });
+    await db.patch(S1 as any, { user_id: MATE, agent_type: "swarm" });
     const out = await performReply(ctxOf(db), ME as any, {
       proposal: p.short_id,
       provision: false,

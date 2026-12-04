@@ -9,16 +9,16 @@ import {
   formatSourceDetail,
   formatSourceList,
   promoteList,
-  recordInCodecastJson,
+  recordInSwarmJson,
   sourceAddBody,
   testBatch,
   type SourceRow,
 } from "./sourcesCommand.js";
 import {
-  codecastJsonPath,
+  swarmJsonPath,
   committedIngestKey,
-  writeCodecastJson,
-} from "./codecastJson.js";
+  writeSwarmJson,
+} from "./swarmJson.js";
 
 describe("sourceAddBody", () => {
   test("the provider is checked and the name defaults to it", () => {
@@ -31,7 +31,7 @@ describe("sourceAddBody", () => {
     });
   });
 
-  test("github is codecast's own source and is never added by hand", () => {
+  test("github is swarm's own source and is never added by hand", () => {
     expect(() => sourceAddBody("github", undefined, {})).toThrow(
       "--source github-ci",
     );
@@ -109,22 +109,18 @@ describe("sourceAddBody", () => {
   });
 });
 
-describe("codecast.json", () => {
+describe("swarm.json", () => {
   const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "cc-json-"));
 
-  test("add writes the nearest codecast.json up to the checkout root, else the root's, and merges", () => {
+  test("add writes the nearest swarm.json up to the checkout root, else the root's, and merges", () => {
     const root = tmp();
     fs.mkdirSync(path.join(root, ".git"));
     const app = path.join(root, "outreach", "backend");
     fs.mkdirSync(app, { recursive: true });
-    expect(codecastJsonPath(app, undefined)).toBe(
-      path.join(root, "codecast.json"),
-    );
-    fs.writeFileSync(path.join(app, "codecast.json"), "{}");
-    expect(codecastJsonPath(app, undefined)).toBe(
-      path.join(app, "codecast.json"),
-    );
-    const out = recordInCodecastJson(
+    expect(swarmJsonPath(app, undefined)).toBe(path.join(root, "swarm.json"));
+    fs.writeFileSync(path.join(app, "swarm.json"), "{}");
+    expect(swarmJsonPath(app, undefined)).toBe(path.join(app, "swarm.json"));
+    const out = recordInSwarmJson(
       { name: "union-errors", short_id: "src-5", workspace: "team:k57" },
       {
         cwd: app,
@@ -134,7 +130,7 @@ describe("codecast.json", () => {
       },
     );
     expect(out).toContain("wrote");
-    recordInCodecastJson(
+    recordInSwarmJson(
       { name: "union", short_id: "src-6", workspace: "team:k57" },
       {
         cwd: app,
@@ -143,7 +139,7 @@ describe("codecast.json", () => {
       },
     );
     expect(
-      JSON.parse(fs.readFileSync(path.join(app, "codecast.json"), "utf8")),
+      JSON.parse(fs.readFileSync(path.join(app, "swarm.json"), "utf8")),
     ).toEqual({
       ingestKey: "cc_ing_abc",
       sources: {
@@ -156,20 +152,20 @@ describe("codecast.json", () => {
 
   test("--write names the file or directory, --no-write and outside a checkout write nothing, and a bad file is left alone", () => {
     const dir = tmp();
-    expect(codecastJsonPath(dir, undefined)).toBeNull();
+    expect(swarmJsonPath(dir, undefined)).toBeNull();
     expect(
-      recordInCodecastJson(
+      recordInSwarmJson(
         { name: "x", short_id: "src-1", workspace: "user:u1" },
         { cwd: dir, write: undefined, endpoint: "e" },
       ),
     ).toContain("--write");
-    expect(codecastJsonPath(dir, false)).toBeNull();
-    expect(codecastJsonPath(dir, dir)).toBe(path.join(dir, "codecast.json"));
+    expect(swarmJsonPath(dir, false)).toBeNull();
+    expect(swarmJsonPath(dir, dir)).toBe(path.join(dir, "swarm.json"));
     fs.writeFileSync(
-      path.join(dir, "codecast.json"),
+      path.join(dir, "swarm.json"),
       JSON.stringify({ token: "sk_live" }),
     );
-    const out = writeCodecastJson(path.join(dir, "codecast.json"), {
+    const out = writeSwarmJson(path.join(dir, "swarm.json"), {
       name: "x",
       source: { id: "src-1", workspace: "user:u1" },
     });
@@ -177,7 +173,7 @@ describe("codecast.json", () => {
       error: expect.stringContaining("unknown key"),
     });
     expect(
-      JSON.parse(fs.readFileSync(path.join(dir, "codecast.json"), "utf8")),
+      JSON.parse(fs.readFileSync(path.join(dir, "swarm.json"), "utf8")),
     ).toEqual({ token: "sk_live" });
   });
 });
@@ -322,7 +318,7 @@ describe("swarm sources on the wire", () => {
     const door = h.calls.find((c) => c.path.startsWith("/cli/ingest/"))!;
     expect(door.path).toBe("/cli/ingest/cc_ing_abXYZ");
     expect(door.body.items).toEqual([
-      expect.objectContaining({ type: "event", name: "codecast.test" }),
+      expect.objectContaining({ type: "event", name: "swarm.test" }),
     ]);
     expect(h.out()).toContain("1 accepted");
 
@@ -335,7 +331,7 @@ describe("swarm sources on the wire", () => {
 
   test("the test batch is a counted event, which the door never stores or announces", () => {
     expect(testBatch(5).items).toEqual([
-      { type: "event", name: "codecast.test", at: 5 },
+      { type: "event", name: "swarm.test", at: 5 },
     ]);
   });
 });

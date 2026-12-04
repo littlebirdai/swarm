@@ -1,7 +1,7 @@
 import { internal } from "./_generated/api";
 // The comment sweep finishes every comment delivery it handles, so deliveries
 // that change nothing cannot fill the head of its queue and starve the
-// comments behind them (a bot editing comments codecast never stored, 2026-10-16).
+// comments behind them (a bot editing comments swarm never stored, 2026-10-16).
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";

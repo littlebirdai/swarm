@@ -50,7 +50,7 @@ export const hostReadinessValidator = v.object({
     }),
   ),
   logins: v.optional(v.array(v.string())),
-  cast_version: v.optional(v.string()),
+  swarm_version: v.optional(v.string()),
   run_ends_at: v.optional(v.number()),
   at: v.number(),
 });
@@ -61,7 +61,7 @@ export const cloudHostReportValidator = v.object({
   provider: v.union(
     v.literal("aws"),
     v.literal("scaleway-mac"),
-    v.literal("codecast"),
+    v.literal("swarm"),
     v.literal("namespace"),
   ),
   region: v.optional(v.string()),

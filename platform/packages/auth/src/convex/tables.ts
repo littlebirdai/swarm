@@ -1,5 +1,5 @@
 // Table and index names the auth functions read and write. Every app that
-// adopts the package can rename them; the defaults are the names codecast uses.
+// adopts the package can rename them; the defaults are the names swarm uses.
 export type AuthTables = {
   users: string;
   usersEmailIndex: string;

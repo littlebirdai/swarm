@@ -188,7 +188,7 @@ export async function serveUnfencedClaudeHook(
     try {
       const input = await readHook(req);
       if (input.session_id !== providerSession) return reply(res, blocked);
-      const fallbackId = req.headers["x-codecast-elicitation-id"];
+      const fallbackId = req.headers["x-swarm-elicitation-id"];
       if (
         input.hook_event_name === "Elicitation" &&
         typeof input.elicitation_id !== "string" &&
@@ -243,7 +243,7 @@ export async function serveUnfencedClaudeHook(
       {
         hookSpecificOutput: { hookEventName: "Elicitation", action: "decline" },
       },
-      '-H "x-codecast-elicitation-id: $request_id"',
+      '-H "x-swarm-elicitation-id: $request_id"',
     )}`,
     refused: `${invoke(38)} || printf '{}'`,
     end: `${invoke(38)} || true`,

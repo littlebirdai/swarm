@@ -120,7 +120,7 @@ export type CoverageInputs = {
 /** `lead` is the role's handle. `watchers` are the roles on separate lines that list the project while it names none. */
 /** `lead_paused` names the role that would lead the project if it were not paused: a paused
  *  seat drives nothing, so the project counts as without a lead until the person resumes or
- *  replaces it (two of Codecast's three leads were paused and read as leads, 2026-09-21). */
+ *  replaces it (two of Swarm's three leads were paused and read as leads, 2026-09-21). */
 type LeadFacts = {
   lead?: string;
   lead_by?: "owner" | "scope";

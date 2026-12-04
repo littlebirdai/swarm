@@ -18,7 +18,7 @@ export function listPrice(input: number, output: number, cacheRead = input / 10)
 /**
  * What we bill each Claude model at, by its undated id. This table is the one
  * price source: it wins over pi-ai's catalog and whatever price a provider
- * reports, and codecast's own model calls (`modelCost` in
+ * reports, and swarm's own model calls (`modelCost` in
  * convex/lib/anthropic.ts) read it too.
  */
 export const PRICE_OVERRIDES: Readonly<Record<string, Price>> = {

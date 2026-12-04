@@ -127,7 +127,7 @@ describe("currentDecisions over pinned runs", () => {
       for (let i = 0; i < 40; i++) {
         const version = await db.insert("workflow_versions", {
           workflow_id: c.workflow,
-          line: "builtin:team:codecast",
+          line: "builtin:team:swarm",
           at: i,
           graph_hash: "h",
           graph_id: graph,

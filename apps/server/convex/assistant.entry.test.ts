@@ -142,7 +142,7 @@ describe("startConversation", () => {
     }));
     expect(conv).toMatchObject({
       user_id: user,
-      agent_type: "codecast",
+      agent_type: "swarm",
       status: "active",
       message_count: 0,
       title: "Plan the week",
@@ -222,7 +222,7 @@ describe("startConversation", () => {
     const { t, authed } = await setup();
     const args = [
       {
-        agent_type: "codecast",
+        agent_type: "swarm",
         session_id: "stub-web",
         first_message: "Plan my week",
         first_message_client_id: "client-w",
@@ -244,7 +244,7 @@ describe("startConversation", () => {
     expect(convs).toHaveLength(1);
     expect(convs[0]).toMatchObject({
       session_id: "stub-web",
-      agent_type: "codecast",
+      agent_type: "swarm",
     });
     expect(String(first)).toContain(String(convs[0]._id));
     expect(String(replay)).toContain(String(convs[0]._id));
@@ -363,7 +363,7 @@ describe("routines", () => {
         originating_conversation_id: conversationId,
         // Stamped as insertTask stamps it.
         hosted_home:
-          (await ctx.db.get(conversationId))?.agent_type === "codecast"
+          (await ctx.db.get(conversationId))?.agent_type === "swarm"
             ? true
             : undefined,
         title: "Morning digest",
@@ -421,7 +421,7 @@ describe("routines", () => {
       title: "Morning mail",
       schedule_type: "once",
       run_at: Date.now() - 1_000,
-      agent_type: "codecast",
+      agent_type: "swarm",
       project_path: "/Users/someone/src/app",
     });
     const { task, conversations } = await t.run(async (ctx) => ({
@@ -431,13 +431,13 @@ describe("routines", () => {
     expect(conversations).toHaveLength(1);
     expect(conversations[0]).toMatchObject({
       user_id: user,
-      agent_type: "codecast",
+      agent_type: "swarm",
       title: "Morning mail",
     });
     expect(task).toMatchObject({
       originating_conversation_id: conversations[0]._id,
       hosted_home: true,
-      agent_type: "codecast",
+      agent_type: "swarm",
     });
     expect(task?.project_path).toBeUndefined();
 
@@ -460,7 +460,7 @@ describe("routines", () => {
         prompt: "Tell me when a PR opens.",
         schedule_type: "event",
         event_filter: { event_type: "pull_request", action: "opened" },
-        agent_type: "codecast",
+        agent_type: "swarm",
       }),
     ).rejects.toThrow(/on a schedule, not on events/);
     expect(
@@ -738,7 +738,7 @@ describe("a hosted conversation stays hosted", () => {
     }
     expect(
       (await t.run((ctx) => ctx.db.get(started.conversation_id)))?.agent_type,
-    ).toBe("codecast");
+    ).toBe("swarm");
     expect(
       await t.run((ctx) => ctx.db.query("daemon_commands").collect()),
     ).toHaveLength(0);
@@ -770,13 +770,13 @@ describe("a hosted conversation stays hosted", () => {
       await expect(
         db.patch(started.conversation_id, { agent_type: undefined }),
       ).rejects.toThrow(/cannot switch to a local agent/);
-      await expect(db.patch(local, { agent_type: "codecast" })).rejects.toThrow(
+      await expect(db.patch(local, { agent_type: "swarm" })).rejects.toThrow(
         /cannot become a hosted/,
       );
       // A move between local agents and a hosted row's own agent_type still write.
       await db.patch(local, { agent_type: "codex" });
       await db.patch(started.conversation_id, {
-        agent_type: "codecast",
+        agent_type: "swarm",
         title: "Kept",
       });
     });

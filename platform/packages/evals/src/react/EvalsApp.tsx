@@ -1,7 +1,7 @@
 // The whole area under one address: the shell, and the page for the view the
 // address names, by the evalsPaths grammar under the host's base path. Each
 // group registers its pages in its barrel; a host adds pages for views only
-// it draws (codecast: the Multiplayer sim). A host's pages may be lazy: the
+// it draws (swarm: the Multiplayer sim). A host's pages may be lazy: the
 // shell stays up and says what is opening while one loads.
 
 import { Suspense, useMemo, type ComponentType } from 'react';

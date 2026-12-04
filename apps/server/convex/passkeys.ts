@@ -10,7 +10,7 @@
 // presenceBegin files a single-use challenge for one action on one target and
 // hands its caller the grant string; presenceFinish verifies an assertion of
 // one of that user's passkeys and turns the row into a grant, which the gate
-// (lib/presence.ts) spends only with that string. Finishing needs no codecast
+// (lib/presence.ts) spends only with that string. Finishing needs no swarm
 // session, only the challenge id and the assertion, so the desktop app and the
 // phone hand the ceremony to the web origin's /confirm page, watch the
 // challenge (`challenge`) until it is granted, then make the gated call with
@@ -165,10 +165,10 @@ async function optionsFor(ctx: any, row: Doc<"passkey_challenges">) {
   // The options reach whoever holds the challenge id, so the account is named by its id, never its email.
   const user = await ctx.db.get(row.user_id);
   return await generateRegistrationOptions({
-    rpName: "Codecast",
+    rpName: "Swarm",
     rpID: row.rp_id,
     userName: String(row.user_id),
-    userDisplayName: user?.name ?? "Codecast",
+    userDisplayName: user?.name ?? "Swarm",
     userID: new TextEncoder().encode(String(row.user_id)),
     challenge,
     timeout,
@@ -192,7 +192,7 @@ function stateOf(
 
 /**
  * One challenge by id, for the client waiting on it and for the /confirm
- * page, which may have no codecast session: the id opens the ceremony. While
+ * page, which may have no swarm session: the id opens the ceremony. While
  * pending it carries what is confirmed and the ceremony's options; once
  * settled, only its owner signed in still reads the label. It never carries
  * a key or the grant string.
@@ -355,7 +355,7 @@ export const registrationBegin = action({
   args: { origin: v.optional(v.string()), grant: v.optional(v.string()) },
   handler: async (ctx, args): Promise<any> => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { error: "Sign in to codecast to set up Touch ID" };
+    if (!userId) return { error: "Sign in to swarm to set up Touch ID" };
     const rp = ceremonyRp(args.origin);
     if ("error" in rp) return rp;
     return await ctx.runMutation(internal.passkeys.openChallenge, {
@@ -384,8 +384,7 @@ export const presenceBegin = action({
   },
   handler: async (ctx, args): Promise<any> => {
     const userId = await getAuthUserId(ctx);
-    if (!userId)
-      return { error: "Sign in to codecast to confirm with Touch ID" };
+    if (!userId) return { error: "Sign in to swarm to confirm with Touch ID" };
     const target = args.action === "add_passkey" ? String(userId) : args.target;
     if (!target)
       return {
@@ -455,7 +454,7 @@ async function tellOwner(ctx: any, userId: Id<"users">, message: string) {
     event_type: "needs_you",
     entity_type: "passkey",
     entity_id: String(userId),
-    actor_name: "Codecast",
+    actor_name: "Swarm",
     direct_recipient_id: userId,
     push_addressed: true,
     message,
@@ -520,7 +519,7 @@ export const storePasskey = internalMutation({
  * Finish enrolling: verify the authenticator's registration response against
  * the challenge and store the credential. The challenge id authorises it, so
  * the /confirm page finishes a desktop's or phone's enrollment without a
- * codecast session; a signed-in caller must be the person who began it.
+ * swarm session; a signed-in caller must be the person who began it.
  */
 export const registrationFinish = action({
   args: {
@@ -610,7 +609,7 @@ export const grantPresence = internalMutation({
 });
 
 /**
- * Finish a presence challenge with an assertion. Needs no codecast session:
+ * Finish a presence challenge with an assertion. Needs no swarm session:
  * the challenge names its person, and only one of their passkeys verifies.
  * Granted, the gate for that one action on that one target passes once in
  * the next PRESENCE_TTL_MS.
@@ -672,7 +671,7 @@ async function ownPasskey(
   ref: string,
 ): Promise<{ userId: Id<"users">; row: Doc<"passkeys"> } | { error: string }> {
   const userId = await getAuthUserId(ctx);
-  if (!userId) return { error: "Sign in to codecast to manage passkeys" };
+  if (!userId) return { error: "Sign in to swarm to manage passkeys" };
   const id = ctx.db.normalizeId("passkeys", ref);
   const row = id ? await ctx.db.get(id) : null;
   if (!row || String(row.user_id) !== String(userId))

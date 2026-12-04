@@ -1,13 +1,13 @@
 #!/bin/bash
 # Desktop release: bump, build + notarize, verify the asar, upload to R2, verify
 # the published feed, warm the CDN. Parameterized by environment; every step
-# that taught codecast a lesson keeps its comment.
+# that taught swarm a lesson keeps its comment.
 #
 # Required env (or a .env file passed as RELEASE_ENV_FILE):
-#   PRODUCT_NAME      Codecast            (bundle and artifact prefix)
-#   R2_BUCKET         codecast            (bucket name)
+#   PRODUCT_NAME      Swarm            (bundle and artifact prefix)
+#   R2_BUCKET         swarm            (bucket name)
 #   R2_PREFIX         desktop             (key prefix inside the bucket)
-#   PUBLIC_BASE_URL   https://dl.codecast.sh/desktop
+#   PUBLIC_BASE_URL   https://dl.swarm.littlebird.ai/desktop
 #   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, R2_ENDPOINT   (UPLOADER=aws, the default)
 #   APPLE_API_KEY + APPLE_API_KEY_ID + APPLE_API_ISSUER, or NOTARIZE_KEYCHAIN_PROFILE,
 #   or APPLE_ID + APPLE_PASSWORD [+ APPLE_TEAM_ID]
@@ -18,7 +18,7 @@
 #   UPLOADER          aws (default) or wrangler: wrangler writes through its own
 #                     Cloudflare login, so no R2 S3 keys are needed. With several
 #                     accounts on the login, set CLOUDFLARE_ACCOUNT_ID.
-#   AFTER_RELEASE     a command run at the end (codecast rewrites its download URL and commits)
+#   AFTER_RELEASE     a command run at the end (swarm rewrites its download URL and commits)
 set -e
 
 cd "$(dirname "$0")"
@@ -82,7 +82,7 @@ echo "[1/4] Building and notarizing..."
 $BUILD_CMD 2>&1
 
 # A local require missing from build.files ships an app that dies at boot
-# (codecast v1.1.85: main.js required ./updaterNet but the asar didn't contain it).
+# (swarm v1.1.85: main.js required ./updaterNet but the asar didn't contain it).
 echo ""
 echo "[1.5/4] Verifying asar contains every local require and the shell package..."
 ASAR="dist/mac-${ARCH}/${PRODUCT_NAME}.app/Contents/Resources/app.asar"
@@ -149,7 +149,7 @@ echo "  Verified: $REMOTE"
 
 # Prewarm the CDN so the fleet's update doesn't hit a cold cache: the first
 # fetch after upload streams from the R2 origin (measured minutes for 94MB from
-# a distant edge during codecast's v1.1.84 rollout); one GET through the public
+# a distant edge during swarm's v1.1.84 rollout); one GET through the public
 # domain caches it at this edge and, with Tiered Cache enabled on the zone, at
 # the upper tier every other edge fills from. Best-effort — a warm failure must
 # never fail the release.
@@ -161,7 +161,7 @@ done
 # NOTE: releases do NOT force the fleet to update — clients are prompted in-app
 # (Update now / Later) and otherwise update on next quit. To push a specific
 # version to everyone, raise the minimum version the app's `update.minVersion`
-# source returns (codecast: `cast desktop-force-update <version>`).
+# source returns (swarm: `swarm desktop-force-update <version>`).
 
 echo ""
 echo "[4/4] After release..."

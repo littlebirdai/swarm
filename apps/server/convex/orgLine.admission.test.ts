@@ -1042,7 +1042,7 @@ describe("orgLine admission (LE6)", () => {
       const { createFromCli } = await import("./workflow_runs");
       const change = {
         source: "session",
-        branch: "codecast/line-ct-c0",
+        branch: "swarm/line-ct-c0",
         worktree: "line-ct-c0",
         tip: "abc",
         base: "abc",

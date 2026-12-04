@@ -29,9 +29,9 @@ export type CaseTarget = "judge" | "input" | "extractor";
 export type WrongFinding = {
   /** The judge that made the finding. */
   judge: string;
-  /** The finding's source: the product's finder, or `judge:<name>` for a codecast judge. */
+  /** The finding's source: the product's finder, or `judge:<name>` for a swarm judge. */
   source: string;
-  /** The moment a codecast judge read (bring moments); absent for a product's own judge. */
+  /** The moment a swarm judge read (bring moments); absent for a product's own judge. */
   moment?: string;
   /** That moment's kind and the event source it came from, when it has one. */
   moment_kind?: string;
@@ -58,11 +58,11 @@ export type CaseRoute = {
 const keyPart = (s: string) => s.trim().toLowerCase().replace(/\s+/g, "-");
 
 /**
- * Where the product's judge lives: a codecast judge (bring moments) is
- * codecast's, a product's judge is its finder's.
+ * Where the product's judge lives: a swarm judge (bring moments) is
+ * swarm's, a product's judge is its finder's.
  */
 function judgeHome(f: WrongFinding): string {
-  return f.moment ? "codecast" : keyPart(f.source);
+  return f.moment ? "swarm" : keyPart(f.source);
 }
 
 /** An expectation's first clause, for a title a person reads at a glance. */

@@ -332,7 +332,7 @@ export const forkFromMessage = mutation({
     const daemonAgentType = localAgentTypeOf(agentType);
     // Refuse up front what the daemon could not honor, so no row is written for
     // a branch that would never carry its history: a fork into a client whose
-    // transcript codecast cannot rebuild, or a mid-history fork on a client that
+    // transcript swarm cannot rebuild, or a mid-history fork on a client that
     // can only copy its whole context (native fork). The UI hides these
     // affordances from the same registry facts; this is the API's guard.
     const targetLabel = AGENT_CLIENTS[daemonAgentType].displayName;

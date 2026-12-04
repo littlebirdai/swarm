@@ -227,7 +227,7 @@ describe("a run's end (LE16)", () => {
       {
         ...node("merge", T0 + 20),
         result_preview:
-          "merged codecast/agentwatch-ct-1 into main at 0123456789 (1 of 25 today)",
+          "merged swarm/agentwatch-ct-1 into main at 0123456789 (1 of 25 today)",
       },
       node("watch", T0 + 21),
     ]);

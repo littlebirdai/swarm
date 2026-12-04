@@ -76,7 +76,7 @@ export type MomentClaim = {
     version: string;
     timeout_ms: number;
   };
-  storage: "host" | "codecast";
+  storage: "host" | "swarm";
 };
 
 export type ExtractResult = {

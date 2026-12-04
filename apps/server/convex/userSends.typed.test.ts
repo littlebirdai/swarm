@@ -37,7 +37,7 @@ async function seed() {
     const work = await conv("jx7work", "/Users/me/src/app");
     const testRun = await conv(
       "jx7test",
-      "/private/tmp/codecast-test-cwd-abc/repo",
+      "/private/tmp/swarm-test-cwd-abc/repo",
     );
     const send = async (
       user: any,

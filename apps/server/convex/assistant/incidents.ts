@@ -256,7 +256,7 @@ export async function reportToOperator(alert: {
       method: "POST",
       headers: {
         "Content-Type": "application/x-sentry-envelope",
-        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_client=codecast-convex/1, sentry_key=${target.key}`,
+        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_client=swarm-convex/1, sentry_key=${target.key}`,
       },
       body,
     });

@@ -1104,7 +1104,7 @@ describe("retryPendingSend on a conversation with no server row", () => {
           sessions: {
             [stubId]: {
               ...s.sessions[stubId],
-              agent_type: "codecast",
+              agent_type: "swarm",
               project_path: undefined,
               git_root: undefined,
             },
@@ -1112,7 +1112,7 @@ describe("retryPendingSend on a conversation with no server row", () => {
           conversations: {
             [stubId]: {
               ...s.conversations[stubId],
-              agent_type: "codecast",
+              agent_type: "swarm",
               project_path: undefined,
             },
           },
@@ -1124,7 +1124,7 @@ describe("retryPendingSend on a conversation with no server row", () => {
     await new Promise((r) => setTimeout(r, 0));
     const create = calls.find((c) => c.action === "createSession");
     expect(create?.args[0].session_id).toBe(stubId);
-    expect(create?.args[0].agent_type).toBe("codecast");
+    expect(create?.args[0].agent_type).toBe("swarm");
     // The failed bubble went; the new start put one bubble in its place.
     const s = useInboxStore.getState();
     const rows = [

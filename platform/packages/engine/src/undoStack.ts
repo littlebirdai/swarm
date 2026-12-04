@@ -1551,7 +1551,7 @@ type UndoWindowSlots = {
 
 /**
  * Test seam for a harness that runs several windows in one process (the
- * codecast multiplayer sim): each browser window keeps its own history, so the
+ * swarm multiplayer sim): each browser window keeps its own history, so the
  * harness saves this state after a window's turn and loads it before the
  * next. Arrays, maps and sets are copied, so a saved slot never aliases the
  * live stacks.

@@ -148,7 +148,7 @@ async function withServerEnv<T>(
   process.env[SECRETS_KEY_ENV] = "test-deployment-key-0123456789abcdef";
   for (const name of RELAY_ENV) delete process.env[name];
   if (relay) {
-    process.env.RELAY_URL = "https://relay.codecast.test";
+    process.env.RELAY_URL = "https://relay.swarm.test";
     process.env.RELAY_AUDIENCE = "cell-A";
     process.env.RELAY_HMAC_KEY = RELAY_KEY;
   }
@@ -297,7 +297,7 @@ test("a granted server run forwards the grant's server capabilities and only ori
     });
     expect(calls).toHaveLength(1);
     const [call] = calls;
-    expect(call.url).toBe("https://relay.codecast.test/ext/run");
+    expect(call.url).toBe("https://relay.swarm.test/ext/run");
     const [, payload] = call.headers.authorization.split(".");
     expect(
       JSON.parse(Buffer.from(payload, "base64url").toString()),

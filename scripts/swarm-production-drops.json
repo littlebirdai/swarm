@@ -1,1 +1,10 @@
-{}
+{
+  "table:cast_machines": "Renamed to swarm_machines. Swarm has no users, so no rows move.",
+  "index:cast_machines.by_user": "Renamed with its table to swarm_machines.",
+  "index:cast_machines.by_voucher_hash": "Renamed with its table to swarm_machines.",
+  "index:cast_machines.by_proxy_key_hash": "Renamed with its table to swarm_machines.",
+  "index:cast_machines.by_device": "Renamed with its table to swarm_machines.",
+  "table:cast_env_machines": "Renamed to swarm_env_machines. Swarm has no users, so no rows move.",
+  "index:cast_env_machines.by_user": "Renamed with its table to swarm_env_machines.",
+  "index:slack_users.by_codecast_user": "Renamed to by_swarm_user on the renamed field swarm_user_id."
+}

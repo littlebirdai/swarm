@@ -1,11 +1,11 @@
 // A persistent retry queue for failed remote operations. Extracted from
-// codecast's packages/cli/src/retryQueue.ts. What is here is the generic
+// swarm's packages/cli/src/retryQueue.ts. What is here is the generic
 // machine: exponential backoff, a global rate limit hold, bounded concurrency
 // with serialization by key, persistence with debounced atomic writes and a
 // synchronous flush on exit, an error classifier that lets transient failures
 // retry without bound while permanent ones drop, a dropped operations log
 // with retention, and backoff collapse when the backend proves reachable.
-// What stayed in codecast is its conversation shape: message coalescing,
+// What stayed in swarm is its conversation shape: message coalescing,
 // chunking, compaction, the split on timeout, and the message counts in
 // health. Those plug in through `serialKey`, `classifyError`, `onFailure`,
 // and `onRestore`.

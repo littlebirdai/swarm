@@ -37,10 +37,10 @@ describe("replays bucket", () => {
       endpoint: "https://acct.r2.cloudflarestorage.com",
       accessKeyId: "rk",
       secretAccessKey: "rs",
-      bucket: "codecast-replays",
+      bucket: "swarm-replays",
     });
-    process.env.REPLAYS_R2_BUCKET = "codecast-replays-dev";
-    expect(replaysBucketFromEnv()?.bucket).toBe("codecast-replays-dev");
+    process.env.REPLAYS_R2_BUCKET = "swarm-replays-dev";
+    expect(replaysBucketFromEnv()?.bucket).toBe("swarm-replays-dev");
   });
 });
 

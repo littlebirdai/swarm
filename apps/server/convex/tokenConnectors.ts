@@ -56,7 +56,7 @@ export type { FetchLike };
  * ========================================================================== */
 
 /** Domain separation from the OAuth connectors' ciphertexts. */
-export const TOKEN_CONNECTION_HKDF_INFO = "codecast-token-connection-v1";
+export const TOKEN_CONNECTION_HKDF_INFO = "swarm-token-connection-v1";
 
 /** The deployment env var the token key derives from. Rotating it orphans
  *  every stored token connection; people reconnect. */
@@ -93,8 +93,8 @@ export function decryptConnectionSecret(
 }
 
 /**
- * The stored ciphertext of an app connection with no secret: codecast signs
- * every request to it instead (lib/codecastSigning.ts, external-data.md X8),
+ * The stored ciphertext of an app connection with no secret: swarm signs
+ * every request to it instead (lib/swarmSigning.ts, external-data.md X8),
  * so there is nothing to encrypt and no deployment key is needed.
  */
 export const SIGNED_CONNECTION = "";
@@ -177,7 +177,7 @@ const app: TokenProvider = {
   id: "app",
   urlKeys: ["base_url"],
   check: () => null,
-  validateUrl: (c) => `${c.base_url}/codecast/manifest`,
+  validateUrl: (c) => `${c.base_url}/swarm/manifest`,
   what: "manifest",
   // A manifest names itself (external-data.md X8). Anything else answering
   // 200 there is not an app connector.
@@ -223,7 +223,7 @@ export function parseToken(
 
 /** An https base URL with no credentials, query or fragment, without its
  *  trailing slash. The token is sent there, so plain http is refused, and so
- *  is a host inside codecast's own network (lib/tokenHttp, checked again on
+ *  is a host inside swarm's own network (lib/tokenHttp, checked again on
  *  every call). */
 export function normalizeBaseUrl(raw: string): string | null {
   let url: URL;
@@ -386,9 +386,9 @@ export const connectWithToken = action({
         ok: false,
         error: me.error ?? `Name the team to connect ${descriptor.name} for`,
       };
-    // An app connector with no secret: codecast signs every request, so there
+    // An app connector with no secret: swarm signs every request, so there
     // is no token to validate or encrypt. Nothing is called now either, since
-    // the app accepts the signature only once its codecast.json names the
+    // the app accepts the signature only once its swarm.json names the
     // source; the manifest is fetched when the source exists (and retried).
     if (descriptor.tokenOptional && !args.token.trim()) {
       const parsed = parseTokenConfig(args.provider, args.config ?? {});

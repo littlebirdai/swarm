@@ -4,7 +4,7 @@
 // AUTH_GOOGLE_SECRET are set, and signInProviders must tell the web the same.
 import { afterEach, describe, expect, test } from "bun:test";
 import {
-  codecastAuthConfig,
+  swarmAuthConfig,
   googleSignInConfigured,
   signInProviders,
 } from "./auth";
@@ -33,7 +33,7 @@ function setGoogleEnv(id: string | undefined, secret: string | undefined) {
 // convexAuth materializes a provider by merging its `options` over it; read
 // the id the same way.
 const providerIds = () =>
-  (codecastAuthConfig().providers as any[]).map((p) => p.options?.id ?? p.id);
+  (swarmAuthConfig().providers as any[]).map((p) => p.options?.id ?? p.id);
 
 describe("Google sign-in gate", () => {
   test("without the env, Google is not registered and the web is told so", async () => {
@@ -74,7 +74,7 @@ describe("Google sign-in gate", () => {
       "password",
       "sso",
     ]);
-    const google = (codecastAuthConfig().providers as any[])[0];
+    const google = (swarmAuthConfig().providers as any[])[0];
     // Sign-in never asks for mail or calendar; those are the connector's grants.
     const scope =
       google.options?.authorization?.params?.scope ??

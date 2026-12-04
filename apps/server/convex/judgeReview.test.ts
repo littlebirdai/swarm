@@ -490,7 +490,7 @@ describe("recording a diagnosis", () => {
       subject: "the contact_thread extractor",
     });
     expect(byShort(misread.case_short_id)).toMatchObject({
-      fingerprint: "judge:codecast:comms:sg-101",
+      fingerprint: "judge:swarm:comms:sg-101",
       subject: "the comms judge's prompt",
     });
     expect((await s.get(byShort(input.case_short_id).task_id)).title).toBe(

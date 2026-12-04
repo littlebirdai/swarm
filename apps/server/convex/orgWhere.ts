@@ -238,7 +238,7 @@ async function chatRoomsFor(
       own: c.kind === "dm",
       why: w,
       slack:
-        !!link && link.kind !== "dm" && link.direction !== "slack_to_codecast",
+        !!link && link.kind !== "dm" && link.direction !== "slack_to_swarm",
     });
     if (rooms.length >= CHAT_ROOMS_MAX) break;
   }

@@ -474,7 +474,7 @@ export const seedCommunityPost = internalMutation({
 // channels": guess wrong and the user sees the wrong list and re-runs it.
 // Guess wrong on a WRITE and the channel exists in a team the caller was not
 // even looking at — `swarm chat new` put a channel in team Union while the
-// shell context said codecast, because the server resolved
+// shell context said swarm, because the server resolved
 // users.active_team_id. So a write resolves the caller's explicit team or
 // fails with an instruction; only a read falls back to the pointer.
 async function resolveTeamMembership(
@@ -2699,7 +2699,7 @@ export const sendMessage = mutation({
     // wake an anchor. A hostile caller gains nothing by omitting it — it lands in
     // exactly the state it would have had — so accepting it from the body breaks
     // no rule in this file's header. `swarm chat send` stamps it whenever it runs
-    // inside a codecast-managed session, which is what makes the wake path's
+    // inside a swarm-managed session, which is what makes the wake path's
     // first check real rather than decorative.
     origin: v.optional(v.literal("agent")),
     // Which session typed it. Cosmetic self-identification riding the same
@@ -3204,7 +3204,7 @@ export async function postChatMessage(
   if (inserted)
     await queueSlackOutbound(ctx, { op: "message", message: inserted });
 
-  // A Slack person with no codecast account authors as the workspace bridge;
+  // A Slack person with no swarm account authors as the workspace bridge;
   // the snapshot on the row is who actually spoke, and bells must name them.
   // A huddle's digest is authored by its scribe only because the transcript is
   // theirs: the bell and the phone name the huddle, as the transcript does.
@@ -4167,7 +4167,7 @@ async function anchorSpokenFor(
   return anchor;
 }
 
-// `swarm anchor say` for codecast chat: the anchor speaking on its own — a post
+// `swarm anchor say` for swarm chat: the anchor speaking on its own — a post
 // in a channel, a reply on a thread, or a direct message to one or more people.
 // This is what lets it be proactive: report something it noticed, follow up
 // on a routine, or ping a person, without waiting to be mentioned first.
@@ -4543,7 +4543,7 @@ export async function resolveChannelAnchor(
   const link = await ctx.db
     .query("anchor_channels")
     .withIndex("by_surface_channel", (q: any) =>
-      q.eq("surface", "codecast").eq("channel_key", channel._id.toString()),
+      q.eq("surface", "swarm").eq("channel_key", channel._id.toString()),
     )
     .first();
   if (link) {

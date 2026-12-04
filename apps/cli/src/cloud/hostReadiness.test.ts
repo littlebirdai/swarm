@@ -55,7 +55,7 @@ test("readiness from the host's own files: mirror, tools, setup outcome, logins"
   const r = readHostReadiness(dir, "1.1.160", 5);
   expect(r).toEqual({
     at: 5,
-    cast_version: "1.1.160",
+    swarm_version: "1.1.160",
     mirror: {
       complete: false,
       files: 2,

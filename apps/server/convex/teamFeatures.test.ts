@@ -204,7 +204,7 @@ describe("setTeamFeature", () => {
         call(setTeamFeature, ctx, { team_id: ON, feature, enabled: true }),
       ).rejects.toThrow(/in development/);
     }
-    // Changes stays self-serve: it runs on codecast's own pipeline, not a paid in-development API.
+    // Changes stays self-serve: it runs on swarm's own pipeline, not a paid in-development API.
     expect(
       (
         await call(setTeamFeature, ctx, {

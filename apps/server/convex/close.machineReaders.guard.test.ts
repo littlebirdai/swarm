@@ -36,7 +36,10 @@ const READERS: Array<[file: string, guard: string]> = [
     'conv.inbox_killed_at || isClosedSession(conv) || conv.status === "completed"',
   ],
   ["accountSwitch.ts", "conv.inbox_killed_at != null || isClosedSession(conv)"],
-  ["castMachines.ts", "!conv || conv.inbox_killed_at || isClosedSession(conv)"],
+  [
+    "swarmMachines.ts",
+    "!conv || conv.inbox_killed_at || isClosedSession(conv)",
+  ],
   [
     "lib/paneRefusal.ts",
     "!unattended || conv.inbox_killed_at || isClosedSession(conv)",

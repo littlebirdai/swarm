@@ -664,7 +664,7 @@ export function registerOrgTemplateCommands(
         return;
       }
       console.log(
-        `${result.from} -> ${result.to}, a ${result.class} release in ${result.workspace === "codecast" ? "Codecast's library" : "this workspace's copy"}; ${instance} now runs it.`,
+        `${result.from} -> ${result.to}, a ${result.class} release in ${result.workspace === "swarm" ? "Swarm's library" : "this workspace's copy"}; ${instance} now runs it.`,
       );
       if (result.lesson)
         console.log("Filed upstream as a lesson on Codecast's template.");

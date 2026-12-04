@@ -1,5 +1,5 @@
 // Structural and escaping invariants for the generic templates, ported from
-// codecast's templates.test.ts (the parts that apply to the four templates
+// swarm's templates.test.ts (the parts that apply to the four templates
 // living here).
 
 import { describe, expect, test } from "bun:test";

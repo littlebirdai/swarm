@@ -10,10 +10,10 @@ import { storedRefreshFailure } from "./lib/tokenRefresh";
 
 export const googleOAuthTables = {
   google_installations: defineTable({
-    // The codecast user who connected the account. Never a team.
+    // The swarm user who connected the account. Never a team.
     scope_user_id: v.id("users"),
     // Email of the CONNECTED Google account (from the Gmail profile), not the
-    // codecast login — the upsert key alongside scope_user_id, and what the
+    // swarm login — the upsert key alongside scope_user_id, and what the
     // Apps tab shows.
     email: v.string(),
     // The offline refresh token, encrypted at rest — "v1.<iv b64>.<ct b64>",

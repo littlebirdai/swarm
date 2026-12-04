@@ -2059,7 +2059,7 @@ describe("what a trial card reads beside its words", () => {
   test("a problem whose case is filed against a judge or an extractor is review tooling, not the product (ct-59532, ct-59527)", () => {
     expect(
       toolingOf({
-        cause: { issue_key: "judge:codecast:comms", fingerprints: [] },
+        cause: { issue_key: "judge:swarm:comms", fingerprints: [] },
       } as any),
     ).toBe("judge");
     // ct-59688: a problem gathered from two judges' cases, keyed per ruled finding, with no issue key, is still the judge route.
@@ -2067,7 +2067,7 @@ describe("what a trial card reads beside its words", () => {
       routeOf({
         cause: {
           fingerprints: [
-            "judge:codecast:match:sg-2713",
+            "judge:swarm:match:sg-2713",
             "extractor:match:sg-2733",
           ],
         },
@@ -2077,7 +2077,7 @@ describe("what a trial card reads beside its words", () => {
       routeOf({
         cause: {
           fingerprints: [
-            "judge:codecast:match:sg-2713",
+            "judge:swarm:match:sg-2713",
             "evidence:contacts/x:ex-3:aa",
           ],
         },

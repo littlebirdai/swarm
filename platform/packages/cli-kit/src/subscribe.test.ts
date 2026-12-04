@@ -64,7 +64,7 @@ describe("subscribe", () => {
     const f = fixture();
     await expect(subscribe(f.source, "nobody", { now: NOW, cast: f.cast })).rejects.toThrow('Cannot subscribe to "nobody": no conversation with nobody');
     const broken: CastRunner = () => ({ status: 1, stdout: "", stderr: "Not logged in" });
-    await expect(subscribe(f.source, "+1", { now: NOW, cast: broken })).rejects.toThrow("cast trigger add failed: Not logged in");
+    await expect(subscribe(f.source, "+1", { now: NOW, cast: broken })).rejects.toThrow("swarm trigger add failed: Not logged in");
     expect(readSubscriptions(f.source.file)).toHaveLength(0);
   });
 });

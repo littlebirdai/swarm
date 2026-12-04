@@ -1,7 +1,7 @@
 // What the run and compare pages decide (evals-ui.md 4.4): the run page's own
 // tabs and the fragment that opens one, gate and check order, and the
 // neighbours a rep steps to. Pure, beside the views that draw it. The tabs a
-// host adds under a run (codecast's calls, agent, guard and files) are the
+// host adds under a run (swarm's calls, agent, guard and files) are the
 // host's to decide (host.tsx useRunPanels).
 
 import type { RunDiffEntry, RunRowCore, GateResultJson, CheckResultJson, Epoch, FreezeResponse, RunResponse, ScoreJson } from "../../contract";

@@ -1185,7 +1185,7 @@ describe("history queue and busy retries", () => {
 });
 
 describe("volume watches", () => {
-  test("an SDK source's events per hour and new issues poll from codecast's own counters, with their past backfilled", async () => {
+  test("an SDK source's events per hour and new issues poll from swarm's own counters, with their past backfilled", async () => {
     const w = world();
     (w.db._tables as any).event_source_stats = [];
     (w.db._tables as any).metric_points = [];

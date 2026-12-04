@@ -293,7 +293,7 @@ describe("a stuck level tells each writer about its own files, once", () => {
     expect(posts.map(([p]) => p)).toEqual(["/cli/signal/add"]);
     const toA = sends[0].body;
     expect(toA.split("\n").slice(0, 2)).toEqual([
-      '<session-message from="codecast" name="level sweep">',
+      '<session-message from="swarm" name="level sweep">',
       "app on laptop: 100 of your files conflict with origin/main",
     ]);
     expect(toA).toContain("+92 more");
@@ -619,7 +619,7 @@ describe("reporting a machine's checkouts", () => {
     expect(sends.map((s) => s.to).sort()).toEqual(["conv_a", "conv_b"]);
     const toA = sends.find((s) => s.to === "conv_a")!;
     expect(toA.body).toStartWith(
-      '<session-message from="codecast" name="level sweep">',
+      '<session-message from="swarm" name="level sweep">',
     );
     expect(toA.body).toContain("1 of your files conflicts with origin/main");
     expect(toA.body).toContain("  a.ts");

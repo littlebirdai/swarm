@@ -12,7 +12,7 @@ const json = (
   });
 
 describe("internalHostRefusal", () => {
-  test("loopback, private, link-local, CGNAT, unique-local and codecast's own hosts are refused; public hosts pass", () => {
+  test("loopback, private, link-local, CGNAT, unique-local and swarm's own hosts are refused; public hosts pass", () => {
     for (const url of [
       "https://localhost/x",
       "https://api.localhost",

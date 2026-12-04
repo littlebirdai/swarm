@@ -250,7 +250,7 @@ describe("enrollment tokens", () => {
       api.managedDevices.buildEnrollmentProfile,
       { team_id: team, token },
     );
-    expect(filename).toBe("codecast-acme.mobileconfig");
+    expect(filename).toBe("swarm-acme.mobileconfig");
     expect(mobileconfig).toContain(`<string>${token}</string>`);
     expect(mobileconfig).toContain("<key>CloudHostsDisabled</key>");
     expect(mobileconfig).toContain("<string>$EMAIL</string>");

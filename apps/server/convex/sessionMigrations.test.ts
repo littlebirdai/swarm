@@ -393,18 +393,12 @@ describe("selectors — the agent's 'move everything labeled x'", () => {
     ).toBe(false);
     expect(matchesProject("/Users/me/src/platform", "plat")).toBe(true);
     expect(
-      matchesProject(
-        "/Users/me/src/codecast/.swarm/worktrees/cloud-1",
-        "codecast",
-      ),
+      matchesProject("/Users/me/src/swarm/.swarm/worktrees/cloud-1", "swarm"),
     ).toBe(true);
     expect(
-      matchesProject(
-        "/Users/me/src/codecast/.swarm/worktrees/cloud-1",
-        "cloud-1",
-      ),
+      matchesProject("/Users/me/src/swarm/.swarm/worktrees/cloud-1", "cloud-1"),
     ).toBe(true);
-    expect(matchesProject("/Users/me/src/codecast", "platform")).toBe(false);
+    expect(matchesProject("/Users/me/src/swarm", "platform")).toBe(false);
     expect(matchesProject(undefined, "x")).toBe(false);
   });
 });

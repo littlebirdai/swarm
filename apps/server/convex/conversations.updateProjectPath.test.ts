@@ -43,7 +43,7 @@ describe("updateProjectPath", () => {
 
   test("a session another machine runs keeps that machine's path; its owner can still repair it", async () => {
     const ctx = ctxFor({
-      project_path: "/Users/codecast/work/shorty",
+      project_path: "/Users/swarm/work/shorty",
       owner_device_id: "mac-host",
     });
     const fromLaptop = await (updateProjectPath as any)._handler(ctx, {
@@ -56,7 +56,7 @@ describe("updateProjectPath", () => {
     expect(ctx.db._patched).toHaveLength(0);
     const fromOwner = await (updateProjectPath as any)._handler(ctx, {
       session_id: "sess-1",
-      project_path: "/Users/codecast/work/shorty-2",
+      project_path: "/Users/swarm/work/shorty-2",
       device_id: "mac-host",
       api_token: "t",
     });

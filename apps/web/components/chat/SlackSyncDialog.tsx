@@ -66,13 +66,13 @@ const DIRECTIONS: { key: Direction; label: string; hint: string; icon: any }[] =
       icon: ArrowLeftRight,
     },
     {
-      key: "slack_to_codecast",
+      key: "slack_to_swarm",
       label: "From Slack",
       hint: "Slack lines appear here. Nothing here goes to Slack.",
       icon: ArrowLeft,
     },
     {
-      key: "codecast_to_slack",
+      key: "swarm_to_slack",
       label: "To Slack",
       hint: "Lines here appear in Slack. Nothing from Slack comes here.",
       icon: ArrowRight,
@@ -578,7 +578,7 @@ function SetupBody({
         />
       </section>
 
-      {direction !== "codecast_to_slack" && (
+      {direction !== "swarm_to_slack" && (
         <section className="ch-slack-section">
           <div className="ch-slack-label">Bring in Slack history</div>
           <div className="ch-slack-seg" role="radiogroup" aria-label="Backfill">
@@ -925,8 +925,8 @@ function OptionRows({
   direction: Direction;
   onChange: (key: keyof Options, value: boolean) => void;
 }) {
-  const inbound = direction !== "codecast_to_slack";
-  const outbound = direction !== "slack_to_codecast";
+  const inbound = direction !== "swarm_to_slack";
+  const outbound = direction !== "slack_to_swarm";
   const render = (rows: OptionRow[]) =>
     rows.map((row) => {
       const relevant =

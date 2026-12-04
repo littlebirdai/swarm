@@ -1485,7 +1485,7 @@ export async function listLessons(
     : await request(deps, "/cli/org/template/lessons", {
         template_id: target,
         ...(options.codecast
-          ? { as_codecast: true }
+          ? { as_swarm: true }
           : boundary(await currentWorkspace(deps, options))),
       });
   return options.status
@@ -1547,7 +1547,7 @@ async function publisherArgs(
   deps: OrgInitDeps,
   options: { team?: string; personal?: boolean; codecast?: boolean },
 ): Promise<Record<string, unknown>> {
-  if (options.codecast) return { as_codecast: true };
+  if (options.codecast) return { as_swarm: true };
   const workspace = (await currentWorkspace(deps, options)).workspace;
   return workspace?.kind === "team" ? { team_id: workspace.id } : {};
 }

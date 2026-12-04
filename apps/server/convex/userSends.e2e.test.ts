@@ -195,7 +195,7 @@ test("in a session a program launched, only a message a person queued counts", a
       _id: "conversations_test_run",
       user_id: "users_owner",
       team_id: "teams_team",
-      project_path: "/var/folders/sr/T/codecast-test-cwd-Ou3Jod",
+      project_path: "/var/folders/sr/T/swarm-test-cwd-Ou3Jod",
     },
   ] as any[];
   const db = makeFakeDb({ user_send_daily: [] });

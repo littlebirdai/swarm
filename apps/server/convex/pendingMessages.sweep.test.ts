@@ -70,7 +70,7 @@ test("the sweep wakes a hosted conversation with stale input and leaves daemon i
   const [hosted, daemon] = await seedConversations(
     t,
     now,
-    ["codecast", "claude_code"],
+    ["swarm", "claude_code"],
     now - 10 * 60_000,
   );
   await t.action(internal.pendingMessages.retryStuckMessages, {});
@@ -83,7 +83,7 @@ test("the sweep wakes a hosted conversation with stale input and leaves daemon i
 
 test("fresh hosted input waits for the wake that queued it", async () => {
   const { t, now } = fixture();
-  await seedConversations(t, now, ["codecast"], now - 30_000);
+  await seedConversations(t, now, ["swarm"], now - 30_000);
   await t.action(internal.pendingMessages.retryStuckMessages, {});
   expect(await wakes(t)).toEqual([]);
 });
@@ -100,7 +100,7 @@ test("the paged sweep reaches hosted input behind a page of daemon input", async
   const [hosted] = await seedConversations(
     t,
     now,
-    ["codecast"],
+    ["swarm"],
     old + 1,
     "stuck hosted input behind a page",
   );

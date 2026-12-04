@@ -26,7 +26,7 @@ describe("OIDC sign-in", () => {
       `${ISSUER}/authorize`,
     );
     const q = authorize.searchParams;
-    expect(q.get("client_id")).toBe("codecast");
+    expect(q.get("client_id")).toBe("swarm");
     expect(q.get("redirect_uri")).toBe(OIDC_REDIRECT_URI);
     expect(q.get("code_challenge_method")).toBe("S256");
     expect(q.get("response_type")).toBe("code");

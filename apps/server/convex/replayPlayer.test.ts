@@ -274,7 +274,7 @@ describe("DOM chunks", () => {
         endpoint: process.env.R2_ENDPOINT!,
         accessKeyId: "rk",
         secretAccessKey: "rs",
-        bucket: "codecast-replays",
+        bucket: "swarm-replays",
       },
       { source_id: "src_row", external_id: "rec", events },
     );
@@ -672,7 +672,7 @@ describe("the capability", () => {
     const body = await ok.json();
     expect(body.dom_urls).toHaveLength(2);
     expect(body.dom_urls[0]).toContain(
-      "/codecast-replays/replays/src_row/rec/dom/0000-",
+      "/swarm-replays/replays/src_row/rec/dom/0000-",
     );
     expect(body.dom_urls[0]).toContain("X-Amz-Signature=");
     expect(

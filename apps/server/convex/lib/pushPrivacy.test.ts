@@ -155,7 +155,7 @@ describe("stripPushContent", () => {
     );
     expect(chat).toEqual({
       title: "Item needing you",
-      body: "Open Codecast to see it",
+      body: "Open Swarm to see it",
       data: {
         type: "needs_you",
         channelId: "c1",

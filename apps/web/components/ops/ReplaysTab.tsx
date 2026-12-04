@@ -1502,7 +1502,7 @@ function ListSkeleton({ bare = false }: { bare?: boolean }) {
   return bare ? body : <div className="ops-pad">{body}</div>;
 }
 
-/** The setting that makes a recorder keep a recording with each error (codecast.config.json, packages/connectors/src/codecastConfig.ts). */
+/** The setting that makes a recorder keep a recording with each error (swarm.json, packages/connectors/src/swarmConfig.ts). */
 const REPLAY_ON_ERROR_CONFIG = `"replay": { "dom": "onError" }`;
 
 /**
@@ -1542,7 +1542,7 @@ function RecorderFeeder({
         <button
           type="button"
           className="rp-config"
-          title={`Copy for codecast.config.json: ${REPLAY_ON_ERROR_CONFIG}`}
+          title={`Copy for swarm.json: ${REPLAY_ON_ERROR_CONFIG}`}
           onClick={() =>
             void copyText(REPLAY_ON_ERROR_CONFIG, "Config line copied")
           }

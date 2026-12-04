@@ -106,7 +106,7 @@ describe("frame messages", () => {
     ).toBeNull();
     expect(
       parseProductViewMessage({
-        source: "codecast-replay-player",
+        source: "swarm-replay-player",
         type: "ready",
         height: 1,
       }),

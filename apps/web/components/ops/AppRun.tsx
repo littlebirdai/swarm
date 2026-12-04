@@ -248,10 +248,10 @@ export function NoManifest({
       </div>
       <dl className="ops-kv">
         <dt>Serve</dt>
-        <dd className="ops-mono">GET /codecast/manifest</dd>
+        <dd className="ops-mono">GET /swarm/manifest</dd>
         {source.short_id && (
           <>
-            <dt>codecast.json</dt>
+            <dt>swarm.json</dt>
             <dd className="ops-mono">names {source.short_id}</dd>
           </>
         )}

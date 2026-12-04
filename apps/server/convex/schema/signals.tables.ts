@@ -57,7 +57,7 @@ export const signalTables = {
       v.literal("person"),
       v.literal("held"),
     ),
-    // The moment a codecast judge read when it made this finding (mo-N,
+    // The moment a swarm judge read when it made this finding (mo-N,
     // learning-loop.md LL8); judge, judge_version and severity name the rest.
     moment: v.optional(v.string()),
     // The moments whose newest run of this finding's judge files it (mo-N):

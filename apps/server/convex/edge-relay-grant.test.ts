@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   base64urlDecode,
   base64urlEncode,
-} from "@swarm/connectors/codecastSignature";
+} from "@swarm/connectors/swarmSignature";
 import {
   parseRelayGrantResponse,
   RELAY_SESSION_LIVENESS_CAPABILITY,
@@ -357,7 +357,7 @@ test("unfenced and hosted conversations cannot obtain machine grants", async () 
   const session = await grantFence(f, "eligibility");
   for (const patch of [
     { execution_protocol_state: undefined },
-    { agent_type: "codecast" as const },
+    { agent_type: "swarm" as const },
   ]) {
     await f.t.run(({ db }) =>
       db.patch(f.conversation, {

@@ -1,7 +1,7 @@
 // What a flow map row is called, what notices its problems, and which group it
 // sits in. A finder's own declaration (the line profile's label, what, group)
 // wins; these are the fallbacks: judges by name, event sources by name and
-// kind, and the fixed sources codecast itself files. Pure.
+// kind, and the fixed sources swarm itself files. Pure.
 import type { FlowMapGroup } from "@swarm/line/flowMap";
 
 export type RowWords = { label: string; what: string; group: FlowMapGroup };

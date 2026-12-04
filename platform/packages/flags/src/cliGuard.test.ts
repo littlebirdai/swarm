@@ -10,13 +10,13 @@ describe("featureRefusalMessage", () => {
       "Team chat is not enabled for this team. A team admin can turn it on under Settings → Team.",
     );
   });
-  it("unscoped: pick hint, codecast form", () => {
+  it("unscoped: pick hint, swarm form", () => {
     expect(
       featureRefusalMessage(catalog, "chat", {
         scoped: false,
-        pickHint: "--team <name|id> (cast chat channels --team lists yours)",
+        pickHint: "--team <name|id> (swarm chat channels --team lists yours)",
       }),
-    ).toBe("Team chat is a team feature — pick a team with --team <name|id> (cast chat channels --team lists yours).");
+    ).toBe("Team chat is a team feature — pick a team with --team <name|id> (swarm chat channels --team lists yours).");
     expect(featureRefusalMessage(catalog, "chat", { scoped: false })).toBe(
       "Team chat is a team feature — pick a team with --team <name|id>.",
     );

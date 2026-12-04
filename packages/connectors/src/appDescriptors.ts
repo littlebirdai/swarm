@@ -131,7 +131,7 @@ export interface AppDescriptor {
   tokenHelp?: { createUrl: string; scopes: readonly string[] };
   /**
    * token-paste only: the connection works without a token. An app connector
-   * is called with codecast's signature on every request (codecastSignature.ts),
+   * is called with swarm's signature on every request (swarmSignature.ts),
    * so a bearer secret is for apps that prefer one.
    */
   tokenOptional?: boolean;
@@ -192,7 +192,7 @@ export const APP_DESCRIPTORS: Record<AppId, AppDescriptor> = {
     name: "Linear",
     tagline: "Keep issues in step with the code agents ship.",
     bullets: [
-      "Import a team or project as a codecast project, issues as tasks",
+      "Import a team or project as a swarm project, issues as tasks",
       "Write a task's title, status, assignee and comments back to the issue",
       "Hand an issue to an agent when it takes the label you choose",
     ],
@@ -285,7 +285,7 @@ export const APP_DESCRIPTORS: Record<AppId, AppDescriptor> = {
     tagline:
       "Let agents read and act through the routes your product declares.",
     bullets: [
-      "Call the readers your app's /codecast/manifest lists; responses are not stored",
+      "Call the readers your app's /swarm/manifest lists; responses are not stored",
       "Run a declared action only after a person grants it",
       "Turn polled readers into checks and job failures that wake triggers",
     ],

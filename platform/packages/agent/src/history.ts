@@ -38,7 +38,7 @@ export interface UsageRow {
 }
 
 /**
- * The fields of a codecast `messages` row that carry the conversation. Tool
+ * The fields of a swarm `messages` row that carry the conversation. Tool
  * results ride on `user` rows (the shape Claude transcripts sync as); a
  * `tool` row or tool results on an `assistant` row read the same way, and a
  * `tool` row's own text reaches the model labelled as tool output, never as
@@ -69,7 +69,7 @@ export interface MessageRow {
 }
 
 /**
- * Every field a `MessageRow` can carry. codecast's batch message writer
+ * Every field a `MessageRow` can carry. swarm's batch message writer
  * accepts each one (a convex test checks this list against its validator), so
  * a row the harness emits is stored as it is, signature included.
  */
@@ -121,7 +121,7 @@ const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
 /** The api and provider an assistant row's model ran on, for pi's same-model checks. */
 function apiOf(model: string | undefined): { api: string; provider: string } {
   if (model?.startsWith("claude-")) return { api: "anthropic-messages", provider: "anthropic" };
-  return { api: "codecast", provider: "codecast" };
+  return { api: "swarm", provider: "swarm" };
 }
 
 /** A stored tool call's input as the arguments a tool runs with: JSON text is
@@ -150,7 +150,7 @@ function imageBlock(image: ImageRow): ImageContent | null {
 }
 
 /**
- * Converts codecast rows to pi messages, in order. Images stored only by
+ * Converts swarm rows to pi messages, in order. Images stored only by
  * storage id carry no bytes and are skipped; fetch them into `data` first.
  */
 export function rowsToMessages(rows: readonly MessageRow[]): RowMessage[] {
@@ -353,7 +353,7 @@ function mergeRows(into: MessageRow, row: MessageRow): void {
 }
 
 /**
- * Converts pi messages to codecast rows. Messages that came from one row
+ * Converts pi messages to swarm rows. Messages that came from one row
  * (same `rowKey`) and sit next to each other become that one row again, so
  * rows -> messages -> rows returns what went in. Cost is not kept on rows;
  * the wallet ledger holds it.

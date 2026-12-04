@@ -200,7 +200,7 @@ describe("profile feed messages", () => {
         role: "user",
         timestamp: 40,
         content:
-          "Your agent process exited while this work was still in progress, and codecast restarted the session.",
+          "Your agent process exited while this work was still in progress, and swarm restarted the session.",
       },
     ];
     t.user_sends = Array.from({ length: 5 }, (_, i) => ({

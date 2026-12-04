@@ -180,7 +180,7 @@ describe("getRecentUserInputs", () => {
     expect(texts.some((t) => t.startsWith("Adversarially"))).toBe(false);
   });
 
-  test("skips peer-session notices and codecast's own notices carried as user rows", async () => {
+  test("skips peer-session notices and swarm's own notices carried as user rows", async () => {
     const c = await setup();
     const id = await c.conversation("notice session");
     await c.messages(id, [
@@ -194,7 +194,7 @@ describe("getRecentUserInputs", () => {
         role: "user",
         timestamp: 201,
         content:
-          "[codecast] Now using Codex (was Claude · Fable). This session continues here.",
+          "[swarm] Now using Codex (was Claude · Fable). This session continues here.",
       },
       {
         role: "user",

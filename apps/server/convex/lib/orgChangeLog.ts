@@ -305,7 +305,7 @@ function recordingDb(db: any, s: State): any {
   });
 }
 
-const LOG = Symbol.for("codecast.orgChangeLog");
+const LOG = Symbol.for("swarm.orgChangeLog");
 const stateOf = (ctx: any): State => (ctx[LOG] ??= { seq: new Map() });
 
 /** A role's boundary is its access key: a team role is the team's, a personal role its owner's. */

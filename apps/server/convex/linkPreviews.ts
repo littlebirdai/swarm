@@ -112,7 +112,7 @@ async function fetchHead(
     headers: {
       // Many sites serve their tags only to a crawler they recognize.
       "User-Agent":
-        "Mozilla/5.0 (compatible; CodecastBot/1.0; +https://swarm.littlebird.ai) facebookexternalhit/1.1",
+        "Mozilla/5.0 (compatible; SwarmBot/1.0; +https://swarm.littlebird.ai) facebookexternalhit/1.1",
       Accept: "text/html,application/xhtml+xml",
     },
     accept: /html/i,

@@ -178,7 +178,7 @@ describe("defaultBranchCiRun", () => {
       defaultBranchCiRun(
         workflowRun({
           event: "push",
-          head_repository: { full_name: "someone/codecast" },
+          head_repository: { full_name: "someone/swarm" },
         }),
       ),
     ).toBeNull();
@@ -374,7 +374,7 @@ describe("CI on the default branch files on the github-ci source", () => {
   });
 });
 
-describe("the github-ci name and provider are codecast's", () => {
+describe("the github-ci name and provider are swarm's", () => {
   test("a trigger may name github-ci in a team workspace before CI first reports", async () => {
     const w = world();
     expect(

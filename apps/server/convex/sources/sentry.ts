@@ -1,5 +1,5 @@
 // The Sentry adapter (docs/architecture/external-data.md X7). Sentry already
-// groups errors into issues, so codecast mirrors issues rather than counting
+// groups errors into issues, so swarm mirrors issues rather than counting
 // occurrences: each read hands an issue's whole state (count, users, first and
 // last seen, level, release, status) to ingest.mirrorGroups, which folds it
 // into the issue's event_groups row under the mirror rule in

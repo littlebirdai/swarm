@@ -8,7 +8,7 @@
 // synchronous `require` inside try/catch that falls back to a no-op, called at
 // first use and never at module load.
 //
-// Codecast follows this in packages/mobile/lib/analytics.ts (Sentry, PostHog)
+// Swarm follows this in packages/mobile/lib/analytics.ts (Sentry, PostHog)
 // and lib/dispatchOutbox.ts. Copy this file into the app; it has no deps.
 
 /**

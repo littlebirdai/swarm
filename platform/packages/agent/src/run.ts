@@ -73,7 +73,7 @@ export interface RunAssistantOptions {
   /** A Claude model id (resolved with `resolveModel`) or a pi model. */
   model: string | Model<Api>;
   system: string;
-  /** The conversation so far as codecast rows, oldest first. Must end with the person's turn, tool results, or a pending call that `resume` answers. */
+  /** The conversation so far as swarm rows, oldest first. Must end with the person's turn, tool results, or a pending call that `resume` answers. */
   history: readonly MessageRow[];
   tools?: readonly Tool[];
   /** Defaults to `gateByRisk`. */
@@ -450,7 +450,7 @@ export async function runAssistant(options: RunAssistantOptions): Promise<RunRes
     // one that died before it stored their results, so each goes through the
     // gate as the loop would: allowed calls run, refused ones are answered, and
     // the rest wait on the person, without a model call.
-    // A plain loop, not findLastIndex: the package targets ES2021, the lib codecast's convex program loads it with.
+    // A plain loop, not findLastIndex: the package targets ES2021, the lib swarm's convex program loads it with.
     // A content-less assistant message is a model call that failed before it
     // wrote anything (see rowsToMessages); it said nothing, so it is looked past.
     const spoke = (message: Message) => message.role === "assistant" && message.content.length > 0;

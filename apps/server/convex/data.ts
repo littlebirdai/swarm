@@ -315,7 +315,7 @@ export function scopeByProject<T extends Record<string, any>>(
 
 /**
  * Whether `candidate` is `root` or a path under it. The separator boundary
- * matters: a bare prefix test made /repo/codecast match /repo/codecast-web.
+ * matters: a bare prefix test made /repo/swarm match /repo/swarm-web.
  */
 export function pathIsWithin(candidate: string, root: string): boolean {
   const base = root.length > 1 ? root.replace(/\/+$/, "") : root;
@@ -495,7 +495,7 @@ async function resolveWorkspace(
     // question — the same rule as the mapping branch below. Callers derive
     // this team from a conversation's stamp (tasks/plans/docs create), and a
     // row stamped before its team was deleted must fall through to the
-    // directory rule, not fail "team membership required" (codecast repo,
+    // directory rule, not fail "team membership required" (swarm repo,
     // 2026-08-30: 4347 conversations carried a team deleted in April).
     if (await teamExists(ctx, opts.team_id)) {
       await requireTeamMembership(ctx, opts.userId, opts.team_id);
@@ -517,7 +517,7 @@ async function resolveWorkspace(
     if (result.teamId) {
       // A mapping whose team row was deleted is dangling data, not an access
       // question: failing closed here bricked every task/plan/doc operation
-      // from the mapped directory with no way to self-heal (codecast repo,
+      // from the mapped directory with no way to self-heal (swarm repo,
       // 2026-08-30 — the team died in April, the mapping survived). A missing
       // team resolves as unmapped; a LIVE team without membership still fails
       // closed exactly as before.

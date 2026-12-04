@@ -85,7 +85,7 @@ export async function setupTeamSso() {
       issuer_url: ISSUER,
       domains: ["ACME.dev"],
       recovery_admin_ids: [ids.ada],
-      client_id: "codecast",
+      client_id: "swarm",
       ...extra,
     });
   const row = () =>

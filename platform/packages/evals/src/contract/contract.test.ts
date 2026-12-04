@@ -2,18 +2,18 @@ import { describe, expect, test } from "bun:test";
 
 import { EVALS_SHA_RE, EVALS_VIEW_ROUTE_KEYS, evalsBatchRef, flipCounts, isNoiseFlip, matchRoute, resolveEvalsBatchRef, rowProblems, RUN_ROW_CORE_FIELDS, runRowCoreProblems, unaskedSet, type RunRowCore, type VerdictFlip } from ".";
 
-// The contract's helpers, moved from codecast's shared/contracts/evalsApi.test.ts
+// The contract's helpers, moved from swarm's shared/contracts/evalsApi.test.ts
 // with their cases as they were. A product row and a product route table stand
-// in for codecast's own: the row is the core plus codecast's fields, checked
+// in for swarm's own: the row is the core plus swarm's fields, checked
 // through rowProblems with its own field map, and the table is the neutral
-// keys plus codecast's extras, matched through matchRoute, so the cases also
-// prove a product composes both the way codecast does.
+// keys plus swarm's extras, matched through matchRoute, so the cases also
+// prove a product composes both the way swarm does.
 
 type RunRow = RunRowCore & { sourceHash: string | null; guard: Record<"served" | "unserved" | "live" | "refused" | "unknown" | "help", number>; scoreVersions: number };
 const isGuard = (v: unknown) => !!v && typeof v === "object" && ["served", "unserved", "live", "refused", "unknown", "help"].every((k) => typeof (v as Record<string, unknown>)[k] === "number");
 const runRowProblems = (value: unknown) => rowProblems(value, { ...RUN_ROW_CORE_FIELDS, sourceHash: "string?", guard: { name: "guard", ok: isGuard }, scoreVersions: "number" });
 
-/** Codecast's table: the neutral routes, then its own. */
+/** Swarm's table: the neutral routes, then its own. */
 const EVALS_ROUTE_KEYS = [
   ...EVALS_VIEW_ROUTE_KEYS,
   "GET /run/:id/file",

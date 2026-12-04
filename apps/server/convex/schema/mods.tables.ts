@@ -12,7 +12,7 @@ export const modTables = {
   // `shared` is the whole access rule: private rows are owner-only, shared rows
   // are readable by any member of the row's team. A shared row without a
   // team_id is a contradiction (nobody to share with), so writes require one.
-  // Codecast mods (plan pl-839, packages/mods/src/mods.ts). One row per mod an
+  // Swarm mods (plan pl-839, packages/mods/src/mods.ts). One row per mod an
   // author owns, carrying the bundle that runs now: `swarm mod dev` rewrites it
   // on every save (rev), `swarm mod publish` also snapshots it into
   // mod_versions so a version can be read back, diffed and rolled back to.

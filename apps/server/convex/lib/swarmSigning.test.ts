@@ -2,19 +2,19 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
   generateSigningKey,
   pathAndQueryOf,
-  verifyCodecastRequest,
-} from "@swarm/connectors/codecastSignature";
+  verifySwarmRequest,
+} from "@swarm/connectors/swarmSignature";
 import {
   SIGNING_NOT_CONFIGURED,
   publishedKeys,
   signatureHeaders,
-} from "./codecastSigning";
+} from "./swarmSigning";
 
 afterEach(() => {
   delete process.env.SWARM_SIGNING_KEY;
 });
 
-describe("codecast's signing key", () => {
+describe("swarm's signing key", () => {
   test("unset: nothing published, nothing signed", async () => {
     expect(publishedKeys()).toEqual({ keys: [] });
     expect(
@@ -37,15 +37,15 @@ describe("codecast's signing key", () => {
     expect(JSON.stringify(published)).not.toContain(old.d!);
     const req = {
       method: "POST",
-      url: "https://a.example/codecast/x?y=1",
+      url: "https://a.example/swarm/x?y=1",
       body: "{}",
       source: "src-1",
       workspace: "team:t",
     };
     const signed = await signatureHeaders(req);
     if (!signed.ok) throw new Error(signed.error);
-    expect(signed.headers["Codecast-Key-Id"]).toBe("new");
-    const out = await verifyCodecastRequest({
+    expect(signed.headers["Swarm-Key-Id"]).toBe("new");
+    const out = await verifySwarmRequest({
       method: req.method,
       pathAndQuery: pathAndQueryOf(req.url),
       body: req.body,

@@ -271,7 +271,7 @@ export function formatTaskHistory(history: any[]): string[] {
           ? graphChangeText(graph)
           : `${h.field}: ${h.old_value || "none"} to ${h.new_value || "none"}`;
     const from = h.session ? ` ${c.dim}in ${h.session}${c.reset}` : "";
-    const actor = !h.actor || h.actor === "system" ? "codecast" : h.actor;
+    const actor = !h.actor || h.actor === "system" ? "swarm" : h.actor;
     lines.push(
       `  ${c.dim}${new Date(h.created_at).toLocaleString()}${c.reset}  ${actor} ${what}${from}`,
     );

@@ -54,7 +54,7 @@ async function afterFeatureChange(
 }
 
 /** Admin-only: turn one team feature on or off. Turning on a feature still in
- *  development (it spends codecast's vendor accounts) is staff-only; a team
+ *  development (it spends swarm's vendor accounts) is staff-only; a team
  *  that already has one on keeps it and any admin can turn it off. */
 export const setTeamFeature = mutation({
   args: {
@@ -79,7 +79,7 @@ export const setTeamFeature = mutation({
       !isStaff(await ctx.db.get(userId))
     ) {
       throw new Error(
-        "This feature is still in development; codecast turns it on for a team",
+        "This feature is still in development; swarm turns it on for a team",
       );
     }
     const features = applyFeatureChange(TEAM_FEATURE_CATALOG, {

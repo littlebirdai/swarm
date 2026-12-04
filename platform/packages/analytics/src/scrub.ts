@@ -5,7 +5,7 @@
 // as if they had been sent it. So the app names its secret paths once, as a
 // rewrite (config.scrubUrl, "/share/doc/k3y" to "/share/doc/:token"), and
 // every surface that carries a URL off the page runs it: PostHog's
-// before_send, Sentry's beforeSend and beforeBreadcrumb, the codecast sink's
+// before_send, Sentry's beforeSend and beforeBreadcrumb, the swarm sink's
 // error url and the replay recorder's nav and network entries.
 //
 // The rewrite takes any string, not a parsed URL, because the same address

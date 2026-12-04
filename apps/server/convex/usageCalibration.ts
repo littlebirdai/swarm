@@ -11,7 +11,7 @@
 // cost-weighted tokens their sessions billed in one slot against how far their
 // account meters moved over the same slot. One user-slot is one sample; the
 // published rate is the median of the recent ones, so a single odd window (a
-// device that was offline, a person working outside codecast) cannot move it.
+// device that was offline, a person working outside swarm) cannot move it.
 // One rate serves every account: plans differ, but a shared estimate that stays
 // current beats a per-account number nobody has enough samples to fit.
 //
@@ -21,7 +21,7 @@
 // cancels; over a burst it does not, which is one more reason the published rate
 // is a median of many samples rather than the newest one.
 //
-// What the estimate cannot see, stated plainly: usage codecast did not record
+// What the estimate cannot see, stated plainly: usage swarm did not record
 // (another machine, the web app, a session whose daemon was down) still moves the
 // meter, so those slots read as "many percent for few tokens" and inflate the
 // rate. The median absorbs a few; requiring every one of a user's devices to have
@@ -141,7 +141,7 @@ export function percentRise(
 }
 
 /** The published rate: the median of the recent samples. Median, not mean, so
- *  one slot where a person also worked outside codecast cannot drag it. */
+ *  one slot where a person also worked outside swarm cannot drag it. */
 export function medianOf(samples: number[]): number | null {
   if (!samples.length) return null;
   const sorted = [...samples].sort((a, b) => a - b);

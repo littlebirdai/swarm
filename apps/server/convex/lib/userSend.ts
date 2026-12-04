@@ -37,7 +37,7 @@ const NOISE_PREFIXES = [
   "Read the output file to retrieve the result:",
   "[Codecast import]",
   // The CLI's injected session-move notice (sessionMoveNotice.ts).
-  "[codecast]",
+  "[swarm]",
 ];
 const COMMAND_RE =
   /^(<command-name>|<command-message>|<local-command-stdout>|<local-command-stderr>|Caveat:|\/[a-z][\w-]*)/i;
@@ -168,7 +168,7 @@ export function queuedBy(
 }
 
 // A session a program started: a subagent, a spawned worker, a workflow or
-// trigger run, a headless `claude -p`, or a codecast test run that reached a
+// trigger run, a headless `claude -p`, or a swarm test run that reached a
 // real account before the CLI refused them. Its opening prompt and whatever
 // lands in its terminal were written by the launcher, so only a message a
 // person queued into it is theirs.

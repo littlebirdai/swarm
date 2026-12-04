@@ -21,7 +21,7 @@ export const byUser = (userId: Id<"users">): TaskChangeBy => ({
   actor_type: "user",
 });
 
-/** A change codecast made on its own: a wait settling, an edge cut. */
+/** A change swarm made on its own: a wait settling, an edge cut. */
 export const bySystem: TaskChangeBy = { actor_type: "system" };
 
 /** One field change: [field, old, new]. */

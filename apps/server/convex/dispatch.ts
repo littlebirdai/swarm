@@ -163,7 +163,7 @@ import { requireArtifactEditor } from "./lib/liveArtifactAccess";
 import { applyAsWebUser } from "./liveArtifacts";
 import { docTypeChangeAllowed } from "@swarm/docs";
 import { startHostedConversationFor } from "./assistant/entry";
-import { castMachinesEnabledFor, startOnCastMachine } from "./castMachines";
+import { swarmMachinesEnabledFor, startOnCastMachine } from "./swarmMachines";
 import {
   parseQuoteDrafts,
   quotesWaiting,
@@ -1928,9 +1928,9 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     const handThread =
       opts.linked_object?.type === "chat_thread" ? opts.linked_object.id : null;
     // Cast for a person with a swarm machine: the same start, as a pi session
-    // on their own cloud machine (castMachines.ts) instead of in this backend.
+    // on their own cloud machine (swarmMachines.ts) instead of in this backend.
     const onCastMachine =
-      isHostedAgentType(opts.agent_type) && castMachinesEnabledFor(userId);
+      isHostedAgentType(opts.agent_type) && swarmMachinesEnabledFor(userId);
     if (onCastMachine)
       opts = {
         ...opts,
@@ -3502,7 +3502,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     [requestId, workflowId, input]: [string, string, any],
   ) => {
     if (!isServerId(workflowId))
-      throw new ConvexError("This graph is not saved in codecast");
+      throw new ConvexError("This graph is not saved in swarm");
     return await editLineGraphCore(
       ctx,
       userId,
@@ -3518,7 +3518,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     [tryId, workflowId, input]: [string, string, any],
   ) => {
     if (!isServerId(workflowId))
-      throw new ConvexError("This graph is not saved in codecast");
+      throw new ConvexError("This graph is not saved in swarm");
     return await tryLineStepCore(
       ctx,
       userId,

@@ -23,7 +23,7 @@ import { liveReaderUrlRefusal } from "./lib/liveReaderUrl";
 // A repository's deploy targets (docs/architecture/deploys.md DP10 to DP14):
 // published from the checkout, live from whichever path recorded it, the
 // commits on main after the live sha waiting by session with CI, and a deploy
-// of any target asked for from codecast. Synthetic data only.
+// of any target asked for from swarm. Synthetic data only.
 
 const TEAM = "team_1" as any;
 const WS = `team:${TEAM}`;
@@ -520,7 +520,7 @@ describe("the waiting queue (DP12)", () => {
     ]);
   });
 
-  test("a live sha codecast never saw on main leaves the queue unknown, not empty", async () => {
+  test("a live sha swarm never saw on main leaves the queue unknown, not empty", async () => {
     const { ctx } = await published();
     await recordDeployMarker(ctx, {
       workspace: WS,
@@ -715,7 +715,7 @@ describe("recording every way a target goes live (DP11)", () => {
   });
 });
 
-describe("deploying a target from codecast (DP13)", () => {
+describe("deploying a target from swarm (DP13)", () => {
   test("Deploy asks for one deploy of main's head, queued on the publishing machine, and refuses a second", async () => {
     const { t, ctx } = await published();
     await pushMain(
@@ -824,7 +824,7 @@ describe("deploying a target from codecast (DP13)", () => {
         ...more,
       });
     await expect(ask({ sha: "f".repeat(40) })).rejects.toThrow(
-      `is not a commit on ${REPO}'s default branch as codecast has read it`,
+      `is not a commit on ${REPO}'s default branch as swarm has read it`,
     );
     await expect(ask({ sha: sha(2) })).rejects.toThrow(
       "is already live on backend",

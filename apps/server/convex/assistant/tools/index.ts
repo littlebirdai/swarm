@@ -1,18 +1,18 @@
 // The hosted assistant's tool set for one turn (plan pl-840, build spec
 // docs/architecture/hosted-assistant.md). toolsFor gives the turn engine
 // every tool this person can use right now: mail and calendar only as far as
-// their Whisk connection allows, codecast's own verbs, and the web. With it
+// their Whisk connection allows, swarm's own verbs, and the web. With it
 // comes a short note naming what they have not connected, for the system
 // prompt, so the assistant can offer to set it up instead of failing.
 //
 // Every tool acts as the conversation's owner and nobody else. Mail and
 // calendar go through Whisk with the owner's app token (convex/whisk.ts
 // whiskAccessFor), which lives inside the call closure and never appears in
-// arguments, results or logs. Codecast holds no Google token for them.
+// arguments, results or logs. Swarm holds no Google token for them.
 //
 // The mail, calendar and web tools are @platform/assistant's, written over an
 // injected transport: Whisk through the person's WhiskCall, the web through
-// web.ts's binding. Codecast's own verbs (codecast.ts) are its own.
+// web.ts's binding. Swarm's own verbs (swarm.ts) are its own.
 import {
   gateByRisk,
   type Gate,
@@ -31,7 +31,7 @@ import {
 import type { Id } from "../../_generated/dataModel";
 import { whiskAccessFor, type WhiskAccess } from "../../whisk";
 import { whiskConnectOpen, whiskWebUrl, type WhiskCall } from "../../lib/whisk";
-import { SWARM_SCOPES, codecastTools, PERSON_APPROVED_TOOLS } from "./codecast";
+import { SWARM_SCOPES, swarmTools, PERSON_APPROVED_TOOLS } from "./swarm";
 import { NO_TEAM_CONTENT_GATE } from "../../lib/vendorGuard";
 import {
   pageAllowedWithoutAsking,
@@ -124,7 +124,7 @@ export function connectionNote(
 
 /** The names of the tools whose results can bring in text the person did
  *  not write or approve: mail, calendar, the web, and their tasks and docs.
- *  Only the codecast tools in PERSON_APPROVED_TOOLS are left out. */
+ *  Only the swarm tools in PERSON_APPROVED_TOOLS are left out. */
 export function outsideToolNames(tools: readonly Tool[]): Set<string> {
   return new Set(
     tools
@@ -169,7 +169,7 @@ export function allOutsideToolNames(): Set<string> {
   return outsideToolNames([
     ...mailTools(whiskMailbox(NO_WHISK, whiskWebUrl()), ALL_MAIL),
     ...calendarTools(whiskCalendar(NO_WHISK)),
-    ...codecastTools({
+    ...swarmTools({
       runQuery: none,
       runMutation: none,
       userId: "" as Id<"users">,
@@ -198,7 +198,7 @@ export async function toolsFor(
   const tools = [
     ...(connected ? mailTools(mailbox, connected.can) : []),
     ...(connected?.can.calendar ? calendarTools(calendar) : []),
-    ...codecastTools({
+    ...swarmTools({
       runQuery: ctx.runQuery,
       runMutation: ctx.runMutation,
       userId,

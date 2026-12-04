@@ -503,7 +503,7 @@ describe("summarizePushBatch", () => {
 });
 
 // ── Machine-wide presence (on by default, opt-out) ───────────────────────────
-// Widens "the user is here" from "active in Codecast" to "touching this Mac at
+// Widens "the user is here" from "active in Swarm" to "touching this Mac at
 // all", and — unlike client presence — keeps holding rather than escalating on
 // a timer. Opted-out users must be completely unaffected.
 
@@ -569,14 +569,14 @@ describe("isMachineActivePresence", () => {
   });
 });
 
-// Codecast is open but you haven't touched it in a while — you're typing in an
+// Swarm is open but you haven't touched it in a while — you're typing in an
 // editor. Client presence alone reads "away"; machine presence is what holds.
 function idleClientPresence(now: number): Rec {
   return { ...activePresence(now), last_input_at: now - INPUT_ACTIVE_MS - 1 };
 }
 
 describe("machine presence routing", () => {
-  test("opted in, at the Mac but not in Codecast: held", async () => {
+  test("opted in, at the Mac but not in Swarm: held", async () => {
     freezeTime(NOW);
     const ctx = createCtx({
       users: [MACHINE_USER],
@@ -834,10 +834,10 @@ describe("machine hold safety properties", () => {
     expect(ctx.tables.push_outbox).toHaveLength(0);
   });
 
-  // The daemon runs under launchd, independent of the app. With no live Codecast
+  // The daemon runs under launchd, independent of the app. With no live Swarm
   // surface there is nowhere to show the notification, so holding would black it
   // out entirely — machine presence requires a running client.
-  test("no live Codecast surface: machine presence does not hold", async () => {
+  test("no live Swarm surface: machine presence does not hold", async () => {
     freezeTime(NOW);
     const ctx = createCtx({
       users: [MACHINE_USER],

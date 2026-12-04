@@ -90,7 +90,7 @@ async function callerAnchor(
 }
 
 // The Slack workspace an anchor posts through: the installation bound to the
-// anchor's codecast scope (its team, or the user for a personal anchor). A team
+// anchor's swarm scope (its team, or the user for a personal anchor). A team
 // may hold several; a channel's own workspace picks among them.
 async function installationForAnchor(
   ctx: { db: any },
@@ -535,7 +535,7 @@ async function reattachWorkspace(
   }
 }
 
-// storeInstallation — upsert the per-workspace bot token, bound to the codecast
+// storeInstallation — upsert the per-workspace bot token, bound to the swarm
 // scope resolved from the authenticated completer (completeSlackInstall).
 export const storeInstallation = internalMutation({
   args: {
@@ -578,7 +578,7 @@ export const storeInstallation = internalMutation({
     };
     if (existing) {
       // Refuse to silently re-point an existing workspace install to a DIFFERENT
-      // codecast scope — that would hijack the workspace's token and orphan the
+      // swarm scope — that would hijack the workspace's token and orphan the
       // prior owner's channels. Only a re-install to the SAME scope (token
       // refresh) is allowed. (Mirrors commitLinkChannel's re-point guard.)
       const idEq = (a: any, b: any) =>
@@ -835,7 +835,7 @@ export const listChannels = query({
  * Whoever can post in the linked channel writes this text (guests and Slack
  * Connect people from other companies included), and it lands in a standing
  * session with a shell under its owner's identity. So the text is fenced with
- * a nonce naming who sent it and whether that Slack person is a codecast
+ * a nonce naming who sent it and whether that Slack person is a swarm
  * teammate, and the frame says it is a message to answer with only its
  * sender's authority. Exported for its test.
  */
@@ -845,7 +845,7 @@ export function buildSlackAnchorWake(opts: {
   slackUser?: string;
   /** The Slack person's display name, when slackSync has a profile for them. */
   name?: string;
-  /** The codecast teammate this Slack person is linked to, if any. */
+  /** The swarm teammate this Slack person is linked to, if any. */
   teammate?: string;
   text: string;
 }): string {
@@ -854,8 +854,8 @@ export function buildSlackAnchorWake(opts: {
     : "an unknown Slack user";
   const named = opts.name ? `${inlineForeignText(opts.name)} (${who})` : who;
   const standing = opts.teammate
-    ? `linked to codecast teammate ${inlineForeignText(opts.teammate)}`
-    : "not linked to any codecast teammate";
+    ? `linked to swarm teammate ${inlineForeignText(opts.teammate)}`
+    : "not linked to any swarm teammate";
   const where = `channel ${opts.channel}${opts.thread ? `, thread ${opts.thread}` : ""}`;
   const cleaned = escapeForeignControlChars(
     opts.text.replace(/<@[A-Z0-9]+>/g, ""),
@@ -906,8 +906,8 @@ export const wakeFromSlackEvent = internalMutation({
       return { status: "no_anchor" as const };
     }
 
-    // Who this Slack person is to codecast, from the profile slackSync keeps.
-    // A link counts only when the codecast user is in the anchor's team (or,
+    // Who this Slack person is to swarm, from the profile slackSync keeps.
+    // A link counts only when the swarm user is in the anchor's team (or,
     // for a personal anchor, is its owner).
     const profile =
       args.user && args.workspace
@@ -920,7 +920,7 @@ export const wakeFromSlackEvent = internalMutation({
             )
             .first()
         : null;
-    const mapped = profile?.codecast_user_id;
+    const mapped = profile?.swarm_user_id;
     const linked =
       mapped &&
       (anchor.team_id

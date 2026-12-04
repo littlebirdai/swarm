@@ -57,7 +57,7 @@ function seed(opts: { managerOfHost?: any; hosted?: boolean } = {}) {
         owner_user_id: HOST,
         team_id: TEAM,
         message_count: 3,
-        ...(opts.hosted ? { agent_type: "codecast" } : {}),
+        ...(opts.hosted ? { agent_type: "swarm" } : {}),
       },
     ],
     session_owners: [

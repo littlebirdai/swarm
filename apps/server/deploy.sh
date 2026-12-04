@@ -133,7 +133,7 @@ if [[ "$MARK_HELP" == *--changes* ]]; then
     MARK_EXTRA+=(--via deploy.sh)
     [ -n "$CHANGES" ] && MARK_EXTRA+=(--changes "$CHANGES")
 fi
-# A deploy codecast asked for (dp-N, run by the line-deploy graph) is finished with the sha that actually went out.
+# A deploy swarm asked for (dp-N, run by the line-deploy graph) is finished with the sha that actually went out.
 [ -n "${SWARM_DEPLOY_ID:-}" ] && MARK_EXTRA+=(--deploy "$SWARM_DEPLOY_ID")
 if [ -n "${SWARM_SHIP:-}" ] && [ -z "${SWARM_DEPLOY_ID:-}" ]; then
     # Under `swarm ship checkout` the ship records this deploy after its push, with the sha it pushed (deploys.md DP11).

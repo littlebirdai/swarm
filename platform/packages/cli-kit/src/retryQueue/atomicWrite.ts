@@ -1,5 +1,5 @@
 // Atomic file publish: write a temp file beside the target, fsync, rename.
-// Lifted from codecast's packages/cli/src/atomicWrite.ts; a reader sees the
+// Lifted from swarm's packages/cli/src/atomicWrite.ts; a reader sees the
 // whole old file or the whole new one, never a torn one. Symlinks are
 // followed so a dotfiles repo copy keeps receiving writes, and temps stranded
 // by a kill are swept once they are a minute old.

@@ -88,10 +88,10 @@ describe("setting a wait", () => {
     });
   });
 
-  test("a PR codecast cannot see is refused with the reason", async () => {
+  test("a PR swarm cannot see is refused with the reason", async () => {
     const c = await setup({ tasks: [task("ct-1")] });
     await expect(c.add({ short_id: "ct-1", ref: `${REPO}#7` })).rejects.toThrow(
-      "codecast cannot see PR acme/app#7: no GitHub app installation of yours covers acme/app.",
+      "swarm cannot see PR acme/app#7: no GitHub app installation of yours covers acme/app.",
     );
     expect((await c.row("ct-1")).waits).toBeUndefined();
   });
@@ -114,7 +114,7 @@ describe("setting a wait", () => {
       ],
     });
     await expect(c.add({ short_id: "ct-1", ref: `${REPO}#7` })).rejects.toThrow(
-      "codecast cannot see PR acme/app#7: it has not synced, or does not exist.",
+      "swarm cannot see PR acme/app#7: it has not synced, or does not exist.",
     );
   });
 

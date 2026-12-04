@@ -335,7 +335,7 @@ export function registerMomentsCommands(
           `Published ${result.extractors} extractor${result.extractors === 1 ? "" : "s"} and ${result.judges} judge${result.judges === 1 ? "" : "s"} for ${result.source}. This machine runs the extractors.`,
         );
         console.log(
-          result.storage === "codecast"
+          result.storage === "swarm"
             ? "Moment bodies are kept in codecast for 30 days."
             : `Moment bodies stay on this machine (${shadowDir()}), 30 days.`,
         );
@@ -542,7 +542,7 @@ export function registerMomentsCommands(
         );
         if (m.extractor_version)
           console.log(
-            `  extracted by ${m.extractor_version.slice(0, 10)}, ${durationWords(m.gap_ms ?? 0)} after its last event; kept ${m.storage === "codecast" ? (m.kept ? "in codecast" : "in codecast, now expired") : "on the host"}`,
+            `  extracted by ${m.extractor_version.slice(0, 10)}, ${durationWords(m.gap_ms ?? 0)} after its last event; kept ${m.storage === "swarm" ? (m.kept ? "in codecast" : "in codecast, now expired") : "on the host"}`,
           );
         if (m.error) console.log(`  ${m.error}`);
         for (const r of result.runs) {

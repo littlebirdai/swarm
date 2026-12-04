@@ -64,7 +64,7 @@ export async function recordPRMergedActivity(
   return true;
 }
 
-/** The codecast user behind a GitHub login, when they are a member of the team. */
+/** The swarm user behind a GitHub login, when they are a member of the team. */
 export async function resolveActorUserIdForTeam(
   ctx: any,
   teamId: any,

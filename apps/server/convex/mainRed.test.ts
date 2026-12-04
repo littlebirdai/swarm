@@ -1176,7 +1176,7 @@ describe("who may be told", () => {
     await w.commit(1, "ana");
     await w.green(1);
     // Pushed by a bot, merged by Ana's change run.
-    await w.commit(2, "ana", w.anaConv, { pushedBy: "codecast-bot" });
+    await w.commit(2, "ana", w.anaConv, { pushedBy: "swarm-bot" });
     await w.t.run(async (ctx) => {
       await ctx.db.insert("workflow_runs", {
         user_id: w.ana,

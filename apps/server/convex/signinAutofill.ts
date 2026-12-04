@@ -84,7 +84,7 @@ export const set = mutation({
   args: { ...workspaceArgs, device_id: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { error: "Sign in to codecast to change this" };
+    if (!userId) return { error: "Sign in to swarm to change this" };
     const where = await grantWorkspace(ctx, userId, args);
     const old = await grantOf(ctx, userId, where.workspace);
     if (old) await ctx.db.delete(old._id);

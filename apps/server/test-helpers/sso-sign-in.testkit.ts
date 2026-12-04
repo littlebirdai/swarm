@@ -116,7 +116,7 @@ export const goodClaims = (
   patch: Record<string, unknown> = {},
 ) => ({
   iss: ISSUER,
-  aud: "codecast",
+  aud: "swarm",
   sub: "idp-ada",
   exp: Math.floor(Date.now() / 1000) + 300,
   iat: Math.floor(Date.now() / 1000) - 5,

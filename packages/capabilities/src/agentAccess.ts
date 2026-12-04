@@ -294,8 +294,8 @@ export const MCP_CLIENT_SETUPS: readonly McpClientSetup[] = [
 // a secret only the web server and Convex hold. The backend trusts the address
 // only when the signature verifies; anything else counts against clientIp.
 
-export const MCP_CALLER_IP_HEADER = "x-codecast-caller-ip";
-export const MCP_CALLER_SIG_HEADER = "x-codecast-caller-sig";
+export const MCP_CALLER_IP_HEADER = "x-swarm-caller-ip";
+export const MCP_CALLER_SIG_HEADER = "x-swarm-caller-sig";
 
 async function hmacHex(secret: string, message: string): Promise<string> {
   const key = await crypto.subtle.importKey(

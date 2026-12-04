@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
-// Build the image every Cast machine is cloned from (convex/castMachines.ts).
+// Build the image every Cast machine is cloned from (convex/swarmMachines.ts).
 // Runs the same provisioning scripts `swarm hosts provision` runs, minus every
 // step that carries a person's logins or config, then scrubs the box and
-// captures it. A clone's first boot (castMachineUserData) signs its daemon in
+// captures it. A clone's first boot (swarmMachineUserData) signs its daemon in
 // as its person and starts it.
 //
 //   bun apps/cli/scripts/cast-machine-image.ts <builder-ip> <ssh-key> [--profile p] [--region r]

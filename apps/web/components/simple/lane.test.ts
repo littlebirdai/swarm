@@ -3,7 +3,7 @@ import { PLANS } from "@swarm/hosted-assistant/assistant";
 import { disconnectNote, mailboxLine } from "./connectionWords";
 import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import { calendarTools, mailTools } from "@platform/assistant";
-import { codecastTools } from "@swarm/convex/convex/assistant/tools/codecast";
+import { swarmTools } from "@swarm/convex/convex/assistant/tools/swarm";
 import {
   searchWebTool,
   webTools,
@@ -49,10 +49,10 @@ const BANNED = /\b(agent|session|model|token|repo|repository|device)s?\b/i;
 
 describe("conversations", () => {
   it("lists hosted conversations only, and not killed ones", () => {
-    expect(isLaneConversation({ agent_type: "codecast" })).toBe(true);
+    expect(isLaneConversation({ agent_type: "swarm" })).toBe(true);
     expect(isLaneConversation({ agent_type: "claude_code" })).toBe(false);
     expect(
-      isLaneConversation({ agent_type: "codecast", inbox_killed_at: 5 }),
+      isLaneConversation({ agent_type: "swarm", inbox_killed_at: 5 }),
     ).toBe(false);
   });
 
@@ -212,7 +212,7 @@ describe("tool steps", () => {
         send_mail: true,
       }),
       ...calendarTools({} as any),
-      ...codecastTools({} as any),
+      ...swarmTools({} as any),
       ...webTools(),
       searchWebTool(),
     ]
