@@ -9,8 +9,8 @@ describe("parked convCommand caller policy", () => {
     // The session page (QueuePageClient) holds the one resume ladder; the
     // board's drill-in mounts it too.
     const [restartHook, commands, queuePage] = await Promise.all([
-      source("../../hooks/useSessionRestart.ts"),
-      source("../../lib/session-commands.ts"),
+      source("../../../../packages/client-hooks/src/use-session-restart.ts"),
+      source("../../../../packages/client-models/src/session-commands.ts"),
       source("../../app/inbox/QueuePageClient.tsx"),
     ]);
 

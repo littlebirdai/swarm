@@ -19,14 +19,14 @@ import {
   useOwnerCandidates,
   pickRoster,
   type OwnersApi,
-} from "@codecast/web/hooks/useOwners";
+} from "@codecast/client-hooks/use-owners";
 import {
   useStoreOwnersEnv,
   useSessionRoleFacts,
-} from "@codecast/web/hooks/useOwnersStoreEnv";
+} from "@codecast/client-hooks/use-owners-store-env";
 import { useSyncOrgTreeFeeder } from "@codecast/client-hooks/use-sync-org-tree";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { requestSessionMove } from "@codecast/web/lib/session-commands";
+import { requestSessionMove } from "@codecast/client-models/session-commands";
 import {
   Theme,
   Spacing,

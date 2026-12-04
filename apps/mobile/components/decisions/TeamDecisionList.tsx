@@ -10,18 +10,18 @@ import {
 } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useDecisionRows } from "@codecast/web/hooks/useDecisionRows";
+import { useDecisionRows } from "@codecast/client-hooks/use-decision-rows";
 import {
   useSyncTeamDecisions,
   useSyncTeamLineDecisions,
-} from "@codecast/web/hooks/useSyncSessionDecisions";
+} from "@codecast/client-hooks/use-sync-session-decisions";
 import {
   arrangeDecisions,
   decisionOwner,
   decisionView,
   isEscalated,
 } from "@codecast/client-models/decisions/decision-rows";
-import { ageShort } from "@codecast/web/lib/lineFlow";
+import { ageShort } from "@codecast/client-models/line-flow";
 import { teamMembersOf } from "@codecast/team/active-team";
 
 const TEAM_VIEW = decisionView({ tab: "team", group: "none" });

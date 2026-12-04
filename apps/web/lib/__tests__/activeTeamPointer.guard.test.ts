@@ -152,13 +152,13 @@ describe("active-team pointer", () => {
   test("feeders that pass the pointer to the server guard non-Convex ids", () => {
     const guarded = [
       "../../packages/client-hooks/src/use-workspace-args.ts",
-      "hooks/useSyncTeamInboxSessions.ts",
+      "../../packages/client-hooks/src/use-sync-team-inbox-sessions.ts",
       "hooks/useSyncSavedViews.ts",
       "hooks/useConversationsWithError.ts",
       "hooks/useMentionQuery.ts",
-      "hooks/useTeamFeed.ts",
+      "../../packages/client-hooks/src/use-team-feed.ts",
       "../../packages/client-hooks/src/use-sync-team-members.ts",
-      "hooks/useSessionShipState.ts",
+      "../../packages/client-hooks/src/use-session-ship-state.ts",
       "components/InviteModal.tsx",
     ];
     for (const rel of guarded) {

@@ -4,7 +4,7 @@ import { View as RNView, StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import { themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useChatUnread } from "@codecast/web/hooks/useChatSync";
+import { useChatUnread } from "@codecast/client-hooks/use-chat-sync";
 import {
   MOBILE_TAB_BADGE_STYLE,
   MOBILE_TAB_BADGE_TEXT_STYLE,

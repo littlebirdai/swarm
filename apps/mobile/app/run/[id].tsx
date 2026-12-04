@@ -27,7 +27,7 @@ import {
   useWorkflowRun,
   useWorkflowRuns,
 } from "@codecast/client-hooks/use-sync-workflows";
-import { useSyncRuns } from "@codecast/web/hooks/useSyncRuns";
+import { useSyncRuns } from "@codecast/client-hooks/use-sync-runs";
 import {
   useDecisionDetail,
   useSyncDecisionDetail,
@@ -53,7 +53,7 @@ import {
   type ReportStep,
   type ReportTask,
   type StepState,
-} from "@codecast/web/lib/line/runReport";
+} from "@codecast/client-models/line/run-report";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import {

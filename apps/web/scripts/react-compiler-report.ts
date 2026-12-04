@@ -687,7 +687,7 @@ function reachOf(
 // name and file as the report prints them; each entry says why it is safe. A cache whose
 // answer changes for the same key (a decode table, a "sent" map) never goes here.
 const REVIEWED_PURE: Record<string, string> = {
-  "STRIP_SYSTEM_TAGS_CACHE (apps/web/components/conversation/classify.ts)":
+  "STRIP_SYSTEM_TAGS_CACHE (packages/client-models/src/conversation/classify.ts)":
     "memo of a pure string transform, keyed by the input string",
   "MD_RENDER_CACHE (apps/web/components/conversation/markdown.tsx)":
     "memo of rendered markdown, keyed by the source text and its options",

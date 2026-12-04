@@ -23,7 +23,7 @@ import { RoleFace } from "@/components/org/RoleFace";
 import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { SessionScreen } from "../../session/[id]";
 import { parentName } from "@codecast/client-models/org/org-meta";
-import { canEditRole, scopeSeatOf } from "@codecast/web/lib/scopePage";
+import { canEditRole, scopeSeatOf } from "@codecast/client-hooks/scope-page";
 import { ledgerLines, roleOnlineLedger } from "@codecast/team/role-online";
 import { autonomyOn } from "@codecast/org/roleAutonomy";
 import { appAlert } from "@/lib/popups";

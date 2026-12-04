@@ -6,21 +6,12 @@
 // would (LANE_COPY.plan.allowanceOut, THINKING_DOWN), with the top-up offer
 // where the month ran out.
 import { TopUpLink } from "../plan/TopUpLink";
-import { THINKING_DOWN, useThinkingAvailable } from "./assistantPromise";
-import { useAllowanceOut } from "./usePlanFigures";
+import type { HostedAskHold } from "@codecast/client-hooks/use-hosted-ask-gate";
 
-export type HostedAskHold = { words: string; allowance: boolean };
-
-/** Why a new ask is held, or null while one can run. Only a said no holds:
- *  a used-up month the wallet reports, or thinking the deployment says is
- *  down; a slow answer to either holds nothing. */
-export function useHostedAskGate(enabled = true): HostedAskHold | null {
-  const allowance = useAllowanceOut(enabled);
-  const down = useThinkingAvailable() === false;
-  if (!enabled) return null;
-  if (allowance) return { words: allowance, allowance: true };
-  return down ? { words: THINKING_DOWN, allowance: false } : null;
-}
+export {
+  useHostedAskGate,
+  type HostedAskHold,
+} from "@codecast/client-hooks/use-hosted-ask-gate";
 
 /** The held sentence, with extra credit offered when the month ran out, so
  *  the line is never a dead end of weeks. */

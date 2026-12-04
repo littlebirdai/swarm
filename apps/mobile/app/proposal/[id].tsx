@@ -38,20 +38,20 @@ import { RoleFace } from "@/components/org/RoleFace";
 import { appAlert } from "@/lib/popups";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { makeCollectionSig } from "@codecast/client-store/wake-sig";
-import { findEntityInStore } from "@codecast/web/lib/liveEntities";
+import { findEntityInStore } from "@codecast/client-models/live-entities";
 import {
   batchSendWords,
   takeProposalAnswers,
-} from "@codecast/web/lib/reviewActions";
-import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
+} from "@codecast/client-hooks/review-actions";
+import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
 import { useOrgScope } from "@codecast/client-hooks/use-sync-org-tree";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import { proposalWorkspace } from "@codecast/client-models/org/staffing-model";
 import {
   useProposalChanges,
   useProposalTree,
-} from "@codecast/web/components/org/proposalHooks";
-import { useProposalEntries } from "@codecast/web/components/org/proposalLedgerModel";
+} from "@codecast/client-hooks/proposal-hooks";
+import { useProposalEntries } from "@codecast/client-hooks/proposal-ledger-model";
 import { proposalProgressWords } from "@codecast/client-models/org/proposal-subjects";
 import type { OrgProposalListRow } from "@codecast/org/org-staffing-types";
 import { looksAfter, structureOf, type Shift } from "@/lib/proposalStructure";

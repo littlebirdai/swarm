@@ -39,11 +39,11 @@ import { mobileRouteForUrl } from "@/lib/linkRoutes";
 import { openAppRoute, openLink } from "@/lib/links";
 import { solColor } from "@/lib/solColor";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useScopeFeedStream } from "@codecast/web/hooks/useScopeFeedStream";
+import { useScopeFeedStream } from "@codecast/client-hooks/use-scope-feed-stream";
 import {
   useRoleBrief,
   type ScopeRef,
-} from "@codecast/web/hooks/useScopeQueries";
+} from "@codecast/client-hooks/use-scope-queries";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   FEED_NEUTRAL_TONE,
@@ -52,7 +52,7 @@ import {
   roleStanding,
   scopeQueryRef,
   scopeSeatOf,
-} from "@codecast/web/lib/scopePage";
+} from "@codecast/client-hooks/scope-page";
 import {
   parentName,
   standingLineOf,

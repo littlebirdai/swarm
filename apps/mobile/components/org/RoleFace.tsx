@@ -7,7 +7,7 @@ import { MobileSessionFace } from "@/components/identity";
 import { avatarOf } from "@codecast/org/orgAvatars";
 import type { RoleIcon } from "@codecast/org/roleIcon";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { roleRowsOf } from "@codecast/web/lib/roleRows";
+import { roleRowsOf } from "@codecast/client-models/role-rows";
 
 /** A whole role row (the org screens), or the partial one a transcript line
  *  carries (an escalation names a role by short id, handle and name). */

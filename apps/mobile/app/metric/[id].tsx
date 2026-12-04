@@ -100,9 +100,9 @@ import {
   intervalLabel,
   parseThreshold,
 } from "@codecast/ingest/metric-editing";
-import { useWatchEpisodes } from "@codecast/web/components/ops/useWatchEpisodes";
-import { useIssueFix } from "@codecast/web/components/ops/useIssueFix";
-import { useReadNow } from "@codecast/web/components/ops/useReadNow";
+import { useWatchEpisodes } from "@codecast/client-hooks/use-watch-episodes";
+import { useIssueFix } from "@codecast/client-hooks/use-issue-fix";
+import { useReadNow } from "@codecast/client-hooks/use-read-now";
 import {
   fixActionLabel,
   fixClose,
@@ -114,8 +114,8 @@ import { knownRelease } from "@codecast/ingest/issue-query";
 import {
   fixFolderChoices,
   startOpsFixSession,
-} from "@codecast/web/components/ops/startFix";
-import { folderName } from "@codecast/web/components/ops/issueFix";
+} from "@codecast/client-models/ops/start-fix";
+import { folderName } from "@codecast/client-models/ops/issue-fix";
 import { opsHref } from "@codecast/ingest/ops-paths";
 import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
 

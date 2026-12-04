@@ -55,13 +55,6 @@
     // out of the app typecheck entirely (bun type-checks them on its own).
     "**/*.test.ts",
     "**/*.test.tsx",
-    "**/__tests__/**",
-    // Platform-extension files (and their tests) target React Native / mobile-only
-    // deps. Metro resolves them for the native bundle; the web build
-    // and typecheck must never touch them.
-    "**/*.native.ts",
-    "**/*.native.tsx",
-    "**/*.native.test.ts",
-    "**/*.native.test.tsx"
+    "**/__tests__/**"
   ]
 }

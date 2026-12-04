@@ -8,7 +8,7 @@ import {
   themedStyles,
   useTheme,
 } from "@/constants/Theme";
-import { useDecisionQueue } from "@codecast/web/hooks/useDecisionQueue";
+import { useDecisionQueue } from "@codecast/client-hooks/use-decision-queue";
 import {
   waitingOnPerson,
   type QueueItem,

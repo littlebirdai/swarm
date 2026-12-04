@@ -36,14 +36,14 @@ import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   useResourceMonitor,
   useSyncMachineResource,
-} from "@codecast/web/hooks/useResourceMonitor";
-import { useOffloadCommands } from "@codecast/web/hooks/useOffloadCommands";
+} from "@codecast/client-hooks/use-resource-monitor";
+import { useOffloadCommands } from "@codecast/client-hooks/use-offload-commands";
 import {
   AUTO,
   SAFE_WAITS,
   movable,
   useOffloadReview,
-} from "@codecast/web/components/resources/offloadReviewState";
+} from "@codecast/client-hooks/offload-review-state";
 import { fmtAgo, fmtBytes, fmtCpu } from "@codecast/machines/resource-model";
 import { SPREAD_CEILING, loadShift } from "@codecast/machines/resource-offload";
 import {

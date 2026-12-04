@@ -2,7 +2,7 @@
  * Slim sticky prompt for the iOS session screen: a one line pill under the
  * header that names the prompt the visible output belongs to. The screen
  * decides WHICH prompt (viewability + pickStickyFallback / resolveStickyPrompt
- * from @codecast/web/lib/messageNavigator); this component only paints it,
+ * from @codecast/client-models/message-navigator); this component only paints it,
  * animates its arrival and departure, and reports its height so the screen
  * can grow the footer spacer under it.
  *

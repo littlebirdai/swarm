@@ -24,7 +24,7 @@ import {
 import {
   useConversationApprovals,
   useConversationWorking,
-} from "@codecast/web/components/simple/useLane";
+} from "@codecast/client-hooks/use-lane";
 import { createdRefs, siteOf } from "@codecast/hosted-assistant/hosted-receipt";
 import type { Source } from "@platform/assistant/sources";
 import { openWebPage } from "@/lib/links";
@@ -35,7 +35,7 @@ import {
 } from "@codecast/hosted-assistant/made-line";
 import { hostedApprovalState } from "@codecast/client-models/hosted-approval";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
+import { useTriggers } from "@codecast/client-hooks/use-sync-triggers";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { entityTypeFromId } from "@codecast/entities";

@@ -17,9 +17,9 @@ import {
   useNamedFlow,
   useRunFlow,
   type FlowLibraryState,
-} from "@codecast/web/hooks/useFlowObject";
+} from "@codecast/client-hooks/use-flow-object";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type AppFlow } from "@codecast/web/lib/line/flowPool";
+import { type AppFlow } from "@codecast/client-models/line/flow-pool";
 import {
   flowDiagram,
   routeTail,
@@ -28,11 +28,11 @@ import {
   type DiagramStep,
   type SideRoute,
   type StepState,
-} from "@codecast/web/lib/line/flowDiagram";
+} from "@codecast/client-models/line/flow-diagram";
 import {
   flowRunState,
   type FlowRunTone,
-} from "@codecast/web/lib/line/flowFence";
+} from "@codecast/client-models/line/flow-fence";
 import { takesSessionChange } from "@codecast/flows/flowPool";
 import {
   gateWaitWords,
@@ -55,24 +55,24 @@ import {
   editRun,
   liveDeploy,
   type EditMark,
-} from "@codecast/web/lib/line/flowEditCard";
+} from "@codecast/client-models/line/flow-edit-card";
 import { CastDiff } from "@/components/CastDiff";
 import { useSessionFlowRuns } from "@codecast/client-hooks/use-sync-workflows";
-import { MessageIdentity } from "@codecast/web/lib/conversationBlockContexts";
-import { runShip } from "@codecast/web/lib/ship/sessionShip";
+import { MessageIdentity } from "@codecast/client-hooks/conversation-block-contexts";
+import { runShip } from "@codecast/client-models/ship/session-ship";
 import {
   usePipelineModels,
   usePipelineWorkspace,
-} from "@codecast/web/hooks/usePipelines";
+} from "@codecast/client-hooks/use-pipelines";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import {
   repoName,
   spanWords,
   type PipelineLane,
-} from "@codecast/web/lib/line/pipelineModel";
-import { useJourneyViewer } from "@codecast/web/hooks/useJourneyViewer";
+} from "@codecast/client-models/line/pipeline-model";
+import { useJourneyViewer } from "@codecast/client-hooks/use-journey-viewer";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { ageShort } from "@codecast/web/lib/lineFlow";
+import { ageShort } from "@codecast/client-models/line-flow";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 type RunRow = Parameters<typeof stepStates>[1] & {

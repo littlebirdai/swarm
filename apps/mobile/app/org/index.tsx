@@ -40,7 +40,7 @@ import {
   standingLineOf,
 } from "@codecast/client-models/org/org-meta";
 import { ORG_STATE_ORDER, type StateCounts } from "@codecast/org/org-types";
-import { queryProblem } from "@codecast/web/lib/scopePage";
+import { queryProblem } from "@codecast/client-hooks/scope-page";
 
 const INDENT = 18;
 

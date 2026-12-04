@@ -9,7 +9,7 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import {
   useLiveRoomRows,
   type LiveRoomRow,
-} from "@codecast/web/hooks/liveRoomRows";
+} from "@codecast/client-hooks/live-room-rows";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Text } from "@/components/Themed";
 import {

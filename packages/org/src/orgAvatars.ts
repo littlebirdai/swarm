@@ -60,3 +60,30 @@ export function avatarOf(role: {
 }): AvatarKey {
   return isAvatarKey(role.avatar) ? role.avatar : defaultAvatarFor(role.handle);
 }
+
+export const AVATAR_LABELS: Record<AvatarKey, string> = {
+  fox: "Bob",
+  owl: "Glasses",
+  otter: "Curls",
+  crane: "Braids",
+  bear: "Beanie",
+  hare: "Headphones",
+  moth: "Top knot",
+  whale: "Afro",
+  hedgehog: "Mustache",
+  stag: "Hijab",
+  raccoon: "Buzzcut",
+  penguin: "Spectacles",
+  seal: "Ponytail",
+  lynx: "Cap",
+  octopus: "Turban",
+  toucan: "Pixie",
+  frog: "Mohawk",
+  goat: "Beard",
+  swan: "Bucket hat",
+  snail: "Locs",
+  elephant: "Bandana",
+  koala: "Space buns",
+  squirrel: "Fedora",
+  robin: "Waves",
+};

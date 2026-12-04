@@ -20,13 +20,13 @@ import { checkLabel } from "@codecast/pull-requests/prRefs";
 import {
   useSyncPullRequest,
   usePullRequest,
-} from "@codecast/web/hooks/useSyncTimeline";
+} from "@codecast/client-hooks/use-sync-timeline";
 import { usePRDetails } from "@codecast/client-hooks/use-pr-details";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
   accentVar,
   type ExternalEventAccent,
-} from "@codecast/web/lib/externalEvents";
+} from "@codecast/client-models/external-events";
 import {
   CHECK_OUTCOME_ACCENT,
   PR_STATE_META,
@@ -38,7 +38,7 @@ import {
   prStateKey,
   reviewDecisionMeta,
   type PrCheck,
-} from "@codecast/web/lib/prView";
+} from "@codecast/client-models/pr-view";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { Text as RNText } from "@/components/Themed";
@@ -52,7 +52,7 @@ import { solColor } from "@/lib/solColor";
 import { formatRelativeTime } from "@/components/session-item";
 import Feather from "@expo/vector-icons/Feather";
 import { useDeployReach } from "@codecast/client-hooks/use-deploy-reach";
-import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
+import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { repoObjectId } from "@codecast/entities";
 import { REACH_LOOK, deployAgo } from "@codecast/line/deploy-pill";
@@ -61,7 +61,7 @@ import {
   prReachHeadline,
   prRowLine,
   prRowParts,
-} from "@codecast/web/lib/deploys/prDeploy";
+} from "@codecast/client-models/deploys/pr-deploy";
 import {
   REACH_ICON,
   toneColor,

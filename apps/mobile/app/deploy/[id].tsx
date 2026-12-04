@@ -17,7 +17,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
+import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   deploysOf,
@@ -28,7 +28,7 @@ import {
   targetNow,
   teamRowOfView,
   type TeamDeployRow,
-} from "@codecast/web/lib/deploys/targets";
+} from "@codecast/client-models/deploys/targets";
 import { fmtClock, fmtDuration } from "@codecast/triggers/trigger-cadence";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
@@ -63,7 +63,7 @@ import {
   pressLedger,
   rollBackHere,
   sendPress,
-} from "@codecast/web/lib/deploys/press";
+} from "@codecast/client-models/deploys/press";
 import { ledgerLines } from "@codecast/team/role-online";
 
 const api = _api as any;

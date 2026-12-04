@@ -67,7 +67,7 @@ const ALLOWED = new Map<string, string>([
     "chat rows, scoped by its own channel rules",
   ],
   [
-    "lib/liveEntities.ts",
+    "../../packages/client-models/src/live-entities.ts",
     "merges a server snapshot with live rows, no enumeration by workspace",
   ],
   [
@@ -75,7 +75,7 @@ const ALLOWED = new Map<string, string>([
     "short_id LOOKUP for a write the server re-authorizes",
   ],
   [
-    "lib/universalSearch.ts",
+    "../../packages/client-hooks/src/universal-search.ts",
     "builds the search index; matchEntities passes every row through inActiveWorkspace before anything renders",
   ],
   ["lib/taskRef.ts", "id/short_id LOOKUP of the one task a ref names"],
@@ -128,7 +128,7 @@ const ALLOWED = new Map<string, string>([
     "short id / slug LOOKUP of the one project a /line address names, settling a shared slug on the active workspace",
   ],
   [
-    "hooks/useLineSpace.ts",
+    "../../packages/client-hooks/src/use-line-space.ts",
     "counts problems per workspace the viewer belongs to (the /line workspace switcher's choices and numbers) and a short_id LOOKUP of the one problem a /line link names; renders no row",
   ],
   [
@@ -172,7 +172,7 @@ const ALLOWED = new Map<string, string>([
     "short_id LOOKUP of the one proposal an address names",
   ],
   [
-    "hooks/useSessionShipState.ts",
+    "../../packages/client-hooks/src/use-session-ship-state.ts",
     "runs indexed by the session they ship, read per session already on screen (deploys go through workspaceRows)",
   ],
 ]);
@@ -294,10 +294,13 @@ const SLOT_ALLOWED = new Map<string, string>([
   ],
   ["lib/activeTeam.ts", "teamMembersOf itself"],
   [
-    "lib/roleRows.ts",
+    "../../packages/client-models/src/role-rows.ts",
     "a role's face by id: viewerRoles spans every workspace by design, the tree is its cold-cache fallback",
   ],
-  ["lib/liveEntities.ts", "a role pill by id LOOKUP"],
+  [
+    "../../packages/client-models/src/live-entities.ts",
+    "a role pill by id LOOKUP",
+  ],
   [
     "lib/roleRecipients.ts",
     "the standing conversation of one role by id LOOKUP, for a send the server re-authorizes",
@@ -308,7 +311,7 @@ const SLOT_ALLOWED = new Map<string, string>([
     "windowOrgHealth itself and the feeder's write",
   ],
   [
-    "hooks/useSyncTeamInboxSessions.ts",
+    "../../packages/client-hooks/src/use-sync-team-inbox-sessions.ts",
     "the feeder: writes the set and clears it on a team switch",
   ],
   [
@@ -411,7 +414,10 @@ const TEAM_ENUM_ALLOWED = new Map<string, string>([
     "components/changes/ChangesPage.tsx",
     "story_key LOOKUP of the one story a link names",
   ],
-  ["lib/mentionContext.ts", "the lines of the one channel the draft key names"],
+  [
+    "../../packages/client-models/src/mention-context.ts",
+    "the lines of the one channel the draft key names",
+  ],
   [
     "hooks/useMentionQuery.ts",
     "filters channels and Slack people by the scope's team on the next line",

@@ -27,11 +27,11 @@ import {
 import {
   useSyncTaskDetail,
   useTaskComments,
-} from "@codecast/web/hooks/useSyncTasks";
+} from "@codecast/client-hooks/use-sync-tasks";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
-import { useRepoObject } from "@codecast/web/hooks/useRepoObject";
+import { useRepoObject } from "@codecast/client-hooks/use-repo-object";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";

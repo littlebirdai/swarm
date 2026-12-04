@@ -500,7 +500,10 @@ describe("what a list answer is authoritative for", () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const src = readFileSync(
-      join(import.meta.dir, "..", "..", "hooks", "useSyncOrgProposals.ts"),
+      join(
+        import.meta.dir,
+        "../../../../packages/client-hooks/src/use-sync-org-proposals.ts",
+      ),
       "utf8",
     );
     expect(src).toMatch(/pruneAbsentScope: proposalListScope\(teamId\)/);

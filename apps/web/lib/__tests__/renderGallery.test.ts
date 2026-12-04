@@ -219,7 +219,7 @@ describe("render gallery", () => {
   });
 
   test("shows every kind of failure banner", () => {
-    const types = read("apps/web/components/conversation/types.ts");
+    const types = read("packages/client-models/src/conversation/types.ts");
     const block = types.slice(
       types.indexOf("export type ParsedApiError"),
       types.indexOf("};", types.indexOf("export type ParsedApiError")),

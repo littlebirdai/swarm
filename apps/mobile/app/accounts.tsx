@@ -23,7 +23,7 @@ import {
   profileNeedsSignIn,
 } from "@codecast/convex/convex/ccAccountsShared";
 import { machineSwitchBlock } from "@codecast/machines/machine-account-switch";
-import { useMachineSwitchState } from "@codecast/web/hooks/useMachineSwitchState";
+import { useMachineSwitchState } from "@codecast/client-hooks/use-machine-switch-state";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";

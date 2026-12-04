@@ -19,7 +19,7 @@ import {
   useSecretHistory,
   useSecrets,
   useVaultScope,
-} from "@codecast/web/hooks/useSyncSecrets";
+} from "@codecast/client-hooks/use-sync-secrets";
 import {
   EMPTY_DRAFT,
   EVENT_TONE,

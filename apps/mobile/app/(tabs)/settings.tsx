@@ -20,9 +20,9 @@ import {
 } from "@/components/settings/SettingsPages";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { LANE_COPY, meterWords } from "@codecast/client-models/simple/lane";
-import { usePlanMeter } from "@codecast/web/components/simple/usePlanFigures";
-import { useLaneMailAbilities } from "@codecast/web/components/simple/useLaneMail";
-import { useSecrets } from "@codecast/web/hooks/useSyncSecrets";
+import { usePlanMeter } from "@codecast/client-hooks/use-plan-figures";
+import { useLaneMailAbilities } from "@codecast/client-hooks/use-lane-mail";
+import { useSecrets } from "@codecast/client-hooks/use-sync-secrets";
 import { appAlert } from "@/lib/popups";
 
 // The settings home is a short list of rows; each opens its own screen

@@ -13,9 +13,9 @@ import * as Haptics from "expo-haptics";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { formatRelativeTime } from "@/components/session-item";
 import { MemberSkeleton } from "@/components/SkeletonLoader";
-import { channelDisplayName } from "@codecast/web/lib/chatViews";
+import { channelDisplayName } from "@codecast/client-models/chat-views";
 import { MIRROR_STATE_LABEL } from "@codecast/convex/convex/lib/slackMirror";
-import { useChatRail } from "@codecast/web/hooks/useChatSync";
+import { useChatRail } from "@codecast/client-hooks/use-chat-sync";
 import {
   isChatRailLive,
   subscribeChatRailLive,

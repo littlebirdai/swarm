@@ -11,7 +11,7 @@ import { closeDomWindow } from "../../../test-helpers/domGlobals";
 // The DM's server feeder and the chat router, replaced so the card reads the
 // conversation the test seeds into the store.
 const realChatSync = await import("../../../hooks/useChatSync");
-mock.module("../../../hooks/useChatSync", () => ({
+mock.module("@codecast/client-hooks/use-chat-sync", () => ({
   ...realChatSync,
   useChannelMessagesSync: () => ({}),
 }));

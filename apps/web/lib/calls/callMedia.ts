@@ -12,6 +12,7 @@ import {
 import { callParticipantKind } from "@codecast/calls/callGuests";
 import { isMediaDenial } from "./mediaDenial";
 import { noteDevices } from "./deviceRank";
+import type { GuestMedia } from "@codecast/client-models/calls/room-guests";
 
 // ── track fan-out to React ────────────────────────────────────────────────
 // One tile per VIDEO TRACK, not per participant: a person can have a camera
@@ -172,7 +173,7 @@ export function participantFlags(p: Participant): {
 /** The room's guests as the media sees them: in it, and with the microphone
  *  on or off. A guest's lease says they were let in; this says they can be
  *  heard, which is what a face or a row should draw. */
-export type GuestMedia = { identity: string; muted: boolean };
+export type { GuestMedia };
 
 export function guestMediaOf(room: Room | null): GuestMedia[] {
   if (!room) return [];

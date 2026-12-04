@@ -5,6 +5,7 @@ import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import type { SeatOffer } from "@codecast/convex/convex/teamBilling";
 import type { EnforcedSeatState } from "./useSeatState";
 import { useStripeRedirect } from "../components/simple/billing";
+import { leaveForBillingPage } from "../lib/leave-for-billing-page";
 import { SwitchReview } from "../components/consequential/ConsequentialSwitch";
 import {
   BILLED_OPTIONS,
@@ -18,7 +19,7 @@ import {
 export function useSeatUpgrade(teamId: Id<"teams">, state: EnforcedSeatState) {
   const offerAction = useAction(api.teamBilling.seatOffer);
   const checkout = useAction(api.teamBilling.startSeatCheckout);
-  const stripe = useStripeRedirect();
+  const stripe = useStripeRedirect(leaveForBillingPage);
   const [reviewing, setReviewing] = useState(false);
   const [offer, setOffer] = useState<SeatOffer | undefined>(undefined);
   const [billing, setBilling] = useState<SeatBillingChoice>("monthly");

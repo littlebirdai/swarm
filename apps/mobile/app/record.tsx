@@ -29,7 +29,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useConvex } from "convex/react";
-import { useCallList } from "@codecast/web/hooks/useSyncCalls";
+import { useCallList } from "@codecast/client-hooks/use-sync-calls";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
 import { api } from "@codecast/convex/convex/_generated/api";

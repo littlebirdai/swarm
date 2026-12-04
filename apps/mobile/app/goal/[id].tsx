@@ -31,18 +31,18 @@ import {
   useInitiativeUpdates,
   useSyncInitiatives,
   useSyncInitiativeUpdates,
-} from "@codecast/web/hooks/useInitiatives";
+} from "@codecast/client-hooks/use-initiatives";
 import {
   useMetricSeries,
   useSyncMetricSeries,
-} from "@codecast/web/hooks/useMetricSeries";
+} from "@codecast/client-hooks/use-metric-series";
 import {
   goalScopeProjectIds,
   initiativeEnded,
   initiativeProgress,
   subInitiatives,
 } from "@codecast/inbox/initiatives";
-import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
+import { sessionsUnder } from "@codecast/client-models/org/goals-layout";
 import type { OrgTree } from "@codecast/org/org-types";
 import { agoOf } from "@codecast/sessions/thread-state-view";
 import { mdeWords, standingWord } from "@codecast/goals/metricStanding";

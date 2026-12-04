@@ -32,11 +32,11 @@ import {
   useChannelMessagesSync,
   useChatRail,
   useSupersededChannelId,
-} from "@codecast/web/hooks/useChatSync";
+} from "@codecast/client-hooks/use-chat-sync";
 import {
   useOpenThreadPrefetch,
   useThreadPrefetch,
-} from "@codecast/web/hooks/useThreadPrefetch";
+} from "@codecast/client-hooks/use-thread-prefetch";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {
@@ -59,8 +59,8 @@ import {
   fromChatView,
   type MobileChatMessage,
 } from "@/components/chat/MessageRow";
-import { threadRootOf } from "@codecast/web/components/chat/chatTypes";
-import { channelDisplayName } from "@codecast/web/lib/chatViews";
+import { threadRootOf } from "@codecast/client-store/chat-types";
+import { channelDisplayName } from "@codecast/client-models/chat-views";
 import { useFocusedChatScopeViewTarget } from "@/hooks/use-focused-scope-view-target";
 import { type MentionCandidate } from "@/components/chat/MentionStrip";
 import { useSessionIdentityLookup } from "@/components/identity";

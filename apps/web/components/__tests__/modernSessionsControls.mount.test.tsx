@@ -40,7 +40,7 @@ const rows = [
   },
 ];
 const realManaged = { ...(await import("../../hooks/useSyncManagedSessions")) };
-mock.module("../../hooks/useSyncManagedSessions", () => ({
+mock.module("@codecast/client-hooks/use-sync-managed-sessions", () => ({
   ...realManaged,
   useManagedSessions: () => ({ sessions: rows, ready: true }),
   useAggregateMetrics: () => ({ metrics: null, ready: true }),

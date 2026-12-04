@@ -18,13 +18,13 @@ import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import {
   useInitiatives,
   useSyncInitiatives,
-} from "@codecast/web/hooks/useInitiatives";
+} from "@codecast/client-hooks/use-initiatives";
 import {
   initiativesOfProject,
   initiativeProgress,
 } from "@codecast/inbox/initiatives";
 import { projectDefaultSessionOf } from "@codecast/client-models/project-default-session";
-import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
+import { sessionsUnder } from "@codecast/client-models/org/goals-layout";
 import type { OrgTree } from "@codecast/org/org-types";
 import { isOnProjectBoard } from "@codecast/tasks";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";

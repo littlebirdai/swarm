@@ -14,7 +14,7 @@ import {
   roleIconStroke,
   roleIconSvg,
 } from "@codecast/org/roleIcon";
-import type { RoleTile } from "@codecast/web/lib/sessionIdentity";
+import type { RoleTile } from "@codecast/client-models/session-identity";
 import { Text as RNText } from "@/components/Themed";
 import { mixHex, useActiveScheme, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";

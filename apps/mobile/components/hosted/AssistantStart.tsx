@@ -8,9 +8,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
 import { LANE_COPY } from "@codecast/client-models/simple/lane";
-import { useLaneMailAbilities } from "@codecast/web/components/simple/useLaneMail";
-import { useStarterPool } from "@codecast/web/components/simple/starterPool";
-import { useHostedAskGate } from "@codecast/web/components/simple/useHostedAskGate";
+import { useLaneMailAbilities } from "@codecast/client-hooks/use-lane-mail";
+import { useStarterPool } from "@codecast/client-hooks/starter-pool";
+import { useHostedAskGate } from "@codecast/client-hooks/use-hosted-ask-gate";
 import { Composer } from "./Composer";
 import { useHostedTheme } from "./hostedTheme";
 
