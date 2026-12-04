@@ -11,15 +11,25 @@ const pending = new Map<
 
 let exitHooked = false;
 function hookPageExit() {
-  if (exitHooked || typeof window === "undefined") return;
+  if (
+    exitHooked ||
+    typeof window === "undefined" ||
+    typeof window.addEventListener !== "function"
+  )
+    return;
   exitHooked = true;
   const flushAll = () => {
     for (const id of [...pending.keys()]) flushDraftWrite(id);
   };
   window.addEventListener("pagehide", flushAll);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) flushAll();
-  });
+  if (
+    typeof document !== "undefined" &&
+    typeof document.addEventListener === "function"
+  ) {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flushAll();
+    });
+  }
 }
 
 export function scheduleDraftWrite(

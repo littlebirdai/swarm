@@ -62,7 +62,13 @@ export async function keepMomentFrame(
   ids: { call: string; recording: string },
   video: HTMLVideoElement,
 ): Promise<void> {
-  if (frames.has(key) || !video.videoWidth || !video.videoHeight) return;
+  if (
+    frames.has(key) ||
+    !video.videoWidth ||
+    !video.videoHeight ||
+    typeof document === "undefined"
+  )
+    return;
   const width = Math.min(MAX_FRAME_WIDTH, video.videoWidth);
   const height = Math.round((video.videoHeight * width) / video.videoWidth);
   try {

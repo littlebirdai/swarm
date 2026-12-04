@@ -158,7 +158,7 @@ describe("mobile source", () => {
         else if (
           /\.(ts|tsx|js|cjs|mjs)$/.test(e.name) &&
           p !== path.join(mobileRoot, "lib/bundleGraph.guard.test.ts") &&
-          /(?:from\s*|import\s*\(\s*|require\(\s*|mock\.module\(\s*)["']@codecast\/web(?:\/|["'])/.test(
+          /(?:from\s*|import\s*\(\s*|import\s+|require\(\s*|mock\.module\(\s*)["']@codecast\/web(?:\/|["'])/.test(
             fs.readFileSync(p, "utf8"),
           )
         )
