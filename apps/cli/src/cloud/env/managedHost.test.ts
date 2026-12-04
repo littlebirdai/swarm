@@ -91,18 +91,18 @@ describe("codecastMachine", () => {
           post: () => ({
             status: 503,
             text: JSON.stringify({
-              error: "all 10 cast cloud machines are in use right now",
+              error: "all 10 swarm cloud machines are in use right now",
             }),
           }),
         },
       ),
     ).toThrow(
       new CodecastMachineError(
-        "all 10 cast cloud machines are in use right now",
+        "all 10 swarm cloud machines are in use right now",
       ),
     );
     expect(() => codecastMachine("start", {}, { config: null })).toThrow(
-      /cast login/,
+      /swarm login/,
     );
   });
 });

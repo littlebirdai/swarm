@@ -18,7 +18,7 @@ export type ComposeOptimistic = {
   clientId: string;
 };
 
-const CHANNEL = "codecast-compose-optimistic";
+const CHANNEL = "swarm-compose-optimistic";
 
 function open(): BroadcastChannel | null {
   if (typeof window === "undefined" || typeof BroadcastChannel === "undefined")

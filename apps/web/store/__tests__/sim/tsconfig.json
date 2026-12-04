@@ -2,7 +2,7 @@
   // The multiplayer sim harness and the legacy store sims it grew from
   // (docs/architecture/multiplayer-sim-harness.md). The app tsconfig excludes
   // every test file because it has no bun types; this program adds them so
-  // `cast check sim` covers the harness. @types/bun resolves only under
+  // `swarm check sim` covers the harness. @types/bun resolves only under
   // apps/cli today, hence the typeRoots path.
   "extends": "../../../tsconfig.json",
   "compilerOptions": {

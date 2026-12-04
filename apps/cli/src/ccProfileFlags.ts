@@ -30,7 +30,7 @@ export function setReserved(
   const unknown = names.filter((n) => !index.profiles[n]);
   if (unknown.length)
     throw new CcAccountError(
-      `no saved profile named ${unknown.join(", ")} (cast accounts ls)`,
+      `no saved profile named ${unknown.join(", ")} (swarm accounts ls)`,
     );
   const changed: string[] = [];
   for (const name of names) {

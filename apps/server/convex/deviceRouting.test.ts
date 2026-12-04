@@ -592,7 +592,7 @@ describe("pickOwnerDevice — a quiet laptop still outranks a remote without the
 });
 
 describe("pickOwnerDevice — a reserved machine takes only work sent to it by name", () => {
-  // jx7fj18, 2026-11-17: a plain `cast spawn` from a cloud session, path
+  // jx7fj18, 2026-11-17: a plain `swarm spawn` from a cloud session, path
   // /home/ubuntu/work/union-mobile, landed on a Union line host because every
   // line host holds that checkout and heartbeated last.
   const path = "/home/ubuntu/work/union-mobile";

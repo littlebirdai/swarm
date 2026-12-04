@@ -6,7 +6,7 @@ import { delimiter, join } from "node:path";
 import { registerRemoteCommand } from "./cli";
 import { remotePrompt } from "./session-move";
 
-test("cast remote run rejects a caller-selected permission mode", async () => {
+test("swarm remote run rejects a caller-selected permission mode", async () => {
   const program = new Command();
   program.exitOverride().configureOutput({ writeErr: () => {} });
   registerRemoteCommand(program);
@@ -18,7 +18,7 @@ test("cast remote run rejects a caller-selected permission mode", async () => {
   ).rejects.toThrow("unknown option '--mode'");
 });
 
-test("the remote prompt uses managed cast exec with literal arguments", () => {
+test("the remote prompt uses managed swarm exec with literal arguments", () => {
   const folder = mkdtempSync(join(tmpdir(), "remote-approval-"));
   const path = process.env.PATH;
   try {
@@ -40,7 +40,7 @@ test("the remote prompt uses managed cast exec with literal arguments", () => {
       "--literal prompt",
     );
     expect(launch).toContain(
-      "cast exec --agent claude --resume 'session with space' --output-format json -- '--literal prompt' </dev/null",
+      "swarm exec --agent claude --resume 'session with space' --output-format json -- '--literal prompt' </dev/null",
     );
   } finally {
     if (path === undefined) delete process.env.PATH;

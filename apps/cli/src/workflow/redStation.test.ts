@@ -120,7 +120,7 @@ describe("line red station", () => {
     );
     fs.mkdirSync(bin);
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/bash
 if [ "$1 $2" = "ws path" ]; then echo "${work}"; exit 0; fi
 exit 0
@@ -164,11 +164,11 @@ exit 0
     );
   });
 
-  // bash 3.2 (macOS) answers `cd ""` with success, so a failed `cast ws path`
+  // bash 3.2 (macOS) answers `cd ""` with success, so a failed `swarm ws path`
   // once left the script running in the box's own checkout, where it detached HEAD.
   test("a worktree that cannot be found stops the station before it touches the checkout it started in", () => {
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/bash\nif [ "$1 $2" = "ws path" ]; then exit 1; fi\nexit 0\n`,
       { mode: 0o755 },
     );

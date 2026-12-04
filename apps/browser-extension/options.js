@@ -5,7 +5,7 @@ const CODE_TTL_MS = 10 * 60_000;
 
 /**
  * Pair with what the terminal handed over: a one-time code (what setup sends
- * now), or the shared token an older cast still sends. A code replaces any
+ * now), or the shared token an older swarm still sends. A code replaces any
  * key this profile held; the worker exchanges it for a new one.
  */
 async function save(secret, port) {
@@ -22,7 +22,7 @@ async function save(secret, port) {
 let pairingOffer = null;
 
 /**
- * `cast browser extension setup` opens this page as
+ * `swarm browser extension setup` opens this page as
  * options.html#token=T&port=P so nothing has to be typed. A fragment never
  * leaves the browser, and it is cleared from the address bar as soon as it
  * is read so the token does not linger in history or a screenshot.
@@ -57,7 +57,7 @@ async function pairFromFragment() {
     root.classList.remove("state-ok", "state-wait", "state-bad", "state-none");
     root.classList.add("state-wait");
     root.querySelector("[data-title]").textContent =
-      "Starting the Codecast worker";
+      "Starting the Swarm worker";
     root.querySelector("[data-text]").textContent =
       "A terminal asked for the extension and its worker was not running. This page keeps the extension awake while the worker starts, and closes itself when it answers.";
     $("reconnect").hidden = true;
@@ -84,7 +84,7 @@ async function pairFromFragment() {
   const code = normalizePairingCode(frag.get("code") || "");
   const token = code || (frag.get("token") || "").trim();
   if (!token) return false;
-  const port = parseInt(frag.get("port") || "", 10) || CAST_DEFAULT_PORT;
+  const port = parseInt(frag.get("port") || "", 10) || SWARM_DEFAULT_PORT;
   history.replaceState(null, "", location.pathname);
   const { bridge } = await chrome.storage.local.get("bridge");
   if (!code && bridge && bridge.token === token && bridge.port === port) {
@@ -107,8 +107,8 @@ async function pairFromFragment() {
     ? `Pair with cast? Code ${code.slice(0, 4)}-${code.slice(4)}`
     : "Pair with cast?";
   root.querySelector("[data-text]").textContent =
-    `Codecast on this machine asked to pair this Chrome profile with the bridge host on port ${port}. ` +
-    "Continue only if you just asked to pair, from the Codecast app or a terminal.";
+    `Swarm on this machine asked to pair this Chrome profile with the bridge host on port ${port}. ` +
+    "Continue only if you just asked to pair, from the Swarm app or a terminal.";
   $("reconnect").hidden = true;
   $("pair").hidden = false;
   return true;
@@ -134,7 +134,7 @@ async function load() {
   const { bridge } = await chrome.storage.local.get("bridge");
   // A key or token is never shown back; a code still waiting to be used is.
   $("token").value = (bridge && bridge.code) || "";
-  $("port").value = (bridge && bridge.port) || CAST_DEFAULT_PORT;
+  $("port").value = (bridge && bridge.port) || SWARM_DEFAULT_PORT;
 }
 
 /** The tabs a session holds right now, each under its group's name. */
@@ -174,7 +174,7 @@ async function renderTabs(ids) {
 async function refreshStatus() {
   if (pairingOffer) return;
   const s = await readBridgeStatus();
-  const port = parseInt($("port").value, 10) || CAST_DEFAULT_PORT;
+  const port = parseInt($("port").value, 10) || SWARM_DEFAULT_PORT;
   const d = renderBridgeStatus($("status"), s, port);
   $("pair").hidden = !d.pair;
   $("reconnect").hidden =
@@ -185,7 +185,7 @@ async function refreshStatus() {
 $("save").addEventListener("click", () => {
   save(
     $("token").value.trim(),
-    parseInt($("port").value, 10) || CAST_DEFAULT_PORT,
+    parseInt($("port").value, 10) || SWARM_DEFAULT_PORT,
   );
 });
 $("reconnect").addEventListener("click", async () => {

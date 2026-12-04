@@ -11,7 +11,7 @@ import { closeDomWindow } from "../../../../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/line?view=problems",
+  url: "https://swarm.littlebird.ai/line?view=problems",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

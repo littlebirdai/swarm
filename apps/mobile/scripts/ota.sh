@@ -1,5 +1,5 @@
 #!/bin/bash
-# The mobile deploy target's send (.codecast/deploy.toml): an over-the-air update of
+# The mobile deploy target's send (.swarm/deploy.toml): an over-the-air update of
 # commit $1 to every EAS channel, for every platform app.json lists. It publishes from a
 # clean worktree at that commit, never from the shared checkout, whose uncommitted edits
 # from other sessions are not part of the release. The app's gitignored env files are
@@ -11,7 +11,7 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 (cd "$ROOT" && bash scripts/lib/fork-guard.sh)
 
 SHA="${1:?usage: ota.sh <sha>}"
-WT="$(mktemp -d "${TMPDIR:-/tmp}/codecast-ota.XXXXXX")"
+WT="$(mktemp -d "${TMPDIR:-/tmp}/swarm-ota.XXXXXX")"
 cleanup() { git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || rm -rf "$WT"; }
 trap cleanup EXIT
 

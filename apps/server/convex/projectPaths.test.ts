@@ -49,7 +49,7 @@ describe("normalizeProjectPath", () => {
       normalizeProjectPath("/Users/ashot/src/codecast/.conductor/feat-x"),
     ).toBe("/Users/ashot/src/codecast");
     expect(
-      normalizeProjectPath("/Users/ashot/src/codecast/.codecast/worktrees/wt1"),
+      normalizeProjectPath("/Users/ashot/src/codecast/.swarm/worktrees/wt1"),
     ).toBe("/Users/ashot/src/codecast");
   });
 
@@ -124,7 +124,7 @@ describe("conversationProjectRoot", () => {
       project_path: "/Users/a/src/cwd-only",
     };
     const roots = knownCheckoutRoots([
-      { git_root: "/Users/a/src/app/.codecast/worktrees/wt1" },
+      { git_root: "/Users/a/src/app/.swarm/worktrees/wt1" },
       { git_root: "/Users/a" },
       pathOnly,
     ]);
@@ -134,7 +134,7 @@ describe("conversationProjectRoot", () => {
   test("a managed worktree's git_root is its repository's checkout", () => {
     const root = "/Users/a/code/work/GitHub/app";
     expect(
-      conversationProjectRoot({ git_root: `${root}/.codecast/worktrees/wt1` }),
+      conversationProjectRoot({ git_root: `${root}/.swarm/worktrees/wt1` }),
     ).toBe(root);
     expect(
       conversationProjectRoot({ git_root: `${root}/.claude/worktrees/wt1` }),

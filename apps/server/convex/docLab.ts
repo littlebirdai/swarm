@@ -23,7 +23,7 @@ import {
 // model only points at exact stretches of the writer's own words (to dim, to
 // flag, to fix) or offers alternatives for one stretch; the result lands as
 // drafting markup (@swarm/docs drafting) the writer keeps or drops.
-// The web applies results in the live editor; `cast doc lab` applies them to
+// The web applies results in the live editor; `swarm doc lab` applies them to
 // the stored markdown through the same applyLabResult.
 
 const LAB_MODEL = "claude-sonnet-5-5";
@@ -253,7 +253,7 @@ export const admitRun = internalMutation({
   },
 });
 
-/** Admits one `cast doc lab` run on the same per person limit as the web's. */
+/** Admits one `swarm doc lab` run on the same per person limit as the web's. */
 export const admitCliRun = internalMutation({
   args: { api_token: v.string() },
   handler: async (ctx, args): Promise<void> => {
@@ -288,8 +288,8 @@ export const run = action({
 });
 
 /**
- * `cast doc lab`: run a Lab tool on a stored doc and write the result into it,
- * through the same access checks and snapshot reset as `cast doc edit`.
+ * `swarm doc lab`: run a Lab tool on a stored doc and write the result into it,
+ * through the same access checks and snapshot reset as `swarm doc edit`.
  */
 export const runOnDoc = action({
   args: {

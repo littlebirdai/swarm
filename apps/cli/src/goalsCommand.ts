@@ -1,6 +1,6 @@
-// `cast goals`: the workspace's goals as one document the ground node reads
+// `swarm goals`: the workspace's goals as one document the ground node reads
 // (docs/architecture/the-line-end-to-end.md LE5), and the ground fields
-// `cast task update` writes back. The rows come from /cli/goals/brief
+// `swarm task update` writes back. The rows come from /cli/goals/brief
 // (convex/goals.ts); the rendering is @swarm/goals/goalsBrief. With a
 // project (--project, else the repo profile's `[line] project`) the brief is
 // that project's charter and the initiatives that carry it (line-profile.md
@@ -9,7 +9,7 @@
 // that workspace's whole brief, never the profile's default. Principles are
 // the shared set plus the profile's own files (LP5).
 //
-//   cast goals [--brief] [--json] [--project <ref> | --task <ct>] [--team <name|id|personal>]
+//   swarm goals [--brief] [--json] [--project <ref> | --task <ct>] [--team <name|id|personal>]
 import fs from "node:fs";
 import path from "node:path";
 import type { Command } from "commander";
@@ -20,7 +20,7 @@ import { apiPost, type PublishDeps } from "./castApi.js";
 import { taskWorkspaceScope } from "./cardCommand.js";
 import { commandGroup } from "./commandGroups.js";
 import { lineProjectFor, scopeFor } from "./lineScope.js";
-import { CODECAST_PRINCIPLES, loadLineProfile } from "./lineProfile.js";
+import { SWARM_PRINCIPLES, loadLineProfile } from "./lineProfile.js";
 
 /**
  * The principles a project's line reads: the shared set, then each of the
@@ -32,9 +32,7 @@ export function readPrinciples(
   paths: string[] = [],
   shared: string = SHARED_PRINCIPLES,
 ): { text: string; from: string[] } | null {
-  const parts = shared.trim()
-    ? [{ from: CODECAST_PRINCIPLES, text: shared }]
-    : [];
+  const parts = shared.trim() ? [{ from: SWARM_PRINCIPLES, text: shared }] : [];
   for (const rel of root ? [...new Set(paths)] : []) {
     try {
       const text = fs.readFileSync(path.join(root!, rel), "utf8");
@@ -78,7 +76,7 @@ export function registerGoalsCommand(
         task?: string;
         team?: string;
       }) => {
-        const cwd = process.env.CODECAST_CWD || process.cwd();
+        const cwd = process.env.SWARM_CWD || process.cwd();
         const task = options.task
           ? await apiPost(
               deps,

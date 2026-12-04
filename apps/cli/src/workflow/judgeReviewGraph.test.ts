@@ -1,6 +1,6 @@
 // The shipped judge-review graph (learning-loop.md LL11): one short session
 // diagnoses the wrong finding named in the goal, and a script files its
-// answer through `cast signal diagnosis`.
+// answer through `swarm signal diagnosis`.
 import { describe, expect, test } from "bun:test";
 import { JUDGE_REVIEW_GRAPH } from "@swarm/judges/judgeReview";
 import { parseWorkflowSource, validateWorkflow } from "./parser";
@@ -55,7 +55,7 @@ describe("judge-review", () => {
       "diagnose.json": result,
     });
     expect(script).toBe(
-      `cast signal diagnosis 'sg-41' --result '${result.replace(/'/g, `'\\''`)}'`,
+      `swarm signal diagnosis 'sg-41' --result '${result.replace(/'/g, `'\\''`)}'`,
     );
   });
 

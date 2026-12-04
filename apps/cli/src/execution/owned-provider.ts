@@ -64,7 +64,7 @@ export async function openOwnedProvider(
   const { ownedProviderEnv } = await import("./provider-env.js");
   const baseEnv = ownedProviderEnv(options.provider.agent, options.account, {
     [STABLE_ENV_MODE]: "off",
-    CODECAST_RUN_ID: String(spec.run),
+    SWARM_RUN_ID: String(spec.run),
     ...options.env,
   });
   if (options.provider.agent === "codex") {

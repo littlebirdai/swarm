@@ -1,5 +1,5 @@
 // Single source of truth for the coarse "who acts next on this session" label
-// used by CLI discovery, the `cast monitor` dashboard, and the web inbox's
+// used by CLI discovery, the `swarm monitor` dashboard, and the web inbox's
 // sections. Mirrors the WorkState outputs of convex/inboxFilters.ts
 // classifyWorkState:
 //   - "working":     the agent is actively producing, has deliverable queued

@@ -24,7 +24,7 @@
  *
  * Deliberately silent about the transcript: when a resume rebuilds a trimmed
  * history, generateClaudeCodeJsonl already prepends its own [Codecast import]
- * notice naming the original message count, what was kept, and the `cast read`
+ * notice naming the original message count, what was kept, and the `swarm read`
  * command to recover the omitted middle. That disclosure is better than
  * anything repeated here, and saying it twice is the boilerplate rule 2 exists
  * to prevent.

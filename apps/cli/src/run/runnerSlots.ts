@@ -441,7 +441,7 @@ export function runnerSlots(c: SlotsCtx) {
     golden: string,
     keepDaemons = false,
   ): RunDeps["clone"] | undefined => {
-    // A job whose helpers outlive it (cast check's watchers) keeps its tree as is, whatever the clone: renewing it would pull
+    // A job whose helpers outlive it (swarm check's watchers) keeps its tree as is, whatever the clone: renewing it would pull
     // it out from under them.
     if (
       keepDaemons &&

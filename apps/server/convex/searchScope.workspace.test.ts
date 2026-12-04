@@ -147,7 +147,7 @@ test("web search reads the active team, and summary sessions match on their titl
   expect(allRows["unrelated work"]).toBeUndefined();
 });
 
-test("cast search and the CLI feed read the active team unless asked for every team", async () => {
+test("swarm search and the CLI feed read the active team unless asked for every team", async () => {
   const { t } = await seed();
 
   // A content search never surfaces a summary session by its text.

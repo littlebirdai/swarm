@@ -1,4 +1,4 @@
-// Server-mediated half of `cast auth`, for CLIs the browser can't reach.
+// Server-mediated half of `swarm auth`, for CLIs the browser can't reach.
 //
 // The primary auth path has the browser POST the freshly minted token to the
 // CLI's localhost listener. That assumes browser and CLI share a machine —

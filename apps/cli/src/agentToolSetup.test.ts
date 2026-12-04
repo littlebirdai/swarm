@@ -90,7 +90,7 @@ describe("agent_tool_setup", () => {
     expect(status).toMatchObject({
       ready: false,
       supported: false,
-      detail: "cast computer does not run on win32",
+      detail: "swarm computer does not run on win32",
     });
   });
 

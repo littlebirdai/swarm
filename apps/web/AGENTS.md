@@ -33,7 +33,7 @@ harness supplies jsdom, the real inbox store, a memory router, and a Toaster.
 The test preload closes the React root and the Convex client after each test,
 including when Bun runs multiple files in one process. Use `authenticated: true`
 for pages with `AuthGuard`. Add each new mount suite to `tsconfig.mount.json`.
-Run `cast check web-mount` to check the types.
+Run `swarm check web-mount` to check the types.
 
 Use the test file name as the builder seed. Set values in the fixture when
 the test depends on those values. Use store sync actions to load cached rows.

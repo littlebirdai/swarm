@@ -3,7 +3,7 @@
 // the change touches, waits on the ones that deploy themselves (push, auto),
 // and says when the commit is live on each (dp-N), that a deploy failed, or that
 // a target missed its deadline. It reads the targets from the checkout's files
-// (deploys.md DP10) and what runs on each as `cast line deploy targets --json`
+// (deploys.md DP10) and what runs on each as `swarm line deploy targets --json`
 // prints it, and decides which deploy carries the commit with git ancestry, so
 // it needs nothing from the server beyond what every target already records.
 // The station that runs it parks: while it waits the run holds no slot and no
@@ -279,7 +279,7 @@ export type DeployDuties = {
   /** Touched targets held back on purpose (`except`), which the run does not wait on. */ left: string[];
 };
 
-/** The workflow a `ci` step's verdict comes from (`cast line deploy ci --workflow ci.yml`); none means every check. */
+/** The workflow a `ci` step's verdict comes from (`swarm line deploy ci --workflow ci.yml`); none means every check. */
 export function ciGateOf(ci: string): CiGate {
   const workflow = ci.match(/--workflow[ =](\S+)/)?.[1];
   return workflow ? { workflow } : {};
@@ -415,7 +415,7 @@ export type DeployWaitIO = {
   mainCi: (sha: string, gate: CiGate) => Promise<MainCi>;
   /** Where main went red at or before this commit, in words ("5e4d3c2", or the culprit and its subject), when known. */
   redSince: (sha: string, gate: CiGate) => Promise<string | null>;
-  /** Send these targets (`cast deploy`); resolves when that release ends, with its exit code and last lines. */
+  /** Send these targets (`swarm deploy`); resolves when that release ends, with its exit code and last lines. */
   send: (targets: string[]) => Promise<{ code: number; last: string }>;
   /** Where the change stands, each time that changes. */
   progress: (line: string) => void;
@@ -463,7 +463,7 @@ export async function awaitDeploy(
       ? kept
       : { sha, start: io.now(), since: {} };
   io.clock.save(clock);
-  // Each release target asked for: null while its `cast deploy` runs, then how that ended.
+  // Each release target asked for: null while its `swarm deploy` runs, then how that ended.
   const sent = new Map<string, { code: number; last: string } | null>();
   // Deploys that failed at a head main had not yet passed: a hold, not a failure, for as long as the wait runs.
   const heldDeploys = new Set<string>();
@@ -492,7 +492,7 @@ export async function awaitDeploy(
       };
       // An `after` target the run does not send (a person, a role, a push or the server sends it, or it is held back)
       // holds its dependents until a deploy carrying the commit is live on it, as the target's own record says (a ship
-      // pass that sent it before the merge counts). One the run sends goes in the same `cast deploy`, which orders them.
+      // pass that sent it before the merge counts). One the run sends goes in the same `swarm deploy`, which orders them.
       const owned = new Set(plan.duties.map((d) => d.target));
       const sends = new Set(
         plan.duties.filter((d) => d.action === "send").map((d) => d.target),
@@ -560,7 +560,7 @@ export async function awaitDeploy(
             .sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0))[0];
           return newest
             ? `${d.target} ${newest.short_id} sent ${newest.sha!.slice(0, 7)}, so the checkout that publishes it may be behind origin/${input.base}`
-            : `cast deploy sent no deploy of ${d.target} (${ended.get(d.target)!.last})`;
+            : `swarm deploy sent no deploy of ${d.target} (${ended.get(d.target)!.last})`;
         });
         return {
           code: 1,
@@ -595,7 +595,7 @@ export async function awaitDeploy(
           (s.state === "deploying" || d.how === "auto" || s.state === "waiting")
             ? await ciAt(ciSha, d.ci)
             : null;
-        // Sent in the same `cast deploy` as an `after` target the run sends, it goes out once that one is live: the
+        // Sent in the same `swarm deploy` as an `after` target the run sends, it goes out once that one is live: the
         // release orders them. One the run does not send holds it unsent until it is live with the commit.
         const notLive = d.after.filter((a) => sends.has(a) && !live.has(a));
         const heldBy = d.after.filter(
@@ -692,7 +692,7 @@ export async function awaitDeploy(
       io.clock.save(clock);
       await io
         .block(
-          `${stuck} Send it again from the Deploys page or with \`cast deploy ${missed.map((d) => d.target).join(" ")}\`.`,
+          `${stuck} Send it again from the Deploys page or with \`swarm deploy ${missed.map((d) => d.target).join(" ")}\`.`,
         )
         .catch(() => {});
       return { code: 5, line: stuck };
@@ -710,7 +710,7 @@ export async function awaitDeploy(
               `${d.target}: ${live.has(d.target) ? `live in ${live.get(d.target)}` : words(d.target, clockOf(d))}`,
           )
           .join("; ")
-      : `Cannot read the deploy targets (cast line deploy targets --json, from the server) for ${waiting.map((d) => d.target).join(", ")}; trying again (${minutes(now - clock.start)} in).`;
+      : `Cannot read the deploy targets (swarm line deploy targets --json, from the server) for ${waiting.map((d) => d.target).join(", ")}; trying again (${minutes(now - clock.start)} in).`;
     if (next !== line) io.progress((line = next));
     if (input.once) return { code: 3, line };
     await io.sleep(input.intervalMs);
@@ -734,7 +734,7 @@ export type AwaitDeployOptions = {
   send?: string;
 };
 
-/** What `cast flow await-deploy` needs from flowCommand: a cast call and a server post. */
+/** What `swarm flow await-deploy` needs from flowCommand: a swarm call and a server post. */
 export type AwaitDeployEnv = {
   cwd: string;
   cast: (args: string[]) => Promise<{ code: number; out: string; err: string }>;
@@ -744,7 +744,7 @@ export type AwaitDeployEnv = {
 /** How long one git fetch, targets read or CI read may take before the poll moves on without it. */
 const CALL_MS = 60_000;
 
-/** `cast flow await-deploy`: the deploy segment's parked station. Prints the verdict last and returns the exit code. */
+/** `swarm flow await-deploy`: the deploy segment's parked station. Prints the verdict last and returns the exit code. */
 export async function runAwaitDeploy(
   opts: AwaitDeployOptions,
   env: AwaitDeployEnv,
@@ -924,7 +924,7 @@ export async function runAwaitDeploy(
 
 /**
  * The commit the run merged: `--sha`, else the merge station's merge.json, else the merge recorded on the run
- * (`run.merge.sha`, which `cast line merge` writes without a merge.json). Undefined when none says so.
+ * (`run.merge.sha`, which `swarm line merge` writes without a merge.json). Undefined when none says so.
  */
 export async function mergedSha(
   opts: Pick<AwaitDeployOptions, "sha" | "run">,
@@ -1143,7 +1143,7 @@ export async function mainCiAt(
 }
 
 /**
- * `cast deploy <targets> --carrying <sha>` in its own process group, its output in a log beside the run's files: a release
+ * `swarm deploy <targets> --carrying <sha>` in its own process group, its output in a log beside the run's files: a release
  * already sending (a CLI cut, an OTA) runs to its end even when the station stops waiting or is killed at its timeout.
  */
 async function sendDetached(

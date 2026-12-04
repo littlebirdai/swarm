@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 
 class ShareViewController: UIViewController {
     /// The inbox tab; the app takes the inbox's images whenever it becomes active.
-    private static let appURL = URL(string: "codecast://inbox")!
+    private static let appURL = URL(string: "swarm://inbox")!
     /// Longest edge of an image that has to be re-encoded.
     private static let maxPixels = 4096
 

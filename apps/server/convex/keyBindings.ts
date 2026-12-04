@@ -1,4 +1,4 @@
-// The person's own keyboard bindings, read and written by `cast shortcuts` from any
+// The person's own keyboard bindings, read and written by `swarm shortcuts` from any
 // session. They live where the app keeps them, client_state.ui.key_bindings,
 // stamped like any per-user preference, so a write here reaches every open
 // window at once and wins over older edits made in the app.

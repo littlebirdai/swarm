@@ -42,14 +42,14 @@ let dir: string, prev: string | undefined;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-ssh-dial-"));
-  prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   writeHosts([aws]);
 });
 
 afterEach(() => {
-  if (prev === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prev;
+  if (prev === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prev;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

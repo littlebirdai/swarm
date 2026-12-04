@@ -70,7 +70,7 @@ async function resolveChannel(
   if (trimmed.startsWith("#")) {
     if (!role.team_id)
       throw new Error(
-        "A personal role follows channels by id: cast chat channels prints them",
+        "A personal role follows channels by id: swarm chat channels prints them",
       );
     const name = trimmed.slice(1).toLowerCase();
     const channel = await ctx.db

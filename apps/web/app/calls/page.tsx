@@ -5,7 +5,7 @@
 // speaker-attributed transcript and the auto-generated summary/action items.
 // Attribution is structural (one audio track = one speaker), so "who said
 // what" is never a diarization guess. The same objects are available to
-// agents via `cast calls` / `cast call <id>`.
+// agents via `swarm calls` / `swarm call <id>`.
 //
 // The transcript is a working surface, not a record: select turns (click,
 // then shift/click or click again to extend) and hand them to an agent
@@ -1076,7 +1076,7 @@ function CallDetail({
               />
             )}
           {/* Pictures of the call anyone can open by their own
-                    links (cast call snap --share), each to take down. */}
+                    links (swarm call snap --share), each to take down. */}
           {callRecs && <SharedFrames call={String(call._id)} />}
         </>
       }
@@ -1393,7 +1393,7 @@ function CallDetail({
                   callPathRef(call),
                   turnsAnchor(turns.slice(selLo!, (selHi as number) + 1)),
                   // With video the link also waits at the first line's moment,
-                  // the second `cast call snap` frames for that line.
+                  // the second `swarm call snap` frames for that line.
                   hasVideo && turns[selLo!]?.segments[0]
                     ? lineFrameMs(turns[selLo!].segments[0])
                     : undefined,

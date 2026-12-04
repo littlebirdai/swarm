@@ -137,7 +137,7 @@ async function seedBacklog() {
         team_id: team,
         session_id: `sess-${i}`,
         short_id: `jx${i}`,
-        project_path: `/repo/.codecast/worktrees/fix-${i}`,
+        project_path: `/repo/.swarm/worktrees/fix-${i}`,
         started_at: at,
         updated_at: at,
         message_count: 3,

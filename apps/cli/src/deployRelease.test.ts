@@ -71,7 +71,7 @@ describe("what a release does with each target", () => {
     ]);
     expect(p.find((s) => s.target === "mobile")!.after).toEqual(["backend"]);
     expect(p.find((s) => s.target === "desktop")!.why).toBe(
-      "goes out on a press: cast deploy desktop",
+      "goes out on a press: swarm deploy desktop",
     );
   });
 

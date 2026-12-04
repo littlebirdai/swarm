@@ -43,7 +43,7 @@ export const NO_JUDGE_FLOW = "no judge flow";
 
 /** An `extends` that names a file (a path, or a .cast), not a library flow by slug. */
 export const isExtendsPath = (ext: string) =>
-  ext.includes("/") || ext.endsWith(".cast");
+  ext.includes("/") || ext.endsWith(".swarm");
 
 /** The checkout file an `extends` path names, read from the row's own file; null for none or a slug. */
 export function extendsFile(

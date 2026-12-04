@@ -9,7 +9,7 @@ const sticky = (key: string, x: number, y: number): BoardEl =>
 describe("page elements on the canvas", () => {
   test("a pasted share URL becomes a page centered on the pointer", () => {
     const { ops, keys } = pasteOps(
-      "  https://codecast.sh/a/Ab12Cd34Ef \n",
+      "  https://swarm.littlebird.ai/a/Ab12Cd34Ef \n",
       { x: 1000, y: 1000 },
       [],
       () => false,
@@ -27,7 +27,7 @@ describe("page elements on the canvas", () => {
 
   test("a URL among other lines stays text, a sticky per line", () => {
     const { ops } = pasteOps(
-      "see https://codecast.sh/a/Ab12Cd34Ef\nand this",
+      "see https://swarm.littlebird.ai/a/Ab12Cd34Ef\nand this",
       { x: 0, y: 0 },
       [],
       () => false,

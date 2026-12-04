@@ -1,4 +1,4 @@
-// `cast read <session> --queued`: the messages waiting to go into a session,
+// `swarm read <session> --queued`: the messages waiting to go into a session,
 // each with its whole text, then the ones most recently cancelled (a kill
 // cancels the queue). The server answer is /cli/sessions/queue
 // (pendingMessages.cliQueue).
@@ -55,14 +55,14 @@ export function formatSessionQueue(q: SessionQueue, now = Date.now()): string {
   if (q.cancelled.length) {
     out.push(
       "",
-      `Cancelled, newest first (resend with cast send ${q.short_id} "<text>"):`,
+      `Cancelled, newest first (resend with swarm send ${q.short_id} "<text>"):`,
     );
     q.cancelled.forEach((r, i) => out.push("", row(r, i + 1, now)));
   }
   return out.join("\n");
 }
 
-/** `cast read <session> --queued`, loaded only when asked for (index.ts stays off this module). */
+/** `swarm read <session> --queued`, loaded only when asked for (index.ts stays off this module). */
 export async function printSessionQueue(
   post: (path: string, body: Record<string, unknown>) => Promise<any>,
   session: string | undefined,
@@ -70,7 +70,7 @@ export async function printSessionQueue(
 ): Promise<void> {
   if (!session)
     throw new Error(
-      "--queued needs a session id: cast read <session> --queued",
+      "--queued needs a session id: swarm read <session> --queued",
     );
   const queue = await post("/cli/sessions/queue", { session });
   console.log(

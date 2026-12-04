@@ -28,7 +28,7 @@
 // idle-looking Mac, 2026-10-26).
 import fs from "node:fs";
 import os from "node:os";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 
 export type LoadLevel = "calm" | "busy" | "over";
 
@@ -254,7 +254,7 @@ export function describeLoad(): string {
 
 // ── What the CLI reads ───────────────────────────────────────────────────────
 //
-// `cast spawn` runs in a separate process from the daemon, so the daemon
+// `swarm spawn` runs in a separate process from the daemon, so the daemon
 // writes its level and the unattended sessions it knows of here, and spawn
 // reads it to decide where a run nobody is watching starts.
 

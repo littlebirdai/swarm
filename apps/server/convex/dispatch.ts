@@ -889,7 +889,7 @@ export async function applyPatches(
         // the caller's when a second-party owner is restoring.
         //
         // BOTH stamps have to count, because the two kill surfaces do not write
-        // the same fields: applyHideTransition (cast kill, dismiss→kill) stamps
+        // the same fields: applyHideTransition (swarm kill, dismiss→kill) stamps
         // inbox_dismissed_at AND inbox_killed_at, but the killSession command
         // stamps the marker ALONE. Keying on the dismissed stamp only meant
         // restoring a command-killed row cleared its marker and brought the card
@@ -919,7 +919,7 @@ export async function applyPatches(
           // inbox_killed_at alone — so without this the restored session stays
           // invisible unless it happens to be pinned. Doing it here (rather than
           // trusting a client to send the field) also keeps old clients working
-          // and matches `cast undismiss`. `status` is left alone: restore brings
+          // and matches `swarm undismiss`. `status` is left alone: restore brings
           // the CARD back, Restart brings the agent back.
           if (wasKilled || wasClosed) {
             const stopPatch = {
@@ -1927,7 +1927,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     // message in the same transaction, idempotent on session_id like below.
     const handThread =
       opts.linked_object?.type === "chat_thread" ? opts.linked_object.id : null;
-    // Cast for a person with a cast machine: the same start, as a pi session
+    // Cast for a person with a swarm machine: the same start, as a pi session
     // on their own cloud machine (castMachines.ts) instead of in this backend.
     const onCastMachine =
       isHostedAgentType(opts.agent_type) && castMachinesEnabledFor(userId);
@@ -3008,7 +3008,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
 
   // Task blockers (task-graph.md TG4, TG12): the task page's add-blocker
   // palette and the Blocked by row's remove, through the same core as
-  // `cast task dep`. The store patches both rows' mirrors on the draft.
+  // `swarm task dep`. The store patches both rows' mirrors on the draft.
   addBlocker: async (ctx, userId, [shortId, blocker]: [string, string]) =>
     addDepCore(ctx as any, userId, {
       short_id: String(shortId),
@@ -3295,7 +3295,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     });
   },
 
-  // An edit of a project's .codecast/line.toml from /line/settings (pl-838).
+  // An edit of a project's .swarm/line.toml from /line/settings (pl-838).
   // The file is the truth, so the store's paint is only a preview: this asks
   // the daemon on the machine that published the profile to apply the edits
   // in place, validate them with the loader and republish, and answers the
@@ -3786,7 +3786,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
   },
 
   // The Ops page (external-data.md X10, web store/opsSlice.ts). Each gesture
-  // lands through the public function `cast sources|events|app` calls, which
+  // lands through the public function `swarm sources|events|app` calls, which
   // owns the access check; nothing is re-derived here. A gesture on a stub
   // row (a source whose create is in flight) names no server row: dropped.
   setOpsGroupStatus: async (
@@ -3812,7 +3812,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     });
     // A group mirrored from Sentry follows Sentry's status on the next poll,
     // so the gesture is also made there, as the person, on their grant: the
-    // same route `cast events` takes (sources/sentry.ts setEventGroupStatus).
+    // same route `swarm events` takes (sources/sentry.ts setEventGroupStatus).
     const group = await ctx.db.get(groupId as Id<"event_groups">);
     const sentryStatus = group ? sentryStatusFor(group, status as any) : null;
     if (sentryStatus)
@@ -3881,7 +3881,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     return null;
   },
   // The bulk import of a vendor source's recordings (sources/replayBackfill.ts):
-  // the same start and stop `cast replay import` calls.
+  // the same start and stop `swarm replay import` calls.
   startOpsReplayImport: async (
     ctx,
     _userId,
@@ -3901,7 +3901,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     });
     return null;
   },
-  // A watch's past values from its source (metrics.loadHistory): the same call `cast metrics backfill` makes.
+  // A watch's past values from its source (metrics.loadHistory): the same call `swarm metrics backfill` makes.
   loadOpsWatchHistory: async (ctx, _userId, [id]: [string]) => {
     if (!opsRowId(ctx, "metric_watches", id)) return null;
     await (ctx as any).runMutation(api.metrics.loadHistory, { watch: id });
@@ -5069,7 +5069,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       if (!bucket || String((bucket as any).user_id) !== String(userId))
         return { gate: "bucket_not_owned" };
     }
-    // Shared with the CLI's `cast label set/clear` — see buckets.assignConversationToBucketForUser.
+    // Shared with the CLI's `swarm label set/clear` — see buckets.assignConversationToBucketForUser.
     await assignConversationToBucketForUser(
       ctx as any,
       userId,
@@ -5972,7 +5972,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
   ) => requestBot(ctx, userId, { meeting_url, client_key }),
   cancelMeetingBot: async (ctx, userId, [meet_id]: [string]) =>
     cancelBot(ctx, userId, meet_id),
-  // Settings › Connected agents: end an outside agent's MCP grant, or revoke a cast token seen reading through /mcp (mcpAuth.ts).
+  // Settings › Connected agents: end an outside agent's MCP grant, or revoke a swarm token seen reading through /mcp (mcpAuth.ts).
   disconnectAgent: async (
     ctx,
     userId,

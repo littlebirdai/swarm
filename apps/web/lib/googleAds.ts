@@ -13,7 +13,7 @@
 // ships with no behaviour change until someone configures the id deliberately.
 //
 // Known and intended gap: `cli_authed` also fires with method "setup_token"
-// (`cast login <token>`), which has no browser and therefore cannot be counted
+// (`swarm login <token>`), which has no browser and therefore cannot be counted
 // here. Ad attributable sign ins all come through this page, so the number is
 // right for ads and undercounts total sign ins. Report it as the former.
 import { resolveOptOut } from "@platform/analytics/catalog";

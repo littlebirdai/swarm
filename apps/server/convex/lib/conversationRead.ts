@@ -1,4 +1,4 @@
-// The orchestration of one `cast read`: which lines a read covers, and the
+// The orchestration of one `swarm read`: which lines a read covers, and the
 // scan-then-fetch steps it drives through the conversations read queries
 // (scanConversationLines, readConversationLines). Pure over the steps it is
 // handed, so the HTTP route can run it without importing conversations.ts,
@@ -12,8 +12,8 @@ export const READ_PAGE_SIZE = 50;
  * Bytes of message documents one step of a read deserializes before it hands
  * back a cursor. Rows carry inline image data, thinking and embeddings, so a
  * row count says nothing about memory: loading every row of a long session in
- * one query ran out of Convex's 64 MB heap (`cast read`, `cast summary` and
- * `cast diff` all failed on such a session, 2026-09-23).
+ * one query ran out of Convex's 64 MB heap (`swarm read`, `swarm summary` and
+ * `swarm diff` all failed on such a session, 2026-09-23).
  */
 export const READ_STEP_BYTES = 4_000_000;
 
@@ -21,7 +21,7 @@ export const READ_STEP_BYTES = 4_000_000;
  * The lines a read covers.
  *
  * An explicit range means every line in it, and a start with no end reads to
- * the last message, as `cast read` documents. With no range at all a read is
+ * the last message, as `swarm read` documents. With no range at all a read is
  * the first twenty lines, and an anchored read is a window of `context` lines
  * on each side of the anchor. Pass `Infinity` as the count to learn how many
  * lines the scan must reach before the true count is known.

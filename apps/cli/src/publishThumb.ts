@@ -1,4 +1,4 @@
-// Headless-Chrome thumbnails for `cast publish`: the 1200x630 preview shot of a
+// Headless-Chrome thumbnails for `swarm publish`: the 1200x630 preview shot of a
 // page's entry html, shared by plain publishes and motion pages (publishMotion.ts).
 
 import * as fs from "node:fs";

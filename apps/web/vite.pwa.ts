@@ -27,7 +27,7 @@ export const SHELL_DENYLIST = /^\/(?:api\/|download\/|install|a\/|share\/|i\/)/;
 // (or hung network) answer. A worker that answered every navigation from its
 // precache (workbox navigateFallback) pinned a returning visitor to the build it
 // installed with: after a deploy that visitor got the old index.html, whose lazy
-// chunks were gone from the server, so codecast.sh showed "Couldn't load App",
+// chunks were gone from the server, so swarm.littlebird.ai showed "Couldn't load App",
 // and every reload went through the same worker until the new one finished
 // installing (2026-11-12, ct-92522). The response is never stored: an offline
 // boot must use the shell that matches this worker's precached chunks.

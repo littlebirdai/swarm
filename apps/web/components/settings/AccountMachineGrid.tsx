@@ -4,7 +4,7 @@
 // your machines as columns, one cell per pair (lib/accountMachineGrid). A cell
 // shows whether that machine can run sessions on that account and, through its
 // mark, why. Pressing an open or closed cell writes your personal pool's
-// machine list (setAccountDevices), the same fact `cast accounts devices`
+// machine list (setAccountDevices), the same fact `swarm accounts devices`
 // writes. Opening an account to the line hosts goes through the review,
 // because line work then spends it.
 import { Network } from "lucide-react";

@@ -2,7 +2,7 @@
  * Minimal Chrome DevTools Protocol client.
  *
  * Why not puppeteer/playwright: both are ~50MB of dependency that bundle their
- * own browser download logic, and `cast` ships as a single compiled binary. We
+ * own browser download logic, and `swarm` ships as a single compiled binary. We
  * speak ~15 CDP methods; that is a 200-line client, not a framework. `ws` is
  * already a CLI dependency (terminalServer.ts uses it).
  *
@@ -26,7 +26,7 @@ export type EventHandler = (ev: CdpEvent) => void;
 /**
  * What every driver layer above the transport actually needs. Two transports
  * implement it: CdpConnection (a WebSocket straight into a Chrome we launched)
- * and BridgeConnection (a relay through the cast extension in the user's real
+ * and BridgeConnection (a relay through the swarm extension in the user's real
  * Chrome, where `sessionId` is "tab:<id>"). actions.ts, snapshot.ts and
  * observe.ts are written against this interface, which is why the same verbs
  * work on both browsers.

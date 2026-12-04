@@ -678,7 +678,7 @@ export function collectGcloudLogin(
 }
 
 // ---------------------------------------------------------------------------
-// Which logins travel to one host (`cast hosts logins`)
+// Which logins travel to one host (`swarm hosts logins`)
 // ---------------------------------------------------------------------------
 
 /**
@@ -727,7 +727,7 @@ export function parseHostLoginNames(list: string): string[] {
 }
 
 /**
- * The setting `cast hosts logins` stores for its options, or `current`
+ * The setting `swarm hosts logins` stores for its options, or `current`
  * itself when there is nothing to change. Throws on two options at once or
  * a name it does not know.
  */
@@ -760,7 +760,7 @@ export function keptLoginNote(kept: string): string {
   return `${kept} — the host's copy is newer; run codex login on this machine to re-own the grant`;
 }
 
-/** The setting in a few words, for `cast hosts ls`. */
+/** The setting in a few words, for `swarm hosts ls`. */
 export function describeHostLogins(logins: HostLogins | undefined): string {
   if (!logins) return "all";
   if ("only" in logins)
@@ -812,7 +812,7 @@ export function mirrorEnvSkipReason(
 ): string | null {
   if (key === "ANTHROPIC_API_KEY")
     return "never mirrored (it would move every claude on the host off the subscription)";
-  if (MIRROR_EXCLUDED_ENV_VARS.includes(key)) return "codecast-owned";
+  if (MIRROR_EXCLUDED_ENV_VARS.includes(key)) return "swarm-owned";
   if (key === "CLAUDE_CONFIG_DIR") return "laptop path";
   if (/_BASE_URL$/.test(key)) return "routing";
   if (/PROXY/i.test(key)) return "proxy";

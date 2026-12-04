@@ -1,6 +1,6 @@
 // Org proposals (docs/architecture/org-init.md O2): the machine-readable half
-// of a decision `cast org init` or `cast org update` posts. The analyzer writes
-// one fenced JSON block into the decision's context; `cast org apply` reads
+// of a decision `swarm org init` or `swarm org update` posts. The analyzer writes
+// one fenced JSON block into the decision's context; `swarm org apply` reads
 // the block back and acts on the answer. The CLI prompt, the Convex apply
 // path and both tests share this one reading of the block and of the option
 // order, so an option index means the same thing everywhere.
@@ -1553,7 +1553,7 @@ export const ORG_PROPOSAL_MODES: readonly OrgProposalMode[] = [
   "request",
 ];
 
-/** The file `cast org propose --spec` reads and `orgProposals.create` stores. */
+/** The file `swarm org propose --spec` reads and `orgProposals.create` stores. */
 /** One thing the proposal asks of the person (org-staffing.md S19): a title
  *  they can read cold, one sentence of why, one line of what accepting
  *  changes, and the changes folded inside it, by seq. The asks of a proposal

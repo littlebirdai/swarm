@@ -3,7 +3,7 @@
 // Tokens are minted server side with the auth library's own `auth:store`
 // (type signIn, generateTokens) through an admin client on the deployment
 // (stack.mjs), and put in localStorage under the keys @convex-dev/auth reads,
-// named for the CONVEX origin (https://convex.codecast.sh becomes
+// named for the CONVEX origin (https://convex.swarm.littlebird.ai becomes
 // httpsconvexcodecastsh), never the web origin. The page has to be ON the app
 // origin before the keys are set, so the rig opens a page first, sets them,
 // then opens the app.

@@ -6,7 +6,7 @@ export class HostGone extends Error {
   constructor(host: CloudHost) {
     super(
       `host ${host.id} no longer exists (terminated, or deleted outside codecast).\n` +
-        `  Remove it with: cast hosts rm ${host.id}`,
+        `  Remove it with: swarm hosts rm ${host.id}`,
     );
     this.name = "HostGone";
   }
@@ -29,7 +29,7 @@ export class HostGone extends Error {
  * loopback and are reached through that same SSH. Manual entries in the group
  * are left alone; only our own tagged rules are managed.
  */
-const AUTO_RULE_TAG = "codecast-auto";
+const AUTO_RULE_TAG = "swarm-auto";
 const ANYWHERE = "0.0.0.0/0";
 
 export function healSecurityGroup(

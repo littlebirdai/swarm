@@ -3,7 +3,7 @@
  * into every call. On Windows, a process without a console (the daemon runs
  * detached / under Task Scheduler) gets a NEW VISIBLE console window for every
  * console child it spawns unless windowsHide is set — the daemon's git/codex/
- * cast children painted hundreds of windows on a user's machine. The flag is
+ * swarm children painted hundreds of windows on a user's machine. The flag is
  * ignored on POSIX, so injecting it unconditionally is safe everywhere.
  *
  * Import from this module instead of "child_process"; the exported names and
@@ -307,7 +307,7 @@ export function findOnPath(
 
 // ── Telling a person how to install a tool ────────────────────────────────
 // tmux was the first tool the CLI shells out to that a machine may lack, and
-// grew this per-platform ladder; ffmpeg (`cast call snap`) needs the same
+// grew this per-platform ladder; ffmpeg (`swarm call snap`) needs the same
 // answer, so it lives beside whichBin and both read it. A package manager is
 // looked up, never assumed: a Mac without Homebrew gets "install Homebrew,
 // then …" rather than a `brew` command that fails, and a Linux box gets the

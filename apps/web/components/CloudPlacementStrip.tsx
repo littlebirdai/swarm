@@ -4,7 +4,7 @@
  * Where a cloud placement stands, above the conversation while the laptop
  * prepares the host and after it fails: which host, why it was chosen, each
  * step with its time, and the preparing child's own log. The record is
- * written by `cast cloud start` (cloud.reportPlacementProgress); this only
+ * written by `swarm cloud start` (cloud.reportPlacementProgress); this only
  * renders it, so every surface that mounts the error banner mounts this too.
  */
 

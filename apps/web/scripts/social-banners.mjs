@@ -160,11 +160,11 @@ function banner(W, H, { safeTop = 0, safeLeft = 0 } = {}) {
         ),
       ),
       ...[
-        ["$ cast sessions", SOL.base2],
+        ["$ swarm sessions", SOL.base2],
         ["needs input 3 · working 5", SOL.yellow],
         ["● jx7a9fd  Inbox redesign", SOL.base1],
         ["● jx7c9d2  SEO root cause", SOL.base1],
-        ["$ cast blame src/auth.ts", SOL.base2],
+        ["$ swarm blame src/auth.ts", SOL.base2],
         ["L42  jx7cfw7  Claude Code", SOL.green],
       ].map(([t, c]) =>
         h(

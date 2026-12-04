@@ -20,7 +20,7 @@ public struct VisibleTextItem: Equatable {
 public enum VisibleText {
     public static let role = "visible text"
     public static let sectionNote = "Text read from the window's pixels, with no element behind it; an index here clicks at its center:"
-    public static let needsScreenRecording = "This window's tree has nothing to act on, and reading its pixels needs Screen Recording (cast computer setup)."
+    public static let needsScreenRecording = "This window's tree has nothing to act on, and reading its pixels needs Screen Recording (swarm computer setup)."
 
     public struct Anchor: Equatable {
         public var index: Int

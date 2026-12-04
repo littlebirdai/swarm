@@ -3,7 +3,7 @@
 // Two grammars, one module. A person is `@handle`, resolved against ONE
 // team's roster (chat, code comments). A session is `@[Title jx7c6zk]`, the
 // entity mention every composer inserts, resolved through the same lookup
-// `cast send` uses. Chat and code comments both call these, so the rules
+// `swarm send` uses. Chat and code comments both call these, so the rules
 // about who may be named live here once.
 
 import type { Doc, Id } from "../_generated/dataModel";

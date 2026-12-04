@@ -12,7 +12,7 @@ import {
 } from "./orgTemplateArtifact.js";
 
 export const DEFAULT_INSTANCE_FILE = (instance: string) =>
-  `.codecast/org-templates/${instance}.config.json`;
+  `.swarm/org-templates/${instance}.config.json`;
 
 export function instanceFilePath(
   dir: string,

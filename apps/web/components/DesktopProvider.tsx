@@ -352,8 +352,8 @@ export function DesktopProvider() {
     // A dead window or GPU process leaves no other trace off the machine.
     onShellProcessGone((report) => track("desktop_process_gone", report));
 
-    // Single in-app navigation path, shared by codecast:// deep links (from the
-    // native layer) and the codecast-navigate event (tray/menus/notifications).
+    // Single in-app navigation path, shared by swarm:// deep links (from the
+    // native layer) and the swarm-navigate event (tray/menus/notifications).
     // `tabId` names an open tab of this window that already shows the target
     // (the shell's notification router found it): switch there first so the
     // navigation lands in that tab instead of retargeting the active one.
@@ -416,7 +416,7 @@ export function DesktopProvider() {
         else goTo(detail.path, detail.tabId);
       } else goTo(detail);
     };
-    window.addEventListener("codecast-navigate", handleNavigate);
+    window.addEventListener("swarm-navigate", handleNavigate);
 
     // Electron's built-in updater emits real download progress + a "ready"
     // signal over IPC. Surface it directly when it fires (it's dead on macOS
@@ -517,7 +517,7 @@ export function DesktopProvider() {
   // otherwise restart the app on every boot.
   useWatchEffect(() => {
     if (!belowFloor || !isAuthenticated || !shellVersion) return;
-    const key = `codecast:floor-update-requested:${shellVersion}`;
+    const key = `swarm:floor-update-requested:${shellVersion}`;
     let last: number | null = null;
     try {
       const raw = window.localStorage.getItem(key);
@@ -648,7 +648,7 @@ export function DesktopProvider() {
                 <p className="mt-0.5 text-meta text-sol-text-dim">
                   v{current} no longer works with this version of Codecast. Run{" "}
                   <code className="rounded bg-sol-bg px-1 text-sol-text">
-                    cast desktop-update --force
+                    swarm desktop-update --force
                   </code>{" "}
                   in a terminal, or{" "}
                   <a

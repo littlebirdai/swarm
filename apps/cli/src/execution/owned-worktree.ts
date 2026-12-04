@@ -56,7 +56,7 @@ function location(
   name: string,
 ): Location & { root: string } {
   const { root, directory } = roots(projectPath);
-  const parent = path.join(root, ".codecast", "worktrees");
+  const parent = path.join(root, ".swarm", "worktrees");
   fs.mkdirSync(parent, { recursive: true });
   const cwd = path.join(parent, name);
   const key = canonicalName(cwd, directory);
@@ -89,7 +89,7 @@ function mark(loc: Location, row: WorktreeLock): void {
     "worktree",
     "lock",
     "--reason",
-    `codecast ${row.conversationId} pid ${row.epochs.at(-1)?.pid ?? process.pid}`,
+    `swarm ${row.conversationId} pid ${row.epochs.at(-1)?.pid ?? process.pid}`,
     loc.cwd,
   );
 }
@@ -621,7 +621,7 @@ export async function forceUnlockWorktree(
   if (!isValidWorktreeName(name))
     throw new Error(`Invalid worktree name: ${name}`);
   const { root, directory } = roots(project);
-  const cwd = path.join(root, ".codecast", "worktrees", name);
+  const cwd = path.join(root, ".swarm", "worktrees", name);
   if (!fs.existsSync(directory) || !fs.existsSync(path.dirname(cwd)))
     return [`Worktree ${name} has no lock`];
   const key = canonicalName(cwd, directory);
@@ -677,7 +677,7 @@ export async function resolveOwnedWorktree(
     let branch: string;
     if (claimed?.phase === "creating") {
       git(loc.root, "worktree", "prune", "--expire", "now");
-      if (fs.existsSync(path.join(loc.root, ".codecast/workspace.toml"))) {
+      if (fs.existsSync(path.join(loc.root, ".swarm/workspace.toml"))) {
         const ws = await import("../workspace/index.js");
         const acquired = await ws.acquireWorkspace(loc.root, name, {
           worktreeHolder: conversationId,

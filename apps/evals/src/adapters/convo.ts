@@ -22,7 +22,7 @@ import {
 import { resolveSiteUrl } from "../../../../apps/cli/src/config/types";
 
 // Codecast's conversations, read only through access-checked doors: /cli/read
-// and /cli/search with the CLI's own token, and `cast sessions --json` for
+// and /cli/search with the CLI's own token, and `swarm sessions --json` for
 // the inbox. A subject that has a freeze snapshot is read from the snapshot,
 // so a frozen moment shows what the replay saw and nothing that came later.
 
@@ -125,7 +125,7 @@ export function apiConfig(): ApiConfig {
   const config = readAuthConfig(defaultConfigDir());
   if (!config?.auth_token || !config.convex_url)
     throw new Error(
-      "not signed in to codecast here: run `cast auth`, then retry",
+      "not signed in to codecast here: run `swarm auth`, then retry",
     );
   return {
     siteUrl: resolveSiteUrl(config),
@@ -220,13 +220,13 @@ export function codecastConvoSource(deps: ConvoDeps): ConvoSource {
 
   return {
     async inbox(opts) {
-      const r = spawnSync("cast", ["sessions", "--json"], {
+      const r = spawnSync("swarm", ["sessions", "--json"], {
         encoding: "utf8",
         maxBuffer: 64 * 1024 * 1024,
       });
       if (r.status !== 0)
         throw new Error(
-          `cast sessions --json failed: ${(r.stderr || "").trim().split("\n").pop()}`,
+          `swarm sessions --json failed: ${(r.stderr || "").trim().split("\n").pop()}`,
         );
       const sessions =
         (JSON.parse(r.stdout) as { sessions?: Array<Record<string, unknown>> })

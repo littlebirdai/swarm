@@ -22,11 +22,11 @@ export async function handleLineCommand(
     daemon;
   switch (command) {
     case "line_profile_edit": {
-      // The app's edit of a project's .codecast/line.toml: key-level edits
+      // The app's edit of a project's .swarm/line.toml: key-level edits
       // applied in place (comments survive), validated by the profile
       // loader before anything is written, then republished so the app's
       // copy follows. The read, edit and write stay inline so edits land in
-      // order; the republish (a cast cold start) runs off the command queue
+      // order; the republish (a swarm cold start) runs off the command queue
       // and the reply says it is pending. args: LineProfileEditArgs.
       // Result: LineProfileEditReply.
       const { runLineProfileEdit, removeLineFile } =
@@ -37,7 +37,7 @@ export async function handleLineCommand(
           commandArgs ? JSON.parse(commandArgs) : {},
           {
             admit: (file) => fencedTarget(file, "line_profile"),
-            // A station edit may write `.codecast/line/` for the first time (LX5).
+            // A station edit may write `.swarm/line/` for the first time (LX5).
             write: (file, content) => {
               fs.mkdirSync(path.dirname(file), { recursive: true });
               atomicWriteFile(
@@ -95,7 +95,7 @@ export async function handleLineCommand(
             publish: (root, castAbs) => {
               commandOutcome.afterReport = () =>
                 void runCastCommand(["workflow", "push", castAbs], {
-                  env: { CODECAST_CWD: root },
+                  env: { SWARM_CWD: root },
                   timeoutMs: 120_000,
                 }).then((res) => {
                   const published =
@@ -210,7 +210,7 @@ export async function handleLineCommand(
     }
     case "line_deploy": {
       // Deploy on the line (deploys.md DP2): the Line page or the line's
-      // role asked for dp-N. `cast line deploy run` in the checkout that
+      // role asked for dp-N. `swarm line deploy run` in the checkout that
       // publishes the line runs its steps as the line-deploy graph (DP8)
       // and reports to the deploy row; CI and an eval gate take hours, so
       // the command answers at once. args: { deploy, root }.
@@ -222,7 +222,7 @@ export async function handleLineCommand(
           throw new Error(`No checkout at ${args.root} on this machine`);
         void runCastCommand(["line", "deploy", "run", args.deploy], {
           cwd: args.root,
-          env: { CODECAST_CWD: args.root },
+          env: { SWARM_CWD: args.root },
           timeoutMs: 10 * 60 * 60 * 1000,
         }).then((r) => log(`[LINE] Deploy ${args.deploy}: exit ${r.code}`));
         commandOutcome.result = JSON.stringify({ accepted: args.deploy });
@@ -294,7 +294,7 @@ export async function handleLineCommand(
           commandOutcome.error = (
             ran.stderr.trim() ||
             ran.stdout.trim() ||
-            `cast line trial rerun exited ${ran.code}`
+            `swarm line trial rerun exited ${ran.code}`
           ).slice(-600);
       } catch (err) {
         commandOutcome.error = err instanceof Error ? err.message : String(err);

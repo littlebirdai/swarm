@@ -56,7 +56,7 @@ export const TARGETS = [
     name: "CLI binaries",
     path: "apps/web/binaries",
     // Compiled bun binaries: no extension on unix, .exe on windows.
-    match: (file) => /^codecast-[a-z0-9-]+(\.exe)?$/.test(file),
+    match: (file) => /^swarm-[a-z0-9-]+(\.exe)?$/.test(file),
     expect: "absent",
     why: "The CLI ships no analytics transport. A key here means telemetry was wired up outside the catalog and the opt out.",
   },

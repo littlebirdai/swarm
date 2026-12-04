@@ -3,7 +3,7 @@
  *
  * Three destinations, in order of preference:
  *
- *  1. A codecast object URL (https://codecast.sh/tasks/ct-42, /conversation/…,
+ *  1. A codecast object URL (https://swarm.littlebird.ai/tasks/ct-42, /conversation/…,
  *     /share/<token>) routes INSIDE the app. `Linking.openURL` cannot do this:
  *     iOS never re-enters your own app through a universal link you opened
  *     yourself, so a codecast link used to bounce the reader out to Safari and
@@ -26,7 +26,7 @@ import { goToTab, isTabAddress, type TabRouter } from "@/lib/tabNavigation";
 import { Theme } from "@/constants/Theme";
 
 /** The web app's address, for a page the phone has no screen of its own for. */
-export const WEB_ORIGIN = "https://codecast.sh";
+export const WEB_ORIGIN = "https://swarm.littlebird.ai";
 
 export {
   MOBILE_ENTITY_ROUTE,
@@ -60,7 +60,7 @@ export async function openLink(url: string): Promise<void> {
 
   // A path ("/decisions/sd-12", what notifications and the server store) is
   // an address in this app. A bare "www.example.com" has no scheme; everything
-  // else keeps its own. Normalise first, so "www.codecast.sh/tasks/ct-42" is
+  // else keeps its own. Normalise first, so "www.swarm.littlebird.ai/tasks/ct-42" is
   // recognised as ours.
   const absolute = trimmed.startsWith("/")
     ? `${WEB_ORIGIN}${trimmed}`

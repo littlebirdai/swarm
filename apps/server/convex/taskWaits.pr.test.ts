@@ -85,7 +85,7 @@ describe("PR events", () => {
     ]);
     expect((await c.wakes())[0]).toContain("needs a new plan");
     expect((await c.wakes())[0]).toContain(
-      `cast task dep ct-1 --remove-blocked-by ${REPO}#42`,
+      `swarm task dep ct-1 --remove-blocked-by ${REPO}#42`,
     );
     const history = (await c.read("task_history"))
       .filter((h: any) => h.field === "waits")

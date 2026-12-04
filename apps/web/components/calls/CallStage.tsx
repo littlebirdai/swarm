@@ -1223,7 +1223,7 @@ function StageShareButton({ sharing }: { sharing: boolean }) {
   const [open, setOpen] = useState(false);
   const [sources, setSources] = useState<DesktopDisplaySource[] | null>(null);
   const bridge =
-    typeof window !== "undefined" ? window.__CODECAST_ELECTRON__ : undefined;
+    typeof window !== "undefined" ? window.__SWARM_ELECTRON__ : undefined;
   const canPick = !!bridge?.getDisplaySources && !!bridge?.selectDisplaySource;
 
   const onClick = async () => {

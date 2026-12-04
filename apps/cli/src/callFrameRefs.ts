@@ -1,7 +1,7 @@
 /**
  * Frames of a call an agent looks at sync as references, never as pictures.
  *
- * `cast call snap` writes a frame into the owner-only scratch directory,
+ * `swarm call snap` writes a frame into the owner-only scratch directory,
  * because a frame of a private call is as private as the call. The next step
  * it documents is for the agent to Read the PNG, and Claude Code writes what
  * it read into the transcript as an image block. The parser lifts every such
@@ -17,7 +17,7 @@
  * on its tool result, which the web renders as that frame under the call's
  * own access rule, and which shows nothing once the recording is gone.
  *
- * `cast replay snap` frames ride the same memory: a frame of a customer's
+ * `swarm replay snap` frames ride the same memory: a frame of a customer's
  * page is as private as the replay, so it becomes `Frame of the replay:
  * rp-12@1:23` (packages/replay/src/replayPlayer.ts), which the web renders under the
  * replay's own access rule.
@@ -41,7 +41,7 @@ import {
   replayFrameSeenRef,
   replayFrameSeenText,
 } from "@swarm/replay/replayPlayer";
-import { codecastDir, homeDir } from "./codecastDir.js";
+import { codecastDir, homeDir } from "./swarmDir.js";
 
 export type CallFrameEntry = {
   ref: string;

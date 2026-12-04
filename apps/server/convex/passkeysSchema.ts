@@ -16,7 +16,7 @@ export const passkeyTables = {
     public_key: v.string(),
     counter: v.number(),
     transports: v.optional(v.array(v.string())),
-    // The relying party it was made for (codecast.sh, localhost): an assertion is checked against it.
+    // The relying party it was made for (swarm.littlebird.ai, localhost): an assertion is checked against it.
     rp_id: v.string(),
     name: v.string(),
     created_at: v.number(),

@@ -1,4 +1,4 @@
-// The flows the agent guidance and `cast flow --help` show must run as written against the shipped library.
+// The flows the agent guidance and `swarm flow --help` show must run as written against the shipped library.
 import { describe, expect, test } from "bun:test";
 import { WORKFLOW_REFERENCE } from "@swarm/snippets/snippetsWorkflow";
 import { FLOW_HELP } from "../flowCommand";
@@ -21,7 +21,7 @@ describe("the flow examples people and agents copy", () => {
     runsAsWritten(example!);
   });
 
-  test("cast flow --help's backbone example", () => {
+  test("swarm flow --help's backbone example", () => {
     const example = /(digraph flaky_fix \{[\s\S]*?\n {2}\})/.exec(
       FLOW_HELP,
     )?.[1];

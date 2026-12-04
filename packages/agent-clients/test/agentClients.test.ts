@@ -432,7 +432,7 @@ describe("capabilitySupport", () => {
     }
   });
 
-  // Adversarial: the strict AgentClientId type is one `as` cast away from a raw
+  // Adversarial: the strict AgentClientId type is one `as` swarm away from a raw
   // wire string ("claude_code", agent_type values convex/web pass around). An
   // out-of-registry value must ANSWER "unsupported" — true of an unknown client
   // — never crash with a TypeError on `.agentFileTargets` of undefined.

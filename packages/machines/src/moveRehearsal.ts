@@ -1,6 +1,6 @@
 /**
  * What a rehearsal of one session's move found, on the machine that holds the
- * session's files (cast migrate rehearse): whether the transfer would land,
+ * session's files (swarm migrate rehearse): whether the transfer would land,
  * and what the session uses that the destination lacks. Blockers stop the
  * move while the session still runs where it is; the rest is what a person
  * confirms or chooses to bring along.

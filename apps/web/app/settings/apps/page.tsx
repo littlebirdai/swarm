@@ -134,7 +134,7 @@ function MacSection() {
       {hasUsedDesktop && (
         <SettingsRow
           label="Open links in desktop app"
-          description="Hand off codecast.sh pages from the browser to the desktop app"
+          description="Hand off swarm.littlebird.ai pages from the browser to the desktop app"
         >
           <Switch
             checked={!preferBrowser}

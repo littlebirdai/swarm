@@ -118,7 +118,7 @@ export async function clearPushTokenIfCurrent(
 /**
  * Files push failures as error groups in codecast's own backend source, keyed
  * by error code. The source is the one whose ingest key sits in
- * CODECAST_BACKEND_INGEST_KEY; without it the failure only reaches the log.
+ * SWARM_BACKEND_INGEST_KEY; without it the failure only reaches the log.
  */
 export async function reportPushFailures(
   ctx: { runQuery: any; runMutation: any },
@@ -127,7 +127,7 @@ export async function reportPushFailures(
   if (!failures.length) return;
   for (const f of failures)
     console.error(`expo push failing: ${f.code} x${f.count}: ${f.sample}`);
-  const key = process.env.CODECAST_BACKEND_INGEST_KEY;
+  const key = process.env.SWARM_BACKEND_INGEST_KEY;
   if (!key) return;
   const source = await ctx.runQuery(internal.ingest.sourceForKey, {
     key_hash: await sha256Hex(key),

@@ -23,7 +23,7 @@ export default function PalettePage() {
  *   - search   → the command palette (Cmd+K style), the default.
  *   - compose  → the floating new-session popup (ComposeView).
  * Electron flips the mode via `compose-show` / `palette-show`; in the browser
- * the in-page `codecast-compose` event (from the palette's "New session" item)
+ * the in-page `swarm-compose` event (from the palette's "New session" item)
  * does the same. `composeNonce` remounts ComposeView so each open starts on a
  * fresh blank session.
  */
@@ -66,10 +66,10 @@ function ReadyPaletteRoot() {
   // command-palette shortcut → palette-show.
   useWatchEffect(() => {
     if (!isElectron()) return;
-    const offCompose = window.__CODECAST_ELECTRON__?.onComposeShow?.(() =>
+    const offCompose = window.__SWARM_ELECTRON__?.onComposeShow?.(() =>
       enterCompose(""),
     );
-    const offPalette = window.__CODECAST_ELECTRON__?.onPaletteShow?.(() => {
+    const offPalette = window.__SWARM_ELECTRON__?.onPaletteShow?.(() => {
       setMode("search");
       setSearchNonce((n) => n + 1);
     });
@@ -83,8 +83,8 @@ function ReadyPaletteRoot() {
   useWatchEffect(() => {
     const handler = (e: Event) =>
       enterCompose((e as CustomEvent<string>).detail || "");
-    window.addEventListener("codecast-compose", handler);
-    return () => window.removeEventListener("codecast-compose", handler);
+    window.addEventListener("swarm-compose", handler);
+    return () => window.removeEventListener("swarm-compose", handler);
   }, [enterCompose]);
 
   // Tell the Electron shell the requested face is mounted + painted. The shell

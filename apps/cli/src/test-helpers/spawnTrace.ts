@@ -1,4 +1,4 @@
-// When CODECAST_SPAWN_TRACE names a file, every synchronous spawn in the test
+// When SWARM_SPAWN_TRACE names a file, every synchronous spawn in the test
 // process is written there as it starts and as it returns, so the CI watchdog
 // (scripts/ci/quiet-watchdog.sh) can name the one that never came back. The
 // cli suite hung inside Bun's spawnSync with no child left (ct-71000, Oct 26),
@@ -14,7 +14,7 @@
 import { afterAll } from "bun:test";
 import * as fs from "node:fs";
 
-const file = process.env.CODECAST_SPAWN_TRACE;
+const file = process.env.SWARM_SPAWN_TRACE;
 if (file) {
   const spawnSync = Bun.spawnSync.bind(Bun);
   const cmdOf = (args: unknown[]) => {

@@ -33,7 +33,7 @@ import type { RemoteHost } from "../remote/session-move";
 
 const PUBLIC = "54.1.2.3";
 const TAILNET = "100.101.102.103";
-const NODE = "codecast-box.tail1234.ts.net.";
+const NODE = "swarm-box.tail1234.ts.net.";
 const host = {
   id: "i-1",
   provider: "aws",
@@ -58,8 +58,8 @@ beforeEach(() => {
   // No binary anywhere unless a test installs one: a real Tailscale.app on
   // the machine running the suite must not decide these cases.
   restoreEnv = patchEnv({
-    CODECAST_DIR: dir,
-    CODECAST_TAILSCALE_BIN: path.join(dir, "no-such-tailscale"),
+    SWARM_DIR: dir,
+    SWARM_TAILSCALE_BIN: path.join(dir, "no-such-tailscale"),
     PATH: "/usr/bin:/bin",
   });
   resetDialFailuresForTests();
@@ -88,7 +88,7 @@ function fakeTailscale(opts: { status?: unknown; script?: string }): void {
   restoreTailnetEnv?.();
   restoreTailnetEnv = patchEnv({
     PATH: `${bin}:/usr/bin:/bin`,
-    CODECAST_TAILSCALE_BIN: undefined,
+    SWARM_TAILSCALE_BIN: undefined,
   });
 }
 

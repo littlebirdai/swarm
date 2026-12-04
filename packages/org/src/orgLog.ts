@@ -1,6 +1,6 @@
 // The org record as a person reads it (docs/architecture/org-staffing.md S21,
 // "The page"): what the History tab, the History section of a role's Scope
-// view and `cast org log` share beyond the row contract. The rows, the entry's
+// view and `swarm org log` share beyond the row contract. The rows, the entry's
 // sentence and the effect lines are orgChange.ts's (orgLogLine,
 // orgLogEntryLine, orgLogEffectLines); this file adds only what sits AROUND an
 // entry: the door it came through, the day it falls on, and the one line for

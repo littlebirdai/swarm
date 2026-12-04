@@ -35,7 +35,7 @@ test.skipIf(process.platform === "win32")(
   130_000,
 );
 
-// `cast exec` reviews landed as loose inbox cards (jx7a46g, 2026-09-30): a
+// `swarm exec` reviews landed as loose inbox cards (jx7a46g, 2026-09-30): a
 // headless claude has no tty and keeps no handle on its transcript.
 test.skipIf(process.platform === "win32")(
   "a headless claude child that holds no transcript handle resolves its parent through its pid registry",
@@ -48,7 +48,7 @@ test.skipIf(process.platform === "win32")(
 );
 
 test.skipIf(process.platform === "win32")(
-  "a child cast exec declared resolves its parent with no process left to walk",
+  "a child swarm exec declared resolves its parent with no process left to walk",
   async () => {
     expect(await resolvedParent("declaredSpawnFixture.ts")).toBe(
       "parent-conversation",

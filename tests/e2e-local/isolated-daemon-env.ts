@@ -30,7 +30,7 @@ const HOST_ROUTING_KEYS = [
   "CONVEX_DEPLOYMENT",
 ] as const;
 
-const HOST_ROUTING_PREFIXES = ["CODECAST_", "CLAUDE_", "CC_"] as const;
+const HOST_ROUTING_PREFIXES = ["SWARM_", "CLAUDE_", "CC_"] as const;
 
 export function buildIsolatedDaemonEnv(
   callerEnv: NodeJS.ProcessEnv,
@@ -46,8 +46,8 @@ export function buildIsolatedDaemonEnv(
   return {
     ...env,
     HOME: paths.homeDir,
-    CODECAST_DIR: paths.configDir,
-    CODECAST_LOCAL_ONLY: "1",
+    SWARM_DIR: paths.configDir,
+    SWARM_LOCAL_ONLY: "1",
     CLAUDE_CONFIG_DIR: paths.fakeClaudeDir,
     FAKE_CLAUDE_DIR: paths.fakeClaudeDir,
     FAKE_CODEX_DIR: paths.fakeCodexDir,

@@ -402,7 +402,7 @@ export default function TasksScreen() {
   const docsList = useWorkspaceCollection<DocItem>("docs");
 
   // "human" = the human's board (isOnHumanBoard, shared with web): human or
-  // meeting origin, promoted (cast task create --human, triage accept), or
+  // meeting origin, promoted (swarm task create --human, triage accept), or
   // assigned to a person. "bot" = machine-created tasks that stay internal to
   // agent work. Plans have no promoted/assignee field or meeting source, so
   // for them this degrades to a plain source split.

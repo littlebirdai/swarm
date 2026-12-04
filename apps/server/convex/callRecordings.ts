@@ -661,7 +661,7 @@ export const webCallRecordings = query({
   },
 });
 
-/** The CLI's twin (`cast call snap`), read by the /cli/calls/recordings
+/** The CLI's twin (`swarm call snap`), read by the /cli/calls/recordings
  *  route: the same files with their keys, which the route signs fresh and
  *  short at request time (signForCli). Null for a call that does not exist or
  *  the caller may not read. */
@@ -1165,9 +1165,9 @@ export const deleteCallFrameShare = mutation({
 });
 
 /**
- * `cast call snap --share`: store one frame as a public image, tied to the
+ * `swarm call snap --share`: store one frame as a public image, tied to the
  * recording file it came from. The CLI sends the picture itself (base64 in
- * the JSON body) rather than a storage id from `cast image`, because a
+ * the JSON body) rather than a storage id from `swarm image`, because a
  * `_storage` object has no owner: a share row naming someone else's object
  * (an attachment, an avatar, a session's image the CLI's upload cache
  * reused) would let deleting the recording destroy it. Here the only id a

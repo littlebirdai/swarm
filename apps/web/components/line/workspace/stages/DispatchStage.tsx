@@ -403,7 +403,7 @@ function Dispatch({
       </Section>
       <Gap
         what="Run a pass now, lower a limit, turn dispatch off"
-        why="CLI only (cast line trial dispatch)"
+        why="CLI only (swarm line trial dispatch)"
       />
     </div>
   );

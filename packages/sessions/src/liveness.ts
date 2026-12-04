@@ -69,7 +69,7 @@ export function confineToOwningDevice(
 
 /**
  * The verdict a session ROW deserves, for readers that hold a projection rather
- * than a process — `cast sessions`, and any surface showing the same rows.
+ * than a process — `swarm sessions`, and any surface showing the same rows.
  *
  * A reader is never a prober: everything it knows came from the owning device's
  * own reports, so the three answers are exactly what those reports support. A

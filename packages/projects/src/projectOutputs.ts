@@ -9,7 +9,7 @@
 //     plans, naming each by id only. Its arguments are the member ids, which
 //     change only when membership does.
 // joinProjectOutputs puts them back into the one object the Outputs view and
-// `cast project outputs` read.
+// `swarm project outputs` read.
 
 export type OutputSession = {
   id: string;

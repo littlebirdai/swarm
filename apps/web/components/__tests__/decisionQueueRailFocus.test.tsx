@@ -131,7 +131,7 @@ describe("the queue lights the rail card it is showing", () => {
 
 // A rail row under a session's group links to /decisions?s=<conv>&d=<key>.
 // The thread's card shows the stepper's item when it is one of the thread's
-// asks, so the stepper must hand it the `cast decide` ask the row named, not
+// asks, so the stepper must hand it the `swarm decide` ask the row named, not
 // only a poll or permission item; otherwise every row of one session showed
 // that session's first ask.
 describe("a rail row picks the ask the thread's card shows", () => {

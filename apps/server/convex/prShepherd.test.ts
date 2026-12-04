@@ -251,7 +251,7 @@ describe("buildWakePrompt", () => {
     expect(prompt).toContain(
       "Being behind alone is not a reason to rebase or push",
     );
-    expect(prompt).toContain("cast state");
+    expect(prompt).toContain("swarm state");
     expect(prompt.split("\n").length).toBeLessThan(60);
   });
 

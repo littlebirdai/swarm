@@ -20,7 +20,7 @@ process.env.VITE_POSTHOG_KEY = "phc_test_key";
 process.env.VITE_POSTHOG_HOST = "https://ph.test";
 process.env.VITE_SENTRY_DSN = "https://dsn@sentry.test/1";
 delete process.env.DEV;
-delete process.env.VITE_CODECAST_INGEST_KEY;
+delete process.env.VITE_SWARM_INGEST_KEY;
 
 type Calls = Record<string, unknown[][]>;
 const phCalls: Calls = {};
@@ -114,21 +114,21 @@ describe("codecast's analytics configuration reaches the package", () => {
     const sent = options.before_send({
       event: "$pageview",
       properties: {
-        $current_url: "https://codecast.sh/share/call/k3y?t=90",
-        $referrer: "https://codecast.sh/meet/g0lden",
+        $current_url: "https://swarm.littlebird.ai/share/call/k3y?t=90",
+        $referrer: "https://swarm.littlebird.ai/meet/g0lden",
       },
     });
     expect(JSON.stringify(sent)).not.toMatch(/k3y|g0lden/);
     expect(sent.properties.$current_url).toBe(
-      "https://codecast.sh/share/call/:token?t=90",
+      "https://swarm.littlebird.ai/share/call/:token?t=90",
     );
 
     const [sentryOptions] = last(sentryCalls, "init") as [Record<string, any>];
     const event = sentryOptions.beforeSend({
-      request: { url: "https://codecast.sh/join/inv1te" },
+      request: { url: "https://swarm.littlebird.ai/join/inv1te" },
       exception: { values: [] },
     });
-    expect(event.request.url).toBe("https://codecast.sh/join/:token");
+    expect(event.request.url).toBe("https://swarm.littlebird.ai/join/:token");
     const crumb = sentryOptions.beforeBreadcrumb({
       category: "navigation",
       data: { from: "/inbox", to: "/share/k3y" },
@@ -136,10 +136,10 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect(crumb.data).toEqual({ from: "/inbox", to: "/share/:token" });
   });
 
-  test("without VITE_CODECAST_INGEST_KEY the key is the committed codecast.json's, and reporting is off when it has none", async () => {
+  test("without VITE_SWARM_INGEST_KEY the key is the committed codecast.json's, and reporting is off when it has none", async () => {
     await analytics.initAnalytics();
     const runtime = await import("@platform/analytics/web-runtime");
-    const committed = (await import("../../codecast.json")).default as {
+    const committed = (await import("../../swarm.json")).default as {
       ingestKey?: string;
     };
     expect(runtime.getCodecastSink()?.ingestKey ?? null).toBe(
@@ -353,7 +353,7 @@ test.each([false, true])(
   },
 );
 
-// With VITE_CODECAST_INGEST_KEY set, codecast reports its own errors to
+// With VITE_SWARM_INGEST_KEY set, codecast reports its own errors to
 // codecast through @platform/analytics, alongside Sentry, through the same
 // window listeners and dedupe (docs/architecture/external-data.md X2). Last in
 // the file: it resets the runtime and loads a fresh copy of lib/analytics so
@@ -365,7 +365,7 @@ describe("codecast reports its own errors to codecast when the key is set", () =
   const realFetch = globalThis.fetch;
 
   beforeEach(async () => {
-    process.env.VITE_CODECAST_INGEST_KEY = KEY;
+    process.env.VITE_SWARM_INGEST_KEY = KEY;
     // Nothing here may reach the real ingest door.
     globalThis.fetch = (async () =>
       new Response("{}", { status: 202 })) as unknown as typeof fetch;
@@ -381,12 +381,12 @@ describe("codecast reports its own errors to codecast when the key is set", () =
   });
 
   afterEach(() => {
-    delete process.env.VITE_CODECAST_INGEST_KEY;
+    delete process.env.VITE_SWARM_INGEST_KEY;
     globalThis.fetch = realFetch;
     delete (globalThis as any).window;
   });
 
-  test("the sink is created from VITE_CODECAST_INGEST_KEY, which wins over codecast.json", () => {
+  test("the sink is created from VITE_SWARM_INGEST_KEY, which wins over codecast.json", () => {
     expect(runtime.getCodecastSink()?.ingestKey).toBe(KEY);
   });
 

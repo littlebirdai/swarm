@@ -165,11 +165,11 @@ describe("gitActivity.recordLocal", () => {
     expect(ctx.db._tables.external_events[0].conversation_id).toBe("conv");
   });
 
-  test("a Codecast-Session trailer names the session over the daemon's claim, even on a row already linked", async () => {
+  test("a Swarm-Session trailer names the session over the daemon's claim, even on a row already linked", async () => {
     const TRAILED = "t".repeat(32);
     const trailedCommit = {
       ...commit,
-      message: `feat: the thing\n\nCodecast-Session: https://codecast.sh/conversation/${TRAILED}`,
+      message: `feat: the thing\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${TRAILED}`,
     };
     const ctx = context("owner", {
       conversations: [
@@ -219,7 +219,7 @@ describe("gitActivity.recordLocal", () => {
     const trailedCommit = {
       ...commit,
       message:
-        "base\n\nCodecast-Session: https://codecast.sh/conversation/conv",
+        "base\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/conv",
     };
     const ctx = context("owner", {
       file_changes: [
@@ -268,7 +268,7 @@ describe("gitActivity.recordLocal", () => {
     const trailedCommit = {
       ...commit,
       message:
-        "base\n\nCodecast-Session: https://codecast.sh/conversation/conv",
+        "base\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/conv",
     };
     const ctx = context();
     const event = {
@@ -295,7 +295,7 @@ describe("gitActivity.recordLocal", () => {
     const MINE = "t".repeat(32);
     const trailedBy = (id: string) => ({
       ...commit,
-      message: `feat: the thing\n\nCodecast-Session: https://codecast.sh/conversation/${id}`,
+      message: `feat: the thing\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${id}`,
     });
     const seed = (conversation_id?: string) =>
       context("owner", {
@@ -493,7 +493,7 @@ describe("gitActivity.unlinkMirrorClaims", () => {
     const ctx = context("owner", {
       conversations: [{ _id: CONV, user_id: "owner", team_id: "team" }],
       commits: [
-        row(1, { message: `feat: x\n\nCodecast-Session: ${CONV}` }),
+        row(1, { message: `feat: x\n\nSwarm-Session: ${CONV}` }),
         row(2),
         row(3),
         row(4),

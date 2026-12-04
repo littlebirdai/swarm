@@ -181,7 +181,7 @@ describe("Slack posts for a regulated team", () => {
     expect(sent).toHaveLength(1);
     const body = sent[0].body;
     expect(body.text).toBe(
-      linkOnlyText(`https://codecast.sh/chat/${CHANNEL}?m=${message}`),
+      linkOnlyText(`https://swarm.littlebird.ai/chat/${CHANNEL}?m=${message}`),
     );
     expect(JSON.stringify(body)).not.toContain("Jane");
     expect(body.username).toBeUndefined();
@@ -228,7 +228,9 @@ describe("Slack posts for a regulated team", () => {
     expect(sent[0].body).toEqual({
       channel: "C0GEN",
       ts: "5000.000001",
-      text: linkOnlyText(`https://codecast.sh/chat/${CHANNEL}?m=${message}`),
+      text: linkOnlyText(
+        `https://swarm.littlebird.ai/chat/${CHANNEL}?m=${message}`,
+      ),
       blocks: [],
     });
   });
@@ -246,7 +248,7 @@ describe("Slack posts for a regulated team", () => {
       {
         channel: "C0ANCHOR",
         thread_ts: "1.2",
-        text: linkOnlyText("https://codecast.sh/anchor"),
+        text: linkOnlyText("https://swarm.littlebird.ai/anchor"),
         unfurl_links: false,
         unfurl_media: false,
       },

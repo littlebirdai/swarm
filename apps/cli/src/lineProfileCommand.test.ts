@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { runEvalResult } from "./lineProfileCommand";
 
-// `cast line eval-result` on reps.json in the shape Union's eval writes
+// `swarm line eval-result` on reps.json in the shape Union's eval writes
 // (outreach/backend/src/lib/eval/lineEval.ts RepsFile): the station's exit
 // code is the result's verdict, and an unreadable file is never a pass.
 
@@ -81,7 +81,7 @@ function write(name: string, body: unknown): string {
   return p;
 }
 
-describe("cast line eval-result", () => {
+describe("swarm line eval-result", () => {
   test("a proven miss fixed on the branch passes: exit 0, and the card's file is written", () => {
     const out = path.join(dir, "eval-result.json");
     const run = runEvalResult(write("reps.json", unionReps(true)), out);
@@ -155,7 +155,7 @@ describe("cast line eval-result", () => {
   });
 });
 
-// `cast line profile --publish` on Union's profile: one group per project the
+// `swarm line profile --publish` on Union's profile: one group per project the
 // finders file into, the profile's default project marked, and a finder
 // without a project goes to the default.
 describe("publishGroups", () => {
@@ -241,7 +241,7 @@ describe("publishFacts", () => {
     const facts = publishFacts(
       resolveLineProfile(values, {
         root: "/src/union",
-        file: "/src/union/.codecast/line.toml",
+        file: "/src/union/.swarm/line.toml",
         warnings,
       }),
     );
@@ -250,7 +250,7 @@ describe("publishFacts", () => {
       project: "Agent Quality",
       watch_days: 14,
       size_budget: 400,
-      file: ".codecast/line.toml",
+      file: ".swarm/line.toml",
       commands: { check: "bun test", prove: null },
     });
     expect(facts.sources).toMatchObject({
@@ -275,15 +275,15 @@ describe("publishFacts", () => {
   });
 });
 
-describe("cast line set, unset and finder (editThisLineProfile)", () => {
+describe("swarm line set, unset and finder (editThisLineProfile)", () => {
   // A repo of its own, so the edits and the loader run on real files; the
   // publish is never reached (publish: false), so no server is needed.
   const repo = () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "line-edit-"));
     fs.mkdirSync(path.join(root, ".git"));
-    fs.mkdirSync(path.join(root, ".codecast"));
+    fs.mkdirSync(path.join(root, ".swarm"));
     fs.writeFileSync(
-      path.join(root, ".codecast/line.toml"),
+      path.join(root, ".swarm/line.toml"),
       [
         "[line]",
         'project = "Codecast"        # where signals go',
@@ -301,7 +301,7 @@ describe("cast line set, unset and finder (editThisLineProfile)", () => {
   };
   const deps = {} as any;
   const text = (root: string) =>
-    fs.readFileSync(path.join(root, ".codecast/line.toml"), "utf8");
+    fs.readFileSync(path.join(root, ".swarm/line.toml"), "utf8");
 
   test("set changes one value in place, comment kept; unset brings the default back", async () => {
     const { editThisLineProfile } = await import("./lineProfileCommand");
@@ -394,7 +394,7 @@ describe("cast line set, unset and finder (editThisLineProfile)", () => {
     const { editThisLineProfile } = await import("./lineProfileCommand");
     const root = repo();
     fs.writeFileSync(
-      path.join(root, ".codecast/line.toml"),
+      path.join(root, ".swarm/line.toml"),
       "[line]\nsize_budget = 400\n",
     );
     const reply = await editThisLineProfile(

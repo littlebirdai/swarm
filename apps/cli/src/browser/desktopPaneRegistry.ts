@@ -1,5 +1,5 @@
 /**
- * The desktop app's pane registry, as `cast browser` reads it.
+ * The desktop app's pane registry, as `swarm browser` reads it.
  *
  * The codecast desktop app opens a Chrome DevTools Protocol port on loopback
  * (apps/desktop/main.js) and puts every browser pane it shows in a
@@ -47,7 +47,7 @@ export interface DesktopPaneRegistry {
   panes: DesktopPaneEntry[];
 }
 
-/** `$CODECAST_DIR/browser/desktop-panes.json` — the app mirrors this path. */
+/** `$SWARM_DIR/browser/desktop-panes.json` — the app mirrors this path. */
 export function desktopPaneRegistryPath(): string {
   return path.join(browserHome(), DESKTOP_PANE_REGISTRY_FILE);
 }

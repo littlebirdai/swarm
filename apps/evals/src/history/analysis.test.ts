@@ -36,15 +36,15 @@ import { flipsBetween } from "./flips";
 // are fakes.
 
 let home: string;
-const prevHome = process.env.CODECAST_EVALS_HOME;
+const prevHome = process.env.SWARM_EVALS_HOME;
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), "evals-analysis-"));
-  process.env.CODECAST_EVALS_HOME = home;
+  process.env.SWARM_EVALS_HOME = home;
 });
 afterAll(() => {
   rmSync(home, { recursive: true, force: true });
-  if (prevHome === undefined) delete process.env.CODECAST_EVALS_HOME;
-  else process.env.CODECAST_EVALS_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.SWARM_EVALS_HOME;
+  else process.env.SWARM_EVALS_HOME = prevHome;
 });
 
 const plain = (lines: string[]) =>

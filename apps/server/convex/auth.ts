@@ -87,7 +87,7 @@ export const ssoProvider = ConvexCredentials({
 export function codecastAuthConfig() {
   const base = createAuthConfig({
     redirect: {
-      deepLinkSchemes: ["codecast://", "exp+codecast://"],
+      deepLinkSchemes: ["swarm://", "exp+swarm://"],
     },
     // Basic profile only (openid email profile). Mail and calendar access is
     // a separate, incremental connect (googleOAuth.ts), never part of sign-in.
@@ -112,7 +112,7 @@ export function codecastAuthConfig() {
     apple: {},
     // The token the iOS app gets from Apple's own system sheet is issued for
     // the app bundle id, NOT the web Services ID.
-    appleNative: { audience: "com.ashotp.codecast" },
+    appleNative: { audience: "ai.littlebird.swarm" },
     desktopRelay: { claimForDesktop: internal.cliAuth.claimForDesktop },
     password: {
       async sendOtp({ email, code, kind }) {

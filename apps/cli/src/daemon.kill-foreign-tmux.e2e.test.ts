@@ -38,7 +38,7 @@ describe("killTmuxSessionAndTree", () => {
       "cc-claude-abc123",
       "ct-claude-abc123",
       "wf-abc123",
-      "codecast-fa93c474",
+      "swarm-fa93c474",
     ]) {
       spawn(name);
       await killTmuxSessionAndTree(name);

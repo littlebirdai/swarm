@@ -100,7 +100,7 @@ def infrastructure(row):
         if not operands:
             return False
         entry = operands[0]
-    if command in {"cast", "codecast"} and len(args) > 1 and args[1] in {"mcp", "_daemon"}:
+    if command in {"swarm", "codecast"} and len(args) > 1 and args[1] in {"mcp", "_daemon"}:
         return True
     if "/codecast/" in entry and "_daemon" in args[2:3]:
         return True
@@ -111,7 +111,7 @@ def infrastructure(row):
                 for i, p in enumerate(parts[:-1])))
 
 def probe(home, proc, now):
-    leases = home / ".codecast/host-keepalive"
+    leases = home / ".swarm/host-keepalive"
     if leases.exists():
         for file in leases.iterdir():
             try:

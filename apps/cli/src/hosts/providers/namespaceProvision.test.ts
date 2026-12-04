@@ -49,7 +49,7 @@ const host: CloudHost = {
   address: "cast-box",
   proxyCommand: remote.proxyCommand,
 };
-const DAEMON_SCRIPT = `export CODECAST_REMOTE_DEVICE='1' CODECAST_CLOUD='1' HOME='/home/devbox' PATH='/usr/local/bin:/usr/bin:/bin:/home/devbox/.local/bin'; while :; do p=$(cat "$HOME/.codecast/daemon.pid" 2>/dev/null); [ -n "$p" ] && tr '\\0' ' ' 2>/dev/null < /proc/$p/cmdline | grep -q _daemon || /usr/local/bin/cast _daemon; sleep 5; done`;
+const DAEMON_SCRIPT = `export SWARM_REMOTE_DEVICE='1' SWARM_CLOUD='1' HOME='/home/devbox' PATH='/usr/local/bin:/usr/bin:/bin:/home/devbox/.local/bin'; while :; do p=$(cat "$HOME/.swarm/daemon.pid" 2>/dev/null); [ -n "$p" ] && tr '\\0' ' ' 2>/dev/null < /proc/$p/cmdline | grep -q _daemon || /usr/local/bin/swarm _daemon; sleep 5; done`;
 const IDLE_SCRIPT =
   "sleep 300; while :; do sudo -n /usr/local/bin/cast-idle-check; sleep 120; done";
 
@@ -66,15 +66,15 @@ beforeEach(() => {
     "HOME",
     "PATH",
     "FAKE_NS",
-    "CODECAST_DIR",
-    "CODECAST_TAILSCALE_BIN",
+    "SWARM_DIR",
+    "SWARM_TAILSCALE_BIN",
   ])
     saved[k] = process.env[k];
   process.env.HOME = fake.home;
   process.env.PATH = `${fake.bin}:${saved.PATH}`;
   process.env.FAKE_NS = fake.state;
-  process.env.CODECAST_DIR = path.join(root, "codecast");
-  process.env.CODECAST_TAILSCALE_BIN = "";
+  process.env.SWARM_DIR = path.join(root, "codecast");
+  process.env.SWARM_TAILSCALE_BIN = "";
   fake.set("devbox-list", JSON.stringify([FAKE_BOX]));
 });
 
@@ -173,7 +173,7 @@ describe("the Namespace provisioning plan", () => {
       "create",
       "cast-box",
       "--name",
-      "codecast-daemon",
+      "swarm-daemon",
       "--no_logs",
       "--",
       "sh",
@@ -247,7 +247,7 @@ describe("provisioning a Namespace host", () => {
       "create",
       "cast-box",
       "--name",
-      "codecast-daemon",
+      "swarm-daemon",
       "--no_logs",
       "--",
       "sh",
@@ -272,13 +272,13 @@ describe("provisioning a Namespace host", () => {
       IDLE_SCRIPT,
     ],
     LIST,
-    ["service", "delete", "cast-box", "codecast-daemon", "--force"],
+    ["service", "delete", "cast-box", "swarm-daemon", "--force"],
     [
       "service",
       "create",
       "cast-box",
       "--name",
-      "codecast-daemon",
+      "swarm-daemon",
       "--no_logs",
       "--",
       "sh",
@@ -304,10 +304,10 @@ describe("provisioning a Namespace host", () => {
       }),
     );
     expect(prepScript).toBe(
-      "set -euo pipefail\nCODECAST_NO_AUTO_UPDATE=1 /usr/local/bin/cast stop\ninstall -d -m 700 /home/devbox/.codecast && : > /home/devbox/.codecast/remote-device\necho DAEMON-PREP-OK",
+      "set -euo pipefail\nSWARM_NO_AUTO_UPDATE=1 /usr/local/bin/swarm stop\ninstall -d -m 700 /home/devbox/.swarm && : > /home/devbox/.swarm/remote-device\necho DAEMON-PREP-OK",
     );
     expect(report).toMatchObject({
-      services: "codecast-daemon=running cast-idle=running",
+      services: "swarm-daemon=running cast-idle=running",
       device: "running (pid 4242)",
       chrome: "none (no display on Namespace hosts: no host browser)",
       agents: "claude=1",
@@ -323,7 +323,7 @@ describe("provisioning a Namespace host", () => {
   });
 
   test("the daemon is stopped on the host between deleting its service and creating it", async () => {
-    fake.set("services", "codecast-daemon\ncast-idle\n");
+    fake.set("services", "swarm-daemon\ncast-idle\n");
     await provision();
     const events = fake
       .argv()
@@ -338,9 +338,9 @@ describe("provisioning a Namespace host", () => {
       "script",
       "delete cast-idle",
       "create cast-idle",
-      "delete codecast-daemon",
+      "delete swarm-daemon",
       "script",
-      "create codecast-daemon",
+      "create swarm-daemon",
     ]);
   });
 
@@ -360,7 +360,7 @@ describe("provisioning a Namespace host", () => {
         .trim()
         .split("\n")
         .sort(),
-    ).toEqual(["cast-idle", "codecast-daemon"]);
+    ).toEqual(["cast-idle", "swarm-daemon"]);
   });
 
   test("without a daemon only the watchdog is supervised", async () => {
@@ -388,7 +388,7 @@ describe("provisioning a Namespace host", () => {
         };
       },
     );
-    expect(report.services).toBe("codecast-daemon=unknown cast-idle=unknown");
+    expect(report.services).toBe("swarm-daemon=unknown cast-idle=unknown");
   });
 
   test("a devbox failure stops the run", async () => {
@@ -410,14 +410,14 @@ describe("provisioning a Namespace host", () => {
 });
 
 describe("restarting a Namespace host's daemon", () => {
-  const running = () => fake.set("services", "codecast-daemon\ncast-idle\n");
+  const running = () => fake.set("services", "swarm-daemon\ncast-idle\n");
 
   test("stops the daemon on the host over ssh and waits for the service's own loop to start the next one, touching no service", () => {
     running();
     expect(restartDevboxDaemon(remote)).toEqual({ pid: "4242" });
     expect(fake.argv().filter((a) => a[0] === "devbox")).toEqual([]);
     expect(sshCommands()[0]).toBe(
-      "CODECAST_NO_AUTO_UPDATE=1 /usr/local/bin/cast stop",
+      "SWARM_NO_AUTO_UPDATE=1 /usr/local/bin/swarm stop",
     );
     expect(sshCommands()).toHaveLength(2);
     expect(
@@ -426,10 +426,10 @@ describe("restarting a Namespace host's daemon", () => {
         .trim()
         .split("\n")
         .sort(),
-    ).toEqual(["cast-idle", "codecast-daemon"]);
+    ).toEqual(["cast-idle", "swarm-daemon"]);
   });
 
-  test("cast hosts update on a Devbox installs the release and restarts the daemon, never systemctl or a service", () => {
+  test("swarm hosts update on a Devbox installs the release and restarts the daemon, never systemctl or a service", () => {
     running();
     const log: string[] = [];
     const up = updateHostCast(
@@ -452,7 +452,7 @@ describe("restarting a Namespace host's daemon", () => {
       release: () => ({ version: "1.2.3", binaries: {} }),
     });
     expect(line).toBe(
-      "host cast updated to 1.2.3 and its daemon restarted onto it",
+      "host swarm updated to 1.2.3 and its daemon restarted onto it",
     );
     expect(devboxServiceCalls()).toEqual([]);
   });
@@ -518,7 +518,7 @@ describe("what a Namespace host does not support yet", () => {
   });
 
   for (const command of [["view"], ["vnc"], ["vnc", "--stop"], ["shot"]]) {
-    test(`cast hosts ${command.join(" ")} is refused before the box is started or dialed`, async () => {
+    test(`swarm hosts ${command.join(" ")} is refused before the box is started or dialed`, async () => {
       await expect(cast(...command, "box123")).rejects.toThrow("exit 1");
       expect(errors.join("\n")).toContain(MESSAGE);
       expect(fake.argv().filter((a) => a[0] === "ssh")).toEqual([]);
@@ -542,7 +542,7 @@ describe("what a Namespace host does not support yet", () => {
     expect(fake.argv().filter((a) => a[0] === "ssh")).toEqual([]);
   });
 
-  test("cast hosts provision takes the Devbox path: base stack and services over a proxy dial, no systemd or display", async () => {
+  test("swarm hosts provision takes the Devbox path: base stack and services over a proxy dial, no systemd or display", async () => {
     await expect(cast("provision", "box123", "--idle", "30")).rejects.toThrow(
       "exit 1",
     );

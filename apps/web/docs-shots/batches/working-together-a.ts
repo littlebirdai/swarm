@@ -7,7 +7,7 @@ import { CALL_ID, RECAP_SESSION } from "../../lib/acmeWorld/calls";
 
 const D = DECISION_SESSIONS;
 const conv = (id: string) => `/conversation/${id}`;
-/** Full density: every tool call as its own card (a `cast send` as its Message to card), not folded into a receipt. */
+/** Full density: every tool call as its own card (a `swarm send` as its Message to card), not folded into a receipt. */
 const FULL = {
   js: "__inboxStore.getState().updateClientUI({ simple_view: false })",
 };

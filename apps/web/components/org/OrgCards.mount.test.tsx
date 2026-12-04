@@ -8,7 +8,7 @@ import { closeDomWindow } from "../../test-helpers/domGlobals";
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
-  { url: "https://local.codecast.sh/org", pretendToBeVisual: true },
+  { url: "https://local.swarm.littlebird.ai/org", pretendToBeVisual: true },
 );
 for (const key of [
   "window",

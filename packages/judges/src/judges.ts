@@ -1,6 +1,6 @@
 // Codecast judges (docs/architecture/learning-loop.md LL3, LL8): a judge is a
 // model call step of the loop. It lives in the product's repo as
-// .codecast/judges/<name>.md, a small header and the prompt, and reads one
+// .swarm/judges/<name>.md, a small header and the prompt, and reads one
 // moment against the expectations of the projects it names. Its findings are
 // that step's decisions; each cites the expectation it breaks and files as a
 // finding (a signal) carrying the judge's name and version and the moment.

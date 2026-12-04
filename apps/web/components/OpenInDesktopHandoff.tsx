@@ -18,8 +18,8 @@ import {
 import { useTrackedStore } from "../store/inboxStore";
 
 /**
- * When a codecast.sh page is opened in a foreground browser tab and the user
- * owns the desktop app, hand the page off to the app (codecast://open/<path>)
+ * When a swarm.littlebird.ai page is opened in a foreground browser tab and the user
+ * owns the desktop app, hand the page off to the app (swarm://open/<path>)
  * — the Figma/Slack flavor: open immediately, then show the static "Opened in
  * Codecast desktop" screen from index.html (close this tab, or use the browser
  * for this page, or a sticky "always open in browser"). Pure gating lives in

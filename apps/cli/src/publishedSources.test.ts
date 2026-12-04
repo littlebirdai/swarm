@@ -15,8 +15,8 @@ describe("archivePublished", () => {
   test("keeps each version under its own id, commits only what changed, and refuses a mismatched version", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "pubsrc-root-"));
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pubsrc-home-"));
-    fs.mkdirSync(path.join(root, ".codecast/judges"), { recursive: true });
-    const judge = ".codecast/judges/comms.md";
+    fs.mkdirSync(path.join(root, ".swarm/judges"), { recursive: true });
+    const judge = ".swarm/judges/comms.md";
     fs.writeFileSync(path.join(root, judge), "first words\n");
     const v1 = blob(path.join(root, judge));
     const first = archivePublished(
@@ -54,7 +54,7 @@ describe("archivePublished", () => {
     expect(cat(v2)).toBe("second words\n");
 
     const other = fs.mkdtempSync(path.join(os.tmpdir(), "pubsrc-root-"));
-    fs.mkdirSync(path.join(other, ".codecast/judges"), { recursive: true });
+    fs.mkdirSync(path.join(other, ".swarm/judges"), { recursive: true });
     fs.writeFileSync(path.join(other, judge), "third\n");
     expect(() =>
       archivePublished(

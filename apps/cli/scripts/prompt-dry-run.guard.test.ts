@@ -1,5 +1,5 @@
-// The guard `cast` of the prompt dry run (prompt-dry-run-bin/cast), run as a
-// subprocess with no network and a fake real `cast`: the served-read cassette
+// The guard `swarm` of the prompt dry run (prompt-dry-run-bin/swarm), run as a
+// subprocess with no network and a fake real `swarm`: the served-read cassette
 // (docs/architecture/evals-home.md 2.6), read and write classification, help,
 // and what calls.log records. The harness itself is tested in the
 // prompt-dry-run.*.guard.test.ts files beside this one.
@@ -97,7 +97,7 @@ describe("guard cast: served reads", () => {
     expect(r.code).toBe(1);
     expect(r.out).toBe("");
     expect(r.err).toContain(
-      "dry run: 'cast brief --since 1d' is frozen for this replay and was not captured",
+      "dry run: 'swarm brief --since 1d' is frozen for this replay and was not captured",
     );
     expect(w.log()).toContain("UNSERVED brief --since 1d");
     expect(w.cast("trigger", "show", "tr-1").code).toBe(1);
@@ -108,7 +108,7 @@ describe("guard cast: served reads", () => {
     );
   });
 
-  test("a read nothing froze goes to the real cast with the real state dir", () => {
+  test("a read nothing froze goes to the real swarm with the real state dir", () => {
     const w = world({ frozen: ["brief"] });
     const r = w.cast("read", "jx7abcd", "1:5");
     expect(r).toMatchObject({
@@ -348,12 +348,12 @@ describe("guard cast: served reads", () => {
     expect(r).toMatchObject({
       code: 1,
       out: "",
-      err: "error: unknown command 'roles'\nRun 'cast org --help' for the list of commands.\n",
+      err: "error: unknown command 'roles'\nRun 'swarm org --help' for the list of commands.\n",
     });
     expect(w.log()).toContain("UNKNOWN org roles --team T");
     // An alias resolves to its group: `ws frob` is unknown under workspace.
     expect(w.cast("ws", "frob").err).toContain(
-      "error: unknown command 'frob'\nRun 'cast workspace --help'",
+      "error: unknown command 'frob'\nRun 'swarm workspace --help'",
     );
     expect(w.log()).toContain("UNKNOWN ws frob");
     // The real CLI was asked for its tree, once, and never ran these words.
@@ -365,7 +365,7 @@ describe("guard cast: served reads", () => {
     expect(w.cast("ct", "show", "ct-1")).toMatchObject({
       code: 1,
       out: "",
-      err: "error: unknown command 'ct'\nRun 'cast --help' for the list of commands.\n",
+      err: "error: unknown command 'ct'\nRun 'swarm --help' for the list of commands.\n",
     });
     expect(w.log()).toContain("UNKNOWN ct show ct-1");
     w.cast("pl");
@@ -373,7 +373,7 @@ describe("guard cast: served reads", () => {
     expect(w.real()).toEqual(["agent-context --json"]);
   });
 
-  test("a group that runs something bare takes the word: cast sync <word> would upload, so it is REFUSED", () => {
+  test("a group that runs something bare takes the word: swarm sync <word> would upload, so it is REFUSED", () => {
     const w = world();
     for (const argv of [
       ["sync", "foo"],

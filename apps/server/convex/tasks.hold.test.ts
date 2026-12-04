@@ -80,7 +80,7 @@ describe("the hold (the-line.md L5)", () => {
     );
     // The session is never told to answer the person's decision itself.
     expect(refused).not.toContain("decide answer");
-    expect(refused).toContain("cast task dep ct-1 --blocked-by sd-211");
+    expect(refused).toContain("swarm task dep ct-1 --blocked-by sd-211");
     expect((await task()).status).toBe("in_review");
     expect(await comments()).toHaveLength(0);
   });

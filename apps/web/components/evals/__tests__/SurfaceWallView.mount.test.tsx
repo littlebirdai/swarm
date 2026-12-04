@@ -13,7 +13,7 @@ import { HOME_NOW, homeFixture, quietHomeFixture } from "../__fixtures__/home";
 setDefaultTimeout(60_000);
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals",
+  url: "https://local.swarm.littlebird.ai/evals",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({

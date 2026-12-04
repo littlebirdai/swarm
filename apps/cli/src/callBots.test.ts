@@ -31,7 +31,7 @@ function fakePost(rows: MeetingBotRow[]) {
   return { post, calls };
 }
 
-describe("cast call join", () => {
+describe("swarm call join", () => {
   test("from a session the meeting feeds it, unless --no-feed", async () => {
     const { post, calls } = fakePost([]);
     await runCallJoin(
@@ -57,7 +57,7 @@ describe("cast call join", () => {
   });
 });
 
-describe("cast call leave", () => {
+describe("swarm call leave", () => {
   test("with no id it takes out the only bot still going", async () => {
     const { post, calls } = fakePost([
       bot("aaaa1111-x", "ended"),

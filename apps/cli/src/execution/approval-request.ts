@@ -28,7 +28,7 @@ const protectedPaths = new Set([
   ".git",
   ".claude",
   ".codex",
-  ".codecast",
+  ".swarm",
   ".husky",
   ".mcp.json",
   ".envrc",

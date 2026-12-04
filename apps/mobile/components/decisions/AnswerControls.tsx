@@ -137,7 +137,7 @@ export function appAnswerLook(t: Palette): AnswerLook {
   };
 }
 
-const pageUrl = (slug: string) => `https://codecast.sh/a/${slug}`;
+const pageUrl = (slug: string) => `https://swarm.littlebird.ai/a/${slug}`;
 
 export function AnswerControls({
   decisionId,

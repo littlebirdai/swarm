@@ -71,7 +71,7 @@ describe("chunk headers", () => {
     expect(h).toContain("where you are Ember");
     expect(h).toContain("They named you, so answer");
     expect(h).not.toContain("waited while you worked");
-    expect(h).toContain("cast call hold");
+    expect(h).toContain("swarm call hold");
   });
 
   test("the context lane says nobody named the agent and what waited", () => {
@@ -102,7 +102,7 @@ describe("chunk headers", () => {
     const b = huddleFeedBriefing({ name: "Ember", label: "this huddle" });
     expect(b).toContain("In the room you are Ember");
     expect(b).toContain("this huddle");
-    expect(b).toContain("cast call hold");
+    expect(b).toContain("swarm call hold");
   });
 
   test("every feed offers the pass, since a turn cannot end without words", () => {
@@ -188,7 +188,7 @@ describe("full brief cadence", () => {
     });
     expect(ask).toContain("you are Ember");
     expect(ask).toContain("They named you");
-    expect(ask).not.toContain("cast call hold");
+    expect(ask).not.toContain("swarm call hold");
   });
 });
 
@@ -234,7 +234,7 @@ describe("the call's board in the huddle framing", () => {
   });
   test("with no board yet the full brief says how to get it, and a short header names no doc", () => {
     expect(ownRoomChunkHeader({ ...base, full: true })).toContain(
-      "cast call board",
+      "swarm call board",
     );
     expect(ownRoomChunkHeader({ ...base, full: false })).not.toContain("doc:");
   });

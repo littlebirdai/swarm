@@ -8,7 +8,7 @@
  * behind the same envelope of an allowed origin and the daemon's persisted
  * loopback token (authorizeLocalRequest). The web's "open tab" link resolves
  * this server through the existing get_terminal_endpoint discovery, then asks
- * it to focus the tab a `cast browser` row printed (tabId.ts). Loopback-only by
+ * it to focus the tab a `swarm browser` row printed (tabId.ts). Loopback-only by
  * construction, which IS the "same machine" test: a viewer on another machine
  * reaches their own daemon, whose browsers have no such tab, and gets a clean
  * 404 to fall back on.
@@ -313,7 +313,7 @@ function ownerOf(fields: {
 }
 
 /**
- * The same raise for a CLI that keeps working afterwards (`cast browser
+ * The same raise for a CLI that keeps working afterwards (`swarm browser
  * login`). The raise must have LANDED before the next engine call: the focus
  * guard (focusGuard.ts) reads who is frontmost before each call and hands
  * focus back if the managed Chrome took it during the call — an async raise

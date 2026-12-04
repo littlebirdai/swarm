@@ -22,12 +22,12 @@ import { scheduleLiveActivityRefresh } from "./lib/liveActivityRefresh";
 import { canAccessConversation } from "./lib/access";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 
-// The pinned thread state (cast state via /cli/sessions/state). The agent writes
+// The pinned thread state (swarm state via /cli/sessions/state). The agent writes
 // its own standing "where does this stand?" line here and rewrites it as the
 // work moves; the human reads it pinned above the composer and truncated on the
 // inbox card, instead of reading back through the thread.
 //
-// Empty text is a CLEAR, so `cast state ""` and `cast state clear` land on the
+// Empty text is a CLEAR, so `swarm state ""` and `swarm state clear` land on the
 // same path. We stamp message_count alongside the text because that gap — not
 // the clock — is what tells the reader how far the thread has moved since the
 // agent last vouched for this (see packages/sessions/src/threadState).
@@ -35,7 +35,7 @@ import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 // through the store's generic patchConversation rail instead, so the panel
 // disappears on click without waiting for a round-trip.
 // Access: the runner or the second-party owner — same rule as cliRenameSession.
-// The one write path for a pinned thread state (`cast state`, and the brief
+// The one write path for a pinned thread state (`swarm state`, and the brief
 // edit that mirrors a role's first line, orgRoles.performBriefEdit). `text`
 // is already normalized by the caller.
 /** A station's json result as sent: kept only when it parses and fits. */
@@ -63,7 +63,7 @@ export async function performSetThreadState(
   if (conv.shared_blocker_id) await detachSharedBlocker(ctx, conv, Date.now());
   const at = await writeThreadState(ctx, conv, text, status, result);
   // A `blocked` declaration from a HIDDEN session is a claim on the user's
-  // eyes — the same claim `cast trigger complete --needs-attention` makes,
+  // eyes — the same claim `swarm trigger complete --needs-attention` makes,
   // cleared the same way (agentTasks.completeTaskRun). If the session is
   // still stashed when the agent declares blocked, nobody is watching by
   // definition (a human send un-stashes at enqueue), so the machine woke it
@@ -177,7 +177,7 @@ export const setThreadState = mutation({
   },
 });
 
-// Read side of the same field (cast state / cast state show <session>). Same
+// Read side of the same field (swarm state / swarm state show <session>). Same
 // access rule as the write: a session you run or own.
 export const getThreadState = query({
   args: {

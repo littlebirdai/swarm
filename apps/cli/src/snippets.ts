@@ -16,7 +16,7 @@
 // runs `program.parse()` on import, so daemon.ts cannot import from it. The
 // messaging snippet in particular has to be installable from the daemon's own
 // startup, so memory-enabled daemons distribute it onto their machine's
-// CLAUDE.md autonomously after a self-update — without a `cast` command running.
+// CLAUDE.md autonomously after a self-update — without a `swarm` command running.
 
 import { writeHarnessFile } from "./harness.js";
 import * as os from "os";
@@ -108,7 +108,7 @@ export function getSnippetTargets(
     // with a planted file), not by the gemini entry. Cursor drops out here too — its registry entry declares only a
     // project-level rules dir, because the user-level ~/.cursor/rules/*.mdc
     // this function used to emit was never loaded by Cursor (ecosystem
-    // research); `cast uninstall` keeps its own legacy list to clean those up.
+    // research); `swarm uninstall` keeps its own legacy list to clean those up.
     const declared = descriptor.agentFileTargets?.instructionFile?.user;
     if (!declared) continue;
 
@@ -162,7 +162,7 @@ export function getProjectSnippetTargets(
  *
  * A file whose content already matches is left alone — not rewritten with the
  * same bytes. `refreshEnabledSnippets` (index.ts) reinstalls every enabled
- * section at once, and it runs on `cast update`, on `cast restart`, and on
+ * section at once, and it runs on `swarm update`, on `swarm restart`, and on
  * daemon boot after a self-update — so a machine that changed nothing would
  * still rewrite up to ten sections across up to three files. Each write moves
  * the mtime, which wakes every watcher on it: editors, the agents reading
@@ -181,13 +181,20 @@ function sectionFs(
   what = `section:${snippetByEndMarker(spec.endMarker)?.slug ?? "references"}`,
 ): typeof nodeFs {
   return {
-    readFile: (p) => nodeFs.readFile(p),
+    readFile: (p) => {
+      const text = nodeFs.readFile(p);
+      return text === null ? null : renameLegacySectionMarkers(text);
+    },
     exists: (p) => nodeFs.exists(p),
     mkdir: (p) => nodeFs.mkdir(p),
     writeFile: (p, text) => {
       writeHarnessFile(p, text, what);
     },
   };
+}
+
+export function renameLegacySectionMarkers(text: string): string {
+  return text.replace(/<!-- \/codecast-/g, "<!-- /swarm-");
 }
 
 export function installSectionToFile(
@@ -246,7 +253,7 @@ export function writeOwnedSection(
 // ------------------------------------------------------- what actually lands
 //
 // Both writers pass their body through here, so every install path on the
-// machine — `cast install`, the wizard, the daemon's refresh after a self
+// machine — `swarm install`, the wizard, the daemon's refresh after a self
 // update, the capability driver — writes the same two things
 // without knowing about either: this binary's version stamped above the end
 // marker, and the stub form when the machine is in stub mode.
@@ -254,11 +261,11 @@ export function writeOwnedSection(
 // Keyed off the end marker rather than a slug because the writers are handed
 // specs. The shared "Referencing objects" section belongs to no catalog entry;
 // it gets the stamp and stays full, which is right — it is nineteen lines and
-// serves no `cast guide` topic of its own.
+// serves no `swarm guide` topic of its own.
 
 /**
  * The body one write puts on disk: full or stub per `guidanceMode()`, with the
- * running cast version stamped in.
+ * running swarm version stamped in.
  */
 export function renderSection(spec: SectionSpec, snippet: string): string {
   const descriptor = snippetByEndMarker(spec.endMarker);
@@ -278,7 +285,7 @@ export function renderSection(spec: SectionSpec, snippet: string): string {
  * a stub machine back to full sections on the next refresh. The mode is a
  * plain preference; it does not need the token.
  *
- * Default is `full` until `cast decide` settles it (ct-49544).
+ * Default is `full` until `swarm decide` settles it (ct-49544).
  */
 export function guidanceMode(): GuidanceMode {
   try {
@@ -293,7 +300,7 @@ export function guidanceMode(): GuidanceMode {
 
 // ---------------------------------------------- is the installed text current
 //
-// The stamp makes a CLAUDE.md self-describing, so `cast doctor` can answer a
+// The stamp makes a CLAUDE.md self-describing, so `swarm doctor` can answer a
 // question it could not before: does the guidance an agent reads on this
 // machine still match the binary that will run the commands? Drift is decided
 // on the text; the stamp is what names the release that wrote the drifted copy,
@@ -311,7 +318,7 @@ export interface GuidanceSectionStatus {
   /** Which instruction file this row is about. */
   file: string;
   state: "current" | "stale" | "missing";
-  /** The cast version stamped in the installed section; null before stamps. */
+  /** The swarm version stamped in the installed section; null before stamps. */
   stamp: string | null;
 }
 

@@ -357,9 +357,9 @@ const VIGNETTES: Record<string, (t: Tone) => ReactNode> = {
         /cast-<span className="animate-pulse">▍</span>
       </div>
       {[
-        ["/cast-pickup", "start where the team left off"],
-        ["/cast-handoff", "package work for the next session"],
-        ["/cast-ship", "see a PR through to merge"],
+        ["/swarm-pickup", "start where the team left off"],
+        ["/swarm-handoff", "package work for the next session"],
+        ["/swarm-ship", "see a PR through to merge"],
       ].map(([cmd, what], i) => (
         <div
           key={cmd}
@@ -424,7 +424,7 @@ const VIGNETTES: Record<string, (t: Tone) => ReactNode> = {
       <div className="flex items-center gap-1.5 border-b border-sol-border/60 px-2 py-1">
         <Lock className="h-2.5 w-2.5 text-sol-text-dim" />
         <span className="truncate">
-          codecast.sh/a/<span className={t.text}>weekly-errors</span>
+          swarm.littlebird.ai/a/<span className={t.text}>weekly-errors</span>
         </span>
         <span className="ml-auto text-sol-text-dim">v3</span>
       </div>

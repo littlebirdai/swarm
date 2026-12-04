@@ -1,5 +1,5 @@
 // Live data on published pages, CLI half: reading a bundle's cast-data.json
-// into the publish payload, and `cast publish data` (the owner's queries,
+// into the publish payload, and `swarm publish data` (the owner's queries,
 // their audit text and current rows, so an agent can verify a dashboard).
 
 import * as fs from "node:fs";
@@ -111,7 +111,7 @@ export async function runPublishData(
   if (!queries.length) {
     console.log(
       fmt.muted(
-        `  No live queries. Add ${PAGE_DATA_FILE} at the bundle root (cast guide publish, Dashboards).`,
+        `  No live queries. Add ${PAGE_DATA_FILE} at the bundle root (swarm guide publish, Dashboards).`,
       ),
     );
     return;
@@ -177,7 +177,7 @@ export function jsonText(text: string, flag: string): string {
   return text;
 }
 
-/** `cast publish state <target> [collection]`: the page's collections and their rows, after one optional write. */
+/** `swarm publish state <target> [collection]`: the page's collections and their rows, after one optional write. */
 export async function runPublishState(
   deps: PublishDeps,
   target: string,
@@ -208,7 +208,7 @@ export async function runPublishState(
   if (!collections.length) {
     console.log(
       fmt.muted(
-        `  No state. Declare collections under "state" in ${PAGE_DATA_FILE} (cast guide publish, Page state).`,
+        `  No state. Declare collections under "state" in ${PAGE_DATA_FILE} (swarm guide publish, Page state).`,
       ),
     );
     return;
@@ -245,7 +245,7 @@ export async function runPublishState(
   if (!agents.watching)
     console.log(
       fmt.muted(
-        `  No session watches this page. cast publish watch ${result.slug} wakes this one on each change.`,
+        `  No session watches this page. swarm publish watch ${result.slug} wakes this one on each change.`,
       ),
     );
   for (const w of watches)

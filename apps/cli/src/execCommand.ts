@@ -60,7 +60,7 @@ export interface ResolveExecPromptDeps {
 /**
  * Prompt from args, `-` (stdin body), or a piped stdin when no arg was given.
  * When a prompt arg is present AND stdin is piped, the child inherits stdin so
- * `cat file | cast exec "summarize"` works the way `claude -p` does.
+ * `cat file | swarm exec "summarize"` works the way `claude -p` does.
  */
 export function resolveExecPrompt(
   parts: string[],
@@ -206,7 +206,7 @@ function runChild(
       const output = chunks.join("");
       if (timedOut) {
         process.stderr.write(
-          `cast exec: timed out after ${opts.timeoutMs}ms\n`,
+          `swarm exec: timed out after ${opts.timeoutMs}ms\n`,
         );
         resolve({ code: 124, output });
         return;
@@ -412,7 +412,7 @@ async function loadDefinition(
     { read: true },
   );
   if (!def) {
-    console.error(`No agent definition named "${name}". See: cast agent ls`);
+    console.error(`No agent definition named "${name}". See: swarm agent ls`);
     process.exit(1);
   }
   return def as AgentDefinitionSpec;
@@ -432,7 +432,7 @@ async function loadChain(
     { read: true },
   );
   if (!res?.chain) {
-    console.error(`No chain named "${name}". See: cast agent chains`);
+    console.error(`No chain named "${name}". See: swarm agent chains`);
     process.exit(1);
   }
   if (res.missing?.length) {
@@ -465,7 +465,7 @@ export interface ChainRunOptions {
 /** Run a chain: each step's captured output feeds the next step's template.
  *  Progress goes to stderr, the last step's output (or the JSON envelope when
  *  the output format is json) to stdout. Returns the exit code. Shared by
- *  `cast exec --chain` and `cast agent run`.
+ *  `swarm exec --chain` and `swarm agent run`.
  *
  *  the-line.md L7: the chain is also a run. The compiled graph is upserted,
  *  a run is created (bound with --task or --plan, spawner = this session),
@@ -480,7 +480,9 @@ export async function runChain(
 ): Promise<number> {
   const { chain, definitions } = await loadChain(deps, chainName);
   if (!task) {
-    console.error(`Give the chain a task: cast exec --chain ${chain.name} "…"`);
+    console.error(
+      `Give the chain a task: swarm exec --chain ${chain.name} "…"`,
+    );
     return 1;
   }
   const say = (line: string) => {
@@ -520,7 +522,7 @@ export async function runChain(
       await run?.finish(nodeId, "failed", (err as Error).message);
       return 1;
     }
-    for (const w of launch.warnings) process.stderr.write(`cast exec: ${w}\n`);
+    for (const w of launch.warnings) process.stderr.write(`swarm exec: ${w}\n`);
     if (opts.dryRun) {
       console.log(
         `# step ${i + 1}/${chain.steps.length} ${step.agent}\n${formatPrintCommand(launch.binary, launch.binaryArgs)}`,
@@ -629,7 +631,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
     )
     .option(
       "--as <definition>",
-      "Run as a named agent definition (cast agent ls); explicit flags override it",
+      "Run as a named agent definition (swarm agent ls); explicit flags override it",
     )
     .option(
       "--chain <name>",
@@ -749,7 +751,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
 
       const dir = options.dir
         ? path.resolve(String(options.dir).replace(/^~/, os.homedir()))
-        : process.env.CODECAST_CWD || process.cwd();
+        : process.env.SWARM_CWD || process.cwd();
       if (!fs.existsSync(dir)) {
         console.error(`Directory not found: ${dir}`);
         process.exit(1);
@@ -802,7 +804,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
             "claude",
           );
           for (const w of launch.warnings)
-            process.stderr.write(`cast exec: ${w}\n`);
+            process.stderr.write(`swarm exec: ${w}\n`);
           if (!path.isAbsolute(launch.binary) && !whichBin(launch.binary)) {
             console.error(
               `${launch.binary} not found on PATH. Install the ${AGENT_CLIENTS[launch.agent].displayName} CLI, or pick another --agent.`,
@@ -846,7 +848,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
         }
         if (prompts.length === 0) {
           console.error(
-            'Give one or more prompts: cast exec -j 4 "a" "b"   or   cast exec -j 4 - - <<\'EOF\' … --- … EOF',
+            'Give one or more prompts: swarm exec -j 4 "a" "b"   or   swarm exec -j 4 - - <<\'EOF\' … --- … EOF',
           );
           process.exit(1);
         }
@@ -871,7 +873,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
                 note: say,
               },
             )
-          : unrecordedRun("not signed in; run cast auth", say);
+          : unrecordedRun("not signed in; run swarm auth", say);
         await run.node("fanout", "completed", { outcome: "success" });
         const sem = countingSemaphore(jobs);
         const results = await Promise.all(
@@ -957,7 +959,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
       }
       if (!prompt) {
         console.error(
-          "Give a prompt: cast exec \"…\"   or   cast exec - <<'EOF' … EOF",
+          "Give a prompt: swarm exec \"…\"   or   swarm exec - <<'EOF' … EOF",
         );
         process.exit(1);
       }
@@ -975,7 +977,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
         process.exit(result.code);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        console.error(`cast exec failed: ${msg}`);
+        console.error(`swarm exec failed: ${msg}`);
         process.exit(1);
       }
     });

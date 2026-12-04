@@ -12,7 +12,7 @@ import { navActiveId, navLabelOfPath, navRow, type NavId } from "./navRegistry";
 
 /** The window event the Modern rail listens for to open its More level: the
  *  "More" crumb above a page that lives there. */
-export const RAIL_MORE_EVENT = "codecast:rail-more";
+export const RAIL_MORE_EVENT = "swarm:rail-more";
 
 /** One crumb. A crumb with no `href` is a place with no page of its own:
  *  `more` opens the rail's More level instead. */

@@ -1,4 +1,4 @@
-// A `cast decide` drawn where it is named: alone on its line (`sd-N`), or
+// A `swarm decide` drawn where it is named: alone on its line (`sd-N`), or
 // docked above the composer of the session that asked it while it waits. The
 // web draws the same card in both places (DecisionCompactCard,
 // SessionDecisionCard): the question, who is asking, the reasoning, the
@@ -154,7 +154,7 @@ export function DecisionCard({
   // Docked above the composer, the card keeps the transcript in view: the
   // question and one-line answers; the reasoning and every other kind of
   // answer are a tap away on the decision's screen.
-  // A permission ask (`cast decide --run`): the question and Yes / Not now,
+  // A permission ask (`swarm decide --run`): the question and Yes / Not now,
   // Yes marked with the fingerprint it confirms with, as on the web
   // (components/conversation/PermissionAsk), with the terminal line at its foot.
   if (docked && row.run && !settledOf(row)) {

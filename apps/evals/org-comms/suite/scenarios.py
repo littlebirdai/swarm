@@ -26,7 +26,7 @@ Workers you spawned: jx2 (inbox-provider limits research), jx3 (send scheduler),
 LIVE = """Other live sessions: jx4 (sibling under jx0: compiling the list of warmed domains), jx5 (sibling under jx0: warming new sending domains), jx7 (under @infra: mail relay config), jx9 (under @growth: list targeting)."""
 
 TOOLS = """What you can do (pick any number, or nothing):
-- send <session id>: cast send, starts a turn in that session
+- send <session id>: swarm send, starts a turn in that session
 - role_wake <@handle>: message a role's standing session
 - task_comment <task or area>: write on a task, which its followers read when they look
 - pinned_state: update your own pinned state (one line others read)

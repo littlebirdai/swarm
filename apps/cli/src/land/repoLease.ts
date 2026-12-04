@@ -1,6 +1,6 @@
 // The server's lease on a repository's before-merge deploys through the push
 // that lands them (convex repoLeases.ts), from any machine: the Merge station
-// holds it from its first before-merge step to the landed sha, and `cast ship
+// holds it from its first before-merge step to the landed sha, and `swarm ship
 // checkout` from its first before-push deploy to its push. A holder renews it
 // every minute; a holder that dies frees it within the lease's ten minutes.
 //

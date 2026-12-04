@@ -237,7 +237,7 @@ describe("declaration and registry", () => {
     ).toHaveLength(2000);
     expect(pageUsesData("<cast-chart query=x>")).toBe(true);
     expect(pageUsesData('<span data-cast-data="spend">')).toBe(true);
-    expect(pageUsesData("<p>cast data</p>")).toBe(false);
+    expect(pageUsesData("<p>swarm data</p>")).toBe(false);
   });
 });
 

@@ -295,9 +295,9 @@ describe("bridge host auth", () => {
       fs.writeFileSync(
         file,
         bridgeHostPlistXml(
-          "sh.codecast.bridge-host.41729",
+          "ai.littlebird.swarm.bridge-host.41729",
           ["/a b/bun", "/x&y/main.ts", "browser", "bridge-host"],
-          { PATH: "/bin:/usr/bin", CODECAST_DIR: "/tmp/<odd> & dir" },
+          { PATH: "/bin:/usr/bin", SWARM_DIR: "/tmp/<odd> & dir" },
           "/tmp/log path.log",
         ),
       );
@@ -309,7 +309,7 @@ describe("bridge host auth", () => {
         ),
       );
       expect(json.ProgramArguments[1]).toBe("/x&y/main.ts");
-      expect(json.EnvironmentVariables.CODECAST_DIR).toBe("/tmp/<odd> & dir");
+      expect(json.EnvironmentVariables.SWARM_DIR).toBe("/tmp/<odd> & dir");
       expect(json.ProcessType).toBe("Interactive");
       expect(json.KeepAlive).toBe(false);
     },
@@ -592,7 +592,7 @@ describe("bridge host as a CDP endpoint", () => {
       url: "https://agent.example/",
     });
 
-    // The HTTP face is the whole browser (cast browser tabs --all reads it), flagged.
+    // The HTTP face is the whole browser (swarm browser tabs --all reads it), flagged.
     const raw = await (
       await fetch(`http://127.0.0.1:${h.port}/json/list?token=${TOKEN}`)
     ).json();
@@ -1069,7 +1069,7 @@ describe("bridge host as a CDP endpoint", () => {
     const h = await freshHost();
     const ext = await new FakeExtension([]).connect(h.port);
     const conn = await CdpConnection.fromPort(cdpEndpoint(h.port));
-    const group = { title: "cast smoke", color: "blue" };
+    const group = { title: "swarm smoke", color: "blue" };
     const created = await conn.send("Target.createTarget", {
       url: "https://a.example/",
       background: true,
@@ -1474,9 +1474,9 @@ describe("bridge host guardrails", () => {
 
   test("a session's allowlist refuses an off-list navigate and blanks an off-list landing", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-guard-"));
-    fs.mkdirSync(path.join(dir, ".codecast"));
+    fs.mkdirSync(path.join(dir, ".swarm"));
     fs.writeFileSync(
-      path.join(dir, ".codecast", "workspace.toml"),
+      path.join(dir, ".swarm", "workspace.toml"),
       `[browser]\nallow = ["*.example.com"]\n`,
     );
     const h = await freshHost();
@@ -1555,7 +1555,7 @@ describe("the bridge's default port", () => {
     expect(a).toBeGreaterThanOrEqual(REMOTE_BRIDGE_PORT_BASE);
     expect(a).toBeLessThan(BRIDGE_DEFAULT_PORT);
   });
-  test("CAST_BRIDGE_PORT wins everywhere", () => {
-    expect(defaultPort({ CAST_BRIDGE_PORT: "47311" }, true, 501)).toBe(47311);
+  test("SWARM_BRIDGE_PORT wins everywhere", () => {
+    expect(defaultPort({ SWARM_BRIDGE_PORT: "47311" }, true, 501)).toBe(47311);
   });
 });

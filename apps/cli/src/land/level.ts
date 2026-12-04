@@ -378,7 +378,7 @@ export async function levelCheckout(
     (await gitTry(root, [
       "update-ref",
       "-m",
-      `cast land level ${from.slice(0, 9)} -> ${to.slice(0, 9)}`,
+      `swarm land level ${from.slice(0, 9)} -> ${to.slice(0, 9)}`,
       branch,
       to,
       from,

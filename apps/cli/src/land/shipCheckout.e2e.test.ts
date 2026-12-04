@@ -1,7 +1,7 @@
 // End to end: a shared checkout with several sessions' uncommitted work, an
 // upstream that moved, a credential file, a session still mid-turn and a
 // writer typing into the tree while the ship runs. Real git, a bare origin,
-// fake transcripts in an isolated CODECAST_DIR and HOME.
+// fake transcripts in an isolated SWARM_DIR and HOME.
 
 import {
   afterAll,
@@ -35,7 +35,7 @@ beforeAll(() => {
   for (const [k, v] of Object.entries({
     ...ENV,
     HOME: sandbox,
-    CODECAST_DIR: path.join(sandbox, ".codecast"),
+    SWARM_DIR: path.join(sandbox, ".swarm"),
   })) {
     saved[k] = process.env[k];
     process.env[k] = v;
@@ -68,7 +68,7 @@ function world(files: Record<string, string>, ship: string) {
   sh(seed, "init", "-q", "-b", "main");
   for (const [f, t] of Object.entries({
     ...files,
-    ".codecast/workspace.toml": ship,
+    ".swarm/workspace.toml": ship,
     ".gitignore": "node_modules/\n",
   }))
     write(seed, f, t);
@@ -97,7 +97,7 @@ function world(files: Record<string, string>, ship: string) {
   const other = path.join(root, "other");
   sh(shared, "remote", "set-head", "origin", "main");
   // Each world its own state dir: the sync ledger store is cached per path.
-  process.env.CODECAST_DIR = path.join(root, ".codecast");
+  process.env.SWARM_DIR = path.join(root, ".swarm");
   return {
     shared,
     other,
@@ -125,7 +125,7 @@ function transcript(
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${sessionId}.jsonl`);
   fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
-  const ledgerFile = path.join(process.env.CODECAST_DIR!, "sync-ledger.json");
+  const ledgerFile = path.join(process.env.SWARM_DIR!, "sync-ledger.json");
   fs.mkdirSync(path.dirname(ledgerFile), { recursive: true });
   const ledger = fs.existsSync(ledgerFile)
     ? JSON.parse(fs.readFileSync(ledgerFile, "utf-8"))
@@ -148,7 +148,7 @@ function transcript(
   };
   fs.writeFileSync(ledgerFile, JSON.stringify(ledger));
   if (status) {
-    const statusDir = path.join(process.env.CODECAST_DIR!, "agent-status");
+    const statusDir = path.join(process.env.SWARM_DIR!, "agent-status");
     fs.mkdirSync(statusDir, { recursive: true });
     fs.writeFileSync(
       path.join(statusDir, `${sessionId}.json`),
@@ -202,7 +202,7 @@ const said = (text: string, ms: number) => ({
 
 const DIRECT = `[ship]\nmode = "direct"\ncheck = "test ! -e BROKEN"\ntests = false\n\n[[ship.deploy]]\nname = "backend"\nwhen = ["server/**"]\nrun = "git rev-parse HEAD > ../deployed-at && test -z \\"$(git log origin/main..HEAD --format=%s | grep -v . )\\""\nstage = "before_push"\n`;
 
-describe("cast ship checkout, direct mode", () => {
+describe("swarm ship checkout, direct mode", () => {
   test("ships two sessions' work as two commits onto a moved upstream, holds credentials, keeps a live writer's edits", async () => {
     const w = world(
       {
@@ -631,7 +631,7 @@ describe("cast ship checkout, direct mode", () => {
   });
 });
 
-describe("cast ship checkout, pr mode", () => {
+describe("swarm ship checkout, pr mode", () => {
   test("pushes a branch, opens the pull request, and leaves the checkout's files and branch alone", async () => {
     const w = world(
       { "a.ts": "1\n" },
@@ -669,7 +669,7 @@ describe("cast ship checkout, pr mode", () => {
   });
 });
 
-describe("cast ship checkout, upstream moves mid-ship", () => {
+describe("swarm ship checkout, upstream moves mid-ship", () => {
   test("a push rejected because upstream moved replays onto it, levels again, and lands", async () => {
     const race = `[ship]\nmode = "direct"\ncheck = "true"\ntests = false\n\n[[ship.deploy]]\nname = "race"\nrun = "cd ../other && echo raced > raced.ts && git add raced.ts && git -c user.name=t -c user.email=t@t commit -qm 'raced in' && git push -q origin main"\nstage = "before_push"\n`;
     const w = world({ "a.ts": "1\n" }, race);

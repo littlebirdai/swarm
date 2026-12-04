@@ -57,7 +57,7 @@ export default function AccountsScreen() {
         {loaded && devices.length === 0 && (
           <RNText style={styles.empty}>
             No machine is reporting accounts. Start codecast on your computer
-            (`cast start`) and they appear here.
+            (`swarm start`) and they appear here.
           </RNText>
         )}
         {devices.map((d) => (

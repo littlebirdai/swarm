@@ -21,7 +21,7 @@ import { shareRedemption } from "@/lib/share-link-open";
 import { useMutation } from "convex/react";
 
 /**
- * The in-app half of codecast.sh/share links:
+ * The in-app half of swarm.littlebird.ai/share links:
  *
  *   /share/<token>          → the session screen
  *   /share/message/<token>  → the session screen, scrolled to the message

@@ -160,7 +160,7 @@ export function buildSim(now: number): FixtureState["sim"] {
     });
   }
   sessions.push({
-    id: "codecast-sim-legacy-1",
+    id: "swarm-sim-legacy-1",
     argv: [],
     gitHead: null,
     dirty: false,

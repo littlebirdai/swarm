@@ -252,7 +252,7 @@ export function DocListContent() {
 
   // Source filtering applied before other filters.
   // The default view is the human's shelf: docs a person created, plus
-  // anything pinned. Docs agents deliberately filed (plan bodies, cast doc
+  // anything pinned. Docs agents deliberately filed (plan bodies, swarm doc
   // create) sit behind Agent-internal; docs machinery collected (session
   // extracts, file syncs, imports) behind Mined — the same split the tasks
   // board makes between agent work and triage suggestions. "all" shows

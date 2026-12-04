@@ -228,7 +228,7 @@ export function isHarnessScratch(where: {
 }
 
 /**
- * The session a commit's `Codecast-Session` trailer names, when the claim
+ * The session a commit's `Swarm-Session` trailer names, when the claim
  * holds up.
  *
  * The trailer is text anyone who can push may write, so it links only a

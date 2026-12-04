@@ -25,7 +25,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useAction } from "convex/react";
 import { api } from "@swarm/convex/convex/_generated/api";
-import { CODECAST_BASE_URL, sharePath } from "@swarm/entities";
+import { SWARM_BASE_URL, sharePath } from "@swarm/entities";
 import { localTimeZone } from "@swarm/time";
 import {
   WEEK_DAY_NAMES,
@@ -300,7 +300,7 @@ function CardPanel({
   };
   const shown = publicWeekCard(card.stats, opts);
   const url = card.share_token
-    ? `${CODECAST_BASE_URL}${sharePath("card", card.share_token)}`
+    ? `${SWARM_BASE_URL}${sharePath("card", card.share_token)}`
     : null;
   const setOpt = (patch: Partial<typeof opts>) =>
     useInboxStore.getState().setWeeklyCardOptions(card._id, patch);
@@ -325,7 +325,7 @@ function CardPanel({
         onPress: () => {
           const token = crypto.randomUUID();
           useInboxStore.getState().setObjectShareLink("card", card._id, token);
-          openSheet(`${CODECAST_BASE_URL}${sharePath("card", token)}`);
+          openSheet(`${SWARM_BASE_URL}${sharePath("card", token)}`);
         },
       },
     ]);

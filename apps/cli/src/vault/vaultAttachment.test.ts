@@ -69,7 +69,7 @@ async function mint(id: string): Promise<string> {
 
 beforeAll(async () => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "vault-attach-"));
-  configDir = path.join(base, ".codecast");
+  configDir = path.join(base, ".swarm");
 
   const root = path.join(base, "vault");
   fs.mkdirSync(path.join(root, "notes"), { recursive: true });

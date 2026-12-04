@@ -43,7 +43,7 @@ describe("parseManifestText — Manifest A (minimal)", () => {
   });
 });
 
-describe("parseManifestText — Manifest B (typical codecast-like)", () => {
+describe("parseManifestText — Manifest B (typical swarm-like)", () => {
   const toml = `
 [setup]
 copy = [".env", ".env.local"]
@@ -331,7 +331,7 @@ describe("[vault]", () => {
   test("a bad line is refused naming its env var and the rule it broke, never quoting the value side", () => {
     const refusal = (toml: string) => {
       try {
-        parseManifestText(toml, "/r/.codecast/workspace.toml");
+        parseManifestText(toml, "/r/.swarm/workspace.toml");
       } catch (e) {
         expect(e).toBeInstanceOf(ManifestError);
         return (e as ManifestError).message;
@@ -339,7 +339,7 @@ describe("[vault]", () => {
       throw new Error("expected a refusal");
     };
     expect(refusal(`[vault]\nSTRIPE_KEY = "sk_test_51HXabcdefghijkl"\n`)).toBe(
-      "[vault] STRIPE_KEY: the value is not a secret name: use 1 to 63 lowercase letters, digits and dashes, like stripe-test. A value itself goes in with cast vault add (/r/.codecast/workspace.toml: vault.STRIPE_KEY)",
+      "[vault] STRIPE_KEY: the value is not a secret name: use 1 to 63 lowercase letters, digits and dashes, like stripe-test. A value itself goes in with swarm vault add (/r/.swarm/workspace.toml: vault.STRIPE_KEY)",
     );
     expect(refusal(`[vault]\n"1BAD" = "x"\n`)).toContain(
       `"1BAD" is not an env var name`,
@@ -369,7 +369,7 @@ memory_gb = 4
 
 [[run.jobs]]
 name = "check"
-argv = "cast check"
+argv = "swarm check"
 timeout_min = 10
 keep_daemons = true
 `);
@@ -386,7 +386,7 @@ keep_daemons = true
         },
         {
           name: "check",
-          argv: ["cast", "check"],
+          argv: ["swarm", "check"],
           outputs: [],
           timeoutMin: 10,
           keepDaemons: true,

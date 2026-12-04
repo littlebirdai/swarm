@@ -111,7 +111,7 @@ export function WorkspaceSharePicker({
   // by short name or full path; selection is untouched, so a checked repo
   // stays checked while filtered out of view.
   const [filter, setFilter] = useState("");
-  // A machine connected from this step (or by `cast auth` just now in this tab).
+  // A machine connected from this step (or by `swarm auth` just now in this tab).
   const [connected, setConnected] = useState(() => cliJustConnected());
   const total = matched.length + other.length;
   const filterable = total > 8;
@@ -330,12 +330,12 @@ export function WorkspaceSharePicker({
             <div className="font-mono text-xs text-sol-text-muted bg-sol-bg rounded-md px-3 py-2 select-all">
               {/* Quoted, so a multi-word team name still copies as one
                   argument through the select-all. */}
-              cast teams map /path/to/repo "{teamName}"
+              swarm teams map /path/to/repo "{teamName}"
             </div>
             <p className="text-meta text-sol-text-dim leading-relaxed">
               Clone the repo, then run the command above from anywhere. Or use{" "}
               <span className="font-mono text-sol-text-muted">
-                cast sync-settings
+                swarm sync-settings
               </span>{" "}
               for interactive setup.
             </p>

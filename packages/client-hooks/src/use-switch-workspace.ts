@@ -4,7 +4,7 @@
 // CANONICAL pointer (the CLI and mobile read it), and `clientState.ui
 // .active_team_id` is a local MIRROR so the UI can re-scope instantly without
 // waiting for a round trip. A switch must write BOTH — a mirror-only write
-// leaves the CLI operating in the team you left, which is how `cast chat new`
+// leaves the CLI operating in the team you left, which is how `swarm chat new`
 // creates a channel in a team the web app is not even showing.
 //
 // Two of the three call sites used to write the mirror alone (creating a team,

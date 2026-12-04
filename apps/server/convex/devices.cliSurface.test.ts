@@ -9,7 +9,7 @@ import {
 import { setCloudAutoscale } from "./cloud";
 import { makeFakeDb } from "./testDb";
 
-// `cast devices` and `cast hosts autoscale` reach these with the CLI's
+// `swarm devices` and `swarm hosts autoscale` reach these with the CLI's
 // api_token, where the web reaches the same writes through dispatch. Each test
 // runs the real handler with no web session, so only the token can authorize it.
 const OWNER = "u".repeat(31) + "o";
@@ -76,7 +76,7 @@ function ctxFor(db: any) {
 
 const run = (fn: any, ctx: any, args: any) => fn._handler(ctx, args);
 
-describe("cast devices share over an api token", () => {
+describe("swarm devices share over an api token", () => {
   test("the owner opens a machine to a team; a teammate's CLI then lists it with its version", async () => {
     const ctx = ctxFor(await fixtures());
     expect(await run(listAgentBoxes, ctx, { api_token: MATE_TOKEN })).toEqual(
@@ -184,7 +184,7 @@ describe("agent tool setup and its answer over an api token", () => {
   });
 });
 
-describe("cast hosts autoscale over an api token", () => {
+describe("swarm hosts autoscale over an api token", () => {
   test("sets the policy on the owner's cloud host and refuses a machine that is not one", async () => {
     const db = await fixtures();
     const ctx = ctxFor(db);

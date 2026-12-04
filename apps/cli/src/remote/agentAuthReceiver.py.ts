@@ -5,12 +5,12 @@
  * already relies on, on Linux and the Scaleway Macs; `-c` rather than a
  * heredoc because the heredoc would take the stdin the bundle needs.
  *
- * What it does, in order, and only under ~/.codecast/mirror.lock (the same
+ * What it does, in order, and only under ~/.swarm/mirror.lock (the same
  * O_EXCL pid+token protocol as cloud/mirror/apply.ts withMirrorLock and the
  * host git script, since settings.json and config.toml have other writers):
  *   1. identity: the bundle's user_id must match `user_id` in the host's
- *      ~/.codecast/config.json (the identity the daemon runs as); when that
- *      file has none, the ~/.codecast/agent-auth-origin.json stamp decides.
+ *      ~/.swarm/config.json (the identity the daemon runs as); when that
+ *      file has none, the ~/.swarm/agent-auth-origin.json stamp decides.
  *      A mismatch prints `refused:other-user` and exits 3 before any write.
  *   2. files: written atomically at 0600 into 0700 dirs; a symlinked path
  *      component or a non-regular existing target is refused. The host's
@@ -24,18 +24,18 @@
  *      stamp (step 6) says THIS device pushed it: a second laptop of the
  *      same user, or a login made on the host itself, is never deleted by a
  *      laptop that lacks the file. Whenever codex auth is written or
- *      removed, the host's codex profile snapshots (~/.codecast/codex-
+ *      removed, the host's codex profile snapshots (~/.swarm/codex-
  *      accounts, codex-accounts.json, codex-usage-accounts.json) go — the
  *      host never meters accounts.
  *   4. env: when the bundle has a `claudeEnv` key, its keys are merged into
  *      ~/.claude/settings.json's env (read-merge-write, indent preserved),
- *      keys the manifest ~/.codecast/mirrored-claude-env.json listed before
+ *      keys the manifest ~/.swarm/mirrored-claude-env.json listed before
  *      but the bundle no longer carries are removed, everything else stays,
  *      the file goes 0600 once it carries a mirrored key.
  *   5. trust: `[projects."<path>"] trust_level = "trusted"` is appended to
  *      ~/.codex/config.toml for each codexTrustPaths entry that lacks one.
  *   6. stamp: bundles that carry files/absent/claudeEnv write
- *      ~/.codecast/agent-auth-origin.json — user_id, the last pushing
+ *      ~/.swarm/agent-auth-origin.json — user_id, the last pushing
  *      device, and `files`: path → the device that last wrote it (entries
  *      of other devices survive a push that does not carry their file); a
  *      trust-only bundle does not.
@@ -48,9 +48,9 @@ export const AGENT_AUTH_RECEIVER = `
 import json, os, sys, time, re, shutil, calendar, errno, base64
 
 HOME = os.path.expanduser("~")
-CODECAST = os.path.join(HOME, ".codecast")
+CODECAST = os.path.join(HOME, ".swarm")
 LOCK = os.path.join(CODECAST, "mirror.lock")
-LOCK_WAIT = float(os.environ.get("CAST_MIRROR_LOCK_WAIT", "60"))
+LOCK_WAIT = float(os.environ.get("SWARM_MIRROR_LOCK_WAIT", "60"))
 errors = []
 
 def out(line):

@@ -30,7 +30,7 @@ function imageSizeFromTitle(
   return fallback;
 }
 
-/** Alt text worth showing under the image. `cast image` defaults alt to the
+/** Alt text worth showing under the image. `swarm image` defaults alt to the
  *  file name, which reads as a real caption; the generic fallbacks don't. */
 function captionFromAlt(alt?: string): string | undefined {
   const trimmed = alt?.trim();
@@ -302,7 +302,7 @@ function restorePlace(src: string, player: CastPlayerEl) {
   );
 }
 
-/** `![caption](clip.mp4)`: the video plays inline in the cast player (speed,
+/** `![caption](clip.mp4)`: the video plays inline in the swarm player (speed,
  *  scrubbing, theater), sized like an image and captioned the same way. */
 function InlineVideo({
   src,

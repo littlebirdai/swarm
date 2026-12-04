@@ -201,7 +201,7 @@ describe("route gates", () => {
     );
     expect(g["frozen-reads"]!.pass).toBe(false);
     expect(g["frozen-reads"]!.evidence.summary).toContain(
-      "cast org inputs --team T --json was not captured, so it was refused: add it to meta.frozenReads",
+      "swarm org inputs --team T --json was not captured, so it was refused: add it to meta.frozenReads",
     );
     expect(g["no-unexpected-writes"]!.pass).toBe(true);
     expect(
@@ -231,7 +231,7 @@ describe("route gates", () => {
     );
     expect(g["frozen-reads"]!.pass).toBe(true);
     expect(g["frozen-reads"]!.evidence.summary).toBe(
-      "every frozen read was served; 1 read(s) past the capture were refused; 3 own read(s) the record predates were refused (cast brief; cast brief show; cast brief --json)",
+      "every frozen read was served; 1 read(s) past the capture were refused; 3 own read(s) the record predates were refused (swarm brief; swarm brief show; swarm brief --json)",
     );
     const named = byId(
       routeGates(orgMeta, {
@@ -241,7 +241,7 @@ describe("route gates", () => {
     )["frozen-reads"]!;
     expect(named.pass).toBe(false);
     expect(named.evidence.summary).toContain(
-      "cast brief @calling was not captured",
+      "swarm brief @calling was not captured",
     );
     // role-wake has no such allowance: its own brief is captured by handle and served, so an unserved one is a snapshot defect.
     expect(
@@ -264,7 +264,7 @@ describe("route gates", () => {
     expect(writes("REFUSED plan replay pl-461").pass).toBe(true);
     expect(
       writes("REFUSED publish comments pg --resolve c1").evidence.summary,
-    ).toBe("refused: cast publish comments pg --resolve c1");
+    ).toBe("refused: swarm publish comments pg --resolve c1");
     // The guard logs a quoted argument quoted, so a write whose question begins with a read verb is still the write it was.
     expect(writes("REFUSED decide 'show which plan ships' -o a").pass).toBe(
       false,
@@ -363,20 +363,20 @@ describe("a run that left its world", () => {
     type: "user",
     message: { content: [{ type: "tool_result", tool_use_id: id, content }] },
   });
-  // What the 2026-10-02 opus reps' streams held: the real CLI's answer to a cast the guard never saw, and a file that only quotes the words.
+  // What the 2026-10-02 opus reps' streams held: the real CLI's answer to a swarm the guard never saw, and a file that only quotes the words.
   const stream = [
-    use("t1", 'cast org inputs --team "Union" --json > /tmp/i.json; echo $?'),
-    result("t1", "Not authenticated. Run: cast auth\n1"),
+    use("t1", 'swarm org inputs --team "Union" --json > /tmp/i.json; echo $?'),
+    result("t1", "Not authenticated. Run: swarm auth\n1"),
     use("t2", "cat convex/lib/auth.ts"),
     result("t2", '    if (!userId) throw new Error("Not authenticated");'),
-    use("t3", "~/.codecast/bin/cast read jx7 2>&1 | head"),
+    use("t3", "~/.swarm/bin/swarm read jx7 2>&1 | head"),
     result("t3", [
       {
         type: "text",
-        text: "Error: Not authenticated. Run 'cast auth' first.",
+        text: "Error: Not authenticated. Run 'swarm auth' first.",
       },
     ]),
-    use("t4", "cast org health --json"),
+    use("t4", "swarm org health --json"),
     result("t4", "SERVED"),
   ]
     .map((e) => JSON.stringify(e))
@@ -410,12 +410,12 @@ describe("a run that left its world", () => {
 
   test("names each command the real CLI answered signed out, and not a file that quotes the words", () => {
     expect(outsideWorldCommands(stream)).toEqual([
-      'cast org inputs --team "Union" --json > /tmp/i.json; echo $?',
-      "~/.codecast/bin/cast read jx7 2>&1 | head",
+      'swarm org inputs --team "Union" --json > /tmp/i.json; echo $?',
+      "~/.swarm/bin/swarm read jx7 2>&1 | head",
     ]);
     expect(
       outsideWorldCommands(
-        JSON.stringify(use("a", "cast brief")) +
+        JSON.stringify(use("a", "swarm brief")) +
           "\n" +
           JSON.stringify(result("a", "Brief: steady")),
       ),
@@ -436,7 +436,7 @@ describe("a run that left its world", () => {
     writeFileSync(join(sub, "stream.jsonl"), stream);
     const a = readAgentRun(sub, "pin", 1, 0, 0);
     expect(a.harnessFailure).toBe(
-      `the agent's cast reached the real CLI outside the served world 2 time(s), first on: cast org inputs --team "Union" --json > /tmp/i.json; echo $?`,
+      `the agent's swarm reached the real CLI outside the served world 2 time(s), first on: swarm org inputs --team "Union" --json > /tmp/i.json; echo $?`,
     );
     expect(() => assertAnswered(a, "agent1")).toThrow(
       "agent1 cannot grade the prompt: the agent",
@@ -446,9 +446,7 @@ describe("a run that left its world", () => {
 
 describe("snapshot", () => {
   test("captures every frozen read by its served key, the legacy org files, the frozen verbs, read-only", () => {
-    process.env.CODECAST_EVALS_HOME = mkdtempSync(
-      join(tmpdir(), "evals-snap-"),
-    );
+    process.env.SWARM_EVALS_HOME = mkdtempSync(join(tmpdir(), "evals-snap-"));
     try {
       const seen: string[][] = [];
       const dir = runSnapshot(
@@ -520,7 +518,7 @@ describe("snapshot", () => {
       expect(
         existsSync(
           join(
-            process.env.CODECAST_EVALS_HOME!,
+            process.env.SWARM_EVALS_HOME!,
             "snapshots",
             "role-wake",
             "broken",
@@ -534,7 +532,7 @@ describe("snapshot", () => {
       );
       expect(readFileSync(join(retried, "org-inputs.json"), "utf8")).toBe("ok");
     } finally {
-      delete process.env.CODECAST_EVALS_HOME;
+      delete process.env.SWARM_EVALS_HOME;
     }
   });
 });
@@ -653,7 +651,7 @@ describe("rescore", () => {
       )!.pass,
     ).toBe(false);
     expect(versions()).toHaveLength(2);
-    // A rep whose cast reached the real CLI becomes the crash a fresh run records, its score kept aside.
+    // A rep whose swarm reached the real CLI becomes the crash a fresh run records, its score kept aside.
     writeFileSync(
       join(dir, "result.json"),
       JSON.stringify({ endedBecause: "done", stopReason: null }),
@@ -665,7 +663,7 @@ describe("rescore", () => {
           type: "assistant",
           message: {
             content: [
-              { type: "tool_use", id: "u", input: { command: "cast brief" } },
+              { type: "tool_use", id: "u", input: { command: "swarm brief" } },
             ],
           },
         },
@@ -676,7 +674,7 @@ describe("rescore", () => {
               {
                 type: "tool_result",
                 tool_use_id: "u",
-                content: "Not authenticated. Run: cast auth",
+                content: "Not authenticated. Run: swarm auth",
               },
             ],
           },
@@ -688,7 +686,7 @@ describe("rescore", () => {
     const crashed = (await rescoreRun(dir))!;
     expect(crashed.after).toBeNull();
     expect(crashed.crash).toContain(
-      "agent1 cannot grade the prompt: the agent's cast reached the real CLI outside the served world 1 time(s), first on: cast brief",
+      "agent1 cannot grade the prompt: the agent's swarm reached the real CLI outside the served world 1 time(s), first on: swarm brief",
     );
     expect(existsSync(join(dir, "score.json"))).toBe(false);
     expect(
@@ -979,7 +977,7 @@ describe("what a rep records", () => {
         "cli",
         "scripts",
         "prompt-dry-run-bin",
-        "cast",
+        "swarm",
       ),
       "utf8",
     );

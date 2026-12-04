@@ -1,10 +1,10 @@
-// Registered vaults, persisted under the `vaults` key of ~/.codecast/config.json
+// Registered vaults, persisted under the `vaults` key of ~/.swarm/config.json
 // (the same file the CLI, the daemon, and the wrapper already share). A vault is
 // just a directory of markdown the user pointed us at; registering it is what
 // makes it addressable by id over the loopback bridge, so the browser never
 // sends a raw filesystem path.
 //
-// PROJECT VAULTS. Requiring `cast files add` was the wrong shape for the main
+// PROJECT VAULTS. Requiring `swarm files add` was the wrong shape for the main
 // case: codecast already knows every project the user works in, and those repos
 // already hold READMEs, docs/ and design notes. So the registry reports the
 // user's projects as vaults too, discovered rather than registered.
@@ -76,7 +76,7 @@ export function registeredVaults(configDir: string): VaultInfo[] {
 // Project vaults
 //
 // Every project on this machine is already a directory of markdown — READMEs,
-// design docs, a docs/ folder — and asking people to run `cast files add` for
+// design docs, a docs/ folder — and asking people to run `swarm files add` for
 // each one is a step nobody would take. So the registry OFFERS them, and one is
 // written to config.json the first time it is actually opened.
 //
@@ -106,13 +106,13 @@ export function clearProjectVaultCache(): void {
 }
 
 /**
- * The home directory a config directory belongs to — `~/.codecast` → `~`.
+ * The home directory a config directory belongs to — `~/.swarm` → `~`.
  *
  * Discovery scans THIS, never `process.env.HOME`. A function handed an explicit
  * configDir must not reach past it into ambient machine state: that is what let
  * a test with a temp config directory list the developer's real projects. The
  * derivation is exact in production, where the config directory is literally
- * `$HOME/.codecast`, and a config kept somewhere unconventional simply
+ * `$HOME/.swarm`, and a config kept somewhere unconventional simply
  * discovers nothing rather than discovering someone else's files.
  */
 export function homeForConfigDir(configDir: string): string {
@@ -229,7 +229,7 @@ export interface VaultLocation {
 
 /**
  * The vault for a file or directory someone linked to — a path in a
- * conversation, a `cast files open` argument — and never "no vault contains
+ * conversation, a `swarm files open` argument — and never "no vault contains
  * that". The machine that has the file is the machine answering, so refusing
  * to show it was the wrong shape: the only honest failure is a path that does
  * not exist.
@@ -239,7 +239,7 @@ export interface VaultLocation {
  * addressing it by id would. A path no vault holds gets one: the git checkout
  * it sits in when there is one (the same root discovery would have offered),
  * otherwise the directory the path is in. Registration goes through addVault,
- * so it is the row `cast files add <dir>` would have written and `cast files rm`
+ * so it is the row `swarm files add <dir>` would have written and `swarm files rm`
  * removes it the same way.
  */
 export function locateVault(
@@ -298,7 +298,7 @@ function gitRootAbove(dir: string): string | null {
 }
 
 /** Register a directory as a vault. Re-registering an existing root is a no-op
- *  apart from an explicit rename, so `cast files add` is safe to repeat. */
+ *  apart from an explicit rename, so `swarm files add` is safe to repeat. */
 export function addVault(
   configDir: string,
   dir: string,
@@ -333,7 +333,7 @@ export function addVault(
     added_at: Date.now(),
   };
   config.vaults = [...vaults, vault];
-  // Adding a root by hand un-hides it: `cast files add` is a clearer statement
+  // Adding a root by hand un-hides it: `swarm files add` is a clearer statement
   // of intent than whatever removal put it on the hidden list.
   config.vaults_hidden = [...hiddenRoots(configDir)].filter((r) => r !== root);
   writeConfig(configDir, config);

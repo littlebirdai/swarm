@@ -12,9 +12,9 @@ import type { DeviceChoice } from "../../../lib/calls/guestRoom";
 // localStorage, not a cookie: nothing here should ride a request the guest
 // did not make, and the page is the only reader.
 
-const CREDS_PREFIX = "codecast:guest:link:";
-const NAME_KEY = "codecast:guest:name";
-const DEVICES_KEY = "codecast:guest:devices";
+const CREDS_PREFIX = "swarm:guest:link:";
+const NAME_KEY = "swarm:guest:name";
+const DEVICES_KEY = "swarm:guest:devices";
 
 export type GuestCreds = { guest_id: string; secret: string };
 export type GuestMediaPrefs = DeviceChoice & { mic: boolean; camera: boolean };

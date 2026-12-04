@@ -205,7 +205,7 @@ export const call = action({
     if (!enc)
       return {
         ok: false,
-        error: `${allowed.secret.name} is not set: its author sets it on the Mods page (or cast mod secret set ${mod.name} ${allowed.secret.name})`,
+        error: `${allowed.secret.name} is not set: its author sets it on the Mods page (or swarm mod secret set ${mod.name} ${allowed.secret.name})`,
       };
     const value = await decryptModSecret(enc);
     if (!value)

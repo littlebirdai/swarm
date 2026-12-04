@@ -1,5 +1,5 @@
 /**
- * Manifest parser: reads .codecast/workspace.toml, validates schema, returns
+ * Manifest parser: reads .swarm/workspace.toml, validates schema, returns
  * a partial WorkspaceManifest. The resolver layer (separate module) merges
  * this with detection defaults to produce a full manifest.
  *
@@ -53,7 +53,7 @@ export class ManifestError extends Error {
  * does not exist. Throws ManifestError on malformed TOML or schema violations.
  */
 /** Conventional location of the workspace manifest within a repo. */
-export const MANIFEST_REL_PATH = ".codecast/workspace.toml";
+export const MANIFEST_REL_PATH = ".swarm/workspace.toml";
 
 export function parseManifest(filePath: string): WorkspaceManifest | null {
   if (!fs.existsSync(filePath)) return null;
@@ -277,7 +277,7 @@ function validateShip(raw: unknown, file?: string): ShipSpec | undefined {
       file,
       "ship.mode",
     );
-  const check = raw["check"] ?? "cast check";
+  const check = raw["check"] ?? "swarm check";
   if (typeof check !== "string")
     throw new ManifestError(
       "'ship.check' must be a string",
@@ -530,7 +530,7 @@ function validateRun(raw: unknown, file?: string): RunSpec | undefined {
 
 /**
  * [vault]: `ENV_VAR = "secret-name"`, or `ENV_VAR = { secret = "secret-name",
- * required = true }` for one `cast dev` must not start without. Both names
+ * required = true }` for one `swarm dev` must not start without. Both names
  * follow the Vault's own rules; a bad line is refused naming its env var. The
  * right-hand side is never quoted back, since a pasted value lands there.
  */
@@ -575,7 +575,7 @@ function validateVault(
     }
     if (secretNameProblem(secret as string)) {
       refuse(
-        "the value is not a secret name: use 1 to 63 lowercase letters, digits and dashes, like stripe-test. A value itself goes in with cast vault add",
+        "the value is not a secret name: use 1 to 63 lowercase letters, digits and dashes, like stripe-test. A value itself goes in with swarm vault add",
       );
     }
     out[envVar] = {

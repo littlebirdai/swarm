@@ -439,7 +439,7 @@ export function placeStagePick(target: { leafId: string } | "newTab") {
 export function openBeside(path: string, opts?: { reuse?: boolean }): boolean {
   if (
     !isNonTabRoute(path) &&
-    postToPaneHost({ type: "codecast:open-beside", path })
+    postToPaneHost({ type: "swarm:open-beside", path })
   )
     return true;
   if (!canOpenBeside()) return false;
@@ -523,7 +523,7 @@ export function openBrowserPane(
   if (
     opts?.beside !== false &&
     !opts?.native &&
-    postToPaneHost({ type: "codecast:open-pane", source })
+    postToPaneHost({ type: "swarm:open-pane", source })
   ) {
     return true;
   }

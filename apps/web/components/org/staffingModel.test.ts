@@ -691,7 +691,7 @@ describe("where a proposal came from (S15)", () => {
   test("the queue card finds its proposal in the decision's context", () => {
     expect(
       proposalRefInContext(
-        "Summary.\n\n[Open op-12 on the org page](https://codecast.sh/org?proposal=op-12)\n\n- create role",
+        "Summary.\n\n[Open op-12 on the org page](https://swarm.littlebird.ai/org?proposal=op-12)\n\n- create role",
       ),
     ).toBe("op-12");
     expect(proposalRefInContext("[Open](/org?proposal=OP-3)")).toBe("op-3");

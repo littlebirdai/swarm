@@ -1,4 +1,4 @@
-// `cast task ls --plan pl-N --all` on a large team ran out of the server's
+// `swarm task ls --plan pl-N --all` on a large team ran out of the server's
 // 64 MB (Union, Nov 17, ct-95906): the plan filter ran in JS after the whole
 // workspace's tasks were collected. A plan names its tasks, so the listing
 // reads those. The read cap here stands in for the server's memory: the

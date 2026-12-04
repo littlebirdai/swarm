@@ -1,7 +1,7 @@
 /**
  * The engine seam for the browser watch stream.
  *
- * `cast browser` may run on the built-in CDP driver or on an external engine
+ * `swarm browser` may run on the built-in CDP driver or on an external engine
  * (agent-browser). The watch server does not care which: it needs to know
  * WHICH tab a session drives, and then a source of JPEG frames for that tab
  * with the tab's current title/URL. Everything engine-specific lives behind

@@ -9,64 +9,20 @@ describe("Pause sync environment variable", () => {
     restoreEnv = undefined;
   });
 
-  it("should detect CODE_CHAT_SYNC_PAUSED=1", () => {
-    restoreEnv = patchEnv({ CODE_CHAT_SYNC_PAUSED: "1" });
+  const isSyncPaused = () => process.env.SWARM_PAUSED === "1";
 
-    const isSyncPaused = () => {
-      return (
-        process.env.CODE_CHAT_SYNC_PAUSED === "1" ||
-        process.env.CODECAST_PAUSED === "1"
-      );
-    };
-
+  it("should detect SWARM_PAUSED=1", () => {
+    restoreEnv = patchEnv({ SWARM_PAUSED: "1" });
     expect(isSyncPaused()).toBe(true);
   });
 
-  it("should detect CODECAST_PAUSED=1", () => {
-    restoreEnv = patchEnv({
-      CODE_CHAT_SYNC_PAUSED: undefined,
-      CODECAST_PAUSED: "1",
-    });
-
-    const isSyncPaused = () => {
-      return (
-        process.env.CODE_CHAT_SYNC_PAUSED === "1" ||
-        process.env.CODECAST_PAUSED === "1"
-      );
-    };
-
-    expect(isSyncPaused()).toBe(true);
-  });
-
-  it("should not pause when both env vars are unset", () => {
-    restoreEnv = patchEnv({
-      CODE_CHAT_SYNC_PAUSED: undefined,
-      CODECAST_PAUSED: undefined,
-    });
-
-    const isSyncPaused = () => {
-      return (
-        process.env.CODE_CHAT_SYNC_PAUSED === "1" ||
-        process.env.CODECAST_PAUSED === "1"
-      );
-    };
-
+  it("should not pause when the env var is unset", () => {
+    restoreEnv = patchEnv({ SWARM_PAUSED: undefined });
     expect(isSyncPaused()).toBe(false);
   });
 
-  it("should not pause when env vars are set to non-1 values", () => {
-    restoreEnv = patchEnv({
-      CODE_CHAT_SYNC_PAUSED: "0",
-      CODECAST_PAUSED: "false",
-    });
-
-    const isSyncPaused = () => {
-      return (
-        process.env.CODE_CHAT_SYNC_PAUSED === "1" ||
-        process.env.CODECAST_PAUSED === "1"
-      );
-    };
-
+  it("should not pause when the env var is set to a non-1 value", () => {
+    restoreEnv = patchEnv({ SWARM_PAUSED: "0" });
     expect(isSyncPaused()).toBe(false);
   });
 });

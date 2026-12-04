@@ -26,15 +26,15 @@ import {
 } from "./owned-launch-env.js";
 
 describe("owned launch env and error classification", () => {
-  const savedConfigDir = process.env.CODECAST_CONFIG_DIR;
-  const savedCodecastDir = process.env.CODECAST_DIR;
+  const savedConfigDir = process.env.SWARM_CONFIG_DIR;
+  const savedCodecastDir = process.env.SWARM_DIR;
   let tempDir: string | undefined;
 
   afterEach(() => {
-    if (savedConfigDir === undefined) delete process.env.CODECAST_CONFIG_DIR;
-    else process.env.CODECAST_CONFIG_DIR = savedConfigDir;
-    if (savedCodecastDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = savedCodecastDir;
+    if (savedConfigDir === undefined) delete process.env.SWARM_CONFIG_DIR;
+    else process.env.SWARM_CONFIG_DIR = savedConfigDir;
+    if (savedCodecastDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = savedCodecastDir;
     invalidateAccountsCache();
     if (tempDir) {
       fs.rmSync(tempDir, { recursive: true, force: true });
@@ -52,14 +52,14 @@ describe("owned launch env and error classification", () => {
 
   test("resolveClaudeAccountEnv reads real token fixture data and fails closed on missing pin", () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "owned-launch-env-"));
-    process.env.CODECAST_CONFIG_DIR = tempDir;
+    process.env.SWARM_CONFIG_DIR = tempDir;
     invalidateAccountsCache();
     const token = `sk-ant-oat01-${"x".repeat(60)}`;
     writeAccountToken("union", token);
 
     const env = resolveClaudeAccountEnv("union");
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe(token);
-    expect(env.CODECAST_CC_ACCOUNT).toBe("union");
+    expect(env.SWARM_CC_ACCOUNT).toBe("union");
     for (const key of STORE_OUTRANKING_ENV) {
       if (key !== "CLAUDE_CODE_OAUTH_TOKEN") {
         expect(key in env).toBe(false);
@@ -74,8 +74,8 @@ describe("owned launch env and error classification", () => {
 
   test("empty Claude token exports and expired logins fail before launch", () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "owned-claude-account-"));
-    process.env.CODECAST_DIR = tempDir;
-    process.env.CODECAST_CONFIG_DIR = tempDir;
+    process.env.SWARM_DIR = tempDir;
+    process.env.SWARM_CONFIG_DIR = tempDir;
     const file = path.join(tempDir, "empty-token");
     fs.writeFileSync(file, "export CLAUDE_CODE_OAUTH_TOKEN=''\n");
     expect(() =>
@@ -114,15 +114,15 @@ describe("owned launch env and error classification", () => {
 
   test("the per-launch Claude settings hook reads stable context with no user settings", () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "owned-claude-settings-"));
-    process.env.CODECAST_CONFIG_DIR = tempDir;
+    process.env.SWARM_CONFIG_DIR = tempDir;
     const rendered = path.join(tempDir, "stable-cache", "rendered-conv123.txt");
     fs.mkdirSync(path.dirname(rendered));
     fs.writeFileSync(rendered, "A local stable block");
     const env = {
       HOME: tempDir,
-      CODECAST_DIR: tempDir,
-      CODECAST_STABLE_MODE: "solo",
-      CODECAST_CONVERSATION_ID: "conv123",
+      SWARM_DIR: tempDir,
+      SWARM_STABLE_MODE: "solo",
+      SWARM_CONVERSATION_ID: "conv123",
     };
     const bundle = JSON.parse(
       ownedClaudeSettings(env, "/fixture/check-approval"),
@@ -154,11 +154,10 @@ describe("owned launch env and error classification", () => {
     const { ownedProviderEnv, scrubProviderEnv } =
       await import("./provider-env.js");
     expect(
-      scrubProviderEnv({ CODECAST_RUN_ID: "old", HTTPS_PROXY: "proxy" }),
+      scrubProviderEnv({ SWARM_RUN_ID: "old", HTTPS_PROXY: "proxy" }),
     ).toEqual({ HTTPS_PROXY: "proxy" });
     expect(
-      ownedProviderEnv("claude", undefined, { CODECAST_RUN_ID: "2" })
-        .CODECAST_RUN_ID,
+      ownedProviderEnv("claude", undefined, { SWARM_RUN_ID: "2" }).SWARM_RUN_ID,
     ).toBe("2");
     expect(() =>
       ownedProviderEnv("codex", undefined, { CODEX_HOME: "other" }),

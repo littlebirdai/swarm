@@ -136,7 +136,7 @@ async function setup(target: Target) {
   return { t, ids, send, status };
 }
 
-describe("cast send says when the message arrives", () => {
+describe("swarm send says when the message arrives", () => {
   test("an idle live session takes it now", async () => {
     const { send } = await setup({
       session: { agent_status: "idle", tmux_session: "cc-recv" },
@@ -273,7 +273,7 @@ describe("a message says whether a reply is wanted", () => {
   });
 });
 
-describe("cast send --status", () => {
+describe("swarm send --status", () => {
   test("lists this session's sends newest first, with typed-in and delivered times", async () => {
     const { t, send, status } = await setup({
       session: { agent_status: "idle", tmux_session: "cc-recv" },

@@ -1,4 +1,4 @@
-// The terminal line of a permission ask (`cast decide --run`), drawn small at
+// The terminal line of a permission ask (`swarm decide --run`), drawn small at
 // the card's foot for whoever would rather type it. The transcript card and the
 // queue row both draw it.
 import { fallbackLine, type CommandRun } from "@swarm/decisions/commandRun";

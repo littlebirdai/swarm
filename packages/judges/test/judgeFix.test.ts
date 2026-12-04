@@ -100,11 +100,11 @@ describe("the judge route's A/B", () => {
       part: {
         against: "extractor",
         name: "the contact-conversation extractor",
-        file: ".codecast/moments/contact-conversation.ts",
+        file: ".swarm/moments/contact-conversation.ts",
       },
       diff: [
         {
-          file: ".codecast/moments/contact-conversation.ts",
+          file: ".swarm/moments/contact-conversation.ts",
           removed: ["const EMAIL_BODY_CAP = 2000;"],
           added: ["const EMAIL_BODY_CAP = 8000;"],
         },

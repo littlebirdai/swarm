@@ -289,11 +289,9 @@ describe("readClaudeSettingsEnvForMirror — the provider-key allow-list", () =>
     expect(reasons.ANTHROPIC_BASE_URL).toBe("routing");
     expect(reasons.HTTPS_PROXY).toBe("proxy");
     expect(reasons.CLAUDE_CONFIG_DIR).toBe("laptop path");
-    expect(reasons.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE).toBe(
-      "codecast-owned",
-    );
-    expect(reasons.CLAUDECODE).toBe("codecast-owned");
-    expect(reasons.CLAUDE_CODE_CHILD_SESSION).toBe("codecast-owned");
+    expect(reasons.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE).toBe("swarm-owned");
+    expect(reasons.CLAUDECODE).toBe("swarm-owned");
+    expect(reasons.CLAUDE_CODE_CHILD_SESSION).toBe("swarm-owned");
     expect(reasons.LOCAL_API_KEY).toBe("loopback");
     expect(reasons.LOOP_API_KEY).toBe("loopback");
     expect(reasons.PATHY_API_KEY).toBe("a path");

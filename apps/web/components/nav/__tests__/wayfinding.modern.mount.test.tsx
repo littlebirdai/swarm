@@ -162,11 +162,11 @@ describe("where am I", () => {
     const onMore = () => {
       opened++;
     };
-    window.addEventListener("codecast:rail-more", onMore);
+    window.addEventListener("swarm:rail-more", onMore);
     await act(async () =>
       host.querySelector<HTMLButtonElement>("[data-cc-crumb='more']")!.click(),
     );
-    window.removeEventListener("codecast:rail-more", onMore);
+    window.removeEventListener("swarm:rail-more", onMore);
     expect(opened).toBe(1);
   });
 

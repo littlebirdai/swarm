@@ -4,14 +4,14 @@
 // page never promises a tool the server does not serve.
 // Design: docs/architecture/agent-mcp.md.
 
-/** The address agents connect to, as a path on codecast.sh. */
+/** The address agents connect to, as a path on swarm.littlebird.ai. */
 export const MCP_PATH = "/mcp";
 
 /**
- * The public paths an agent sees on codecast.sh, and the Convex site path each
+ * The public paths an agent sees on swarm.littlebird.ai, and the Convex site path each
  * is served at. The prod front (infra/convex-host/Caddyfile) hands only
  * /.well-known, /api and /cli to HTTP actions, so the server and token
- * endpoints live under /cli; codecast.sh (web/server/index.ts) and the dev
+ * endpoints live under /cli; swarm.littlebird.ai (web/server/index.ts) and the dev
  * server (vite.config.ts) forward each public path to its backend path.
  */
 export const MCP_ROUTES = {
@@ -174,7 +174,7 @@ export const MCP_TOOLS: readonly McpToolSpec[] = [
     name: "list_pages",
     title: "List published pages",
     description:
-      "Published pages (codecast.sh/a/<slug>) the account owns or its teams share, newest first." +
+      "Published pages (swarm.littlebird.ai/a/<slug>) the account owns or its teams share, newest first." +
       DATA_NOTE,
     inputSchema: {
       type: "object",
@@ -193,7 +193,8 @@ export const MCP_TOOLS: readonly McpToolSpec[] = [
       properties: {
         page: {
           type: "string",
-          description: "The page URL (codecast.sh/a/<slug>) or its slug.",
+          description:
+            "The page URL (swarm.littlebird.ai/a/<slug>) or its slug.",
         },
       },
       required: ["page"],
@@ -285,8 +286,8 @@ export const MCP_CLIENT_SETUPS: readonly McpClientSetup[] = [
   },
 ];
 
-// ── The caller's address through codecast.sh ──
-// Every request codecast.sh forwards to the backend arrives from the web
+// ── The caller's address through swarm.littlebird.ai ──
+// Every request swarm.littlebird.ai forwards to the backend arrives from the web
 // server's own address, so a per-address limit there would be one budget for
 // everyone. The web server passes the caller's address (Cloudflare's
 // cf-connecting-ip) in its own header, with an HMAC under MCP_FORWARD_SECRET,

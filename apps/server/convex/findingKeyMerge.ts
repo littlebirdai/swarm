@@ -168,7 +168,7 @@ export const mergeEvidenceKeys = internalMutation({
 });
 
 /**
- * Once, for problems a line dissolved before `cast line dissolve` stamped
+ * Once, for problems a line dissolved before `swarm line dissolve` stamped
  * cause.dissolved: the stamp from the closing note the dissolve left (a note
  * opening "Dissolved", or "Dropped: the judge was wrong." before it; older
  * dissolves wrote it under the person who ran the line),

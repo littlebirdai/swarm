@@ -196,7 +196,7 @@ describe("judge, on what GitHub said about two real runs", () => {
       w.t.run(async (ctx) => {
         await ctx.db.insert("commits", {
           sha: commitSha,
-          message: conv ? `${message}\n\nCodecast-Session: ${conv}` : message,
+          message: conv ? `${message}\n\nSwarm-Session: ${conv}` : message,
           author_name: author,
           author_email: `${author}@x`,
           author_login: author,

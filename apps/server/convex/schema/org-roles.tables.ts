@@ -164,7 +164,7 @@ export const orgRoleTables = {
       }),
     ),
     // When the role last read its brief from its own session (orgRoles
-    // .markBriefRead): `cast brief` shows what changed since (org-staffing.md S25).
+    // .markBriefRead): `swarm brief` shows what changed since (org-staffing.md S25).
     checked_at: v.optional(v.number()),
     // The area watch (org-staffing.md S29, orgWatch.ts): the area's status as
     // the last pass read it, since when it has read so, how many passes in a
@@ -235,7 +235,7 @@ export const orgRoleTables = {
           from_name: v.string(),
           at: v.number(),
           // How many standing lines came over with it, and when the outgoing
-          // role handed over what the lines did not say (cast role handoff).
+          // role handed over what the lines did not say (swarm role handoff).
           lines: v.number(),
           handed_at: v.optional(v.number()),
         }),
@@ -279,7 +279,7 @@ export const orgRoleTables = {
     // People who report to the role (org-roles-run-work.md R6): the role keeps
     // their goals in its brief, reads their sessions against those goals at
     // every wake, and tells them once a day at most when a high goal stalls.
-    // Edited from the role's Settings tab or `cast role reports`; a person may
+    // Edited from the role's Settings tab or `swarm role reports`; a person may
     // add or remove themself, an admin of the role anyone in its boundary.
     reports_user_ids: v.optional(v.array(v.id("users"))),
     // The UTC day a stalled goal notice last went to each reporting person

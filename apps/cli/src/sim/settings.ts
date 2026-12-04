@@ -1,5 +1,5 @@
 /**
- * The simulator settings agents reached past `cast sim` for, as simctl
+ * The simulator settings agents reached past `swarm sim` for, as simctl
  * arguments: the status bar (`simctl status_bar`), privacy grants
  * (`simctl privacy`) and screen recording (`simctl io recordVideo`). Pure
  * builders, so the command layer (cli.ts) only runs them.

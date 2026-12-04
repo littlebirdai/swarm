@@ -1,11 +1,11 @@
 /**
- * `cast sim`: iOS simulators for agents, the same on a laptop and a cloud Mac.
+ * `swarm sim`: iOS simulators for agents, the same on a laptop and a cloud Mac.
  *
  * A session acquires one simulator from the machine's pool (sim/pool.ts), and
  * every per-device verb then targets it by default: boot, install, launch,
  * screenshot into the thread, the accessibility tree, tap, type, swipe and the
  * hardware buttons. The daemon shuts down pool simulators nobody holds
- * (sim/reap.ts), and `cast hosts setup` provisions a cloud Mac (sim/provision.ts).
+ * (sim/reap.ts), and `swarm hosts setup` provisions a cloud Mac (sim/provision.ts).
  */
 
 import * as fs from "node:fs";
@@ -83,7 +83,7 @@ function target(udid?: string): string {
   if (udid) return udid;
   const held = heldByCaller();
   if (held) return held.udid;
-  die("this session holds no simulator", "cast sim acquire  (or pass --udid)");
+  die("this session holds no simulator", "swarm sim acquire  (or pass --udid)");
 }
 
 function stateLine(e: PoolEntry, booted: Map<string, string>): string {
@@ -153,7 +153,7 @@ function pick(elements: UiElement[], query: string, nth?: number): UiElement {
   if (!hits.length)
     die(
       `nothing on screen matches "${query}"`,
-      "cast sim ui  to see the elements",
+      "swarm sim ui  to see the elements",
     );
   if (nth !== undefined) {
     const hit = hits[nth - 1];
@@ -206,13 +206,13 @@ export function registerSimCommand(program: Command, deps: PublishDeps): void {
       `
 A session acquires one pool simulator and every other verb targets it:
 
-  cast sim acquire               # takes a free simulator, boots it, prints its UDID
-  cast sim install path/To.app --launch   # prints the bundle id; launches it too
-  cast sim shot                  # screenshot into the thread (points: a pixel is a tap coordinate)
-  cast sim ui                    # the accessibility tree, each element with its tap point
-  cast sim tap --label "Sign in" # or -x 120 -y 640
-  cast sim scroll down           # shows what is further down the page
-  cast sim release               # done; the daemon shuts idle simulators down`,
+  swarm sim acquire               # takes a free simulator, boots it, prints its UDID
+  swarm sim install path/To.app --launch   # prints the bundle id; launches it too
+  swarm sim shot                  # screenshot into the thread (points: a pixel is a tap coordinate)
+  swarm sim ui                    # the accessibility tree, each element with its tap point
+  swarm sim tap --label "Sign in" # or -x 120 -y 640
+  swarm sim scroll down           # shows what is further down the page
+  swarm sim release               # done; the daemon shuts idle simulators down`,
     );
 
   sim
@@ -241,7 +241,9 @@ A session acquires one pool simulator and every other verb targets it:
         return;
       }
       if (!status.length) {
-        console.log(fmt.muted("  no pool yet: `cast sim acquire` creates one"));
+        console.log(
+          fmt.muted("  no pool yet: `swarm sim acquire` creates one"),
+        );
         return;
       }
       for (const e of status) console.log(stateLine(e, booted));
@@ -274,7 +276,7 @@ A session acquires one pool simulator and every other verb targets it:
       if (!got)
         die(
           "every simulator in the pool is in use",
-          "cast sim list  shows who holds each; try again in a few minutes",
+          "swarm sim list  shows who holds each; try again in a few minutes",
         );
       if (got.reclaimed)
         console.error(
@@ -345,7 +347,7 @@ A session acquires one pool simulator and every other verb targets it:
         if (launchArgs.length && !o.launch)
           die(
             `arguments for the app (${launchArgs.join(" ")}) need --launch`,
-            `cast sim install ${app} --launch ${launchArgs.join(" ")}`,
+            `swarm sim install ${app} --launch ${launchArgs.join(" ")}`,
           );
         const id = target(o.udid);
         const abs = path.resolve(app);
@@ -539,7 +541,7 @@ A session acquires one pool simulator and every other verb targets it:
         if (!o.label && (o.x === undefined || o.y === undefined))
           die(
             "pass --label <text>, or both -x and -y in points",
-            'cast sim tap --label "Sign in"  (cast sim ui lists labels and tap points)',
+            'swarm sim tap --label "Sign in"  (swarm sim ui lists labels and tap points)',
           );
         const nth = o.nth === undefined ? undefined : parseNum(o.nth, "--nth");
         const id = target(o.udid);
@@ -633,7 +635,7 @@ A session acquires one pool simulator and every other verb targets it:
   sim
     .command("scroll [direction]")
     .description(
-      "Scroll the screen one page: down shows what is further down, like cast computer scroll",
+      "Scroll the screen one page: down shows what is further down, like swarm computer scroll",
     )
     .option("--udid <udid>", "Target simulator")
     .option(
@@ -646,7 +648,7 @@ A session acquires one pool simulator and every other verb targets it:
         if (!scroll || !DIRECTIONS.includes(scroll))
           die(
             `scroll takes up, down, left or right${scroll ? `, not '${scroll}'` : ""}`,
-            "cast sim scroll down  (shows what is further down the page)",
+            "swarm sim scroll down  (shows what is further down the page)",
           );
         const id = target(o.udid);
         // The finger moves against the scroll: scrolling down is a swipe up.
@@ -661,7 +663,7 @@ A session acquires one pool simulator and every other verb targets it:
   sim
     .command("swipe")
     .description(
-      "Swipe the finger between two points, or across the screen by direction (to scroll, cast sim scroll)",
+      "Swipe the finger between two points, or across the screen by direction (to scroll, swarm sim scroll)",
     )
     .option("--udid <udid>", "Target simulator")
     .option(
@@ -686,7 +688,7 @@ A session acquires one pool simulator and every other verb targets it:
         if (o.direction && !DIRECTIONS.includes(o.direction))
           die(
             `--direction is up, down, left or right, not '${o.direction}'`,
-            "it is the way the finger moves; to scroll the page, cast sim scroll down",
+            "it is the way the finger moves; to scroll the page, swarm sim scroll down",
           );
         if (
           !o.direction &&
@@ -778,7 +780,7 @@ A session acquires one pool simulator and every other verb targets it:
         if (action && action !== "clear" && action !== "clean")
           die(
             `statusbar takes clear, or nothing, not '${action}'`,
-            "cast sim statusbar  (clean bar)   cast sim statusbar clear  (the live one)",
+            "swarm sim statusbar  (clean bar)   swarm sim statusbar clear  (the live one)",
           );
         const id = target(o.udid);
         if (action === "clear") {
@@ -806,7 +808,7 @@ A session acquires one pool simulator and every other verb targets it:
     .option("--reset", "Back to asking on next use")
     .addHelpText(
       "after",
-      `\nServices: ${PRIVACY_SERVICES.join(", ")}\n\n  cast sim grant com.example.app photos location\n  cast sim grant com.example.app all --reset\n\nA running app may be terminated by the change; relaunch it with cast sim launch.`,
+      `\nServices: ${PRIVACY_SERVICES.join(", ")}\n\n  swarm sim grant com.example.app photos location\n  swarm sim grant com.example.app all --reset\n\nA running app may be terminated by the change; relaunch it with swarm sim launch.`,
     )
     .action(
       (
@@ -817,7 +819,7 @@ A session acquires one pool simulator and every other verb targets it:
         if (!names.length)
           die(
             "name the services to grant",
-            `cast sim grant ${bundle} photos location  (services: ${PRIVACY_SERVICES.join(", ")})`,
+            `swarm sim grant ${bundle} photos location  (services: ${PRIVACY_SERVICES.join(", ")})`,
           );
         const parsed = privacyServices(names);
         if ("error" in parsed)
@@ -847,9 +849,9 @@ A session acquires one pool simulator and every other verb targets it:
     .addHelpText(
       "after",
       `
-  cast sim record start            # in the background, while you tap and type
-  cast sim record stop             # finishes the file and prints its path
-  cast sim record --seconds 8 /tmp/flow.mov`,
+  swarm sim record start            # in the background, while you tap and type
+  swarm sim record stop             # finishes the file and prints its path
+  swarm sim record --seconds 8 /tmp/flow.mov`,
     )
     .action(
       async (
@@ -865,7 +867,7 @@ A session acquires one pool simulator and every other verb targets it:
         if (!action && !o.seconds)
           die(
             "record start, record stop, or record --seconds <n>",
-            "cast sim record start  (then cast sim record stop)",
+            "swarm sim record start  (then swarm sim record stop)",
           );
         const id = target(o.udid);
         if (action === "stop") {
@@ -883,7 +885,7 @@ A session acquires one pool simulator and every other verb targets it:
         if ("error" in started) die(started.error);
         if (action === "start")
           return console.log(
-            `${OK} recording to ${out}; \`cast sim record stop\` finishes it`,
+            `${OK} recording to ${out}; \`swarm sim record stop\` finishes it`,
           );
         await new Promise((r) =>
           setTimeout(r, parseNum(o.seconds!, "--seconds") * 1000),
@@ -926,7 +928,7 @@ A session acquires one pool simulator and every other verb targets it:
 
   sim
     .command("pool")
-    .description("Show or set this machine's pool (~/.codecast/sim/pool.json)")
+    .description("Show or set this machine's pool (~/.swarm/sim/pool.json)")
     .option("--set <devices>", "Comma-separated UDID or UDID=Name entries")
     .option(
       "--create <n>",

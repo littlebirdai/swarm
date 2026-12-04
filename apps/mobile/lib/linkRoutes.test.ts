@@ -12,43 +12,45 @@ import { MOBILE_SETTINGS_SECTIONS } from "./settingsSections";
 
 describe("mobileRouteForUrl", () => {
   test("codecast object URLs route in the app", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/tasks/ct-4102")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/tasks/ct-4102")).toBe(
       "/task/ct-4102",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/plans/pl-88")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/plans/pl-88")).toBe(
       "/plan/pl-88",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/conversation/abc123")).toBe(
-      "/session/abc123",
-    );
-    expect(mobileRouteForUrl("https://www.codecast.sh/docs/xyz")).toBe(
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/conversation/abc123"),
+    ).toBe("/session/abc123");
+    expect(mobileRouteForUrl("https://www.swarm.littlebird.ai/docs/xyz")).toBe(
       "/doc/xyz",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/decisions/sd-289")).toBe(
-      "/decisions/sd-289",
-    );
     expect(
-      mobileRouteForUrl("https://codecast.sh/decisions/stacks/ds-4"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/decisions/sd-289"),
+    ).toBe("/decisions/sd-289");
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/decisions/stacks/ds-4"),
     ).toBeNull();
   });
 
   test("share links of every kind land on the /share resolver screen", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/share/Tok123")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/share/Tok123")).toBe(
       "/share/Tok123",
     );
     expect(
       mobileRouteForUrl(
-        "https://codecast.sh/share/doc/1a221088-1fc3-48c8-a814-71119676adf0",
+        "https://swarm.littlebird.ai/share/doc/1a221088-1fc3-48c8-a814-71119676adf0",
       ),
     ).toBe("/share/doc/1a221088-1fc3-48c8-a814-71119676adf0");
-    expect(mobileRouteForUrl("https://codecast.sh/share/plan/abc123def")).toBe(
-      "/share/plan/abc123def",
-    );
     expect(
-      mobileRouteForUrl("https://codecast.sh/share/message/abc123def"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/share/plan/abc123def"),
+    ).toBe("/share/plan/abc123def");
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/share/message/abc123def"),
     ).toBe("/share/message/abc123def");
     // A sub-kind word with no token is a malformed link, not a token.
-    expect(mobileRouteForUrl("https://codecast.sh/share/doc")).toBeNull();
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/share/doc"),
+    ).toBeNull();
   });
 
   test("a page link carrying its share token opens in the app with the token", () => {
@@ -56,19 +58,21 @@ describe("mobileRouteForUrl", () => {
     // through to Safari because the token kept it from parsing as a reference.
     expect(
       mobileRouteForUrl(
-        "https://codecast.sh/conversation/jx72x09rbqp73a1ah3dg5p6dc98hmbwg?share=296274eb-764f-46fb-b73c-b5dd0c2a1ce0",
+        "https://swarm.littlebird.ai/conversation/jx72x09rbqp73a1ah3dg5p6dc98hmbwg?share=296274eb-764f-46fb-b73c-b5dd0c2a1ce0",
       ),
     ).toBe("/share/296274eb-764f-46fb-b73c-b5dd0c2a1ce0");
     expect(
       mobileRouteForUrl(
-        "https://codecast.sh/docs/jd7abc123def456ghi789jkl012mno34?share=Tok123",
+        "https://swarm.littlebird.ai/docs/jd7abc123def456ghi789jkl012mno34?share=Tok123",
       ),
     ).toBe("/doc/jd7abc123def456ghi789jkl012mno34?share=Tok123");
     expect(
-      mobileRouteForUrl("https://codecast.sh/plans/pl-88?share=Tok123"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/plans/pl-88?share=Tok123"),
     ).toBe("/plan/pl-88?share=Tok123");
     expect(
-      mobileRouteForUrl("https://codecast.sh/tasks/ct-4102?share=Tok123"),
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/tasks/ct-4102?share=Tok123",
+      ),
     ).toBe("/task/ct-4102");
     expect(
       mobileRouteForUrl(
@@ -78,24 +82,24 @@ describe("mobileRouteForUrl", () => {
   });
 
   test("settings sections the phone has a page for open there", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/settings/devices")).toBe(
-      "/settings/devices",
-    );
     expect(
-      mobileRouteForUrl("https://codecast.sh/settings/notifications"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/settings/devices"),
+    ).toBe("/settings/devices");
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/settings/notifications"),
     ).toBe("/settings/notifications");
-    expect(mobileRouteForUrl("https://codecast.sh/settings")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/settings")).toBe(
       "/(tabs)/settings",
     );
     expect(
-      mobileRouteForUrl("https://codecast.sh/settings/keyboard"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/settings/keyboard"),
     ).toBeNull();
   });
 
   test("a link to one message opens its session at that message", () => {
     expect(
       mobileRouteForUrl(
-        "https://codecast.sh/conversation/jx72x09rbqp73a1ah3dg5p6dc98hmbwg#msg-jn7abcdefghijklmnopqrstuvwxyz012",
+        "https://swarm.littlebird.ai/conversation/jx72x09rbqp73a1ah3dg5p6dc98hmbwg#msg-jn7abcdefghijklmnopqrstuvwxyz012",
       ),
     ).toBe(
       "/session/jx72x09rbqp73a1ah3dg5p6dc98hmbwg?message=jn7abcdefghijklmnopqrstuvwxyz012",
@@ -103,60 +107,62 @@ describe("mobileRouteForUrl", () => {
   });
 
   test("the retired assistant lane leads to the main app screens", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/simple")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/simple")).toBe(
       "/(tabs)/inbox",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/simple/approvals")).toBe(
-      "/decisions",
-    );
-    expect(mobileRouteForUrl("https://codecast.sh/simple/routines")).toBe(
-      "/(tabs)/tasks?segment=routines",
-    );
-    expect(mobileRouteForUrl("https://codecast.sh/triggers")).toBe(
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/simple/approvals"),
+    ).toBe("/decisions");
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/simple/routines"),
+    ).toBe("/(tabs)/tasks?segment=routines");
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/triggers")).toBe(
       "/(tabs)/tasks?segment=routines",
     );
     expect(
-      mobileRouteForUrl("https://codecast.sh/team/activity?member=abc"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/team/activity?member=abc"),
     ).toBe("/(tabs)/chat?segment=activity");
     expect(
-      mobileRouteForUrl("https://codecast.sh/simple/c/jx7abc123?x=1"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/simple/c/jx7abc123?x=1"),
     ).toBe("/session/jx7abc123");
     expect(mobileRouteForUrl("/simple/plan/")).toBe("/settings/plan");
     expect(
       mobileRouteForUrl(
-        "https://codecast.sh/simple/connections?whisk=connected",
+        "https://swarm.littlebird.ai/simple/connections?whisk=connected",
       ),
     ).toBe("/settings/mail");
-    expect(mobileRouteForUrl("https://codecast.sh/simpler")).toBeNull();
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/simpler")).toBeNull();
   });
 
   test("web pages the phone has a screen for open there", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/inbox")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/inbox")).toBe(
       "/(tabs)/inbox",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/questions")).toBe(
-      "/decisions",
-    );
-    expect(mobileRouteForUrl("https://codecast.sh/decisions?tab=team")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/questions")).toBe(
       "/decisions",
     );
     expect(
-      mobileRouteForUrl("https://codecast.sh/settings/plan?billing=done"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/decisions?tab=team"),
+    ).toBe("/decisions");
+    expect(
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/settings/plan?billing=done",
+      ),
     ).toBe("/settings/plan");
-    expect(mobileRouteForUrl("https://codecast.sh/settings/integrations")).toBe(
-      "/settings/mail",
-    );
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/settings/integrations"),
+    ).toBe("/settings/mail");
   });
 
   test("the tasks, notifications and settings pages open their tabs", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/tasks")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/tasks")).toBe(
       "/(tabs)/tasks",
     );
     expect(mobileRouteForUrl("/tasks/")).toBe("/(tabs)/tasks");
-    expect(mobileRouteForUrl("https://codecast.sh/notifications")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/notifications")).toBe(
       "/(tabs)/notifications",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/settings")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/settings")).toBe(
       "/(tabs)/settings",
     );
   });
@@ -164,21 +170,21 @@ describe("mobileRouteForUrl", () => {
   test("a settings section the phone has opens its page", () => {
     for (const key of MOBILE_SETTINGS_SECTIONS) {
       // Plan and mail are reached by the web's own names for them too.
-      expect(mobileRouteForUrl(`https://codecast.sh/settings/${key}`)).toBe(
-        `/settings/${key}`,
-      );
+      expect(
+        mobileRouteForUrl(`https://swarm.littlebird.ai/settings/${key}`),
+      ).toBe(`/settings/${key}`);
     }
     // The link the Notifications tab's own "manage devices" row opens.
-    expect(mobileRouteForUrl("https://codecast.sh/settings/devices")).toBe(
-      "/settings/devices",
-    );
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/settings/devices"),
+    ).toBe("/settings/devices");
     expect(mobileRouteForUrl("/settings/notifications/")).toBe(
       "/settings/notifications",
     );
   });
 
   test("the Vault and a secret open the Vault settings page", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/vault")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/vault")).toBe(
       "/settings/vault",
     );
     expect(mobileRouteForUrl("/vault?s=sec-4")).toBe("/settings/vault?s=sec-4");
@@ -188,45 +194,49 @@ describe("mobileRouteForUrl", () => {
   });
 
   test("the web's short page names open the same screens", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/approvals")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/approvals")).toBe(
       "/decisions",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/plan")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/plan")).toBe(
       "/settings/plan",
     );
     expect(mobileRouteForUrl("/mail")).toBe("/settings/mail");
-    expect(mobileRouteForUrl("https://codecast.sh/integrations/")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/integrations/")).toBe(
       "/settings/mail",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/routines")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/routines")).toBe(
       "/(tabs)/tasks?segment=routines",
     );
   });
 
   test("invites and chat land on the chat tab", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/join/abc")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/join/abc")).toBe(
       "/(tabs)/chat",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/chat")).toBe("/(tabs)/chat");
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/chat")).toBe(
+      "/(tabs)/chat",
+    );
   });
 
   test("calls, plans and docs open their own screens", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/calls")).toBe("/calls");
-    expect(mobileRouteForUrl("https://codecast.sh/plans")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/calls")).toBe(
+      "/calls",
+    );
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/plans")).toBe(
       "/(tabs)/tasks?segment=plans",
     );
     expect(mobileRouteForUrl("/docs")).toBe("/(tabs)/tasks?segment=docs");
   });
 
   test("the org, a role and the root open their screens; a tab link opens the board", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/org")).toBe("/org");
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/org")).toBe("/org");
     expect(mobileRouteForUrl("/org/or-12")).toBe("/org/or-12");
-    expect(mobileRouteForUrl("https://codecast.sh/org/workspace")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/org/workspace")).toBe(
       "/org/workspace",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/org/or-12?tab=feed")).toBe(
-      "/org/or-12/board",
-    );
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/org/or-12?tab=feed"),
+    ).toBe("/org/or-12/board");
     expect(mobileRouteForUrl("https://example.com/org/or-12")).toBeNull();
   });
 
@@ -235,17 +245,19 @@ describe("mobileRouteForUrl", () => {
     expect(mobileEntityRoute("person", "samvit")).toBe("/person/samvit");
     expect(mobileEntityRoute("person", "@samvit")).toBe("/person/samvit");
     expect(mobileEntityRoute("person", " ")).toBeNull();
-    expect(mobileRouteForUrl("https://codecast.sh/org/@samvit")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/org/@samvit")).toBe(
       "/person/samvit",
     );
     expect(mobileRouteForUrl("/org/%40samvit")).toBe("/person/samvit");
-    expect(mobileRouteForUrl("https://codecast.sh/team/samvit")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/team/samvit")).toBe(
       "/person/samvit",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/team/activity")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/team/activity")).toBe(
       "/(tabs)/chat?segment=activity",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/team/charts")).toBeNull();
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/team/charts"),
+    ).toBeNull();
   });
 
   test("a project and a goal open their own screens from every address", () => {
@@ -253,51 +265,55 @@ describe("mobileRouteForUrl", () => {
       "/project/pj-mf3k2a",
     );
     expect(mobileEntityRoute("initiative", "in-2")).toBe("/goal/in-2");
-    expect(mobileRouteForUrl("https://codecast.sh/projects/pj-mf3k2a")).toBe(
-      "/project/pj-mf3k2a",
-    );
     expect(
-      mobileRouteForUrl("https://codecast.sh/projects/pj-mf3k2a?tab=tasks"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/projects/pj-mf3k2a"),
+    ).toBe("/project/pj-mf3k2a");
+    expect(
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/projects/pj-mf3k2a?tab=tasks",
+      ),
     ).toBe("/project/pj-mf3k2a");
     expect(mobileRouteForUrl("/goals/in-2")).toBe("/goal/in-2");
-    expect(mobileRouteForUrl("https://codecast.sh/initiatives/in-2")).toBe(
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/initiatives/in-2"),
+    ).toBe("/goal/in-2");
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/org/in-2")).toBe(
       "/goal/in-2",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/org/in-2")).toBe(
-      "/goal/in-2",
-    );
-    expect(mobileRouteForUrl("https://codecast.sh/org/pj-mf3k2a")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/org/pj-mf3k2a")).toBe(
       "/project/pj-mf3k2a",
     );
     // A task opened inside its project is the task.
     expect(
-      mobileRouteForUrl("https://codecast.sh/projects/pj-mf3k2a/ct-12"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/projects/pj-mf3k2a/ct-12"),
     ).toBe("/task/ct-12");
-    expect(mobileRouteForUrl("https://codecast.sh/projects")).toBeNull();
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/projects"),
+    ).toBeNull();
   });
 
   test("a published page opens its screen in the app", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/a/my-report")).toBe(
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/a/my-report")).toBe(
       "/page/my-report",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/a/my-report?c=k1")).toBe(
-      "/page/my-report?c=k1",
-    );
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/a/my-report?c=k1"),
+    ).toBe("/page/my-report?c=k1");
   });
 
   test("a web settings section with no phone page has no route", () => {
     expect(
-      mobileRouteForUrl("https://codecast.sh/settings/keyboard"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/settings/keyboard"),
     ).toBeNull();
     expect(
-      mobileRouteForUrl("https://codecast.sh/settings/devices/extra"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/settings/devices/extra"),
     ).toBeNull();
   });
 
   test("other hosts are never captured", () => {
     expect(mobileRouteForUrl("https://example.com/tasks/ct-1")).toBeNull();
     expect(
-      mobileRouteForUrl("https://evil.com/codecast.sh/tasks/ct-1"),
+      mobileRouteForUrl("https://evil.com/swarm.littlebird.ai/tasks/ct-1"),
     ).toBeNull();
     expect(mobileRouteForUrl("mailto:hi@example.com")).toBeNull();
     expect(mobileRouteForUrl("not a url")).toBeNull();
@@ -315,21 +331,21 @@ describe("mobileRouteForUrl", () => {
     );
     // A pasted call page link keeps its moment.
     expect(
-      mobileRouteForUrl("https://codecast.sh/calls/cl-117?t=150")?.startsWith(
-        "/recording/cl-117?t=150",
-      ),
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/calls/cl-117?t=150",
+      )?.startsWith("/recording/cl-117?t=150"),
     ).toBe(true);
   });
 
   test("a trigger opens its own screen, by short id or Convex id", () => {
     expect(mobileEntityRoute("trigger", "tr-42")).toBe("/trigger/tr-42");
-    expect(mobileRouteForUrl("https://codecast.sh/triggers/tr-42")).toBe(
-      "/trigger/tr-42",
-    );
-    expect(mobileRouteForUrl("https://codecast.sh/triggers?task=tr-42")).toBe(
-      "/trigger/tr-42",
-    );
-    expect(mobileRouteForUrl("https://codecast.sh/triggers")).toBe(
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/triggers/tr-42"),
+    ).toBe("/trigger/tr-42");
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/triggers?task=tr-42"),
+    ).toBe("/trigger/tr-42");
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/triggers")).toBe(
       "/(tabs)/tasks?segment=routines",
     );
   });
@@ -394,13 +410,13 @@ describe("redirectSystemPath (+native-intent)", () => {
   test("web URLs re-route to their screens", () => {
     expect(
       redirectSystemPath({
-        path: "https://codecast.sh/conversation/abc123",
+        path: "https://swarm.littlebird.ai/conversation/abc123",
         initial: true,
       }),
     ).toBe("/session/abc123");
     expect(
       redirectSystemPath({
-        path: "https://codecast.sh/share/doc/1a221088-1fc3-48c8-a814-71119676adf0",
+        path: "https://swarm.littlebird.ai/share/doc/1a221088-1fc3-48c8-a814-71119676adf0",
         initial: false,
       }),
     ).toBe("/share/doc/1a221088-1fc3-48c8-a814-71119676adf0");
@@ -408,11 +424,11 @@ describe("redirectSystemPath (+native-intent)", () => {
 
   test("the app scheme speaks the same vocabulary", () => {
     expect(
-      redirectSystemPath({ path: "codecast://tasks/ct-4102", initial: false }),
+      redirectSystemPath({ path: "swarm://tasks/ct-4102", initial: false }),
     ).toBe("/task/ct-4102");
     expect(
       redirectSystemPath({
-        path: "codecast://share/abc123def",
+        path: "swarm://share/abc123def",
         initial: false,
       }),
     ).toBe("/share/abc123def");
@@ -420,14 +436,14 @@ describe("redirectSystemPath (+native-intent)", () => {
 
   test("everything unrecognized passes through untouched", () => {
     expect(
-      redirectSystemPath({ path: "codecast://auth/callback", initial: false }),
-    ).toBe("codecast://auth/callback");
+      redirectSystemPath({ path: "swarm://auth/callback", initial: false }),
+    ).toBe("swarm://auth/callback");
     expect(
       redirectSystemPath({
-        path: "https://codecast.sh/settings/keyboard",
+        path: "https://swarm.littlebird.ai/settings/keyboard",
         initial: false,
       }),
-    ).toBe("https://codecast.sh/settings/keyboard");
+    ).toBe("https://swarm.littlebird.ai/settings/keyboard");
     expect(
       redirectSystemPath({
         path: "exp://192.168.1.5:8081/--/session/x",
@@ -440,10 +456,14 @@ describe("redirectSystemPath (+native-intent)", () => {
 describe("pull request links", () => {
   test("both web forms open the phone PR screen", () => {
     expect(
-      mobileRouteForUrl("https://codecast.sh/pr/codecast-sh/codecast/412"),
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/pr/codecast-sh/codecast/412",
+      ),
     ).toBe("/pr/codecast-sh/codecast/412");
     expect(
-      mobileRouteForUrl("https://codecast.sh/r/codecast-sh/codecast/pull/412"),
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/r/codecast-sh/codecast/pull/412",
+      ),
     ).toBe("/pr/codecast-sh/codecast/412");
     expect(
       mobileRouteForUrl("https://github.com/codecast-sh/codecast/pull/412"),
@@ -458,7 +478,7 @@ describe("commit and deploy links", () => {
     );
     expect(
       mobileRouteForUrl(
-        "https://codecast.sh/commit/codecast-sh/codecast/1a88ee73b26d677374d8bd80da2e95361981359b",
+        "https://swarm.littlebird.ai/commit/codecast-sh/codecast/1a88ee73b26d677374d8bd80da2e95361981359b",
       ),
     ).toBe(
       "/commit/codecast-sh/codecast/1a88ee73b26d677374d8bd80da2e95361981359b",
@@ -474,7 +494,7 @@ describe("commit and deploy links", () => {
   test("a deploy opens the phone deploy screen", () => {
     expect(mobileEntityRoute("deploy", "dp-1113")).toBe("/deploy/dp-1113");
     expect(
-      mobileRouteForUrl("https://codecast.sh/deploys?deploy=dp-1113"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/deploys?deploy=dp-1113"),
     ).toBe("/deploy/dp-1113");
   });
 });
@@ -487,7 +507,7 @@ describe("flow and proposal links", () => {
     );
     expect(
       mobileRouteForUrl(
-        "https://codecast.sh/flows?view=flows&item=quick-change",
+        "https://swarm.littlebird.ai/flows?view=flows&item=quick-change",
       ),
     ).toBe("/flow/quick-change");
     expect(mobileRouteForUrl("/flows?item=change")).toBe("/flow/change");
@@ -499,11 +519,13 @@ describe("flow and proposal links", () => {
     expect(mobileEntityRoute("proposal", "OP-55#3")).toBe(
       "/proposal/op-55?focus=3",
     );
-    expect(mobileRouteForUrl("https://codecast.sh/org?proposal=op-55")).toBe(
-      "/proposal/op-55",
-    );
     expect(
-      mobileRouteForUrl("https://codecast.sh/org?proposal=op-55&focus=3"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/org?proposal=op-55"),
+    ).toBe("/proposal/op-55");
+    expect(
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/org?proposal=op-55&focus=3",
+      ),
     ).toBe("/proposal/op-55?focus=3");
   });
 });
@@ -511,21 +533,25 @@ describe("flow and proposal links", () => {
 describe("source, replay and Ops issue links", () => {
   test("a source opens the phone source screen by short id or name", () => {
     expect(mobileEntityRoute("source", "src-13")).toBe("/source/src-13");
-    expect(mobileRouteForUrl("https://codecast.sh/ops?source=src-13")).toBe(
-      "/source/src-13",
-    );
     expect(
-      mobileRouteForUrl("https://codecast.sh/ops?source=codecast%20web"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/ops?source=src-13"),
+    ).toBe("/source/src-13");
+    expect(
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/ops?source=codecast%20web",
+      ),
     ).toBe("/source/codecast%20web");
   });
 
   test("a replay opens the phone replay screen, keeping the moment a link names", () => {
     expect(mobileEntityRoute("replay", "rp-10706")).toBe("/replay/rp-10706");
-    expect(mobileRouteForUrl("https://codecast.sh/ops/replays/rp-10706")).toBe(
-      "/replay/rp-10706",
-    );
     expect(
-      mobileRouteForUrl("https://codecast.sh/ops/replays/rp-10706?t=83"),
+      mobileRouteForUrl("https://swarm.littlebird.ai/ops/replays/rp-10706"),
+    ).toBe("/replay/rp-10706");
+    expect(
+      mobileRouteForUrl(
+        "https://swarm.littlebird.ai/ops/replays/rp-10706?t=83",
+      ),
     ).toBe("/replay/rp-10706%401%3A23");
     expect(mobileEntityRoute("replay", "rp-12@1:23")).toBe(
       "/replay/rp-12%401%3A23",
@@ -533,9 +559,9 @@ describe("source, replay and Ops issue links", () => {
   });
 
   test("an Ops issue page opens the phone issue screen", () => {
-    expect(mobileRouteForUrl("https://codecast.sh/ops/issues/eg-2242")).toBe(
-      "/issue/eg-2242",
-    );
+    expect(
+      mobileRouteForUrl("https://swarm.littlebird.ai/ops/issues/eg-2242"),
+    ).toBe("/issue/eg-2242");
     expect(mobileRouteForUrl("/ops/issues/eg-2242")).toBe("/issue/eg-2242");
   });
 });
@@ -609,7 +635,7 @@ describe("mobileNotificationRoute", () => {
     ).toBe("/run/jx7run");
     expect(
       mobileNotificationRoute({
-        link: "https://codecast.sh/a/report-x?c=c1",
+        link: "https://swarm.littlebird.ai/a/report-x?c=c1",
         entity_type: "artifact",
         entity_id: "report-x",
       }),
@@ -644,7 +670,9 @@ describe("mobileNotificationRoute", () => {
       }),
     ).toBe("/deploy/dp-2374");
     expect(mobileNotificationRoute({ link: "/deploys" })).toBe("/deploys");
-    expect(mobileRouteForUrl("https://codecast.sh/deploys")).toBe("/deploys");
+    expect(mobileRouteForUrl("https://swarm.littlebird.ai/deploys")).toBe(
+      "/deploys",
+    );
     expect(
       mobileNotificationRoute({ entity_type: "team", entity_id: "t" }),
     ).toBe("/settings/team");

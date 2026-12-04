@@ -1,7 +1,7 @@
 // The web's origin for links written into messages and pages. One reader of
 // SITE_URL so a deployment with another host changes every link at once.
 export function siteUrl(): string {
-  return process.env.SITE_URL || "https://codecast.sh";
+  return process.env.SITE_URL || "https://swarm.littlebird.ai";
 }
 
 // Every origin the web app runs on against this backend: production plus the
@@ -9,7 +9,7 @@ export function siteUrl(): string {
 export function webOrigins(): Set<string> {
   return new Set([
     siteUrl(),
-    "https://local.codecast.sh",
+    "https://local.swarm.littlebird.ai",
     "http://localhost:3200",
   ]);
 }

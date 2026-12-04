@@ -369,7 +369,7 @@ function Board({ scope, head }: { scope: ScopeRef; head: React.ReactElement }) {
         void openLink(
           /^https?:/i.test(row.href)
             ? row.href
-            : `https://codecast.sh${row.href}`,
+            : `https://swarm.littlebird.ai${row.href}`,
         );
     },
     [router],

@@ -44,7 +44,7 @@ import { pickSurfaces } from "./stale";
 // a detached worktree at the merge base, once in this tree), writes the reps
 // as reps.json (line-profile.md LP4, the file every project's eval writes),
 // and builds eval-result.json from it with buildEvalResult, the builder
-// `cast line eval-result` runs for every other project: per surface the
+// `swarm line eval-result` runs for every other project: per surface the
 // separation of the branch's scores from the base's, the gates that failed,
 // whether the proven freezes now pass, and the freezes whose verdict flipped
 // with both replies. A touched surface with
@@ -322,7 +322,7 @@ export function baseLoadErrors(
     encoding: "utf8",
     env: {
       ...process.env,
-      CODECAST_EVALS_REPO_ROOT: wt,
+      SWARM_EVALS_REPO_ROOT: wt,
       LINE_IDS: ids.join(","),
     },
   });
@@ -572,7 +572,7 @@ export async function runLine(
           {
             cwd: wt,
             stdio: "inherit",
-            env: { ...process.env, CODECAST_EVALS_REPO_ROOT: wt },
+            env: { ...process.env, SWARM_EVALS_REPO_ROOT: wt },
           },
         );
         if (r.status !== 0) {

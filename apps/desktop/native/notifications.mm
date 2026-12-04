@@ -117,7 +117,7 @@ static napi_value RequestAuthorization(napi_env env, napi_callback_info) {
 static NSString *const kOurPrefix = @"cast-";
 // The click target rides on the notification itself, in userInfo, so a banner
 // still sitting in Notification Center after a relaunch knows where it goes.
-static NSString *const kPayloadKey = @"cast";
+static NSString *const kPayloadKey = @"swarm";
 
 // The JS callback, reachable from the delegate's queue. Unref'd so it never
 // keeps the event loop alive on its own.

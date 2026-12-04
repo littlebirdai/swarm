@@ -12,8 +12,8 @@ describe("chatSendOrigin", () => {
     ["CODEX_THREAD_ID", "native-codex-thread"],
     ["CODEX_SESSION_ID", "codex-session"],
     ["GROK_SESSION_ID", "grok-session"],
-    ["CODECAST_SESSION_ID", "codecast-session"],
-    ["CODECAST_MANAGED_SESSION", "managed-session"],
+    ["SWARM_SESSION_ID", "codecast-session"],
+    ["SWARM_MANAGED_SESSION", "managed-session"],
   ])("personifies chat sent with %s", (key, sessionId) => {
     expect(chatSendOrigin({ [key]: sessionId })).toEqual({
       origin: "agent",
@@ -29,7 +29,7 @@ describe("chatSendOrigin", () => {
     expect(
       sessionIdFromEnv({
         GROK_SESSION_ID: "01a1d23a-bcff-7360-8706-704c8fb3fed1",
-        CODECAST_CONVERSATION_ID: "jx75w1xw88hqbkwryzqtt4j2v98j4yyk",
+        SWARM_CONVERSATION_ID: "jx75w1xw88hqbkwryzqtt4j2v98j4yyk",
       }),
     ).toBe("01a1d23a-bcff-7360-8706-704c8fb3fed1");
   });
@@ -39,8 +39,8 @@ describe("chatSendOrigin", () => {
       sessionIdFromEnv({
         CODEX_THREAD_ID: "current-thread",
         CODEX_SESSION_ID: "old-thread",
-        CODECAST_SESSION_ID: "wrapper-thread",
-        CODECAST_MANAGED_SESSION: "managed-thread",
+        SWARM_SESSION_ID: "wrapper-thread",
+        SWARM_MANAGED_SESSION: "managed-thread",
       }),
     ).toBe("current-thread");
   });
@@ -82,11 +82,11 @@ describe("personEnv", () => {
       CLAUDE_CODE_SESSION_ID: "s1",
       CODEX_THREAD_ID: "t",
       CODEX_SESSION_ID: "c",
-      CODECAST_SESSION_ID: "w",
-      CODECAST_MANAGED_SESSION: "m",
-      CODECAST_TASK_ID: "ct-1",
-      CODECAST_PLAN_ID: "pl-1",
-      CODECAST_CWD: "/x",
+      SWARM_SESSION_ID: "w",
+      SWARM_MANAGED_SESSION: "m",
+      SWARM_TASK_ID: "ct-1",
+      SWARM_PLAN_ID: "pl-1",
+      SWARM_CWD: "/x",
       PATH: "/bin",
       HOME: "/h",
     };

@@ -75,14 +75,14 @@ describe("keychainArgs", () => {
 
 describe("findChromeBinary / probes", () => {
   test("probes include user override env var when set", () => {
-    const oldEnv = process.env.CODECAST_CHROMIUM;
-    process.env.CODECAST_CHROMIUM = "/custom/path/chromium";
+    const oldEnv = process.env.SWARM_CHROMIUM;
+    process.env.SWARM_CHROMIUM = "/custom/path/chromium";
     try {
       const probes = chromeBinaryProbes();
       expect(probes[0]).toBe("/custom/path/chromium");
     } finally {
-      if (oldEnv === undefined) delete process.env.CODECAST_CHROMIUM;
-      else process.env.CODECAST_CHROMIUM = oldEnv;
+      if (oldEnv === undefined) delete process.env.SWARM_CHROMIUM;
+      else process.env.SWARM_CHROMIUM = oldEnv;
     }
   });
 
@@ -95,8 +95,8 @@ describe("findChromeBinary / probes", () => {
   });
 
   test("findChromeBinary returns null when none exist (env override)", () => {
-    const oldEnv = process.env.CODECAST_CHROMIUM;
-    process.env.CODECAST_CHROMIUM = "/definitely/not/exist/xyzzy";
+    const oldEnv = process.env.SWARM_CHROMIUM;
+    process.env.SWARM_CHROMIUM = "/definitely/not/exist/xyzzy";
     try {
       // On dev machines this'll still find system Chrome via fallback paths;
       // we can only assert the env override doesn't accidentally short-circuit
@@ -106,8 +106,8 @@ describe("findChromeBinary / probes", () => {
       // override pointing at a nonexistent path didn't trick us.
       if (found !== null) expect(found).not.toBe("/definitely/not/exist/xyzzy");
     } finally {
-      if (oldEnv === undefined) delete process.env.CODECAST_CHROMIUM;
-      else process.env.CODECAST_CHROMIUM = oldEnv;
+      if (oldEnv === undefined) delete process.env.SWARM_CHROMIUM;
+      else process.env.SWARM_CHROMIUM = oldEnv;
     }
   });
 });
@@ -416,15 +416,15 @@ describe("stopChrome exit confirmation", () => {
 
 describe.if(!HAVE_CHROME)("launchChrome without Chrome installed", () => {
   test("throws ChromeNotFoundError", async () => {
-    const oldEnv = process.env.CODECAST_CHROMIUM;
-    process.env.CODECAST_CHROMIUM = "/definitely/not/exist/xyzzy";
+    const oldEnv = process.env.SWARM_CHROMIUM;
+    process.env.SWARM_CHROMIUM = "/definitely/not/exist/xyzzy";
     try {
       await expect(
         launchChrome({ cdpPort: 39999, userDataDir: tmpDir }),
       ).rejects.toBeInstanceOf(ChromeNotFoundError);
     } finally {
-      if (oldEnv === undefined) delete process.env.CODECAST_CHROMIUM;
-      else process.env.CODECAST_CHROMIUM = oldEnv;
+      if (oldEnv === undefined) delete process.env.SWARM_CHROMIUM;
+      else process.env.SWARM_CHROMIUM = oldEnv;
     }
   });
 });

@@ -50,7 +50,7 @@ export async function loadTeamTaskStatuses(
 // - `status_id: ""` clears the refinement (back to the category default).
 // - a category-only write that CHANGES the category clears the refinement too:
 //   the old id belongs to the old category and would lie about where the task
-//   is. Same-category writes (e.g. `cast task start` on a task already
+//   is. Same-category writes (e.g. `swarm task start` on a task already
 //   refined within in_progress) keep it.
 //
 // Returns the category to write (if any) and whether/what to write into

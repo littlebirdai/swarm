@@ -20,8 +20,8 @@ import type { Patch } from "mutative";
 // mounts the feeders of a collection added since: its followers would wait on
 // that collection forever. Every collection change bumps the schema version,
 // so windows that cannot share a store elect separate hosts.
-const LOCK_NAME = "codecast-sync-host";
-const CHANNEL_NAME = "codecast-replication-v1";
+const LOCK_NAME = "swarm-sync-host";
+const CHANNEL_NAME = "swarm-replication-v1";
 export function replicationLockName(principalId: string): string {
   return `${LOCK_NAME}:${getStorePersistence().schemaVersion()}:${principalId}`;
 }

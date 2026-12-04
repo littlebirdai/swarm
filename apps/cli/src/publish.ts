@@ -1,4 +1,4 @@
-// `cast publish` — shareable HTML/markdown/bundle artifacts (codecast.sh/a/<slug>).
+// `swarm publish` — shareable HTML/markdown/bundle artifacts (swarm.littlebird.ai/a/<slug>).
 //
 // Registered from index.ts via registerPublishCommand(program, deps). Deps are
 // handed in (doctor.ts pattern) because index.ts owns config decryption and
@@ -36,7 +36,7 @@ import {
   type ArtifactLsRow,
 } from "./publishCommand.js";
 import { apiPost, apiUpload, type PublishDeps } from "./castApi.js";
-import { CAST_PLAYER_GUIDE, pageUsesPlayer } from "@swarm/pages/castPlayer";
+import { SWARM_PLAYER_GUIDE, pageUsesPlayer } from "@swarm/pages/castPlayer";
 import { describePageAnchor, parsePageAnchor } from "@swarm/pages/pageAnchor";
 import { pageEmbedUrl } from "@swarm/pages/pageEdge";
 import { pageIsMotion } from "@swarm/pages/castMotion";
@@ -168,7 +168,7 @@ export function buildPublishPayload(
   }
   if (!isHtmlPath(absPath)) {
     const hint = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i.test(absPath)
-      ? ` (for an inline-shareable image link, use \`cast image ${path.basename(absPath)}\`)`
+      ? ` (for an inline-shareable image link, use \`swarm image ${path.basename(absPath)}\`)`
       : "";
     throw new Error(
       `Can't publish ${path.basename(absPath)} — publish an .html or .md file, or a directory bundle${hint}`,
@@ -212,7 +212,7 @@ export function describeEvidence(
 }
 
 /** The owner's manage link prints once, when the page is first published; a
- *  republish to the same URL leaves it out (`cast publish links <slug>` shows it
+ *  republish to the same URL leaves it out (`swarm publish links <slug>` shows it
  *  again), so the private link is not repeated into every transcript. */
 export function showsManageLink(result: {
   url: string;
@@ -262,12 +262,12 @@ export function printPublishResult(
   }
   if (result.data) {
     console.log(
-      `  ${fmt.label("data:")} ${result.data.queries} live quer${result.data.queries === 1 ? "y" : "ies"} in ${result.data.workspace}; check them with \`cast publish data ${result.url.split("/").pop()}\``,
+      `  ${fmt.label("data:")} ${result.data.queries} live quer${result.data.queries === 1 ? "y" : "ies"} in ${result.data.workspace}; check them with \`swarm publish data ${result.url.split("/").pop()}\``,
     );
   }
   if (showsVideo) {
     console.log(
-      `  ${fmt.label("video:")} plays in the cast player; \`cast publish video\` covers chapters and styling it to the page`,
+      `  ${fmt.label("video:")} plays in the swarm player; \`swarm publish video\` covers chapters and styling it to the page`,
     );
   }
 }
@@ -388,7 +388,7 @@ async function runOpen(
   );
   if (!row) {
     console.error(
-      fmt.error(`No published page matches "${target}" — see cast publish ls`),
+      fmt.error(`No published page matches "${target}" — see swarm publish ls`),
     );
     process.exit(1);
   }
@@ -436,7 +436,7 @@ async function resolveRow(
   }
   if (!matches.length) {
     console.error(
-      fmt.error(`No published page matches "${target}" — see cast publish ls`),
+      fmt.error(`No published page matches "${target}" — see swarm publish ls`),
     );
     process.exit(1);
   }
@@ -565,7 +565,7 @@ async function runVersions(
       `  ${fmt.number(`v${v.version}`)}  ${ago(v.published_at).padStart(4)}  ${formatBytes(v.size).padStart(7)}${who}${mark}`,
     );
   }
-  console.log(fmt.muted(`  restore: cast publish rollback ${row.slug} <n>`));
+  console.log(fmt.muted(`  restore: swarm publish rollback ${row.slug} <n>`));
   console.log(fmt.muted(`  compare: ${row.url}?diff=<a>..<b>`));
 }
 
@@ -622,7 +622,7 @@ async function runComments(
   }
   console.log(
     fmt.muted(
-      `  resolve: cast publish comments ${row.slug} --resolve <id>  |  --resolve-all`,
+      `  resolve: swarm publish comments ${row.slug} --resolve <id>  |  --resolve-all`,
     ),
   );
 }
@@ -1111,7 +1111,7 @@ const PUBLISH_VERBS = [
   "video",
 ];
 const PUBLISH_USAGE =
-  "Usage: cast publish <file.html|file.md|dir> [--title T] [--task ct-N]; or a subcommand: ls | rm | rollback | open | versions | comments | viewers | links | set | data | state | watch | unwatch | video (each takes <slug|path>; cast publish --help)";
+  "Usage: swarm publish <file.html|file.md|dir> [--title T] [--task ct-N]; or a subcommand: ls | rm | rollback | open | versions | comments | viewers | links | set | data | state | watch | unwatch | video (each takes <slug|path>; swarm publish --help)";
 
 const GATE_FLAGS = [
   "--password",
@@ -1127,86 +1127,86 @@ const GATE_FLAGS = [
   "--no-comments",
 ];
 
-/** What `cast publish <verb> --help` prints: each verb's usage and only the flags it reads. */
+/** What `swarm publish <verb> --help` prints: each verb's usage and only the flags it reads. */
 export const PUBLISH_VERB_HELP: Record<string, VerbHelpSpec> = {
   ls: {
-    usage: "cast publish ls [--json]",
+    usage: "swarm publish ls [--json]",
     summary: "Your published pages, newest first",
     flags: ["--json"],
   },
   rm: {
-    usage: "cast publish rm <slug|path> [--json]",
+    usage: "swarm publish rm <slug|path> [--json]",
     summary: "Unpublish a page: its URL stops answering",
     flags: ["--json"],
   },
   rollback: {
-    usage: "cast publish rollback <slug|path> <version> [--json]",
+    usage: "swarm publish rollback <slug|path> <version> [--json]",
     summary: "Publish an earlier version again as the newest one",
     flags: ["--json"],
   },
   open: {
-    usage: "cast publish open <slug|path> [--json]",
+    usage: "swarm publish open <slug|path> [--json]",
     summary: "Print a page's URL (--json for its whole row)",
     flags: ["--json"],
   },
   versions: {
-    usage: "cast publish versions <slug|path> [--json]",
+    usage: "swarm publish versions <slug|path> [--json]",
     summary: "A page's version history, with how to restore and compare",
     flags: ["--json"],
   },
   comments: {
     usage:
-      "cast publish comments <slug|path> [--resolve <id> | --resolve-all] [--json]",
+      "swarm publish comments <slug|path> [--resolve <id> | --resolve-all] [--json]",
     summary: "Viewer comments on a page; revise, republish, then resolve them",
     flags: ["--resolve", "--resolve-all", "--json"],
   },
   viewers: {
-    usage: "cast publish viewers <slug|path> [--json]",
+    usage: "swarm publish viewers <slug|path> [--json]",
     summary:
       "How often a page was viewed, and by which addresses behind an email gate",
     flags: ["--json"],
   },
   links: {
-    usage: "cast publish links <slug|path> [--json]",
+    usage: "swarm publish links <slug|path> [--json]",
     summary:
       "A page's share, manage (owner, keep private), edit, source and live links",
     flags: ["--json"],
   },
   set: {
-    usage: "cast publish set <slug|path> [gates]",
+    usage: "swarm publish set <slug|path> [gates]",
     summary: "Change a page's gates and settings without republishing",
     flags: [...GATE_FLAGS, "--json"],
   },
   data: {
-    usage: "cast publish data <slug|path> [query-id] [--refresh] [--json]",
+    usage: "swarm publish data <slug|path> [query-id] [--refresh] [--json]",
     summary: "A page's live queries and their latest rows",
     flags: ["--refresh", "--json"],
   },
   state: {
     usage:
-      "cast publish state <slug|path> [collection] [--set key=<json> | --insert <json> | --patch key=<json> | --delete key | --clear] [--json]",
+      "swarm publish state <slug|path> [collection] [--set key=<json> | --insert <json> | --patch key=<json> | --delete key | --clear] [--json]",
     summary:
       "A page's state collections, their rows and who watches them; one write first when a write flag is given (as your account would in the app, stamped with this session)",
     flags: ["--set", "--insert", "--patch", "--delete", "--clear", "--json"],
   },
   watch: {
     usage:
-      "cast publish watch <slug|url|path> [collection...] [--prompt <text>] [--spawn]",
+      "swarm publish watch <slug|url|path> [collection...] [--prompt <text>] [--spawn]",
     summary:
       "Wake this session when people change the page's state: each burst of writes is one turn listing what changed",
     flags: ["--prompt", "--spawn"],
-    note: "An event trigger (cast trigger ls shows it). --prompt replaces the default brief; --spawn runs each wake in a fresh session instead.",
+    note: "An event trigger (swarm trigger ls shows it). --prompt replaces the default brief; --spawn runs each wake in a fresh session instead.",
   },
   unwatch: {
-    usage: "cast publish unwatch <slug|url|path> [--all]",
+    usage: "swarm publish unwatch <slug|url|path> [--all]",
     summary:
       "Stop this session's watch of a page (--all: every watch of yours on it)",
     flags: ["--all"],
   },
   video: {
-    usage: "cast publish video",
+    usage: "swarm publish video",
     summary:
-      "How a page plays video in the cast player: chapters, styling, and hosting",
+      "How a page plays video in the swarm player: chapters, styling, and hosting",
     note: "Run it bare to print the guide. A page with a <video> or <cast-player> publishes like any other.",
   },
 };
@@ -1316,10 +1316,10 @@ export function registerPublishCommand(
         }
         if (target === "ls") return runLs(deps, json);
         if (target === "video" && !fs.existsSync(target))
-          return void console.log(CAST_PLAYER_GUIDE);
+          return void console.log(SWARM_PLAYER_GUIDE);
         if (target === "rm") {
           if (!args[0]) {
-            console.error(fmt.error("Usage: cast publish rm <slug|path>"));
+            console.error(fmt.error("Usage: swarm publish rm <slug|path>"));
             process.exit(1);
           }
           return runRm(deps, args[0], json);
@@ -1327,19 +1327,19 @@ export function registerPublishCommand(
         if (target === "rollback") {
           if (!args[0] || !args[1]) {
             console.error(
-              fmt.error("Usage: cast publish rollback <slug|path> <version>"),
+              fmt.error("Usage: swarm publish rollback <slug|path> <version>"),
             );
             process.exit(1);
           }
           return runRollback(deps, args[0], args[1], json);
         }
         // Management subcommands. Each is shadowed by a real file/dir of the
-        // same name, so `cast publish set` still publishes ./set if it exists.
+        // same name, so `swarm publish set` still publishes ./set if it exists.
         const MANAGEMENT = ["versions", "comments", "viewers", "links", "set"];
         if (MANAGEMENT.includes(target) && !fs.existsSync(target)) {
           if (!args[0]) {
             console.error(
-              fmt.error(`Usage: cast publish ${target} <slug|path>`),
+              fmt.error(`Usage: swarm publish ${target} <slug|path>`),
             );
             process.exit(1);
           }
@@ -1364,7 +1364,7 @@ export function registerPublishCommand(
           if (!args[0]) {
             console.error(
               fmt.error(
-                "Usage: cast publish data <slug|path> [query-id] [--refresh] [--json]",
+                "Usage: swarm publish data <slug|path> [query-id] [--refresh] [--json]",
               ),
             );
             process.exit(1);
@@ -1418,7 +1418,7 @@ export function registerPublishCommand(
           if (write && !args[1]) {
             console.error(
               fmt.error(
-                "A write names its collection: cast publish state <slug|path> <collection> --set key=<json>",
+                "A write names its collection: swarm publish state <slug|path> <collection> --set key=<json>",
               ),
             );
             process.exit(1);
@@ -1450,7 +1450,7 @@ export function registerPublishCommand(
         }
         if (target === "open" && !fs.existsSync(target)) {
           if (!args[0]) {
-            console.error(fmt.error("Usage: cast publish open <slug|path>"));
+            console.error(fmt.error("Usage: swarm publish open <slug|path>"));
             process.exit(1);
           }
           return runOpen(deps, args[0], json);

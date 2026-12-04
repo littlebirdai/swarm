@@ -119,7 +119,7 @@ export function seedFor(
   };
 }
 
-/** The writes a run made that the fake answered as done (calls.log FAKED lines), as the argv after `cast`. */
+/** The writes a run made that the fake answered as done (calls.log FAKED lines), as the argv after `swarm`. */
 export const fakedWrites = (calls: string[]): string[] =>
   calls
     .filter((l) => l.startsWith("FAKED "))
@@ -141,13 +141,13 @@ export const ranLine = (writes: string[], failed: string[] = []): string =>
     ...(writes.length
       ? [
           "(The turn ran these commands, and a stand-in for the workspace answered each as done, as production would:)",
-          ...writes.map((w) => `cast ${w}`),
+          ...writes.map((w) => `swarm ${w}`),
         ]
       : []),
     ...(failed.length
       ? [
           "(These it ran failed, with the error production gives, so they did nothing:)",
-          ...failed.map((w) => `cast ${w}`),
+          ...failed.map((w) => `swarm ${w}`),
         ]
       : []),
   ].join("\n");

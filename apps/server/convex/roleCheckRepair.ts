@@ -76,7 +76,7 @@ const ROLE_ROUTINES_BESIDE_CHECK = new Set([
 // never acted on alone.
 const looksLikeACheck = (t: any) =>
   (/\bcheck\b/i.test(t.title ?? "") && /\barea\b/i.test(t.title ?? "")) ||
-  /cast brief/.test(t.prompt ?? "");
+  /swarm brief/.test(t.prompt ?? "");
 
 export async function performRepairRoleChecks(
   ctx: any,

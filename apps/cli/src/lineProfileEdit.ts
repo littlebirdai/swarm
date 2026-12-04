@@ -1,4 +1,4 @@
-// Key-level edits to `.codecast/line.toml`, applied to the text in place
+// Key-level edits to `.swarm/line.toml`, applied to the text in place
 // (docs/architecture/line-profile.md; plan pl-838). The app edits the profile
 // one value at a time, and the file stays the truth a person also edits by
 // hand, so an edit must leave every comment, blank line, key order and
@@ -14,7 +14,7 @@
 //   set_station    a station's prompt, script or timeout in the repo's own line
 //   reset_station  a station back to the shipped line's (line-map.md LX5)
 //
-// The station ops write `.codecast/line/` rather than the profile; they ride
+// The station ops write `.swarm/line/` rather than the profile; they ride
 // the same command so one edit path carries the whole definition, and
 // repoLine.ts plans them (written out from the shipped line on the first one).
 //
@@ -599,7 +599,7 @@ export interface LineProfileEditReply {
   };
 }
 
-/** Deletes one of the repo's line files, and `.codecast/line/` itself once it is empty. */
+/** Deletes one of the repo's line files, and `.swarm/line/` itself once it is empty. */
 export function removeLineFile(file: string): void {
   fs.rmSync(file, { force: true });
   try {
@@ -685,7 +685,7 @@ export async function runLineProfileEdit(
       "this editor cannot remove the repo's line files",
     );
   if (result.changed) deps.write(file, result.content);
-  // line.cast comes last in the plan, so a run never reads it naming a file not yet written,
+  // line.swarm comes last in the plan, so a run never reads it naming a file not yet written,
   // and first among removes, so a run never reads it naming a file already gone.
   for (const w of lineWrites) deps.write(w.file, w.content);
   for (const f of lineRemoves) deps.remove!(f);

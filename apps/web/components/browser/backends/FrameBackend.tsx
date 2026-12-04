@@ -5,7 +5,7 @@
 // ── What the pane can and cannot know about what it shows ──────────────────
 //
 // Measured in Chrome 2026-09-13, framing four addresses from
-// https://local.codecast.sh and probing every signal available to the parent:
+// https://local.swarm.littlebird.ai and probing every signal available to the parent:
 //
 //   address                 load event   contentDocument   window.length
 //   localhost:8765 (serves)   fires        null              0
@@ -161,7 +161,7 @@ export function FrameBackend({
   useEventListener("message", (event) => {
     const message = readPaneMessage(event, frameRef.current?.contentWindow);
     if (!message) return;
-    if (message.type === "codecast:open-pane") openBrowserPane(message.source);
+    if (message.type === "swarm:open-pane") openBrowserPane(message.source);
     else openIn("split", message.path);
   });
 

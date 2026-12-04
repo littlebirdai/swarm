@@ -142,7 +142,7 @@ describe("mod object references in prose", () => {
 
   test("ids inside inline code are left alone", async () => {
     seed({});
-    expect(await render("run `cast obj show bug-14`")).not.toContain(
+    expect(await render("run `swarm obj show bug-14`")).not.toContain(
       'href="/o/bug-14"',
     );
   });
@@ -204,12 +204,12 @@ describe("a mod pane link alone on a line", () => {
   test("renders the live pane embed; the same link inside a sentence stays a link", async () => {
     seed({});
     const alone = await render(
-      "Here it is:\n\nhttps://codecast.sh/m/bug-desk/triage\n\nTell me what to change.",
+      "Here it is:\n\nhttps://swarm.littlebird.ai/m/bug-desk/triage\n\nTell me what to change.",
     );
     expect(alone).toContain('data-mod-embed="bug-desk"');
     expect(alone).toContain("Bug Desk");
     const inline = await render(
-      "Open https://codecast.sh/m/bug-desk/triage when you have a minute.",
+      "Open https://swarm.littlebird.ai/m/bug-desk/triage when you have a minute.",
     );
     expect(inline).not.toContain("data-mod-embed");
     expect(inline).toContain('href="/m/bug-desk/triage"');

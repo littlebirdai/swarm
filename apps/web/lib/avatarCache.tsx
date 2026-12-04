@@ -32,7 +32,7 @@ import { useState } from "react";
 import { createByteCache } from "./imageByteCache";
 
 const avatarBytes = createByteCache({
-  cacheName: "codecast:avatars:v1",
+  cacheName: "swarm:avatars:v1",
   revalidateMs: 24 * 3600_000,
   whileResolving: "remote",
   onFailed: "none",

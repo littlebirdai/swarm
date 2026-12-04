@@ -4,7 +4,7 @@
 // reports to the role and paused when the last one leaves, controllable on
 // the role's page like its check (S25: a trigger the person cancelled stays
 // cancelled; one they paused by hand stays paused). The run reaches each
-// person as one card they answer in a line (`cast decide --to … --line`).
+// person as one card they answer in a line (`swarm decide --to … --line`).
 
 import {
   applyPause,

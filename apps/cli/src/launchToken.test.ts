@@ -20,22 +20,22 @@ import {
 } from "./agentEnv.js";
 import { LaunchTokenLedger, launchTokenLedger } from "./launchToken.js";
 import { judgeProcessIdentity } from "./sessionProcessMatcher.js";
-import { CODECAST_STATUS_HOOK } from "./statusHook.js";
+import { SWARM_STATUS_HOOK } from "./statusHook.js";
 
-// Every ledger in here writes into its own CODECAST_DIR, so no test reads the
-// real ~/.codecast and none can see another's file.
+// Every ledger in here writes into its own SWARM_DIR, so no test reads the
+// real ~/.swarm and none can see another's file.
 let dir: string;
 let priorCodecastDir: string | undefined;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-launch-token-"));
-  priorCodecastDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  priorCodecastDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
 });
 
 afterEach(() => {
-  if (priorCodecastDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = priorCodecastDir;
+  if (priorCodecastDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = priorCodecastDir;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -211,7 +211,7 @@ describe("launch token fence", () => {
     ).toBe("drop");
   });
 
-  test("the shared ledger follows CODECAST_DIR", () => {
+  test("the shared ledger follows SWARM_DIR", () => {
     const token = launchTokenLedger().issue("cc-claude-abc", "sess-1");
     expect(fs.existsSync(path.join(dir, "launch-tokens.json"))).toBe(true);
     expect(
@@ -336,14 +336,14 @@ describe("the daemon fences hook posts where both transports land", () => {
 
 // The hook is the transport: run the installed script the way Claude Code does
 // and read back what it recorded.
-describe("codecast-status.sh forwards the launch token", () => {
+describe("swarm-status.sh forwards the launch token", () => {
   let home: string;
   let hookFile: string;
 
   beforeAll(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-launch-hook-"));
-    hookFile = path.join(home, "codecast-status.sh");
-    fs.writeFileSync(hookFile, CODECAST_STATUS_HOOK, { mode: 0o755 });
+    hookFile = path.join(home, "swarm-status.sh");
+    fs.writeFileSync(hookFile, SWARM_STATUS_HOOK, { mode: 0o755 });
   });
 
   afterAll(() => {
@@ -359,13 +359,13 @@ describe("codecast-status.sh forwards the launch token", () => {
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
         ...env,
       },
     });
     return JSON.parse(
       fs.readFileSync(
-        path.join(home, ".codecast", "agent-status", `${sessionId}.json`),
+        path.join(home, ".swarm", "agent-status", `${sessionId}.json`),
         "utf-8",
       ),
     );
@@ -373,13 +373,13 @@ describe("codecast-status.sh forwards the launch token", () => {
 
   test("the pane's token rides the status record", () => {
     const token = mintLaunchToken();
-    const out = runHook("tok-1", { CODECAST_LAUNCH_TOKEN: token });
+    const out = runHook("tok-1", { SWARM_LAUNCH_TOKEN: token });
     expect(out.status).toBe("idle");
     expect(out.launch_token).toBe(token);
   });
 
   test("a pane launched before this shipped still reports its status", () => {
-    const out = runHook("tok-2", { CODECAST_LAUNCH_TOKEN: "" });
+    const out = runHook("tok-2", { SWARM_LAUNCH_TOKEN: "" });
     expect(out.status).toBe("idle");
     expect(out.launch_token).toBeUndefined();
   });

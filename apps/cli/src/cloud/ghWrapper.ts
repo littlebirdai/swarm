@@ -2,7 +2,7 @@
  * gh on the cloud host, authenticated by the same GitHub App installation
  * token git pushes with.
  *
- * gh reads GH_TOKEN from its environment, and `cast git-credential` already
+ * gh reads GH_TOKEN from its environment, and `swarm git-credential` already
  * mints a token for the repository in the current directory. So the host
  * keeps a small wrapper at `~/.local/bin/gh` (first on every agent's PATH,
  * agentSpawnPath.ts) that asks the helper for a token, exports it as GH_TOKEN
@@ -32,8 +32,8 @@ export const REAL_GH_REL = ".local/libexec/codecast/gh";
  * Sets $CAST to the host's cast, or leaves it empty. POSIX sh; the host git
  * script and the wrapper share it.
  */
-export const FIND_CAST_SH = `CAST=$(command -v cast 2>/dev/null || true)
-if [ -z "$CAST" ]; then for c in "$HOME/.local/bin/cast" "$HOME/.bun/bin/cast" /usr/local/bin/cast; do [ -x "$c" ] && CAST="$c" && break; done; fi`;
+export const FIND_CAST_SH = `CAST=$(command -v swarm 2>/dev/null || true)
+if [ -z "$CAST" ]; then for c in "$HOME/.local/bin/swarm" "$HOME/.bun/bin/swarm" /usr/local/bin/swarm; do [ -x "$c" ] && CAST="$c" && break; done; fi`;
 
 /** A POSIX sh function `real_gh` that prints the real gh's path, or fails. */
 export const realGhFunction = `real_gh() {
@@ -49,9 +49,9 @@ export const realGhFunction = `real_gh() {
 export function ghWrapperScript(): string {
   return `#!/bin/sh
 ${GH_WRAPPER_MARKER}
-# Written by cast (cloud/ghWrapper.ts): GH_TOKEN from \`cast git-credential\`, then the real gh.
+# Written by cast (cloud/ghWrapper.ts): GH_TOKEN from \`swarm git-credential\`, then the real gh.
 ${realGhFunction}
-real=$(real_gh) || { echo "gh: not installed on this host (cast hosts tools installs it)" >&2; exit 127; }
+real=$(real_gh) || { echo "gh: not installed on this host (swarm hosts tools installs it)" >&2; exit 127; }
 gh_hosts="\${GH_CONFIG_DIR:-\${XDG_CONFIG_HOME:-$HOME/.config}/gh}/hosts.yml"
 if [ -z "\${GH_TOKEN:-}\${GITHUB_TOKEN:-}" ] && { [ -z "\${GH_HOST:-}" ] || [ "\${GH_HOST}" = github.com ]; } && ! grep -q '^github\.com:' "$gh_hosts" 2>/dev/null; then
   case "\${1:-}" in
@@ -94,8 +94,8 @@ fi
 # A real gh that could not be moved aside is left where it is, never overwritten.
 if [ "\${gh_wrapper:-}" != blocked ]; then
   gh_tmp="$GH_WRAPPER.cast-tmp.$$"
-  cat > "$gh_tmp" <<'CAST_GH_WRAPPER'
-${ghWrapperScript()}CAST_GH_WRAPPER
+  cat > "$gh_tmp" <<'SWARM_GH_WRAPPER'
+${ghWrapperScript()}SWARM_GH_WRAPPER
   chmod 755 "$gh_tmp" && mv -f "$gh_tmp" "$GH_WRAPPER" || rm -f "$gh_tmp"
 fi`;
 }

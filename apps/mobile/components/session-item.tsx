@@ -74,7 +74,7 @@ export type SessionData = {
   is_pinned?: boolean;
   last_user_message?: string | null;
   idle_summary?: string | null;
-  // The agent's pinned "where this stands" line (cast state) and its
+  // The agent's pinned "where this stands" line (swarm state) and its
   // provenance: when it was written, and the message count it was written at.
   thread_state?: string | null;
   thread_state_at?: number | null;
@@ -278,7 +278,7 @@ export function SessionItem({
   const sLabel = statusLabel(session);
   const showAuthor = session.author_name && session.is_own === false;
   // Same preview filter as the web inbox cards: machine-delivered messages
-  // (cast send, teammate broadcasts, scheduled tasks) and harness noise never
+  // (swarm send, teammate broadcasts, scheduled tasks) and harness noise never
   // surface as "what the human said".
   const userMessage = cleanUserMessage(session.last_user_message);
   // The agent's pinned thread state, shared with the web card so both surfaces
@@ -461,7 +461,7 @@ export function SessionItem({
           </Pressable>
         )}
         {stateView ? (
-          // The agent's pinned "where this stands" line (cast state) replaces the
+          // The agent's pinned "where this stands" line (swarm state) replaces the
           // generated summary, same rule as the web card. It dims once the
           // thread has run far past the write, so a neglected line stops
           // reading as current.

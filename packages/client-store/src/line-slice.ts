@@ -1,6 +1,6 @@
 import { resolveRowTargets } from "./removed-rows";
 // Line profile writes (plan pl-838). A project's line profile lives in its
-// repo's `.codecast/line.toml`; projects.line_profile is the copy the daemon
+// repo's `.swarm/line.toml`; projects.line_profile is the copy the daemon
 // publishes from it, and only a publish writes that copy. An edit is a
 // sessionCommands row (lib/session-commands), painted here on the click and
 // riding `dispatch` to the side effect of the same name (convex/dispatch.ts

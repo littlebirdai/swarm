@@ -1,7 +1,7 @@
-// A project's [vault] (.codecast/workspace.toml, checked in workspace/manifest.ts):
+// A project's [vault] (.swarm/workspace.toml, checked in workspace/manifest.ts):
 // which env vars come from which Vault secrets, so the repo keeps no .env on
-// disk. `cast vault run` and `env` with no names read its ready part, `cast vault ls` marks
-// what it uses, and `cast dev` starts servers with it (docs/architecture/vault.md).
+// disk. `swarm vault run` and `env` with no names read its ready part, `swarm vault ls` marks
+// what it uses, and `swarm dev` starts servers with it (docs/architecture/vault.md).
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
@@ -46,7 +46,7 @@ export function envToSecret(map: VaultMap): Record<string, string> {
   return Object.fromEntries(Object.entries(map).map(([v, b]) => [v, b.secret]));
 }
 
-/** The env vars each mapped secret fills, keyed by secret name (for `cast vault ls`). */
+/** The env vars each mapped secret fills, keyed by secret name (for `swarm vault ls`). */
 export function varsBySecret(map: VaultMap): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const [v, b] of Object.entries(map))
@@ -123,17 +123,17 @@ export function gapLine(
   meta: Pick<SecretMeta, "short_id" | "status" | "kind"> | null,
 ): string {
   if (!meta)
-    return `${envVar}: no secret ${secret} in your Vault. Ask for it: cast vault request ${secret} --env ${envVar} --why "<task>"`;
+    return `${envVar}: no secret ${secret} in your Vault. Ask for it: swarm vault request ${secret} --env ${envVar} --why "<task>"`;
   if (meta.status === "requested")
-    return `${envVar}: ${secret} (${meta.short_id}) is requested and has no value yet. Fill it on the Vault page or with cast vault fill ${secret}`;
+    return `${envVar}: ${secret} (${meta.short_id}) is requested and has no value yet. Fill it on the Vault page or with swarm vault fill ${secret}`;
   return `${envVar}: ${secret} is a ${meta.kind}, which fills no env var`;
 }
 
 /**
  * Split a project's map against what the Vault holds: the names worth
  * reading, and a gap for every var that cannot be filled. A file secret is a
- * gap too unless `files` (cast vault run, which cleans up its temp file): a
- * server or an eval'd env outlives any temp file cast could clean up.
+ * gap too unless `files` (swarm vault run, which cleans up its temp file): a
+ * server or an eval'd env outlives any temp file swarm could clean up.
  */
 export function planProjectRead(
   map: VaultMap,
@@ -158,7 +158,7 @@ export function planProjectRead(
         envVar,
         secret,
         required,
-        line: `${envVar}: ${secret} is a file secret; only cast vault run puts it in a temp file`,
+        line: `${envVar}: ${secret} is a file secret; only swarm vault run puts it in a temp file`,
       });
     } else if (meta?.status === "ready" && meta.kind !== "signin")
       read.add(secret);

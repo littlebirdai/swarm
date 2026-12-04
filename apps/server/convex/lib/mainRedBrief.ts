@@ -56,7 +56,7 @@ export function linkScope(
       };
 }
 
-/** The event's row (cast events ls) and its triggers, in the workspace it belongs to. */
+/** The event's row (swarm events ls) and its triggers, in the workspace it belongs to. */
 export async function announce(
   ctx: any,
   to: {

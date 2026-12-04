@@ -263,7 +263,7 @@ describe("a definition change", () => {
   });
 });
 
-describe("cast metrics points rm", () => {
+describe("swarm metrics points rm", () => {
   test("the creator removes a stale value at one minute; it leaves the history, the row and the chart, and is logged", async () => {
     const w = world();
     const { need } = await watches(w);

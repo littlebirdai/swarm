@@ -444,7 +444,7 @@ describe("multi-owner session ownership", () => {
     expect(conv.inbox_stashed_at).toBeUndefined();
     expect(conv.inbox_stash_hidden).toBeUndefined();
     expect(conv.inbox_snoozed_until).toBeUndefined();
-    // A kill is a retirement, not a hide: `cast restore` is its gesture.
+    // A kill is a retirement, not a hide: `swarm restore` is its gesture.
     expect(conv.inbox_killed_at).toBe(444);
   });
 

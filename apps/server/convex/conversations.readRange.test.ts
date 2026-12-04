@@ -12,9 +12,9 @@ import {
   readRange,
 } from "./lib/conversationRead";
 
-// `cast read <id> 1:400` on a 79 message session returned the first 50 lines
-// and stopped; an explicit range now covers every line in it. And `cast read`,
-// `cast summary` and `cast diff` failed on a long session with image rows:
+// `swarm read <id> 1:400` on a 79 message session returned the first 50 lines
+// and stopped; an explicit range now covers every line in it. And `swarm read`,
+// `swarm summary` and `swarm diff` failed on a long session with image rows:
 // the query loaded every row at once and ran out of Convex's 64 MB heap. A
 // read is now scan steps and fetch steps, each under READ_STEP_BYTES.
 
@@ -386,7 +386,7 @@ describe("the read steps against the real queries", () => {
     expect(scans).toHaveLength(1);
   });
 
-  // Agents looped `cast read <id> <n> --full | grep` over dozens of lines to
+  // Agents looped `swarm read <id> <n> --full | grep` over dozens of lines to
   // find one phrase. A --grep read scans once and returns the matches with
   // the line numbers a plain read prints.
   test("a grep read returns the matching messages with their true lines, across scan steps", async () => {
@@ -511,7 +511,7 @@ describe("readConversationRange pins the conversation the first step resolved", 
 
 // Short ids are the first 7 chars of a conversation id and do collide. A bare
 // short id reads the caller's newest match and lists the others; a message
-// anchor from `cast search` reads the conversation that holds the message; a
+// anchor from `swarm search` reads the conversation that holds the message; a
 // longer prefix reads the one it names. Conversations the caller cannot read
 // are never listed.
 describe("a short id two conversations share, against the real queries", () => {

@@ -1,7 +1,7 @@
 // Draft a project's expectations from the team's recent context (the-line-model.md
 // LM5): one pass of the proposer routine, run now. When the project has the
 // routine installed, its trigger runs now; otherwise a fresh session follows
-// the same routine (`cast expectations routine` prints it), through the one
+// the same routine (`swarm expectations routine` prints it), through the one
 // spawn route the web has. Either way the result is a proposal on the page,
 // never an applied change. The run is remembered per project in the client
 // UI state, so the page says a pass is reading until its proposal lands.
@@ -32,7 +32,7 @@ export function draftPrompt(
   const ref = project.short_id || `"${project.title}"`;
   return [
     `Read the team's recent context and propose changes to the expectations of ${project.title} (${ref}).`,
-    `\`cast expectations routine --project ${ref}\` prints the pass to follow: what to read, how to quote each source, and how to submit the proposal.`,
+    `\`swarm expectations routine --project ${ref}\` prints the pass to follow: what to read, how to quote each source, and how to submit the proposal.`,
     empty
       ? "The project has no expectations yet, so this pass starts the document."
       : "",

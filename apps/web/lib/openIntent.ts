@@ -162,9 +162,8 @@ export function divertSessionOpen(
 // mounts these hidden (a background tab is otherwise a cold shell until first
 // shown), and forgets one the moment it is switched to. Deliberately NOT
 // persisted: tabs restored at boot must not all mount at once.
-const prewarmTabIds: Set<string> = ((
-  globalThis as any
-).__codecastPrewarmTabs ??= new Set());
+const prewarmTabIds: Set<string> = ((globalThis as any).__swarmPrewarmTabs ??=
+  new Set());
 export function isPrewarmTab(id: string): boolean {
   return prewarmTabIds.has(id);
 }
@@ -226,7 +225,7 @@ export function openIn(target: OpenTarget, path: string): void {
 /**
  * The in-app path an href names, or null when it leaves the app. A relative
  * route is ours; so is a full codecast URL for a route inside the shell
- * (https://codecast.sh/org?proposal=op-19), where a new tab would be the
+ * (https://swarm.littlebird.ai/org?proposal=op-19), where a new tab would be the
  * system browser on desktop. Marketing and public pages stay ordinary links.
  */
 export function inAppPath(href: string | null | undefined): string | null {

@@ -23,7 +23,7 @@ export type Resolver = (host: string) => Promise<string[] | null>;
 
 /** The deployment's own hosts, from the env Convex sets. */
 export function ownHosts(): string[] {
-  const out = ["convex.codecast.sh"];
+  const out = ["convex.swarm.littlebird.ai"];
   for (const name of [
     "CONVEX_SITE_URL",
     "CONVEX_CLOUD_URL",

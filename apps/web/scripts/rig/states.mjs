@@ -3,7 +3,7 @@
 // join announcement and a store side overlay (seats, rings, the call plane),
 // with no store write and no second person on the line. The same recipes
 // serve the headless shots (shots.mjs) and the founder's Chrome
-// (`cast browser eval --file` on a file written by statesFile()).
+// (`swarm browser eval --file` on a file written by statesFile()).
 //
 // The people are read from the signed in roster: me, the first teammate
 // (them) and the next one (a third party in a call elsewhere).
@@ -71,7 +71,7 @@ export const STATES_LIB = String.raw`
 })()
 `;
 
-/** A file for \`cast browser eval --file\`: install the recipes, apply one state. */
+/** A file for \`swarm browser eval --file\`: install the recipes, apply one state. */
 export function statesFile(name) {
   return `${STATES_LIB};\nwindow.__rigStates.apply(${JSON.stringify(name)});`;
 }
@@ -83,7 +83,7 @@ export function statesFile(name) {
  * no-op here; the row itself is the same component the desktop draws.
  */
 export const FAKE_BRIDGE = String.raw`
-window.__CODECAST_ELECTRON__ = {
+window.__SWARM_ELECTRON__ = {
   isCallPanelWindow: true,
   voiceHostReady() {},
   onWindowRole(cb) {

@@ -12,7 +12,7 @@ describe("explainAskFailure", () => {
       "jx7abcd",
     );
     expect(out).toContain("retry in about 30 s");
-    expect(out).toContain("cast read jx7abcd -n 20");
+    expect(out).toContain("swarm read jx7abcd -n 20");
   });
 
   test("an empty credit balance says retrying will not help", () => {
@@ -30,13 +30,13 @@ describe("explainAskFailure", () => {
         "You have asked a lot this hour. Try again in 12 min",
         "jx7abcd",
       ),
-    ).toContain("Meanwhile cast read jx7abcd -n 20");
+    ).toContain("Meanwhile swarm read jx7abcd -n 20");
   });
 
   test("access refusals say why and what to do", () => {
     expect(
       explainAskFailure("No session found for that id", "jx7abcd"),
-    ).toContain("cast sessions jx7abcd");
+    ).toContain("swarm sessions jx7abcd");
     expect(
       explainAskFailure("You do not have access to that session", "jx7abcd"),
     ).toContain("private to its owner");

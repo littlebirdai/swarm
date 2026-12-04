@@ -24,7 +24,7 @@ import { daemonGitArgs } from "../daemon-git.js";
 export type MergeTree = { tree: string; conflicts: string[] };
 
 /** Set only by tests, to take the emulated path on a git that has the native command. */
-export const MERGE_TREE_FALLBACK_ENV = "CODECAST_TEST_MERGE_TREE_FALLBACK";
+export const MERGE_TREE_FALLBACK_ENV = "SWARM_TEST_MERGE_TREE_FALLBACK";
 
 /** The three-way merge of `theirs` into `ours` (over `mergeBase` when given, else their merge base); null when git cannot merge them at all. */
 export function mergeTree(

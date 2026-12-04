@@ -6,8 +6,8 @@
 // A worker's slot lives on its own row (`subagent_slot`). Three things move it:
 //   spawn    spawn.createSessionFromCli files the row queued, then drains the
 //            queue, which starts it at once when its limits have room
-//   end      a done or blocked declaration (cast state, cast task done,
-//            cast task handoff) or a kill frees the slot and drains again;
+//   end      a done or blocked declaration (swarm state, swarm task done,
+//            swarm task handoff) or a kill frees the slot and drains again;
 //            so does a turn that settles without one (atRest), because a
 //            stopped worker waiting on its parent runs nothing
 //   drain    starts every queued row the limits now admit, first in first out
@@ -154,7 +154,7 @@ export async function fleetRowsOf(
 }
 
 /**
- * The caller's running and queued workers, for `cast queue`: queued ones in
+ * The caller's running and queued workers, for `swarm queue`: queued ones in
  * the order the drain will start them, each with the caps it was queued under.
  */
 export const queueStatus = query({

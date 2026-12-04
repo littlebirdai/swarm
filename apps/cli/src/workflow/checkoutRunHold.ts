@@ -1,8 +1,8 @@
 // One shared checkout runs one pass through a flow at a time (ship-checkout.md,
-// "A pass through a flow"): two `cast flow run --checkout` runs would freeze the
+// "A pass through a flow"): two `swarm flow run --checkout` runs would freeze the
 // same files twice, brief their writers twice and land them twice. The run that
 // holds the checkout is written to .git/codecast/checkout-run.json: the pid of
-// the `cast flow run` starting it, with that process's start time, until the
+// the `swarm flow run` starting it, with that process's start time, until the
 // run exists, then the run's id. A hold is stale once its starter's process is
 // gone (a live pid that started at another time is another process that reuses
 // the number), or once its run is no longer pending, running or paused, so
@@ -73,13 +73,13 @@ async function holding(
     const live = await runLive(hold.run_id);
     if (live === false) return null;
     return live
-      ? `A pass through a flow is already live in this checkout: run ${hold.run_id}${on}. Wait for it to end, or stop it (cast workflow cancel ${hold.run_id}), then run this again.`
+      ? `A pass through a flow is already live in this checkout: run ${hold.run_id}${on}. Wait for it to end, or stop it (swarm workflow cancel ${hold.run_id}), then run this again.`
       : `A pass through a flow started in this checkout (run ${hold.run_id}${on}) and whether it is still live cannot be read. Run this again once it can, or remove the checkout's .git/codecast/checkout-run.json if that run is over.`;
   }
   const reused =
     !!hold.started && (startOf(hold.pid) ?? hold.started) !== hold.started;
   return hold.pid !== pid && alive(hold.pid) && !reused
-    ? `Another cast flow run --checkout (pid ${hold.pid}) is starting a pass in this checkout. Wait for it, then run this again.`
+    ? `Another swarm flow run --checkout (pid ${hold.pid}) is starting a pass in this checkout. Wait for it, then run this again.`
     : null;
 }
 
@@ -141,7 +141,7 @@ export async function claimCheckoutRun(
     clearStale(file, judged);
   }
   throw new CheckoutRunHeld(
-    "Another cast flow run --checkout keeps taking this checkout's hold. Run this again in a moment.",
+    "Another swarm flow run --checkout keeps taking this checkout's hold. Run this again in a moment.",
   );
 }
 

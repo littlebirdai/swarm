@@ -246,7 +246,7 @@ describe("callTitle", () => {
   });
   test("a session the store never loaded takes the server's place before the guest", () => {
     // Two huddles with Pat in two different sessions read "A call with Pat"
-    // twice when only the store was asked; `cast calls` already named them.
+    // twice when only the store was asked; `swarm calls` already named them.
     const call = {
       room_key: "session:unknown",
       participants: [{ id: "guest:g1", name: "Pat" }],

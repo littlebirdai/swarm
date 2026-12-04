@@ -22,8 +22,8 @@ import {
 import { evalsHome } from "./paths";
 
 // EVALS_HOME/freezes and EVALS_HOME/snapshots are plain folders, and codecast
-// keeps them the same on every machine of yours (`cast datasync`; the repo's
-// .codecast/workspace.toml declares them). For a few days in November 2026
+// keeps them the same on every machine of yours (`swarm datasync`; the repo's
+// .swarm/workspace.toml declares them). For a few days in November 2026
 // evals synced them itself, by moving both into the labels repo behind
 // symlinks. Every ./evals run undoes that first, before any labels git call,
 // so the labels repo goes back to holding labels only. A machine with nothing
@@ -111,7 +111,7 @@ export function restoreDataDirs(o: RestoreOptions = {}): void {
         ...who,
         "commit",
         "-qm",
-        `${host}: freezes and snapshots leave the labels repo (cast datasync carries them)`,
+        `${host}: freezes and snapshots leave the labels repo (swarm datasync carries them)`,
         "--",
         ...DIRS,
       );

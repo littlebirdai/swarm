@@ -226,7 +226,7 @@ export function ownTrees(
   return { trees, fromPrompt: !!prompt, before, startIsCommit };
 }
 
-/** When a snapshot commit's tree was taken (its codecast-taken-at trailer), or null when it is not one. */
+/** When a snapshot commit's tree was taken (its swarm-taken-at trailer), or null when it is not one. */
 async function takenAt(root: string, sha: string): Promise<number | null> {
   const raw = await gitTry(root, ["show", "-s", "--format=%B", sha]);
   const t = raw ? parseSnapshotTrailer(raw, TAKEN_AT_TRAILER) : undefined;

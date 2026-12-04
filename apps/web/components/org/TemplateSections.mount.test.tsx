@@ -12,7 +12,7 @@ async function verifyTemplateSections() {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh", pretendToBeVisual: true },
+    { url: "https://local.swarm.littlebird.ai", pretendToBeVisual: true },
   );
   for (const key of [
     "window",
@@ -470,7 +470,7 @@ async function verifyTemplateSections() {
   );
   assert.match(
     guide("measurement")!.textContent!,
-    /Ask @acme-growth-cmo for it, or run there: cast org template instructions acme-growth setup:measurement/,
+    /Ask @acme-growth-cmo for it, or run there: swarm org template instructions acme-growth setup:measurement/,
   );
   await act(async () =>
     document
@@ -513,7 +513,7 @@ async function verifyTemplateSections() {
   // The terminal form stays, folded: the page never leads with a command.
   assert.match(
     document.querySelector("details")!.textContent!,
-    /cast org template bind acme-growth --secret accounts\.ads=<path>/,
+    /swarm org template bind acme-growth --secret accounts\.ads=<path>/,
   );
   const type = async (selector: string, value: string) => {
     const el = document.querySelector<HTMLTextAreaElement>(selector)!;
@@ -622,7 +622,7 @@ async function verifyTemplateSections() {
   assert.match(
     document.querySelector('[data-host-purpose="update"] details')!
       .textContent!,
-    /cast org template bind acme-growth --to 2\.1\.0/,
+    /swarm org template bind acme-growth --to 2\.1\.0/,
   );
   body = await rerender({
     phase: "awaiting_host",

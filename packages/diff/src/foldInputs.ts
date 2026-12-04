@@ -13,7 +13,7 @@
 // Folding this subset gives the same result as folding everything, and it is
 // what lets a session with hundreds of whole-file snapshots of one file render
 // from two of them. The web fetches bodies for exactly these; the server
-// bounds `cast diff`'s payload the same way.
+// bounds `swarm diff`'s payload the same way.
 export interface FoldInputRef {
   filePath: string;
   changeType: "write" | "edit" | "delete" | "commit";

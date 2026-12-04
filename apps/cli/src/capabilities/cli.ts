@@ -1,4 +1,4 @@
-// `cast cap` — the registrar, and nothing else.
+// `swarm cap` — the registrar, and nothing else.
 //
 // RULE: one module per verb (status.ts, ls.ts, show.ts, equip.ts, publish.ts,
 // promote.ts), each exporting register<Verb>(cap, deps) plus pure

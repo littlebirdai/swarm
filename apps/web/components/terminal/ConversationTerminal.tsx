@@ -170,7 +170,7 @@ function SplitBody({
         });
       } else {
         setFailure(
-          "No local daemon reachable — the agent runs on another machine or cast isn't running here.",
+          "No local daemon reachable — the agent runs on another machine or swarm isn't running here.",
         );
         return;
       }

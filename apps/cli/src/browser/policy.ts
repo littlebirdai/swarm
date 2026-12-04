@@ -5,9 +5,9 @@
  * Where the list lives — in the config surfaces that already exist, never a
  * new file:
  *
- *   - per project:  `allow = [...]` under `[browser]` in .codecast/workspace.toml
+ *   - per project:  `allow = [...]` under `[browser]` in .swarm/workspace.toml
  *     (found by walking up from the CLI's working directory)
- *   - per machine:  `browser_allow: [...]` in ~/.codecast/config.json
+ *   - per machine:  `browser_allow: [...]` in ~/.swarm/config.json
  *
  * The effective policy is the UNION of both lists: an origin either file
  * allows is allowed. No list configured anywhere means no policy — everything
@@ -53,7 +53,7 @@ import * as path from "node:path";
 import { parseManifest } from "../workspace/manifest.js";
 import { MANIFEST_REL_PATH } from "../workspace/resolver.js";
 import type { Config } from "../config/types.js";
-import { codecastDir } from "../codecastDir.js";
+import { codecastDir } from "../swarmDir.js";
 import { defaultConfigDir } from "../config/configDir.js";
 
 export interface PolicySource {
@@ -231,7 +231,7 @@ export function originOf(url: string): string {
 // Loading
 // ---------------------------------------------------------------------------
 
-/** Walk up from `cwd` to the nearest .codecast/workspace.toml, if any. */
+/** Walk up from `cwd` to the nearest .swarm/workspace.toml, if any. */
 export function findManifestFile(cwd: string): string | null {
   let dir = path.resolve(cwd);
   for (;;) {
@@ -279,7 +279,7 @@ export function loadSitePolicy(cwd: string = process.cwd()): SitePolicy | null {
 
 /**
  * The machine half of the policy alone: `browser_allow` in
- * ~/.codecast/config.json, or its parse/shape error (fail closed). For a
+ * ~/.swarm/config.json, or its parse/shape error (fail closed). For a
  * process whose working directory is not a project — the laptop daemon's
  * cookie-carry child — where walking up for a manifest would apply whatever
  * project the daemon happens to run from.

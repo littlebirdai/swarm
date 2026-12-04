@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * Soak + chaos for `cast browser` in real mode, against one isolated rig.
+ * Soak + chaos for `swarm browser` in real mode, against one isolated rig.
  *
- * K agent sessions (distinct CAST_SESSION_ID keys) each loop realistic
+ * K agent sessions (distinct SWARM_SESSION_ID keys) each loop realistic
  * scenarios through the CLI from checkout source: open, snapshot, click,
  * type, a second tab opened and closed, a screenshot, a handoff armed and
  * cancelled. Meanwhile a chaos loop fires, one event at a time: kill -9 the
@@ -106,8 +106,8 @@ if (!LEGACY && !ENGINE)
     "no agent-browser engine found; pass --engine <path> or --legacy for the built-in driver",
   );
 const driverEnv: Record<string, string> = LEGACY
-  ? { CAST_BROWSER_LEGACY: "1" }
-  : { CAST_BROWSER_ENGINE: ENGINE! };
+  ? { SWARM_BROWSER_LEGACY: "1" }
+  : { SWARM_BROWSER_ENGINE: ENGINE! };
 const log = new RunLog("soak", SEED);
 const RUN = `s${SEED}`;
 
@@ -1000,7 +1000,7 @@ const pct = (xs: number[], p: number) =>
     : 0;
 const unexcused = stats.failed - stats.excusedFailures;
 const summary = [
-  `# cast browser soak, seed ${SEED}`,
+  `# swarm browser soak, seed ${SEED}`,
   "",
   `rig ${rig.name} · ${SESSIONS} sessions · ${((Date.now() - started) / 60_000).toFixed(1)} min · load at start ${load.toFixed(0)}`,
   "",
@@ -1036,7 +1036,7 @@ process.exit(violations.length ? 1 : 0);
 function findInstalledEngine(): string | null {
   const link = path.join(
     os.userInfo().homedir,
-    ".codecast/browser/engine/node_modules/.bin/agent-browser",
+    ".swarm/browser/engine/node_modules/.bin/agent-browser",
   );
   try {
     return fs.realpathSync(link);

@@ -2,7 +2,7 @@
 //
 // A 10-minute cron sweep finds people with DIRECT, PERSONAL items sitting
 // unseen — a mention, a comment, chat aimed at them, work handed to them, an
-// agent blocked on a `cast decide` — and sends ONE email batching all of it.
+// agent blocked on a `swarm decide` — and sends ONE email batching all of it.
 // Session-state noise (idle / error / permission) is structurally excluded.
 //
 // Suppression, in order:
@@ -459,7 +459,7 @@ async function buildDigestForUser(
   const personal = worthy.filter(isPersonal);
   const handed = worthy.filter((n) => !isPersonal(n));
 
-  // --- Pending decisions (cast decide) ---
+  // --- Pending decisions (swarm decide) ---
   const pendingDecisions = await ownedPendingDecisions(ctx, userId);
   const newDecisions = pendingDecisions.filter(
     (d) => d.created_at > since && d.created_at <= cutoff,

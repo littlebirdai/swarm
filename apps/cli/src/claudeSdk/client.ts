@@ -350,7 +350,7 @@ export class SdkHostClient extends EventEmitter<SdkHostClientEvents> {
 }
 
 export interface LaunchHostOptions {
-  /** argv that runs cast itself: [cmd, ...prefixArgs] from resolveCastInvocation. */
+  /** argv that runs swarm itself: [cmd, ...prefixArgs] from resolveCastInvocation. */
   castArgv: string[];
   /** The account and provider-key shell prefix the tmux launch line starts with ("" for none). */
   shellPrefix?: string;
@@ -394,7 +394,7 @@ export async function launchSdkHost(
   const label = `${paths.label}.${Date.now().toString(36)}`;
   const env: Record<string, string | undefined> = {
     ...(opts.env ?? process.env),
-    ...(dir !== sdkHostDir() ? { CODECAST_CLAUDE_SDK_DIR: dir } : {}),
+    ...(dir !== sdkHostDir() ? { SWARM_CLAUDE_SDK_DIR: dir } : {}),
   };
   const viaLaunchd =
     !opts.noLaunchd &&

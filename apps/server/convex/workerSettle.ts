@@ -19,7 +19,7 @@ import { drainFleet } from "./subagentFleet";
 import { internal } from "./_generated/api";
 import { isSpawnedWorker, type WorkerRow } from "./lib/workerSettleTrigger";
 
-// A worker started with `cast spawn --subagent` reports to the session it
+// A worker started with `swarm spawn --subagent` reports to the session it
 // nests under. Its settle wakes that parent with what it settled on, so a
 // parent that parks on "waiting for my worker" is parked on a wake the system
 // delivers (and the inbox can trust: a producing child keeps a dormant claim
@@ -27,11 +27,11 @@ import { isSpawnedWorker, type WorkerRow } from "./lib/workerSettleTrigger";
 // sessions under a role through the role's route up, so both stay out.
 //
 // The check runs one idle grace after the settle, so a worker's closing
-// `cast state` has landed. Every sibling worker that settled and has not yet
+// `swarm state` has landed. Every sibling worker that settled and has not yet
 // told the parent rides the same message: a fan-out that finishes together
 // reads as one turn, not five.
 //
-// A worker that ended its turn by reporting with `cast send` already woke the
+// A worker that ended its turn by reporting with `swarm send` already woke the
 // parent with the result itself, so its settle tells nothing more: on
 // 2026-10-14 jx77sf8 took a second, empty turn after nearly every report.
 // Only a report close to the settle counts, so a note sent early in a long
@@ -40,7 +40,7 @@ import { isSpawnedWorker, type WorkerRow } from "./lib/workerSettleTrigger";
 const SIBLING_SCAN_LIMIT = 100;
 /** How far back a worker with nothing pinned is searched for a typed line. */
 const TYPED_SCAN_LIMIT = 40;
-/** How long before a settle a `cast send` to the parent still counts as the report. */
+/** How long before a settle a `swarm send` to the parent still counts as the report. */
 export const REPORT_COVERS_SETTLE_MS = 5 * 60_000;
 
 /** What the worker settled on (a WORKER_SETTLE_WORDS key); null while it is
@@ -105,7 +105,7 @@ export function workerSettleFrame(
       ? `Worker ${workers[0].short_id} ${WORKER_SETTLE_WORDS[told[0].why]}`
       : `${told.length} workers settled`;
   const read =
-    told.length === 1 ? `cast read ${workers[0].short_id}` : "cast read <id>";
+    told.length === 1 ? `swarm read ${workers[0].short_id}` : "swarm read <id>";
   return {
     title,
     workers,

@@ -43,7 +43,7 @@ export function isCompactionSummaryMessage(
 }
 
 // Detection of user-role messages that machinery delivered into a session
-// rather than a human typing them: cross-session `cast send` wrappers,
+// rather than a human typing them: cross-session `swarm send` wrappers,
 // inter-agent teammate broadcasts (Claude Code SendMessage), scheduled-task
 // injections, and team-chat anchor wakes.
 //
@@ -85,7 +85,7 @@ export function wrapMentionContext(markdown: string): string {
 // rule, a `### Doc:`-style heading (or a fenced task/plan block), and a
 // closing `> \`cast …\`` pointer followed by another rule.
 const LEGACY_MENTION_CONTEXT_RE =
-  /\n\n---\n(?=### (?:Task|Plan|Doc|Session|Trigger|Label): |[\s\S]{0,800}?<untrusted-[0-9a-f]+ source=)[\s\S]*?\n> `cast (?:task context|plan show|read|trigger log|doc read|sessions)[^\n]*\n---(?=\n|$)\n?/g;
+  /\n\n---\n(?=### (?:Task|Plan|Doc|Session|Trigger|Label): |[\s\S]{0,800}?<untrusted-[0-9a-f]+ source=)[\s\S]*?\n> `(?:swarm|cast) (?:task context|plan show|read|trigger log|doc read|sessions)[^\n]*\n---(?=\n|$)\n?/g;
 
 export function stripMentionContext(text: string): string {
   // Each pattern runs only on a text that holds the words it has to start
@@ -269,7 +269,7 @@ export function isAgentContextMessage(
   );
 }
 
-// The wire format for a session→session message (`cast send`, a spawn's
+// The wire format for a session→session message (`swarm send`, a spawn's
 // launch prompt): the one writer, beside its parsers. `from` is the sender's
 // short id on a send, its full conversation id on a launch; `name` labels a
 // sender with no session of its own; `subagent` marks a launch that may make
@@ -332,7 +332,7 @@ export {
 } from "./sendArrival";
 
 // Lightweight detection that a user message is actually an inbound
-// session→session message (delivered by `cast send`). Keys off the OPENING tag
+// session→session message (delivered by `swarm send`). Keys off the OPENING tag
 // only, so it still fires on a truncated preview (last_message_preview is
 // sliced to 200 chars, which can drop the closing tag).
 export function isSessionMessage(
@@ -343,7 +343,7 @@ export function isSessionMessage(
 }
 
 // A subagent reporting back to the agent that launched it. The Claude Code
-// harness delivers the reply as a user-role turn wrapped the same way `cast
+// harness delivers the reply as a user-role turn wrapped the same way `swarm
 // send` wraps a session message, with the subagent's name or id as `from`:
 //
 //   <agent-message from="review-ct-49528">
@@ -511,7 +511,7 @@ export function formatTaskCommentMessage(o: {
   body: string;
 }): string {
   const q = (x: string) => x.replace(/"/g, "'");
-  const tail = `(This is a comment on ${o.task}, the task you own. Act on it; when a reply is wanted, answer on the task with \`cast task comment ${o.task} "..."\`, which is where ${q(o.from)} reads.)`;
+  const tail = `(This is a comment on ${o.task}, the task you own. Act on it; when a reply is wanted, answer on the task with \`swarm task comment ${o.task} "..."\`, which is where ${q(o.from)} reads.)`;
   return `<${TASK_COMMENT_TAG} task="${o.task}" from="${q(o.from)}">\nAbout ${o.task} ("${q(o.title)}"):\n\n${o.body}\n\n${tail}\n</${TASK_COMMENT_TAG}>`;
 }
 
@@ -625,7 +625,7 @@ export function isTeammateFramingOnly(leftover: string): boolean {
   return stripTeammateFraming(leftover).length === 0;
 }
 
-// A `cast trigger` injection (the taskScheduler wraps the prompt). The
+// A `swarm trigger` injection (the taskScheduler wraps the prompt). The
 // <scheduled-task> tag is the frozen wire format from before the triggers
 // rename; old transcripts carry it forever.
 export function isScheduledTaskMessage(
@@ -972,7 +972,7 @@ export function reportedWorkIds(
     .filter(Boolean);
 }
 
-// A `cast send --raw` report from another session: the body was injected as a
+// A `swarm send --raw` report from another session: the body was injected as a
 // user-role turn WITHOUT the <session-message> wrapper (the flag exists for
 // slash commands like `/model opus`). The receiving transcript then paints it
 // as something the human typed. Opening-line only, so a 200-char preview still
@@ -1043,14 +1043,14 @@ export function isBootstrapPrompt(
 // into the session, the start, a next step or a resume.
 export function isGoalMessage(rawContent: string | null | undefined): boolean {
   return (
-    !!rawContent && /^<codecast-goal[\s>]/.test(stripInjectionNoise(rawContent))
+    !!rawContent && /^<swarm-goal[\s>]/.test(stripInjectionNoise(rawContent))
   );
 }
 
 // Any user-role message delivered by machinery rather than typed by the human:
-// a cross-session `cast send` message, a subagent's report to its parent, an
+// a cross-session `swarm send` message, a subagent's report to its parent, an
 // inter-agent teammate broadcast, a scheduled-task injection, a harness task
-// notification, a team-chat mention waking the anchor, a `cast send --raw`
+// notification, a team-chat mention waking the anchor, a `swarm send --raw`
 // report that lost its session wrapper, or the prompt that seated a standing
 // agent, the brief a context recovery restarted the session with, or a
 // session goal's round.

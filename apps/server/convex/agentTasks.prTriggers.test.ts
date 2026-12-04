@@ -495,7 +495,7 @@ describe("call_ended", () => {
   const ref = {
     group_short_id: "cl-7",
     title: "Standup",
-    url: "https://codecast.sh/calls/cl-7",
+    url: "https://swarm.littlebird.ai/calls/cl-7",
   };
 
   test("only an owner who may read the call is woken", async () => {

@@ -121,7 +121,7 @@ describe("generateGrokSession / writeGrokSession", () => {
     expect(lines[0].content[0].text).toContain(
       "trimmed to fit Grok's context window",
     );
-    expect(lines[0].content[0].text).toContain("cast read conv-grok");
+    expect(lines[0].content[0].text).toContain("swarm read conv-grok");
     expect(lines[1].content[0].text).toContain("MARMALADE");
     expect(lines[lines.length - 1].content).toBe("One file.");
   });

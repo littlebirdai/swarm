@@ -149,7 +149,7 @@ export async function decryptSecret(
 }
 
 const undecryptable = (row: { name: string }) =>
-  `${row.name} no longer decrypts in its workspace (it was moved, or the deployment key changed): store its value again with cast vault rotate ${row.name}`;
+  `${row.name} no longer decrypts in its workspace (it was moved, or the deployment key changed): store its value again with swarm vault rotate ${row.name}`;
 
 // ── Access ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +160,7 @@ async function requireCaller(
   const userId = await getAuthenticatedUserId(ctx, apiToken);
   if (!userId)
     throw new Error(
-      "Unauthorized: sign in, or run `cast auth` on this machine",
+      "Unauthorized: sign in, or run `swarm auth` on this machine",
     );
   return userId;
 }
@@ -264,7 +264,7 @@ async function findSecret(
   }
   if (!row)
     return {
-      error: `No secret ${r} that you can read: cast vault lists them, and cast vault request ${r} asks a person for it`,
+      error: `No secret ${r} that you can read: swarm vault lists them, and swarm vault request ${r} asks a person for it`,
     };
   return row;
 }
@@ -622,7 +622,7 @@ export const list = query({
   },
 });
 
-/** One secret's metadata (`cast vault show`). `status` settles a name in several workspaces the way a fill does (`cast vault fill` asks for the request). */
+/** One secret's metadata (`swarm vault show`). `status` settles a name in several workspaces the way a fill does (`swarm vault fill` asks for the request). */
 export const show = query({
   args: {
     api_token: v.optional(v.string()),
@@ -754,8 +754,8 @@ export const resolveCreate = internalQuery({
 
 const duplicate = (twin: SecretRow) =>
   twin.status === "requested"
-    ? `${twin.name} is already requested (${twin.short_id}): fill it with cast vault fulfill ${twin.name}, or on the Vault page`
-    : `${twin.name} already exists here (${twin.short_id}): replace its value with cast vault rotate ${twin.name}`;
+    ? `${twin.name} is already requested (${twin.short_id}): fill it with swarm vault fulfill ${twin.name}, or on the Vault page`
+    : `${twin.name} already exists here (${twin.short_id}): replace its value with swarm vault rotate ${twin.name}`;
 
 export const insertSecret = internalMutation({
   args: {
@@ -835,7 +835,7 @@ export const create = action({
     });
     if (!userId)
       return {
-        error: "Unauthorized: sign in, or run `cast auth` on this machine",
+        error: "Unauthorized: sign in, or run `swarm auth` on this machine",
       };
     const name = args.name.trim();
     const env = cleanSecretList(args.env);
@@ -878,7 +878,7 @@ export const create = action({
 });
 
 const alreadyFilled = (row: SecretRow) =>
-  `${row.name} already has a value: replace it with cast vault rotate ${row.name}`;
+  `${row.name} already has a value: replace it with swarm vault rotate ${row.name}`;
 
 /** The row an action is about to write a value into, checked for access. */
 export const valueTarget = internalQuery({
@@ -900,7 +900,7 @@ export const valueTarget = internalQuery({
       return {
         error:
           args.want === "ready"
-            ? `${row.name} has no value yet (${row.short_id} is a request): fill it with cast vault fulfill ${row.name}`
+            ? `${row.name} has no value yet (${row.short_id} is a request): fill it with swarm vault fulfill ${row.name}`
             : alreadyFilled(row),
       };
     }
@@ -1149,7 +1149,7 @@ async function writeValue(
   });
   if (!userId)
     return {
-      error: "Unauthorized: sign in, or run `cast auth` on this machine",
+      error: "Unauthorized: sign in, or run `swarm auth` on this machine",
     };
   for (let attempt = 1; ; attempt++) {
     const target = await ctx.runQuery(internal.secrets.valueTarget, {
@@ -1161,7 +1161,7 @@ async function writeValue(
     // A refresh keeps no version, so it is only ever a sign-in's cookie upkeep; a new value for anything else is a rotate.
     if (event === "refreshed" && target.kind !== "signin") {
       return {
-        error: `${target.name} is a ${target.kind}, and refresh only writes a saved sign-in's cookies back: replace its value with cast vault rotate ${target.name}, which keeps the old one for 7 days`,
+        error: `${target.name} is a ${target.kind}, and refresh only writes a saved sign-in's cookies back: replace its value with swarm vault rotate ${target.name}, which keeps the old one for 7 days`,
       };
     }
     let raw = args.payload;
@@ -1267,7 +1267,7 @@ export const updateMeta = mutation({
     const widens = patch.sites?.some((s) => !row.sites?.includes(s));
     if (widens && row.kind === "signin" && row.status === "ready" && !person) {
       return {
-        error: `Only a person adds a site to a saved sign-in: add it in ${row.name}'s panel on the Vault page, or save a sign-in for that site with cast vault save-signin`,
+        error: `Only a person adds a site to a saved sign-in: add it in ${row.name}'s panel on the Vault page, or save a sign-in for that site with swarm vault save-signin`,
       };
     }
     // A person setting a sign-in's sites vouches for them; a token naming a new one (a request's) answers for it.
@@ -1502,7 +1502,7 @@ export const restoreVersion = internalMutation({
     if (!ver) {
       return {
         error: args.version
-          ? `That version of ${row.name} is gone (versions last 7 days): cast vault restore ${row.name} lists the ones left`
+          ? `That version of ${row.name} is gone (versions last 7 days): swarm vault restore ${row.name} lists the ones left`
           : `${row.name} has no earlier value to restore: rotate keeps one for 7 days`,
       };
     }
@@ -1554,7 +1554,7 @@ export const restore = action({
     });
     if (!userId)
       return {
-        error: "Unauthorized: sign in, or run `cast auth` on this machine",
+        error: "Unauthorized: sign in, or run `swarm auth` on this machine",
       };
     return await ctx.runMutation(internal.secrets.restoreVersion, {
       user_id: userId,
@@ -1636,7 +1636,7 @@ export const request = mutation({
         id: String(row._id),
         short_id: row.short_id,
         name,
-        message: `${name} already exists (${row.short_id}): read it with cast vault get ${name}`,
+        message: `${name} already exists (${row.short_id}): read it with swarm vault get ${name}`,
       };
     }
     // The first asker's kind decides the form the person fills: a later ask
@@ -2096,7 +2096,7 @@ export const reveal = action({
 });
 
 /**
- * Values for an agent: `cast vault get|run|env|otp` and the browser's
+ * Values for an agent: `swarm vault get|run|env|otp` and the browser's
  * sign-in. Each secret read records one event naming the session, and bumps
  * its use, before any value is returned. An Ask first secret this session has
  * no approval for answers `SecretNeedsApproval` instead (no values at all),
@@ -2118,10 +2118,10 @@ export const cliRead = action({
       api_token: args.api_token,
     });
     if (!userId)
-      return { error: "Unauthorized: run `cast auth` on this machine" };
+      return { error: "Unauthorized: run `swarm auth` on this machine" };
     const refs = [...new Set(args.refs.map((r) => r.trim()).filter(Boolean))];
     if (!refs.length)
-      return { error: "Name the secrets to read: cast vault lists them" };
+      return { error: "Name the secrets to read: swarm vault lists them" };
     if (refs.length > MAX_LIST)
       return { error: `Read at most ${MAX_LIST} secrets at once` };
     const got = await ctx.runQuery(internal.secrets.readTargets, {
@@ -2371,7 +2371,7 @@ export const redactionValues = action({
       api_token: args.api_token,
     });
     if (!userId)
-      return { error: "Unauthorized: run `cast auth` on this machine" };
+      return { error: "Unauthorized: run `swarm auth` on this machine" };
     const got = await ctx.runQuery(internal.secrets.redactionRows, {
       user_id: userId,
     });

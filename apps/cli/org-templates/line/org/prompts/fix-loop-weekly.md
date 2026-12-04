@@ -7,7 +7,7 @@ produce the defects it later pays for, and which role's work keeps coming back.
 
 Run the trace from {{project.dir}}, which does the git work for you:
 
-  cast flow fixloop --since 7d --json
+  swarm flow fixloop --since 7d --json
 
 It picks the week's fix commits (a commit on a bug task, in a change story of
 kind fix, or with a subject starting `fix:` or `fix(`, which is a naming
@@ -23,7 +23,7 @@ each confirmed regression file one signal through the door, so the flow reopens
 or files the cause through its normal path and the health board counts it
 against the role whose run introduced it:
 
-  cast signal add --kind regression --fingerprint szz:<introducing sha> \
+  swarm signal add --kind regression --fingerprint szz:<introducing sha> \
     --title "<what the fix repaired> introduced by <introducing sha short>" \
     --role <the introducing role's handle, when the trace names one> \
     --detail "<fix sha, introducing sha, session, run, the days between, and why you are sure>"
@@ -34,4 +34,4 @@ the flow ledger the rollup per role (fixes traced, introducing commits, lines),
 how many traces you confirmed and how many you set aside, and the signal and
 cause each reached. A week with no fix commits is a result too: say so, and say
 whether the trace could see the sessions at all, because an empty week and a
-checkout with no Codecast-Session trailers look the same.
+checkout with no Swarm-Session trailers look the same.

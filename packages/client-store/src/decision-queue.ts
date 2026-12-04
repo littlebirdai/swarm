@@ -2,7 +2,7 @@
 // human answers them in.
 //
 // Two sources feed ONE queue:
-//   1. `cast decide` rows (session_decisions) — an agent wrote a real payload:
+//   1. `swarm decide` rows (session_decisions) — an agent wrote a real payload:
 //      question, options, context, sometimes a published HTML report.
 //   2. Claude Code's own AskUserQuestion / permission prompts — no authored
 //      payload, so the card renders what we have (the last assistant message
@@ -18,12 +18,12 @@
 //   Tier 2  BLOCKED, but the session is unresponsive or stopped. Still real
 //           work, but answering does not restart anything by itself — someone
 //           has to revive the session first.
-//   Tier 3  ADVISORY (`cast decide --advisory`). The agent declared a default
+//   Tier 3  ADVISORY (`swarm decide --advisory`). The agent declared a default
 //           and kept working. Your answer can still redirect it, so it is
 //           worth reading, but it is never urgent.
 //
 // WITHIN a tier: HIGHEST IMPACT, then OLDEST. Impact is the 1-5 score the
-// asking agent gave (`cast decide --impact`, packages/decisions/src/decisionImpact.ts),
+// asking agent gave (`swarm decide --impact`, packages/decisions/src/decisionImpact.ts),
 // with its one-line why on the card so the order explains itself; a row with
 // no score (an AskUserQuestion, a permission, an unscored ask) counts as 3.
 // The tiers stay above it: an agent parked on you is idle machine time
@@ -103,7 +103,7 @@ export type QueueItem = {
 function isReachable(s: InboxSession | undefined): boolean {
   if (!s) return false;
   // Torn down: whatever live-looking fields the row still carries are no longer
-  // believable, so an answer has nothing to land in. A `cast decide` row on a
+  // believable, so an answer has nothing to land in. A `swarm decide` row on a
   // killed session reaches here — sessionHasOpenQuestion already drops the
   // AskUserQuestion side.
   if (s.inbox_killed_at) return false;
@@ -194,7 +194,7 @@ export function routeQueueKey(
     return { kind: "skip" };
   if (e.key === "ArrowLeft") return { kind: "prev" };
   // Dismiss = "I am not going to answer this": the card leaves the queue for
-  // good (a `cast decide` row resolves as dismissed), the session is not told.
+  // good (a `swarm decide` row resolves as dismissed), the session is not told.
   if (e.key === "x" || e.key === "X") return { kind: "dismiss" };
   if (e.key === "r" || e.key === "R" || e.key === "t" || e.key === "T")
     return { kind: "open-free-text" };
@@ -221,10 +221,10 @@ export type TranscriptMessageLite = {
 };
 
 /**
- * The transcript message where the ask happened. The `cast decide` run prints
+ * The transcript message where the ask happened. The `swarm decide` run prints
  * the decision id (`id: …`) into its tool result, so the FIRST message
  * carrying the id — in a tool result, a tool call's argv, or plain content —
- * locates the ask; later `cast decide edit <id>` runs repeat it, hence first
+ * locates the ask; later `swarm decide edit <id>` runs repeat it, hence first
  * match wins. A hit inside a tool RESULT resolves to the message carrying the
  * matching tool CALL: the result rides a content-less carrier row that renders
  * folded into the call's row, so only the call's message is scrollable. A
@@ -256,7 +256,7 @@ export function findDecisionAnchorMessage(
         m.tool_calls?.some(
           (tc) =>
             tc.name === "Bash" &&
-            tc.input?.includes("cast decide") &&
+            tc.input?.includes("swarm decide") &&
             tc.input?.includes(question),
         )
       )
@@ -329,14 +329,14 @@ export function sortQueue(items: QueueItem[]): QueueItem[] {
 }
 
 /**
- * Whether a `cast decide` row belongs in the stack: the queue, its badge, the
+ * Whether a `swarm decide` row belongs in the stack: the queue, its badge, the
  * rail's QUESTIONS section and /questions. The rule is shared with the server's
  * pending-decide set (inboxProjection.ts), so an advisory ask lifts its session
  * on neither side.
  */
 export { isStackedAsk };
 
-/** `cast decide` rows still awaiting an answer, newest-authored payload wins. */
+/** `swarm decide` rows still awaiting an answer, newest-authored payload wins. */
 export function decisionQueueItems(
   decisions: Record<string, SessionDecisionItem>,
   sessions: Record<string, InboxSession>,
@@ -453,7 +453,7 @@ export function sessionHasOpenQuestion(
   return !!s.awaiting_input || s.agent_status === "permission_blocked";
 }
 
-/** Conversation ids with a pending `cast decide` the viewer must answer. */
+/** Conversation ids with a pending `swarm decide` the viewer must answer. */
 export function pendingDecisionConvIds(
   decisions: Record<string, SessionDecisionItem>,
   meId?: string | null,

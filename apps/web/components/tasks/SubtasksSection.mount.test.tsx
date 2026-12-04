@@ -8,7 +8,7 @@ import { useInboxStore } from "../../store/inboxStore";
 import { SubtasksSection } from "./SubtasksSection";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://codecast.sh",
+  url: "https://swarm.littlebird.ai",
 });
 const restore = replaceGlobals({
   window: dom.window,

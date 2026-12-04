@@ -31,11 +31,7 @@ import {
 import type { Id } from "../../_generated/dataModel";
 import { whiskAccessFor, type WhiskAccess } from "../../whisk";
 import { whiskConnectOpen, whiskWebUrl, type WhiskCall } from "../../lib/whisk";
-import {
-  CODECAST_SCOPES,
-  codecastTools,
-  PERSON_APPROVED_TOOLS,
-} from "./codecast";
+import { SWARM_SCOPES, codecastTools, PERSON_APPROVED_TOOLS } from "./codecast";
 import { NO_TEAM_CONTENT_GATE } from "../../lib/vendorGuard";
 import {
   pageAllowedWithoutAsking,
@@ -52,7 +48,7 @@ export const ALLOW_SCOPES: AllowScopes = {
   ...MAIL_SCOPES,
   ...CALENDAR_SCOPES,
   ...WEB_SCOPES,
-  ...CODECAST_SCOPES,
+  ...SWARM_SCOPES,
 };
 
 export interface ToolsForOptions {

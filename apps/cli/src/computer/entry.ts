@@ -1,5 +1,5 @@
 /**
- * `cast computer …` as a process entry, reached from fastPath.ts before
+ * `swarm computer …` as a process entry, reached from fastPath.ts before
  * index.ts is loaded.
  *
  * The group is placed and activated through the same code index.ts uses
@@ -8,7 +8,7 @@
  * lifecycle every other verb pays: the per-command server log (which decrypts
  * the auth token), the daemon start check, the update check and task
  * auto-binding. None of them is part of driving an app, and each runs on the
- * next ordinary `cast` command the agent types.
+ * next ordinary `swarm` command the agent types.
  */
 
 import { Command } from "commander";
@@ -21,7 +21,7 @@ import { groupForToken, type GroupDeps } from "../commandGroups.js";
 
 export async function runComputerEntry(argv: string[]): Promise<void> {
   const group = groupForToken("computer")!;
-  const program = new Command().name("cast").version(getVersion());
+  const program = new Command().name("swarm").version(getVersion());
   registerGroupStubs(program, [group]);
   // The computer group's register function takes no deps (commandGroups.ts).
   await activateGroup(program, group.token, {} as GroupDeps);

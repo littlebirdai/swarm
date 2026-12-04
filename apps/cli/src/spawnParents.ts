@@ -1,8 +1,8 @@
 // A headless run declares its spawner here, keyed by the child's session id:
-// `cast exec` names the calling session before it starts the child, and the
-// session-register hook names the conversation whose CODECAST_CONVERSATION_ID
+// `swarm exec` names the calling session before it starts the child, and the
+// session-register hook names the conversation whose SWARM_CONVERSATION_ID
 // the run inherited (a script a session's Bash ran, detached or not). The
-// daemon trusts a `cast exec` declaration over the process walk and uses an
+// daemon trusts a `swarm exec` declaration over the process walk and uses an
 // inherited conversation when the walk finds nothing, so the child nests under
 // its caller even when its process is gone or reparented by the time the
 // daemon looks.

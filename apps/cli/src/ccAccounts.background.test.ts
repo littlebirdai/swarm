@@ -38,11 +38,11 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-background-"));
   savedEnv = {
     HOME: process.env.HOME,
-    CODECAST_DIR: process.env.CODECAST_DIR,
+    SWARM_DIR: process.env.SWARM_DIR,
     CC_ACCOUNTS_FORCE_FILE: process.env.CC_ACCOUNTS_FORCE_FILE,
   };
   process.env.HOME = root;
-  process.env.CODECAST_DIR = root;
+  process.env.SWARM_DIR = root;
   process.env.CC_ACCOUNTS_FORCE_FILE = "1";
   fs.mkdirSync(path.join(root, "cc-accounts"));
   fs.writeFileSync(
@@ -190,9 +190,7 @@ test.skipIf(process.platform !== "darwin")(
     const reads = spyOn(proc, "keychainReadAsync").mockImplementation(
       async (args) => {
         await new Promise((resolve) => setTimeout(resolve, 30));
-        return args.includes("codecast-cc-account-test")
-          ? snapshot
-          : credentials;
+        return args.includes("swarm-cc-account-test") ? snapshot : credentials;
       },
     );
     spies.push(sync, reads);
@@ -217,7 +215,7 @@ test.skipIf(process.platform !== "darwin")(
     });
     const reads = spyOn(proc, "keychainReadAsync").mockImplementation(
       async (args) => {
-        if (args.includes("codecast-cc-account-test")) return snapshot;
+        if (args.includes("swarm-cc-account-test")) return snapshot;
         throw Object.assign(new Error("item not found"), { code: 44 });
       },
     );
@@ -249,7 +247,7 @@ test.skipIf(process.platform !== "darwin")(
     process.env.CC_ACCOUNTS_FORCE_FILE = "0";
     const reads = spyOn(proc, "keychainReadAsync").mockImplementation(
       async (args) => {
-        if (args.includes("codecast-cc-account-test")) return snapshot;
+        if (args.includes("swarm-cc-account-test")) return snapshot;
         throw Object.assign(new Error("Keychain timed out"), {
           code: "ETIMEDOUT",
         });

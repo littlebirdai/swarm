@@ -1,5 +1,5 @@
 // tasks.update carries the ground node's fields (the-line-end-to-end.md LE5):
-// `cast task update --goal-ref --category --risk --readiness --readiness-note`
+// `swarm task update --goal-ref --category --risk --readiness --readiness-note`
 // write through the one update path, and an empty string clears a field.
 import { describe, expect, test } from "bun:test";
 import type { FunctionArgs } from "convex/server";

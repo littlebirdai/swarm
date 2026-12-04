@@ -158,19 +158,19 @@ describe("suggestCommands: destructive commands", () => {
 describe("unknownCommandNextStep", () => {
   test("names one command in a plain line", () => {
     expect(unknownCommandNextStep(ROOT, ["sesions"])).toBe(
-      "Next step: did you mean 'cast sessions'?",
+      "Next step: did you mean 'swarm sessions'?",
     );
   });
 
   test("lists several in order", () => {
     expect(unknownCommandNextStep(ROOT, ["stat"])).toBe(
-      "Next step: did you mean 'cast state', 'cast stash'?",
+      "Next step: did you mean 'swarm state', 'swarm stash'?",
     );
   });
 
   test("names the full path for a nested command", () => {
     expect(unknownCommandNextStep(ROOT, ["task", "lst"])).toBe(
-      "Next step: did you mean 'cast task ls'?",
+      "Next step: did you mean 'swarm task ls'?",
     );
   });
 
@@ -187,7 +187,7 @@ describe("unknownCommandNextStep", () => {
       { name: "status", description: "Daemon state" },
     ];
     expect(unknownCommandNextStep(tree, ["hooks"])).toBe(
-      "Next step: these commands mention 'hooks': 'cast devices'",
+      "Next step: these commands mention 'hooks': 'swarm devices'",
     );
   });
 
@@ -197,7 +197,7 @@ describe("unknownCommandNextStep", () => {
       { name: "devices", description: "Your machines: settings such as hooks" },
     ];
     expect(unknownCommandNextStep(tree, ["hooks"])).toBe(
-      "Next step: did you mean 'cast hosts'?\nOr: these commands mention 'hooks': 'cast devices'",
+      "Next step: did you mean 'swarm hosts'?\nOr: these commands mention 'hooks': 'swarm devices'",
     );
   });
 
@@ -221,7 +221,7 @@ describe("commandTree", () => {
       _hidden: true,
     };
     expect(
-      commandTree({ name: () => "cast", commands: [group, secret] }),
+      commandTree({ name: () => "swarm", commands: [group, secret] }),
     ).toEqual([
       {
         name: "workspace",
@@ -239,10 +239,10 @@ describe("commandTree", () => {
 describe("verbTypoNextStep", () => {
   test("a positional verb typo names the whole command", () => {
     expect(verbTypoNextStep(["decide"], ["show", "ls", "edit"], "shwo")).toBe(
-      "Next step: did you mean 'cast decide show'?",
+      "Next step: did you mean 'swarm decide show'?",
     );
     expect(verbTypoNextStep(["stack"], ["ls", "show", "add"], "lss")).toBe(
-      "Next step: did you mean 'cast stack ls'?",
+      "Next step: did you mean 'swarm stack ls'?",
     );
   });
   test("a word near no verb gets nothing", () => {
@@ -255,20 +255,20 @@ describe("verbTypoNextStep", () => {
 describe("commands under another name", () => {
   test("whoami, daemon status, deploys and conflicts point where the thing lives", () => {
     expect(unknownCommandNextStep([{ name: "replay" }], ["whoami"])).toContain(
-      "cast auth status",
+      "swarm auth status",
     );
     expect(
       unknownCommandNextStep(
         [{ name: "daemon", children: [{ name: "rotate-token" }] }],
         ["daemon", "status"],
       ),
-    ).toContain("'cast status'");
+    ).toContain("'swarm status'");
     expect(
       unknownCommandNextStep([{ name: "replay" }], ["deploys"]),
     ).not.toContain("replay");
     expect(
       unknownCommandNextStep([{ name: "similar" }], ["conflicts"]),
-    ).toContain("cast similar --file");
+    ).toContain("swarm similar --file");
   });
 
   test("reading comments points at the read form, not the write verb one edit away", () => {
@@ -276,7 +276,7 @@ describe("commands under another name", () => {
       { name: "doc", children: [{ name: "comment" }, { name: "show" }] },
     ];
     expect(unknownCommandNextStep(doc, ["doc", "comments"])).toStartWith(
-      "Next step: 'cast doc show <id> -c'",
+      "Next step: 'swarm doc show <id> -c'",
     );
     const task = [
       { name: "task", children: [{ name: "comment" }, { name: "show" }] },

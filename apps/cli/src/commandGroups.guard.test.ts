@@ -1,9 +1,9 @@
-// The manifest is the only door into `cast computer` and `cast guide`.
+// The manifest is the only door into `swarm computer` and `swarm guide`.
 //
 // Both features shipped with the opposite wiring and the gap went unnoticed for
-// a whole workstream. `cast computer` was worse than lazy: registerComputerCommand
+// a whole workstream. `swarm computer` was worse than lazy: registerComputerCommand
 // was never called from index.ts at all, so the verb did not exist in the binary
-// even though every task that built it was marked done (ct-49848). `cast guide`
+// even though every task that built it was marked done (ct-49848). `swarm guide`
 // was called, but statically, which is what commandGroups.ts's own header had
 // promised it would not be (ct-49849).
 //
@@ -60,7 +60,7 @@ const REGISTRARS = LAZY_ONLY.flatMap((target) =>
   ),
 );
 
-describe("cast computer and cast guide are reachable only through the manifest", () => {
+describe("swarm computer and swarm guide are reachable only through the manifest", () => {
   test("the sweep finds the register functions it exists to protect", () => {
     // A rename that this test stopped seeing would make every case below pass
     // vacuously, which is the failure mode a guard like this dies of.
@@ -87,7 +87,7 @@ describe("cast computer and cast guide are reachable only through the manifest",
 
   test("a group's load() is a dynamic import, so listing one costs nothing at boot", () => {
     for (const { token, body } of LOADED_SPECS) {
-      expect(body, `cast ${token}'s load()`).toMatch(/import\(/);
+      expect(body, `swarm ${token}'s load()`).toMatch(/import\(/);
     }
   });
 

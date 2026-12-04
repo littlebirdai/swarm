@@ -281,8 +281,8 @@ export function parseEndDate(
 // "24h", "90m", "1.5h", "2d", "1w", "30s", "500ms" → milliseconds; the long
 // unit spellings ("30min", "2hours", "1day", "2weeks") read the same, and parts
 // add up ("4h40m", "1d 12h", "2h30m"). The one duration grammar for a length of
-// time a person or a manifest writes: `cast trigger --in/--every`, `cast stack
-// --policy`, `cast connector grant --until`, an app connector watch's `every`.
+// time a person or a manifest writes: `swarm trigger --in/--every`, `swarm stack
+// --policy`, `swarm connector grant --until`, an app connector watch's `every`.
 // Throws with a message that names the input.
 const DURATION_PART =
   /(\d+(?:\.\d+)?)\s*(ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w)(?![a-z])\s*/giy;

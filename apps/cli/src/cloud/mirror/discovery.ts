@@ -4,7 +4,7 @@ import * as path from "node:path";
 import {
   isCodecastHookCommand,
   isCodecastOwnedHomePath,
-} from "../../codecastOwned.js";
+} from "../../swarmOwned.js";
 import type { Config } from "../../config/types.js";
 import type { TouchLedger } from "./ledger.js";
 import { INSTALLABLE_CLIENTS } from "../../remote/agentAuth.js";
@@ -82,7 +82,7 @@ export const LOCAL_BIN_SCRIPT_CAP = 1024 * 1024;
  */
 export const HOST_OWNED_LOCAL_BIN: readonly string[] = [
   GH_WRAPPER_REL,
-  ".local/bin/cast",
+  ".local/bin/swarm",
   ".local/bin/codecast",
   ...[
     ...INSTALLABLE_CLIENTS,
@@ -166,7 +166,7 @@ export function isAgentRuntimePath(rel: string): boolean {
 /**
  * Home-relative folders and files that hold keys, tokens and logins. Nothing
  * that leaves the laptop on a host's request may come from one: the mirror
- * (CONTEXT_DENYLIST), a reached folder (cloud/reach.ts) and `cast sync pull`
+ * (CONTEXT_DENYLIST), a reached folder (cloud/reach.ts) and `swarm sync pull`
  * or `diff` of a home path (cloud/syncRequests.ts) all refuse them.
  */
 export const CREDENTIAL_STORE_PATHS: readonly string[] = [
@@ -202,7 +202,7 @@ export const CREDENTIAL_STORE_PATHS: readonly string[] = [
   ".netrc",
   ".npmrc",
   ".pgpass",
-  ".codecast",
+  ".swarm",
   "Library/Keychains",
 ];
 
@@ -433,7 +433,7 @@ export const CONTEXT_DENYLIST: readonly string[] = [
   ".mozilla",
   ".config/google-chrome",
   ".config/chromium",
-  ".config/opencode/plugins/codecast-stable.js",
+  ".config/opencode/plugins/swarm-stable.js",
   "*.pem",
   "id_*",
   "*.key",
@@ -470,7 +470,7 @@ export const DEFAULT_EXCLUDES: readonly string[] = [
   "**/*.sqlite*",
   "**/*.db",
   "**/*.db-*",
-  "**/.codecast/**",
+  "**/.swarm/**",
   "**/.conductor/**",
   "**/.worktrees/**",
   "**/.next/**",

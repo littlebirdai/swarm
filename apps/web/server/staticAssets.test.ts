@@ -108,7 +108,7 @@ describe("build artifacts never fall through to the SPA shell", () => {
 });
 
 // A service worker served from a cacheable stable URL pins every existing
-// client to the bundle it precached. codecast.sh shipped a good build on
+// client to the bundle it precached. swarm.littlebird.ai shipped a good build on
 // 2026-09-06 and kept serving the previous day's worker for 95 minutes,
 // because the origin sent no Cache-Control and Cloudflare supplied a
 // four-hour one of its own.

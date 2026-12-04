@@ -2,7 +2,7 @@
 // a feed sends (sessionDecisions decisionRowsForViewer), so a row reads the
 // same whichever feed brought it: `area_project_id`, the project its task sits
 // in (the workspace's areas are its projects); `source_flow`, the name of the
-// flow whose run asked it (null for a session's own `cast decide`); and, for a
+// flow whose run asked it (null for a session's own `swarm decide`); and, for a
 // decision about a problem, `problem_findings` and `problem_reach`, its
 // findings and the people they reached (the task's cause). Each task, run and
 // flow is read once per call.

@@ -40,7 +40,7 @@ const nodes = [
   {
     ...node("ship", ASKED + 16 * MIN),
     result_preview:
-      "not merged: merge is off for this line; a person turns it on with cast role line --merge on\nok Comment added to ct-57444",
+      "not merged: merge is off for this line; a person turns it on with swarm role line --merge on\nok Comment added to ct-57444",
   },
   node("watch", ASKED + 17 * MIN),
   node("exit", ASKED + 17 * MIN, null),

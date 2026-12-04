@@ -56,7 +56,7 @@ test("init reports the registered hooks, and a local.call hook is told who made 
   );
 });
 
-test("objects, cast and sh go through the host's codecast call", async () => {
+test("objects, swarm and sh go through the host's codecast call", async () => {
   const { ctx, calls } = guest();
   let made: unknown;
   const half = createLocalHalf((on) =>

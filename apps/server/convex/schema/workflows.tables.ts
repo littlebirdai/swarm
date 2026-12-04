@@ -213,7 +213,7 @@ export const workflowTables = {
     .index("by_project_at", ["project_id", "at"]),
 
   // One Ship control (docs/architecture/ship.md): every press of Ship, from
-  // a task, a session, a pull request, a change card or `cast ship run`. The
+  // a task, a session, a pull request, a change card or `swarm ship run`. The
   // plan is what the popover said at the press; the ship session (or the line
   // run whose card it answered) carries the progress.
   ship_runs: defineTable({
@@ -308,7 +308,7 @@ export const workflowTables = {
     project_path: v.optional(v.string()),
     primary_session_id: v.optional(v.string()),
     primary_conversation_id: v.optional(v.id("conversations")),
-    // The session that ran `cast workflow run`: session nodes spawn under it
+    // The session that ran `swarm workflow run`: session nodes spawn under it
     // (spawned_by, and so its org role) whichever process executes the run.
     spawner_conversation_id: v.optional(v.id("conversations")),
     // The run is waiting on the session its change came from (flows.md FL4): the station that sent it work, since
@@ -428,7 +428,7 @@ export const workflowTables = {
     // The machine whose runner drives the run (its device id): where the run
     // is resumed when that runner dies (cli workflow/runResume.ts).
     runner_device: v.optional(v.string()),
-    // A run placed on another of its owner's machines (`cast flow run --device`): the change it works on, pushed to
+    // A run placed on another of its owner's machines (`swarm flow run --device`): the change it works on, pushed to
     // origin, which that machine fetches and freezes in its own checkout before the run starts (cli workflow/placedChange.ts).
     placed_change: v.optional(v.any()),
     // The last time a person asked for the run to be resumed (the trace's Resume).
@@ -454,7 +454,7 @@ export const workflowTables = {
     // runner counts each station's visits again from then (cli runResume.ts).
     visits_reset_at: v.optional(v.number()),
     // A failed run waiting for a free slot on its own machine to resume at `at`
-    // (cast workflow resume --queue): the line's sweep resumes it there, ahead
+    // (swarm workflow resume --queue): the line's sweep resumes it there, ahead
     // of new starts (orgLine.planSweep), onto the current flow when asked.
     resume_queued: v.optional(
       v.object({

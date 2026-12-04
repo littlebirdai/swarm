@@ -14,13 +14,13 @@ import {
 import { shq, type RemoteHost } from "../../remote/session-move.js";
 import { devbox, READ_TIMEOUT_MS } from "./namespace.js";
 
-export const DAEMON_SERVICE = "codecast-daemon";
+export const DAEMON_SERVICE = "swarm-daemon";
 export const IDLE_SERVICE = "cast-idle";
 
-const CAST = "/usr/local/bin/cast";
+const CAST = "/usr/local/bin/swarm";
 const PACKAGES = "tmux git rsync curl jq sshfs unzip python3 iproute2 procps";
 
-const DAEMON_ALIVE = `p=$(cat "$HOME/.codecast/daemon.pid" 2>/dev/null); [ -n "$p" ] && tr '\\0' ' ' 2>/dev/null < /proc/$p/cmdline | grep -q _daemon`;
+const DAEMON_ALIVE = `p=$(cat "$HOME/.swarm/daemon.pid" 2>/dev/null); [ -n "$p" ] && tr '\\0' ' ' 2>/dev/null < /proc/$p/cmdline | grep -q _daemon`;
 
 export function namespaceBaseScript(o: {
   idleStopMinutes: number;
@@ -120,7 +120,7 @@ function startDaemonService(host: RemoteHost, home: string): string {
   deleteService(host.address, DAEMON_SERVICE);
   const prep = runScript(
     host,
-    `set -euo pipefail\nCODECAST_NO_AUTO_UPDATE=1 ${CAST} stop\n${remoteDeviceMarkerCommand(home)}\necho DAEMON-PREP-OK`,
+    `set -euo pipefail\nSWARM_NO_AUTO_UPDATE=1 ${CAST} stop\n${remoteDeviceMarkerCommand(home)}\necho DAEMON-PREP-OK`,
     60_000,
   );
   if (!prep.includes("DAEMON-PREP-OK"))
@@ -130,7 +130,7 @@ function startDaemonService(host: RemoteHost, home: string): string {
 }
 
 export function restartDevboxDaemon(host: RemoteHost): { pid: string } {
-  remoteExec(host, `CODECAST_NO_AUTO_UPDATE=1 ${CAST} stop`, 60_000);
+  remoteExec(host, `SWARM_NO_AUTO_UPDATE=1 ${CAST} stop`, 60_000);
   return { pid: waitForDaemon(host) };
 }
 

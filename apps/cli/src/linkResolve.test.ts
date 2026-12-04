@@ -1,9 +1,9 @@
 import { describe, test, expect } from "bun:test";
 import { resolveCurrentConversationId } from "./linkResolve";
 
-// Regression for the `cast link` failure in a session's first minute: the
+// Regression for the `swarm link` failure in a session's first minute: the
 // server-side session_id binding rides the daemon's retry queue, so a fresh
-// spawn/resume misses on the server while ~/.codecast/conversations.json
+// spawn/resume misses on the server while ~/.swarm/conversations.json
 // already has the mapping. Local must win, and misses must retry.
 
 const noSleep = () => Promise.resolve();

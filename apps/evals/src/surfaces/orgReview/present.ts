@@ -37,12 +37,7 @@ import {
 // (org-eval.md "Done": every line 2 or better), read from the checks.
 
 export const DEV_URL = "http://localhost:3200";
-export const BRIDGE_FILE = join(
-  homedir(),
-  ".codecast",
-  "browser",
-  "bridge.json",
-);
+export const BRIDGE_FILE = join(homedir(), ".swarm", "browser", "bridge.json");
 export const RUBRIC_DOC = join(
   REPO_ROOT,
   "docs",
@@ -73,7 +68,7 @@ export async function presentationRefusal(
     return `presentation capture needs the web dev server: nothing answers on ${url} (start it with bun run dev)`;
   }
   if (!existsSync(bridgeFile))
-    return `presentation capture needs the founder's Chrome with the codecast extension: no ${bridgeFile} (cast browser extension status)`;
+    return `presentation capture needs the founder's Chrome with the codecast extension: no ${bridgeFile} (swarm browser extension status)`;
   const ok = await new Promise<boolean>((resolve) => {
     try {
       const b = JSON.parse(readFileSync(bridgeFile, "utf8")) as {
@@ -92,7 +87,7 @@ export async function presentationRefusal(
   });
   return ok
     ? null
-    : `presentation capture needs the founder's Chrome: the browser bridge in ${bridgeFile} does not answer (cast browser extension status)`;
+    : `presentation capture needs the founder's Chrome: the browser bridge in ${bridgeFile} does not answer (swarm browser extension status)`;
 }
 
 /** The numbered lines under "## Presentation rubric", continuation lines joined. */
@@ -165,7 +160,7 @@ export function runSnapshotDir(runDir: string): string | null {
   return name ? join(root, name) : null;
 }
 
-/** The org tree the page paints behind the proposal: what `cast org ls --json` answered when the snapshot was taken. */
+/** The org tree the page paints behind the proposal: what `swarm org ls --json` answered when the snapshot was taken. */
 function treeFor(runDir: string): string | null {
   const dir = runSnapshotDir(runDir);
   const path = dir ? join(dir, legacyFile(["org", "ls"])!) : null;
@@ -232,7 +227,7 @@ async function captureShots(runDir: string, out: string): Promise<void> {
     const t = await orgTab();
     if (!t)
       throw new Error(
-        `no localhost:3200/org tab; open one with cast browser open ${PREVIEW}`,
+        `no localhost:3200/org tab; open one with swarm browser open ${PREVIEW}`,
       );
     if (process.env.FOREGROUND)
       await send("Target.activateTarget", { targetId: t.targetId });

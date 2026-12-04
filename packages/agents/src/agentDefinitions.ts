@@ -1,6 +1,6 @@
 // Agent definitions and chains: the one named object that binds a client, a
 // model, an effort, a tool policy and a system prompt, so every launch surface
-// (cast exec, cast spawn, triggers, the DOT workflow runner, the web compose
+// (swarm exec, swarm spawn, triggers, the DOT workflow runner, the web compose
 // flow) can say "run this as reviewer" instead of repeating the flag triple.
 //
 // A definition is stored as a workspace row (convex `agent_definitions`) and

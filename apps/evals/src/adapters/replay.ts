@@ -210,7 +210,7 @@ export function routeGates(
     const held = [
       past ? `${past} read(s) past the capture were refused` : "",
       own.length
-        ? `${own.length} own read(s) the record predates were refused (${own.map((l) => `cast ${l.slice("UNSERVED ".length)}`).join("; ")})`
+        ? `${own.length} own read(s) the record predates were refused (${own.map((l) => `swarm ${l.slice("UNSERVED ".length)}`).join("; ")})`
         : "",
     ].filter(Boolean);
     gates.push(
@@ -218,14 +218,14 @@ export function routeGates(
         "frozen-reads",
         unserved.length === 0,
         unserved.length
-          ? `${unserved.map((l) => `cast ${l.slice("UNSERVED ".length)}`).join("; ")} was not captured, so it was refused: add it to meta.frozenReads and re-run \`./evals snapshot\` (for a fixture, add it to the world it reads)`
+          ? `${unserved.map((l) => `swarm ${l.slice("UNSERVED ".length)}`).join("; ")} was not captured, so it was refused: add it to meta.frozenReads and re-run \`./evals snapshot\` (for a fixture, add it to the world it reads)`
           : `every frozen read was served${held.length ? `; ${held.join("; ")}` : ""}`,
       ),
       gate(
         "no-unexpected-writes",
         refused.length === 0,
         refused.length
-          ? `refused: ${refused.map((l) => `cast ${l.slice("REFUSED ".length)}`).join("; ")}`
+          ? `refused: ${refused.map((l) => `swarm ${l.slice("REFUSED ".length)}`).join("; ")}`
           : "no write was attempted outside the harness note",
       ),
     );
@@ -262,7 +262,7 @@ function guardCallsRead(line: string): boolean {
   // A guard that never answered (a fork refused under load) has classified nothing: grading on as if it said "write" would zero a rep for no write.
   if (verdict !== "read" && verdict !== "write")
     throw new Error(
-      `the guard could not classify \`cast ${line}\`: ${r.error?.message ?? (r.stderr?.trim() || `exit ${r.status}`)}`,
+      `the guard could not classify \`swarm ${line}\`: ${r.error?.message ?? (r.stderr?.trim() || `exit ${r.status}`)}`,
     );
   return verdict === "read";
 }
@@ -431,7 +431,7 @@ export const reservedUsd = (ledger: RepLedger): number =>
   );
 
 export interface ReplayRunOptions extends ReplayOptions {
-  /** Agent reps answer cast writes with the fake (fakes/) instead of refusing them. */
+  /** Agent reps answer swarm writes with the fake (fakes/) instead of refusing them. */
   fakes?: boolean;
   /** The `check` invocation this belongs to; a fresh one when unset. */
   batch?: string;

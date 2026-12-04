@@ -1,6 +1,6 @@
-// Persistent upload cache for shared images (~/.codecast/image-cache.json).
+// Persistent upload cache for shared images (~/.swarm/image-cache.json).
 //
-// The same screenshot gets shared more than once — a `cast image` retried by an
+// The same screenshot gets shared more than once — a `swarm image` retried by an
 // agent, a watch loop, or the daemon's link-rescue pass re-syncing a message.
 // Without a durable cache each pass mints a new storage object and a new URL,
 // so message text flips between URLs across daemon restarts and storage fills

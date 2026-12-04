@@ -30,14 +30,14 @@ export function hookTokenFile(configDir: string): string {
  *  that knows about the token from one written before it shipped. Changing the
  *  spelling here re-arms the legacy upgrade path for every installed hook, so
  *  keep it stable. */
-export const HOOK_TOKEN_MARKER = "CODECAST_HOOK_TOKEN";
+export const HOOK_TOKEN_MARKER = "SWARM_HOOK_TOKEN";
 
-/** Shell that leaves the token in $CODECAST_HOOK_TOKEN (empty when the daemon
+/** Shell that leaves the token in $SWARM_HOOK_TOKEN (empty when the daemon
  *  has never written one). Assumes $CC_DIR (HOOK_STATE_DIR in hookJson.ts). Builtins only: a hook runs on every tool call, and
  *  one extra process per event is what blew Claude Code's hook timeout before. */
 export const HOOK_TOKEN_READ = `
-CODECAST_HOOK_TOKEN=
-[ -f "$CC_DIR/hook-token" ] && IFS= read -r CODECAST_HOOK_TOKEN <"$CC_DIR/hook-token" 2>/dev/null
+SWARM_HOOK_TOKEN=
+[ -f "$CC_DIR/hook-token" ] && IFS= read -r SWARM_HOOK_TOKEN <"$CC_DIR/hook-token" 2>/dev/null
 `;
 
 export function readHookToken(configDir: string): string {

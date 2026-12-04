@@ -59,14 +59,14 @@ describe("materialize", () => {
     const files = shippedRepoLineFiles();
     expect(Object.keys(files).sort()).toEqual(
       [
-        "line.cast",
+        "line.swarm",
         ...Object.keys(LINE_TEMPLATE_FILES)
           .filter((f) => f.startsWith("line/"))
           .map((f) => f.slice("line/".length)),
       ].sort(),
     );
-    expect(files["line.cast"]).not.toContain('"@line/');
-    expect(files["line.cast"]).toContain('prompt="@ground.md"');
+    expect(files["line.swarm"]).not.toContain('"@line/');
+    expect(files["line.swarm"]).toContain('prompt="@ground.md"');
   });
 
   test("written out unchanged, it parses to exactly the shipped graph", () => {
@@ -74,7 +74,7 @@ describe("materialize", () => {
     apply(
       root,
       Object.entries(shippedRepoLineFiles()).map(([name, content]) => ({
-        rel: `.codecast/line/${name}`,
+        rel: `.swarm/line/${name}`,
         content,
       })),
     );
@@ -94,7 +94,7 @@ describe("materialize", () => {
     expect(plan.materialized).toBe(true);
     expect(plan.changed).toBe(true);
     expect(plan.stations).toEqual(["prove"]);
-    expect(plan.writes.at(-1)!.rel).toBe(".codecast/line/line.cast");
+    expect(plan.writes.at(-1)!.rel).toBe(".swarm/line/line.swarm");
     apply(root, plan.writes);
     const graph = parsedRepo(root);
     expect(graph.nodes.get("prove")!.prompt).toBe("Reproduce it.");
@@ -114,7 +114,7 @@ describe("station edits", () => {
     apply(
       root,
       Object.entries(shippedRepoLineFiles()).map(([name, content]) => ({
-        rel: path.posix.join(".codecast/line", name),
+        rel: path.posix.join(".swarm/line", name),
         content,
       })),
     );
@@ -130,7 +130,7 @@ describe("station edits", () => {
       { op: "set_station", station: "review", prompt: "Review it hard." },
     ]);
     expect(plan.materialized).toBe(false);
-    expect(plan.writes.map((w) => w.rel)).toEqual([".codecast/line/review.md"]);
+    expect(plan.writes.map((w) => w.rel)).toEqual([".swarm/line/review.md"]);
   });
 
   test("an inline value moves into its own file the first time it changes", () => {
@@ -144,7 +144,7 @@ describe("station edits", () => {
       findNodeStmt(src, "verify")!.attrs.find((a) => a.key === "script")!.raw,
     ).toBe('"@verify.sh"');
     expect(
-      fs.readFileSync(path.join(root, ".codecast/line/verify.sh"), "utf8"),
+      fs.readFileSync(path.join(root, ".swarm/line/verify.sh"), "utf8"),
     ).toBe("bun test");
     expect(parsedRepo(root).nodes.get("verify")!.script).toBe("bun test");
   });
@@ -178,7 +178,7 @@ describe("station edits", () => {
     ]);
   });
 
-  test("a reset that leaves the whole line as shipped removes the repo's copy, line.cast first", () => {
+  test("a reset that leaves the whole line as shipped removes the repo's copy, line.swarm first", () => {
     const root = checkout();
     apply(
       root,
@@ -195,9 +195,9 @@ describe("station edits", () => {
       stations: ["prove"],
       graph_hash: shippedHash,
     });
-    expect(plan.removes[0]).toBe(".codecast/line/line.cast");
+    expect(plan.removes[0]).toBe(".swarm/line/line.swarm");
     remove(root, plan.removes);
-    expect(fs.readdirSync(path.join(root, ".codecast/line"))).toEqual([]);
+    expect(fs.readdirSync(path.join(root, ".swarm/line"))).toEqual([]);
     expect(publishedRepoLine(root)).toBeNull();
   });
 
@@ -206,7 +206,7 @@ describe("station edits", () => {
     expect(
       planStationEdits(root, [{ op: "reset_station", station: "prove" }]),
     ).toMatchObject({ changed: false, writes: [], removes: [] });
-    expect(fs.existsSync(path.join(root, ".codecast/line"))).toBe(false);
+    expect(fs.existsSync(path.join(root, ".swarm/line"))).toBe(false);
   });
 
   test("a no-op edit writes nothing and names no station", () => {
@@ -275,12 +275,12 @@ describe("the edit command (line_profile_edit)", () => {
       materialized: true,
       stations: ["prove"],
     });
-    expect(written.at(-1)).toBe(".codecast/line/line.cast");
-    expect(written).not.toContain(".codecast/line.toml");
+    expect(written.at(-1)).toBe(".swarm/line/line.swarm");
+    expect(written).not.toContain(".swarm/line.toml");
     expect(published).toBe(1);
   });
 
-  test("a reset back to shipped removes .codecast/line/ through the fence, then republishes", async () => {
+  test("a reset back to shipped removes .swarm/line/ through the fence, then republishes", async () => {
     const root = checkout();
     const write = (file: string, content: string) => {
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -309,7 +309,7 @@ describe("the edit command (line_profile_edit)", () => {
       materialized: false,
       stations: ["prove"],
     });
-    expect(fs.existsSync(path.join(root, ".codecast/line"))).toBe(false);
+    expect(fs.existsSync(path.join(root, ".swarm/line"))).toBe(false);
     expect(published).toBe(1);
   });
 
@@ -333,23 +333,23 @@ describe("the edit command (line_profile_edit)", () => {
     expect(writes).toBe(0);
   });
 
-  test("the fence admits plain files in .codecast/line/ under a tracked root, and nothing deeper", () => {
+  test("the fence admits plain files in .swarm/line/ under a tracked root, and nothing deeper", () => {
     const root = checkout();
     const target = (rel: string) => fenceTargetOf(path.join(root, rel))!;
-    expect(
-      isTrackedLineProfile(target(".codecast/line/line.cast"), [root]),
-    ).toBe(true);
-    expect(
-      isTrackedLineProfile(target(".codecast/line/prove.md"), [root]),
-    ).toBe(true);
-    expect(
-      isTrackedLineProfile(target(".codecast/line/x/prove.md"), [root]),
-    ).toBe(false);
-    expect(isTrackedLineProfile(target(".codecast/line/run.exe"), [root])).toBe(
+    expect(isTrackedLineProfile(target(".swarm/line/line.swarm"), [root])).toBe(
+      true,
+    );
+    expect(isTrackedLineProfile(target(".swarm/line/prove.md"), [root])).toBe(
+      true,
+    );
+    expect(isTrackedLineProfile(target(".swarm/line/x/prove.md"), [root])).toBe(
+      false,
+    );
+    expect(isTrackedLineProfile(target(".swarm/line/run.exe"), [root])).toBe(
       false,
     );
     expect(
-      isTrackedLineProfile(target(".codecast/line/prove.md"), ["/elsewhere"]),
+      isTrackedLineProfile(target(".swarm/line/prove.md"), ["/elsewhere"]),
     ).toBe(false);
   });
 });
@@ -431,18 +431,18 @@ describe("a problem runs its scenario's line version", () => {
     const root = checkout();
     apply(root, [
       {
-        rel: "lines/shared.cast",
+        rel: "lines/shared.swarm",
         content:
           'digraph shared {\n  graph [serves="app.desk person"]\n  start [shape=Mdiamond]\n  prove [label="Prove", shape=parallelogram, script="echo shared"]\n  exit [shape=Msquare]\n  start -> prove\n  prove -> exit\n}\n',
       },
       {
-        rel: "lines/errors.cast",
+        rel: "lines/errors.swarm",
         content:
-          'digraph errors {\n  graph [extends="shared.cast", serves="SDK:app-errors, app.eval"]\n  prove [label="Prove", shape=parallelogram, script="echo from the stack"]\n}\n',
+          'digraph errors {\n  graph [extends="shared.swarm", serves="SDK:app-errors, app.eval"]\n  prove [label="Prove", shape=parallelogram, script="echo from the stack"]\n}\n',
       },
       {
-        rel: "lines/plain.cast",
-        content: 'digraph plain {\n  graph [extends="shared.cast"]\n}\n',
+        rel: "lines/plain.swarm",
+        content: 'digraph plain {\n  graph [extends="shared.swarm"]\n}\n',
       },
     ]);
     apply(
@@ -461,35 +461,35 @@ describe("a problem runs its scenario's line version", () => {
 
   test("a version names the sources it serves, and never inherits its base's", () => {
     const root = withVersions();
-    expect(parse(root, "lines/shared.cast").serves).toEqual([
+    expect(parse(root, "lines/shared.swarm").serves).toEqual([
       "app.desk",
       "person",
     ]);
-    const errors = parse(root, "lines/errors.cast");
+    const errors = parse(root, "lines/errors.swarm");
     expect(errors.serves).toEqual(["sdk:app-errors", "app.eval"]);
     expect(errors.nodes.get("prove")!.script).toBe("echo from the stack");
-    expect(parse(root, "lines/plain.cast").serves).toBeUndefined();
+    expect(parse(root, "lines/plain.swarm").serves).toBeUndefined();
     expect(graphToPushPayload(errors).serves).toEqual([
       "sdk:app-errors",
       "app.eval",
     ]);
     expect(
-      "serves" in graphToPushPayload(parse(root, "lines/plain.cast")),
+      "serves" in graphToPushPayload(parse(root, "lines/plain.swarm")),
     ).toBe(false);
   });
 
   test("the version runs from its file on the machine that pushed it, ahead of the repo's line", () => {
     const root = withVersions();
     const version = {
-      origin: { device_id: "dev-a", root, file: "lines/errors.cast" },
+      origin: { device_id: "dev-a", root, file: "lines/errors.swarm" },
     };
     const here = lineVersionFile(version, "dev-a")!;
-    expect(here.label).toBe(path.join(root, "lines/errors.cast"));
+    expect(here.label).toBe(path.join(root, "lines/errors.swarm"));
     expect(lineVersionFile(version, "dev-b")).toBeNull();
     expect(lineVersionFile(null, "dev-a")).toBeNull();
     expect(
       lineVersionFile(
-        { origin: { ...version.origin, file: "lines/gone.cast" } },
+        { origin: { ...version.origin, file: "lines/gone.swarm" } },
         "dev-a",
       ),
     ).toBeNull();
@@ -524,14 +524,14 @@ describe("publish", () => {
     ]);
     apply(root, plan.writes);
     const line = publishFacts(loadLineProfile(root)).line!;
-    expect(line.file).toBe(".codecast/line/line.cast");
+    expect(line.file).toBe(".swarm/line/line.swarm");
     expect(line.graph_hash).toBe(plan.graph_hash);
     expect(line.source).toBe(fs.readFileSync(repoLineFile(root), "utf8"));
     expect(line.nodes.find((n) => n.id === "prove")!.prompt).toBe(
       "Reproduce it.",
     );
-    expect(line.files.prove).toEqual({ prompt: ".codecast/line/prove.md" });
-    expect(line.files.red).toEqual({ script: ".codecast/line/red.sh" });
+    expect(line.files.prove).toEqual({ prompt: ".swarm/line/prove.md" });
+    expect(line.files.red).toEqual({ script: ".swarm/line/red.sh" });
     expect(line.edges.length).toBeGreaterThan(0);
   });
 
@@ -543,7 +543,7 @@ describe("publish", () => {
         { op: "set_station", station: "prove", prompt: "x" },
       ]).writes,
     );
-    fs.rmSync(path.join(root, ".codecast/line/red.sh"));
+    fs.rmSync(path.join(root, ".swarm/line/red.sh"));
     expect(() => publishedRepoLine(root)).toThrow(/names red.sh/);
   });
 });

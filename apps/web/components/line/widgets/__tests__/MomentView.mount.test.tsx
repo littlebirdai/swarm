@@ -11,7 +11,7 @@ import { replaceGlobals } from "../../../../test-helpers/globals";
 import { closeDomWindow } from "../../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/line",
+  url: "https://local.swarm.littlebird.ai/line",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({
@@ -365,11 +365,11 @@ test("an app view that cannot be framed puts no refusal over the conversation sh
     view: "conversation",
     title: "Conversation",
     error: "views.token is not granted",
-    grant_url: "https://codecast.sh/ops/sources/so-3/grant",
+    grant_url: "https://swarm.littlebird.ai/ops/sources/so-3/grant",
   };
   await render({ ...base, source: "union" }, "mo-2005");
   expect(host.querySelector(".pv-why a")?.getAttribute("href")).toBe(
-    "https://codecast.sh/ops/sources/so-3/grant",
+    "https://swarm.littlebird.ai/ops/sources/so-3/grant",
   );
   mint = null;
 });

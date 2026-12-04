@@ -1,7 +1,7 @@
 /**
  * The simulator's accessibility tree (axe describe-ui) as something an agent can
  * act on: a flat list of elements with their label, value, type and the center
- * point a tap takes, and a lookup by text so `cast sim tap --label "Sign in"`
+ * point a tap takes, and a lookup by text so `swarm sim tap --label "Sign in"`
  * needs no coordinate arithmetic. Coordinates are points, the unit every axe
  * action takes.
  */

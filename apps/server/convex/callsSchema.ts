@@ -116,7 +116,7 @@ export const callTables = {
     // egresses only when a press was recent enough to have left one.
     .index("by_requested", ["requested_at"]),
 
-  // A frame of a recording uploaded as a public image (`cast call snap
+  // A frame of a recording uploaded as a public image (`swarm call snap
   // --share`). The image itself is an ordinary storage object anyone with its
   // link can open; this row ties it to the file it was taken from, so
   // deleting the recording (callRecordings.deleteRecordingRun) deletes every
@@ -191,7 +191,7 @@ export const callTables = {
     // put one out, the guest named by event_guest_name); an agent event
     // also carries `agent_conversation_id`. `text` is empty, except a
     // recording that failed, which carries the failure in plain words, and
-    // a frame_shared line (`cast call snap --share` put a picture of the call
+    // a frame_shared line (`swarm call snap --share` put a picture of the call
     // on a public link), which carries the moment's reference (`cl-42@12:34`).
     // Written only by callChat.postEvent; never relayed to the fed sessions.
     event: v.optional(v.string()),

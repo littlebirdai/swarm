@@ -1,11 +1,11 @@
 /**
- * `cast hosts` — the remote machines codecast can run on.
+ * `swarm hosts` — the remote machines codecast can run on.
  *
- * The group started life under `cast browser` because a remote Chrome was the
+ * The group started life under `swarm browser` because a remote Chrome was the
  * first thing anyone put on a cloud box. It is no longer only that: the same
  * instance runs a codecast daemon, holds git worktrees and hosts sessions
  * moved there from a laptop. So the builder lives here and is mounted twice —
- * at the top level as `cast hosts`, and under `cast browser hosts`, which
+ * at the top level as `swarm hosts`, and under `swarm browser hosts`, which
  * keeps every documented command working. One implementation, two names.
  *
  * `ls` answers the question a person actually has when they think about these
@@ -157,7 +157,7 @@ export function idleStopLine(idleMinutes: number, namespace = false): string {
     return `idle auto-stop: ${idleMinutes > 0 ? `the host releases its task marker after ${idleMinutes}m idle` : "no task marker is held"}, then Namespace stops it (never sooner than 15m after the last ssh session)`;
   return idleMinutes > 0
     ? `idle auto-stop: ${idleMinutes}m — after that it powers itself off and costs only its disk`
-    : "idle auto-stop: disabled — it stays up, billing its hourly rate, until you stop it (cast hosts sleep)";
+    : "idle auto-stop: disabled — it stays up, billing its hourly rate, until you stop it (swarm hosts sleep)";
 }
 
 /** gp3 storage, USD per GiB-month. This is the whole bill of a sleeping host. */
@@ -262,7 +262,7 @@ export interface WorktreeGitState {
 
 /**
  * Every repo checkout on the box that codecast manages worktrees for, asked
- * for its own `cast ws ls`. The host is the authority here: it allocated the
+ * for its own `swarm ws ls`. The host is the authority here: it allocated the
  * worktrees and their ports, so reading its answer beats inferring one from
  * session rows, which only know about worktrees that still have a session.
  */
@@ -275,12 +275,12 @@ export interface WorktreeGitState {
 // The same round trip reads each git worktree of the checkout (the main
 // checkout first) as a `@@<TAB>path<TAB>branch<TAB>head<TAB>dirty` line, so
 // the listing shows where every worktree is now, not where it started.
-// A non-interactive ssh shell reads no profile, so `cast` is often off its
+// A non-interactive ssh shell reads no profile, so `swarm` is often off its
 // PATH ("zsh:1: command not found: cast" once per checkout): FIND_CAST_SH
 // looks in the places a host install puts it.
 export const REMOTE_WORKSPACE_LIST_SCRIPT =
   `${FIND_CAST_SH.replace(/\n/g, "; ")}; ` +
-  'for d in ~/work/*/; do [ -f "$d/.codecast/workspace.toml" ] || continue; ' +
+  'for d in ~/work/*/; do [ -f "$d/.swarm/workspace.toml" ] || continue; ' +
   '(cd "$d" && echo "## $d" && { [ -n "$CAST" ] && "$CAST" ws ls; }); ' +
   'git -C "$d" worktree list --porcelain 2>/dev/null | sed -n "s/^worktree //p" | while IFS= read -r p; do ' +
   '[ -d "$p" ] || continue; ' +
@@ -289,7 +289,7 @@ export const REMOTE_WORKSPACE_LIST_SCRIPT =
   'printf "@@\\t%s\\t%s\\t%s\\t%s\\n" "$p" "$b" "$h" "${s:+dirty}"; done; done; exit 0';
 
 /**
- * Parse the concatenated `cast ws ls` output. Each checkout is announced by a
+ * Parse the concatenated `swarm ws ls` output. Each checkout is announced by a
  * `## <path>` line; then a NAME/STATE/BRANCH/PATH table, or "(no workspaces)".
  * Anything that is not four columns is dropped, which is how a shell warning
  * or a stray error line on stderr fails to become a phantom worktree.
@@ -350,7 +350,7 @@ export function parseRemoteWorkspaceList(out: string): RemoteWorktree[] {
     const [name, state, branch, ...rest] = cells;
     rows.push({ repo, name, state, branch, path: rest.join("  ") });
   }
-  // The main checkout is listed even when no `cast ws root` record names it.
+  // The main checkout is listed even when no `swarm ws root` record names it.
   for (const c of checkouts) {
     if (
       live.has(c.path) &&
@@ -437,7 +437,7 @@ export function sessionWorktreeNames(sessions: HostSession[]): Set<string> {
  * Tag each worktree with whether a session is still in it. An untagged one is
  * an orphan: a checkout and its ports held on the box by nothing, which is the
  * thing worth seeing in a listing, because it is what quietly fills the disk.
- * The `shared-checkout` record (`cast ws root`) has no worktree name on any
+ * The `shared-checkout` record (`swarm ws root`) has no worktree name on any
  * session; it is attributed by PATH to the session whose project_path or
  * claimed checkout equals it.
  */
@@ -492,17 +492,17 @@ export interface HostReport {
   /** Seed refs (refs/codecast/cloud/<name>) in a host checkout with no workspace state behind them. */
   danglingSeeds?: Array<{ repo: string; name: string }>;
   cost: HostCost & { instanceType: string | null; volumeGiB: number | null };
-  /** The host's home-mirror stamp (~/.codecast/mirror.json), when it is awake and has one. */
+  /** The host's home-mirror stamp (~/.swarm/mirror.json), when it is awake and has one. */
   mirror?: HostMirrorStamp | null;
   mirrorNote?: string;
   /** Git push access from the host, as the registry last recorded it (no ssh). */
   git: HostGitReport;
-  /** Which of this laptop's logins travel to the host (`cast hosts logins`), in a few words. */
+  /** Which of this laptop's logins travel to the host (`swarm hosts logins`), in a few words. */
   logins: string;
-  /** The host's last tools check (~/.codecast/host-tools.json), when it is awake and has one. */
+  /** The host's last tools check (~/.swarm/host-tools.json), when it is awake and has one. */
   tools?: HostToolsReport | null;
   toolsNote?: string;
-  /** The declared setup the host last applied (~/.codecast/host-setup.json) against what this repo declares now. */
+  /** The declared setup the host last applied (~/.swarm/host-setup.json) against what this repo declares now. */
   setup?: {
     applied: { hash: string; at: string } | null;
     want: string;
@@ -518,11 +518,11 @@ export function hostSetupStatusLine(
   setup: NonNullable<HostReport["setup"]>,
 ): string {
   const what = setup.declared
-    ? "[host] from workspace.toml and ~/.codecast/host.toml"
+    ? "[host] from workspace.toml and ~/.swarm/host.toml"
     : "nothing declared beyond the tools step";
   if (setup.applied?.hash === setup.want)
     return `in step: ${what} (applied ${setup.applied.at})`;
-  return `${setup.applied ? "changed since it was applied" : "not applied yet"}: ${what}; the next wake applies it, or cast hosts setup`;
+  return `${setup.applied ? "changed since it was applied" : "not applied yet"}: ${what}; the next wake applies it, or swarm hosts setup`;
 }
 
 export interface HostGitReport {
@@ -601,22 +601,22 @@ export function gitStatusLine(
   if (git.path === "device-key")
     return `device-key: push access to ${git.origin}${age}${bridge}`;
   if (git.path === "agent-bridge")
-    return `agent-bridge: pushes through your laptop's ssh agent while the bridge is up — cast hosts key ${hostId} for a standing key`;
+    return `agent-bridge: pushes through your laptop's ssh agent while the bridge is up — swarm hosts key ${hostId} for a standing key`;
   if (git.write === null || !git.origin)
-    return `none: unknown until a session is placed — cast hosts key ${hostId}${bridge}`;
+    return `none: unknown until a session is placed — swarm hosts key ${hostId}${bridge}`;
   if (git.readonly)
-    return `none: read-only key for ${git.origin} — re-add it with write access: cast hosts key ${hostId}${bridge}`;
-  return `none: needs access to ${git.origin}${git.pathReason ? ` (${git.pathReason})` : ""} — cast hosts key ${hostId}${bridge}`;
+    return `none: read-only key for ${git.origin} — re-add it with write access: swarm hosts key ${hostId}${bridge}`;
+  return `none: needs access to ${git.origin}${git.pathReason ? ` (${git.pathReason})` : ""} — swarm hosts key ${hostId}${bridge}`;
 }
 
-/** Why `cast hosts forward-agent` must refuse to enable the bridge, or null. */
+/** Why `swarm hosts forward-agent` must refuse to enable the bridge, or null. */
 export function forwardAgentRefusal(host: CloudHost): string | null {
   if ((host.watchdogVersion ?? 0) >= AGENT_BRIDGE_MIN_WATCHDOG) return null;
-  return `run \`cast hosts provision ${host.id}\` first so the idle watchdog ignores the bridge (its watchdog is version ${host.watchdogVersion ?? 1}, the bridge needs ${AGENT_BRIDGE_MIN_WATCHDOG})`;
+  return `run \`swarm hosts provision ${host.id}\` first so the idle watchdog ignores the bridge (its watchdog is version ${host.watchdogVersion ?? 1}, the bridge needs ${AGENT_BRIDGE_MIN_WATCHDOG})`;
 }
 
 export const AGENT_BRIDGE_SECURITY_NOTE =
-  "while the bridge is up, every key in your laptop's ssh-agent is usable by any process on the host — an agent session included. Turn it off when the work is done: cast hosts forward-agent <id> --off";
+  "while the bridge is up, every key in your laptop's ssh-agent is usable by any process on the host — an agent session included. Turn it off when the work is done: swarm hosts forward-agent <id> --off";
 
 export {
   GH_NOT_LOGGED_IN_MESSAGE,
@@ -633,7 +633,7 @@ export interface HostMirrorStamp {
   complete?: boolean;
 }
 
-/** The host's ~/.codecast/mirror.json as the verify command returned it, or null when it has none. */
+/** The host's ~/.swarm/mirror.json as the verify command returned it, or null when it has none. */
 export function parseHostMirrorStamp(out: string): HostMirrorStamp | null {
   const line = out.trim();
   if (!line) return null;
@@ -679,17 +679,17 @@ export function mirrorStatusLine(
   note?: string,
 ): string {
   if (note) return `unknown (${note})`;
-  if (!mirror) return "never — cast hosts sync";
+  if (!mirror) return "never — swarm hosts sync";
   const at = Date.parse(mirror.applied_at);
   const age = Number.isFinite(at)
     ? `${formatAgeShort(now - at)} ago`
     : "at an unknown time";
   const owner =
     mirror.source_device_id && mirror.source_device_id !== localDeviceId
-      ? "  (owned by another device — cast hosts sync --take-over)"
+      ? "  (owned by another device — swarm hosts sync --take-over)"
       : "";
   if (mirror.complete !== true || !mirror.hash)
-    return `${mirror.complete === false ? "incomplete or drifted" : "unverified"} — cast hosts sync${owner}`;
+    return `${mirror.complete === false ? "incomplete or drifted" : "unverified"} — swarm hosts sync${owner}`;
   return `verified on disk; applied ${age} (${mirror.hash.slice(0, 8)}, ${mirror.files} file${mirror.files === 1 ? "" : "s"})${owner}`;
 }
 
@@ -733,14 +733,14 @@ async function settleMacDesktop(
     );
     const missing = macMissingGrants(remote);
     if (!missing.length) {
-      console.log(`${OK} cast computer is granted there`);
+      console.log(`${OK} swarm computer is granted there`);
       return;
     }
     // SIP keeps these two grants out of every script's reach: someone switches
     // them on once, on the Mac's own screen. A host imaged from this one keeps them.
     console.log(
       fmt.muted(
-        `  cast computer needs ${missing.join(" and ")}, which macOS takes only from its own screen, once per machine:`,
+        `  swarm computer needs ${missing.join(" and ")}, which macOS takes only from its own screen, once per machine:`,
       ),
     );
     console.log(
@@ -750,7 +750,7 @@ async function settleMacDesktop(
     );
     console.log(
       fmt.muted(
-        `    sign in as ${remote.user} (its password: ~/.codecast/desktop-password on the Mac), run \`cast computer setup --yes\` over ssh, and switch on codecast computer in each pane`,
+        `    sign in as ${remote.user} (its password: ~/.swarm/desktop-password on the Mac), run \`swarm computer setup --yes\` over ssh, and switch on swarm computer in each pane`,
       ),
     );
   };
@@ -759,7 +759,7 @@ async function settleMacDesktop(
   } else if (report.desktop === "password-unknown") {
     console.log(
       fmt.muted(
-        `  ${remote.user} has a password Codecast does not hold, so it cannot sign in at boot; until it is signed in on the console, cast computer refuses and the browser runs headless`,
+        `  ${remote.user} has a password Codecast does not hold, so it cannot sign in at boot; until it is signed in on the console, swarm computer refuses and the browser runs headless`,
       ),
     );
   } else if (macRunsSessions(remote)) {
@@ -802,7 +802,7 @@ async function guard<T>(
 
 type Convex = { client: any; token: string; api: any } | null;
 
-/** How long `cast hosts ls` waits on one host before printing it as not answering. */
+/** How long `swarm hosts ls` waits on one host before printing it as not answering. */
 export const HOST_REPORT_BUDGET_MS = 60_000;
 
 /** A host that did not report in time (or whose report could not be read): its row says why, and nothing else is guessed. */
@@ -838,7 +838,7 @@ export function unansweredHostReport(host: CloudHost, why: string): HostReport {
 }
 
 /**
- * One host's report from a child `cast hosts _report <id>`. Every call inside
+ * One host's report from a child `swarm hosts _report <id>`. Every call inside
  * collectHostReport (aws, ssh) is synchronous, so hosts read in one process
  * run one after another: seven hosts once took over three minutes and printed
  * nothing until the last answered. A child per host lets them overlap, and the
@@ -1037,7 +1037,7 @@ async function collectHostReport(
     const stamps = await guard(() =>
       ssh(
         remote!,
-        "cat ~/.codecast/host-tools.json 2>/dev/null; echo; echo __CAST_MCP__; cat ~/.codecast/host-mcp-overrides.json 2>/dev/null; echo; echo __CAST_SETUP__; cat ~/.codecast/host-setup.json 2>/dev/null",
+        "cat ~/.swarm/host-tools.json 2>/dev/null; echo; echo __SWARM_MCP__; cat ~/.swarm/host-mcp-overrides.json 2>/dev/null; echo; echo __SWARM_SETUP__; cat ~/.swarm/host-setup.json 2>/dev/null",
         5_000,
         { quiet: true },
       ),
@@ -1045,9 +1045,9 @@ async function collectHostReport(
     if (stamps.error) toolsNote = stamps.error;
     else {
       const [toolsAndMcp, setupOut] = (stamps.value ?? "").split(
-        "__CAST_SETUP__\n",
+        "__SWARM_SETUP__\n",
       );
-      const [toolsOut, mcpOut] = (toolsAndMcp ?? "").split("__CAST_MCP__\n");
+      const [toolsOut, mcpOut] = (toolsAndMcp ?? "").split("__SWARM_MCP__\n");
       setup = await guard(async () => {
         const { hostSpecHash, resolveHostSpec } =
           await import("../cloud/hostSetup.js");
@@ -1175,11 +1175,11 @@ export function toolsStatusLine(
   note?: string,
 ): string {
   if (note) return `unknown (${note})`;
-  if (!tools) return "never checked — cast hosts tools";
+  if (!tools) return "never checked — swarm hosts tools";
   return `${summarizeHostTools(tools)}${tools.at ? `, checked ${tools.at}` : ""}`;
 }
 
-/** The per-source lines `cast hosts wake` / `sync-auth` print for the logins push. */
+/** The per-source lines `swarm hosts wake` / `sync-auth` print for the logins push. */
 export function loginsReportLines(r: AgentLoginsReport | undefined): string[] {
   if (!r) return ["agent logins: not pushed"];
   const lines: string[] = [];
@@ -1222,7 +1222,7 @@ function printHostReport(
   else if (!r.sessions.length) console.log(`  sessions   ${fmt.muted("none")}`);
   else if (!opts.verbose) {
     console.log(
-      `  sessions   ${r.sessions.length}  ${fmt.muted(`cast hosts ls ${r.id} --verbose lists them`)}`,
+      `  sessions   ${r.sessions.length}  ${fmt.muted(`swarm hosts ls ${r.id} --verbose lists them`)}`,
     );
   } else {
     console.log(`  sessions   ${r.sessions.length}`);
@@ -1337,7 +1337,7 @@ function pick(id: string | undefined, what: string): CloudHost {
   if (!h)
     die(
       id ? `no host ${id}` : what,
-      "`cast hosts add <instance-id> --key <pem>` first",
+      "`swarm hosts add <instance-id> --key <pem>` first",
     );
   return h;
 }
@@ -1382,7 +1382,7 @@ function recordGitState(hostId: string, state: HostGitState): void {
 }
 
 /**
- * What `cast hosts key` prints: the key, where to add it (a single-repo
+ * What `swarm hosts key` prints: the key, where to add it (a single-repo
  * deploy key with WRITE access first; the account key labelled for what it
  * is), and what the probe found. A denied probe on a key the registry says
  * grants another repo names the one-key-one-repo rule, because that is the
@@ -1403,7 +1403,7 @@ export function keyReportLines(
       `${OK} ${host.id} pushes ${state.app.origin} with a codecast GitHub App token — no key to add`,
     );
     lines.push(
-      `  ${fmt.muted(`the device key is the fallback for repositories the App does not cover: cast hosts key ${host.id} --check prints it`)}`,
+      `  ${fmt.muted(`the device key is the fallback for repositories the App does not cover: swarm hosts key ${host.id} --check prints it`)}`,
     );
   }
   if (a.write) lines.push(`${OK} ${host.id} has push access to ${origin}`);
@@ -1450,7 +1450,7 @@ export function keyReportLines(
   if (deploy)
     lines.push(
       fmt.muted(
-        `or: cast hosts key ${host.id} --grant   (uses gh, adds it with write access; --account for every repository you can reach)`,
+        `or: swarm hosts key ${host.id} --grant   (uses gh, adds it with write access; --account for every repository you can reach)`,
       ),
     );
   return lines;
@@ -1466,8 +1466,8 @@ function printKeyReport(
 }
 
 /**
- * Attach the whole group to a parent command. `cast hosts` and
- * `cast browser hosts` both call this, so neither can drift from the other.
+ * Attach the whole group to a parent command. `swarm hosts` and
+ * `swarm browser hosts` both call this, so neither can drift from the other.
  */
 export function buildHostsCommand(parent: Command): Command {
   const hosts = parent
@@ -1504,8 +1504,8 @@ export function buildHostsCommand(parent: Command): Command {
         o: { json?: boolean; verbose?: boolean; timeout: string },
       ) => {
         const all = readHosts();
-        // `ls` is the default, so commander hands it any word `cast hosts` does
-        // not know (`cast hosts lss`): a host id lists that host, anything else
+        // `ls` is the default, so commander hands it any word `swarm hosts` does
+        // not know (`swarm hosts lss`): a host id lists that host, anything else
         // is answered as the unknown verb it is.
         const rows = id
           ? all.filter((h) => h.id === id || h.id.startsWith(id))
@@ -1520,7 +1520,7 @@ export function buildHostsCommand(parent: Command): Command {
             ["hosts", id],
           );
           console.error(
-            `error: '${id}' is neither a host nor a hosts verb${next ? `\n${next}` : ""}\nHosts: ${all.map((h) => h.id).join(", ") || "none registered"}. Run 'cast hosts --help' for its commands.`,
+            `error: '${id}' is neither a host nor a hosts verb${next ? `\n${next}` : ""}\nHosts: ${all.map((h) => h.id).join(", ") || "none registered"}. Run 'swarm hosts --help' for its commands.`,
           );
           process.exit(1);
         }
@@ -1528,7 +1528,9 @@ export function buildHostsCommand(parent: Command): Command {
           if (o.json) console.log("[]");
           else
             console.log(
-              fmt.muted("no remote hosts registered — `cast hosts add --help`"),
+              fmt.muted(
+                "no remote hosts registered — `swarm hosts add --help`",
+              ),
             );
           return;
         }
@@ -1823,7 +1825,7 @@ export function buildHostsCommand(parent: Command): Command {
             await settleMacDesktop(up, login, desktop);
             console.log(
               fmt.muted(
-                `  once both grants are on: cast hosts image ${up.id} --base`,
+                `  once both grants are on: swarm hosts image ${up.id} --base`,
               ),
             );
             return;
@@ -1865,7 +1867,7 @@ export function buildHostsCommand(parent: Command): Command {
             die("--service-user is currently supported for Mac hosts only");
           // The watchdog is part of the base stack, so the registry learns its
           // version when that lands: a later step that fails (the daemon restart
-          // is refused while sessions are live) must not leave `cast hosts reach`
+          // is refused while sessions are live) must not leave `swarm hosts reach`
           // and forward-agent asking for a provision that already happened.
           const report = await provision(
             dialRemoteHost(up),
@@ -1900,7 +1902,7 @@ export function buildHostsCommand(parent: Command): Command {
             fmt.muted(`  ${idleStopLine(idle, !hostHasSystemd(up))}`),
           );
           if (!displayRefusal(up))
-            console.log(fmt.muted(`  watch it: cast hosts view`));
+            console.log(fmt.muted(`  watch it: swarm hosts view`));
           if (shared && o.team) {
             console.log(fmt.muted("  registering it as a team machine…"));
             const args = [
@@ -1915,7 +1917,7 @@ export function buildHostsCommand(parent: Command): Command {
             ];
             const reg = remoteExec(
               dialRemoteHost(up),
-              `PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH" cast ${args.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ")} 2>&1`,
+              `PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH" swarm ${args.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ")} 2>&1`,
               180_000,
             );
             console.log(
@@ -1933,7 +1935,7 @@ export function buildHostsCommand(parent: Command): Command {
             );
             console.log(
               fmt.muted(
-                `  let teammates join it from the app: cast hosts provision ${h.id} --shared --team <team>`,
+                `  let teammates join it from the app: swarm hosts provision ${h.id} --shared --team <team>`,
               ),
             );
           }
@@ -1946,7 +1948,7 @@ export function buildHostsCommand(parent: Command): Command {
   hosts
     .command("update [id]")
     .description(
-      "Put the latest cast release on a host, check it runs there, then restart its daemon onto it",
+      "Put the latest swarm release on a host, check it runs there, then restart its daemon onto it",
     )
     .option(
       "--from-checkout",
@@ -1986,12 +1988,12 @@ export function buildHostsCommand(parent: Command): Command {
             (m) => console.log(fmt.muted(`  ${m}`)),
           );
           console.log(
-            `${OK} cast ${version} is installed on ${up.id}${platform !== "darwin" ? " and runs there" : ""}`,
+            `${OK} swarm ${version} is installed on ${up.id}${platform !== "darwin" ? " and runs there" : ""}`,
           );
           if (!restart)
             console.log(
               fmt.muted(
-                "  the running daemon is untouched; `cast hosts update` without --no-restart moves it over",
+                "  the running daemon is untouched; `swarm hosts update` without --no-restart moves it over",
               ),
             );
           else if ("refused" in restart) die(restart.refused);
@@ -2011,7 +2013,7 @@ export function buildHostsCommand(parent: Command): Command {
         if (current === false)
           console.log(
             fmt.muted(
-              "  its idle watchdog is not the one this build installs; `cast hosts provision` brings that over",
+              "  its idle watchdog is not the one this build installs; `swarm hosts provision` brings that over",
             ),
           );
         if (current === null)
@@ -2040,7 +2042,7 @@ export function buildHostsCommand(parent: Command): Command {
           hostDevice
             ? `  device: ${fmt.muted(hostDevice)}`
             : fmt.muted(
-                "  no codecast daemon answered — `cast hosts provision` if sessions should run there",
+                "  no codecast daemon answered — `swarm hosts provision` if sessions should run there",
               ),
         );
         // The host-home steps; step 1 pushes the agent logins, so a wake
@@ -2148,7 +2150,7 @@ export function buildHostsCommand(parent: Command): Command {
           if (report.mcpOverridesWritten)
             console.log(
               fmt.muted(
-                "  ~/.codecast/host-mcp-overrides.json rewritten on the host — the next mirror push applies it",
+                "  ~/.swarm/host-mcp-overrides.json rewritten on the host — the next mirror push applies it",
               ),
             );
         } catch (err) {
@@ -2190,7 +2192,7 @@ export function buildHostsCommand(parent: Command): Command {
   hosts
     .command("image [id]")
     .description(
-      "Capture a prepared host as a machine image; cast hosts create then starts new hosts from it",
+      "Capture a prepared host as a machine image; swarm hosts create then starts new hosts from it",
     )
     .option("--list", "List this account's codecast images instead")
     .option("--delete <ami>", "Delete a saved image and its snapshot")
@@ -2272,7 +2274,7 @@ export function buildHostsCommand(parent: Command): Command {
             );
             console.log(
               fmt.muted(
-                "  once AWS finishes it: cast hosts image --publish-base, rerun until every region is public",
+                "  once AWS finishes it: swarm hosts image --publish-base, rerun until every region is public",
               ),
             );
             return;
@@ -2292,7 +2294,7 @@ export function buildHostsCommand(parent: Command): Command {
               remoteExec(await probedRemoteHost(h), "sync", 120_000);
             } catch (err) {
               die(
-                `could not flush the host's disk before the snapshot (${(err as Error).message}); stop it with cast hosts sleep and capture it stopped`,
+                `could not flush the host's disk before the snapshot (${(err as Error).message}); stop it with swarm hosts sleep and capture it stopped`,
               );
             }
           }
@@ -2301,7 +2303,7 @@ export function buildHostsCommand(parent: Command): Command {
           console.log(`${OK} ${out.ImageId}  ${name}`);
           console.log(
             fmt.muted(
-              "  AWS finishes the snapshot in the background (minutes); cast hosts create uses the newest available image when --image is not given",
+              "  AWS finishes the snapshot in the background (minutes); swarm hosts create uses the newest available image when --image is not given",
             ),
           );
         } catch (err) {
@@ -2313,7 +2315,7 @@ export function buildHostsCommand(parent: Command): Command {
   hosts
     .command("setup [id]")
     .description(
-      "Apply the declared machine setup to a host: the repo's .codecast/workspace.toml [host] and your ~/.codecast/host.toml (packages, services, commands)",
+      "Apply the declared machine setup to a host: the repo's .swarm/workspace.toml [host] and your ~/.swarm/host.toml (packages, services, commands)",
     )
     .option("--force", "Apply again even when the host is in step")
     .option("--json", "Machine-readable report")
@@ -2461,7 +2463,7 @@ export function buildHostsCommand(parent: Command): Command {
           if (!state.pubkey)
             die(
               "the host minted no key",
-              "ssh-keygen is missing there — `cast hosts provision` installs the base packages",
+              "ssh-keygen is missing there — `swarm hosts provision` installs the base packages",
             );
           if (o.grant && !state.access.write) {
             const r = o.account
@@ -2531,9 +2533,9 @@ export function buildHostsCommand(parent: Command): Command {
       "after",
       [
         "",
-        "  cast hosts reach                      every reached folder and its state",
-        "  cast hosts reach ~/notes              reach a folder on the default host",
-        "  cast hosts reach <id> ~/notes --off   stop reaching it",
+        "  swarm hosts reach                      every reached folder and its state",
+        "  swarm hosts reach ~/notes              reach a folder on the default host",
+        "  swarm hosts reach <id> ~/notes --off   stop reaching it",
         "",
         "The folder is served from this laptop by a sandboxed sftp-server that can touch nothing outside it,",
         "over one ssh connection the daemon holds while the host is awake. It is there only while this laptop is.",
@@ -2549,14 +2551,14 @@ export function buildHostsCommand(parent: Command): Command {
         const named = a && rows.some((r) => r.id === a);
         const id = named ? a : undefined;
         const folder = named ? b : a;
-        if (!named && b) die(`no host ${a}`, "cast hosts ls lists them");
+        if (!named && b) die(`no host ${a}`, "swarm hosts ls lists them");
         if (!folder) {
           const shown = rows.filter(
             (h) => (!id || h.id === id) && h.reach?.length,
           );
           if (!shown.length) {
             console.log(
-              fmt.muted("no folders reached — cast hosts reach <folder>"),
+              fmt.muted("no folders reached — swarm hosts reach <folder>"),
             );
             return;
           }
@@ -2578,7 +2580,7 @@ export function buildHostsCommand(parent: Command): Command {
           if (left.length === (h.reach ?? []).length)
             die(
               `${p} is not reached on ${h.id}`,
-              `cast hosts reach ${h.id} lists what is`,
+              `swarm hosts reach ${h.id} lists what is`,
             );
           patchHost(h.id, { reach: left });
           console.log(
@@ -2607,7 +2609,7 @@ export function buildHostsCommand(parent: Command): Command {
         );
         console.log(
           fmt.muted(
-            `  the host reads${o.readOnly ? "" : " and writes"} these files on this laptop in place; nothing outside the folder is reachable. Stop: cast hosts reach ${h.id} ${p} --off`,
+            `  the host reads${o.readOnly ? "" : " and writes"} these files on this laptop in place; nothing outside the folder is reachable. Stop: swarm hosts reach ${h.id} ${p} --off`,
           ),
         );
         if (o.wait === false) return;
@@ -2615,7 +2617,7 @@ export function buildHostsCommand(parent: Command): Command {
         if (!settled) {
           console.log(
             fmt.warning(
-              `  not mounted yet — the daemon picks it up within a minute; cast hosts reach shows its state`,
+              `  not mounted yet — the daemon picks it up within a minute; swarm hosts reach shows its state`,
             ),
           );
           return;
@@ -2676,7 +2678,7 @@ export function buildHostsCommand(parent: Command): Command {
         if (!isCloudMirrorEnabled(config) && !o.dryRun) {
           die(
             "the home mirror is off",
-            "`cast config cloud_mirror_enabled true` to turn it on",
+            "`swarm config cloud_mirror_enabled true` to turn it on",
           );
         }
         const previewHost = id
@@ -2791,7 +2793,7 @@ export function buildHostsCommand(parent: Command): Command {
             }
             die(
               "no host is reachable right now",
-              "`cast hosts sync <id>` wakes one; a sleeping host gets the mirror on its next wake",
+              "`swarm hosts sync <id>` wakes one; a sleeping host gets the mirror on its next wake",
             );
           }
           for (const h of reachable) {
@@ -2993,7 +2995,7 @@ export function buildHostsCommand(parent: Command): Command {
         if (!h.deviceId)
           die(
             `${h.id} has no codecast device yet`,
-            "`cast hosts provision` it first",
+            "`swarm hosts provision` it first",
           );
         const { client, api, token } = await (
           await import("../remote/cli.js")
@@ -3045,7 +3047,7 @@ export function buildHostsCommand(parent: Command): Command {
       const rows = readHosts();
       const h = rows.find((r) => r.id === id);
       if (!h)
-        die(`no host ${id} is registered`, "`cast hosts ls` to see what is");
+        die(`no host ${id} is registered`, "`swarm hosts ls` to see what is");
       if (!o.force) {
         let state: HostState | null = null;
         try {
@@ -3056,7 +3058,7 @@ export function buildHostsCommand(parent: Command): Command {
         if (state === "running") {
           die(
             `${id} is awake — removing it now would leave it running and billing with nothing tracking it`,
-            "put it to sleep first (`cast hosts sleep`), or pass --force",
+            "put it to sleep first (`swarm hosts sleep`), or pass --force",
           );
         }
       }
@@ -3097,7 +3099,7 @@ function describeOutcome(r: {
   return `incomplete: ${r.reason ?? "mirror did not finish"}`;
 }
 
-/** Mount the group at the top level as `cast hosts`. */
+/** Mount the group at the top level as `swarm hosts`. */
 export function registerHostsCommand(program: Command): Command {
   return buildHostsCommand(program);
 }

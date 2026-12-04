@@ -19,7 +19,8 @@ const frame = (over: Partial<LongFrameEntry> = {}): LongFrameEntry => ({
       forcedStyleAndLayoutDuration: 35,
       invoker: "IDBRequest.onsuccess",
       invokerType: "event-listener",
-      sourceURL: "https://codecast.sh/assets/dexie-C3W9GgEH.js?v=3#frag",
+      sourceURL:
+        "https://swarm.littlebird.ai/assets/dexie-C3W9GgEH.js?v=3#frag",
       sourceFunctionName: "",
       sourceCharPosition: 40587,
     },
@@ -27,14 +28,14 @@ const frame = (over: Partial<LongFrameEntry> = {}): LongFrameEntry => ({
       duration: 140,
       invoker: "TimerHandler:setTimeout",
       invokerType: "user-callback",
-      sourceURL: "https://codecast.sh/assets/vendor-CXMc377C.js",
+      sourceURL: "https://swarm.littlebird.ai/assets/vendor-CXMc377C.js",
       sourceFunctionName: "Xs",
       sourceCharPosition: 9,
     },
     {
       duration: 4,
       invoker:
-        "https://codecast.sh/conversation/jx7secretconversationid?share=abc",
+        "https://swarm.littlebird.ai/conversation/jx7secretconversationid?share=abc",
       invokerType: "classic-script",
     },
   ],
@@ -93,9 +94,10 @@ describe("summarizeLongFrame", () => {
           {
             duration: 300,
             invoker:
-              "https://codecast.sh/conversation/jx7secretconversationid?share=abc#x",
+              "https://swarm.littlebird.ai/conversation/jx7secretconversationid?share=abc#x",
             invokerType: "classic-script",
-            sourceURL: "https://codecast.sh/share/tokenabc/page.js?key=secret",
+            sourceURL:
+              "https://swarm.littlebird.ai/share/tokenabc/page.js?key=secret",
           },
         ],
       }),
@@ -124,7 +126,7 @@ describe("summarizeLongFrame", () => {
       forcedStyleAndLayoutDuration: 999_999,
       invoker: `Some.${long}`,
       invokerType: "resolve-promise",
-      sourceURL: `https://codecast.sh/assets/${long}.js`,
+      sourceURL: `https://swarm.littlebird.ai/assets/${long}.js`,
       sourceFunctionName: long,
       sourceCharPosition: 123_456_789,
     }));

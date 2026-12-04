@@ -237,7 +237,7 @@ describe("an interrupted run", () => {
 import { withCaseFile } from ${JSON.stringify(path.join(src, "envCases.ts"))};
 import { runEnv } from ${JSON.stringify(path.join(src, "envCommand.ts"))};
 const post = async (url: string) => url.endsWith("/open") ? { read: "r", version: "0123456789abcdef", size: 1 } : { cases: [{ id: "a", payload: "1" }], next: null };
-const decl = { key: "union/x", title: "x", level: "L2", command: "echo $CODECAST_ENV_CASES > ${seen}; sleep 3; echo late > ${marker}", splits: ["held"] } as any;
+const decl = { key: "union/x", title: "x", level: "L2", command: "echo $SWARM_ENV_CASES > ${seen}; sleep 3; echo late > ${marker}", splits: ["held"] } as any;
 await withCaseFile(post as any, "union/x", "held", {}, (file) => runEnv(decl, { dir: ${JSON.stringify(dir)}, candidate: "base", split: "held", casesFile: file, quiet: true }));
 `,
     );
@@ -265,9 +265,9 @@ describe("heldTreeProblem", () => {
   function repo() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "held-tree-"));
     git(dir, "init", "-q");
-    fs.mkdirSync(path.join(dir, ".codecast"));
+    fs.mkdirSync(path.join(dir, ".swarm"));
     fs.mkdirSync(path.join(dir, "eval"));
-    fs.writeFileSync(path.join(dir, ".codecast/envs.toml"), "# envs\n");
+    fs.writeFileSync(path.join(dir, ".swarm/envs.toml"), "# envs\n");
     fs.writeFileSync(path.join(dir, "eval/runner.ts"), "run()\n");
     fs.writeFileSync(path.join(dir, "prompt.md"), "v1\n");
     git(dir, "add", ".");
@@ -337,7 +337,7 @@ describe("heldTreeProblem", () => {
     commit();
     expect(heldTreeProblem(dir, decl, base)).toMatch(/eval\/new.ts/);
     git(dir, "rm", "-q", "eval/new.ts");
-    fs.writeFileSync(path.join(dir, ".codecast/envs.toml"), "# changed\n");
+    fs.writeFileSync(path.join(dir, ".swarm/envs.toml"), "# changed\n");
     commit();
     expect(heldTreeProblem(dir, decl, base)).toMatch(/envs.toml/);
   });

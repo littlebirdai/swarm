@@ -8,7 +8,7 @@ const list = async () =>
       include_liveness: false,
       fast_fields_in_overlay: true,
     })) as any
-  ).sessions.filter((r: any) => r.project_path === "/tmp/codecast-e2e");
+  ).sessions.filter((r: any) => r.project_path === "/tmp/swarm-e2e");
 for (const r of await list()) {
   const out = await c.mutation(api.conversationProjects.deleteByProjectHash, {
     project_hash: "e2e",

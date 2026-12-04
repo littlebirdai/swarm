@@ -13,8 +13,8 @@ export const modTables = {
   // are readable by any member of the row's team. A shared row without a
   // team_id is a contradiction (nobody to share with), so writes require one.
   // Codecast mods (plan pl-839, packages/mods/src/mods.ts). One row per mod an
-  // author owns, carrying the bundle that runs now: `cast mod dev` rewrites it
-  // on every save (rev), `cast mod publish` also snapshots it into
+  // author owns, carrying the bundle that runs now: `swarm mod dev` rewrites it
+  // on every save (rev), `swarm mod publish` also snapshots it into
   // mod_versions so a version can be read back, diffed and rolled back to.
   // Access is the saved_views rule: the author, or the team it is shared with.
   mods: defineTable({
@@ -139,7 +139,7 @@ export const modTables = {
     last_used_at: v.optional(v.number()),
     last_used_by_conversation: v.optional(v.id("conversations")),
     use_count: v.optional(v.number()),
-    // A request (`cast vault request`): who asked first, from which session,
+    // A request (`swarm vault request`): who asked first, from which session,
     // and why. Every later session that asks for the same name is added to
     // also_requested_from, and the fill wakes them all.
     requested_by: v.optional(v.id("users")),
@@ -294,7 +294,7 @@ export const modTables = {
     .index("by_mod_created", ["mod_id", "created_at"]),
 
   // What a running mod said: console lines, thrown errors, refused calls. The
-  // author's loop reads them with `cast mod logs`; capped per mod on write.
+  // author's loop reads them with `swarm mod logs`; capped per mod on write.
   mod_logs: defineTable({
     mod_id: v.id("mods"),
     user_id: v.id("users"),

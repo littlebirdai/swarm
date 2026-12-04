@@ -8,7 +8,7 @@
 // The child runs code from a checkout on disk, so nothing is executed until
 // that checkout is proven to be a codecast checkout this user owns. The
 // pointer is EVALS_HOME/checkout.json, which every `./evals` run rewrites;
-// CODECAST_EVALS_REPO_ROOT overrides it for development.
+// SWARM_EVALS_REPO_ROOT overrides it for development.
 //
 // Everything here is async: the daemon's loop serves delivery, tmux injection
 // and the heartbeat, and the loop budget guard forbids a sync spawn or read on
@@ -34,7 +34,7 @@ import {
  *  `evals` does not start with them is not a codecast checkout. */
 export const EVALS_SCRIPT_HEADER = [
   "#!/bin/sh",
-  "# ./evals: codecast's eval home (apps/evals). Never mounted under `cast`,",
+  "# ./evals: codecast's eval home (apps/evals). Never mounted under `swarm`,",
   "# so the CLI's boot path and release binaries carry no eval code.",
 ] as const;
 
@@ -71,7 +71,7 @@ export type EvalsReply = { status: number; body: unknown };
 export interface EvalsBridgeDeps {
   /** EVALS_HOME, resolved the way apps/evals/src/paths.ts evalsHome() does. */
   evalsHome: () => string;
-  /** CODECAST_EVALS_REPO_ROOT: names the checkout directly, in place of checkout.json. */
+  /** SWARM_EVALS_REPO_ROOT: names the checkout directly, in place of checkout.json. */
   repoRootOverride: () => string | undefined;
   uid: () => number;
   /** The argv the child runs as, for a checkout that passed validation. */
@@ -92,14 +92,14 @@ export interface EvalsBridgeDeps {
  *  daemon cannot import the eval tool, so a test holds the two together. */
 export function evalsHomeDir(): string {
   return (
-    process.env.CODECAST_EVALS_HOME ||
+    process.env.SWARM_EVALS_HOME ||
     path.join(homedir(), ".local", "share", "codecast", "evals")
   );
 }
 
 const defaultDeps: EvalsBridgeDeps = {
   evalsHome: evalsHomeDir,
-  repoRootOverride: () => process.env.CODECAST_EVALS_REPO_ROOT || undefined,
+  repoRootOverride: () => process.env.SWARM_EVALS_REPO_ROOT || undefined,
   uid: () => process.getuid?.() ?? -1,
   command: (root) => ({
     cmd: "bun",

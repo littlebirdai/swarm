@@ -39,7 +39,7 @@ const REAL_HOME_WATCH = [
   ".ssh/known_hosts",
   ".ssh/config",
   ".gitconfig",
-  ".codecast/git",
+  ".swarm/git",
 ];
 
 function snapshotRealHome(realHome: string): Record<string, string | null> {
@@ -161,7 +161,7 @@ beforeEach(() => {
   process.env.XDG_CONFIG_HOME = path.join(hostHome, ".config");
   process.env.GIT_CONFIG_GLOBAL = laptopGitconfig;
   process.env.PATH = `${bin}:${process.env.PATH}`;
-  fakeBin("cast", "exit 1");
+  fakeBin("swarm", "exit 1");
   fakeBin("ssh", "exit 1");
   delete process.env.GIT_SSH_COMMAND;
 });
@@ -342,7 +342,7 @@ describe("hostGitScript on a redirected HOME", () => {
     const cfg = fs.readFileSync(hostFile(".ssh/config"), "utf-8");
     expect(cfg.startsWith("Host mine\n  User me\n")).toBe(true);
     expect(cfg).toContain(
-      `${SSH_CONFIG_BLOCK_START}\nHost github.com\n  IdentityFile ~/.codecast/git/id_ed25519\n  IdentitiesOnly no\n  BatchMode yes\n  AddKeysToAgent no\n${SSH_CONFIG_BLOCK_END}`,
+      `${SSH_CONFIG_BLOCK_START}\nHost github.com\n  IdentityFile ~/.swarm/git/id_ed25519\n  IdentitiesOnly no\n  BatchMode yes\n  AddKeysToAgent no\n${SSH_CONFIG_BLOCK_END}`,
     );
     expect(cfg.split(SSH_CONFIG_BLOCK_START)).toHaveLength(2);
     expect(mode(".ssh/config")).toBe(0o600);
@@ -374,13 +374,13 @@ describe("hostGitScript on a redirected HOME", () => {
   test("the device key: minted once at gitIdentity's path with the device comment, 0600, same pubkey on rerun", () => {
     const state = ready({ origin: makeBareOrigin(), keyComment: "i-abc 123" });
     expect(state.pubkey).toBe(
-      fs.readFileSync(hostFile(".codecast/git/id_ed25519.pub"), "utf-8").trim(),
+      fs.readFileSync(hostFile(".swarm/git/id_ed25519.pub"), "utf-8").trim(),
     );
     expect(state.pubkey!.endsWith(` ${deviceKeyComment("i-abc 123")}`)).toBe(
       true,
     );
-    expect(mode(".codecast/git/id_ed25519")).toBe(0o600);
-    expect(mode(".codecast/git")).toBe(0o700);
+    expect(mode(".swarm/git/id_ed25519")).toBe(0o600);
+    expect(mode(".swarm/git")).toBe(0o700);
     expect(ready({ origin: makeBareOrigin() }).pubkey).toBe(state.pubkey);
   });
 
@@ -512,8 +512,8 @@ describe("hostGitScript on a redirected HOME", () => {
       laptopGitconfig,
       "[user]\n\tname = G\n\temail = g@example.com\n",
     );
-    const lock = hostFile(".codecast/mirror.lock");
-    fs.mkdirSync(hostFile(".codecast"), { recursive: true });
+    const lock = hostFile(".swarm/mirror.lock");
+    fs.mkdirSync(hostFile(".swarm"), { recursive: true });
     // A lock whose holder pid is dead (999999 is above the default pid_max on Linux and never live here).
     fs.writeFileSync(
       lock,
@@ -686,7 +686,7 @@ exec ${realGit} "$@"`,
     expect(fs.readFileSync(hostFile(".ssh/config"), "utf-8")).toContain(
       "IdentitiesOnly yes",
     );
-    // `cast hosts wake` / `cast cloud wake`: readyHostHome without a repo, the registry says write=true.
+    // `swarm hosts wake` / `swarm cloud wake`: readyHostHome without a repo, the registry says write=true.
     const wake = ready({ identitiesOnly: true });
     expect(wake.access).toEqual({
       origin: "",
@@ -776,7 +776,7 @@ exec ${realGit} "$@"`,
     // The script sees the ssh form: a fake git records what it was asked to probe.
     // The App path answers nothing here (a helper that refuses), so the https
     // spelling reaches no probe either.
-    fakeBin("cast", "exit 1");
+    fakeBin("swarm", "exit 1");
     const asked = path.join(dir, "asked");
     fakeBin(
       "git",
@@ -825,7 +825,7 @@ exec ${realGit} "$@"`,
       laptopGitconfig,
       "[user]\n\tname = G\n\temail = g@example.com\n",
     );
-    fs.mkdirSync(hostFile(".codecast/mirror.lock"), { recursive: true });
+    fs.mkdirSync(hostFile(".swarm/mirror.lock"), { recursive: true });
     const t0 = Date.now();
     // Whole-second deadline arithmetic: 2s means at least one full second of 0.25s polls.
     const state = ready({ origin: makeBareOrigin(), lockWaitSeconds: 2 });
@@ -833,7 +833,7 @@ exec ${realGit} "$@"`,
     expect(state.identity).toBe("mirrored");
     expect(took).toBeGreaterThanOrEqual(1000);
     expect(took).toBeLessThan(15_000);
-    expect(fs.statSync(hostFile(".codecast/mirror.lock")).isDirectory()).toBe(
+    expect(fs.statSync(hostFile(".swarm/mirror.lock")).isDirectory()).toBe(
       true,
     );
     expect(
@@ -851,7 +851,7 @@ exec ${realGit} "$@"`,
   });
 
   test("the github.com credential helper is written once, keeps another helper, and turns on useHttpPath", () => {
-    fakeBin("cast", "exit 1");
+    fakeBin("swarm", "exit 1");
     const gc = hostFile(".gitconfig");
     const helpers = () =>
       git(
@@ -863,7 +863,7 @@ exec ${realGit} "$@"`,
         "credential.https://github.com.helper",
       ).split("\n");
     ready({ origin: makeBareOrigin() });
-    expect(helpers()).toEqual([`!${bin}/cast git-credential`]);
+    expect(helpers()).toEqual([`!${bin}/swarm git-credential`]);
     expect(
       git(
         hostHome,
@@ -914,7 +914,7 @@ exec ${realGit} "$@"`,
       "/usr/bin/mine",
     );
     expect(
-      helpers().filter((h) => h.endsWith("cast git-credential")),
+      helpers().filter((h) => h.endsWith("swarm git-credential")),
     ).toHaveLength(1);
     expect(helpers()).toContain("store");
     expect(helpers()).toContain("/usr/lib/git-core/git-credential-libsecret");
@@ -922,7 +922,7 @@ exec ${realGit} "$@"`,
   });
 
   test("the gh wrapper is installed at ~/.local/bin/gh, a real gh there is moved behind it, and a rerun keeps both", () => {
-    fakeBin("cast", "exit 1");
+    fakeBin("swarm", "exit 1");
     fs.mkdirSync(hostFile(".local/bin"), { recursive: true });
     fs.writeFileSync(hostFile(GH_WRAPPER_REL), "#!/bin/sh\necho real gh\n", {
       mode: 0o755,
@@ -946,7 +946,7 @@ exec ${realGit} "$@"`,
   test("the App token path: a helper that answers plus a fetch that works is push access with no key", () => {
     // The helper prints a credential exactly as git reads it; the token must
     // not reach the script's output or the state.
-    fakeBin("cast", 'printf "username=x-access-token\npassword=ghs_secret\n"');
+    fakeBin("swarm", 'printf "username=x-access-token\npassword=ghs_secret\n"');
     fakeBin(
       "git",
       `case "$*" in
@@ -966,7 +966,7 @@ exec ${realGit} "$@"`,
       write: true,
     });
     expect(state.access.write).toBe(false);
-    expect(state.helper).toBe(`!${bin}/cast git-credential`);
+    expect(state.helper).toBe(`!${bin}/swarm git-credential`);
     expect(JSON.stringify(state)).not.toContain("ghs_secret");
     expect(
       lines.some((l) => l.includes("through the codecast GitHub App")),
@@ -986,7 +986,7 @@ exec ${realGit} "$@"`,
     // access on a host where every fetch fails with "could not read Username".
     // The notice is what the full CLI prints when a release is pending.
     fakeBin(
-      "cast",
+      "swarm",
       'printf "\\n  Update available: v1 -> v2\\n\\nusername=x-access-token\\npassword=ghs_secret\\n"',
     );
     fakeBin(
@@ -1000,7 +1000,7 @@ exec ${realGit} "$@"`,
   });
 
   test("a helper with nothing to say leaves the App path dark, with the reason and no fetch", () => {
-    fakeBin("cast", "exit 1");
+    fakeBin("swarm", "exit 1");
     const asked = path.join(dir, "asked-app");
     fakeBin(
       "git",
@@ -1012,13 +1012,13 @@ exec ${realGit} "$@"`,
       origin: "https://github.com/o/r.git",
       read: false,
       write: false,
-      error: "cast git-credential returned no credential for o/r.git",
+      error: "swarm git-credential returned no credential for o/r.git",
     });
     expect(fs.readFileSync(asked, "utf-8")).not.toContain("https://");
   });
 
   test("a local origin has no App path at all, and access paths rank app over key over bridge", () => {
-    fakeBin("cast", "exit 1");
+    fakeBin("swarm", "exit 1");
     expect(ready({ origin: makeBareOrigin() }).app).toBeUndefined();
     const key = { read: true, write: true };
     expect(hostAccessPath(key, { write: true })).toEqual({ path: "app-token" });
@@ -1126,7 +1126,7 @@ process.exit(r.status ?? 1);
     expect(args.at(-1)).toBe(HOST_GIT_REMOTE_COMMAND);
     expect(args.at(-2)).toBe("ubuntu@cloud-test.invalid");
     expect(args).toContain("ControlMaster=auto");
-    expect(fs.existsSync(hostFile(".codecast/git/id_ed25519.pub"))).toBe(true);
+    expect(fs.existsSync(hostFile(".swarm/git/id_ed25519.pub"))).toBe(true);
     expect(realSshKeygen).toBeTruthy();
   });
 });

@@ -74,8 +74,8 @@ export function subOf(
   if (mark?.waits || s.waits) return "until it is live";
   if (mark?.passes) return "passes";
   if (s.runs) {
-    if (/cast line deploy await-live/.test(s.runs)) return "waits until live";
-    if (/cast line deploy watch/.test(s.runs)) return "watches it live";
+    if (/swarm line deploy await-live/.test(s.runs)) return "waits until live";
+    if (/swarm line deploy watch/.test(s.runs)) return "watches it live";
     return programOf(s.runs);
   }
   if (mark?.varies) return "per target";
@@ -167,7 +167,7 @@ function failedAt(model: PipelineModel, now: number): TrackCtx["failedAt"] {
       (x.targets?.some((y) => y.name === t.name && y.runs) ||
         (!x.targets?.length &&
           x.runs &&
-          !/cast line deploy (await-live|watch)/.test(x.runs))),
+          !/swarm line deploy (await-live|watch)/.test(x.runs))),
   );
   const station =
     (t.failed.step && ids.has(t.failed.step) ? t.failed.step : null) ??

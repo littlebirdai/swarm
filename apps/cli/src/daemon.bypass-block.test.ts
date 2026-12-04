@@ -153,7 +153,7 @@ describe("classifyBypassBlock", () => {
         SID,
         "permission_blocked",
         "bypassPermissions",
-        "Bash: cast task comment",
+        "Bash: swarm task comment",
         dialogs,
         true,
       ).suppress,

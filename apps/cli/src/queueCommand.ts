@@ -1,5 +1,5 @@
 /**
- * `cast queue`: every queue that decides when work starts on this machine,
+ * `swarm queue`: every queue that decides when work starts on this machine,
  * what holds each one now and what waits for it. Typecheck watchers and
  * Interactive jobs are capped by this CLI (machineCaps.ts); subagent workers
  * by the server, per session and per machine (packages/agent-clients/src/subagentFleet.ts).
@@ -163,8 +163,8 @@ export function renderQueueReport(r: QueueReport, now = Date.now()): string {
 
   lines.push(
     "",
-    "Limits: cast config check.reserve_gb <n> · check.per_machine <n> · interactive_jobs.per_machine <n> · subagents.per_session <n> · subagents.per_machine <n>",
-    "A waiting worker starts when one ends; cast kill <id> drops one from the queue.",
+    "Limits: swarm config check.reserve_gb <n> · check.per_machine <n> · interactive_jobs.per_machine <n> · subagents.per_session <n> · subagents.per_machine <n>",
+    "A waiting worker starts when one ends; swarm kill <id> drops one from the queue.",
   );
   return lines.join("\n");
 }

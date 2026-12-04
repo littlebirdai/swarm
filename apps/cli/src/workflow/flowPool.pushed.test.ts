@@ -45,10 +45,8 @@ const row = (over: Partial<PushedPoolRow> = {}): PushedPoolRow => ({
     { id: "exit" },
   ],
   origin: {
-    file: ".codecast/flows/review-pass.cast",
-    files: [
-      { node: "review", prompt: ".codecast/flows/review_pass/review.md" },
-    ],
+    file: ".swarm/flows/review-pass.swarm",
+    files: [{ node: "review", prompt: ".swarm/flows/review_pass/review.md" }],
   },
   ...over,
 });
@@ -58,7 +56,7 @@ describe("a published flow in the pool", () => {
     const cache = mkdtemp();
     const file = materializePushedFlow(row(), cache);
     expect(file).toBe(
-      path.join(cache, "k57abc", ".codecast/flows/review-pass.cast"),
+      path.join(cache, "k57abc", ".swarm/flows/review-pass.swarm"),
     );
     expect(parseWorkflowFile(file).nodes.get("review")?.prompt).toBe(
       "Read the diff on $branch.",
@@ -70,13 +68,13 @@ describe("a published flow in the pool", () => {
     materializePushedFlow(
       row({
         origin: {
-          file: "../../escape.cast",
+          file: "../../escape.swarm",
           files: [{ node: "review", prompt: "../../../escape.md" }],
         },
       }),
       cache,
     );
-    expect(fs.existsSync(path.join(cache, "k57abc", "review-pass.cast"))).toBe(
+    expect(fs.existsSync(path.join(cache, "k57abc", "review-pass.swarm"))).toBe(
       true,
     );
     expect(fs.readdirSync(cache)).toEqual(["k57abc"]);
@@ -113,12 +111,12 @@ describe("a published flow as a segment", () => {
   test("a repo flow that names a team flow by slug runs its steps, read from this machine's copy", () => {
     const cache = mkdtemp();
     const repo = mkdtemp();
-    const saved = process.env.CODECAST_FLOWS_CACHE;
-    process.env.CODECAST_FLOWS_CACHE = cache;
+    const saved = process.env.SWARM_FLOWS_CACHE;
+    process.env.SWARM_FLOWS_CACHE = cache;
     try {
-      fs.mkdirSync(path.join(repo, ".codecast", "flows"), { recursive: true });
+      fs.mkdirSync(path.join(repo, ".swarm", "flows"), { recursive: true });
       fs.writeFileSync(
-        path.join(repo, ".codecast", "flows", "ship-it.cast"),
+        path.join(repo, ".swarm", "flows", "ship-it.swarm"),
         `digraph ship_it {
         graph [kind="line", label="Ship it"]
         start [shape=Mdiamond]
@@ -132,15 +130,15 @@ describe("a published flow as a segment", () => {
       expect(shipIt.errors).toEqual([]);
       expect(shipIt.uses).toEqual(["review-pass"]);
       const graph = parseWorkflowFile(
-        path.join(repo, ".codecast", "flows", "ship-it.cast"),
+        path.join(repo, ".swarm", "flows", "ship-it.swarm"),
       );
       expect(graph.nodes.get("second__review")?.prompt).toBe(
         "Read the diff on $branch.",
       );
       expect(fs.existsSync(path.join(cache, "index.json"))).toBe(true);
     } finally {
-      if (saved === undefined) delete process.env.CODECAST_FLOWS_CACHE;
-      else process.env.CODECAST_FLOWS_CACHE = saved;
+      if (saved === undefined) delete process.env.SWARM_FLOWS_CACHE;
+      else process.env.SWARM_FLOWS_CACHE = saved;
     }
   });
 });

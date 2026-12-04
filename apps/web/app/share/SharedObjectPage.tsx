@@ -127,7 +127,7 @@ export function SharedObjectPage<T>({
     <main className="share-page">
       <div className="share-progress" aria-hidden />
       <header className="share-bar">
-        <a className="share-mark" href="https://codecast.sh">
+        <a className="share-mark" href="https://swarm.littlebird.ai">
           <i aria-hidden />
           codecast
         </a>
@@ -143,8 +143,8 @@ export function SharedObjectPage<T>({
         <article className="share-col">{children(data)}</article>
       </div>
       <footer className="share-foot">
-        Shared from <a href="https://codecast.sh">Codecast</a>, where people and
-        their agents work in the open.
+        Shared from <a href="https://swarm.littlebird.ai">Codecast</a>, where
+        people and their agents work in the open.
       </footer>
     </main>
   );

@@ -1,5 +1,5 @@
 /**
- * `cast run`: send one command to a cloud host and get it back as if it ran
+ * `swarm run`: send one command to a cloud host and get it back as if it ran
  * here, while the session stays on this machine.
  *
  * The working tree goes as a snapshot commit (wipSnapshot.ts), pushed to a
@@ -12,7 +12,7 @@
  * `cast: hint:`.
  *
  * Once the host accepted a run, nothing here runs it locally, and losing this
- * process does not stop it: `cast run wait <id>` follows it again.
+ * process does not stop it: `swarm run wait <id>` follows it again.
  */
 
 import * as fs from "node:fs";
@@ -166,7 +166,7 @@ export function checkoutRoots(cwd: string): {
   if (top.status !== 0)
     throw new InfraError(
       `${cwd} is not inside a git checkout`,
-      "cast run sends a git checkout; run it from inside one",
+      "swarm run sends a git checkout; run it from inside one",
     );
   const seedCwd = String(top.stdout).trim();
   const rel = path.relative(fs.realpathSync(seedCwd), fs.realpathSync(cwd));
@@ -185,11 +185,11 @@ export interface RunPlan {
   notSent: string[];
 }
 
-/** Jobs cast knows without a manifest entry; a repo's own [[run.jobs]] win. cast check's watchers are meant to outlive it. */
+/** Jobs swarm knows without a manifest entry; a repo's own [[run.jobs]] win. swarm check's watchers are meant to outlive it. */
 export const BUILTIN_JOBS: RunJob[] = [
   {
-    name: "cast check",
-    argv: ["cast", "check"],
+    name: "swarm check",
+    argv: ["swarm", "check"],
     outputs: [],
     memoryGb: 8,
     keepDaemons: true,
@@ -286,7 +286,7 @@ export async function follow(
   };
   const onInt = () => {
     interrupts++;
-    // Following a run you came back to (cast run wait), Ctrl-C stops watching; it never kills a run you did not start here.
+    // Following a run you came back to (swarm run wait), Ctrl-C stops watching; it never kills a run you did not start here.
     if (opts.interruptCancels === false)
       return stop({ kind: "detached", why: "signal" });
     if (interrupts === 1) {
@@ -392,7 +392,7 @@ export async function follow(
       if (++failures > 14)
         throw new InfraError(
           `lost the connection to ${t.label} while following ${id}${lastLine(transportErr) ? `: ${lastLine(transportErr)}` : ""}`,
-          `the run continues on the host; cast run wait ${id} follows it again`,
+          `the run continues on the host; swarm run wait ${id} follows it again`,
           EXIT_WAIT_ELAPSED,
         );
       await new Promise((r) =>
@@ -419,7 +419,7 @@ export interface AppliedOutputs {
 /**
  * Put the run's outputs into the checkout. A file lands when git ignores it
  * (generated output, replaced as is), or when the local copy is still what
- * the snapshot carried; a tracked file edited here during the run is never overwritten and goes to ~/.codecast/runs/<id>/
+ * the snapshot carried; a tracked file edited here during the run is never overwritten and goes to ~/.swarm/runs/<id>/
  * instead (pandora/client/writeback.py's stale-tree rule).
  */
 export function applyOutputs(t: Transport, rec: RunRecord): AppliedOutputs {
@@ -442,7 +442,7 @@ export function applyOutputs(t: Transport, rec: RunRecord): AppliedOutputs {
     fs.rmSync(tgz, { force: true });
     throw new InfraError(
       `could not fetch the outputs of ${rec.id}: ${lastLine(r.stderr)}`,
-      `cast run wait ${rec.id} fetches them again`,
+      `swarm run wait ${rec.id} fetches them again`,
     );
   }
   try {
@@ -498,7 +498,7 @@ export function applyOutputs(t: Transport, rec: RunRecord): AppliedOutputs {
       if (ls.status !== 0)
         throw new InfraError(
           `could not read snapshot ${rec.sha.slice(0, 10)} here: ${lastLine(String(ls.stderr))}`,
-          `cast run wait ${rec.id} tries again`,
+          `swarm run wait ${rec.id} tries again`,
         );
       for (const entry of String(ls.stdout).split("\0").filter(Boolean)) {
         const m = /^\d+ blob ([0-9a-f]+)\t(.*)$/s.exec(entry);
@@ -658,7 +658,8 @@ export function ignoredPathsIn(
     for (const m of text.matchAll(re)) if (m[1]) found.add(m[1]);
   const rels = new Set<string>();
   for (const raw of found) {
-    const slot = /\/\.codecast\/run\/slots\/[0-9a-f]{10}\/\d+\/(.+)$/.exec(raw);
+    const slot =
+      /\/\.(?:swarm|codecast)\/run\/slots\/[0-9a-f]{10}\/\d+\/(.+)$/.exec(raw);
     const rel = slot
       ? slot[1]!
       : path.isAbsolute(raw)
@@ -690,13 +691,13 @@ export function finishRun(
   let code = state.code ?? EXIT_INFRA;
   let hint = state.hint;
   const t0 = Date.now();
-  // Two clients (a `cast run wait` beside the first) apply one at a time, and the second finds it done.
+  // Two clients (a `swarm run wait` beside the first) apply one at a time, and the second finds it done.
   const lock = path.join(runsDir(), `${rec.id}.applying`);
   fs.mkdirSync(runsDir(), { recursive: true });
   for (let i = 0; ; i++) {
     if (i === 50)
       io.err(
-        `cast: waiting for another cast run wait to finish applying ${rec.id}'s outputs\n`,
+        `cast: waiting for another swarm run wait to finish applying ${rec.id}'s outputs\n`,
       );
     if (i > 9000)
       throw new InfraError(
@@ -741,11 +742,11 @@ export function finishRun(
       if (fresh.code !== undefined) code = fresh.code;
     }
     if (!rec.outputsApplied && (state.outputs?.files ?? 0) > 0) {
-      // Marked while it happens, so a client killed halfway leaves a record that says so (cast run wait finishes the job).
+      // Marked while it happens, so a client killed halfway leaves a record that says so (swarm run wait finishes the job).
       rec.reason = "applying-outputs";
       saveRecord(rec);
       const applied = applyOutputs(t, rec);
-      // A copy that failed partway stays unapplied, so cast run wait tries it again.
+      // A copy that failed partway stays unapplied, so swarm run wait tries it again.
       rec.outputsApplied = applied.failed.length === 0;
       if (applied.failed.length) {
         // Not an edit of yours: the copy itself failed, so the tool failed.
@@ -831,7 +832,7 @@ export async function submitRun(input: SubmitInput): Promise<RunRecord> {
   if (!snap)
     throw new InfraError(
       `${plan.seedCwd} has no commits to snapshot`,
-      "commit once, then cast run",
+      "commit once, then swarm run",
     );
   if (
     plan.cwdRel &&
@@ -891,7 +892,7 @@ export async function submitRun(input: SubmitInput): Promise<RunRecord> {
     );
   }
   const job = plan.job;
-  // Saved before the push, so a client killed mid-submit still leaves an id `cast run wait` can ask the host about.
+  // Saved before the push, so a client killed mid-submit still leaves an id `swarm run wait` can ask the host about.
   const rec: RunRecord = {
     id,
     host: input.host,
@@ -938,7 +939,7 @@ export async function submitRun(input: SubmitInput): Promise<RunRecord> {
   if (push.status !== 0)
     throw new InfraError(
       `git push of the snapshot to ${t.label} failed: ${lastLine(push.stderr)}`,
-      "the command did not start; check the host with cast remote hosts",
+      "the command did not start; check the host with swarm remote hosts",
       EXIT_INFRA,
       /Could not resolve|timed out|Connection refused|No route|unreachable/i.test(
         push.stderr,
@@ -1013,7 +1014,7 @@ export async function submitRun(input: SubmitInput): Promise<RunRecord> {
           );
     throw new InfraError(
       e.message,
-      `the run may have started before the connection failed; cast run wait ${id} finds out`,
+      `the run may have started before the connection failed; swarm run wait ${id} finds out`,
       EXIT_INFRA,
       e.unreachable,
     );
@@ -1062,7 +1063,7 @@ export async function awaitRun(
     saveRecord(rec);
     if (end.detail) io.err(`cast: ${end.detail}\n`);
     io.err(
-      `${formatHint(end.why === "interrupt" ? `cancel sent to ${rec.id}; cast run show ${rec.id} says when it stopped` : `run ${rec.id} continues on the host; cast run wait ${rec.id} follows it again`)}\n`,
+      `${formatHint(end.why === "interrupt" ? `cancel sent to ${rec.id}; swarm run show ${rec.id} says when it stopped` : `run ${rec.id} continues on the host; swarm run wait ${rec.id} follows it again`)}\n`,
     );
     return end.why === "interrupt" ? EXIT_CANCELLED : EXIT_WAIT_ELAPSED;
   }
@@ -1074,7 +1075,7 @@ export async function awaitRun(
   ) {
     saveRecord(rec);
     io.err(
-      `${formatHint(`run ${rec.id} finished with exit ${end.state.code}; its outputs are not here yet: cast run wait ${rec.id} brings them`)}\n`,
+      `${formatHint(`run ${rec.id} finished with exit ${end.state.code}; its outputs are not here yet: swarm run wait ${rec.id} brings them`)}\n`,
     );
     return EXIT_WAIT_ELAPSED;
   }

@@ -161,11 +161,11 @@ export async function publishSite(opts: {
   ];
   if (opts.dry) {
     console.log(
-      `would run: cast ${args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`,
+      `would run: swarm ${args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`,
     );
     return { code: 0 };
   }
-  const r = spawnSync("cast", [...args, "--json"], {
+  const r = spawnSync("swarm", [...args, "--json"], {
     stdio: ["ignore", "pipe", "inherit"],
     encoding: "utf8",
   });

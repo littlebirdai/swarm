@@ -1007,7 +1007,7 @@ export type LocalCommitFields = {
  * the activity tailer both land here, so a commit reported twice (or by a
  * webhook first) stays one row.
  *
- * The session comes from the commit's own Codecast-Session trailer first: the
+ * The session comes from the commit's own Swarm-Session trailer first: the
  * session wrote it at commit time, so it replaces an earlier guess on the row
  * when conversationFromSessionTrailer allows (the caller may link it, and the
  * row's current session is the same person's). Without one, a session claimed by the daemon is written only
@@ -1742,7 +1742,7 @@ export async function blameSessionsFor(
     { sha: string; summary?: string; author_time?: number; session?: string }
   >();
   for (const r of ranges) {
-    // The commit's own Codecast-Session trailer (the blame reader keeps it on the
+    // The commit's own Swarm-Session trailer (the blame reader keeps it on the
     // range; the message is only a subject), when it has one, outranks every guess.
     if (!bySha.has(r.sha))
       bySha.set(r.sha, {

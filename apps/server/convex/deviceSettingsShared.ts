@@ -1,5 +1,5 @@
 // Validator for the daemon-reported per-device agent-feature settings: which
-// `cast install` snippets are enabled (keyed by canonical slug, so the backend
+// `swarm install` snippets are enabled (keyed by canonical slug, so the backend
 // and web never need the slug→config-key mapping) plus the tri-state stable
 // mode. Stored on the device row, consumed by the web Settings page.
 //
@@ -46,7 +46,7 @@ export const deviceSettingsValidator = v.object({
   // config.json, on unless turned off), and whether it may update itself.
   hooks_enabled: v.optional(v.boolean()),
   auto_update: v.optional(v.boolean()),
-  // Does the session trailer hook add Codecast-Session to commits here?
+  // Does the session trailer hook add Swarm-Session to commits here?
   session_trailer: v.optional(v.boolean()),
 });
 

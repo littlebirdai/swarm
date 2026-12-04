@@ -290,7 +290,7 @@ describe("a retire waits for the handoff (S32)", () => {
       role_id: a._id,
     });
     expect(trigger.title).toBe("Hand over Growth, Ads to @head-of-people");
-    expect(trigger.prompt).toContain("cast role handoff @<receiver> -");
+    expect(trigger.prompt).toContain("swarm role handoff @<receiver> -");
     expect(trigger.prompt).toContain("- @head-of-people takes Growth, Ads");
     expect(hand.trigger_id).toBe(trigger._id);
 
@@ -688,7 +688,7 @@ describe("the morning agenda follows who reports (S33)", () => {
     expect(Math.abs(agenda.run_at - expected)).toBeLessThan(60_000);
     expect(new Date(agenda.run_at).getUTCHours()).toBe(9);
     expect(agenda.run_at).toBeGreaterThan(Date.now());
-    expect(agenda.prompt).toContain("cast decide --to");
+    expect(agenda.prompt).toContain("swarm decide --to");
     expect(agenda.prompt).toContain("ONE card");
 
     const removed = await performSetReports(ctx, ME as any, {

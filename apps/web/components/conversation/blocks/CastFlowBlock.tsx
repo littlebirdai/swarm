@@ -1,5 +1,5 @@
 "use client";
-// A `cast flow` command in a transcript (docs/architecture/flows.md FL6). A
+// A `swarm flow` command in a transcript (docs/architecture/flows.md FL6). A
 // run draws the run it started, live: which flow, where the change is, and
 // the path it took. `show` and `validate` draw the flow itself, a flow the
 // session wrote on stdin included; a dry run draws it with what it would run on. Anything else

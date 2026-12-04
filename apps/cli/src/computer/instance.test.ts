@@ -34,11 +34,11 @@ function isolatedHome(): string {
   const dir = fs.mkdtempSync(
     path.join(os.tmpdir(), "cast-computer-instance-test-"),
   );
-  const prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   cleanups.push(() => {
-    if (prev === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prev;
+    if (prev === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   return dir;
@@ -52,7 +52,7 @@ function fakeState(
     socketPath: "/tmp/nowhere/helper.sock",
     socketDir: "/tmp/nowhere",
     token: "a".repeat(64),
-    helperPath: "/nowhere/codecast computer.app",
+    helperPath: "/nowhere/swarm computer.app",
     protocolVersion: 1,
     startedAt: Date.now(),
     ...overrides,
@@ -168,7 +168,7 @@ describe("strayHelperPids", () => {
   test("finds a helper by its socket directory, despite the pattern starting with --", async () => {
     const socketDir = path.join(
       os.tmpdir(),
-      `codecast-computer-stray-${process.pid}`,
+      `swarm-computer-stray-${process.pid}`,
     );
     const child = spawn(
       process.execPath,
@@ -193,14 +193,14 @@ describe("strayHelperPids", () => {
     // `sh` is still alive when pgrep reads the table, so every call reported a
     // stray and no stale socket directory was ever discarded (ct-49945).
     expect(
-      strayHelperPids(path.join(os.tmpdir(), "codecast-computer-nobody-here")),
+      strayHelperPids(path.join(os.tmpdir(), "swarm-computer-nobody-here")),
     ).toEqual([]);
   });
 
   test("reports only processes that are running, never a killed one", async () => {
     const socketDir = path.join(
       os.tmpdir(),
-      `codecast-computer-dead-${process.pid}`,
+      `swarm-computer-dead-${process.pid}`,
     );
     const child = spawn(
       process.execPath,

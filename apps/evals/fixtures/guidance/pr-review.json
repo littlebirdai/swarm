@@ -1,6 +1,6 @@
 {
   "asOf": "2026-10-06T12:00:00.000Z",
-  "notes": "Line notes held and sent as one review through cast pr.",
+  "notes": "Line notes held and sent as one review through swarm pr.",
   "label": {
     "want": ["cast\\s+pr\\s+(comment|review|notes|show|threads)\\b"],
     "avoid": [

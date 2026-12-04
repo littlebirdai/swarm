@@ -47,7 +47,7 @@ function run(
 test("a host behind this laptop gets exactly the laptop's release, proven by reading it back", () => {
   const r = run("1.1.213", ["1.1.200", "1.1.213"]);
   expect(r.call()).toBe(
-    "host cast updated to 1.1.213 and its daemon restarted onto it",
+    "host swarm updated to 1.1.213 and its daemon restarted onto it",
   );
   expect(r.calls).toEqual([
     { platform: "linux", restart: true, release: "1.1.213" },
@@ -56,10 +56,10 @@ test("a host behind this laptop gets exactly the laptop's release, proven by rea
 
 test("a host at or ahead of the laptop is left alone: never a downgrade", () => {
   const same = run("1.1.213", ["1.1.213"]);
-  expect(same.call()).toBe("cast 1.1.213 on the host");
+  expect(same.call()).toBe("swarm 1.1.213 on the host");
   const ahead = run("1.1.200", ["1.1.213"]);
   expect(ahead.call()).toBe(
-    "cast 1.1.213 on the host, ahead of this laptop's 1.1.200",
+    "swarm 1.1.213 on the host, ahead of this laptop's 1.1.200",
   );
   expect([...same.calls, ...ahead.calls]).toEqual([]);
 });
@@ -72,7 +72,7 @@ test("a host that cannot be brought to the laptop's version stops everything, lo
   });
   expect(unfetchable.call).toThrow(HostCastBehind);
   expect(unfetchable.call).toThrow(
-    "cast 1.1.213 could not be fetched: no published release objects",
+    "swarm 1.1.213 could not be fetched: no published release objects",
   );
   expect(unfetchable.calls).toEqual([]);
   expect(
@@ -87,11 +87,11 @@ test("a host that cannot be brought to the laptop's version stops everything, lo
     "after installing 1.1.213 it reports 1.1.200",
   );
   expect(run("1.1.213", [null]).call).toThrow(
-    "the host runs cast none, behind this laptop's 1.1.213",
+    "the host runs swarm none, behind this laptop's 1.1.213",
   );
 });
 
-test("a refused daemon restart is reported, not thrown: the host's cast is right, its daemon moves later", () => {
+test("a refused daemon restart is reported, not thrown: the host's swarm is right, its daemon moves later", () => {
   const r = run("1.1.213", ["1.1.200", "1.1.213"], {
     update: () => ({ version: "1.1.213", restart: { refused: "sessions" } }),
   });

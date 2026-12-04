@@ -8,7 +8,7 @@ final class PrivateFileWriteTests: XCTestCase {
     private var previousMask: mode_t = 0
 
     override func setUpWithError() throws {
-        directory = NSTemporaryDirectory().appending("codecast-private-write-\(UUID().uuidString)")
+        directory = NSTemporaryDirectory().appending("swarm-private-write-\(UUID().uuidString)")
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         // A permissive umask masks nothing off, so a file that ends up 0600
         // here got its mode set explicitly rather than by luck of the shell

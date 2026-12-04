@@ -25,7 +25,7 @@ type RunMessage = {
   tool_calls?: (ToolCallLike & { id: string })[] | null;
 };
 
-/** Calls that draw their own card in the transcript; they stay visible and break a run. A `cast say` is the agent's words. */
+/** Calls that draw their own card in the transcript; they stay visible and break a run. A `swarm say` is the agent's words. */
 const CARD_TOOLS = new Set([
   "Task",
   "AskUserQuestion",

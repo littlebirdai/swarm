@@ -61,7 +61,7 @@ export const CLOUD_HOST_ACTIONS = [
 /**
  * The sizes the app offers for a new Linux host (the `clone` action: another
  * host like this one), with their on-demand rate in us-west-2. The CLI's
- * price table includes these, so the confirm screen and `cast hosts ls`
+ * price table includes these, so the confirm screen and `swarm hosts ls`
  * quote the same number.
  */
 export const CLOUD_HOST_SIZES = [
@@ -122,7 +122,7 @@ export interface CloudHostReport {
 }
 
 /**
- * Where a host's boot is, as the wake command passes it along: `cast cloud
+ * Where a host's boot is, as the wake command passes it along: `swarm cloud
  * wake` prints one `::wake-phase <key>` line per phase, the laptop's daemon
  * puts the key in the running wake's `last_action.detail`, and the web shows
  * its label under the step it belongs to. A key, never free text, so the web

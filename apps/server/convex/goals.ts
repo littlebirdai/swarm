@@ -1,5 +1,5 @@
 // The goals brief (docs/architecture/the-line-end-to-end.md LE5): the rows
-// `cast goals` renders for the ground node. Active initiatives with their
+// `swarm goals` renders for the ground node. Active initiatives with their
 // metrics and scoreboard, and the charter of every live project that has one
 // or that an active initiative carries. The rendering is
 // @swarm/goals/goalsBrief; this only gathers, in one workspace. With a
@@ -245,7 +245,7 @@ export async function gatherGoalsBrief(
   };
 }
 
-/** `cast goals [--project]`: the workspace's goals, or one project's, raw rows the CLI renders. */
+/** `swarm goals [--project]`: the workspace's goals, or one project's, raw rows the CLI renders. */
 export const brief = query({
   args: {
     api_token: v.string(),

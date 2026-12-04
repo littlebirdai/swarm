@@ -52,7 +52,7 @@
 import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { causeAsks, causeName, type LineCauseTask } from "../line-flow";
 import {
-  CODECAST_LINE,
+  SWARM_LINE,
   backEdgeSet,
   fileStepLabel,
   gateAnswers,
@@ -1351,7 +1351,7 @@ export function* lineModelSteps(
   const signals = rows.signals ?? [];
   const index = yield* rowsIndexSteps(rows.runs, rows.tasks, signals);
   const { graphs, taskById, anyRunByTask, signalsByTask, taskByRef } = index;
-  const key = graphKey || graphs[0]?.key || CODECAST_LINE;
+  const key = graphKey || graphs[0]?.key || SWARM_LINE;
   const isLine = isCodecastLine(key);
   const runs = rows.runs
     .filter((r) => graphKeyOf(r as GraphRun) === key)

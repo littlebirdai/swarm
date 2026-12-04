@@ -339,7 +339,7 @@ export async function unassignCore(
   return { unassigned: true };
 }
 
-// ── CLI: `cast decide pass <sd-N> --to <person> --note` and `cast decide escalate <sd-N> --note` ──
+// ── CLI: `swarm decide pass <sd-N> --to <person> --note` and `swarm decide escalate <sd-N> --note` ──
 
 export const passForCli = mutation({
   args: {

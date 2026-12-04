@@ -90,7 +90,7 @@ export function lastAssistantText(raw: any[] | undefined): string | undefined {
 }
 
 /**
- * The unified queue: authored `cast decide` rows plus sessions parked on a
+ * The unified queue: authored `swarm decide` rows plus sessions parked on a
  * Claude Code poll or permission prompt. Ordering comes from sortQueue —
  * see lib/decisionQueue.ts for the ranking rule and why it is this one.
  *
@@ -230,7 +230,7 @@ export const DecisionStepperContext = createContext<DecisionStepper | null>(
   null,
 );
 
-// A conversation's pending `cast decide` rows as queue items, in the order
+// A conversation's pending `swarm decide` rows as queue items, in the order
 // they are answered: the first is the one its card shows, the rest follow as
 // each is answered. Signature-gated: rows change only on ask/answer.
 export function usePendingDecisionItems(

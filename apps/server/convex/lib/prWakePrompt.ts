@@ -334,7 +334,7 @@ export function buildWakePrompt(input: WakePromptInput): string {
       "This pull request was closed without merging. Say what happened and what remains,",
     );
     lines.push(
-      "then end with `cast state --status done` unless something still needs a person.",
+      "then end with `swarm state --status done` unless something still needs a person.",
     );
   } else {
     lines.push(
@@ -347,7 +347,7 @@ export function buildWakePrompt(input: WakePromptInput): string {
       "branch. When you have addressed a reviewer's point, say so on GitHub in reply to",
     );
     lines.push(
-      "their comment (`gh` or `cast pr comment`) so the thread shows the resolution rather",
+      "their comment (`gh` or `swarm pr comment`) so the thread shows the resolution rather",
     );
     lines.push(
       "than going quiet. Being behind alone is not a reason to rebase or push. Update the",
@@ -357,7 +357,7 @@ export function buildWakePrompt(input: WakePromptInput): string {
     );
     lines.push("Do not merge the pull request unless a human asked");
     lines.push(
-      "you to. Keep `cast state` current so the card says where the PR actually stands.",
+      "you to. Keep `swarm state` current so the card says where the PR actually stands.",
     );
     if (comments.length || reviews.some((r) => r.body?.trim())) {
       lines.push("");

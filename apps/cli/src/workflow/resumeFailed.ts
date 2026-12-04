@@ -1,6 +1,6 @@
 /**
  * A failed run tried again from a station of its graph, on its own branch
- * (`cast workflow resume`, `cast line trial rerun --at`): its lead fixed what
+ * (`swarm workflow resume`, `swarm line trial rerun --at`): its lead fixed what
  * failed it, and the run goes on with what it made. The server resumes the
  * row; this side checks the station against the graph the run will read (as
  * it is now, which the stored workflow may predate) and, asked to, first

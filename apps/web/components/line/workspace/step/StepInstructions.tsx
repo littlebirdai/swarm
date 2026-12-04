@@ -35,7 +35,7 @@ export type StepInstructionsProps = {
   projects: ReadonlyArray<{ _id: string; title?: string | null }>;
 };
 
-/** The checkout path of the templates cast ships its own lines from (apps/cli/src/workflow/templates.ts). */
+/** The checkout path of the templates swarm ships its own lines from (apps/cli/src/workflow/templates.ts). */
 const SHIPPED_DIR = "apps/cli/src/workflow/templates";
 
 /** Where a step's text lives and what runs it, from the graph's home (editability): its file in the checkout it was
@@ -67,7 +67,7 @@ export function stepHome(
   if (SHIPPED_LINE_TEMPLATES.some((t) => t.slug === home.slug))
     return {
       lead: "Ships with cast:",
-      path: `${SHIPPED_DIR}/${file ?? `${home.slug}.cast`}`,
+      path: `${SHIPPED_DIR}/${file ?? `${home.slug}.swarm`}`,
       machine: home.machine,
       owner: home.owner,
     };

@@ -45,7 +45,7 @@ export function matchDevices<D extends PickableDevice>(
 }
 
 /**
- * The one device a CLI flag names (`cast migrate --to`, `cast trigger add
+ * The one device a CLI flag names (`swarm migrate --to`, `swarm trigger add
  * --device`). Exits listing the candidates when it names none or several.
  */
 export function pickDevice<D extends PickableDevice & { online?: boolean }>(
@@ -86,7 +86,7 @@ export function teammateMachineLine(
   const whose = d.is_bot
     ? `a team agent box${d.bot_name ? ` (${d.bot_name})` : ""}`
     : `${d.runner_name ?? "a teammate"}'s machine`;
-  return `${what} "${needle}" is ${whose}, ${d.label || d.hostname || d.device_id.slice(0, 8)}, not one of yours: ${what} takes a machine of yours (cast devices ls)`;
+  return `${what} "${needle}" is ${whose}, ${d.label || d.hostname || d.device_id.slice(0, 8)}, not one of yours: ${what} takes a machine of yours (swarm devices ls)`;
 }
 
 /**

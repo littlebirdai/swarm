@@ -910,7 +910,7 @@ function readClientItems(
         // capabilities are on — the granularity a builtin/<slug> binding needs
         // to cross-reference against, and what the Installed tab shows as
         // "on N machines". Detected by each spec's own end marker, the same
-        // signal cast install/uninstall key on.
+        // signal swarm install/uninstall key on.
         let content = "";
         try {
           content = fs.readFileSync(target, "utf-8");

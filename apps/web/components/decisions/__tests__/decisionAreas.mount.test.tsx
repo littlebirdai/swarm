@@ -11,7 +11,7 @@ import { withTeamRoster } from "../../../test-helpers/teamRoster";
 // nothing until the confirm.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/decisions",
+  url: "https://swarm.littlebird.ai/decisions",
 });
 const w = dom.window as any;
 const restoreGlobals = replaceGlobals({

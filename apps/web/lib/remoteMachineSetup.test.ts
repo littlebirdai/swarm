@@ -21,7 +21,7 @@ const form: RemoteMachineSetup = {
 
 test("existing machine setup includes provisioning and quotes shell inputs", () => {
   expect(remoteMachineSetupCommand(form)).toBe(
-    "cast hosts add 'i-1234' --provision --region 'us-west-2' --key '~/.ssh/my key.pem'",
+    "swarm hosts add 'i-1234' --provision --region 'us-west-2' --key '~/.ssh/my key.pem'",
   );
   expect(
     remoteMachineSetupCommand({ ...form, key: "x'; touch /tmp/oops; '" }),
@@ -50,7 +50,7 @@ test("new Mac requires a dedicated host and includes the selected account", () =
     dedicatedHost: "h-1234",
     profile: "team",
   });
-  expect(command).toContain("cast hosts create mac");
+  expect(command).toContain("swarm hosts create mac");
   expect(command).toContain("--dedicated-host 'h-1234'");
   expect(command).toContain("--profile 'team'");
 });
@@ -99,6 +99,6 @@ test("a new Mac needs no image: it starts from codecast's base image", () => {
     securityGroup: "sg-1",
     dedicatedHost: "h-1",
   });
-  expect(command).toContain("cast hosts create mac");
+  expect(command).toContain("swarm hosts create mac");
   expect(command).not.toContain("--image");
 });

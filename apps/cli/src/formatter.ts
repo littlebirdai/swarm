@@ -33,7 +33,7 @@ const LIVENESS_GLYPH: Record<LivenessVerdict, string> = {
   exited: `${c.gray}○${c.reset}`,
 };
 
-/** Worktree name embedded in a path (".codecast/worktrees/<name>/…"), if any.
+/** Worktree name embedded in a path (".swarm/worktrees/<name>/…"), if any.
  * Lets a feed card reveal worktree residence even when the session never
  * registered one — it cd'd there per command and only its edits know. */
 export function worktreeFromPath(path: string | undefined): string | undefined {
@@ -140,7 +140,7 @@ export function summarizeToolCall(tc: {
 interface SearchMatch {
   /** The match's rank within its session, not its place in the transcript. */
   line: number;
-  /** The message row, when the server sends it: `cast read <id>#<message_id>` opens it in place. */
+  /** The message row, when the server sends it: `swarm read <id>#<message_id>` opens it in place. */
   message_id?: string;
   role: string;
   content: string;
@@ -268,16 +268,16 @@ export function sessionFacts(
 
 interface SearchOptions {
   projectPath?: string;
-  /** The query's free text (operators removed): what `cast read <id> --grep` looks for inside one session. */
+  /** The query's free text (operators removed): what `swarm read <id> --grep` looks for inside one session. */
   text?: string;
 }
 
 /** The command that finds the query's text inside one session, with true line numbers. */
 function grepCommand(id: string, text: string | undefined): string {
-  return `cast read ${id} --grep ${JSON.stringify(text?.trim() || "<text>")}`;
+  return `swarm read ${id} --grep ${JSON.stringify(text?.trim() || "<text>")}`;
 }
 
-/** `cast search -l`: one line per session, with how many of its messages matched. */
+/** `swarm search -l`: one line per session, with how many of its messages matched. */
 export function formatSearchSessions(
   result: SearchResult,
   options: SearchOptions = {},
@@ -417,7 +417,7 @@ export function formatRole(role: string): string {
 }
 
 // Display metadata for the three work states the server emits. Shared by
-// `cast feed` and `cast monitor` so the colour/label of a state is identical
+// `swarm feed` and `swarm monitor` so the colour/label of a state is identical
 // everywhere the CLI shows it.
 const WORK_STATE_LABEL: Record<string, string> = {
   needs_input: "needs you",
@@ -444,7 +444,7 @@ function colorForState(ws: string): string {
 // is_killed from the server (inboxForCLI and the feed).
 //
 // WHERE IT ACTUALLY SHOWS, so nobody expects more than it does: because a
-// killed row classifies as idle, the DEFAULT `cast sessions` view (NEEDS YOU
+// killed row classifies as idle, the DEFAULT `swarm sessions` view (NEEDS YOU
 // + WORKING only, idle collapsed to a "+ N idle" line) renders no card for it
 // at all. The tag appears under -a, --state idle/pinned, and --by-label. Pinning
 // affects sort order, not grouping, so a pinned killed row is still collapsed in
@@ -486,7 +486,7 @@ export interface SessionPresence {
 }
 
 /** Copy just the liveness facts off a server row, for commands that rebuild
- * session rows from several sources (`cast context`, `cast ask`). */
+ * session rows from several sources (`swarm context`, `swarm ask`). */
 export function pickSessionPresence(row: SessionPresence): SessionPresence {
   const {
     work_state,
@@ -677,7 +677,7 @@ export function formatSearchResults(
         lines.push(`  ${role} ${msg.content}`);
         if (msg.message_id)
           lines.push(
-            `  ${c.dim}↳ cast read ${truncateId(conv.id)}#${msg.message_id} -c 3${c.reset}`,
+            `  ${c.dim}↳ swarm read ${truncateId(conv.id)}#${msg.message_id} -c 3${c.reset}`,
           );
       }
       lines.push("");
@@ -689,12 +689,12 @@ export function formatSearchResults(
     lines.push(
       `  ${grepCommand("<id>", options.text)}   # every message in it with the text, by line number`,
     );
-    lines.push("  cast read <id> -n 20           # its last 20 messages");
+    lines.push("  swarm read <id> -n 20           # its last 20 messages");
     lines.push(
-      '  cast read <id> --ask "<q>"     # answer from the whole session, with citations',
+      '  swarm read <id> --ask "<q>"     # answer from the whole session, with citations',
     );
     lines.push(
-      "  cast diff <id>                 # files a session changed, before attributing work",
+      "  swarm diff <id>                 # files a session changed, before attributing work",
     );
   }
 
@@ -706,13 +706,13 @@ export function formatSearchResults(
 /** How far back a range from the end reaches: a tail read returns at most this many messages (READ_TAIL_MAX on the server). */
 export const READ_BACK_MAX = 500;
 
-/** A page `cast read` hands an agent: under the ~30K characters an agent's shell tool shows whole. */
+/** A page `swarm read` hands an agent: under the ~30K characters an agent's shell tool shows whole. */
 export const READ_PAGE_CHARS = 24_000;
 
-/** The part of `cast read <id> --ask`'s answer the formatter reads (the shared AskResult contract). */
+/** The part of `swarm read <id> --ask`'s answer the formatter reads (the shared AskResult contract). */
 export type ReadAskResult = Omit<AskResult, "citations" | "terms" | "prompt">;
 
-/** 3,4,5,9 → "3:5 9", in the range syntax `cast read` takes. */
+/** 3,4,5,9 → "3:5 9", in the range syntax `swarm read` takes. */
 export function lineRanges(lines: number[]): string[] {
   const sorted = [...new Set(lines)].sort((a, b) => a - b);
   const out: string[] = [];
@@ -735,9 +735,9 @@ export function formatAskResult(result: ReadAskResult): string {
     "",
   );
   out.push(result.answer.trim(), "");
-  // Lines counted from the end read back the same way: `cast read <id> -12:-10`.
+  // Lines counted from the end read back the same way: `swarm read <id> -12:-10`.
   const reads = lineRanges(result.cited_lines).map(
-    (r) => `cast read ${conv.short_id} ${r}`,
+    (r) => `swarm read ${conv.short_id} ${r}`,
   );
   if (reads.length)
     out.push(
@@ -758,7 +758,7 @@ export function formatAskResult(result: ReadAskResult): string {
   return out.join("\n");
 }
 
-// One message rendered for the `cast sessions <id> -w` live follow: a timestamped
+// One message rendered for the `swarm sessions <id> -w` live follow: a timestamped
 // role header + content, with tool calls summarized. Distinct from formatReadResult
 // (which is line-numbered for reading ranges) — a follow reads as a chat stream.
 export function formatStreamedMessage(msg: {
@@ -939,7 +939,7 @@ export function formatListResults(
   for (const conv of result.conversations) {
     const id = truncateId(conv.id);
     const date = formatDate(conv.updated_at);
-    const link = `https://codecast.sh/conversation/${conv.id}`;
+    const link = `https://swarm.littlebird.ai/conversation/${conv.id}`;
 
     const time = formatRelativeTime(conv.updated_at);
     const col = 12;
@@ -1098,15 +1098,15 @@ export function formatFeedResults(
     const firstId = truncateId(result.conversations[0].id);
     const page = options.page ?? 1;
     lines.push(
-      `Use: cast read ${firstId} <range>        # read messages by line range`,
+      `Use: swarm read ${firstId} <range>        # read messages by line range`,
     );
     lines.push(
-      `     cast read ${firstId} <line> --full   # expand tool calls for a message`,
+      `     swarm read ${firstId} <line> --full   # expand tool calls for a message`,
     );
     lines.push(
-      `     cast diff ${firstId}                # files a session changed, before attributing work`,
+      `     swarm diff ${firstId}                # files a session changed, before attributing work`,
     );
-    lines.push(`     cast feed -p ${page + 1}                  # next page`);
+    lines.push(`     swarm feed -p ${page + 1}                  # next page`);
   }
 
   lines.push("</FEED>");
@@ -1131,7 +1131,7 @@ interface MonitorSession {
   is_live: boolean;
   awaiting_input: boolean;
   idle_summary: string | null;
-  /** The agent's own pinned "where this stands" line (cast state), when set. */
+  /** The agent's own pinned "where this stands" line (swarm state), when set. */
   thread_state?: string | null;
   /** Declared tri-state of that line: "working" | "blocked" | "done". */
   thread_state_status?: string | null;
@@ -1178,7 +1178,7 @@ interface MonitorOptions {
   groupByLabel?: boolean;
   /** "you" (solo) or "team" / "team: <member>" — shown in the header. */
   scopeLabel?: string;
-  /** Command name for the header + hints (default "cast sessions"). */
+  /** Command name for the header + hints (default "swarm sessions"). */
   command?: string;
   /** Per-session change annotation for --watch: id -> "new" | "working→needs_input". */
   changes?: Record<string, string>;
@@ -1192,7 +1192,7 @@ function changeLabel(change: string): string {
 }
 
 // One colored, natural-language line for a single work-state change — the unit
-// of the `cast sessions -w` change stream (append-only, never the full set).
+// of the `swarm sessions -w` change stream (append-only, never the full set).
 // to === null means the session left the watched set (stopped matching the
 // --state filter, or was dismissed).
 export function formatSessionChangeLine(ch: {
@@ -1221,7 +1221,7 @@ export function formatSessionChangeLine(ch: {
   return `${c.dim}${time}${c.reset}  ${dot} ${colorForState(ch.to)}${toLabel}${c.reset}${pin}  ${c.magenta}${truncateId(ch.id)}${c.reset}  ${ch.title || "New Session"}  ${delta}`;
 }
 
-// The `cast sessions` snapshot: a per-user, most-actionable-first view of every
+// The `swarm sessions` snapshot: a per-user, most-actionable-first view of every
 // session's work state. Renders flat when a --state filter is set, otherwise
 // grouped NEEDS YOU → WORKING → IDLE. This is the STATIC view (no -w); watch
 // mode is a change stream rendered line-by-line via formatSessionChangeLine.
@@ -1239,7 +1239,7 @@ export function formatMonitor(
     total: 0,
   };
   const changes = options.changes || {};
-  const command = options.command || "cast sessions";
+  const command = options.command || "swarm sessions";
   const clock = new Date().toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
@@ -1450,12 +1450,12 @@ export function formatMonitor(
   }
 
   lines.push(
-    `${c.dim}cast read <id> <range>  ·  cast send <id> "msg"  ·  ${command} -w to watch${c.reset}`,
+    `${c.dim}swarm read <id> <range>  ·  swarm send <id> "msg"  ·  ${command} -w to watch${c.reset}`,
   );
   return lines.join("\n");
 }
 
-// `cast sessions --labels`: the user's labels with view-scoped session counts.
+// `swarm sessions --labels`: the user's labels with view-scoped session counts.
 export function formatLabelsList(
   result: MonitorResult,
   opts?: { project?: string | null },
@@ -1463,8 +1463,8 @@ export function formatLabelsList(
   const labels = result.labels ?? [];
   if (labels.length === 0) {
     return opts?.project
-      ? `No labels with sessions in ${opts.project} — \`cast sessions --labels -g\` for all projects.`
-      : "No labels yet — file a session with `cast label set <name> <session>` (or use the web sessions sidebar → By label).";
+      ? `No labels with sessions in ${opts.project} — \`swarm sessions --labels -g\` for all projects.`
+      : "No labels yet — file a session with `swarm label set <name> <session>` (or use the web sessions sidebar → By label).";
   }
   const lines: string[] = [];
   const labeled = labels.reduce((n, l) => n + l.count, 0);
@@ -1485,7 +1485,7 @@ export function formatLabelsList(
       `  ${c.dim}${"unlabeled".padEnd(width)}  ${unlabeled}${c.reset}`,
     );
   lines.push(
-    `\n${c.dim}cast sessions --label <name>  ·  cast sessions --by-label${c.reset}`,
+    `\n${c.dim}swarm sessions --label <name>  ·  swarm sessions --by-label${c.reset}`,
   );
   return lines.join("\n");
 }
@@ -2064,7 +2064,7 @@ export function formatSimilarResults(
       ? truncateId(result.sessions[0].session_id)
       : truncateId(result.sessions[0].conversation_id);
     lines.push(
-      `Use: cast read ${firstId} <range>  # read messages from a session`,
+      `Use: swarm read ${firstId} <range>  # read messages from a session`,
     );
   }
 
@@ -2157,7 +2157,7 @@ export function formatBlameResults(result: BlameResult): string {
     const firstId = truncateId(
       firstSession.session_id || firstSession.conversation_id,
     );
-    lines.push(`Use: cast read ${firstId}                # read full session`);
+    lines.push(`Use: swarm read ${firstId}                # read full session`);
   }
 
   lines.push("</BLAME>");
@@ -2204,8 +2204,8 @@ export function formatContextResults(input: ContextInput): string {
     lines.push("No relevant sessions found.");
     lines.push("");
     lines.push("Try:");
-    lines.push('  cast context "your task description"');
-    lines.push("  cast context --file path/to/file.ts");
+    lines.push('  swarm context "your task description"');
+    lines.push("  swarm context --file path/to/file.ts");
     lines.push("</CONTEXT>");
     return lines.join("\n");
   }
@@ -2252,10 +2252,10 @@ export function formatContextResults(input: ContextInput): string {
   if (sessions.length > 0) {
     const firstId = truncateId(sessions[0].id);
     lines.push(
-      `Use: cast read ${firstId} <range>      # read session messages, e.g. 12:20`,
+      `Use: swarm read ${firstId} <range>      # read session messages, e.g. 12:20`,
     );
     lines.push(
-      `     cast read ${firstId} --ask "<q>"   # answer from the whole session, with citations`,
+      `     swarm read ${firstId} --ask "<q>"   # answer from the whole session, with citations`,
     );
   }
 
@@ -2291,8 +2291,8 @@ export function formatResumeResults(result: ResumeResult): string {
     lines.push(`${c.dim}No sessions found matching "${query}"${c.reset}`);
     lines.push("");
     lines.push("Try:");
-    lines.push('  cast resume "different query"');
-    lines.push("  cast feed -g  # browse all sessions");
+    lines.push('  swarm resume "different query"');
+    lines.push("  swarm feed -g  # browse all sessions");
     return lines.join("\n");
   }
 
@@ -2375,7 +2375,7 @@ export function formatResumeResults(result: ResumeResult): string {
   }
 
   lines.push(
-    `${c.dim}Run: cast resume "${query}" and use arrows to pick a session (q to quit)${c.reset}`,
+    `${c.dim}Run: swarm resume "${query}" and use arrows to pick a session (q to quit)${c.reset}`,
   );
 
   return lines.join("\n");

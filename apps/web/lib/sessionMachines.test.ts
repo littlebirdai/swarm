@@ -475,7 +475,7 @@ describe("a composer switch: park or plain start, and the payload", () => {
       cloudParkNeeded({
         target: cloud,
         locals: [laptop],
-        path: "/home/ubuntu/work/app/.codecast/worktrees/x",
+        path: "/home/ubuntu/work/app/.swarm/worktrees/x",
       }),
     ).toBe(false);
     // A machine-only switch has no folder to judge: the host needs preparing.

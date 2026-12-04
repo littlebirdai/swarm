@@ -51,7 +51,7 @@ describe("humanizeConvexError", () => {
 });
 
 describe("cliErrorMessage", () => {
-  // What /cli/tasks/create answered for `cast trigger add --source <unknown>`
+  // What /cli/tasks/create answered for `swarm trigger add --source <unknown>`
   // before the CLI cleaned it: the throw text with its Convex stack.
   test("a refusal from an http route prints as its one line", () => {
     const raw =

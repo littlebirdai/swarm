@@ -103,7 +103,7 @@ export const candidates = [
     worktree_name: "cloud-3a91ff",
     worktree_branch: "codecast/cloud-3a91ff",
     owner_device_id: BOX,
-    project_path: "/home/ubuntu/work/codecast/.codecast/worktrees/cloud-3a91ff",
+    project_path: "/home/ubuntu/work/codecast/.swarm/worktrees/cloud-3a91ff",
     updated_at: NOW - min(50),
   }),
   c({
@@ -111,7 +111,7 @@ export const candidates = [
     short_id: "jx7b7mx",
     title: "Codecast infrastructure cost transfer",
     owner_device_id: BOX,
-    project_path: "/home/ubuntu/work/codecast/.codecast/worktrees/cloud-77d1e0",
+    project_path: "/home/ubuntu/work/codecast/.swarm/worktrees/cloud-77d1e0",
     worktree_name: "cloud-77d1e0",
     worktree_branch: "codecast/cloud-77d1e0",
     updated_at: NOW - min(140),

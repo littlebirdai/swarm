@@ -1,11 +1,11 @@
-// `cast read <id> --ask "<question>"`: the pure half. The action in
+// `swarm read <id> --ask "<question>"`: the pure half. The action in
 // sessionAsk.ts scans one conversation in bounded steps; each step turns a
 // message row into an AskLine here, and the action then picks which lines a
 // model reads (selectAskContext) and writes the prompt (buildAskPrompt), both
 // through askAnswerRequest, the request the evals replay too.
 //
-// Line numbers are `cast read`'s: the 1-based index among non-empty rows, so a
-// citation "msg 412" is `cast read <id> 412`.
+// Line numbers are `swarm read`'s: the 1-based index among non-empty rows, so a
+// citation "msg 412" is `swarm read <id> 412`.
 //
 // No Convex imports: tests and the step query both load this leaf.
 
@@ -33,7 +33,7 @@ export type AskLineKind =
 export interface AskLine {
   /** Order in the session as read: 1 is the oldest line read. */
   line: number;
-  /** The number `cast read` shows, when it differs from `line`: a line of a tail
+  /** The number `swarm read` shows, when it differs from `line`: a line of a tail
    *  read that could not reach the start counts back from the end (-1 is the last). */
   ref?: number;
   kind: AskLineKind;
@@ -260,7 +260,7 @@ export type AskScanStepFn = (step: {
 
 export interface AskRead {
   /** Oldest first, numbered 1…n in reading order; a tail line of an
-   *  incomplete read also carries its `cast read` number as `ref`. */
+   *  incomplete read also carries its `swarm read` number as `ref`. */
   lines: Array<AskLine & { id: string }>;
   complete: boolean;
   /** When incomplete: the last line read from the start (lines after it, up
@@ -274,9 +274,9 @@ export interface AskRead {
  * first, because a later line is what revises an earlier answer: the tail
  * gets up to half the budget, then the start is read forward until it meets
  * the tail or the budget runs out. A session that fits is read whole either
- * way and numbered as `cast read` numbers it; one that does not keeps true
+ * way and numbered as `swarm read` numbers it; one that does not keeps true
  * numbers for its head and counts its tail back from the end (-1 is the
- * last), the same numbering `cast read -n` uses on a long session.
+ * last), the same numbering `swarm read -n` uses on a long session.
  */
 export async function readSession(
   step: AskScanStepFn,
@@ -383,7 +383,7 @@ export interface AskContextOptions {
 export interface AskContext {
   /** The excerpts, oldest first, with gaps marked. */
   text: string;
-  /** The `cast read` numbers of the lines shown (a line's ref, else its line). */
+  /** The `swarm read` numbers of the lines shown (a line's ref, else its line). */
   shownLines: number[];
   /** The lines that matched the question best. */
   anchorLines: number[];
@@ -596,7 +596,7 @@ Weigh evidence by what it is. A tool call records what the agent attempted, not 
 
 The excerpts are a selection from the session: the messages that bear most on the question, with the rest left out as marked gaps. The gaps are how every answer is read and need no mention of their own. If the excerpts do not answer the question, say plainly that it is not found in this session, and name the closest lines if any are useful. Never fill a gap with a plausible guess.
 
-Lead with the direct answer in a sentence or three. Then give the evidence as short bullets, each citing the session messages it rests on as msg <number> (or msg <from>–<to>), the number from that message's bracketed marker, so the reader can open them with cast read. Every message number you write is a citation the reader will open, so write one only for a message whose text you were shown, and keep each range to the messages the point rests on. Line numbers inside the excerpts, such as those in a file the agent read, are not message numbers. When the answer changed during the session, say so: what was said first and where, and what replaced it. Plain text, no preamble.`;
+Lead with the direct answer in a sentence or three. Then give the evidence as short bullets, each citing the session messages it rests on as msg <number> (or msg <from>–<to>), the number from that message's bracketed marker, so the reader can open them with swarm read. Every message number you write is a citation the reader will open, so write one only for a message whose text you were shown, and keep each range to the messages the point rests on. Line numbers inside the excerpts, such as those in a file the agent read, are not message numbers. When the answer changed during the session, say so: what was said first and where, and what replaced it. Plain text, no preamble.`;
 
 export interface AskPromptInput {
   question: string;
@@ -710,7 +710,7 @@ export function citedLines(answer: string): number[] {
 }
 
 /** The message row behind each cited line the model was shown, keyed by the
- *  `cast read` number (a tail line's ref, else its line). Uncited or unshown
+ *  `swarm read` number (a tail line's ref, else its line). Uncited or unshown
  *  numbers (a line number from a file the agent read) drop out. */
 export function citationTargets(
   answer: string,

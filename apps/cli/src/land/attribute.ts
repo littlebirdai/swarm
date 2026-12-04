@@ -16,7 +16,7 @@
  *                                         reads or runs
  *   a Codex patch                         its *** Update/Add/Delete headers
  *
- * A `cast` command that writes files itself (`cast flow edit`) names none of
+ * A `swarm` command that writes files itself (`swarm flow edit`) names none of
  * them in its call, so it records what it wrote in the session write ledger
  * (writeLedger.ts), read here beside the transcripts.
  *
@@ -698,7 +698,7 @@ export function attributeEdits(
       s.lastText = lastAssistantText(src.file, st.size);
     }
   }
-  // What a cast command wrote for a session (writeLedger.ts), credited like a write its transcript shows.
+  // What a swarm command wrote for a session (writeLedger.ts), credited like a write its transcript shows.
   for (const w of readSessionWrites(root, opts.since, opts.ledger)) {
     if (!wanted.has(w.path)) continue;
     const conversationId =

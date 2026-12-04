@@ -1,4 +1,4 @@
-// Finding the pane an agent lives in, for `cast restart <session> --tmux`.
+// Finding the pane an agent lives in, for `swarm restart <session> --tmux`.
 //
 // Two contracts, both learned the hard way:
 //
@@ -169,7 +169,7 @@ describe("pickPaneForSession", () => {
   });
 
   test("resume takes the pane a live session is already in — no freshness bound", () => {
-    // The contract split between the two verbs. `cast resume --tmux` kills
+    // The contract split between the two verbs. `swarm resume --tmux` kills
     // nothing, so the long-running pane is exactly where the user wants to land;
     // applying restart's freshness rule here would reject it and time out on a
     // perfectly healthy session.

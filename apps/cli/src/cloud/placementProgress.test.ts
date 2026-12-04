@@ -92,7 +92,7 @@ test("every push lands in the local sink, token or not, and the saved copy outli
   });
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "placements-"));
-  const restoreEnv = patchEnv({ CAST_PLACEMENT_TIMINGS_DIR: dir });
+  const restoreEnv = patchEnv({ SWARM_PLACEMENT_TIMINGS_DIR: dir });
   try {
     savePlacementTimings("jx7abc123", { ...last, token: "secret-token" });
     savePlacementTimings("../escape", last);

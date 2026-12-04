@@ -1,14 +1,14 @@
 
 ## Computer
 
-`cast computer` drives a native macOS app through its accessibility tree: it reads one window as an indexed tree, and acts on one element by name or index. Use it for desktop apps (Notes, Slack, System Settings, a native dialog) and for what a web page cannot reach in its browser window (the address field, a file picker, a permission sheet), rather than AppleScript or reading an app's files directly. Inside a web page, `cast browser` stays the tool.
+`swarm computer` drives a native macOS app through its accessibility tree: it reads one window as an indexed tree, and acts on one element by name or index. Use it for desktop apps (Notes, Slack, System Settings, a native dialog) and for what a web page cannot reach in its browser window (the address field, a file picker, a permission sheet), rather than AppleScript or reading an app's files directly. Inside a web page, `swarm browser` stays the tool.
 
 ```bash
-cast computer list-apps                           # bundle ids of what is running
-cast computer get-app-state --app <app>           # one window as an indexed tree, plus a screenshot
-cast computer find --app <app> "Sign"             # only the matching elements
-cast computer click --app <app> --element "Save"  # by name (or --element-index N); several matches are listed, never guessed
-cast computer do --app <app> - <<'EOF'            # several steps in one process
+swarm computer list-apps                           # bundle ids of what is running
+swarm computer get-app-state --app <app>           # one window as an indexed tree, plus a screenshot
+swarm computer find --app <app> "Sign"             # only the matching elements
+swarm computer click --app <app> --element "Save"  # by name (or --element-index N); several matches are listed, never guessed
+swarm computer do --app <app> - <<'EOF'            # several steps in one process
 click "Sign"
 wait "Created"
 EOF
@@ -18,8 +18,8 @@ Other verbs: `set-value`, `type-text`, `paste-text`, `press-key`, `hotkey`, `scr
 
 **Read once, then act and read the change.** Every action prints what it changed, with the indexes to use next, so no snapshot is needed between steps; "No change" means the app ignored it. An index is good only for the tree it came from: after navigation, scrolling or a delay, snapshot again. Exit 0 means the action was delivered, not that the app took it; it is confirmed only when it says `verified`.
 
-**The human keeps their screen.** Every verb works on a background window, mouse included; none raises one unless you pass `--restore-window`, which takes the human's screen, so only when asked. Accessibility and Screen Recording grants are the human's: a verb that finds one missing puts the setup card under itself; https://codecast.sh/setup/computer grants both too.
+**The human keeps their screen.** Every verb works on a background window, mouse included; none raises one unless you pass `--restore-window`, which takes the human's screen, so only when asked. Accessibility and Screen Recording grants are the human's: a verb that finds one missing puts the setup card under itself; https://swarm.littlebird.ai/setup/computer grants both too.
 
-Secrets go through `--text-stdin` or `--value-stdin`, never the command line. Password managers are refused on purpose. Do not submit a form, send a message, buy, delete or change settings unless the human asked for that action; reading is yours to do. Every failure prints its code and the recovery: change something before retrying. `cast computer help <verb>` lists a verb's flags, and `cast guide computer` has the rest.
+Secrets go through `--text-stdin` or `--value-stdin`, never the command line. Password managers are refused on purpose. Do not submit a form, send a message, buy, delete or change settings unless the human asked for that action; reading is yours to do. Every failure prints its code and the recovery: change something before retrying. `swarm computer help <verb>` lists a verb's flags, and `swarm guide computer` has the rest.
 <!-- cast @VERSION@ -->
-<!-- /codecast-computer -->
+<!-- /swarm-computer -->

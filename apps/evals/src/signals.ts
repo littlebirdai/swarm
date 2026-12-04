@@ -9,7 +9,7 @@ import {
 import { evalsSignalFingerprint } from "@swarm/signals/signalFingerprint";
 
 // The eval finder (docs/architecture/the-line-end-to-end.md LE3): what `check
-// --signal` files through `cast signal add` once a run set is graded. A
+// --signal` files through `swarm signal add` once a run set is graded. A
 // separated-worse verdict and every failed gate are regressions on the
 // surface; a freeze its reps fail by majority is a prompt miss on that moment.
 // The fingerprint names the surface and the check or the freeze's id prefix
@@ -180,7 +180,7 @@ export function bisectSignal(s: BisectState): EvalSignal | null {
   };
 }
 
-/** The `cast` argv that files one signal. */
+/** The `swarm` argv that files one signal. */
 export function signalArgv(s: EvalSignal): string[] {
   return [
     "signal",
@@ -209,7 +209,7 @@ export type CastRunner = (argv: string[]) => {
 };
 
 const castRunner: CastRunner = (argv) => {
-  const r = spawnSync("cast", argv, {
+  const r = spawnSync("swarm", argv, {
     encoding: "utf8",
     maxBuffer: 4 * 1024 * 1024,
   });
@@ -217,7 +217,7 @@ const castRunner: CastRunner = (argv) => {
 };
 
 /**
- * File every signal through `cast signal add` and return one line each: the
+ * File every signal through `swarm signal add` and return one line each: the
  * signal and the cause it reached, or why it was not filed. A failure to file
  * never fails the check; the check's own exit code already says it failed.
  */
@@ -228,10 +228,10 @@ export function reportSignals(
   const run = opts.run ?? castRunner;
   return signals.map((s) => {
     if (opts.dry)
-      return `would file ${s.kind} ${s.fingerprint}: cast ${signalArgv(s).slice(0, 8).join(" ")} ...`;
+      return `would file ${s.kind} ${s.fingerprint}: swarm ${signalArgv(s).slice(0, 8).join(" ")} ...`;
     const r = run(signalArgv(s));
     if (r.status !== 0)
-      return `not filed ${s.fingerprint}: ${(r.stderr || r.stdout).trim().split("\n").pop() || `cast exited ${r.status}`}`;
+      return `not filed ${s.fingerprint}: ${(r.stderr || r.stdout).trim().split("\n").pop() || `swarm exited ${r.status}`}`;
     try {
       const res = JSON.parse(r.stdout) as {
         short_id?: string;

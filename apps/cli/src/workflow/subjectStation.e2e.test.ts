@@ -2,7 +2,7 @@
 // fails, the failure comes back to the session as a message, the session fixes
 // its own checkout, the run freezes the change again and Check passes on it.
 // The session hears Decide's answer and how the run ended. Real git and real
-// transcripts in an isolated CODECAST_DIR and HOME; the server is a fake that
+// transcripts in an isolated SWARM_DIR and HOME; the server is a fake that
 // plays the session.
 import { describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -750,12 +750,12 @@ describe("the subject between its turns: restarted, parked, retired", () => {
 
   test("a target the checkout declares but the server has never listed is not live: the subject stays", async () => {
     const { root, graph } = landWorld(PUSH);
-    fs.mkdirSync(path.join(root, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(root, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(root, ".codecast", "deploy.toml"),
+      path.join(root, ".swarm", "deploy.toml"),
       `[[target]]\nname = "web"\nruns = "push"\nwhen = ["a.txt"]\nlive = "marker"\n`,
     );
-    git(root, "add", ".codecast/deploy.toml");
+    git(root, "add", ".swarm/deploy.toml");
     git(root, "commit", "-qm", "declare web");
     const s = server(() => {});
     expect((await start(root, graph)).outcome).toBe("completed");
@@ -852,7 +852,7 @@ describe("the subject between its turns: restarted, parked, retired", () => {
 });
 
 describe("a change named by branch from inside a session (ct-85594)", () => {
-  /** The session committed its change on its own branch and ran `cast flow run change --task ct-9 --branch feat` from inside itself. */
+  /** The session committed its change on its own branch and ran `swarm flow run change --task ct-9 --branch feat` from inside itself. */
   function branchWorld(content: string) {
     const { root } = world("unused\n");
     git(root, "checkout", "-q", "-b", "feat");
@@ -925,10 +925,10 @@ describe("a change named by branch from inside a session (ct-85594)", () => {
     ).toBe(false);
   }, 60_000);
 
-  // The check's own segment, shaped like the shipped check.cast: exit 2 is this machine's, not the change's.
+  // The check's own segment, shaped like the shipped check.swarm: exit 2 is this machine's, not the change's.
   const machineGraph = (root: string) => {
     fs.writeFileSync(
-      path.join(root, "mcheck.cast"),
+      path.join(root, "mcheck.swarm"),
       `digraph mcheck {
       graph [kind="segment", label="Check"]
       start [shape=Mdiamond]
@@ -1020,7 +1020,7 @@ describe("runEndMessage", () => {
           "Stopped: Check sent the change back 3 times and it still does not pass.",
       }),
     ).toBe(
-      "The Quick run on ct-1 stopped at Fix check: Check sent the change back 3 times and it still does not pass. The change was not shipped. Run it again with `cast flow run quick-change` once it is ready.",
+      "The Quick run on ct-1 stopped at Fix check: Check sent the change back 3 times and it still does not pass. The change was not shipped. Run it again with `swarm flow run quick-change` once it is ready.",
     );
     expect(
       runEndMessage(g, {

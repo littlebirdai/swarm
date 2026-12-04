@@ -134,7 +134,7 @@ function FlowsHome(props: LineViewProps) {
           ))}
         </ul>
       </section>
-      {/* The flows the team's sessions ran (Claude Code workflows, `cast flow run`), each one Save from the library. */}
+      {/* The flows the team's sessions ran (Claude Code workflows, `swarm flow run`), each one Save from the library. */}
       {sessions.answered ? (
         <SessionShelf
           flows={sessions.flows}

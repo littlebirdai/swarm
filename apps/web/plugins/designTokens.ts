@@ -11,7 +11,7 @@ import { tokensStyleTag } from "../../../platform/packages/design/vite.js";
  */
 export function designTokensPlugin(): Plugin {
   return {
-    name: "codecast-design-tokens",
+    name: "swarm-design-tokens",
     transformIndexHtml: {
       order: "pre",
       handler: () => [tokensStyleTag()],

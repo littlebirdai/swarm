@@ -1021,7 +1021,7 @@ export const getConversationImages = query({
   },
 });
 
-/** The pages this conversation published (`cast publish` from its session),
+/** The pages this conversation published (`swarm publish` from its session),
  *  oldest first: the header gallery shows them beside its images. Only the
  *  membership and when each joined, as one row keyed by the conversation; the
  *  page itself (title, version, gates, capture) is artifacts.embedInfo's to say. A republish from another session

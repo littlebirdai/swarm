@@ -75,7 +75,7 @@ const moment: MomentRecord = {
   event_at: T - 600_000,
   extracted_at: T - 300_000,
   gap_ms: 300_000,
-  extractor: { path: ".codecast/moments/conversation.ts", version: "abc" },
+  extractor: { path: ".swarm/moments/conversation.ts", version: "abc" },
   refs: [{ label: "thread", id: "t_81", url: "https://app.example/t/81" }],
   blocks: [
     {

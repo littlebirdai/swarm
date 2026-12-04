@@ -188,7 +188,7 @@ test("writes name their workspace, and a duplicate name is refused with the rota
     team_id: acme,
   });
   expect(again.error).toMatch(
-    /already exists here \(sec-\d+\): replace its value with cast vault rotate dup/,
+    /already exists here \(sec-\d+\): replace its value with swarm vault rotate dup/,
   );
   expect(
     await as(ana).action(api.secrets.create, {
@@ -295,7 +295,7 @@ test("a ciphertext moved to another workspace does not decrypt", async () => {
   );
   const r = await as(ana).action(api.secrets.reveal, { ref: made.short_id });
   expect(r.error).toMatch(
-    /no longer decrypts .* cast vault rotate stripe-test/,
+    /no longer decrypts .* swarm vault rotate stripe-test/,
   );
   expect(JSON.stringify(r)).not.toContain(STRIPE);
 });
@@ -357,7 +357,7 @@ test("cliRead records one read per secret naming the session, and bumps use", as
       refs: ["nope"],
       purpose: "get",
     }),
-  ).toMatchObject({ error: expect.stringMatching(/cast vault request nope/) });
+  ).toMatchObject({ error: expect.stringMatching(/swarm vault request nope/) });
 });
 
 test("request then fulfill: the asking session gets a ready line with no value, and wakes", async () => {
@@ -1687,7 +1687,7 @@ test("a name in a team and in personal is never silently the personal one: write
     kind: "key",
     team_id: acme,
   });
-  // The fill means the request, even with a ready personal row of that name; `cast vault fill` shows it first the same way.
+  // The fill means the request, even with a ready personal row of that name; `swarm vault fill` shows it first the same way.
   expect(
     await as(ana).query(api.secrets.show, { ref: "dup", status: "requested" }),
   ).toMatchObject({ short_id: asked.short_id });
@@ -2161,7 +2161,7 @@ test("refresh takes only a ready sign-in, and only with the version it read", as
     expected_updated_at: seen,
   });
   expect(onKey.error).toMatch(
-    /refresh only writes a saved sign-in's cookies back: replace its value with cast vault rotate k/,
+    /refresh only writes a saved sign-in's cookies back: replace its value with swarm vault rotate k/,
   );
   expect(await as(ana).action(api.secrets.reveal, { ref: "k" })).toEqual({
     payload: { value: "value-one-1234567890" },

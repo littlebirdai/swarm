@@ -7,7 +7,7 @@ import {
   readOldestUnsyncedTimestamp,
 } from "./syncLedger.js";
 
-// `cast status` must distinguish a wedged sync (unsynced bytes waiting for ages)
+// `swarm status` must distinguish a wedged sync (unsynced bytes waiting for ages)
 // from a session that sat quiet for an hour and just burst back to life after an
 // auto-resume: both have a stale lastSyncedAt, but only the wedge is actionable.
 // The discriminator is the age of the oldest unsynced line's own timestamp.

@@ -5,7 +5,7 @@
 // (slack-chat-mirror.md, "Bringing channels over"):
 //
 //   - one state object on the source row (`replay_backfill`), written once per
-//     page, so `cast sources show`, `cast replay import --status` and the web
+//     page, so `swarm sources show`, `swarm replay import --status` and the web
 //     read the same progress;
 //   - one page per scheduled action: list a page of recordings, skip the ones
 //     already imported, import the rest through the same importVendorRecording
@@ -197,7 +197,7 @@ export async function runBackfillPage(
   const seen = new Set(seenBefore);
   const already = await vendor.imported(page.ids);
   const todo = page.ids.filter((id) => !already.has(id) && !seen.has(id));
-  // Set by a worker; typed through a cast so the checks after the await are not narrowed to null.
+  // Set by a worker; typed through a swarm so the checks after the await are not narrowed to null.
   let halt = null as {
     lost?: string;
     rate?: VendorFailure;
@@ -775,7 +775,7 @@ async function vendorSource(
 }
 
 /**
- * `cast replay import` and the web's import button. A stopped import that
+ * `swarm replay import` and the web's import button. A stopped import that
  * never finished continues from its cursor, unless another window is named or
  * `restart` is set; a running one is left alone. The source must be active.
  */
@@ -794,7 +794,7 @@ export const start = mutation({
     const source = await vendorSource(ctx, args);
     if (source.status !== "active") {
       invalidScope(
-        `${source.name} is ${source.status === "paused" ? "paused" : `stopped (${source.last_error ?? "error"})`}: resume it first (cast sources update ${source.name} --status active)`,
+        `${source.name} is ${source.status === "paused" ? "paused" : `stopped (${source.last_error ?? "error"})`}: resume it first (swarm sources update ${source.name} --status active)`,
       );
     }
     const now = Date.now();

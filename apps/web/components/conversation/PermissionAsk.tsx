@@ -1,4 +1,4 @@
-// A permission ask (`cast decide --run`, decisions/src/commandRun.ts) in
+// A permission ask (`swarm decide --run`, decisions/src/commandRun.ts) in
 // the conversation, from the ask to its record. While it waits it is a card
 // at the end of the transcript: the agent's question and Yes / Not now, Yes
 // marked with the fingerprint it confirms with. Once answered it shrinks to

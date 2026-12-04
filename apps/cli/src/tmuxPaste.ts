@@ -1,6 +1,6 @@
 // Typing message text into an agent's composer through tmux.
 //
-// Shared by the daemon's injection path and the `cast claude` wrapper. In a
+// Shared by the daemon's injection path and the `swarm claude` wrapper. In a
 // terminal, an unbracketed newline is the Enter key; preserving it would split a
 // multiline prompt into multiple submissions. Verified clients receive a
 // bracketed paste, while unverified clients receive one flattened prompt.
@@ -140,7 +140,7 @@ async function pasteThroughBuffer(
 ): Promise<void> {
   const payload = prepareInjectedContent(text, { bracketed });
   const id = `cc-${process.pid}-${randomUUID()}`;
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-paste-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-paste-"));
   const tmpFile = path.join(tmpDir, "payload");
   let bufferLoaded = false;
   try {

@@ -62,7 +62,7 @@ function pidForAsn(key: string): number | null {
   }
 }
 
-// The sync pair above brackets an engine call inside the `cast browser` CLI,
+// The sync pair above brackets an engine call inside the `swarm browser` CLI,
 // where blocking is the point. A long-lived poller (the daemon's focus
 // sentinel) must not block: `lsappinfo front` takes 1-2s when the machine is
 // busy, and inside the daemon that is 1-2s of no delivery, once a second.

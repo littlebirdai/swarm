@@ -37,7 +37,7 @@ async function grokHost(opts: { resume?: boolean; rules?: string } = {}) {
     cwd: dir,
     executable: bin,
     args: ["-m", "grok-4.7", ...(opts.rules ? ["--rules", opts.rules] : [])],
-    env: { CODECAST_LAUNCH_TOKEN: "tok" },
+    env: { SWARM_LAUNCH_TOKEN: "tok" },
   };
   const paths = sdkHostPaths(SESSION, dir);
   let exited = false;

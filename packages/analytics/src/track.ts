@@ -1,9 +1,9 @@
 import { captureErrorViaSink, trackViaSink } from "@platform/analytics/sink";
-import type { CodecastEventName, CodecastEventProps } from "./events";
+import type { SwarmEventName, SwarmEventProps } from "./events";
 
-export function track<N extends CodecastEventName>(
+export function track<N extends SwarmEventName>(
   event: N,
-  properties: CodecastEventProps<N>,
+  properties: SwarmEventProps<N>,
 ): void {
   trackViaSink(event, properties as Record<string, unknown>);
 }

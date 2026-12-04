@@ -18,7 +18,7 @@ import {
   type LocalMirrorStamps,
   type MirrorDeps,
 } from "./push";
-import { CODECAST_OWNED_HOME_PATHS } from "../../codecastOwned";
+import { SWARM_OWNED_HOME_PATHS } from "../../swarmOwned";
 import {
   projectDestination,
   readProjectRegistrations,
@@ -137,7 +137,7 @@ test("next generation releases unchanged and drifted Claude catalogs while ordin
   });
   expect(next.header.unmanaged_roots).toEqual([
     ...AGENT_RUNTIME_ROOTS,
-    ...CODECAST_OWNED_HOME_PATHS,
+    ...SWARM_OWNED_HOME_PATHS,
   ]);
   expect(
     next.header.files.some((file) => catalogPaths.includes(file.path)),
@@ -293,7 +293,7 @@ test("temp HOME end-to-end refresh covers edits, deletions, drift, conflicts, pi
   );
   write(
     remote,
-    ".codecast/mirrored-claude-env.json",
+    ".swarm/mirrored-claude-env.json",
     JSON.stringify(["ANTHROPIC_API_KEY"]),
   );
   write(
@@ -305,7 +305,7 @@ test("temp HOME end-to-end refresh covers edits, deletions, drift, conflicts, pi
   fs.mkdirSync(worktree, { recursive: true });
   fs.symlinkSync("AGENTS.md", path.join(worktree, "CLAUDE.md"));
   fs.symlinkSync("AGENTS.md", path.join(sourceRoot, "CLAUDE.md"));
-  const file = path.join(local, ".codecast", "projects.json");
+  const file = path.join(local, ".swarm", "projects.json");
   const host = {
     address: "test.invalid",
     user: "ubuntu",
@@ -618,7 +618,7 @@ test("an entry an older push marked removed is forgotten when the file is back a
   } as any;
   stamp.project_roots = ["work/app"];
   fs.writeFileSync(
-    path.join(remote, ".codecast/mirror.json"),
+    path.join(remote, ".swarm/mirror.json"),
     JSON.stringify(stamp),
   );
   const r = await applyMirrorBundle(await parseMirrorBundle(built.bytes), {
@@ -642,10 +642,7 @@ test("an entry an older push marked removed is forgotten when the file is back a
     mode: "0600",
     kind: "verbatim",
   } as any;
-  fs.writeFileSync(
-    path.join(remote, ".codecast/mirror.json"),
-    JSON.stringify(s2),
-  );
+  fs.writeFileSync(path.join(remote, ".swarm/mirror.json"), JSON.stringify(s2));
   const r2 = await applyMirrorBundle(await parseMirrorBundle(built.bytes), {
     home: remote,
     configUserId: "u",
@@ -665,10 +662,7 @@ test("an entry an older push marked removed is forgotten when the file is back a
     kind: "verbatim",
     host_edited: true,
   } as any;
-  fs.writeFileSync(
-    path.join(remote, ".codecast/mirror.json"),
-    JSON.stringify(s3),
-  );
+  fs.writeFileSync(path.join(remote, ".swarm/mirror.json"), JSON.stringify(s3));
   const r3 = await applyMirrorBundle(await parseMirrorBundle(built.bytes), {
     home: remote,
     configUserId: "u",
@@ -743,7 +737,7 @@ test("a worktree's settings the host wrote first are merged into on the first co
     host_edited: true,
   } as any;
   fs.writeFileSync(
-    path.join(remote, ".codecast/mirror.json"),
+    path.join(remote, ".swarm/mirror.json"),
     JSON.stringify(stamp),
   );
   write(
@@ -911,17 +905,17 @@ test("failed source inputs leave the previously mirrored files and stamp untouch
     previousStamp: null,
     refresh: () => {},
   });
-  const saved = read(remote, ".codecast/mirror.json");
+  const saved = read(remote, ".swarm/mirror.json");
   write(local, ".claude/settings.json", "{broken");
   await expect(buildHomeMirror(opts)).rejects.toThrow();
   expect(read(remote, skill)).toBe("valid skill\n");
-  expect(read(remote, ".codecast/mirror.json")).toBe(saved);
+  expect(read(remote, ".swarm/mirror.json")).toBe(saved);
   write(local, ".claude/settings.json", "{}");
   fs.unlinkSync(path.join(local, skill));
   fs.symlinkSync("missing-target", path.join(local, skill));
   await expect(buildHomeMirror(opts)).rejects.toThrow(/dangling|incomplete/);
   expect(read(remote, skill)).toBe("valid skill\n");
-  expect(read(remote, ".codecast/mirror.json")).toBe(saved);
+  expect(read(remote, ".swarm/mirror.json")).toBe(saved);
   const excluded = await buildHomeMirror({
     ...opts,
     config: { ...opts.config, cloud_mirror_exclude: ".claude/skills/kept" },

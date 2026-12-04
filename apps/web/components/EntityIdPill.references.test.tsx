@@ -98,7 +98,7 @@ const TYPE_OF_CONVEX_ID: Record<string, string> = {
   [PLAN_CONVEX_ID]: "plan",
 };
 
-// A published page (`cast publish` output) the fake server knows about.
+// A published page (`swarm publish` output) the fake server knows about.
 const PAGE_SLUG = "Ab3xYz9Qw12k";
 const FAKE_PAGE = {
   slug: PAGE_SLUG,
@@ -128,7 +128,7 @@ const FAKE_REPLAY = {
   _id: "rx72qtvpbmmrmwcjqmhzawejsx8bq9gm",
   short_id: "rp-7",
   provider: "posthog",
-  source_name: "codecast-web",
+  source_name: "swarm-web",
   external_id: "0199abc",
   url: "https://shop.example.com/checkout",
   user: null,
@@ -468,7 +468,7 @@ describe("first mention vs. repeat", () => {
 });
 
 describe("published page links", () => {
-  const PAGE_URL = `https://codecast.sh/a/${PAGE_SLUG}`;
+  const PAGE_URL = `https://swarm.littlebird.ai/a/${PAGE_SLUG}`;
 
   test("a publish URL alone on its line embeds the live page", () => {
     const html = render(
@@ -496,10 +496,10 @@ describe("published page links", () => {
   });
 
   test("a deleted page degrades to a note with the link, not a framed 404", () => {
-    const html = render("https://codecast.sh/a/Gone12345678");
+    const html = render("https://swarm.littlebird.ai/a/Gone12345678");
     expect(html).not.toContain("<iframe");
     expect(html).toContain("Published page unavailable");
-    expect(html).toContain("https://codecast.sh/a/Gone12345678");
+    expect(html).toContain("https://swarm.littlebird.ai/a/Gone12345678");
   });
 
   test("a non-page /a/ lookalike on another host stays an ordinary link", () => {
@@ -808,7 +808,7 @@ describe("pull request references", () => {
 describe("codecast route links", () => {
   test("an app route opens in this window at its path", () => {
     const html = render(
-      "See https://codecast.sh/org?proposal=op-19 for the change.",
+      "See https://swarm.littlebird.ai/org?proposal=op-19 for the change.",
     );
     expect(html).toContain('href="/org?proposal=op-19"');
     expect(html).not.toContain('target="_blank"');
@@ -816,7 +816,7 @@ describe("codecast route links", () => {
 
   test("a marketing page and a foreign site stay ordinary external links", () => {
     for (const url of [
-      "https://codecast.sh/pricing",
+      "https://swarm.littlebird.ai/pricing",
       "https://example.com/org",
     ]) {
       const html = render(`Read ${url} first.`);
@@ -969,7 +969,7 @@ describe("the company's objects (or-N, pj-…, @person)", () => {
 
   test("a link to a project's board is the same project, opened as its sheet", () => {
     const html = render(
-      `See https://codecast.sh/projects/${PROJECT._id} for the list.`,
+      `See https://swarm.littlebird.ai/projects/${PROJECT._id} for the list.`,
     );
     expect(pillText(html)).toBe("Lead lists");
     expect(html).toContain('href="/projects/pj-mf3k2a"');

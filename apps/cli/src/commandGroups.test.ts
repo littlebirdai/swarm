@@ -1,7 +1,7 @@
 // A lazy group has to be indistinguishable from an eager one.
 //
 // The whole design rests on one claim: the placeholder a group has in the tree
-// renders the same root help line the real command would, so `cast --help` can
+// renders the same root help line the real command would, so `swarm --help` can
 // be answered without loading anything. That claim is a promise about two
 // separate files, so it gets a test rather than a comment — a group that grows
 // an option or an argument and forgets the manifest fails here, loudly, instead
@@ -38,7 +38,7 @@ const deps: GroupDeps = {
 };
 
 function freshProgram(): Command {
-  const program = new Command().name("cast").description("test");
+  const program = new Command().name("swarm").description("test");
   registerGroupStubs(program);
   return program;
 }
@@ -86,7 +86,7 @@ describe("the command group manifest", () => {
       await activateGroup(stubbed, group.token, deps);
       expect(
         helpLine(stubbed, group.token),
-        `cast ${group.token} in the root help`,
+        `swarm ${group.token} in the root help`,
       ).toBe(before);
     }
   }, 60_000);
@@ -115,34 +115,34 @@ describe("the command group manifest", () => {
 
 describe("which group argv names", () => {
   test("a first token, a group alias, or the argument of `help`", () => {
-    expect(groupTokenInArgv(["bun", "cast", "browser", "open"])).toBe(
+    expect(groupTokenInArgv(["bun", "swarm", "browser", "open"])).toBe(
       "browser",
     );
-    expect(groupTokenInArgv(["bun", "cast", "ws"])).toBe("ws");
-    expect(groupTokenInArgv(["bun", "cast", "help", "browser"])).toBe(
+    expect(groupTokenInArgv(["bun", "swarm", "ws"])).toBe("ws");
+    expect(groupTokenInArgv(["bun", "swarm", "help", "browser"])).toBe(
       "browser",
     );
   });
 
   test("leading flags are skipped, so this and commander pick the same word", () => {
-    expect(groupTokenInArgv(["bun", "cast", "--", "publish", "x"])).toBe(
+    expect(groupTokenInArgv(["bun", "swarm", "--", "publish", "x"])).toBe(
       "publish",
     );
-    expect(groupTokenInArgv(["bun", "cast", "--help", "browser"])).toBe(
+    expect(groupTokenInArgv(["bun", "swarm", "--help", "browser"])).toBe(
       "browser",
     );
   });
 
-  test("a flag, a non-group verb, and a bare `cast` name nothing", () => {
+  test("a flag, a non-group verb, and a bare `swarm` name nothing", () => {
     expect(
-      groupForToken(groupTokenInArgv(["bun", "cast", "--help"])),
+      groupForToken(groupTokenInArgv(["bun", "swarm", "--help"])),
     ).toBeUndefined();
     expect(
-      groupForToken(groupTokenInArgv(["bun", "cast", "send", "jx7"])),
+      groupForToken(groupTokenInArgv(["bun", "swarm", "send", "jx7"])),
     ).toBeUndefined();
-    expect(groupForToken(groupTokenInArgv(["bun", "cast"]))).toBeUndefined();
+    expect(groupForToken(groupTokenInArgv(["bun", "swarm"]))).toBeUndefined();
     expect(
-      groupForToken(groupTokenInArgv(["bun", "cast", "bogus"])),
+      groupForToken(groupTokenInArgv(["bun", "swarm", "bogus"])),
     ).toBeUndefined();
   });
 
@@ -164,13 +164,13 @@ describe("typo recovery inside a lazy group", () => {
     await activateGroup(program, "workspace", deps);
     expect(
       unknownCommandNextStep(commandTree(program), ["workspace", "destry"]),
-    ).toBe("Next step: did you mean 'cast workspace destroy'?");
+    ).toBe("Next step: did you mean 'swarm workspace destroy'?");
   }, 30_000);
 
   test("a mistyped group name is answered without activating anything", () => {
     const program = freshProgram();
     expect(unknownCommandNextStep(commandTree(program), ["browsr"])).toContain(
-      "'cast browser'",
+      "'swarm browser'",
     );
   });
 });

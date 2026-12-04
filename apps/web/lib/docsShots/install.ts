@@ -38,9 +38,9 @@ const theme =
   new URLSearchParams(location.search).get("shots-theme") === "dark"
     ? "dark"
     : "light";
-localStorage.setItem("codecast-theme", theme);
-localStorage.setItem("codecast-modern-style", "1");
-localStorage.removeItem("codecast-visual-style");
+localStorage.setItem("swarm-theme", theme);
+localStorage.setItem("swarm-modern-style", "1");
+localStorage.removeItem("swarm-visual-style");
 // Under both namespaces: the app's local signal reads the deployment URL's
 // (lib/localAuth), Convex Auth reads the stub client's address.
 for (const key of [

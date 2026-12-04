@@ -442,7 +442,7 @@ export function redeemCodexResetCredit(opts: {
     const release = await acquireFileLock(resetCreditLockPath(), {
       waitMs: LEDGER_LOCK_WAIT_MS,
       staleMs: LEDGER_LOCK_STALE_MS,
-      describe: "cast accounts codex reset-credit",
+      describe: "swarm accounts codex reset-credit",
     });
     try {
       return await redeemOnce(opts);

@@ -8,7 +8,7 @@
 // station is handed never disagree. Pure.
 //
 // What codecast cannot know, it says. A deploy is known only when someone
-// records it (`cast ship mark`, which apps/server/deploy.sh runs, or a
+// records it (`swarm ship mark`, which apps/server/deploy.sh runs, or a
 // source that reports deploys); a merge with no recorded deploy after it is
 // "merged, deploy not recorded", never assumed live. A regression is measured
 // from the deploy that carried the fix when one is known, else from the merge,
@@ -253,7 +253,7 @@ export type DeployRow = {
   /** The sha's place in main's order (commits.main_at), when known: the deploy's code holds every merge that reached main by then. */
   cut_at?: number | null;
   repository: string | null;
-  /** A `cast ship mark` surface ("backend"). */
+  /** A `swarm ship mark` surface ("backend"). */
   surface: string | null;
   /** A source's environment ("prod"). */
   environment: string | null;
@@ -687,7 +687,7 @@ function readCoverage(
       state: "none",
       targets: [],
       words:
-        "No deploy of this project is recorded, so when a fix went live is not known. Deploys are recorded by cast ship mark and by a source that reports them.",
+        "No deploy of this project is recorded, so when a fix went live is not known. Deploys are recorded by swarm ship mark and by a source that reports them.",
     };
   }
   const targets = [

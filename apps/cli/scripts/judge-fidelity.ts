@@ -98,7 +98,7 @@ if (argv.includes("--report")) {
 
 const config = readAuthConfig(defaultConfigDir());
 if (!config?.auth_token || !config.convex_url) {
-  console.error("Not authenticated: cast auth");
+  console.error("Not authenticated: swarm auth");
   process.exit(1);
 }
 const deps: PublishDeps = {

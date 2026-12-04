@@ -24,12 +24,12 @@ const row: PublishedLineProfile = {
   prompting: "p",
   size_budget: 400,
   watch_days: 7,
-  commands: { check: "cast ws check", prove: null, eval: null, ship: null },
+  commands: { check: "swarm ws check", prove: null, eval: null, ship: null },
   caps: { cards: 5 },
   sources: { team: "default", project: "file" },
   notes: [],
   warnings: [],
-  file: ".codecast/line.toml",
+  file: ".swarm/line.toml",
 };
 const { changed_at: _c, published_at: _p, ...next } = row;
 

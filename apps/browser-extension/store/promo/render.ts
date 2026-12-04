@@ -24,7 +24,7 @@ if (!fs.existsSync(CFT))
     `no Chrome for Testing at ${CFT}; set PROMO_CHROME to an unbranded Chrome binary`,
   );
 const dir = import.meta.dir;
-const prof = `/tmp/codecast-promo-prof-${Date.now()}`;
+const prof = `/tmp/swarm-promo-prof-${Date.now()}`;
 const chrome = spawn(
   CFT,
   [

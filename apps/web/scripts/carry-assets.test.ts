@@ -40,7 +40,7 @@ describe("carry-assets (ct-92522)", () => {
   test("copies the live build's chunk graph into the new build, keeping the new build's own files", async () => {
     writeFileSync(join(dir, "shared-BBBBBBBB.js"), "new build");
     const r = await carryAssets({
-      origin: "https://codecast.sh",
+      origin: "https://swarm.littlebird.ai",
       assetsDir: dir,
       fetchImpl,
     });

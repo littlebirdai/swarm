@@ -3,7 +3,7 @@
 // per source (git_root, then project_path) inside a single mutation execution,
 // which Convex rejects ("only a single paginated query in each function"), so
 // delete-by-path threw for any conversation that wasn't matched by the very
-// first git_root page. Discovered by `cast doctor`'s cleanup verification: its
+// first git_root page. Discovered by `swarm doctor`'s cleanup verification: its
 // scratch project has no git repo, so the git_root range was empty and the
 // second paginate call blew up — leaving the self-test conversation behind.
 
@@ -54,7 +54,7 @@ async function scan(
 
 describe("scanConversationsForPath", () => {
   test("finds a project_path-only conversation (the case the paginate version threw on)", async () => {
-    const path = "/home/u/.codecast/doctor/e2e-x";
+    const path = "/home/u/.swarm/doctor/e2e-x";
     const {
       t,
       user,

@@ -3,9 +3,9 @@
 // "this button" instead of reading a bug report about it.
 //
 // It is a RECORDING CALL (transcripts.ts: a `rec:` key, a short id, a page,
-// `cast call`), whose one file is a `call_recordings` row of kind "screen" in
+// `swarm call`), whose one file is a `call_recordings` row of kind "screen" in
 // the private call-recordings bucket. Everything a huddle's screen share has
-// therefore applies unchanged: `cast call snap cl-N:3` cuts the frame at a
+// therefore applies unchanged: `swarm call snap cl-N:3` cuts the frame at a
 // line, the call page plays the video beside its transcript, delete and share
 // go through the same rules. The only new parts live here:
 //
@@ -111,7 +111,7 @@ export const begin = mutation({
   },
 });
 
-/** The CLI's twin (`cast send --recording`, /cli/screen-recordings/begin). */
+/** The CLI's twin (`swarm send --recording`, /cli/screen-recordings/begin). */
 export const cliBegin = mutation({
   args: { api_token: v.string(), ...BEGIN_ARGS },
   handler: async (ctx, { api_token, ...args }): Promise<Begun> => {

@@ -7,7 +7,7 @@ import { replaceGlobals } from "../../test-helpers/globals";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/tasks",
+  url: "https://swarm.littlebird.ai/tasks",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

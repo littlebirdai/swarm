@@ -117,7 +117,7 @@ test("the picker skips repos already shared with this team, empty ones and agent
         repo("/a/app", 3, 9, TEAM),
         repo("/a/none", 2, 0),
         repo("/w/wf_ab12/x", 5, 9),
-        repo("/r/.codecast/wt", 5, 9),
+        repo("/r/.swarm/wt", 5, 9),
       ],
       TEAM,
     ),

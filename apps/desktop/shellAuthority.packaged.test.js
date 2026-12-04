@@ -16,7 +16,7 @@ test(
   "packaged shell contains foreign navigation and exposes no bridge to foreign documents or frames",
   { skip: process.platform !== "darwin", timeout: 90_000 },
   async () => {
-    const dir = mkdtempSync(join(tmpdir(), "codecast-authority-package-"));
+    const dir = mkdtempSync(join(tmpdir(), "swarm-authority-package-"));
     const app = join(dir, "Fixture.app");
     cpSync(resolve(require("electron"), "../../.."), app, {
       recursive: true,
@@ -40,7 +40,7 @@ test(
     writeFileSync(
       join(source, "package.json"),
       JSON.stringify({
-        name: "codecast-authority-fixture",
+        name: "swarm-authority-fixture",
         version: "1.0.0",
         main: "main.js",
       }),
@@ -60,7 +60,7 @@ server.listen(0,'127.0.0.1',()=>app.whenReady().then(async()=>{
  try {
   const base='http://127.0.0.1:'+server.address().port;
   const foreign='http://localhost:'+server.address().port;
-  process.env.CODECAST_URL=base;
+  process.env.SWARM_URL=base;
   const external=[];let calls=0;let sources=0;
   const policy=createShellAuthority({ipcMain,origins:()=>[base],openExternal:u=>external.push(u)});
   policy.ipc.handle('voice-command',()=>{calls++;return true;});
@@ -68,10 +68,10 @@ server.listen(0,'127.0.0.1',()=>app.whenReady().then(async()=>{
   const win=policy.register(new BrowserWindow({show:false,webPreferences:{preload:${JSON.stringify(preload)},sandbox:false,contextIsolation:true,nodeIntegration:false}}));
   const errors=[];win.webContents.on('preload-error',(_e,_p,e)=>errors.push(e.message));
   await win.loadURL(base);
-  const first=await win.webContents.executeJavaScript('(async()=>({bridge:typeof __CODECAST_ELECTRON__,command:await __CODECAST_ELECTRON__.voiceCommand("fixture",[])}))()');
+  const first=await win.webContents.executeJavaScript('(async()=>({bridge:typeof __SWARM_ELECTRON__,command:await __SWARM_ELECTRON__.voiceCommand("fixture",[])}))()');
   const child=await win.webContents.executeJavaScript('new Promise(resolve=>{const f=document.createElement("iframe");f.allow="camera";f.src='+JSON.stringify(foreign)+';f.onload=()=>resolve(true);document.body.append(f)})');
   const frame=win.webContents.mainFrame.frames[0];
-  const iframeBridge=await frame.executeJavaScript('typeof window.__CODECAST_ELECTRON__');
+  const iframeBridge=await frame.executeJavaScript('typeof window.__SWARM_ELECTRON__');
   const permissionChecks=[];
   win.webContents.session.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
   win.webContents.session.setPermissionCheckHandler((wc,permission,origin,details)=>{
@@ -90,7 +90,7 @@ server.listen(0,'127.0.0.1',()=>app.whenReady().then(async()=>{
   const allowed=callbacks.check(win.webContents,'media',base,{isMainFrame:true,requestingUrl:base});
   const foreignPermission=callbacks.check(win.webContents,'clipboard-read',foreign,{isMainFrame:false,requestingUrl:foreign});
   await win.loadURL(foreign);
-  const foreignBridge=await win.webContents.executeJavaScript('typeof window.__CODECAST_ELECTRON__');
+  const foreignBridge=await win.webContents.executeJavaScript('typeof window.__SWARM_ELECTRON__');
   const lateAdmission=policy.admits({sender:win.webContents,senderFrame:win.webContents.mainFrame});
   process.stdout.write('AUTHORITY '+JSON.stringify({packaged:app.isPackaged,first,iframeBridge,permissionChecks,afterClick,base,external,errors,calls,sources,denied,allowed,foreignPermission,foreignBridge,lateAdmission})+'\\n');
   win.destroy();server.close();app.exit(0);

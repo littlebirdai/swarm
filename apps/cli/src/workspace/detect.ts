@@ -3,7 +3,7 @@
  *
  * Returns a partial WorkspaceManifest based on lockfiles, manifests, and
  * conventional files. The manifest resolver merges this with the user's
- * .codecast/workspace.toml (if any) — explicit overrides always win.
+ * .swarm/workspace.toml (if any) — explicit overrides always win.
  *
  * Design rule: detection only sets fields it has high confidence in.
  *   - `install` from lockfile (very high confidence)
@@ -258,7 +258,7 @@ function detectWebApp(repoRoot: string): string | null {
 }
 
 /**
- * The web app's dev server as a service `cast dev` can start: its package's
+ * The web app's dev server as a service `swarm dev` can start: its package's
  * `dev` script, given the workspace's web port. Every framework detectWebApp
  * knows accepts `--port`, and each package manager below forwards trailing
  * arguments to the script (npm needs the `--`).

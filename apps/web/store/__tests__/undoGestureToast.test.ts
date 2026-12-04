@@ -14,7 +14,7 @@ import {
 } from "@platform/engine";
 import { useInboxStore } from "../inboxStore";
 import {
-  CODECAST_UNDO_NOTIFIER,
+  SWARM_UNDO_NOTIFIER,
   gestureToast,
   undoEntryToastId,
 } from "../undoStack";
@@ -36,7 +36,7 @@ beforeAll(() => s()._setDispatch(async () => null, { owner }));
 afterAll(() => s()._clearDispatch(owner));
 beforeEach(() => {
   // Another file in the same run may have installed its own notifier.
-  setUndoNotifier(CODECAST_UNDO_NOTIFIER);
+  setUndoNotifier(SWARM_UNDO_NOTIFIER);
   _resetUndoStacks();
   useInboxStore.setState({
     pending: {},

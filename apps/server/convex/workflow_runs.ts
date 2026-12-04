@@ -1080,7 +1080,7 @@ export function runOver(run: {
 
 // LE1.4: why a task may not get a new run now, or null when it may. The
 // task's bound run is the one that speaks for it; a second attempt waits for
-// it to end, unless the caller forces it (`cast workflow run --force`).
+// it to end, unless the caller forces it (`swarm workflow run --force`).
 export async function liveRunRefusal(
   ctx: Ctx,
   task: any,
@@ -1242,7 +1242,7 @@ export async function createRunCore(
 }
 
 // A run started from outside any session (a product's own planner calling
-// `cast workflow run --detach`) runs as the lead of its cause's project, the
+// `swarm workflow run --detach`) runs as the lead of its cause's project, the
 // way the sweep's runs do (orgLine.startLineRun): its gates climb that role's
 // ladder to the person who answers for the project (line-profile.md LP6).
 // Without it the card asks nobody.
@@ -1271,12 +1271,12 @@ export const createFromCli = mutation({
     spawner_session: v.optional(v.string()),
     force: v.optional(v.boolean()),
     // Execute on this machine's daemon instead of in the calling process
-    // (`cast workflow run --detach`), so a caller that cannot wait (a backend
+    // (`swarm workflow run --detach`), so a caller that cannot wait (a backend
     // over a remote exec) still starts a full run. `run_on_device` is the
     // caller's own device id, so no other machine of the account takes it.
     detach: v.optional(v.boolean()),
     run_on_device: v.optional(v.string()),
-    // `cast flow run --device` (ct-98920): the whole run goes to this machine of the caller's, in its checkout of
+    // `swarm flow run --device` (ct-98920): the whole run goes to this machine of the caller's, in its checkout of
     // `place_origin` (lib/runDevicePlace), and `placed_change` is the change that machine fetches and freezes there
     // (cli workflow/placedChange.ts). Refused, never moved elsewhere, when the machine is not the caller's or is offline.
     place_device: v.optional(v.string()),
@@ -1338,7 +1338,7 @@ export const createFromCli = mutation({
     let workflowName = args.workflow_name;
     // A line run the daemon executes takes the problem's line version
     // (workflows.lineRouteFor); a run in the calling process runs the graph
-    // that process already chose (cast workflow run asks for the version first).
+    // that process already chose (swarm workflow run asks for the version first).
     const route =
       args.detach && isLineRunSlug(args.workflow_name)
         ? await lineRouteFor(ctx, userId, taskRow)
@@ -2540,7 +2540,7 @@ async function runMachine(ctx: Ctx, run: any): Promise<string | undefined> {
 }
 
 // A run whose runner died continues where it stands (cli runResume.ts): its
-// machine's daemon runs `cast workflow run-daemon`, which resumes a mid-run
+// machine's daemon runs `swarm workflow run-daemon`, which resumes a mid-run
 // row, keeping every station's work and every gate's answer. The run's owner
 // asks, like cancel.
 export async function resumeRunCore(
@@ -2624,7 +2624,7 @@ export async function resumeRunAt(
 }
 
 /**
- * `cast workflow reask`: the decision a run put to a person is asked again by the stations as they are now. The run
+ * `swarm workflow reask`: the decision a run put to a person is asked again by the stations as they are now. The run
  * waits at a gate, or it failed while standing at one (its question went with it). It picks up at `at`, else at the
  * station that asks the gate (`asker`, read from the graph by the CLI, which also stops the old runner), else at the
  * gate itself; the old decision is withdrawn once the run no longer waits on it, so it reads as replaced and the
@@ -2649,7 +2649,7 @@ export async function reaskRunCore(
     );
   if (task && (await trialProjectOf(ctx, task)))
     throw new ConvexError(
-      `${task.short_id} is a trial problem: cast flow trial rerun ${task.short_id} --reask asks it again under the trial's budget`,
+      `${task.short_id} is a trial problem: swarm flow trial rerun ${task.short_id} --reask asks it again under the trial's budget`,
     );
   const wf = await runWorkflowOf(ctx, run);
   const isGate = (id?: string) =>
@@ -2790,7 +2790,7 @@ export const cancel = mutation({
   },
 });
 
-// `cast workflow cancel <ct-N|run>` through /cli/workflow-runs/cancel: the
+// `swarm workflow cancel <ct-N|run>` through /cli/workflow-runs/cancel: the
 // same stop a person makes from the run's page.
 export const cancelFromCli = mutation({
   args: { api_token: v.string(), run_id: v.id("workflow_runs") },
@@ -3056,7 +3056,7 @@ export const listRuns = query({
   },
 });
 
-// `cast workflow runs [--task|--plan]` (the-line.md L10) through /cli/workflow-runs/list.
+// `swarm workflow runs [--task|--plan]` (the-line.md L10) through /cli/workflow-runs/list.
 export const listRunsFromCli = query({
   args: {
     api_token: v.string(),

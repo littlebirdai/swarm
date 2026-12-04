@@ -1,8 +1,8 @@
 import { captureError } from "@swarm/analytics/track";
 import { isAgentDrivenTab } from "./desktopHandoff";
 
-export const AGENT_ALERTS_OVERRIDE = "codecast-agent-alerts";
-const CLAIMS_KEY = "codecast-notification-claims";
+export const AGENT_ALERTS_OVERRIDE = "swarm-agent-alerts";
+const CLAIMS_KEY = "swarm-notification-claims";
 
 export function reportAlertError(error: Error): void {
   captureError(error);
@@ -136,7 +136,7 @@ export function deliverAlert(
 // hold on a Web Lock named for the entity on its screen while it has focus;
 // asking for that name exclusively without waiting fails while any tab holds
 // it. (The desktop shell sees its windows itself and decides banners there.)
-const FOCUS_LOCK = "codecast-focused-view:";
+const FOCUS_LOCK = "swarm-focused-view:";
 let resyncFocusHold: () => void = () => {};
 
 /** Hold the lock for `view()` (an entity, notificationGate's `bannerEntity`)

@@ -38,16 +38,16 @@ describe("projectVault", () => {
       expect(projectVault(path.join(repo, "packages", "web"))).toBeNull();
 
       // A manifest above the repo root never applies to it.
-      fs.mkdirSync(path.join(root, ".codecast"));
+      fs.mkdirSync(path.join(root, ".swarm"));
       fs.writeFileSync(
-        path.join(root, ".codecast", "workspace.toml"),
+        path.join(root, ".swarm", "workspace.toml"),
         `[vault]\nX = "outer"\n`,
       );
       expect(projectVault(path.join(repo, "packages", "web"))).toBeNull();
 
-      fs.mkdirSync(path.join(repo, ".codecast"));
+      fs.mkdirSync(path.join(repo, ".swarm"));
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "stripe-test"\n`,
       );
       expect(projectVault(path.join(repo, "packages", "web"))).toEqual({
@@ -55,7 +55,7 @@ describe("projectVault", () => {
       });
 
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "Stripe"\n`,
       );
       expect(() => projectVault(repo)).toThrow(
@@ -69,9 +69,9 @@ describe("projectVault", () => {
   test("an empty [vault] maps nothing", () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), "vault-project-"));
     try {
-      fs.mkdirSync(path.join(repo, ".codecast"));
+      fs.mkdirSync(path.join(repo, ".swarm"));
       fs.writeFileSync(
-        path.join(repo, ".codecast", "workspace.toml"),
+        path.join(repo, ".swarm", "workspace.toml"),
         `[vault]\n`,
       );
       expect(projectVault(repo)).toBeNull();
@@ -105,19 +105,19 @@ describe("planProjectRead", () => {
         envVar: "DATABASE_URL",
         secret: "staging-db",
         required: true,
-        line: "DATABASE_URL: staging-db (sec-4) is requested and has no value yet. Fill it on the Vault page or with cast vault fill staging-db",
+        line: "DATABASE_URL: staging-db (sec-4) is requested and has no value yet. Fill it on the Vault page or with swarm vault fill staging-db",
       },
       {
         envVar: "SA_FILE",
         secret: "gcp-sa",
         required: false,
-        line: "SA_FILE: gcp-sa is a file secret; only cast vault run puts it in a temp file",
+        line: "SA_FILE: gcp-sa is a file secret; only swarm vault run puts it in a temp file",
       },
       {
         envVar: "OPENAI_API_KEY",
         secret: "openai",
         required: false,
-        line: 'OPENAI_API_KEY: no secret openai in your Vault. Ask for it: cast vault request openai --env OPENAI_API_KEY --why "<task>"',
+        line: 'OPENAI_API_KEY: no secret openai in your Vault. Ask for it: swarm vault request openai --env OPENAI_API_KEY --why "<task>"',
       },
     ]);
   });
@@ -135,7 +135,7 @@ describe("planProjectRead", () => {
     // A [vault] line cannot hold a short id, so the fix is a rename; and it stops the command even when not required.
     expect(plain.gaps[0]!).toMatchObject({
       required: true,
-      line: "STRIPE_SECRET_KEY: stripe-test is in 2 workspaces (sec-3 personal, sec-4 team): rename one of them (cast vault ls shows both), since this names a secret only by name",
+      line: "STRIPE_SECRET_KEY: stripe-test is in 2 workspaces (sec-3 personal, sec-4 team): rename one of them (swarm vault ls shows both), since this names a secret only by name",
     });
     // The team repo means the team's row, which is still a request: never the person's own key.
     expect(planProjectRead(map, both, "team:t1").gaps[0]!.line).toMatch(
@@ -144,7 +144,7 @@ describe("planProjectRead", () => {
     expect(planProjectRead(map, both, "user:u1").read).toEqual(["stripe-test"]);
   });
 
-  test("with files (cast vault run) a ready file secret is read, not a gap", () => {
+  test("with files (swarm vault run) a ready file secret is read, not a gap", () => {
     const plan = planProjectRead(
       { SA_FILE: { secret: "gcp-sa", required: false } },
       [meta("gcp-sa", "file")],

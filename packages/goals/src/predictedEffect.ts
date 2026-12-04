@@ -126,7 +126,7 @@ export function parsePrediction(
   const kind = targetKind(ref.toLowerCase());
   if (!kind)
     return {
-      error: `"${ref}" is not a place an effect is read: a goal metric (in-N:key), a metric series (mw-N) or an environment (env:<product>/<name>), from cast goals --brief`,
+      error: `"${ref}" is not a place an effect is read: a goal metric (in-N:key), a metric series (mw-N) or an environment (env:<product>/<name>), from swarm goals --brief`,
     };
   const size = Number(num);
   if (!(size > 0))

@@ -295,7 +295,7 @@ describe("validation", () => {
     expect(
       ambiguousSecretName("foo", [rows[0], rows[1]], { byNameOnly: true }),
     ).toBe(
-      "foo is in 2 workspaces (sec-1 personal, sec-2 team): rename one of them (cast vault ls shows both), since this names a secret only by name",
+      "foo is in 2 workspaces (sec-1 personal, sec-2 team): rename one of them (swarm vault ls shows both), since this names a secret only by name",
     );
   });
 

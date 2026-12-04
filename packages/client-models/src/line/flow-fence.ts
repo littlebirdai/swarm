@@ -7,7 +7,7 @@ import { asEdit } from "@swarm/line/flow-edit-fence";
 
 export const FLOW_FENCE_LANG = "flow";
 
-/** `edit`: what `cast flow edit` made (pipeline.md PL5); `pipeline`: a repository's pipeline, `owner/repo` (PL6). */
+/** `edit`: what `swarm flow edit` made (pipeline.md PL5); `pipeline`: a repository's pipeline, `owner/repo` (PL6). */
 export type FlowFenceSpec = {
   flow: string | null;
   run: string | null;

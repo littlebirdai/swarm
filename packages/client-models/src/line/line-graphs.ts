@@ -35,16 +35,16 @@ export type GraphRun = {
 };
 
 /** codecast's own line: the shipped graph, a project's customized copy of it, or a repo's copy. */
-export const CODECAST_LINE = DEFAULT_LINE_SLUG;
+export const SWARM_LINE = DEFAULT_LINE_SLUG;
 
 /** The graph a run ran exactly: its workflow slug, else its name. One process can have several of these (a trial, a second round). */
 export function graphVersionOf(
   run: Pick<GraphRun, "workflow_slug" | "workflow_name">,
 ): string {
   return (
-    (run.workflow_slug || run.workflow_name || CODECAST_LINE)
+    (run.workflow_slug || run.workflow_name || SWARM_LINE)
       .trim()
-      .toLowerCase() || CODECAST_LINE
+      .toLowerCase() || SWARM_LINE
   );
 }
 
@@ -60,8 +60,8 @@ const VERSION_WORD = /^(trial|r\d+|v\d+|round\d*|copy|test)$/;
  * ("agentwatch-judge"), drawn with its own steps.
  */
 export function processKeyOf(version: string): string {
-  const v = version.trim().toLowerCase() || CODECAST_LINE;
-  if (isCodecastLine(v)) return CODECAST_LINE;
+  const v = version.trim().toLowerCase() || SWARM_LINE;
+  if (isCodecastLine(v)) return SWARM_LINE;
   const [first, ...rest] = v.split(/[-_\s]+/);
   if (!rest.length || !knownName(first)) return v;
   const route = rest.filter((w) => !VERSION_WORD.test(w));
@@ -77,9 +77,7 @@ export function graphKeyOf(
 
 /** Whether a graph key is codecast's line in one of its forms. */
 export const isCodecastLine = (key: string) =>
-  key === CODECAST_LINE ||
-  isRepoLineSlug(key) ||
-  key.startsWith(`${CODECAST_LINE}-`);
+  key === SWARM_LINE || isRepoLineSlug(key) || key.startsWith(`${SWARM_LINE}-`);
 
 /** A graph's name as a reader says it. */
 export function graphTitle(
@@ -89,9 +87,9 @@ export function graphTitle(
 ): string {
   // A flow that names itself (the graph's `label`) reads as written.
   if (label?.trim()) return label.trim();
-  if (key === CODECAST_LINE) return DEFAULT_STEPS_LABEL;
+  if (key === SWARM_LINE) return DEFAULT_STEPS_LABEL;
   if (isRepoLineSlug(key)) return "This repo's own steps";
-  if (key.startsWith(`${CODECAST_LINE}-`))
+  if (key.startsWith(`${SWARM_LINE}-`))
     return `${DEFAULT_STEPS_LABEL}, customized`;
   // A process is named for itself, never for the version its newest run happened to run.
   const version = name?.trim().toLowerCase().replace(/\s+/g, "-");
@@ -272,7 +270,7 @@ export function processIndex(
   const fallback =
     graphPickOrder(
       [...overall.keys()].map((key) => ({ key, title: graphTitle(key) })),
-    )[0]?.key ?? CODECAST_LINE;
+    )[0]?.key ?? SWARM_LINE;
   const project = (id: string | null | undefined) =>
     (id ? ofProject.get(id) : undefined) ?? fallback;
   return {
@@ -374,7 +372,7 @@ export function pickGraph(
     const key = want ? processKeyOf(want) : null;
     if (key && graphs.some((g) => g.key === key)) return key;
   }
-  return graphPickOrder(graphs)[0]?.key ?? CODECAST_LINE;
+  return graphPickOrder(graphs)[0]?.key ?? SWARM_LINE;
 }
 
 // ── a graph that is not codecast's line, ready for the map ───────────────────

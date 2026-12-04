@@ -154,7 +154,7 @@ async function pushMain(
     t.commits.push({
       _id,
       sha: sha(r.n),
-      message: `change ${r.n}\n\nCodecast-Session: ${r.conv ?? ""}`,
+      message: `change ${r.n}\n\nSwarm-Session: ${r.conv ?? ""}`,
       author_name: "Ana",
       author_email: "a@x",
       timestamp: at,
@@ -288,7 +288,7 @@ describe("the waiting queue (DP12)", () => {
       target: "backend",
       sha: sha(1),
       repository: REPO,
-      source: "cast ship mark",
+      source: "swarm ship mark",
       at: NOW - 9_000,
     });
     await pushMain(
@@ -578,7 +578,7 @@ describe("recording every way a target goes live (DP11)", () => {
       status: "live",
       sha: sha(3),
       dirty: 2,
-      source: "cast ship checkout",
+      source: "swarm ship checkout",
       ship_pass_id: t.ship_passes[0]._id,
     });
     expect(t.ship_passes[0]).toMatchObject({
@@ -701,7 +701,7 @@ describe("recording every way a target goes live (DP11)", () => {
       target: "backend",
       sha: sha(2),
       repository: REPO,
-      source: "cast ship mark",
+      source: "swarm ship mark",
       deploy: asked.short_id,
       dirty: 1,
       at: NOW,
@@ -1069,7 +1069,7 @@ describe("a repository GitHub does not report", () => {
     const { t, ctx } = await published();
     const c = (n: number, files: string[], conv?: string) => ({
       sha: sha(n),
-      message: `change ${n}${conv ? `\n\nCodecast-Session: ${conv}` : ""}`,
+      message: `change ${n}${conv ? `\n\nSwarm-Session: ${conv}` : ""}`,
       author_name: "Ana",
       author_email: "a@x",
       at: NOW - 10_000 + n,

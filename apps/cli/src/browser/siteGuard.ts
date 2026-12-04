@@ -1,7 +1,7 @@
 /**
  * The two site-policy hooks every browser driver path calls.
  *
- * `cast browser` can drive Chrome through more than one engine (the built-in
+ * `swarm browser` can drive Chrome through more than one engine (the built-in
  * CDP driver, the agent-browser engine, the extension bridge). The allowlist
  * and the audit trail must behave identically on all of them, so the decision
  * lives here and each driver adds exactly two calls:
@@ -66,9 +66,9 @@ const DEV_WEB_HOSTS = new Set(["localhost:3200", "127.0.0.1:3200"]);
 /** Where codecast's own web app answers: the public app, the local proxy, the dev server, and the web_url this machine is configured with. */
 function codecastHosts(): Set<string> {
   const hosts = new Set([
-    "codecast.sh",
-    "www.codecast.sh",
-    "local.codecast.sh",
+    "swarm.littlebird.ai",
+    "www.swarm.littlebird.ai",
+    "local.swarm.littlebird.ai",
     ...DEV_WEB_HOSTS,
   ]);
   for (const base of [DEFAULT_WEB_URL, webBaseUrl()]) {
@@ -106,7 +106,7 @@ export function vaultPageRefusal(
     return null;
   return {
     message: `refusing to open ${u.origin}/vault: only a person uses the Vault page`,
-    hint: "Read a secret with cast vault get or run, and ask for a missing one with cast vault request. To check the Vault page itself, open http://localhost:3200/vault: the dev server shows an agent's tab a sample Vault. An old /vault?f= Files link opens as /files.",
+    hint: "Read a secret with swarm vault get or run, and ask for a missing one with swarm vault request. To check the Vault page itself, open http://localhost:3200/vault: the dev server shows an agent's tab a sample Vault. An old /vault?f= Files link opens as /files.",
   };
 }
 
@@ -303,19 +303,19 @@ export function signInLandingNote(
   const host = signInHost(url);
   if (!host) return null;
   if (o.real) {
-    return `landed on a sign-in page (${host}) in the human's own Chrome: they are signed out of this site there. ${VAULT_SIGN_IN} Otherwise the sign-in is theirs: \`cast browser handoff "Sign in to ${host}"\` and continue in this same tab when it wakes you. Never type a credential as an argument, copy cookies or move to another browser.`;
+    return `landed on a sign-in page (${host}) in the human's own Chrome: they are signed out of this site there. ${VAULT_SIGN_IN} Otherwise the sign-in is theirs: \`swarm browser handoff "Sign in to ${host}"\` and continue in this same tab when it wakes you. Never type a credential as an argument, copy cookies or move to another browser.`;
   }
   const why = keepsOwn(host)
     ? "the agent browser keeps its own login for this site (never copied from your Chrome — a shared one signs both out; Chrome normally signs it in from your account on launch)"
     : "your Chrome's cookies for it were carried, so this site keeps its session elsewhere or you are signed out there too";
   const fix = o.realHint ? ` Or ${o.realHint}` : "";
-  return `landed on a sign-in page (${host}) — ${why}. ${VAULT_SIGN_IN} Otherwise run \`cast browser login\` yourself now: it brings this tab to the front for the human and waits while they sign in. Report blocked only if it times out.${fix}`;
+  return `landed on a sign-in page (${host}) — ${why}. ${VAULT_SIGN_IN} Otherwise run \`swarm browser login\` yourself now: it brings this tab to the front for the human and waits while they sign in. Report blocked only if it times out.${fix}`;
 }
 
 /** Signing in from the Vault: the one way an agent types a person's credentials (secretInput.ts). */
 const VAULT_SIGN_IN =
-  "If the Vault holds a login for this site (`cast vault ls <site> --kind login`), sign in with it: " +
-  "`cast browser fill <user field> --vault <name>/username`, then `cast browser fill <password field> --vault <name> --submit`; " +
+  "If the Vault holds a login for this site (`swarm vault ls <site> --kind login`), sign in with it: " +
+  "`swarm browser fill <user field> --vault <name>/username`, then `swarm browser fill <password field> --vault <name> --submit`; " +
   "a 2FA code goes in with `--vault <name>/otp`, or read the texted code with `imsg` and type it.";
 
 // ---------------------------------------------------------------------------
@@ -369,7 +369,7 @@ export function vaultJarRefusal(
   return {
     message: `refusing to read ${read === "jar" ? "the browser's cookies" : `storage on ${host}`}: Ask first sign-in ${held.map((m) => m.name).join(", ")} is in the agent browser and this session has no approval for it`,
     hint: site
-      ? `cast browser open https://${site} asks a person to approve this session.`
+      ? `swarm browser open https://${site} asks a person to approve this session.`
       : "A person approves this session's read when it opens the site.",
   };
 }

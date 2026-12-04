@@ -163,7 +163,7 @@ export async function triggerSourceName(
     .map((s: Doc<"event_sources">) => `${s.name} (${s.short_id})`)
     .join(", ");
   throw new Error(
-    `No source "${ref.trim()}" in this trigger's workspace. ${list ? `Known: ${list}` : "It has none yet: cast sources add"}`,
+    `No source "${ref.trim()}" in this trigger's workspace. ${list ? `Known: ${list}` : "It has none yet: swarm sources add"}`,
   );
 }
 
@@ -408,7 +408,7 @@ export const updateSource = mutation({
     if (args.config) {
       const configProblem = sourceConfigProblem(row.provider, args.config);
       if (configProblem) invalidScope(configProblem);
-      // A setting not named stays as it was (`cast sources set` names one at a time).
+      // A setting not named stays as it was (`swarm sources set` names one at a time).
       patch.config = { ...row.config, ...args.config };
       // Keep applies to the bodies the source already has, not only the next ones (moments.keepBodies).
       if (
@@ -1011,7 +1011,7 @@ export const groupTransitions = query({
   },
 });
 
-/** The transitions across a workspace's sources, newest first (the Ops timeline, `cast events ls`). */
+/** The transitions across a workspace's sources, newest first (the Ops timeline, `swarm events ls`). */
 export const listEvents = query({
   args: {
     ...scopeArgs,
@@ -1389,7 +1389,7 @@ export interface CiRun {
  * The team workspace's github-ci source, created the first time CI reports
  * there, so nobody has to add it. Its owner (the filer of any promotion, X6)
  * is the team's earliest admin; it promotes nothing until a person turns that
- * on with `cast sources update`. A person's own source already holding the
+ * on with `swarm sources update`. A person's own source already holding the
  * name keeps it, and CI then files nowhere.
  */
 async function githubCiSource(

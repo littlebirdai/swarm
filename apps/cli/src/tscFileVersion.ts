@@ -1,4 +1,4 @@
-// The version tsc records for a file in its build info, computed from the bytes on disk, so `cast check` (check.ts)
+// The version tsc records for a file in its build info, computed from the bytes on disk, so `swarm check` (check.ts)
 // can tell whether a pass checked the files as they are now.
 import { createHash } from "node:crypto";
 

@@ -3,7 +3,7 @@ import { tallyInboxRows } from "./cliInbox";
 import { computeInboxSessions } from "./lib/inboxCompute";
 import { makeFakeDb } from "./testDb";
 
-// `cast sessions <id>` naming a subagent threw "tallyInboxRows: row … is not
+// `swarm sessions <id>` naming a subagent threw "tallyInboxRows: row … is not
 // stamped with a projection" and took down the whole inbox (ct-49761).
 //
 // One emission, no stamp. computeInboxSessions stamped the projection onto the
@@ -88,7 +88,7 @@ describe("every emitted inbox row carries the projection stamp", () => {
     expect(sub.work_state).toBeUndefined();
   });
 
-  test("`cast sessions <subagent-id>` tallies instead of throwing", async () => {
+  test("`swarm sessions <subagent-id>` tallies instead of throwing", async () => {
     const { sessions } = await run(fixtures());
     const { counts, rows } = tallyInboxRows(sessions, {
       showAll: true,

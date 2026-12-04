@@ -50,7 +50,7 @@ describe("expectations surface", () => {
 
   test("the briefing is the routine prompt filled for the project, then the harness note", () => {
     const text = briefing(infra.snapshot);
-    expect(text).toContain("cast expectations show --project\npj-41 --json");
+    expect(text).toContain("swarm expectations show --project\npj-41 --json");
     expect(text).not.toContain("{{");
     expect(text).toContain(
       "Write the proposal to proposal.md in the current directory",

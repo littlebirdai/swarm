@@ -46,10 +46,10 @@ beforeEach(() => {
     path.join(codexHome, "auth.json"),
     JSON.stringify({ tokens: { access_token: "tok", account_id: "acct-1" } }),
   );
-  for (const key of ["HOME", "CODECAST_DIR"]) prevEnv[key] = process.env[key];
+  for (const key of ["HOME", "SWARM_DIR"]) prevEnv[key] = process.env[key];
   process.env.HOME = sandbox;
-  process.env.CODECAST_DIR = path.join(sandbox, ".codecast");
-  fs.mkdirSync(process.env.CODECAST_DIR, { recursive: true });
+  process.env.SWARM_DIR = path.join(sandbox, ".swarm");
+  fs.mkdirSync(process.env.SWARM_DIR, { recursive: true });
 });
 
 afterEach(() => {
@@ -620,7 +620,7 @@ describe("two processes redeeming the same offer", () => {
           {
             env: {
               ...process.env,
-              CODECAST_DIR: process.env.CODECAST_DIR,
+              SWARM_DIR: process.env.SWARM_DIR,
               HOME: sandbox,
             },
           },

@@ -26,7 +26,7 @@ public enum WindowReadDiagnosis {
         if errors.contains(apiDisabled) {
             return Verdict(
                 code: .permissionDenied,
-                message: "macOS refused codecast computer's reads of '\(appName)' for \(waitedMs)ms\(detail) although the grant reads as given. Toggle codecast computer off and on again under Accessibility in System Settings."
+                message: "macOS refused swarm computer's reads of '\(appName)' for \(waitedMs)ms\(detail) although the grant reads as given. Toggle swarm computer off and on again under Accessibility in System Settings."
             )
         }
         if errors.contains(cannotComplete) {

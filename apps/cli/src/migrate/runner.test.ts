@@ -44,7 +44,7 @@ describe("migrateRow — a session to the cloud", () => {
         project_path: "/home/ubuntu/work/a",
         git_root: "/home/ubuntu/work/a",
         verification: "heads match",
-        source_path: "/Users/me/src/repo/.codecast/worktrees/a",
+        source_path: "/Users/me/src/repo/.swarm/worktrees/a",
       },
     ]);
     expect(w.calls.find((c) => c[0] === "confirm")).toEqual([
@@ -381,7 +381,7 @@ describe("migrateRow — a session back to the laptop", () => {
           owner_label: "Linux box",
           to_device_id: "laptop",
           to_label: "MacBook",
-          project_path: "/home/ubuntu/work/repo/.codecast/worktrees/a",
+          project_path: "/home/ubuntu/work/repo/.swarm/worktrees/a",
           agent_status: "idle",
         }),
       },
@@ -415,8 +415,8 @@ describe("migrateRow — a session back to the laptop", () => {
       "box",
     ]);
     expect(w.calls.find((c) => c[0] === "finish")?.[2]).toMatchObject({
-      project_path: "/Users/me/src/repo/.codecast/worktrees/a",
-      source_path: "/home/ubuntu/work/repo/.codecast/worktrees/a",
+      project_path: "/Users/me/src/repo/.swarm/worktrees/a",
+      source_path: "/home/ubuntu/work/repo/.swarm/worktrees/a",
     });
   });
 });

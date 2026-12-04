@@ -12,7 +12,7 @@ import { useInboxStore } from "../../../store/inboxStore";
 let pushRole: (role: any) => void;
 let focuses = 0;
 const testWindow = {
-  __CODECAST_ELECTRON__: {
+  __SWARM_ELECTRON__: {
     onWindowRole: (cb: any) => {
       pushRole = cb;
     },
@@ -47,7 +47,7 @@ assert.equal(await focusExistingHuddle(), true);
 useInboxStore.getState().setCallState({ phase: "connected" });
 assert.equal(await focusExistingHuddle(), false);
 (globalThis as any).window = {
-  __CODECAST_ELECTRON__: { isCallPanelWindow: true },
+  __SWARM_ELECTRON__: { isCallPanelWindow: true },
 };
 role(true);
 assert.equal(await focusExistingHuddle(), false);
@@ -59,7 +59,7 @@ assert.equal(await focusExistingHuddle(), false);
 // button dead when the mirror lagged or the call lived in another window.
 const sent: string[] = [];
 (globalThis as any).window = {
-  __CODECAST_ELECTRON__: {
+  __SWARM_ELECTRON__: {
     voiceCommand: async (cmd: string) => {
       sent.push(cmd);
       return true;

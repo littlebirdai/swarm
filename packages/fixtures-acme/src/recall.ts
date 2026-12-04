@@ -43,7 +43,7 @@ const feedItem = (s: TeamSession, now: number) => ({
   owned_by_me: s.who._id === PEOPLE.me._id,
 });
 
-/** The record `cast stable-context` posts at injection: 15 pointers from the team feed. */
+/** The record `swarm stable-context` posts at injection: 15 pointers from the team feed. */
 const STABLE_CONTEXT = (now: number) =>
   JSON.stringify({
     mode: "team",
@@ -75,12 +75,12 @@ export const RECALL_TRANSCRIPT = (now: number) => {
       tool_calls: [
         bash(
           "hero-why-tc1",
-          'cast search "webhook retry backoff"',
+          'swarm search "webhook retry backoff"',
           "Search past sessions",
         ),
         bash(
           "hero-why-tc2",
-          `cast read ${T.backoff.short_id} --ask "Why exponential backoff with jitter for webhook retries?"`,
+          `swarm read ${T.backoff.short_id} --ask "Why exponential backoff with jitter for webhook retries?"`,
           "Ask the session that decided it",
         ),
       ],

@@ -11,7 +11,7 @@ import { isHomeDirectoryPath } from "@swarm/machines/machineSwitch";
  * scans only the project dir for its own cwd and then crashes with
  * "No conversation found with session ID". The previous `cwd.replace(/\//g,"-")`
  * handled "/" but left dots intact, so any cwd containing a dot — notably the
- * `.claude/worktrees/...` paths used by `cast ws`/orchestrate, or `~/.claude`
+ * `.claude/worktrees/...` paths used by `swarm ws`/orchestrate, or `~/.claude`
  * itself — landed in a dir Claude never reads.
  *
  * Verified against Claude 2.1.196:
@@ -81,7 +81,7 @@ const defaultExists = (p: string): boolean => {
 // machine. Used by:
 //   * daemon `start_session` — for messages on conversations created elsewhere
 //     (bot, EC2 host, another laptop)
-//   * `cast fork --resume` — when forking someone else's conversation
+//   * `swarm fork --resume` — when forking someone else's conversation
 //
 // Returns null when no local checkout for the conversation's git remote can be
 // found. Callers MUST NOT silently fall back to $HOME — refuse the operation
@@ -198,7 +198,7 @@ export function resolveLocalRepoPath(input: LocalRepoInput): string | null {
   if (!remotePath) return null;
   if (exists(remotePath)) return remotePath;
 
-  // A torn-down worktree path. `cast ws`, orchestrate, and conductor place
+  // A torn-down worktree path. `swarm ws`, orchestrate, and conductor place
   // worktrees under <repo>/.codecast|.claude|.conductor/...; once destroyed the
   // recorded cwd is gone but the session belongs to the PARENT repo. Resolve to
   // it directly when it still exists. Without this, the leaf walk below reaches
@@ -207,7 +207,7 @@ export function resolveLocalRepoPath(input: LocalRepoInput): string | null {
   // wrong directory, and the project then mislabels as the home dir. Only
   // reached because remotePath itself is already gone (checked above).
   const worktreeParent = remotePath.match(
-    /^(.*?)\/\.(?:claude|codecast|conductor)(?:\/|$)/,
+    /^(.*?)\/\.(?:claude|swarm|codecast|conductor)(?:\/|$)/,
   )?.[1];
   if (
     worktreeParent &&
@@ -286,7 +286,7 @@ export function conventionSeed(
 }
 
 export interface ResumeCwdInput {
-  /** Explicit caller override (e.g. a `cast remote move` worktree path). Wins if it exists. */
+  /** Explicit caller override (e.g. a `swarm remote move` worktree path). Wins if it exists. */
   cwdOverride?: string | null;
   /** The cwd recorded in the session transcript — authoritative for where it ran. */
   recordedCwd?: string | null;

@@ -24,7 +24,7 @@ import { closeDomWindow } from "../../../test-helpers/domGlobals";
 import { evalsFixtureWorld, fixtureWorldNow } from "../__fixtures__/world";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals",
+  url: "https://local.swarm.littlebird.ai/evals",
   pretendToBeVisual: true,
 });
 const restoreGlobals = replaceGlobals({

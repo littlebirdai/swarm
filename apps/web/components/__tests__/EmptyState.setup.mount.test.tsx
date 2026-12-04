@@ -81,7 +81,7 @@ const desktop = (
     running: false,
   },
 ) => {
-  (window as any).__CODECAST_ELECTRON__ = {
+  (window as any).__SWARM_ELECTRON__ = {
     getDaemonSetup: async () => machine,
     runDaemonSetup: async (token: string) => {
       setupTokens.push(token);
@@ -94,7 +94,7 @@ beforeEach(() => {
   document.body.innerHTML = "<div id='root'></div>";
   root = createRoot(document.getElementById("root")!);
   sessionStorage.removeItem(CLI_CONNECTED_KEY);
-  delete (window as any).__CODECAST_ELECTRON__;
+  delete (window as any).__SWARM_ELECTRON__;
   setupResult = { ok: true };
   setupTokens = [];
   tracked.length = 0;

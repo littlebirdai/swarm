@@ -1,5 +1,5 @@
 import os
-HOME_DIR = os.path.join(os.environ.get("CODECAST_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
+HOME_DIR = os.path.join(os.environ.get("SWARM_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
 import json,glob,sys,collections
 tag=sys.argv[1]
 by=collections.defaultdict(list)

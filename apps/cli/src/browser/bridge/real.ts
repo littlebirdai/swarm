@@ -1,5 +1,5 @@
 /**
- * Real-Chrome mode: routing `cast browser` verbs at the user's own Chrome
+ * Real-Chrome mode: routing `swarm browser` verbs at the user's own Chrome
  * through the extension bridge instead of the managed clone.
  *
  * Because the bridge host IS a CDP endpoint, this file holds no transport:
@@ -85,14 +85,14 @@ export const withAdvancedClone = <T>(run: () => T): T =>
  * Which browser a session's ordinary verbs drive. `real` is the human's
  * Chrome and the default; `clone` only ever comes from the advanced scope;
  * `pane` is the desktop app's browser pane opened for this session
- * (desktopPane.ts), chosen with `cast browser target pane`.
+ * (desktopPane.ts), chosen with `swarm browser target pane`.
  */
 export type StickyMode = "real" | "clone" | "pane";
 
 interface RealState {
   /** Real-Chrome target (see protocol.ts targetIdOfTab) each session works in. */
   tabsBySession?: Record<string, string>;
-  /** Sticky `cast browser target <mode>` choices, keyed like tabsBySession. */
+  /** Sticky `swarm browser target <mode>` choices, keyed like tabsBySession. */
   stickyBySession?: Record<string, StickyMode>;
   /** The desktop pane (registry paneId) each session last drove, so a pane
    *  the human closed is reported once as closed rather than as never had. */
@@ -146,7 +146,7 @@ export function setStickyTarget(
   });
 }
 
-/** The choice a session made with `cast browser target`, or null when it never did. */
+/** The choice a session made with `swarm browser target`, or null when it never did. */
 export function explicitTarget(sessionKey: string | null): StickyMode | null {
   return readRealState().stickyBySession?.[keyOf(sessionKey)] ?? null;
 }
@@ -309,7 +309,7 @@ const PROFILE_VERBS = new Set(["sync", "login", "grant"]);
  * with the Codecast extension loaded and paired, so the verb runs through the
  * bridge like it does on a laptop (handoff cards, the session's tab group).
  * Anything that stops that leaves this verb on CDP alone, said once.
- * `CAST_BROWSER_HOST_EXTENSION=0` keeps a host on CDP alone.
+ * `SWARM_BROWSER_HOST_EXTENSION=0` keeps a host on CDP alone.
  */
 export async function prepareHostChrome(
   verb: string,
@@ -317,12 +317,12 @@ export async function prepareHostChrome(
 ): Promise<void> {
   hostChromeLive = false;
   hostChromeReason = null;
-  if (!hostOwnsBrowser() || process.env.CAST_BROWSER_HOST_EXTENSION === "0")
+  if (!hostOwnsBrowser() || process.env.SWARM_BROWSER_HOST_EXTENSION === "0")
     return;
   const { hostExtensionDir, readyHostChrome } =
     await import("../hostExtension.js");
   if (!hostExtensionDir()) {
-    hostChromeReason = "this cast carries no copy of the extension";
+    hostChromeReason = "this swarm carries no copy of the extension";
     return;
   }
   // Cookies and site permissions are the profile's, reached over the host
@@ -380,7 +380,7 @@ export function extensionReady(): boolean {
  * A remote device (a cloud host, a rented Mac) has no human at its screen and
  * no human's Chrome to reach: its browser is the box's own Chrome, painted on
  * the screen the live view and VNC show, with logins carried in by
- * `cast browser sync`. A remote box someone did pair an extension on keeps
+ * `swarm browser sync`. A remote box someone did pair an extension on keeps
  * the ordinary default.
  */
 export function hostOwnsBrowser(): boolean {
@@ -456,12 +456,12 @@ export function isPaneMode(
 export function realModeHint(sessionKey: string | null): string | null {
   if (stickyTarget(sessionKey) === "real") return null;
   if (extensionReady()) {
-    return "your real Chrome is paired and holds this login: `cast browser target real` moves this session there (`open --real <url>` for one verb)";
+    return "your real Chrome is paired and holds this login: `swarm browser target real` moves this session there (`open --real <url>` for one verb)";
   }
   if (extensionPaired()) {
-    return `your real Chrome holds this login, but the codecast extension is not connected right now: open Chrome (or reload the extension), then \`cast browser target real\`. If it is no longer installed, \`cast browser target real\` puts the setup card in front of the person`;
+    return `your real Chrome holds this login, but the codecast extension is not connected right now: open Chrome (or reload the extension), then \`swarm browser target real\`. If it is no longer installed, \`swarm browser target real\` puts the setup card in front of the person`;
   }
-  return `your real Chrome holds this login: \`cast browser target real\` puts the setup card for the Codecast extension in front of the person`;
+  return `your real Chrome holds this login: \`swarm browser target real\` puts the setup card for the Codecast extension in front of the person`;
 }
 
 /**
@@ -788,10 +788,10 @@ export async function requireRealBridge(
   if (!status.extensionConnected) {
     throw new Error(
       (extensionPaired()
-        ? "the cast bridge extension did not connect to this machine's bridge host, after Chrome was started or the extension was woken.\n" +
+        ? "the swarm bridge extension did not connect to this machine's bridge host, after Chrome was started or the extension was woken.\n" +
           "  Chrome's extension system is not answering: reload the extension at chrome://extensions, or restart Chrome.\n" +
           "  (The wake opens the extension's options page as a tab once per outage; it closes itself.)\n"
-        : "the cast bridge extension has not been paired with this machine's bridge host.\n") +
+        : "the swarm bridge extension has not been paired with this machine's bridge host.\n") +
         `  The extension is Codecast (${BRIDGE_STORE_URL}). No separate browser was started.\n` +
         agentSetupLines("browser").join("\n"),
     );
@@ -826,7 +826,7 @@ export function resolveRealTarget(
       );
     if (!match)
       throw new Error(
-        `no real-browser tab matching '${explicit}' — see \`cast browser tabs --real\``,
+        `no real-browser tab matching '${explicit}' — see \`swarm browser tabs --real\``,
       );
     return match;
   }
@@ -842,7 +842,7 @@ export function resolveRealTarget(
   if (sessionKey) {
     throw new Error(
       "this session has no tab of its own in the real browser.\n" +
-        "  Open one with `cast browser open --real <url>`, or name one explicitly with --tab —\n" +
+        "  Open one with `swarm browser open --real <url>`, or name one explicitly with --tab —\n" +
         "  the other tabs there are the human's, and acting on them uninvited is off limits.",
     );
   }

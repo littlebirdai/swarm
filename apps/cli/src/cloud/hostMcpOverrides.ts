@@ -1,5 +1,5 @@
 /**
- * The host-side MCP override manifest: `~/.codecast/host-mcp-overrides.json`.
+ * The host-side MCP override manifest: `~/.swarm/host-mcp-overrides.json`.
  *
  * A laptop's MCP definition may name an executable that cannot exist on a
  * Linux host (a `.app` bundle's Mach-O client, a Homebrew-only binary). The
@@ -61,9 +61,9 @@ export interface McpClassified extends McpSourceServer {
 
 export const HOST_MCP_OVERRIDES_FILE = "host-mcp-overrides.json";
 
-/** `<home>/.codecast/host-mcp-overrides.json`. */
+/** `<home>/.swarm/host-mcp-overrides.json`. */
 export function hostMcpOverridesPath(home: string): string {
-  return path.join(home, ".codecast", HOST_MCP_OVERRIDES_FILE);
+  return path.join(home, ".swarm", HOST_MCP_OVERRIDES_FILE);
 }
 
 export function emptyOverrides(): HostMcpOverrides {
@@ -191,7 +191,7 @@ export function serializeHostMcpOverrides(o: HostMcpOverrides): string {
   );
 }
 
-/** mkdir -p ~/.codecast (0700, never through a symlink), write 0600 through a temp file, atomic rename. */
+/** mkdir -p ~/.swarm (0700, never through a symlink), write 0600 through a temp file, atomic rename. */
 export function writeHostMcpOverrides(
   home: string,
   overrides: HostMcpOverrides,

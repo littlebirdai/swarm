@@ -1,6 +1,6 @@
 // One Ship control (docs/architecture/ship.md): the one server action every
 // Ship press reaches, from a task, a session, a pull request, a change card or
-// `cast ship run`. It gathers the facts for the target, resolves the plan with
+// `swarm ship run`. It gathers the facts for the target, resolves the plan with
 // the shared resolver (packages/ship/src/shipPlan.ts), and either answers the
 // line's change card (a line run parked at its card ships through its own
 // ship station) or starts a ship session nested under the work it lands.
@@ -583,7 +583,7 @@ async function cliTarget(
   throw new Error("Name what to ship: --task, --pr or --session");
 }
 
-/** `cast ship run --dry-run`: the plan, without starting it. */
+/** `swarm ship run --dry-run`: the plan, without starting it. */
 export const previewFromCli = mutation({
   args: cliTargetArgs,
   handler: async (ctx, args) => {
@@ -601,7 +601,7 @@ export const previewFromCli = mutation({
   },
 });
 
-/** `cast ship run`: the same action the web's Ship buttons dispatch. */
+/** `swarm ship run`: the same action the web's Ship buttons dispatch. */
 export const startFromCli = mutation({
   args: cliTargetArgs,
   handler: async (ctx, args) => {

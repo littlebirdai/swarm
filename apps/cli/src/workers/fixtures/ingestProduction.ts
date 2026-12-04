@@ -81,7 +81,7 @@ mock.module("../../cursorChatParser.js", () => ({
     return parseCursorChatData(...args);
   },
 }));
-fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
 if (!enabled) {
   const open = fs.promises.open.bind(fs.promises);
   fs.promises.open = (async (...args: Parameters<typeof open>) => {

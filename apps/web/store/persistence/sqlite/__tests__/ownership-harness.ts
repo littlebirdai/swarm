@@ -233,7 +233,7 @@ export function ownershipHarness() {
       directories: {
         async list() {
           await hooks.beforeList?.();
-          return [...files.keys()].map((key) => `codecast-sqlite-${key}`);
+          return [...files.keys()].map((key) => `swarm-sqlite-${key}`);
         },
         async remove(target) {
           eventLog.push(`remove ${epochId(target)}`);

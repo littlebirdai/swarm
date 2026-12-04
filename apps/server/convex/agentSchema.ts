@@ -1,7 +1,7 @@
 // Agent definitions and chains (docs: @swarm/agents/agentDefinitions).
 //
 // A definition is the one named object binding a client, model, effort, tool
-// policy and system prompt; `cast exec/spawn --as <name>`, triggers, workflow
+// policy and system prompt; `swarm exec/spawn --as <name>`, triggers, workflow
 // nodes and the compose flow resolve it by name inside the viewer's
 // workspace. A chain is an ordered list of steps naming definitions with
 // prompt templates. Both are small workspace rows: `workspace` is the ACCESS

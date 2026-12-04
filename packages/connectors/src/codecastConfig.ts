@@ -3,7 +3,7 @@
 // every env var a product used to set for codecast:
 //
 //   {
-//     "endpoint": "https://convex.codecast.sh/cli/ingest",   optional; prod when absent
+//     "endpoint": "https://convex.swarm.littlebird.ai/cli/ingest",   optional; prod when absent
 //     "ingestKey": "cc_ing_...",                               optional; the keyed source's write-only key
 //     "sources": { "<name>": { "id": "src-N", "workspace": "team:<id>" } },
 //     "replay": { "dom": "off" | "onError" | "sampled", "sampleRate": 0.05 }   optional
@@ -20,16 +20,16 @@
 // which codecast sources may call the app (a verifier accepts a signed
 // request only for one of them, codecastSignature.ts).
 //
-// `cast sources add` writes it (mergeCodecastConfig); the platform SDK, the
+// `swarm sources add` writes it (mergeCodecastConfig); the platform SDK, the
 // verifier and Union's client read it. Pure: the readers own their file IO.
 
-import { CODECAST_KEYS_PATH } from "./codecastSignature";
+import { SWARM_KEYS_PATH } from "./codecastSignature";
 
-export const CODECAST_CONFIG_FILE = "codecast.json";
+export const SWARM_CONFIG_FILE = "codecast.json";
 
 /** Codecast's prod ingest door, when a file names no endpoint. */
-export const DEFAULT_CODECAST_ENDPOINT =
-  "https://convex.codecast.sh/cli/ingest";
+export const DEFAULT_SWARM_ENDPOINT =
+  "https://convex.swarm.littlebird.ai/cli/ingest";
 
 export interface CodecastConfigSource {
   id: string;
@@ -138,7 +138,7 @@ export function parseCodecastConfig(
 }
 
 /**
- * The file after `cast sources add` (or `key rotate`) made a source: the
+ * The file after `swarm sources add` (or `key rotate`) made a source: the
  * source recorded under its name, a keyed source's new key in `ingestKey`,
  * and the endpoint kept only when it is not prod. Returns what changed, for
  * the command to print.
@@ -177,7 +177,7 @@ export function mergeCodecastConfig(
     config.ingestKey = add.ingestKey;
   }
   const endpoint = add.endpoint?.replace(/\/+$/, "");
-  if (endpoint && endpoint !== (config.endpoint ?? DEFAULT_CODECAST_ENDPOINT)) {
+  if (endpoint && endpoint !== (config.endpoint ?? DEFAULT_SWARM_ENDPOINT)) {
     config.endpoint = endpoint;
     changes.push(`endpoint = ${endpoint}`);
   }
@@ -203,12 +203,12 @@ export function formatCodecastConfig(config: CodecastConfig): string {
 export function codecastEndpointOf(
   config: Pick<CodecastConfig, "endpoint"> | null | undefined,
 ): string {
-  return (config?.endpoint || DEFAULT_CODECAST_ENDPOINT).replace(/\/+$/, "");
+  return (config?.endpoint || DEFAULT_SWARM_ENDPOINT).replace(/\/+$/, "");
 }
 
 /** Where a config's codecast publishes its signing keys: the endpoint's origin. */
 export function codecastKeysUrlOf(
   config: Pick<CodecastConfig, "endpoint"> | null | undefined,
 ): string {
-  return `${new URL(codecastEndpointOf(config)).origin}${CODECAST_KEYS_PATH}`;
+  return `${new URL(codecastEndpointOf(config)).origin}${SWARM_KEYS_PATH}`;
 }

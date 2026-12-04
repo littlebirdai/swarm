@@ -7,7 +7,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { attributeEdits } from "./attribute";
 import { updateSyncRecord } from "../syncLedger";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir";
 isolateCodecastDirEachTest("cast-attr-budget-");
 
 let root: string;
@@ -99,7 +99,7 @@ describe("attribution under a budget", () => {
     );
   });
 
-  test("with no budget a read is whole, as cast ship checkout reads", () => {
+  test("with no budget a read is whole, as swarm ship checkout reads", () => {
     const now = Date.now();
     transcript("one", [filler(100), edit("a.ts", now - 10)], "conv_one");
     const a = attributeEdits(root, ["a.ts"], { since: 0, now });

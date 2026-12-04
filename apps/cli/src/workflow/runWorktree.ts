@@ -3,9 +3,9 @@
  * parked at its card or a hold for days can outlive that checkout, to a disk
  * sweep or a cleanup by hand, while the branch keeps every commit. So a run puts
  * the checkout back on its own branch before each station that may ask
- * `cast ws path` for it: on Oct 24 the trees of 35 runs waiting at their cards
+ * `swarm ws path` for it: on Oct 24 the trees of 35 runs waiting at their cards
  * were removed, and each failed at Eval the moment its Ship answer resumed it.
- * `cast land prune` frees the branch name too and keeps its head under
+ * `swarm land prune` frees the branch name too and keeps its head under
  * refs/codecast/land-archive/<branch> (land/prune.ts); the branch comes back
  * from there (ct-68695 and ct-62158 failed at Eval on Nov 5 with both gone).
  */
@@ -49,19 +49,19 @@ export async function restoreRunWorktree(
       encoding: "utf-8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
-  // The root `cast ws path` resolves from a station's directory, so the checkout lands where it looks.
+  // The root `swarm ws path` resolves from a station's directory, so the checkout lands where it looks.
   const repoRoot = git("rev-parse", "--show-toplevel");
   const { readState } = await import("../workspace/contract.js");
   if (
     fs.existsSync(
       readState(repoRoot, name)?.path ??
-        path.join(repoRoot, ".codecast", "worktrees", name),
+        path.join(repoRoot, ".swarm", "worktrees", name),
     )
   )
     return "present";
   const { worktreeHolder } = await import("../execution/owned-worktree.js");
   const holder = worktreeHolder(
-    path.join(repoRoot, ".codecast", "worktrees", name),
+    path.join(repoRoot, ".swarm", "worktrees", name),
   );
   if (holder) throw new Error(`Worktree ${name} is held by ${holder}`);
   const has = (ref: string) => {
@@ -108,7 +108,7 @@ export async function releaseEndedRunTree(
     const { readState } = await import("../workspace/contract.js");
     const tree =
       readState(repoRoot, name)?.path ??
-      path.join(repoRoot, ".codecast", "worktrees", name);
+      path.join(repoRoot, ".swarm", "worktrees", name);
     if (!fs.existsSync(tree)) return;
     const { readProcessCwds } = await import("../land/scan.js");
     const cwds = await readProcessCwds();

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Round trips of `cast computer` to the laptop from a cloud host, over one held
+ * Round trips of `swarm computer` to the laptop from a cloud host, over one held
  * socket (docs/architecture/computer-remote.md):
  *
  *   bun scripts/computer-remote-bench.ts --on laptop --app com.apple.TextEdit [--n 20] [--element <name>]

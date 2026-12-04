@@ -1,7 +1,7 @@
 // Meeting bots: a Recall.ai bot attends a meeting on another platform (Zoom,
 // Google Meet, Teams, Webex, GoTo) and the meeting becomes an ordinary
 // codecast call. The call is a transcripts row under `meet:<meet_id>`, so the
-// calls page, `cast calls`, summaries, action items, call_ended triggers and
+// calls page, `swarm calls`, summaries, action items, call_ended triggers and
 // live agent feeds all work on it unchanged; what is particular to a meeting
 // bot lives here and in lib/recall.ts.
 //
@@ -245,7 +245,7 @@ export const send = mutation({
   },
 });
 
-/** `cast call join <url>`: from a session, the meeting's words feed that
+/** `swarm call join <url>`: from a session, the meeting's words feed that
  *  session live, the way a session's own huddle does. */
 export const cliSend = mutation({
   args: {
@@ -705,7 +705,7 @@ type RecallRecording = {
 
 /** Copy the meeting's mixed video from Recall into the recordings bucket and
  *  file it as the call's video (a ready composite call_recordings row), so
- *  the call page plays it and `cast call snap` reads frames from it the way
+ *  the call page plays it and `swarm call snap` reads frames from it the way
  *  it does a huddle's. Recall's own copy expires after a week. */
 export const saveVideo = internalAction({
   args: { id: v.id("meeting_bots") },

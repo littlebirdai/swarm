@@ -89,7 +89,7 @@ export function stubs() {
 
 export const JUDGE = {
   name: "comms",
-  path: ".codecast/judges/comms.md",
+  path: ".swarm/judges/comms.md",
   version: "a".repeat(40),
   moment: "conversation",
   model: "claude-haiku-5-5",

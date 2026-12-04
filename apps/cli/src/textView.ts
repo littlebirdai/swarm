@@ -1,12 +1,12 @@
 // Reading a long text body from a terminal: which lines to show, and which
-// lines a pattern hit. `cast doc` and `cast files` both page and both grep, and
+// lines a pattern hit. `swarm doc` and `swarm files` both page and both grep, and
 // an agent that learned `100:250` on one must get the same slice from the other
 // — so the rules live here once rather than being retyped per command group.
 //
 // Pure: line arrays in, numbers out. Colouring and printing stay with the
 // command, which is the only part that differs.
 
-/** 1-based inclusive, the way `cast doc show <id> 100:250` reads. */
+/** 1-based inclusive, the way `swarm doc show <id> 100:250` reads. */
 export interface LineRange {
   start: number;
   end: number;

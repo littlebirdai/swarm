@@ -6,12 +6,12 @@
  *
  * Transports:
  *   bluesky   AT Protocol with an app password: ~/.config/codecast/social/bluesky.json
- *             { "handle": "codecast.sh", "appPassword": "xxxx-xxxx-xxxx-xxxx" }
- *   x         cast browser, as @codecastsh: the handle must be in Chrome's X account switcher
+ *             { "handle": "swarm.littlebird.ai", "appPassword": "xxxx-xxxx-xxxx-xxxx" }
+ *   x         swarm browser, as @codecastsh: the handle must be in Chrome's X account switcher
  *             (the human adds it once); the script switches to it, posts, and switches back.
- *   linkedin  cast browser, the Codecast Page composer on the page's admin surface, which posts
+ *   linkedin  swarm browser, the Codecast Page composer on the page's admin surface, which posts
  *             as the Page from the human's LinkedIn login.
- *   threads   cast browser, threads.com signed in as @codecast.sh (the brand Instagram account);
+ *   threads   swarm browser, threads.com signed in as @swarm.littlebird.ai (the brand Instagram account);
  *             refused when Chrome's Threads login is anyone else.
  *
  * Every send is appended to ~/.config/codecast/social/ledger.jsonl with its key, so a rerun of
@@ -132,13 +132,13 @@ async function bluesky(): Promise<string> {
 }
 
 /**
- * Browser transports drive the human's Chrome through `cast browser`, as the brand: the LinkedIn
+ * Browser transports drive the human's Chrome through `swarm browser`, as the brand: the LinkedIn
  * Page composer on the page's admin surface, and X signed in as the brand account (added to Chrome's
  * account switcher by the human once). Each verb runs with a timeout so a stalled bridge reports
  * instead of hanging the run.
  */
 function cast(args: string[], timeoutMs = 90e3): { ok: boolean; out: string } {
-  const r = Bun.spawnSync(["cast", "browser", ...args], {
+  const r = Bun.spawnSync(["swarm", "browser", ...args], {
     stdout: "pipe",
     stderr: "pipe",
     timeout: timeoutMs,
@@ -188,7 +188,7 @@ function withTab<T>(url: string, fn: () => T): T {
 async function linkedin(): Promise<string> {
   const pageId = "146734867";
   if (dry)
-    return `dry: would post as the Codecast Page (${pageId}) through cast browser`;
+    return `dry: would post as the Codecast Page (${pageId}) through swarm browser`;
   try {
     return withTab(
       `https://www.linkedin.com/company/${pageId}/admin/page-posts/published/`,
@@ -262,7 +262,7 @@ async function x(): Promise<string> {
   // X counts every URL as 23 characters (t.co), whatever its real length.
   const xLen = [...body.replace(/https?:\/\/\S+/g, "x".repeat(23))].length;
   if (xLen > 280) return `refused: ${xLen} chars, X allows 280`;
-  if (dry) return `dry: would post as @${brand} through cast browser`;
+  if (dry) return `dry: would post as @${brand} through swarm browser`;
   const switcher = "[data-testid=SideNav_AccountSwitcher_Button]";
   const activeJs = `JSON.stringify({active:(document.querySelector(${JSON.stringify(switcher)})?.innerText.match(/@(\\w+)/)||[])[1]||""})`;
   try {
@@ -350,10 +350,10 @@ async function x(): Promise<string> {
 }
 
 async function threads(): Promise<string> {
-  const brand = "codecast.sh";
+  const brand = "swarm.littlebird.ai";
   if ([...body].length > 500)
     return `refused: ${[...body].length} chars, Threads allows 500`;
-  if (dry) return `dry: would post as @${brand} through cast browser`;
+  if (dry) return `dry: would post as @${brand} through swarm browser`;
   // Threads web has no profile switcher, so Chrome's one Threads login must be the brand.
   const whoJs =
     'JSON.stringify({who:(document.querySelector("a[href^=\"/@\"][aria-label*=Profile], a[aria-label=Profile]")?.getAttribute("href")||"").replace(/^\/@/,"")})';

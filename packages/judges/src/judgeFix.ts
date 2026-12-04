@@ -1,7 +1,7 @@
 // The judge route's card (docs/architecture/learning-loop.md LL11): a
 // problem that gathers cases against a judge is fixed in the judge's prompt,
 // its extractor or the expectation it grades against, never in the product.
-// Before the fix ships (`cast line moments publish`), it is measured: the
+// Before the fix ships (`swarm line moments publish`), it is measured: the
 // moments the cases were ruled on are judged again by the edited copy and by
 // what is published now, the same number of times each, and so are moments
 // whose live findings the judge should keep finding. This card is what the

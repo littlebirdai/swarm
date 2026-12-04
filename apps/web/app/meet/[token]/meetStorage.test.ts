@@ -33,11 +33,11 @@ test("credentials are kept per link: two links in one browser are two guests", (
 test("a malformed or short secret reads as no guest at all", () => {
   const s = memory();
   s.setItem(
-    "codecast:guest:link:x",
+    "swarm:guest:link:x",
     JSON.stringify({ guest_id: "g1", secret: "short" }),
   );
   expect(readCreds("x", s)).toBeNull();
-  s.setItem("codecast:guest:link:y", "{not json");
+  s.setItem("swarm:guest:link:y", "{not json");
   expect(readCreds("y", s)).toBeNull();
 });
 

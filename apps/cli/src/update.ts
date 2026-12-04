@@ -102,7 +102,7 @@ export function makeCurlDownload(exec: ExecFileSync = execFileSync) {
  * binary is itself signed by that team: a dev build or an install that predates
  * signing has nothing to hold the new one to, and keeps updating as before.
  * Once a client is signed, an unsigned or foreign-signed release is refused;
- * a release built with CODECAST_SKIP_SIGN=1 no longer reaches those clients.
+ * a release built with SWARM_SKIP_SIGN=1 no longer reaches those clients.
  */
 export function makeDarwinSignatureCheck(
   opts: { spawn?: SpawnSync; platform?: string; execPath?: string } = {},
@@ -145,15 +145,14 @@ export function createCodecastUpdater(
   overrides: Partial<UpdaterConfig> = {},
 ): Updater {
   return createUpdater({
-    // Shown as "Downloading cast v1.2.3..." — the name a human types, which is
+    // Shown as "Downloading swarm v1.2.3..." — the name a human types, which is
     // what they are waiting on.
-    productName: "cast",
-    binaryName: "codecast",
-    aliasName: "cast",
+    productName: "swarm",
+    binaryName: "swarm",
     currentVersion: VERSION,
     releaseBaseUrl: RELEASE_BASE_URL,
     stateDir: CONFIG_DIR,
-    updateCommand: "cast update",
+    updateCommand: "swarm update",
     manifestSigning: RELEASE_MANIFEST_SIGNING,
     download: makeCurlDownload(),
     verifyPlatformSignature: makeDarwinSignatureCheck(),
@@ -209,7 +208,7 @@ export function recordUpdateFailure(version: string): void {
 }
 
 /** Printed where an update was asked for on a managed install. */
-export const MANAGED_UPDATE_NOTE = `cast was installed by your organization (${process.execPath}); it updates when your MDM installs a newer Codecast.pkg.`;
+export const MANAGED_UPDATE_NOTE = `swarm was installed by your organization (${process.execPath}); it updates when your MDM installs a newer Codecast.pkg.`;
 
 export async function performUpdate(): Promise<{
   success: boolean;
@@ -234,7 +233,7 @@ export function ensureCastAlias(): void {
   updater.ensureAlias();
 }
 
-/** The "Run 'cast update'" notice, for a person at a terminal only: an agent's shell has no terminal, the daemon updates on its own, and an agent would only pass the command on to its person. */
+/** The "Run 'swarm update'" notice, for a person at a terminal only: an agent's shell has no terminal, the daemon updates on its own, and an agent would only pass the command on to its person. */
 export function showUpdateNotice(
   availableVersion: string,
   terminal = !!process.stderr.isTTY,

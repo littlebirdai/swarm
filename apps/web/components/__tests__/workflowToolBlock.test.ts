@@ -7,7 +7,7 @@ import {
 const LAUNCH_RECEIPT = `Workflow launched in background. Task ID: wq2ftfdva
 Summary: Implement, independently review (revise-on-fail), and validate the 3 remaining codebase fixes (A3 gates, A4 red CI tests, A6 dead code); emit patches for final suite validation
 Transcript dir: /Users/ashot/.claude/projects/-Users-ashot-src-codecast/cb30fc48-8a7a-4907-ac8a-ff3a638052ec/subagents/workflows/wf_d653e9cf-6e6
-Script file: /Users/ashot/.claude/projects/-Users-ashot-src-codecast/cb30fc48-8a7a-4907-ac8a-ff3a638052ec/workflows/scripts/codecast-arch-fixes-r2-wf_d653e9cf-6e6.js
+Script file: /Users/ashot/.claude/projects/-Users-ashot-src-codecast/cb30fc48-8a7a-4907-ac8a-ff3a638052ec/workflows/scripts/swarm-arch-fixes-r2-wf_d653e9cf-6e6.js
 (Edit this file with Write/Edit and re-invoke Workflow with {scriptPath: "..."} to iterate without resending the script.)
 Run ID: wf_d653e9cf-6e6
 To resume after editing the script: Workflow({scriptPath: "...", resumeFromRunId: "wf_d653e9cf-6e6"}) — completed agents return cached results.
@@ -19,7 +19,7 @@ describe("parseWorkflowLaunch", () => {
     expect(launch.taskId).toBe("wq2ftfdva");
     expect(launch.summary).toStartWith("Implement, independently review");
     expect(launch.scriptFile).toEndWith(
-      "codecast-arch-fixes-r2-wf_d653e9cf-6e6.js",
+      "swarm-arch-fixes-r2-wf_d653e9cf-6e6.js",
     );
     expect(launch.runId).toBe("wf_d653e9cf-6e6");
   });

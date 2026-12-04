@@ -321,14 +321,14 @@ describe("checkout validation, before any exec", () => {
 
   test("no bun on PATH", async () => {
     const { api } = await startTestBridge(makeHome("nobun", goodRoot), {
-      command: () => ({ cmd: "codecast-test-no-such-bun", args: [] }),
+      command: () => ({ cmd: "swarm-test-no-such-bun", args: [] }),
     });
     const res = await api("/evals/health");
     expect(res.status).toBe(503);
     expect((await res.json()).reason).toBe("no-bun");
   });
 
-  test("CODECAST_EVALS_REPO_ROOT names the checkout in place of checkout.json", async () => {
+  test("SWARM_EVALS_REPO_ROOT names the checkout in place of checkout.json", async () => {
     const { api } = await startTestBridge(makeHome("override", null), {
       repoRootOverride: () => goodRoot,
     });
@@ -717,15 +717,15 @@ describe("agreement with the eval tool", () => {
     const { evalsHome } = (await import(pathsFile)) as {
       evalsHome: () => string;
     };
-    const saved = process.env.CODECAST_EVALS_HOME;
+    const saved = process.env.SWARM_EVALS_HOME;
     try {
-      delete process.env.CODECAST_EVALS_HOME;
+      delete process.env.SWARM_EVALS_HOME;
       expect(evalsHomeDir()).toBe(evalsHome());
-      process.env.CODECAST_EVALS_HOME = path.join(tmp, "custom-home");
+      process.env.SWARM_EVALS_HOME = path.join(tmp, "custom-home");
       expect(evalsHomeDir()).toBe(evalsHome());
     } finally {
-      if (saved === undefined) delete process.env.CODECAST_EVALS_HOME;
-      else process.env.CODECAST_EVALS_HOME = saved;
+      if (saved === undefined) delete process.env.SWARM_EVALS_HOME;
+      else process.env.SWARM_EVALS_HOME = saved;
     }
   });
 });

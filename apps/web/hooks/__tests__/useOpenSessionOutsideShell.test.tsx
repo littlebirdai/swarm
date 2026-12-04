@@ -13,7 +13,10 @@ import { useInboxStore } from "../../store/inboxStore";
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
-  { url: "https://local.codecast.sh/r/acme/app", pretendToBeVisual: true },
+  {
+    url: "https://local.swarm.littlebird.ai/r/acme/app",
+    pretendToBeVisual: true,
+  },
 );
 const restoreGlobals = replaceGlobals({
   window: dom.window,

@@ -10,7 +10,7 @@ import {
   resolveReorderIds,
 } from "./stackCommand";
 
-describe("cast stack policy parsing", () => {
+describe("swarm stack policy parsing", () => {
   test("durations", () => {
     expect(parseDuration("24h")).toBe(86_400_000);
     expect(parseDuration("90m")).toBe(5_400_000);
@@ -77,7 +77,7 @@ describe("cast stack policy parsing", () => {
 });
 
 // The due time (the-line.md L10) and the reorder wire shape.
-describe("cast stack policy --due and reorder", () => {
+describe("swarm stack policy --due and reorder", () => {
   // A fixed local clock: 2026-09-15 10:30 local time.
   const now = new Date(2026, 8, 15, 10, 30).getTime();
   const local = (y: number, m: number, d: number, h = 0, min = 0) =>
@@ -150,7 +150,7 @@ describe("cast stack policy --due and reorder", () => {
 // The wire: what each verb posts to /cli/stack/<verb>. The transport is
 // faked (globalThis.fetch), never the module, so the real stackApi shapes
 // the request (see integrations.test.ts for why mock.module is unsafe here).
-describe("cast stack remove, reorder and policy --due on the wire", () => {
+describe("swarm stack remove, reorder and policy --due on the wire", () => {
   const SITE = "https://x.test";
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
   let answer: (path: string, body: Record<string, unknown>) => any = () => ({});
@@ -170,7 +170,7 @@ describe("cast stack remove, reorder and policy --due on the wire", () => {
     const program = new Command();
     program.exitOverride();
     registerStackCommand(program, deps);
-    await program.parseAsync(["node", "cast", "stack", ...argv]);
+    await program.parseAsync(["node", "swarm", "stack", ...argv]);
   }
 
   beforeEach(() => {

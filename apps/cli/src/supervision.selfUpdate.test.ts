@@ -60,7 +60,7 @@ function run(release: Release) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "watchdog-update-"));
   const bin = path.join(home, "bin");
   const fix = path.join(home, "fixture");
-  for (const d of [bin, fix, path.join(home, ".codecast")])
+  for (const d of [bin, fix, path.join(home, ".swarm")])
     fs.mkdirSync(d, { recursive: true });
   const exe = (name: string, body: string) =>
     fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, {
@@ -76,8 +76,7 @@ function run(release: Release) {
         ? "linux-arm64"
         : "linux-x64";
   const url =
-    release.url ??
-    `${RELEASE_BASE_URL}/cli/releases/v9.9.9/abc/codecast-${key}`;
+    release.url ?? `${RELEASE_BASE_URL}/cli/releases/v9.9.9/abc/swarm-${key}`;
   const binary = release.binary ?? NEW_BINARY;
   const manifest = JSON.stringify(
     {
@@ -167,7 +166,7 @@ cp "$src" "$out"`,
   };
   const result = {
     installed: read(".local/bin/codecast"),
-    log: read(".codecast/watchdog-shell.log"),
+    log: read(".swarm/watchdog-shell.log"),
     fetched: read("fetched"),
     updated: read("updated"),
   };
@@ -221,7 +220,7 @@ describe("watchdog self-update fallback", () => {
       platform: "Darwin",
       sign: "none",
       team: DARWIN_SIGNING_TEAM,
-      url: "https://dl.codecast.sh.evil.net/codecast",
+      url: "https://dl.swarm.littlebird.ai.evil.net/codecast",
     });
     expect(r.log).toContain("Refusing release URL");
     expect(r.fetched).not.toContain("evil");

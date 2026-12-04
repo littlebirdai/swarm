@@ -1,7 +1,7 @@
 // The server's half of a person's "New session defaults"
 // (@swarm/sessions/newSessionDefaults): the device a start with no
-// machine named goes to. `cast spawn` reads it inside its mutation and
-// `cast trigger add --spawn` asks through the query below.
+// machine named goes to. `swarm spawn` reads it inside its mutation and
+// `swarm trigger add --spawn` asks through the query below.
 import { query } from "./functions";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
@@ -51,7 +51,7 @@ export async function defaultDeviceFor(
 }
 
 /**
- * `cast trigger add --spawn` with no --device: the machine to bind the
+ * `swarm trigger add --spawn` with no --device: the machine to bind the
  * trigger to, or null for "this machine". The run's daemon starts in the
  * folder as given, so the default must already hold it.
  */

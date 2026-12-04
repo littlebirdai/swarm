@@ -8,7 +8,7 @@ import type { ResourceOffloadIntent } from "@swarm/machines/resourceOffloadInten
  * cloud host in one gesture, in either direction, while they may be mid-turn.
  *
  * Why a rail of its own. The single-session move (`devices.moveToRemote` →
- * `move_to_device` → `cast remote move`) runs inline in the source daemon's
+ * `move_to_device` → `swarm remote move`) runs inline in the source daemon's
  * command loop, one multi-minute SSH transfer at a time, under the queue's
  * 5-minute command TTL, and has no cloud→local twin from the web at all. A
  * batch of twenty would block every other command on that machine for an hour
@@ -25,7 +25,7 @@ import type { ResourceOffloadIntent } from "@swarm/machines/resourceOffloadInten
  * EXECUTOR per row — always an online LOCAL daemon, because only laptops hold
  * the host registry and SSH key: the source for to_cloud, the destination for
  * to_local — and enqueues one `migrate_sessions` command per executor. The
- * daemon starts a detached `cast migrate run <batch>` and answers at once.
+ * daemon starts a detached `swarm migrate run <batch>` and answers at once.
  *
  * The runner then drives each row through the mutations below:
  *   beginSession   → fence the conversation (no daemon delivers; messages
@@ -112,7 +112,7 @@ function newBatchId(): string {
 
 // ── Batch creation ───────────────────────────────────────────────────────────
 
-/** Wake one executor to run its rows of a batch (`cast migrate run`). */
+/** Wake one executor to run its rows of a batch (`swarm migrate run`). */
 async function enqueueRunner(
   ctx: { db: any },
   userId: Id<"users">,
@@ -199,7 +199,7 @@ export async function reissueWaitingMigrations(
 
 /**
  * What decides whether a subagent moves on its own. A subagent with a live
- * agent process of its own (a `cast spawn --subagent` worker, a teammate) is a
+ * agent process of its own (a `swarm spawn --subagent` worker, a teammate) is a
  * session like any other; one without (a Task subagent inside its parent's
  * process) moves with its parent. A workflow step stays: its runner watches it
  * through a handle on the machine it started on, and a moved step reads as a
@@ -358,9 +358,9 @@ export function matchesProject(
   if (needle.startsWith("/"))
     return projectPath === needle || projectPath.startsWith(`${needle}/`);
   const segments = projectPath.split("/").filter(Boolean);
-  // A worktree path (<repo>/.codecast/worktrees/<name>) is still the repo's.
-  const repo = segments.includes(".codecast")
-    ? segments[segments.indexOf(".codecast") - 1]
+  // A worktree path (<repo>/.swarm/worktrees/<name>) is still the repo's.
+  const repo = segments.includes(".swarm")
+    ? segments[segments.indexOf(".swarm") - 1]
     : segments[segments.length - 1];
   const lower = needle.toLowerCase();
   return (
@@ -715,7 +715,7 @@ export const retryFailed = mutation({
 
 // ── The runner's rail (api-token authed, one executor daemon) ────────────────
 
-/** Everything `cast migrate run <batch>` needs: the batch and ITS rows. */
+/** Everything `swarm migrate run <batch>` needs: the batch and ITS rows. */
 export const runnerBatch = query({
   args: {
     api_token: v.optional(v.string()),

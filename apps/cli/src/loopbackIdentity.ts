@@ -12,7 +12,7 @@
 // token already in config.json. The decision is recorded on plan pl-497. A
 // disk clone or Migration Assistant carries this file the way it carries
 // .machine_key; the token only authenticates on that machine's loopback, and
-// `cast daemon rotate-token` replaces it.
+// `swarm daemon rotate-token` replaces it.
 //
 // This module imports node builtins and the shared atomic write helper, and
 // nothing else, on purpose: the CLI loads it for `rotate-token` and a future
@@ -211,7 +211,7 @@ export function listenOnSavedPort(
           `Hook server could not persist its identity: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
-      // `cast bench daemon` measures boot blackout by matching this line
+      // `swarm bench daemon` measures boot blackout by matching this line
       // exactly (bench/logReport.ts LISTEN_RE, anchored at both ends). Any
       // suffix zeroes the measurement, so reuse detail goes on its own line.
       log(`Hook server listening on 127.0.0.1:${port}`);

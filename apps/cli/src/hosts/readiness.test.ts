@@ -44,7 +44,7 @@ console.log(result.address);
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, "state"),
+        SWARM_DIR: path.join(home, "state"),
         PATH: `${bin}:/usr/bin:/bin`,
       },
       stdout: "pipe",

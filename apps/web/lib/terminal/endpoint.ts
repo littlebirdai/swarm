@@ -36,15 +36,15 @@ export interface TerminalSessionInfo {
 const TARGETED_POLL_TIMEOUT_MS = 3_000;
 
 const CACHE_KEY = "cast_term_endpoint";
-// Dev override: `localStorage.CAST_TERM_ENDPOINT = "42871:dev-token"` points
+// Dev override: `localStorage.SWARM_TERM_ENDPOINT = "42871:dev-token"` points
 // the panel at a standalone terminal server (apps/cli terminal dev server)
 // without a daemon round-trip.
-const OVERRIDE_KEY = "CAST_TERM_ENDPOINT";
-// Dev override: `localStorage.CAST_TERM_FORCE_RELAY = "1"` makes discovery
+const OVERRIDE_KEY = "SWARM_TERM_ENDPOINT";
+// Dev override: `localStorage.SWARM_TERM_FORCE_RELAY = "1"` makes discovery
 // report every pane as living elsewhere, which is the only way to exercise the
 // relay transport on a single machine — the loopback probe would otherwise
-// always win. Twin of CAST_TERM_ENDPOINT above.
-const FORCE_RELAY_KEY = "CAST_TERM_FORCE_RELAY";
+// always win. Twin of SWARM_TERM_ENDPOINT above.
+const FORCE_RELAY_KEY = "SWARM_TERM_FORCE_RELAY";
 
 function forceRelay(): boolean {
   try {
@@ -120,7 +120,7 @@ function isTimeoutError(e: unknown): boolean {
 }
 
 const OVERRIDE_DEVICE_ID = "dev-override";
-/** True for the CAST_TERM_ENDPOINT dev override, which stands in for every
+/** True for the SWARM_TERM_ENDPOINT dev override, which stands in for every
  *  machine: a caller that would otherwise insist on one device id must not
  *  reject it. */
 export function isOverrideEndpoint(ep: TerminalEndpoint): boolean {

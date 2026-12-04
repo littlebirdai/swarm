@@ -1,9 +1,9 @@
-// Types for a codecast mod's hooks module: `import { ... } from "codecast-mod"`.
-// `cast mod new` writes this file into the mod's folder and `cast mod build`
+// Types for a codecast mod's hooks module: `import { ... } from "swarm-mod"`.
+// `swarm mod new` writes this file into the mod's folder and `swarm mod build`
 // resolves the import to the SDK, so the editor and the bundle agree. This file
 // is also the API reference: every event, every `$` method and every element.
 
-declare module "codecast-mod" {
+declare module "swarm-mod" {
   // ---------------------------------------------------------------- registering
 
   /**
@@ -364,7 +364,7 @@ declare module "codecast-mod" {
       }>;
     };
     /**
-     * A connected product's readers (`cast connector readers <source>` lists them), called as the
+     * A connected product's readers (`swarm connector readers <source>` lists them), called as the
      * person viewing the mod, for the sources permissions.connectors names. Codecast signs the request,
      * so there is no key to hold. Resolves with the reader's answer and throws when it fails.
      */
@@ -422,7 +422,7 @@ declare module "codecast-mod" {
       connectors?: string[];
     };
     /**
-     * Keys the mod's requests need. You set each value on the Mods page (or `cast mod secret set`); codecast
+     * Keys the mod's requests need. You set each value on the Mods page (or `swarm mod secret set`); codecast
      * stores it encrypted and attaches it to a $.http.fetch naming it, only toward `origins` (which
      * permissions.fetch must list). Sent as `Authorization: Bearer <value>`, or raw in `header` when named.
      */
@@ -446,7 +446,7 @@ declare module "codecast-mod" {
     }[];
     fences?: { lang: string; description?: string }[];
     sidebar?: { id: string; title: string }[];
-    /** What agents should know to use this mod well: its objects, its fences, when to reach for them. Write it in AGENTS.md beside the manifest; every session the mod applies to starts with it, and `cast mod guide` prints it. */
+    /** What agents should know to use this mod well: its objects, its fences, when to reach for them. Write it in AGENTS.md beside the manifest; every session the mod applies to starts with it, and `swarm mod guide` prints it. */
     agents?: string;
     /**
      * Color themes the person can pick in Settings > Appearance (or that $.theme.apply sets). Data, not
@@ -466,13 +466,13 @@ declare module "codecast-mod" {
       dark?: ThemePalette;
       backdrop?: { tint?: number; glass?: number };
     }[];
-    /** The local half: a module the daemon runs on each of your machines (cast mod revoke stops it on one). */
+    /** The local half: a module the daemon runs on each of your machines (swarm mod revoke stops it on one). */
     local?: { main: string; description?: string };
     server?: string;
     /**
      * New kinds of first-class objects. Each gets `<prefix>-<n>` short ids that render as live pills
      * everywhere, a list page (/objects/<prefix>), a page per object (/o/<prefix>-<n>), and
-     * `cast obj <prefix> ...` verbs for agents. Draw the top of an object's page with
+     * `swarm obj <prefix> ...` verbs for agents. Draw the top of an object's page with
      * on("ui.render", { object: "<prefix>" }, ...). Every field shows on the object's page and to agents.
      */
     objects?: {
@@ -755,10 +755,10 @@ declare module "codecast-mod" {
   export function h(type: any, props: any, ...children: any[]): any;
 }
 
-// The local half: `import { type LocalRegister } from "codecast-mod/local"`.
-// It runs in the daemon's sandbox with no node:, Bun or network access. Grant what it calls with cast mod grant:
-// host.exec:cast for $.cast, host.exec:sh for $.sh, write:<prefix> for $.objects, events:session.state for hooks.
-declare module "codecast-mod/local" {
+// The local half: `import { type LocalRegister } from "swarm-mod/local"`.
+// It runs in the daemon's sandbox with no node:, Bun or network access. Grant what it calls with swarm mod grant:
+// host.exec:swarm for $.cast, host.exec:sh for $.sh, write:<prefix> for $.objects, events:session.state for hooks.
+declare module "swarm-mod/local" {
   export type RunResult = { code: number; stdout: string; stderr: string };
   export interface LocalApi {
     /** Publish a value the mod's UI reads with $.local.get(key) and redraws on. Coalesced to one write a second per key. */
@@ -781,7 +781,7 @@ declare module "codecast-mod/local" {
         },
       ): Promise<void>;
     };
-    /** Run a cast command, e.g. $.cast(["task", "ls", "--json"]). */
+    /** Run a swarm command, e.g. $.cast(["task", "ls", "--json"]). */
     cast(
       argv: string[],
       opts?: { cwd?: string; timeoutMs?: number },

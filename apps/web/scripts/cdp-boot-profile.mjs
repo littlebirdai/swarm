@@ -5,9 +5,9 @@ const readArg = (name, fallback) => {
 };
 
 const port = readArg("--port", "9333");
-const targetMatch = readArg("--target", "codecast.sh");
+const targetMatch = readArg("--target", "swarm.littlebird.ai");
 const settleMs = Number(readArg("--settle-ms", "5000"));
-const output = readArg("--output", "/tmp/codecast-boot-profile.json");
+const output = readArg("--output", "/tmp/swarm-boot-profile.json");
 const screenshot = readArg("--screenshot", "");
 const offline = args.includes("--offline");
 
@@ -83,7 +83,7 @@ await send("Runtime.enable");
 await send("Network.enable");
 
 const probeSource = `(() => {
-  const profile = window.__codecastBootProfile = { states: [], marks: {} };
+  const profile = window.__swarmBootProfile = { states: [], marks: {} };
   let last = "";
   let loaderWasGone = false;
   const mark = (name, condition, now) => {
@@ -191,7 +191,7 @@ const evaluated = await send("Runtime.evaluate", {
     visibility: document.visibilityState,
     navigation: performance.getEntriesByType("navigation")[0],
     paints: performance.getEntriesByType("paint"),
-    profile: window.__codecastBootProfile,
+    profile: window.__swarmBootProfile,
     rootTextLength: document.getElementById("root")?.textContent?.length || 0,
     sessionRows: document.querySelectorAll("[data-session-id]").length,
     loaderVisible: [...document.querySelectorAll("#root .app-loader-bar")].some((element) => {

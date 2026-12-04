@@ -125,7 +125,7 @@ const ROWS: Row[] = [
     minLines: 40,
     mustContain: "has_tmux",
   },
-  // The `cast herd` mirror tick.
+  // The `swarm herd` mirror tick.
   {
     file: "daemon-watchdog.ts",
     name: "tickHerd",

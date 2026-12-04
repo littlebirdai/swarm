@@ -1,4 +1,4 @@
-// Acme's published pages (cast publish), the rows artifacts.listForWeb sends
+// Acme's published pages (swarm publish), the rows artifacts.listForWeb sends
 // the Pages list: the webhook retry report Alex's lead session published,
 // Maya's retry dashboard, Sarah's mockup and a few more. Mobile's Metro
 // reaches this file, so imports stay relative.
@@ -16,7 +16,7 @@ import {
   type Person,
 } from "./world";
 
-/** Slugs are 8 to 24 letters and digits, as `cast publish` mints them: the app embeds nothing else. */
+/** Slugs are 8 to 24 letters and digits, as `swarm publish` mints them: the app embeds nothing else. */
 export const REPORT_SLUG = "r7k2xq9wbmhp";
 
 type PageSeed = {
@@ -101,7 +101,7 @@ const SEEDS: PageSeed[] = [
 export const PAGES = (now: number) =>
   SEEDS.map((p) => {
     const mine = p.who._id === PEOPLE.me._id;
-    const url = `https://codecast.sh/a/${p.slug}`;
+    const url = `https://swarm.littlebird.ai/a/${p.slug}`;
     return {
       slug: p.slug,
       title: p.title,
@@ -164,7 +164,7 @@ const REPORT_TRANSCRIPT = (now: number) => [
         id: "hero-rpt-tc1",
         name: "Bash",
         input: JSON.stringify({
-          command: "cast publish report.html",
+          command: "swarm publish report.html",
           description: "Publish the report",
         }),
       },
@@ -172,7 +172,7 @@ const REPORT_TRANSCRIPT = (now: number) => [
     tool_results: [
       {
         tool_use_id: "hero-rpt-tc1",
-        content: `Published v3: https://codecast.sh/a/${REPORT_SLUG}`,
+        content: `Published v3: https://swarm.littlebird.ai/a/${REPORT_SLUG}`,
       },
     ],
     timestamp: now - 15 * MIN,
@@ -180,7 +180,7 @@ const REPORT_TRANSCRIPT = (now: number) => [
   {
     _id: "hero-rpt-m3",
     role: "assistant",
-    content: `The report is up:\n\nhttps://codecast.sh/a/${REPORT_SLUG}\n\nMost failures cluster around the 02:00 ledger restart, and 96% of them landed on a retry.`,
+    content: `The report is up:\n\nhttps://swarm.littlebird.ai/a/${REPORT_SLUG}\n\nMost failures cluster around the 02:00 ledger restart, and 96% of them landed on a retry.`,
     timestamp: now - 14 * MIN,
   },
 ];

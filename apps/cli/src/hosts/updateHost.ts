@@ -1,5 +1,5 @@
 /**
- * Keep a host's cast current: `cast hosts update` and the host prep every
+ * Keep a host's swarm current: `swarm hosts update` and the host prep every
  * cloud wake, placement and migration runs (cloud/prepare.ts readyHostHome)
  * both go through here. The prep holds a host to at least this laptop's
  * version before anything starts there (castForPrepare).
@@ -53,7 +53,7 @@ export interface HostCastUpdate {
   restart?: { pid: string } | { refused: string };
 }
 
-/** The host's cast version, or null when it has none or does not answer. */
+/** The host's swarm version, or null when it has none or does not answer. */
 export function readHostCastVersion(
   host: RemoteHost,
   platform: HostCastPlatform,
@@ -64,7 +64,7 @@ export function readHostCastVersion(
         ? MAC_HOST_PATH
         : 'export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"';
     return (
-      remoteExec(host, `${path}; cast --version`, 30_000).match(
+      remoteExec(host, `${path}; swarm --version`, 30_000).match(
         /\d+\.\d+\.\d+/,
       )?.[0] ?? null
     );
@@ -74,7 +74,7 @@ export function readHostCastVersion(
 }
 
 /**
- * Install this laptop's cast on the host and, when asked, restart its daemon
+ * Install this laptop's swarm on the host and, when asked, restart its daemon
  * onto it. A Linux restart that would end sessions in the daemon's own tmux
  * server is refused unless forced; the refusal is returned, not thrown.
  */
@@ -98,7 +98,7 @@ export function updateHostCast(
     // Mac with it (2026-10-16); a plain stop leaves their panes running.
     remoteExec(
       host,
-      `${MAC_HOST_PATH}; cast stop; sudo -n launchctl kickstart system/${macServiceLabel(host.user)}`,
+      `${MAC_HOST_PATH}; swarm stop; sudo -n launchctl kickstart system/${macServiceLabel(host.user)}`,
       60_000,
     );
     return { version, restart: { pid: "launchd" } };
@@ -129,7 +129,7 @@ export function updateHostCast(
  * host is what its own version knows; the install is proven by reading the
  * host's version back. A host at or ahead of the laptop is left alone: never a
  * downgrade (a host on a newer release, or trying a newer checkout build,
- * keeps it). Throws when the host's cast cannot be brought to this version.
+ * keeps it). Throws when the host's swarm cannot be brought to this version.
  * The guarantee is the installed binary: the host daemon moves onto it when
  * it restarts, which happens here on Linux unless live sessions refuse it,
  * and never on a Mac (a restart ends its sessions). The returned line says
@@ -151,22 +151,22 @@ export function castForPrepare(
   const current = read(host, platform);
   if (current && compareVersions(current, laptop) >= 0) {
     return current === laptop
-      ? `cast ${current} on the host`
-      : `cast ${current} on the host, ahead of this laptop's ${laptop}`;
+      ? `swarm ${current} on the host`
+      : `swarm ${current} on the host, ahead of this laptop's ${laptop}`;
   }
   log(
-    `host cast ${current ?? "missing"} is behind this laptop's ${laptop}; installing ${laptop}…`,
+    `host swarm ${current ?? "missing"} is behind this laptop's ${laptop}; installing ${laptop}…`,
   );
   const fail = (why: string) =>
     new HostCastBehind(
-      `the host runs cast ${current ?? "none"}, behind this laptop's ${laptop}, and ${why}; nothing was started there (cast hosts update to retry)`,
+      `the host runs swarm ${current ?? "none"}, behind this laptop's ${laptop}, and ${why}; nothing was started there (swarm hosts update to retry)`,
     );
   let release: CastRelease;
   try {
     release = (deps.release ?? releaseFor)(laptop);
   } catch (err) {
     throw fail(
-      `cast ${laptop} could not be fetched: ${err instanceof Error ? err.message : String(err)}`,
+      `swarm ${laptop} could not be fetched: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
   let up: HostCastUpdate;
@@ -187,10 +187,10 @@ export function castForPrepare(
   if (now !== laptop)
     throw fail(`after installing ${laptop} it reports ${now ?? "no cast"}`);
   const line = !up.restart
-    ? `host cast updated to ${laptop}; its daemon moves over on its next restart`
+    ? `host swarm updated to ${laptop}; its daemon moves over on its next restart`
     : "refused" in up.restart
-      ? `host cast updated to ${laptop}; its daemon keeps the old build until its sessions can stop (cast hosts update --force)`
-      : `host cast updated to ${laptop} and its daemon restarted onto it`;
+      ? `host swarm updated to ${laptop}; its daemon keeps the old build until its sessions can stop (swarm hosts update --force)`
+      : `host swarm updated to ${laptop} and its daemon restarted onto it`;
   log(line);
   return line;
 }

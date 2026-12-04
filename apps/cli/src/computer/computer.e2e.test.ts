@@ -1,11 +1,11 @@
 /**
  * The client against the REAL Swift helper (ct-49519).
  *
- * Skipped unless `CODECAST_COMPUTER_HELPER_APP` names a built bundle, because
+ * Skipped unless `SWARM_COMPUTER_HELPER_APP` names a built bundle, because
  * the helper is compiled by a separate workstream and needs a macOS machine
  * with Accessibility granted to it:
  *
- *   CODECAST_COMPUTER_HELPER_APP="$HOME/.codecast/computer/codecast computer.app" \
+ *   SWARM_COMPUTER_HELPER_APP="$HOME/.swarm/computer/swarm computer.app" \
  *     bun test src/computer/computer.e2e.test.ts
  *
  * What it proves that the fake helper cannot: the wire shapes agree, the
@@ -24,7 +24,7 @@ import { readInstance } from "./instance.js";
 import { COMPUTER_PROTOCOL_VERSION } from "./types.js";
 import { resolveCastInvocation } from "../castInvocation.js";
 
-const HELPER_APP = process.env.CODECAST_COMPUTER_HELPER_APP;
+const HELPER_APP = process.env.SWARM_COMPUTER_HELPER_APP;
 const enabled =
   process.platform === "darwin" && !!HELPER_APP && fs.existsSync(HELPER_APP);
 const e2e = enabled ? test : test.skip;
@@ -35,17 +35,17 @@ afterEach(() => {
 });
 
 /**
- * Point CODECAST_DIR at a temp home and install the built bundle at the fixed
+ * Point SWARM_DIR at a temp home and install the built bundle at the fixed
  * path inside it, so the run touches the real materialization layout without
  * disturbing the machine's own grant.
  */
 function isolatedHomeWithHelper(): void {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-computer-e2e-"));
-  const prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   cleanups.push(() => {
-    if (prev === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prev;
+    if (prev === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   fs.mkdirSync(path.dirname(helperAppPath()), { recursive: true, mode: 0o700 });
@@ -89,11 +89,11 @@ function realClient(): ComputerClient {
 beforeAll(() => {
   if (!enabled)
     console.log(
-      "computer e2e skipped: set CODECAST_COMPUTER_HELPER_APP to a built `codecast computer.app`",
+      "computer e2e skipped: set SWARM_COMPUTER_HELPER_APP to a built `swarm computer.app`",
     );
 });
 
-describe("cast computer against the built helper", () => {
+describe("swarm computer against the built helper", () => {
   e2e("handshakes at the protocol version this CLI requires", async () => {
     isolatedHomeWithHelper();
     const caps = await realClient().capabilities();

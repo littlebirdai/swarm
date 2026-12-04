@@ -21,7 +21,7 @@ for (const runtime of ["bun", "compiled"]) {
           : [path.join(built!, "js/main.js"), "_worker", "probe"];
       const host = new WorkerHost("probe", {
         invocation: { command, args },
-        env: { ...process.env, CODECAST_CONFIG_DIR: dir },
+        env: { ...process.env, SWARM_CONFIG_DIR: dir },
       });
       try {
         expect(await host.request("ping", null, { timeoutMs: 10000 })).toBe(

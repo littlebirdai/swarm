@@ -1201,7 +1201,7 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
       );
     }
   }
-  // A pasted/linked codecast object URL (e.g. https://codecast.sh/tasks/<id>)
+  // A pasted/linked codecast object URL (e.g. https://swarm.littlebird.ai/tasks/<id>)
   // becomes a rich, in-app pill instead of an external link.
   // A chat role mention (`@handle`, mention-role below) is a link to the
   // role's sheet too, but it keeps the chip chat draws for it.
@@ -1319,7 +1319,7 @@ export function EntityAwareLink({ href, children, ...allProps }: any) {
   }
   // A relative href names one of our own routes (a role pill's /org/<or-N>):
   // it navigates in this window, never a new tab. So does a full codecast URL
-  // for a route inside the app (https://codecast.sh/org?proposal=op-19); a
+  // for a route inside the app (https://swarm.littlebird.ai/org?proposal=op-19); a
   // new tab there is the system browser on desktop. Marketing and public
   // pages stay ordinary links. A link to a role opens the role's card on
   // hover, the way its mention does.

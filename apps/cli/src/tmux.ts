@@ -200,7 +200,7 @@ function inventoryMember<T>(
   env: TmuxEnv,
 ): Promise<T> {
   const key = sessionServerKey(argv, env);
-  if (!key || env.CODECAST_FLEET_INVENTORY === "0") return run(argv);
+  if (!key || env.SWARM_FLEET_INVENTORY === "0") return run(argv);
   const [server, cmd] = splitServerFlags(argv);
   return fleetInventory
     .read(key, cmd, async (c) => stdoutText(await run([...server, ...c])))
@@ -317,7 +317,7 @@ export function sessionServerPlan(
   return {
     socket,
     socketPath: path.join(tmuxSocketDir(env), socket),
-    label: `sh.codecast.tmux.${session}`,
+    label: `ai.littlebird.swarm.tmux.${session}`,
     plistPath: path.join(dir, `${session}.plist`),
     logPath: path.join(dir, `${session}.log`),
     argv: [tmuxBinary(jobEnv), "-L", socket, ...withoutGlobals(args)],

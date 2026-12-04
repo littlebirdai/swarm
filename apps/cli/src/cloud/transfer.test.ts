@@ -50,7 +50,7 @@ const REAL_HOME_WATCH = [
   ".ssh/known_hosts",
   ".ssh/config",
   ".gitconfig",
-  ".codecast/git",
+  ".swarm/git",
 ];
 
 function snapshotRealHome(realHome: string): Record<string, string | null> {
@@ -132,9 +132,9 @@ beforeEach(() => {
   remote = path.join(dir, "remote repo");
   home = path.join(dir, "home");
   fs.mkdirSync(laptop);
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({ lastCheck: new Date().toISOString() }),
   );
   process.env.HOME = home;
@@ -159,8 +159,8 @@ if (args.includes("-G")) process.exit(0);
 let command = args.at(-1);
 fs.appendFileSync(process.env.CLOUD_TEST_LOG, JSON.stringify(command) + "\\n");
 if (process.env.CLOUD_TEST_UNCONFIRMED && command.includes("bun -e")) process.exit(0);
-// The host's daemon answering "cast remote hosts" (learnHostDeviceId).
-if (command.includes("cast remote hosts")) { process.stdout.write("test host (0123456789abcdef)\\n"); process.exit(0); }
+// The host's daemon answering "swarm remote hosts" (learnHostDeviceId).
+if (command.includes("swarm remote hosts")) { process.stdout.write("test host (0123456789abcdef)\\n"); process.exit(0); }
 // The host git setup (cloud/hostGit.ts): a transport failure when asked for, else the
 // script runs for real against the redirected HOME below.
 if (command === 'bash -c "$(cat)"' && process.env.CLOUD_TEST_FAIL_HOSTGIT) { fs.readFileSync(0); process.stderr.write("ssh: connect to host: Connection refused\\n"); process.exit(255); }
@@ -168,11 +168,11 @@ if (command === 'bash -c "$(cat)"' && process.env.CLOUD_TEST_FAIL_HOSTGIT) { fs.
 if (command.includes("python3 -c")) { fs.readFileSync(0); process.stdout.write("applied files=0 kept= deleted=0 env= trust=0\\n"); process.exit(0); }
 // The host tools script (cloud/hostTools.ts) downloads tarballs: never run it here; answer as all present.
 if (command.includes("cast-host-tools")) { fs.readFileSync(0); process.stdout.write('{"ok":[],"installed":[],"missing":[],"unsupported":[],"install":1}\\n'); process.exit(0); }
-// The host's own cast: a "cast cloud mirror-apply" command runs this checkout's CLI (like cast ws acquire).
-if (command.includes("cast cloud mirror-apply")) {
+// The host's own cast: a "swarm cloud mirror-apply" command runs this checkout's CLI (like swarm ws acquire).
+if (command.includes("swarm cloud mirror-apply")) {
   if (process.env.CLOUD_TEST_OLD_HOST) { fs.readFileSync(0); process.stderr.write("error: unknown command 'mirror-apply'\\n"); process.exit(1); }
   if (process.env.CLOUD_TEST_NO_CAST) { fs.readFileSync(0); process.stderr.write("bash: line 1: cast: command not found\\n"); process.exit(127); }
-  command = command.replace("cast cloud mirror-apply", process.env.CLOUD_TEST_CAST_COMMAND + " cloud mirror-apply");
+  command = command.replace("swarm cloud mirror-apply", process.env.CLOUD_TEST_CAST_COMMAND + " cloud mirror-apply");
 }
 if (process.env.CLOUD_TEST_FAIL_ORIGIN && (command.includes("git fetch -q") || (command.includes("git clone -q") && !command.includes("main.bundle")))) {
   if (process.env.CLOUD_TEST_OCCUPY) {
@@ -189,26 +189,26 @@ if (process.env.CLOUD_TEST_FAIL_SEED_PUSH && command.includes("git-receive-pack"
   process.stdout.write("SECRET_VALUE"); process.stderr.write("SECRET_VALUE"); process.exit(9);
 }
 // The capability probe never reaches the host (a transport failure, not an answer).
-if (process.env.CLOUD_TEST_FAIL_HELP && command.includes("cast ws acquire --help")) {
+if (process.env.CLOUD_TEST_FAIL_HELP && command.includes("swarm ws acquire --help")) {
   process.stderr.write("ssh: connect to host cloud-test.invalid port 22: Connection refused\\n"); process.exit(255);
 }
-// A host whose cast predates seeded worktrees: its acquire --help has no --start-point.
-if (process.env.CLOUD_TEST_NO_START_POINT && command.includes("cast ws acquire --help")) {
-  process.stdout.write("Usage: cast ws acquire [options] <name>\\n  --branch <branch>  Override branch name\\n"); process.exit(0);
+// A host whose swarm predates seeded worktrees: its acquire --help has no --start-point.
+if (process.env.CLOUD_TEST_NO_START_POINT && command.includes("swarm ws acquire --help")) {
+  process.stdout.write("Usage: swarm ws acquire [options] <name>\\n  --branch <branch>  Override branch name\\n"); process.exit(0);
 }
-if (command.includes("cast ws acquire")) {
+if (command.includes("swarm ws acquire")) {
   if (process.env.CLOUD_TEST_WS_COMMAND) {
-    command = command.replace("cast ws acquire", process.env.CLOUD_TEST_WS_COMMAND + " ws acquire");
+    command = command.replace("swarm ws acquire", process.env.CLOUD_TEST_WS_COMMAND + " ws acquire");
   } else {
     process.stdout.write(process.env.CLOUD_TEST_ACQUIRE || "{}");
     process.exit(Number(process.env.CLOUD_TEST_ACQUIRE_STATUS || "0"));
   }
 }
-// The host's cast ws root (shared checkout): an old host does not know it.
-if (command.includes("cast ws root")) {
+// The host's swarm ws root (shared checkout): an old host does not know it.
+if (command.includes("swarm ws root")) {
   if (process.env.CLOUD_TEST_OLD_HOST) { process.stderr.write("error: unknown command 'root'\\n"); process.exit(1); }
   if (process.env.CLOUD_TEST_WS_COMMAND) {
-    command = command.replace("cast ws root", process.env.CLOUD_TEST_WS_COMMAND + " ws root");
+    command = command.replace("swarm ws root", process.env.CLOUD_TEST_WS_COMMAND + " ws root");
   } else {
     process.stdout.write(process.env.CLOUD_TEST_ROOT || "{}");
     if (process.env.CLOUD_TEST_ROOT_STDERR) process.stderr.write(process.env.CLOUD_TEST_ROOT_STDERR);
@@ -230,9 +230,9 @@ process.exit(r.status ?? 1);
   process.env.CLOUD_TEST_LOG = path.join(dir, "ssh.log");
   process.env.CLOUD_TEST_BUNDLE = path.join(dir, "received.bundle");
   process.env.CLOUD_TEST_CAST_COMMAND = `${shq(process.execPath)} ${shq(path.resolve(import.meta.dir, "../main.ts"))}`;
-  process.env.CODECAST_DIR = path.join(dir, "host-state");
+  process.env.SWARM_DIR = path.join(dir, "host-state");
   write(
-    process.env.CODECAST_DIR,
+    process.env.SWARM_DIR,
     "config.json",
     JSON.stringify({ cloud_mirror_enabled: false }),
   );
@@ -261,7 +261,7 @@ describe("cloud origin/main checkout", () => {
     fs.mkdirSync(publisher);
     git(dir, "init", "-q", "--bare", "--initial-branch=main", origin);
     git(publisher, "init", "-q", "--initial-branch=main");
-    commit(publisher, ".gitignore", ".env\nsecrets/\n.codecast/worktrees/\n");
+    commit(publisher, ".gitignore", ".env\nsecrets/\n.swarm/worktrees/\n");
     commit(publisher, "app.txt", "initial main\n");
     git(publisher, "remote", "add", "origin", origin);
     git(publisher, "push", "-q", "origin", "main");
@@ -271,7 +271,7 @@ describe("cloud origin/main checkout", () => {
   test("two cloud acquisitions isolate locally modified manifest and secrets, keep base clean, and heal from their snapshots", async () => {
     commit(publisher, ".gitignore", ".env\n.env.local\nsecrets/\n");
     const trackedManifest = '[setup]\ninstall = ["exit 99"]\n';
-    commit(publisher, ".codecast/workspace.toml", trackedManifest);
+    commit(publisher, ".swarm/workspace.toml", trackedManifest);
     git(publisher, "push", "-q", "origin", "main");
     git(laptop, "pull", "-q", "--ff-only");
     const runner = path.join(dir, "workspace-cli.ts");
@@ -299,12 +299,10 @@ SNAPSHOT = "${label}"
 `;
     const acquired = [];
     for (const label of ["one", "two"]) {
-      write(laptop, ".codecast/workspace.toml", manifest(label));
+      write(laptop, ".swarm/workspace.toml", manifest(label));
       write(laptop, ".env", `${label}-env\n`);
       write(laptop, "secrets/key", `${label}-secret\n`);
-      expect(git(laptop, "diff", "--name-only")).toBe(
-        ".codecast/workspace.toml",
-      );
+      expect(git(laptop, "diff", "--name-only")).toBe(".swarm/workspace.toml");
       refreshRemoteCheckout(host, laptop, remote);
       const ws = await acquireRemoteWorkspace(
         host,
@@ -314,13 +312,8 @@ SNAPSHOT = "${label}"
       );
       acquired.push(ws);
       const state = readState(remote, ws.name)!;
-      const inputs = path.join(
-        remote,
-        ".codecast/workspaces",
-        ws.name,
-        "inputs",
-      );
-      expect(state.env.CODECAST_WORKSPACE_INPUT_ROOT).toBe(inputs);
+      const inputs = path.join(remote, ".swarm/workspaces", ws.name, "inputs");
+      expect(state.env.SWARM_WORKSPACE_INPUT_ROOT).toBe(inputs);
       expect(state.manifest.backend).toBe("local");
       expect(state.manifest.env.SNAPSHOT).toBe(label);
       expect(fs.readFileSync(path.join(inputs, ".env"), "utf8")).toBe(
@@ -331,13 +324,13 @@ SNAPSHOT = "${label}"
         0o600,
       );
       expect(
-        fs.readFileSync(path.join(ws.path, ".codecast/workspace.toml"), "utf8"),
+        fs.readFileSync(path.join(ws.path, ".swarm/workspace.toml"), "utf8"),
       ).toBe(manifest(label));
       expect(
         fs.readFileSync(path.join(ws.path, "installed-inputs"), "utf8"),
       ).toBe(`${label}-env\n${label}-secret\n`);
       expect(
-        fs.readFileSync(path.join(remote, ".codecast/workspace.toml"), "utf8"),
+        fs.readFileSync(path.join(remote, ".swarm/workspace.toml"), "utf8"),
       ).toBe(trackedManifest);
       expect(fs.existsSync(path.join(remote, ".env"))).toBe(false);
       expect(fs.existsSync(path.join(remote, "secrets"))).toBe(false);
@@ -358,7 +351,7 @@ SNAPSHOT = "${label}"
       for (const rel of [
         ".env",
         "secrets",
-        ".codecast/workspace.toml",
+        ".swarm/workspace.toml",
         "installed-inputs",
         "dependency-env",
       ]) {
@@ -371,26 +364,26 @@ SNAPSHOT = "${label}"
         fs.readFileSync(path.join(ws.path, "installed-inputs"), "utf8"),
       ).toBe(`${label}-env\n${label}-secret\n`);
       expect(
-        fs.readFileSync(path.join(ws.path, ".codecast/workspace.toml"), "utf8"),
+        fs.readFileSync(path.join(ws.path, ".swarm/workspace.toml"), "utf8"),
       ).toBe(manifest(label));
       expect(
         fs.readFileSync(path.join(ws.path, "dependency-env"), "utf8"),
       ).toBe(
-        `0|${path.join(remote, ".codecast/workspaces", ws.name, "bun-cache")}`,
+        `0|${path.join(remote, ".swarm/workspaces", ws.name, "bun-cache")}`,
       );
     }
     await releaseWorkspace(remote, one!.name);
     expect(
-      fs.existsSync(path.join(remote, ".codecast/workspaces", one!.name)),
+      fs.existsSync(path.join(remote, ".swarm/workspaces", one!.name)),
     ).toBe(false);
     expect(
       fs.existsSync(
-        readState(remote, two!.name)!.env.CODECAST_WORKSPACE_INPUT_ROOT!,
+        readState(remote, two!.name)!.env.SWARM_WORKSPACE_INPUT_ROOT!,
       ),
     ).toBe(true);
     await releaseWorkspace(remote, two!.name);
     expect(
-      fs.existsSync(path.join(remote, ".codecast/workspaces", two!.name)),
+      fs.existsSync(path.join(remote, ".swarm/workspaces", two!.name)),
     ).toBe(false);
     expect(git(remote, "status", "--porcelain", "--untracked-files=all")).toBe(
       "",
@@ -416,7 +409,7 @@ await program.parseAsync(process.argv);
     process.env.CLOUD_TEST_WS_COMMAND = `${shq(process.execPath)} ${shq(runner)}`;
     write(
       laptop,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       'backend = "not-a-host-backend"\n[setup]\ninstall = ["true"]\n',
     );
     write(laptop, "CLAUDE.local.md", "# personal, gitignored\n");
@@ -599,7 +592,7 @@ await program.parseAsync(process.argv);
 
   describe("host git setup inside prepareCloudHost", () => {
     const hostId = "i-test";
-    const currentCast = () => "cast current on the host";
+    const currentCast = () => "swarm current on the host";
     let work: string;
     beforeEach(() => {
       process.env.GIT_ALLOW_PROTOCOL = "file";
@@ -639,9 +632,9 @@ await program.parseAsync(process.argv);
       );
       expect(gitIdx).toBeGreaterThanOrEqual(0);
       expect(cloneIdx).toBeGreaterThan(gitIdx);
-      expect(
-        fs.existsSync(path.join(home, ".codecast/git/id_ed25519.pub")),
-      ).toBe(true);
+      expect(fs.existsSync(path.join(home, ".swarm/git/id_ed25519.pub"))).toBe(
+        true,
+      );
       expect(
         fs.readFileSync(path.join(home, ".ssh/known_hosts"), "utf-8"),
       ).toContain("github.com ssh-ed25519");
@@ -663,7 +656,7 @@ await program.parseAsync(process.argv);
       expect(lines.some((l) => l.startsWith("host git: push access to"))).toBe(
         true,
       );
-      expect(lines.some((l) => l.includes("cast hosts key"))).toBe(false);
+      expect(lines.some((l) => l.includes("swarm hosts key"))).toBe(false);
     }, 30_000);
 
     test("prepareCloudHost is fetch-only: an existing checkout on another branch keeps its HEAD while origin/main advances", async () => {
@@ -711,7 +704,7 @@ await program.parseAsync(process.argv);
       ).toBeUndefined();
     }, 30_000);
 
-    test("a denied probe is a result, not an error: the checkout still lands and the hint names cast hosts key", async () => {
+    test("a denied probe is a result, not an error: the checkout still lands and the hint names swarm hosts key", async () => {
       const realGit = Bun.which("git")!;
       fs.writeFileSync(
         path.join(dir, "bin", "git"),
@@ -736,7 +729,7 @@ exec ${realGit} "$@"
         error: "git@github.com: Permission denied (publickey).",
       });
       expect(lines).toContain(
-        `host has no push access to ${origin} (git@github.com: Permission denied (publickey).) — cast hosts key ${hostId}`,
+        `host has no push access to ${origin} (git@github.com: Permission denied (publickey).) — swarm hosts key ${hostId}`,
       );
       expect(fs.existsSync(path.join(prepared.repoPath, "app.txt"))).toBe(true);
       expect(readHosts().find((h) => h.id === hostId)!.gitAccess).toMatchObject(
@@ -923,14 +916,14 @@ describe("manifest file transfer", () => {
   test("copies current manifest, nested files and directories privately via SSH", () => {
     const manifest =
       '[setup]\ncopy = [".env", "secrets", "optional-missing"]\ninstall = ["true"]\n';
-    write(laptop, ".codecast/workspace.toml", manifest);
+    write(laptop, ".swarm/workspace.toml", manifest);
     write(laptop, ".env", "SECRET_VALUE\n");
     write(laptop, "secrets/nested/key's name", "nested secret\n");
     write(laptop, "not-listed", "must stay local");
     fs.mkdirSync(remote);
     copyCloudFiles(host, laptop, remote);
     expect(
-      fs.readFileSync(path.join(remote, ".codecast/workspace.toml"), "utf-8"),
+      fs.readFileSync(path.join(remote, ".swarm/workspace.toml"), "utf-8"),
     ).toBe(manifest);
     expect(fs.readFileSync(path.join(remote, ".env"), "utf-8")).toBe(
       "SECRET_VALUE\n",
@@ -955,7 +948,7 @@ describe("manifest file transfer", () => {
   ])("rejects unsafe manifest path %s", (rel) => {
     write(
       laptop,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       `[setup]\ncopy = [${JSON.stringify(rel)}]\n`,
     );
     expect(() => cloudCopyFiles(laptop)).toThrow("unsafe workspace copy path");
@@ -966,16 +959,12 @@ describe("manifest file transfer", () => {
     "rejects %s symlink escape before transfer",
     (kind) => {
       write(dir, "outside/key", "outside secret");
-      write(
-        laptop,
-        ".codecast/workspace.toml",
-        '[setup]\ncopy = ["secrets"]\n',
-      );
+      write(laptop, ".swarm/workspace.toml", '[setup]\ncopy = ["secrets"]\n');
       if (kind === "manifest") {
-        fs.rmSync(path.join(laptop, ".codecast/workspace.toml"));
+        fs.rmSync(path.join(laptop, ".swarm/workspace.toml"));
         fs.symlinkSync(
           path.join(dir, "outside/key"),
-          path.join(laptop, ".codecast/workspace.toml"),
+          path.join(laptop, ".swarm/workspace.toml"),
         );
       } else if (kind === "nested") {
         fs.mkdirSync(path.join(laptop, "secrets"));
@@ -1000,7 +989,7 @@ describe("manifest file transfer", () => {
     (kind) => {
       write(
         laptop,
-        ".codecast/workspace.toml",
+        ".swarm/workspace.toml",
         '[setup]\ncopy = ["secrets/key"]\n',
       );
       write(laptop, "secrets/key", "local secret");
@@ -1025,11 +1014,7 @@ describe("manifest file transfer", () => {
   );
 
   test("fails invalid manifest before waking a host, without echoing its contents", async () => {
-    write(
-      laptop,
-      ".codecast/workspace.toml",
-      '[setup]\ncopy = ["SECRET_VALUE"\n',
-    );
+    write(laptop, ".swarm/workspace.toml", '[setup]\ncopy = ["SECRET_VALUE"\n');
     await expect(
       prepareCloudHost({
         hostArg: "must-not-wake",
@@ -1037,7 +1022,7 @@ describe("manifest file transfer", () => {
         repoRoot: laptop,
       }),
     ).rejects.toThrow(
-      "invalid workspace manifest; fix .codecast/workspace.toml before cloud acquire",
+      "invalid workspace manifest; fix .swarm/workspace.toml before cloud acquire",
     );
     expect(fs.existsSync(process.env.CLOUD_TEST_LOG!)).toBe(false);
   });
@@ -1078,8 +1063,8 @@ test.each(["state", "worktree"])(
     const occupied = path.join(
       remote,
       kind === "state"
-        ? ".codecast/workspaces/cloud-1/inputs"
-        : ".codecast/worktrees/cloud-1",
+        ? ".swarm/workspaces/cloud-1/inputs"
+        : ".swarm/worktrees/cloud-1",
     );
     write(occupied, ".env", "original snapshot");
     await expect(
@@ -1089,17 +1074,17 @@ test.each(["state", "worktree"])(
       "original snapshot",
     );
     expect(fs.readFileSync(process.env.CLOUD_TEST_LOG!, "utf8")).not.toContain(
-      "cast ws acquire",
+      "swarm ws acquire",
     );
   },
 );
 
 test("input reservation refuses symlink destinations without copying secrets", async () => {
   write(laptop, ".env", "new secret");
-  fs.mkdirSync(path.join(remote, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(remote, ".swarm"), { recursive: true });
   const outside = path.join(dir, "outside");
   fs.mkdirSync(outside);
-  fs.symlinkSync(outside, path.join(remote, ".codecast/workspaces"));
+  fs.symlinkSync(outside, path.join(remote, ".swarm/workspaces"));
   await expect(
     acquireRemoteWorkspace(host, remote, "cloud-1", laptop),
   ).rejects.toThrow("reserve inputs for workspace cloud-1");
@@ -1132,7 +1117,7 @@ test("failed acquisition preserves work and never accepts success JSON from a fa
   process.env.CLOUD_TEST_ACQUIRE_STATUS = "2";
   await expect(
     acquireRemoteWorkspace(host, remote, "cloud-1", laptop),
-  ).rejects.toThrow("cast ws acquire cloud-1 failed on the host");
+  ).rejects.toThrow("swarm ws acquire cloud-1 failed on the host");
   expect(fs.readFileSync(path.join(remote, "user-work"), "utf-8")).toBe(
     "preserve me",
   );
@@ -1149,11 +1134,7 @@ describe("agent config staging", () => {
     (count) => {
       gitInit(laptop);
       fs.mkdirSync(remote);
-      write(
-        laptop,
-        ".codecast/workspace.toml",
-        '[setup]\ncopy = ["secrets"]\n',
-      );
+      write(laptop, ".swarm/workspace.toml", '[setup]\ncopy = ["secrets"]\n');
       const secret =
         "OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz1234567890\n";
       for (let n = 0; n < count; n++)
@@ -1192,7 +1173,7 @@ describe("agent config staging", () => {
     write(laptop, "CLAUDE.local.md", `# mine at ${home}/x\n`);
     const inputRoot = stageCloudInputs(host, laptop, remote, "cloud-1");
     expect(inputRoot).toBe(
-      path.join(remote, ".codecast/workspaces/cloud-1/inputs"),
+      path.join(remote, ".swarm/workspaces/cloud-1/inputs"),
     );
     const commands = fs
       .readFileSync(process.env.CLOUD_TEST_LOG!, "utf8")
@@ -1236,10 +1217,7 @@ describe("agent config staging", () => {
     );
     expect(
       fs.existsSync(
-        path.join(
-          remote,
-          ".codecast/workspaces/cloud-1/inputs/CLAUDE.local.md",
-        ),
+        path.join(remote, ".swarm/workspaces/cloud-1/inputs/CLAUDE.local.md"),
       ),
     ).toBe(false);
   });
@@ -1264,7 +1242,7 @@ describe("agent config staging", () => {
     expect(fs.existsSync(path.join(inputRoot, ".claude/skills/a"))).toBe(false);
   });
 
-  test("more than 8 files go through ONE `cast cloud mirror-apply --stdin --into` ssh; an older host falls back to per-file bun -e", () => {
+  test("more than 8 files go through ONE `swarm cloud mirror-apply --stdin --into` ssh; an older host falls back to per-file bun -e", () => {
     gitInit(laptop);
     for (let i = 0; i < 12; i++)
       write(laptop, `.claude/skills/s${i}/SKILL.md`, `skill ${i}\n`);
@@ -1274,7 +1252,7 @@ describe("agent config staging", () => {
     copyCloudFiles(host, laptop, remote);
     const log = sshLog();
     expect(
-      log.filter((l) => l.includes("cast cloud mirror-apply --stdin --into")),
+      log.filter((l) => l.includes("swarm cloud mirror-apply --stdin --into")),
     ).toHaveLength(1);
     expect(log.filter((l) => l.includes("copied"))).toHaveLength(0);
     for (let i = 0; i < 12; i++)
@@ -1298,7 +1276,7 @@ describe("agent config staging", () => {
     copyCloudFiles(host, laptop, remote);
     const old = sshLog();
     expect(
-      old.filter((l) => l.includes("cast cloud mirror-apply")),
+      old.filter((l) => l.includes("swarm cloud mirror-apply")),
     ).toHaveLength(1);
     expect(old.filter((l) => l.includes("copied"))).toHaveLength(13);
     for (let i = 0; i < 12; i++)
@@ -1309,7 +1287,7 @@ describe("agent config staging", () => {
         ),
       ).toBe(`skill ${i}\n`);
 
-    // A host with no cast on PATH at all (exit 127) also falls back: bun is enough there.
+    // A host with no swarm on PATH at all (exit 127) also falls back: bun is enough there.
     delete process.env.CLOUD_TEST_OLD_HOST;
     process.env.CLOUD_TEST_NO_CAST = "1";
     fs.rmSync(remote, { recursive: true, force: true });
@@ -1363,7 +1341,7 @@ await program.parseAsync(process.argv);
     commit(
       publisher,
       ".gitignore",
-      ".env\n.codecast/workspaces/\n.codecast/worktrees/\nsetup-out\n",
+      ".env\n.swarm/workspaces/\n.swarm/worktrees/\nsetup-out\n",
     );
     commit(publisher, "app.txt", "initial main\n");
     git(publisher, "remote", "add", "origin", origin);
@@ -1393,10 +1371,9 @@ await program.parseAsync(process.argv);
     expect(() =>
       stageCloudInputs(host, laptop, remote, ROOT_WORKSPACE_NAME),
     ).toThrow(`reserve inputs for workspace ${ROOT_WORKSPACE_NAME}`);
-    fs.mkdirSync(
-      path.join(remote, ".codecast/worktrees", ROOT_WORKSPACE_NAME),
-      { recursive: true },
-    );
+    fs.mkdirSync(path.join(remote, ".swarm/worktrees", ROOT_WORKSPACE_NAME), {
+      recursive: true,
+    });
     expect(() =>
       stageCloudInputs(host, laptop, remote, ROOT_WORKSPACE_NAME, {
         reuse: true,
@@ -1408,7 +1385,7 @@ await program.parseAsync(process.argv);
     runner();
     write(
       laptop,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       '[setup]\ncopy = [".env"]\ninstall = ["cat .env > setup-out"]\n[ports.web]\nbase = 46000\nrange = 100\n',
     );
     write(laptop, ".env", "laptop secret\n");
@@ -1446,7 +1423,7 @@ await program.parseAsync(process.argv);
     expect(fs.readFileSync(path.join(remote, "setup-out"), "utf8")).toBe(
       "laptop secret\n",
     );
-    expect(fs.existsSync(path.join(remote, ".codecast/workspace.toml"))).toBe(
+    expect(fs.existsSync(path.join(remote, ".swarm/workspace.toml"))).toBe(
       false,
     );
     expect(git(remote, "status", "--porcelain", "--untracked-files=all")).toBe(
@@ -1455,7 +1432,7 @@ await program.parseAsync(process.argv);
     const state = readState(remote, ROOT_WORKSPACE_NAME)!;
     expect(state.path).toBe(remote);
     expect(state.branch).toBe("codecast/cloud-abc123");
-    expect(state.env.CODECAST_CLOUD_WORKSPACE).toBeUndefined();
+    expect(state.env.SWARM_CLOUD_WORKSPACE).toBeUndefined();
     expect(state.env.BUN_INSTALL_CACHE_DIR).toBeUndefined();
     // A second placement (after the next moveHead refresh) reuses the record: same ports, created false.
     refreshRemoteCheckout(host, laptop, remote, () => {}, { moveHead: true });
@@ -1473,13 +1450,13 @@ await program.parseAsync(process.argv);
   }, 60_000);
 
   test("acquireRemoteRootCheckout fails closed on an old host, a non-root path, and a post-setup dirty tree", async () => {
-    write(laptop, ".codecast/workspace.toml", '[setup]\ninstall = ["true"]\n');
+    write(laptop, ".swarm/workspace.toml", '[setup]\ninstall = ["true"]\n');
     git(dir, "clone", "-q", origin, remote);
     process.env.CLOUD_TEST_OLD_HOST = "1";
     await expect(
       acquireRemoteRootCheckout(host, remote, laptop, "codecast/cloud-000001"),
     ).rejects.toThrow(
-      /host cast predates shared checkouts — re-provision it: cast hosts provision/,
+      /host swarm predates shared checkouts — re-provision it: swarm hosts provision/,
     );
     delete process.env.CLOUD_TEST_OLD_HOST;
     process.env.CLOUD_TEST_ROOT = JSON.stringify({
@@ -1516,7 +1493,7 @@ await program.parseAsync(process.argv);
     expect(git(remote, "rev-parse", "--abbrev-ref", "HEAD")).toBe(
       "codecast/cloud-000003",
     );
-    // A current host whose `cast ws root` fails for its own reason is reported as that reason,
+    // A current host whose `swarm ws root` fails for its own reason is reported as that reason,
     // even when the text says "not found" — never as an old host to re-provision.
     fs.rmSync(path.join(remote, "generated.lock"));
     process.env.CLOUD_TEST_ROOT = "";
@@ -1526,13 +1503,13 @@ await program.parseAsync(process.argv);
     await expect(
       acquireRemoteRootCheckout(host, remote, laptop, "codecast/cloud-000004"),
     ).rejects.toThrow(
-      "cast ws root failed on the host (exit 1): root failed: workspace 'shared-checkout' not found; the checkout is on codecast/cloud-000004",
+      "swarm ws root failed on the host (exit 1): root failed: workspace 'shared-checkout' not found; the checkout is on codecast/cloud-000004",
     );
     process.env.CLOUD_TEST_ROOT_STDERR = "bash: bun: command not found\n";
     await expect(
       acquireRemoteRootCheckout(host, remote, laptop, "codecast/cloud-000005"),
     ).rejects.toThrow(
-      /cast ws root failed on the host \(exit 1\): bash: bun: command not found/,
+      /swarm ws root failed on the host \(exit 1\): bash: bun: command not found/,
     );
     delete process.env.CLOUD_TEST_ROOT_STDERR;
     delete process.env.CLOUD_TEST_ROOT_STATUS;
@@ -1573,7 +1550,7 @@ await program.parseAsync(process.argv);
 
   test("acquireRemoteWorkspace pre-branches from origin/main, so the worktree base is origin/main even when the root sits elsewhere", async () => {
     runner();
-    write(laptop, ".codecast/workspace.toml", '[setup]\ninstall = ["true"]\n');
+    write(laptop, ".swarm/workspace.toml", '[setup]\ninstall = ["true"]\n');
     git(dir, "clone", "-q", origin, remote);
     git(remote, "checkout", "-qb", "codecast/cloud-shared");
     const rootWork = commit(
@@ -1645,15 +1622,15 @@ await program.parseAsync(process.argv);
     fs.mkdirSync(publisher);
     git(dir, "init", "-q", "--bare", "--initial-branch=main", origin);
     git(publisher, "init", "-q", "--initial-branch=main");
-    // .codecast/workspaces is deliberately NOT ignored: the exclusion must come from the seed itself.
-    commit(publisher, ".gitignore", ".env\nsecrets/\n.codecast/worktrees/\n");
+    // .swarm/workspaces is deliberately NOT ignored: the exclusion must come from the seed itself.
+    commit(publisher, ".gitignore", ".env\nsecrets/\n.swarm/worktrees/\n");
     commit(publisher, "app.txt", "initial main\n");
     commit(publisher, "tracked.txt", "tracked v1\n");
     git(publisher, "remote", "add", "origin", origin);
     git(publisher, "push", "-q", "origin", "main");
     commit(
       publisher,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       '[setup]\ncopy = [".env"]\ninstall = ["true"]\n',
     );
     git(publisher, "push", "-q", "origin", "main");
@@ -1670,7 +1647,7 @@ await program.parseAsync(process.argv);
     write(laptop, ".env", "SECRET_VALUE\n");
     write(
       laptop,
-      ".codecast/workspaces/w1/chrome-profile/Cookies",
+      ".swarm/workspaces/w1/chrome-profile/Cookies",
       "COOKIE_JAR\n",
     );
     return { head };
@@ -1743,7 +1720,7 @@ await program.parseAsync(process.argv);
       ).split("\n"),
     ).toContain(".env");
     // The Chrome profile is excluded by the seed, not by any ignore file.
-    expect(fs.existsSync(path.join(ws.path, ".codecast/workspaces/w1"))).toBe(
+    expect(fs.existsSync(path.join(ws.path, ".swarm/workspaces/w1"))).toBe(
       false,
     );
     expect(
@@ -1783,7 +1760,7 @@ await program.parseAsync(process.argv);
       startFrom: "checkout",
     });
     // A pre-existing worktree dir fails the reservation: nothing was pushed.
-    fs.mkdirSync(path.join(remote, ".codecast/worktrees/cloud-taken0"), {
+    fs.mkdirSync(path.join(remote, ".swarm/worktrees/cloud-taken0"), {
       recursive: true,
     });
     await expect(
@@ -1794,12 +1771,12 @@ await program.parseAsync(process.argv);
     // The host's acquire fails after the push: the ref is deleted again.
     write(
       laptop,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       '[setup]\ncopy = [".env"]\ninstall = ["exit 7"]\n',
     );
     await expect(
       acquireRemoteWorkspace(host, remote, "cloud-fail01", laptop, seed),
-    ).rejects.toThrow("cast ws acquire cloud-fail01 failed on the host");
+    ).rejects.toThrow("swarm ws acquire cloud-fail01 failed on the host");
     expect(sshLog().some((l) => l.includes("git-receive-pack"))).toBe(true);
     expect(seedRefs()).toEqual([]);
   }, 60_000);
@@ -1829,7 +1806,7 @@ await program.parseAsync(process.argv);
     expect(
       git(onMain.path, "status", "--porcelain")
         .split("\n")
-        .filter((l) => l && !l.includes(".codecast/logs/")),
+        .filter((l) => l && !l.includes(".swarm/logs/")),
     ).toEqual([]);
     // Detached at a new commit.
     git(laptop, "checkout", "-q", "--detach");
@@ -1965,7 +1942,7 @@ try {
     expect(error?.message).not.toContain("SECRET_VALUE");
     expect(seedRefs()).toEqual([]);
     expect(
-      sshLog().some((l) => l.includes("cast ws acquire cloud-push01")),
+      sshLog().some((l) => l.includes("swarm ws acquire cloud-push01")),
     ).toBe(false);
   }, 60_000);
 
@@ -1974,12 +1951,12 @@ try {
     const mainHead = refreshRemoteCheckout(host, laptop, remote).head;
     process.env.CLOUD_TEST_FAIL_HELP = "1";
     expect(() => hostSupportsStartPoint(host)).toThrow(
-      "cannot check whether the host's cast supports seeded worktrees: ssh: connect to host cloud-test.invalid port 22: Connection refused",
+      "cannot check whether the host's swarm supports seeded worktrees: ssh: connect to host cloud-test.invalid port 22: Connection refused",
     );
     await expect(
       seedForHost(prepared(mainHead), { startFrom: "checkout" }),
     ).rejects.toThrow(
-      "cannot check whether the host's cast supports seeded worktrees",
+      "cannot check whether the host's swarm supports seeded worktrees",
     );
     // origin/main never asks the host.
     fs.rmSync(process.env.CLOUD_TEST_LOG!, { force: true });
@@ -1993,7 +1970,7 @@ try {
     expect(hostSupportsStartPoint(host)).toBe(true);
   }, 60_000);
 
-  test("a host cast without --start-point downgrades to origin/main with a reason; origin_main never snapshots", async () => {
+  test("a host swarm without --start-point downgrades to origin/main with a reason; origin_main never snapshots", async () => {
     dirtyFeatureLaptop();
     const mainHead = refreshRemoteCheckout(host, laptop, remote).head;
     process.env.CLOUD_TEST_NO_START_POINT = "1";
@@ -2005,7 +1982,7 @@ try {
       source: "origin_main",
       base: mainHead,
       reason:
-        "host cast predates seeded worktrees — cast hosts provision i-test",
+        "host swarm predates seeded worktrees — swarm hosts provision i-test",
     });
     expect(old.snapshot).toBeUndefined();
     delete process.env.CLOUD_TEST_NO_START_POINT;
@@ -2093,7 +2070,7 @@ try {
     git(laptop, "worktree", "add", "-q", "-b", "feat/linked", linked);
     write(
       linked,
-      ".codecast/workspace.toml",
+      ".swarm/workspace.toml",
       '[setup]\ncopy = [".env"]\ninstall = ["true"]\n',
     );
     write(linked, ".env", "LINKED_SECRET\n");
@@ -2124,7 +2101,7 @@ try {
     );
   }, 60_000);
 
-  test("destroying a seeded worktree drops its seed ref and its unchanged branch; `cast hosts ls` sees a leftover ref as dangling", async () => {
+  test("destroying a seeded worktree drops its seed ref and its unchanged branch; `swarm hosts ls` sees a leftover ref as dangling", async () => {
     dirtyFeatureLaptop();
     const mainHead = refreshRemoteCheckout(host, laptop, remote).head;
     const seed = await seedForHost(prepared(mainHead), {

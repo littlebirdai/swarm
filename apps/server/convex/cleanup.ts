@@ -315,10 +315,10 @@ export function classifyHideTransition(
 // Run the lifecycle side effects of a hide patch AFTER it has landed. `doc` is
 // the PRE-patch row (the transition gate above needs the old flags). Shared by
 // every hide path — the web dispatch layer and the CLI visibility mutation
-// (cast dismiss/kill) — so a hide always gets the same teardown no matter which
+// (swarm dismiss/kill) — so a hide always gets the same teardown no matter which
 // surface asked for it.
 //
-// `forceKill` marks the caller as an EXPLICIT kill gesture (cast kill, the web's
+// `forceKill` marks the caller as an EXPLICIT kill gesture (swarm kill, the web's
 // killSession/killSessions actions) rather than a patch that merely happens to
 // carry the flag.
 //
@@ -455,7 +455,7 @@ export async function applyHideTransition(
     // stamped out (and the cascade below claims exactly this for its children).
     //
     // A close stamps neither: inbox_killed_at and status completed are the
-    // retirement markers (cast send refuses a retired session, a worker's
+    // retirement markers (swarm send refuses a retired session, a worker's
     // report skips a retired lead, a role drops a retired seat, the daemon
     // never resumes one). A close stamps inbox_closed_at equal to its
     // dismissed stamp instead (shared isClosedSession), which those readers
@@ -559,7 +559,7 @@ export async function applyHideTransition(
 // files it with its parent instead (placeInboxRows, the idle-pane reaper's
 // lifecycle facts), so it follows the parent back out on any restore. The web
 // store sweeps its own gesture optimistically (hideSessionInDraft); this
-// server twin is what makes cast kill/dismiss and every non-web caller behave
+// server twin is what makes swarm kill/dismiss and every non-web caller behave
 // the same. Single level, matching the web sweep: a hidden child's own Task
 // subagents become orphans, which the inbox already hides.
 //

@@ -1,6 +1,6 @@
 // A role's standing session fails over on its own when its host stops serving
 // it while work waits (ct-93807). The sweep reads every active role's standing
-// session, judges its host (quiet past ROLE_FAILOVER_QUIET_MS, a cast version
+// session, judges its host (quiet past ROLE_FAILOVER_QUIET_MS, a swarm version
 // below the floor, a frozen daemon, a pane that refused input after its
 // automatic restart), and when wakes or messages are queued for it, moves it
 // to the healthiest always-on machine its owner can run it on, through the

@@ -1,4 +1,4 @@
-// In a tab the cast browser drives (the agent-tab stamp), an Ask first
+// In a tab the swarm browser drives (the agent-tab stamp), an Ask first
 // secret's reveal and copy, the Approve of its read, and turning Ask first
 // off are disabled and say a person does them; in a person's tab every one
 // works, an Approve after Touch ID. Run: cd apps/web && bun test lib/agentTabGuard.mount.test.tsx
@@ -16,7 +16,7 @@ import { PERSON_ONLY, heldOption, useAgentDrivenTab } from "./agentTabGuard";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/settings/vault",
+  url: "https://swarm.littlebird.ai/settings/vault",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

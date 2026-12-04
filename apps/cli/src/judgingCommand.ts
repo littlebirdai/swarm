@@ -3,12 +3,12 @@
 // tool it needs that the product's own commands cannot give it, a judge tried
 // on a moment exactly as codecast will run it (LL8).
 //
-//   cast line judging [--project <ref>] [--judge <name>]   the pass, written out for the project
-//   cast line judges try <judge> <moment.json|-|mo-N>... [--extract] [--prompt] [--json]
+//   swarm line judging [--project <ref>] [--judge <name>]   the pass, written out for the project
+//   swarm line judges try <judge> <moment.json|-|mo-N>... [--extract] [--prompt] [--json]
 //
 // The pass is judgingSetup.md, principle level, its one home. The web's
 // "Set up judging" and "Improve this judge" start a session in the project's
-// checkout that runs `cast line judging` and follows it (web lib/line/setupJudging.ts).
+// checkout that runs `swarm line judging` and follows it (web lib/line/setupJudging.ts).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -203,7 +203,7 @@ export async function judgeCall(
 
 /**
  * Where these judges make their calls unless told otherwise: their source's
- * judge_on (`cast sources set <source> --judge-on`), so a replay of a judge
+ * judge_on (`swarm sources set <source> --judge-on`), so a replay of a judge
  * spends where the published judge does. api when none of them is published.
  */
 export async function judgeBackendOf(
@@ -451,7 +451,7 @@ export function registerJudgingCommands(
   const judges = line
     .command("judges")
     .description(
-      "Codecast judges in this repository's .codecast/judges (learning-loop.md LL8)",
+      "Codecast judges in this repository's .swarm/judges (learning-loop.md LL8)",
     );
   registerJudgeFixCommands(judges, deps);
   judges
@@ -507,7 +507,7 @@ A judge file is a header between two --- lines, then its prompt:
 Codecast adds the clock, each project's active expectations with their ids, the moment
 fenced as data, and the answer format; the prompt does not repeat them.
 
-An extractor (.codecast/moments/<kind>.ts) reads the event on stdin and prints one moment:
+An extractor (.swarm/moments/<kind>.ts) reads the event on stdin and prints one moment:
   {"blocks": [{"type": "message", "direction": "in|out", "channel": "sms", "at": "<iso>",
                "sender": "...", "body": "...", "delivery": "delivered"},
               {"type": "facts", "title": "...", "facts": [{"label": "...", "value": "..."}]},
@@ -624,7 +624,7 @@ the output sets what the published judge found on that moment beside what this o
         if (!briefs.some((b) => b.ids.length))
           console.error(
             fmt.warning(
-              `None of ${spec.projects.join(", ")} has active expectations, so every finding will be set aside: propose them first (cast expectations propose).`,
+              `None of ${spec.projects.join(", ")} has active expectations, so every finding will be set aside: propose them first (swarm expectations propose).`,
             ),
           );
         const ids = briefs.flatMap((b) => b.ids);

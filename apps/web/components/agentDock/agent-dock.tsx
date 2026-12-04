@@ -8,7 +8,7 @@
 //   the dots    the mine-scoped placement (useMinePlacement), one per row in
 //               the questions, needs-input, working and done buckets
 //   the card    the attention list: the decision queue first (polls,
-//               permission prompts, `cast decide`), then rows waiting on you,
+//               permission prompts, `swarm decide`), then rows waiting on you,
 //               then finished ones. Answering goes through useDecisionAnswer,
 //               the decision card's own model, and a reply through the real
 //               session composer, so a message sent from the dock is the same

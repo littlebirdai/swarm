@@ -16,13 +16,13 @@ let priorDir: string | undefined;
 
 beforeEach(() => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "check-seed-")));
-  priorDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(tmp, "codecast");
+  priorDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(tmp, "codecast");
 });
 
 afterEach(() => {
-  if (priorDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = priorDir;
+  if (priorDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = priorDir;
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 

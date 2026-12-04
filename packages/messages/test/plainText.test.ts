@@ -11,7 +11,7 @@ describe("plainAgentLine", () => {
   });
 
   test("it is the peek's line, uncut", () => {
-    const text = "Use `cast check` and **then** deploy.";
+    const text = "Use `swarm check` and **then** deploy.";
     expect(plainAgentLine(text)).toBe(cleanNotificationBody(text, 1000));
   });
 });

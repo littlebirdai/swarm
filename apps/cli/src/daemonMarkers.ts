@@ -1,11 +1,11 @@
-// Two small files the daemon leaves in ~/.codecast for the next boot and for its
+// Two small files the daemon leaves in ~/.swarm for the next boot and for its
 // supervisor. Both exist because the interesting failures erase their own
 // evidence: a wedged event loop runs no JS and logs nothing, and a daemon that
 // exits for a reason a restart cannot fix looks exactly like a crashed one to a
 // watchdog that only sees "the process is gone".
 //
 //  - the HANG MARKER records a window of loop silence the freeze probe measured
-//    (daemon.ts startLoopFreezeProbe), so `cast health` and `cast doctor` can
+//    (daemon.ts startLoopFreezeProbe), so `swarm health` and `swarm doctor` can
 //    report it after the fact — including the case where the process died inside
 //    the stall and never got to say so.
 //  - the NO-RESTART STAMP records an exit the daemon declared terminal (exit
@@ -39,7 +39,7 @@ export const HANG_MARKER_THRESHOLD_MS = 45_000;
 export const HANG_SELF_RECOVERED_AFTER_MS = 5_000;
 
 /** How long a recorded hang stays worth reporting. Past this it is history, not
- * a health signal, and `cast doctor` should stop flagging it. */
+ * a health signal, and `swarm doctor` should stop flagging it. */
 export const HANG_REPORT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface HangMarker {
@@ -109,7 +109,7 @@ export function writeHangMarker(
   }
 }
 
-/** Read without deleting — for `cast doctor` / `cast health` on a machine whose
+/** Read without deleting — for `swarm doctor` / `swarm health` on a machine whose
  * daemon is dead or has not rebooted yet, where the file is the only record. */
 export function peekHangMarker(dir: string = codecastDir()): HangMarker | null {
   const parsed = readJson(hangMarkerPath(dir)) as Partial<HangMarker> | null;
@@ -164,13 +164,13 @@ export function latestHang(
       : (fromState ?? null);
   if (!newest) return null;
   // The state record is never pruned, so without a window a single stall from a
-  // month ago would warn in every `cast doctor` run forever.
+  // month ago would warn in every `swarm doctor` run forever.
   const now = opts.now ?? Date.now();
   const withinMs = opts.withinMs ?? HANG_REPORT_WINDOW_MS;
   return now - newest.detected_at <= withinMs ? newest : null;
 }
 
-/** One line for `cast health` / `cast doctor`. `now` makes it testable. */
+/** One line for `swarm health` / `swarm doctor`. `now` makes it testable. */
 export function describeHangMarker(
   marker: HangMarker,
   now: number = Date.now(),
@@ -274,7 +274,7 @@ export function clearWedgedPassStamp(dir: string = codecastDir()): void {
 }
 
 /** The marker the watchdog leaves when it kills: the stall never cleared, and
- * the rule that ended it is written down so `cast health` names the killer
+ * the rule that ended it is written down so `swarm health` names the killer
  * instead of implying the daemon died on its own. A marker the daemon wrote
  * about this same stall keeps its sampled stacks; anything else is replaced.
  * The killed daemon never boots again to consume it, so the NEXT daemon does,
@@ -317,7 +317,7 @@ export function writeDaemonExitStamp(
 }
 
 /** The stamp is cleared by the daemon the moment it boots past the config gate,
- * so a `cast start` after the user fixes the config re-arms supervision. */
+ * so a `swarm start` after the user fixes the config re-arms supervision. */
 export function clearDaemonExitStamp(dir: string = codecastDir()): void {
   removeQuietly(daemonExitStampPath(dir));
 }

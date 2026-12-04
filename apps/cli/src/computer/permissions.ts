@@ -1,5 +1,5 @@
 /**
- * The two TCC grants `cast computer` needs, read and requested through the
+ * The two TCC grants `swarm computer` needs, read and requested through the
  * helper itself.
  *
  * The status read is the subtle part. Exec'ing the helper binary from this
@@ -7,16 +7,16 @@
  * false positive — the helper would look trusted on a machine where nothing
  * granted it anything. Two routes avoid that, and both are here:
  *
- *  - the disclaimed spawn (`cast _disclaimed --`), which makes the helper
+ *  - the disclaimed spawn (`swarm _disclaimed --`), which makes the helper
  *    responsible for itself, so TCC evaluates its own identity. This is the
  *    default, because it yields a real child pid and a real spawn error.
  *  - `/usr/bin/open -n <app> --args --permission-status-file <path>`, which
  *    hands the launch to LaunchServices. This is Orca's route
  *    (macos-computer-use-permission-status.ts:77-110) and the documented
  *    fallback for the cases where disclaiming is unavailable:
- *    CODECAST_NO_DISCLAIM=1, and a macOS that drops the private symbol.
+ *    SWARM_NO_DISCLAIM=1, and a macOS that drops the private symbol.
  *
- * `CODECAST_COMPUTER_PERMISSION_ROUTE=open` forces the fallback, which is how
+ * `SWARM_COMPUTER_PERMISSION_ROUTE=open` forces the fallback, which is how
  * the two routes get compared on a machine where the helper is granted and the
  * parent is not: same answer means the disclaimed route is not inheriting.
  *
@@ -149,12 +149,12 @@ export async function getPermissionStatus(
   if (!opts.launch) await installCarriedHelper();
   if (!helperIsMaterialized()) {
     return unavailable(
-      `${helperExecutablePath()} was not found — run \`cast computer capabilities\` to materialize the helper`,
+      `${helperExecutablePath()} was not found — run \`swarm computer capabilities\` to materialize the helper`,
       appPath,
     );
   }
   const tempDir = fs.mkdtempSync(
-    path.join(os.tmpdir(), "codecast-computer-permissions-"),
+    path.join(os.tmpdir(), "swarm-computer-permissions-"),
   );
   fs.chmodSync(tempDir, 0o700);
   const statusPath = path.join(tempDir, "status.json");
@@ -393,14 +393,14 @@ function closeExistingSetupHelpers(): void {
   for (const flag of ["--permission", "--permissions"]) {
     spawnSync(
       "/usr/bin/pkill",
-      ["-f", `codecast-computer[[:space:]]+${flag}([[:space:]]|$)`],
+      ["-f", `swarm-computer[[:space:]]+${flag}([[:space:]]|$)`],
       { stdio: "ignore", timeout: 10_000 },
     );
   }
 }
 
 /**
- * Close the setup window `openPermissionSettings` put up. `cast computer setup`
+ * Close the setup window `openPermissionSettings` put up. `swarm computer setup`
  * calls it once the grants it opened the window for have landed: the window is
  * a regular Dock app, and left alone it stayed running after setup said "ready".
  */
@@ -473,27 +473,27 @@ export function nextPermissionStep(
 ): string | null {
   const missing = status.permissions.find((p) => p.status !== "granted");
   if (!missing) return null;
-  // Why: the read is now the whole of a bare `cast computer permissions`
+  // Why: the read is now the whole of a bare `swarm computer permissions`
   // (ct-49667), so its one next step has to name the real obstacle. Telling an
   // agent to grant Accessibility to an app that is not on the machine, or to a
   // feature that does not exist on this platform, sends it to System Settings
   // to look for a row that is not there.
   if (missing.status === "unsupported")
-    return `cast computer runs on macOS and on Linux (X11); this is ${status.platform}.`;
+    return `swarm computer runs on macOS and on Linux (X11); this is ${status.platform}.`;
   if (status.helperUnavailableReason)
     return `No grant can be read yet: ${status.helperUnavailableReason}`;
   if (status.platform === "linux") {
     return (
       status.detail ??
-      "The display or the accessibility bus is not reachable; provision the host again from the machine that manages it (`cast hosts provision <host>`), then retry."
+      "The display or the accessibility bus is not reachable; provision the host again from the machine that manages it (`swarm hosts provision <host>`), then retry."
     );
   }
   const label =
     missing.id === "accessibility" ? "Accessibility" : "Screen Recording";
-  return `Grant ${label} to codecast computer, then retry get-app-state.`;
+  return `Grant ${label} to swarm computer, then retry get-app-state.`;
 }
 
-/** The human-readable report for `cast computer permissions`. */
+/** The human-readable report for `swarm computer permissions`. */
 export function formatPermissionsReport(
   status: ComputerPermissionStatusResult,
 ): string[] {

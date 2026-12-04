@@ -89,14 +89,14 @@ describe("instance state", () => {
     });
     recordEvidence(manifest, state, "ads_read", {
       status: "fail",
-      source: "https://codecast.sh/t/ct-41655",
+      source: "https://swarm.littlebird.ai/t/ct-41655",
       now: 20,
     });
     expect(state.evidence).toEqual({
       ads_read: {
         status: "fail",
         observed_at: 20,
-        source: "https://codecast.sh/t/ct-41655",
+        source: "https://swarm.littlebird.ai/t/ct-41655",
       },
     });
   });

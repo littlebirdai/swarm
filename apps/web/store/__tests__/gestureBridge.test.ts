@@ -520,7 +520,7 @@ describe("gesture bridge senders", () => {
       currentUser: { _id: "user-1" },
     });
     useInboxStore.getState().killSession(REAL_A);
-    expect(hub.posted[0].name).toBe("codecast-gesture:user-1");
+    expect(hub.posted[0].name).toBe("swarm-gesture:user-1");
     expect(hub.posted[0].data.userId).toBe("user-1");
   });
 });
@@ -1663,7 +1663,7 @@ describe("gesture bridge delivery filters", () => {
       (m) => seen.push(m),
     );
     // A foreign sender: same channel, different source token and user id.
-    hub.factory("codecast-gesture:user-2").postMessage({
+    hub.factory("swarm-gesture:user-2").postMessage({
       v: 1,
       source: "other-window",
       userId: "user-2",
@@ -1682,7 +1682,7 @@ describe("gesture bridge delivery filters", () => {
       () => "user-1",
       (m) => seen.push(m),
     );
-    hub.factory("codecast-gesture:user-1").postMessage({
+    hub.factory("swarm-gesture:user-1").postMessage({
       v: 1,
       source: "other-window",
       userId: "user-1",
@@ -1704,7 +1704,7 @@ describe("gesture bridge delivery filters", () => {
       () => "user-1",
       (m) => seen.push(m),
     );
-    const ch = hub.factory("codecast-gesture:user-1");
+    const ch = hub.factory("swarm-gesture:user-1");
     ch.postMessage({
       v: 2,
       source: "o",
@@ -1740,7 +1740,7 @@ describe("gesture bridge delivery filters", () => {
       () => "user-1",
       (m) => seen.push(m),
     )();
-    hub.factory("codecast-gesture:user-1").postMessage({
+    hub.factory("swarm-gesture:user-1").postMessage({
       v: 1,
       source: "other-window",
       userId: "user-1",

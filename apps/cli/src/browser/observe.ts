@@ -1,7 +1,7 @@
 /**
  * Console and network capture.
  *
- * The shape of the problem is set by the process model: every `cast browser`
+ * The shape of the problem is set by the process model: every `swarm browser`
  * call is a new short-lived CLI process, while the browser lives on between
  * them. CDP's Console and Network domains only deliver events to a client that
  * was already attached when they fired, so a CLI that attaches, asks, and exits
@@ -36,7 +36,7 @@ export const RECORDER_MAX = 500;
  * document already parsing, so a gate that is holding boots at once. Key and
  * event names are the gate's; a test on the web side pins all three copies.
  */
-export const AGENT_TAB_KEY = "codecast-agent-tab";
+export const AGENT_TAB_KEY = "swarm-agent-tab";
 export const AGENT_TAB_EVENT = "cast:driven";
 
 export function agentTabStampSource(): string {
@@ -139,7 +139,7 @@ export function recorderSource(max = RECORDER_MAX): string {
   // tells agents never to trigger one. Replacing the three functions before any
   // page script runs means the dialog never opens: the call is recorded, a
   // sensible answer is returned, and the page carries on. Nothing is hidden —
-  // 'cast browser dialogs' lists everything the page tried to ask.
+  // 'swarm browser dialogs' lists everything the page tried to ask.
   S.dialogs = [];
   const answer = (kind, message, fallback) => {
     push(S.dialogs, { t: t(), kind, message: String(message == null ? "" : message).slice(0, 500) });
@@ -212,7 +212,7 @@ export interface DialogEntry {
  *
  * This must run on EVERY command, not once at startup. A new-document script
  * registered through `Page.addScriptToEvaluateOnNewDocument` belongs to the CDP
- * session that registered it, and each `cast browser` process detaches when it
+ * session that registered it, and each `swarm browser` process detaches when it
  * exits — so the registration dies with it, and the next navigation would load
  * a page with no recorder in it. Re-arming costs two messages and makes the
  * behaviour the same whichever command the agent happens to run first.

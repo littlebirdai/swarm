@@ -6,7 +6,7 @@ const readArg = (name, fallback) => {
 const port = readArg("--port", "9222");
 const targetMatch = readArg("--target", "127.0.0.1");
 const statePath = readArg("--state", "");
-const sourceOrigin = readArg("--origin", "https://codecast.sh");
+const sourceOrigin = readArg("--origin", "https://swarm.littlebird.ai");
 const navigate = readArg("--navigate", "");
 if (!statePath) throw new Error("Missing --state <storage-state.json>");
 
@@ -50,8 +50,7 @@ await send("Runtime.enable");
 const values = Object.fromEntries(
   source.localStorage
     .filter(
-      ({ name }) =>
-        name.startsWith("__convexAuth") || name === "codecast-theme",
+      ({ name }) => name.startsWith("__convexAuth") || name === "swarm-theme",
     )
     .map(({ name, value }) => [name, value]),
 );

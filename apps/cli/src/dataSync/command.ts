@@ -1,5 +1,5 @@
-// `cast datasync`: the folders every machine of yours shares, as your repos
-// declare them ([host] data in .codecast/workspace.toml), and a pass on
+// `swarm datasync`: the folders every machine of yours shares, as your repos
+// declare them ([host] data in .swarm/workspace.toml), and a pass on
 // demand. The daemon runs the same pass every minute (dataSync/loop.ts).
 
 import * as fs from "node:fs";
@@ -21,7 +21,7 @@ export const dataSyncStateDir = (): string =>
 function liveApi(): DataSyncApi {
   const config = readAuthConfig(defaultConfigDir());
   if (!config?.auth_token || !config.convex_url)
-    throw new Error("not signed in: run cast auth");
+    throw new Error("not signed in: run swarm auth");
   return convexDataSyncApi({
     convexUrl: config.convex_url,
     apiToken: config.auth_token,
@@ -77,7 +77,7 @@ export function registerDataSyncCommand(program: Command): void {
       if (opts.json) return console.log(JSON.stringify(folders, null, 2));
       if (!folders.length)
         return console.log(
-          'No shared folders. A repo declares one in .codecast/workspace.toml:\n  [host]\n  data = ["~/.local/share/<tool>/<dir>"]',
+          'No shared folders. A repo declares one in .swarm/workspace.toml:\n  [host]\n  data = ["~/.local/share/<tool>/<dir>"]',
         );
       for (const f of folders)
         console.log(
@@ -102,7 +102,7 @@ export function registerDataSyncCommand(program: Command): void {
         );
       await liveApi().declareFolders([{ path: folder }]);
       console.log(
-        `~/${folder} now syncs on every machine of yours; this one sends its copy on the next pass (cast datasync now).`,
+        `~/${folder} now syncs on every machine of yours; this one sends its copy on the next pass (swarm datasync now).`,
       );
     });
 

@@ -107,7 +107,7 @@ test("killing an owned conversation during a device move queues its source workt
         owner_user_id: f.owner,
         owner_device_id: machine,
         conversation_id: f.conversation,
-        worktree_path: "/fixture/.codecast/worktrees/move-source",
+        worktree_path: "/fixture/.swarm/worktrees/move-source",
         epoch: 1,
       }),
     ]);

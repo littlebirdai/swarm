@@ -41,14 +41,14 @@ describe("the Linux helper", () => {
 
 describe("materializeLinuxHelper", () => {
   let dir: string;
-  const saved = process.env.CODECAST_DIR;
+  const saved = process.env.SWARM_DIR;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-linux-helper-"));
-    process.env.CODECAST_DIR = dir;
+    process.env.SWARM_DIR = dir;
   });
   afterEach(() => {
-    if (saved === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = saved;
+    if (saved === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = saved;
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
@@ -72,6 +72,6 @@ describe("materializeLinuxHelper", () => {
     expect(fs.readFileSync(next.executablePath, "utf-8")).toBe(
       "print('new')\n",
     );
-    expect(fs.readdirSync(next.appPath)).toEqual(["codecast-computer.py"]);
+    expect(fs.readdirSync(next.appPath)).toEqual(["swarm-computer.py"]);
   });
 });

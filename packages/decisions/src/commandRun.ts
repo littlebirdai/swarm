@@ -1,7 +1,7 @@
-// A step only the person may take, asked as a permission (`cast decide --run`):
+// A step only the person may take, asked as a permission (`swarm decide --run`):
 // the card is the agent's plain question, answered Yes or Not now, with the
 // terminal line as a small fallback at the bottom. A person's Yes runs the
-// `cast` command it carries on the session's machine, outside the session, so
+// `swarm` command it carries on the session's machine, outside the session, so
 // it is the person's act; the output comes back to the asking session as the
 // answer. Shared by the CLI (parse on ask), the server (validate, settle,
 // deliver), the daemon (run) and the apps (render, gate the Run press).
@@ -35,7 +35,7 @@ export type CommandRunState =
   | "skipped";
 
 export interface CommandRun {
-  /** The words after `cast`, exactly as the machine runs them. */
+  /** The words after `swarm`, exactly as the machine runs them. */
   argv: string[];
   state: CommandRunState;
   /** The machine that runs it: the asking session's. */
@@ -73,7 +73,7 @@ export function askToRun(
   command: string,
   on?: string,
 ): string {
-  return `cast decide ${shellArg(question)} --run ${shellArg(command)}${on ? ` --on ${on}` : ""}`;
+  return `swarm decide ${shellArg(question)} --run ${shellArg(command)}${on ? ` --on ${on}` : ""}`;
 }
 
 /** The words of `line` as a run's argv, or why it cannot be one. Takes the line an agent would have pasted for the person (`cast …`, `! cast …`). */
@@ -82,24 +82,24 @@ export function parseRunCommand(
 ): { argv: string[] } | { error: string } {
   const words = shellWords(line.trim());
   while (words[0] === "!") words.shift();
-  if (words[0] === "cast" || words[0] === "codecast") words.shift();
+  if (words[0] === "swarm" || words[0] === "codecast") words.shift();
   if (!words.length)
     return {
       error:
-        "--run needs the cast command to run, like \"cast role authority @ads --grant '[...]'\"",
+        "--run needs the swarm command to run, like \"swarm role authority @ads --grant '[...]'\"",
     };
   if (
     words.some((w) => w === "|" || w === ";" || w === "&" || /^\d*[<>]/.test(w))
   )
     return {
-      error: "--run is one cast command: no pipes, chains or redirects",
+      error: "--run is one swarm command: no pipes, chains or redirects",
     };
   if (words.includes("-"))
     return {
       error: "--run has no stdin: write the value inline instead of '-'",
     };
   if (words[0] === "decide")
-    return { error: "--run cannot ask for another cast decide" };
+    return { error: "--run cannot ask for another swarm decide" };
   if (words.length > MAX_ARGS || words.join(" ").length > MAX_CHARS)
     return {
       error: `--run is at most ${MAX_ARGS} words and ${MAX_CHARS} characters`,
@@ -109,7 +109,7 @@ export function parseRunCommand(
 
 /** The command as the card shows it and a person would type it. */
 export function commandLine(argv: readonly string[]): string {
-  return ["cast", ...argv.map(shellArg)].join(" ");
+  return ["swarm", ...argv.map(shellArg)].join(" ");
 }
 
 /** Whether option `index` of `decision` runs its command. */

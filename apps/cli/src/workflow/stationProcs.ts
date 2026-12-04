@@ -24,7 +24,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync, spawn } from "../proc.js";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import { isPidAlive } from "../workspace/chrome.js";
 import {
   bornBeforeCaptureSecond,

@@ -173,7 +173,7 @@ function loadRaw(
   // A file beside this one, else a flow by name (the repo's, then a shipped one).
   const asFile = dir ? path.resolve(dir, String(ext)) : null;
   const fileSrc = asFile ? read(asFile) : null;
-  // A repo's `change.cast` that extends "change" means the flow it shadows, never itself.
+  // A repo's `change.swarm` that extends "change" means the flow it shadows, never itself.
   const self = chain[chain.length - 1];
   const bySlug = /^[\w-]+$/.test(String(ext));
   // Callers that parse a source with only its directory name no file: the file whose text this is, is this file.
@@ -286,7 +286,7 @@ function inherit(
         .concat([...(child.fills ?? [])]),
     ),
     overrides,
-    // What the base gated or took off stays so down a chain; edits are this file's own (cast flow show reads them against its base).
+    // What the base gated or took off stays so down a chain; edits are this file's own (swarm flow show reads them against its base).
     pruned: base.pruned,
     gated: base.gated,
   };
@@ -297,7 +297,7 @@ function inherit(
     new Set(base.nodes.keys()),
     path
       .basename(baseFile)
-      .replace(/\.cast$/, "")
+      .replace(/\.swarm$/, "")
       .replace(/^flow:/, ""),
     here,
   );
@@ -360,8 +360,8 @@ export type ResolveFlow = (
 export { SEGMENT_SEP };
 
 /**
- * Where a flow's slug is read from: a `<slug>.cast` beside the graph, the
- * repo's `.codecast/flows/<slug>.cast` (the nearest one above the graph), a
+ * Where a flow's slug is read from: a `<slug>.swarm` beside the graph, the
+ * repo's `.swarm/flows/<slug>.swarm` (the nearest one above the graph), a
  * flow the CLI ships, then a flow the team published (teamFlowIndex.ts).
  */
 export function resolveFlowSource(
@@ -369,14 +369,14 @@ export function resolveFlowSource(
   dir: string | undefined,
   read: ReadFile = readDisk,
 ): FlowSource | null {
-  const name = slug.replace(/\.cast$/, "");
+  const name = slug.replace(/\.swarm$/, "");
   if (dir) {
-    const beside = path.resolve(dir, `${name}.cast`);
+    const beside = path.resolve(dir, `${name}.swarm`);
     const own = read(beside);
     if (own !== null)
       return { src: own, dir: path.dirname(beside), file: beside };
     for (let d = path.resolve(dir); ; d = path.dirname(d)) {
-      const f = path.join(d, ".codecast", "flows", `${name}.cast`);
+      const f = path.join(d, ".swarm", "flows", `${name}.swarm`);
       const text = read(f);
       if (text !== null) return { src: text, dir: path.dirname(f), file: f };
       if (path.dirname(d) === d) break;
@@ -506,7 +506,7 @@ function expandFlows(
       const found = resolve(slug, dir, read);
       if (!found)
         throw new Error(
-          `${raw.name}: ${id} names flow="${slug}", which is not in the pool (.codecast/flows/${slug}.cast or a shipped flow)`,
+          `${raw.name}: ${id} names flow="${slug}", which is not in the pool (.swarm/flows/${slug}.swarm or a shipped flow)`,
         );
       seg = loadRaw(
         found.src,

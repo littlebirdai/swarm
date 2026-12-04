@@ -137,7 +137,7 @@ export function evalsOwed(
   return null;
 }
 
-/** A reviewer's verdict as it recorded it (`cast task verdict`): the verdict and each numbered point with pass or fail and its reason. */
+/** A reviewer's verdict as it recorded it (`swarm task verdict`): the verdict and each numbered point with pass or fail and its reason. */
 export type ReviewVerdict = {
   verdict: string;
   points: Array<{ n: number; ok: boolean; why: string }>;

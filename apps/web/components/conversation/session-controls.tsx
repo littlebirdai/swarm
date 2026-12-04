@@ -231,7 +231,7 @@ export function ProjectSwitcher({
   // read here, none of which change on a heartbeat — so the always-rendered
   // ProjectSwitcher no longer re-renders ~1×/s. Anything the machine row needs
   // must be listed HERE: a field left out reads back undefined, and reading it
-  // through an `as any` cast silently defeats that (which is how the empty-roster
+  // through an `as any` swarm silently defeats that (which is how the empty-roster
   // fallback below shipped broken once already). Keep the reads typed.
   // resolveLiveSessionId follows the row across the compose popup's stub→real rekey
   // (which deletes sessions[stub]); without it a folder click after the create lands

@@ -258,7 +258,7 @@ export type HealthFlag = {
 //
 // The one place the model is compared against a role's, a person's or the
 // company's signals. org.health computes the signals and calls this; the
-// analyzer reads the same flags in `cast org health --json`; a test can feed
+// analyzer reads the same flags in `swarm org health --json`; a test can feed
 // it numbers with no database. Pure: no reads, no clock.
 
 /** The load that reached a role over the last seven days. */

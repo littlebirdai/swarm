@@ -10,7 +10,7 @@ import { PublishedPageEmbed } from "../../PublishedPageEmbed";
 import { useHeldOption } from "../../../lib/agentTabGuard";
 import { useApproveGate } from "../../../lib/passkeyPresence";
 
-// The question kind: a pending decision (cast decide / AskUserQuestion),
+// The question kind: a pending decision (swarm decide / AskUserQuestion),
 // answerable in place. The row is the question itself; open, the context,
 // the report when one was attached, and the options — the same answer flow
 // the Questions page drives (store answerDecision: the row resolves, the

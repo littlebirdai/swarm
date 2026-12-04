@@ -143,7 +143,7 @@ describe("markBody", () => {
   });
 });
 
-describe("cast ship mark", () => {
+describe("swarm ship mark", () => {
   const realFetch = globalThis.fetch;
   const realLog = console.log;
   let calls: Array<{ url: string; body: any }>;
@@ -195,7 +195,7 @@ describe("cast ship mark", () => {
       detectCurrentSessionId: () => null,
       checkout: async () => HERE,
     });
-    await program.parseAsync(["bun", "cast", "ship", "mark", ...argv]);
+    await program.parseAsync(["bun", "swarm", "ship", "mark", ...argv]);
   };
 
   test("posts the marker with the caller's token and prints what it marked", async () => {
@@ -257,7 +257,7 @@ describe("cast ship mark", () => {
   });
 });
 
-describe("cast ship added-by", () => {
+describe("swarm ship added-by", () => {
   const realFetch = globalThis.fetch;
   const realLog = console.log;
   let calls: Array<{ url: string; body: any }>;
@@ -301,7 +301,7 @@ describe("cast ship added-by", () => {
       detectCurrentSessionId: () => null,
       checkout: async () => HERE,
     });
-    await program.parseAsync(["bun", "cast", "ship", "added-by", ...argv]);
+    await program.parseAsync(["bun", "swarm", "ship", "added-by", ...argv]);
   };
 
   test("asks for the names given and the drops in --names, and says who put each there", async () => {
@@ -384,7 +384,7 @@ describe("cast ship added-by", () => {
   });
 });
 
-describe("cast ship mark --via", () => {
+describe("swarm ship mark --via", () => {
   test("takes only the two paths the server knows", async () => {
     const program = new Command().exitOverride();
     program.configureOutput({ writeErr: () => {} });
@@ -399,7 +399,7 @@ describe("cast ship mark --via", () => {
     await expect(
       program.parseAsync([
         "bun",
-        "cast",
+        "swarm",
         "ship",
         "mark",
         "--surface",

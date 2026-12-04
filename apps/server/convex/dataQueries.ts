@@ -942,7 +942,7 @@ async function previewAs(
   }
 }
 
-// ── CLI remote verbs: cast data sources | query | check ──
+// ── CLI remote verbs: swarm data sources | query | check ──
 
 const vRemote = {
   user_id: v.id("users"),
@@ -976,7 +976,7 @@ export const cliSources = internalAction({
         `  ${r.source.padEnd(12)} ${r.label}${r.detail ? ` (${r.detail})` : ""}${args}${r.columns ? `  → ${r.columns}` : ""}`,
       );
     }
-    lines.push("", "Run one: cast data query <doc> <source> --args '<json>'");
+    lines.push("", "Run one: swarm data query <doc> <source> --args '<json>'");
     return { text: lines.join("\n"), json: rows };
   },
 });
@@ -1016,7 +1016,7 @@ export const cliQuery = internalAction({
     const source = f.pos[0];
     if (!source || !isDataSource(source))
       throw new ConvexError(
-        `usage: cast data query <doc> <source> --args '<json>'  (sources: ${DATA_SOURCES.map((s) => s.id).join(", ")})`,
+        `usage: swarm data query <doc> <source> --args '<json>'  (sources: ${DATA_SOURCES.map((s) => s.id).join(", ")})`,
       );
     let qargs: Record<string, unknown> = {};
     if (typeof f.flags.args === "string") {

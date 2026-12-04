@@ -43,15 +43,15 @@ beforeAll(() => {
   data = fs.mkdtempSync(path.join(os.tmpdir(), "moments-data-"));
   process.env.XDG_DATA_HOME = data;
   spawnSync("git", ["init", "-q"], { cwd: root });
-  fs.mkdirSync(path.join(root, ".codecast/moments"), { recursive: true });
-  fs.mkdirSync(path.join(root, ".codecast/judges"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".swarm/moments"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".swarm/judges"), { recursive: true });
   fs.writeFileSync(
-    path.join(root, ".codecast/moments/conversation.ts"),
+    path.join(root, ".swarm/moments/conversation.ts"),
     EXTRACTOR,
   );
-  fs.writeFileSync(path.join(root, ".codecast/moments/Bad Name.ts"), "");
-  fs.writeFileSync(path.join(root, ".codecast/judges/comms.md"), JUDGE);
-  fs.writeFileSync(path.join(root, ".codecast/judges/broken.md"), "no header");
+  fs.writeFileSync(path.join(root, ".swarm/moments/Bad Name.ts"), "");
+  fs.writeFileSync(path.join(root, ".swarm/judges/comms.md"), JUDGE);
+  fs.writeFileSync(path.join(root, ".swarm/judges/broken.md"), "no header");
 });
 
 afterAll(() => {
@@ -77,7 +77,7 @@ const claim = (
     moment: `mo-${subject}`,
   },
   extractor: {
-    path: ".codecast/moments/conversation.ts",
+    path: ".swarm/moments/conversation.ts",
     root,
     version: "published",
     timeout_ms,
@@ -90,13 +90,13 @@ describe("what a checkout publishes", () => {
     const set = await readPublishSet(root);
     const sha = spawnSync(
       "git",
-      ["hash-object", ".codecast/moments/conversation.ts"],
+      ["hash-object", ".swarm/moments/conversation.ts"],
       { cwd: root, encoding: "utf8" },
     ).stdout.trim();
     expect(set.extractors).toEqual([
       {
         kind: "conversation",
-        path: ".codecast/moments/conversation.ts",
+        path: ".swarm/moments/conversation.ts",
         version: sha,
         quiet_ms: 600_000,
         timeout_ms: 20_000,
@@ -114,22 +114,22 @@ describe("a file that names its source", () => {
   test("publishes only to that source, and a publish elsewhere carries the files that name none, with only their problems", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "moments-sources-"));
     try {
-      fs.mkdirSync(path.join(dir, ".codecast/moments"), { recursive: true });
-      fs.mkdirSync(path.join(dir, ".codecast/judges"), { recursive: true });
+      fs.mkdirSync(path.join(dir, ".swarm/moments"), { recursive: true });
+      fs.mkdirSync(path.join(dir, ".swarm/judges"), { recursive: true });
       fs.writeFileSync(
-        path.join(dir, ".codecast/moments/conversation.ts"),
+        path.join(dir, ".swarm/moments/conversation.ts"),
         "// quiet: forever\nconsole.log('{}');\n",
       );
       fs.writeFileSync(
-        path.join(dir, ".codecast/moments/replay.ts"),
+        path.join(dir, ".swarm/moments/replay.ts"),
         "// quiet: 30m\n// source: product-posthog\nconsole.log('{}');\n",
       );
       fs.writeFileSync(
-        path.join(dir, ".codecast/judges/comms.md"),
+        path.join(dir, ".swarm/judges/comms.md"),
         "---\nmoment: conversation\nprojects: Agent Quality\n---\nRead it.\n",
       );
       fs.writeFileSync(
-        path.join(dir, ".codecast/judges/visitor.md"),
+        path.join(dir, ".swarm/judges/visitor.md"),
         "---\nmoment: replay\nprojects: Funnel\nparts: none\nsource: Product-PostHog\n---\nSay what went wrong.\n",
       );
       const replay = await readPublishSet(dir, "product-posthog");
@@ -138,8 +138,8 @@ describe("a file that names its source", () => {
         ["visitor", ["none"]],
       ]);
       expect(replay.files.map((f) => f.path)).toEqual([
-        ".codecast/moments/replay.ts",
-        ".codecast/judges/visitor.md",
+        ".swarm/moments/replay.ts",
+        ".swarm/judges/visitor.md",
       ]);
       expect(replay.problems).toEqual([]);
       const app = await readPublishSet(dir, "product-app");
@@ -209,7 +209,7 @@ describe("one daemon pass", () => {
       "t_81",
     );
     expect(fs.statSync(kept).mode & 0o777).toBe(0o600);
-    // A codecast-stored claim is never written on the host.
+    // A swarm-stored claim is never written on the host.
     expect(
       fs.existsSync(path.join(shadowDir(), "product-app", "mo-boom.json")),
     ).toBe(false);

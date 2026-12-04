@@ -28,7 +28,7 @@ export function useCliHarness(
       const program = new Command();
       program.exitOverride();
       (await load())(program, deps);
-      await program.parseAsync(["node", "cast", group, ...argv]);
+      await program.parseAsync(["node", "swarm", group, ...argv]);
     },
     out: () => h.logs.join("\n"),
   };
@@ -41,14 +41,14 @@ export function useCliHarness(
     log: console.log,
     error: console.error,
     exit: process.exit,
-    cwd: process.env.CODECAST_CWD,
+    cwd: process.env.SWARM_CWD,
   };
 
   beforeEach(() => {
     h.calls.length = 0;
     h.logs.length = 0;
     h.answer = () => ({});
-    process.env.CODECAST_CWD = "/repo";
+    process.env.SWARM_CWD = "/repo";
     globalThis.fetch = (async (
       url: string | URL | Request,
       init?: RequestInit,
@@ -78,8 +78,8 @@ export function useCliHarness(
     console.log = real.log;
     console.error = real.error;
     process.exit = real.exit;
-    if (real.cwd === undefined) delete process.env.CODECAST_CWD;
-    else process.env.CODECAST_CWD = real.cwd;
+    if (real.cwd === undefined) delete process.env.SWARM_CWD;
+    else process.env.SWARM_CWD = real.cwd;
   });
   return h;
 }

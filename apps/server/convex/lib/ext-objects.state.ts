@@ -151,7 +151,7 @@ export async function createObject(
   const target = await grantedCollection(ctx, workspace, prefix);
   if (!target)
     throw new Error(
-      `No extension in this workspace has a grant for "${prefix}" objects (cast obj grant ${prefix})`,
+      `No extension in this workspace has a grant for "${prefix}" objects (swarm obj grant ${prefix})`,
     );
   if (args.client_key) {
     const existing = await ctx.db

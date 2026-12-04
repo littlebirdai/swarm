@@ -150,7 +150,7 @@ function replyFor(
   });
 }
 
-describe("cast team focus", () => {
+describe("swarm team focus", () => {
   test("plain words map onto members and projects, and apply", async () => {
     const s = await setup();
     // The stub answers by reading the roster the prompt carries, the way the model does.

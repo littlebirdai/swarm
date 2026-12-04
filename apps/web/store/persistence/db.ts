@@ -10,9 +10,9 @@ import type { OutboxRow } from "./outbox-row";
 import { SYSTEM_TABLES } from "./schema";
 import { storageTimings } from "./storage-timings";
 
-export const JOURNAL_DB_NAME = "codecast-durable-v1";
+export const JOURNAL_DB_NAME = "swarm-durable-v1";
 export const JOURNAL_DB_VERSION = 2;
-const LEGACY_STORE_DB_NAME = "codecast-store";
+const LEGACY_STORE_DB_NAME = "swarm-store";
 const LEGACY_STORE_DELETE_LOCK = `${JOURNAL_DB_NAME}:legacy-store-delete`;
 
 // Docs shots (lib/docsShots) render a fixture world and keep nothing.

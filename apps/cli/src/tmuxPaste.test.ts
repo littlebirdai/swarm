@@ -102,7 +102,7 @@ describe("pasteTextIntoPane", () => {
   test("every buffer verb reaches the target session's own server", async () => {
     const env = {
       TMUX_TMPDIR: mkdtempSync(path.join(os.tmpdir(), "tmux-paste-")),
-      CODECAST_TMUX_PER_SESSION: "1",
+      SWARM_TMUX_PER_SESSION: "1",
     };
     try {
       mkdirSync(tmuxSocketDir(env), { recursive: true });
@@ -150,7 +150,7 @@ describe("pasteTextIntoPane", () => {
 
     expect(loadedPayload).toBe("one\ntwo");
     expect(payloadMode).toBe(0o600);
-    expect(payloadPath).toMatch(/codecast-paste-[^/]+\/payload$/);
+    expect(payloadPath).toMatch(/swarm-paste-[^/]+\/payload$/);
     expect(calls[0]?.slice(0, 2)).toEqual(["load-buffer", "-b"]);
     expect(calls[0]?.[2]).toMatch(/^cc-\d+-[0-9a-f-]{36}$/);
     expect(calls[1]).toEqual([

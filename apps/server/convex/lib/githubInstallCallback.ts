@@ -144,7 +144,7 @@ export async function verifyInstallerControlsInstallation(
 
 /** Where the callback sends the browser, with whatever it has to report. */
 function installRedirect(query: string): Response {
-  const site = process.env.SITE_URL || "https://codecast.sh";
+  const site = process.env.SITE_URL || "https://swarm.littlebird.ai";
   return new Response(null, {
     status: 302,
     headers: { Location: `${site}/settings/integrations/github-app${query}` },

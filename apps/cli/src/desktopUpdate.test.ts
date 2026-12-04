@@ -129,7 +129,7 @@ describe("archiveRefusal", () => {
 });
 
 describe("wantsReinstall", () => {
-  it("cast desktop-update --force reinstalls", () => {
+  it("swarm desktop-update --force reinstalls", () => {
     expect(wantsReinstall({ force: true })).toBe(true);
   });
 

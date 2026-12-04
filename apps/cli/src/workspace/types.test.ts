@@ -112,7 +112,7 @@ describe("workspace types", () => {
   test("toWorktreeResult projects Workspace to legacy shape", () => {
     const ws: Workspace = {
       name: "my-feat",
-      path: "/repo/.codecast/worktrees/my-feat",
+      path: "/repo/.swarm/worktrees/my-feat",
       branch: "codecast/my-feat",
       resourceIndex: 2,
       manifest: {

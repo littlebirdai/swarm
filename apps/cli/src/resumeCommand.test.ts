@@ -288,7 +288,7 @@ describe("buildNonClaudeResumeCommand", () => {
   });
 });
 
-// Both `cast resume --as` and `cast fork --resume --as` reconstitute into a fresh
+// Both `swarm resume --as` and `swarm fork --resume --as` reconstitute into a fresh
 // local session, which only claude/codex have generators for. Anything else must be
 // rejected upfront — otherwise the fork path (index.ts) silently hands the user a
 // fabricated Claude JSONL + `claude --resume` for a gemini/cursor/opencode/pi target.
@@ -366,7 +366,7 @@ describe("MANAGED_TMUX_PREFIXES / isManagedTmuxName", () => {
     expect(isManagedTmuxName("gm-resume-abc123")).toBe(true);
     expect(isManagedTmuxName("ct-codex-abc123")).toBe(true);
     expect(isManagedTmuxName("some-other-tmux")).toBe(false);
-    expect(isManagedTmuxName("codecast-legacy")).toBe(false);
+    expect(isManagedTmuxName("swarm-legacy")).toBe(false);
   });
 });
 
@@ -706,8 +706,8 @@ describe("buildNonClaudeResumeCommand native fork", () => {
 describe("grok stable rules fragment", () => {
   test("appends --rules with a cat substitution of the feed file", () => {
     expect(
-      grokStableRulesFragment("/Users/me/.codecast/stable-rules/conv_1.md"),
-    ).toBe(' --rules "$(cat /Users/me/.codecast/stable-rules/conv_1.md)"');
+      grokStableRulesFragment("/Users/me/.swarm/stable-rules/conv_1.md"),
+    ).toBe(' --rules "$(cat /Users/me/.swarm/stable-rules/conv_1.md)"');
     expect(grokStableRulesFragment(undefined)).toBe("");
   });
   test("refuses a path that could break out of the substitution", () => {

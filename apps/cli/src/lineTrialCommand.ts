@@ -1,25 +1,25 @@
-// `cast line trial` (convex/lineTrial.ts): a trial project runs the whole flow
+// `swarm line trial` (convex/lineTrial.ts): a trial project runs the whole flow
 // for real and stops at the decision card. Its gates ask nobody; each becomes
 // a trial card, answered on the trial review page (/trial in the app).
 //
-//   cast line trial [--project <ref>] [--json]            spend, then the cards
-//   cast line trial on --project <ref> [--graph <file>]   make a project a trial
-//   cast line trial off --project <ref>
-//   cast line trial run <ct-N> [--graph <file>]           start a trial run (10 running at most)
-//   cast line trial answer <tc-N> <key> [note]            answer a card (an agent: an earlier gate only)
-//   cast line trial recard <tc-N> --file <card.json>      replace a waiting change card with a rebuilt one
-//   cast line trial recard <tc-N> --proposal <file>       give a proposal gate its proposal card
-//   cast line trial recard <tc-N> --judge-fix <file>      replace a waiting judge-fix card with its new measurement
-//   cast line trial rebuild <tc-N>                         send a stale-base change card's run back to rebuild on main
-//   cast line trial spend add <usd> <what...> --billed-by <key> [--force]   record money billed outside codecast (evals, shadow keys)
-//   cast line trial spend rm <at>                          take back one outside entry
-//   cast line trial runs [--failed]                        each problem's latest run
-//   cast line trial rerun <ct-N>                           rerun a failed run (at its lost card when it died there)
-//   cast line trial rerun <ct-N> --fresh                   start it again from main on today's line, wherever its run stands
-//   cast line trial rerun <ct-N> --reask                   ask a waiting card again, or send its run back to work when its fix no longer answers the findings
-//   cast line trial drop <ct-N> [-m note]                  the drop station: findings left keep the problem open and due; none closes it
-//   cast line trial sweep [ct-N...] [--dry]                end runs waiting on closed problems; release closed problems' worktrees here (only the named ones')
-//   cast line trial restart [--all] [--dry]                restart waiting runners whose stations or code changed
+//   swarm line trial [--project <ref>] [--json]            spend, then the cards
+//   swarm line trial on --project <ref> [--graph <file>]   make a project a trial
+//   swarm line trial off --project <ref>
+//   swarm line trial run <ct-N> [--graph <file>]           start a trial run (10 running at most)
+//   swarm line trial answer <tc-N> <key> [note]            answer a card (an agent: an earlier gate only)
+//   swarm line trial recard <tc-N> --file <card.json>      replace a waiting change card with a rebuilt one
+//   swarm line trial recard <tc-N> --proposal <file>       give a proposal gate its proposal card
+//   swarm line trial recard <tc-N> --judge-fix <file>      replace a waiting judge-fix card with its new measurement
+//   swarm line trial rebuild <tc-N>                         send a stale-base change card's run back to rebuild on main
+//   swarm line trial spend add <usd> <what...> --billed-by <key> [--force]   record money billed outside codecast (evals, shadow keys)
+//   swarm line trial spend rm <at>                          take back one outside entry
+//   swarm line trial runs [--failed]                        each problem's latest run
+//   swarm line trial rerun <ct-N>                           rerun a failed run (at its lost card when it died there)
+//   swarm line trial rerun <ct-N> --fresh                   start it again from main on today's line, wherever its run stands
+//   swarm line trial rerun <ct-N> --reask                   ask a waiting card again, or send its run back to work when its fix no longer answers the findings
+//   swarm line trial drop <ct-N> [-m note]                  the drop station: findings left keep the problem open and due; none closes it
+//   swarm line trial sweep [ct-N...] [--dry]                end runs waiting on closed problems; release closed problems' worktrees here (only the named ones')
+//   swarm line trial restart [--all] [--dry]                restart waiting runners whose stations or code changed
 import path from "node:path";
 import fs from "node:fs";
 import type { Command } from "commander";
@@ -96,7 +96,7 @@ export function registerLineTrialCommands(
   // --project reads on `trial` or on its subcommand: commander hands it to whichever names it first.
   const projectOf = (opts: { project?: string }): string =>
     opts.project ?? trial.opts().project ?? fail("--project <ref> is required");
-  // --json too: `cast line trial runs --json` hands it to `trial`.
+  // --json too: `swarm line trial runs --json` hands it to `trial`.
   const jsonOf = (opts: { json?: boolean }): boolean =>
     !!(opts.json || trial.opts().json);
   const trial = line
@@ -141,7 +141,7 @@ export function registerLineTrialCommands(
           );
         if (!out.length)
           return console.log(
-            "No trial projects. Make one with `cast line trial on --project <ref>`.",
+            "No trial projects. Make one with `swarm line trial on --project <ref>`.",
           );
         for (const { project, spend, cards, superseded } of out) {
           console.log(
@@ -178,7 +178,7 @@ export function registerLineTrialCommands(
     .option("--project <ref>", "The project")
     .option(
       "--graph <file>",
-      "The trial graph `cast line trial run` starts; its checkout is where the run starts",
+      "The trial graph `swarm line trial run` starts; its checkout is where the run starts",
     )
     .option(
       "--judge-graph <file>",
@@ -201,7 +201,7 @@ export function registerLineTrialCommands(
         // A line graph runs from the directory above its line/ folder, as its script nodes expect.
         const located = (file: string) => {
           const graph = path.resolve(
-            process.env.CODECAST_CWD || process.cwd(),
+            process.env.SWARM_CWD || process.cwd(),
             file,
           );
           if (!fs.existsSync(graph)) fail(`No graph at ${graph}`);
@@ -266,14 +266,11 @@ export function registerLineTrialCommands(
             `${target.running} trial runs are running; the cap is ${target.cap}. Start this one when one finishes or pauses at a card.`,
           );
         const graph = options.graph
-          ? path.resolve(
-              process.env.CODECAST_CWD || process.cwd(),
-              options.graph,
-            )
+          ? path.resolve(process.env.SWARM_CWD || process.cwd(), options.graph)
           : target.graph;
         if (!graph)
           fail(
-            `${target.project} has no trial graph: cast line trial on --project "${target.project}" --graph <file>`,
+            `${target.project} has no trial graph: swarm line trial on --project "${target.project}" --graph <file>`,
           );
         if (options.graph && target.route === "judge")
           console.error(
@@ -300,7 +297,7 @@ export function registerLineTrialCommands(
           runHandsVia(post),
         ).catch((e) => fail(e.message));
         const { stdout } = await execFileAsync(
-          "cast",
+          "swarm",
           [
             "workflow",
             "run",
@@ -313,7 +310,7 @@ export function registerLineTrialCommands(
           {
             cwd,
             encoding: "utf8",
-            env: { ...process.env, CODECAST_CWD: cwd },
+            env: { ...process.env, SWARM_CWD: cwd },
           } as any,
         );
         const started = JSON.parse(
@@ -467,7 +464,7 @@ export function registerLineTrialCommands(
   spend
     .command("rm <at>")
     .description(
-      "Take back one outside entry (recorded twice, or wrong), named by its time (`at` in cast line trial --json, spend.outside)",
+      "Take back one outside entry (recorded twice, or wrong), named by its time (`at` in swarm line trial --json, spend.outside)",
     )
     .option("--project <ref>", "The trial project")
     .option("--json", "Machine-readable output")
@@ -625,7 +622,7 @@ export function registerLineTrialCommands(
           );
         if (r.rebuild === "main")
           return console.log(
-            `${r.task}: not asked again: ${r.why}. Its run ended, its branch is set aside, and the problem is due a new run from main (cast line trial dispatch --dry).`,
+            `${r.task}: not asked again: ${r.why}. Its run ended, its branch is set aside, and the problem is due a new run from main (swarm line trial dispatch --dry).`,
           );
         if (r.rebuild === "investigate")
           return console.log(
@@ -968,16 +965,16 @@ export function registerLineTrialCommands(
   trial
     .command("recard <card>")
     .description(
-      "Replace a waiting change card with one rebuilt by cast card build (the run keeps waiting on the same gate), or give a proposal gate its proposal card",
+      "Replace a waiting change card with one rebuilt by swarm card build (the run keeps waiting on the same gate), or give a proposal gate its proposal card",
     )
     .option("--file <card.json>", "The rebuilt change card")
     .option(
       "--proposal <proposal.json>",
-      "A proposal gate's card (cast card proposal)",
+      "A proposal gate's card (swarm card proposal)",
     )
     .option(
       "--judge-fix <judge-fix.json>",
-      "A judge-route card measured again (cast line judges ab)",
+      "A judge-route card measured again (swarm line judges ab)",
     )
     .option(
       "--graph <file>",

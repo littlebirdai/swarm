@@ -1,14 +1,14 @@
 /**
  * Declared machine setup for a cloud host: what the repo's
- * `.codecast/workspace.toml` `[host]` table and the person's own
- * `~/.codecast/host.toml` ask for (apt packages, systemd services, idempotent
+ * `.swarm/workspace.toml` `[host]` table and the person's own
+ * `~/.swarm/host.toml` ask for (apt packages, systemd services, idempotent
  * commands), plus the laptop's login shell when it is not bash. A host applies
  * the merged spec once per change: the spec's hash is stamped in
- * `~/.codecast/host-setup.json`, so a wake whose spec is in step costs one
+ * `~/.swarm/host-setup.json`, so a wake whose spec is in step costs one
  * ssh round trip, and a changed spec (or a new host) applies it again.
  *
- * Every run also keeps `/etc/profile.d/codecast-cloud.sh` current: the host's
- * own tool directories on PATH and CODECAST_CLOUD=1 in every login shell,
+ * Every run also keeps `/etc/profile.d/swarm-cloud.sh` current: the host's
+ * own tool directories on PATH and SWARM_CLOUD=1 in every login shell,
  * whatever the mirrored rc files say, because the mirror now replaces the
  * host's ~/.bashrc with the laptop's and that file was where installers put
  * their PATH lines.
@@ -32,7 +32,7 @@ import type { HostSpec } from "../workspace/types.js";
 
 /** Bumped when the script's meaning changes, so every host re-applies. */
 export const HOST_SETUP_VERSION = 1;
-export const PERSONAL_HOST_SPEC = ".codecast/host.toml";
+export const PERSONAL_HOST_SPEC = ".swarm/host.toml";
 
 export interface ResolvedHostSpec extends HostSpec {
   /** The laptop's login shell when the host must switch to it (zsh, fish). */
@@ -47,8 +47,7 @@ export function resolveHostSpec(opts: {
 }): ResolvedHostSpec {
   const home = opts.home ?? (process.env.HOME || os.homedir());
   const repo = opts.repoRoot
-    ? parseManifest(path.join(opts.repoRoot, ".codecast", "workspace.toml"))
-        ?.host
+    ? parseManifest(path.join(opts.repoRoot, ".swarm", "workspace.toml"))?.host
     : undefined;
   const personalFile = path.join(home, PERSONAL_HOST_SPEC);
   const personal = fs.existsSync(personalFile)
@@ -107,7 +106,7 @@ export const HOST_PATH_DIRS = [
 
 export function hostProfileScript(): string {
   return `# Written by codecast (cloud/hostSetup.ts) on every wake: every login shell on a cloud host.
-export CODECAST_CLOUD=1
+export SWARM_CLOUD=1
 for d in ${HOST_PATH_DIRS.map((d) => `"$HOME/${d}"`).join(" ")}; do
   case ":$PATH:" in *":$d:"*) ;; *) [ -d "$d" ] && PATH="$d:$PATH" ;; esac
 done
@@ -134,17 +133,17 @@ export function hostSetupScript(
   return `set -u
 exec </dev/null
 # One JSON line to stdout, and the same outcome (with what was declared) kept for the app (host readiness).
-report() { mkdir -p "$HOME/.codecast"; python3 -c 'import json, sys, time
+report() { mkdir -p "$HOME/.swarm"; python3 -c 'import json, sys, time
 r = dict(ok=sys.argv[1] == "1", **({"skipped": sys.argv[2]} if sys.argv[2] else {}), **({"step": sys.argv[3], "error": sys.argv[4][-600:]} if sys.argv[3] else {}), applied=sys.argv[5] == "1")
 print(json.dumps(r))
 if not r.get("skipped"):
-    json.dump(dict(r, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **json.loads(sys.argv[6])), open(sys.argv[7], "w"))' "$@" '${JSON.stringify({ packages: spec.packages, services: spec.services, commands: spec.run.length }).replace(/'/g, "")}' "$HOME/.codecast/host-setup-last.json"; }
+    json.dump(dict(r, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **json.loads(sys.argv[6])), open(sys.argv[7], "w"))' "$@" '${JSON.stringify({ packages: spec.packages, services: spec.services, commands: spec.run.length }).replace(/'/g, "")}' "$HOME/.swarm/host-setup-last.json"; }
 # The login-shell base: always current, whatever the spec.
 want_profile=$(printf '%s' ${b64(hostProfileScript())} | base64 -d)
-if [ "$(cat /etc/profile.d/codecast-cloud.sh 2>/dev/null)" != "$want_profile" ]; then
-  printf '%s\\n' "$want_profile" | sudo -n tee /etc/profile.d/codecast-cloud.sh >/dev/null 2>&1 || true
+if [ "$(cat /etc/profile.d/swarm-cloud.sh 2>/dev/null)" != "$want_profile" ]; then
+  printf '%s\\n' "$want_profile" | sudo -n tee /etc/profile.d/swarm-cloud.sh >/dev/null 2>&1 || true
 fi
-stamp="$HOME/.codecast/host-setup.json"
+stamp="$HOME/.swarm/host-setup.json"
 have=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("hash", ""))' "$stamp" 2>/dev/null || true)
 if [ "$have" = ${opts.hash} ] && [ ${opts.force ? 1 : 0} = 0 ]; then report 1 "in step" "" "" 0; exit 0; fi
 log=$(mktemp)
@@ -160,7 +159,7 @@ for s in ${spec.services.join(" ")}; do step "service $s" sudo -n systemctl enab
 ${spec.shell ? `sh_path=$(command -v ${spec.shell} || true); if [ -n "$sh_path" ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$sh_path" ]; then step "login shell ${spec.shell}" sudo -n chsh -s "$sh_path" "$USER"; fi` : ""}
 cd ${opts.repoPath ? `'${opts.repoPath.replace(/'/g, "'\\''")}' 2>/dev/null || cd "$HOME"` : '"$HOME"'}
 ${runs}
-mkdir -p "$HOME/.codecast"
+mkdir -p "$HOME/.swarm"
 printf '{"hash":"%s","at":"%s"}\\n' ${opts.hash} "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$stamp"
 rm -f "$log"
 report 1 "" "" "" 1

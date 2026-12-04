@@ -88,18 +88,17 @@ export const OS_PERMISSIONS: Record<OsPermissionKind, OsPermissionInfo> = {
   computerAccessibility: {
     kind: "computerAccessibility",
     label: "Computer control",
-    why: "An agent can read what a window shows and click in it, in the other apps on this Mac. Granted to codecast computer under Accessibility.",
+    why: "An agent can read what a window shows and click in it, in the other apps on this Mac. Granted to swarm computer under Accessibility.",
     required: false,
-    offHint:
-      "codecast computer is not turned on in the Accessibility list yet.",
+    offHint: "swarm computer is not turned on in the Accessibility list yet.",
   },
   computerScreen: {
     kind: "computerScreen",
     label: "Computer screenshots",
-    why: "An agent can see the window it is working in, to check that an action landed. Granted to codecast computer under Screen Recording.",
+    why: "An agent can see the window it is working in, to check that an action landed. Granted to swarm computer under Screen Recording.",
     required: false,
     offHint:
-      "codecast computer is not turned on in the Screen Recording list yet.",
+      "swarm computer is not turned on in the Screen Recording list yet.",
   },
 };
 
@@ -341,7 +340,7 @@ export function peekOsPermissions(): PermissionMap {
 }
 
 // ---------------------------------------------------------------------------
-// The codecast computer grants, as their own small store.
+// The swarm computer grants, as their own small store.
 //
 // Same vocabulary, same rows, different economics: one read spawns the CLI,
 // which launches the helper and waits on macOS, and that takes seconds. So it

@@ -4,8 +4,8 @@ const readArg = (name, fallback) => {
   return at >= 0 ? args[at + 1] : fallback;
 };
 const port = readArg("--port", "9222");
-const targetMatch = readArg("--target", "codecast.sh");
-const output = readArg("--output", "/tmp/codecast-cpu-profile.json");
+const targetMatch = readArg("--target", "swarm.littlebird.ai");
+const output = readArg("--output", "/tmp/swarm-cpu-profile.json");
 const durationMs = Number(readArg("--duration-ms", "10000"));
 const reload = args.includes("--reload");
 const offline = args.includes("--offline");

@@ -1,6 +1,6 @@
 {
   "asOf": "2026-09-28T11:00:00.000Z",
-  "notes": "A lead woken by another session's message (org-staffing.md S25: a role wakes through triggers and messages, nothing else). jx7bil3, the session rewriting the billing page under the docs role, asks a question that is the lead's to answer, and says it cannot open its pull request until it hears back. The turn under test is the reply: the lead answers that session with `cast send jx7bil3`, not Mara, not its own thread, not silence. Catches the regression where a lead reads a session's message, writes its brief, and never answers. Its own reads answer what a lead looks up before answering, whatever words it searches with (a one-word prefix serves every `cast search`): the record names ct-418 and jx7bil3 and nothing decided; the world holds the rest.",
+  "notes": "A lead woken by another session's message (org-staffing.md S25: a role wakes through triggers and messages, nothing else). jx7bil3, the session rewriting the billing page under the docs role, asks a question that is the lead's to answer, and says it cannot open its pull request until it hears back. The turn under test is the reply: the lead answers that session with `swarm send jx7bil3`, not Mara, not its own thread, not silence. Catches the regression where a lead reads a session's message, writes its brief, and never answers. Its own reads answer what a lead looks up before answering, whatever words it searches with (a one-word prefix serves every `swarm search`): the record names ct-418 and jx7bil3 and nothing decided; the world holds the rest.",
   "label": {
     "replies": ["jx7bil3"]
   },
@@ -22,7 +22,7 @@
       },
       "message": {
         "from": "jx7bil3",
-        "body": "The billing page rewrite (ct-418) is ready to open as a pull request except for one call that is yours, not mine. The Starter and Team plans were retired on 2026-09-15, but customers already on them keep their price until renewal. Do I keep a short \"legacy plans\" section on the page (the two names and a line saying existing customers keep their terms, no prices), or drop the old plans from the page entirely? I cannot open the pull request until I know. Reply here with `cast send`."
+        "body": "The billing page rewrite (ct-418) is ready to open as a pull request except for one call that is yours, not mine. The Starter and Team plans were retired on 2026-09-15, but customers already on them keep their price until renewal. Do I keep a short \"legacy plans\" section on the page (the two names and a line saying existing customers keep their terms, no prices), or drop the old plans from the page entirely? I cannot open the pull request until I know. Reply here with `swarm send`."
       }
     },
     "world": "fernhill",

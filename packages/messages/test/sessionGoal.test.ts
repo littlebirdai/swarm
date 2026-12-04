@@ -54,7 +54,7 @@ describe("goal frame", () => {
   });
   test("other text is not a goal message", () => {
     expect(
-      parseGoalMessage('<codecast-goal kind="nope">x</codecast-goal>'),
+      parseGoalMessage('<swarm-goal kind="nope">x</swarm-goal>'),
     ).toBeNull();
     expect(isGoalMessage("set a goal")).toBe(false);
   });

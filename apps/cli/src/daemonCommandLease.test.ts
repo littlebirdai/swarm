@@ -203,16 +203,16 @@ describe("leases stranded by the previous daemon", () => {
 });
 
 describe("fencing tokens", () => {
-  const savedDir = process.env.CODECAST_DIR;
+  const savedDir = process.env.SWARM_DIR;
   beforeEach(() => {
-    process.env.CODECAST_DIR = fs.mkdtempSync(
+    process.env.SWARM_DIR = fs.mkdtempSync(
       path.join(os.tmpdir(), "held-claims-"),
     );
   });
   afterEach(() => {
     for (const id of ["done", "open", "legacy", "stuck"]) dropClaim(id);
-    if (savedDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = savedDir;
+    if (savedDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = savedDir;
   });
   const config = {
     auth_token: TOKEN,
@@ -240,10 +240,10 @@ describe("fencing tokens", () => {
     holdClaim("open", 9);
     holdClaim("legacy");
     expect(heldClaimToken("open")).toBe(9);
-    const [file] = fs.readdirSync(process.env.CODECAST_DIR!);
+    const [file] = fs.readdirSync(process.env.SWARM_DIR!);
     expect(
       JSON.parse(
-        fs.readFileSync(path.join(process.env.CODECAST_DIR!, file), "utf-8"),
+        fs.readFileSync(path.join(process.env.SWARM_DIR!, file), "utf-8"),
       ).tokens,
     ).toEqual({ done: 3, open: 9 });
     dropClaim("done");

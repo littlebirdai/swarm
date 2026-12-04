@@ -1,12 +1,12 @@
-// `cast ship run`: the One Ship control from a terminal (docs/architecture/ship.md).
+// `swarm ship run`: the One Ship control from a terminal (docs/architecture/ship.md).
 // It calls the same server action as the web's Ship buttons, so the plan it
 // prints is the popover's, and the ship session it starts is the same kind.
 //
-// `cast ship mark`: say that a surface just shipped.
+// `swarm ship mark`: say that a surface just shipped.
 //
 // GitHub sees tags and pushes but never a deploy, so a surface that goes out
 // on its own clock reports itself: apps/server/deploy.sh runs
-// `cast ship mark --surface backend` after a successful deploy. The marker
+// `swarm ship mark --surface backend` after a successful deploy. The marker
 // lands on the repository's team as a `deploy` event, where the Changes page's
 // live strip reads which commits are live and which are still waiting
 // (docs/proposals/changes-page.md 7.3).
@@ -52,7 +52,7 @@ export type PushChanges = {
   changes_read_at?: number;
 };
 
-/** The pushes that put each name on the surface: `cast ship added-by`. A dev push (the dev watcher's) is no deploy, so it has no dp-N. */
+/** The pushes that put each name on the surface: `swarm ship added-by`. A dev push (the dev watcher's) is no deploy, so it has no dp-N. */
 export type AddedBy = {
   name: string;
   deploy: string | null;
@@ -271,7 +271,7 @@ export function registerShipCommand(
       console.log(
         result.answered_card
           ? `${c.green}✓${c.reset} Answered Ship on the change card; the line's ship station lands it`
-          : `${c.green}✓${c.reset} Ship session ${result.short_id} started (cast read ${result.short_id})`,
+          : `${c.green}✓${c.reset} Ship session ${result.short_id} started (swarm read ${result.short_id})`,
       );
     });
 
@@ -313,14 +313,14 @@ export function registerShipCommand(
     .addHelpText(
       "after",
       `
-Configure it in .codecast/workspace.toml:
+Configure it in .swarm/workspace.toml:
 
   [ship]
   mode = "direct"          # push to the default branch; "pr" (default) opens a pull request
-  check = "cast check"     # run in the checkout before anything leaves; "" skips
+  check = "swarm check"     # run in the checkout before anything leaves; "" skips
   tests = true             # also run the test files the ship changes
   level = true             # the daemon keeps this checkout level with upstream
-  flow = "change"          # run each pass through this named flow instead (cast flow run change --checkout);
+  flow = "change"          # run each pass through this named flow instead (swarm flow run change --checkout);
                            # it plans, checks, lands and deploys, so --plan, --hold, --only, --commits-only,
                            # --message, --no-check, --no-push, --no-deploy and --no-fetch are refused
 
@@ -336,8 +336,8 @@ mid-turn, what it last said), then --plan with --hold for what is half done and
 whatever changed since. --hold, --only, --commits-only and --message work on
 --dry-run, --plan and a direct run alike, and are written into the plan file.
 
-  cast ship checkout --plan --hold s:jx7abc1 --message s:jx7def2="fix(cli): keep acronyms"
-  cast ship checkout --commits-only        # re-push local commits, hold every group
+  swarm ship checkout --plan --hold s:jx7abc1 --message s:jx7def2="fix(cli): keep acronyms"
+  swarm ship checkout --commits-only        # re-push local commits, hold every group
 
 The plan file (.git/codecast/ship-plan.json, and --dry-run --json prints the
 same object plus plan_file and ship) holds groups[], each with:

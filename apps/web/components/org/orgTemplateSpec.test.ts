@@ -196,7 +196,7 @@ describe("hire spec", () => {
     expect(spec.summary_md).toContain("created paused for you to turn on");
     expect(spec.summary_md).toContain("1 setup step only you can do");
     expect(spec.summary_md).toContain(
-      "cast org template bind acme-growth-growth",
+      "swarm org template bind acme-growth-growth",
     );
   });
   test("hiring under the lead, or naming the lead as the seat", () => {

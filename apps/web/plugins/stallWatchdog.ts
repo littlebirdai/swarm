@@ -30,12 +30,11 @@ export function stallWatchdogPlugin({
   checkMs = 5000,
 }: StallWatchdogOptions = {}): Plugin {
   return {
-    name: "codecast-stall-watchdog",
+    name: "swarm-stall-watchdog",
     apply: "serve",
     configureServer(server) {
       // A middleware-mode server belongs to a host process we must not kill.
-      if (!server.httpServer || process.env.CODECAST_VITE_WATCHDOG === "0")
-        return;
+      if (!server.httpServer || process.env.SWARM_VITE_WATCHDOG === "0") return;
       const beat = new SharedArrayBuffer(4);
       const heartbeat = new Int32Array(beat);
       const stamp = () =>
@@ -44,13 +43,12 @@ export function stallWatchdogPlugin({
       const pulse = setInterval(stamp, 1000);
       pulse.unref();
 
-      const respawns = Number(process.env.CODECAST_VITE_RESPAWNS || 0);
+      const respawns = Number(process.env.SWARM_VITE_RESPAWNS || 0);
       const worker = new Worker(WORKER_URL, {
         workerData: {
           beat,
           stallSeconds:
-            stallSeconds ??
-            Number(process.env.CODECAST_VITE_STALL_SECONDS || 60),
+            stallSeconds ?? Number(process.env.SWARM_VITE_STALL_SECONDS || 60),
           checkMs,
           execPath: process.execPath,
           execArgv: process.execArgv.filter((a) => !a.startsWith("--inspect")),
@@ -63,7 +61,7 @@ export function stallWatchdogPlugin({
 
       if (respawns > 0) {
         server.config.logger.warn(
-          `[codecast-stall-watchdog] started as replacement #${respawns} for a wedged dev server`,
+          `[swarm-stall-watchdog] started as replacement #${respawns} for a wedged dev server`,
           {
             timestamp: true,
           },

@@ -802,7 +802,7 @@ describe("approved, never merged", () => {
     };
     const h = hist({ attempts: [attempt({ ended: "shipped", card })] });
     const words =
-      "ship: no Requested-by on the branch\nnot merged: merge is off for this line; a person turns it on with cast role line --merge on\nok Comment added";
+      "ship: no Requested-by on the branch\nnot merged: merge is off for this line; a person turns it on with swarm role line --merge on\nok Comment added";
     const r = run([visit("decide", "done"), visit("ship", "done")]);
     const b = problemBand(
       input({
@@ -819,7 +819,7 @@ describe("approved, never merged", () => {
       ref: "sd-583",
       mergeOff: true,
     });
-    expect(JSON.stringify(b)).not.toMatch(/cast role/);
+    expect(JSON.stringify(b)).not.toMatch(/swarm role/);
     expect(bandLine(b).text).toMatch(/^Approved \w+ \d+, not merged$/);
     expect(workRows(h, [r])[0].outcome).toMatch(
       /^Approved \w+ \d+, not merged$/,
@@ -935,7 +935,7 @@ describe("a run row's fix words come from the merge facts the band reads", () =>
 
 describe("eventFinding (ct-56770)", () => {
   const detail = (t: string, n: number, rel: string) =>
-    `${t} in sdk:e2e-sdk, group eg-3 (error).\nCulprit: charge@src/charge.ts\nSeen ${n} times, last in ${rel}.\nRead it with \`cast events show eg-3\`.`;
+    `${t} in sdk:e2e-sdk, group eg-3 (error).\nCulprit: charge@src/charge.ts\nSeen ${n} times, last in ${rel}.\nRead it with \`swarm events show eg-3\`.`;
   test("reads the group, the transition and the counts; the row says them, never the CLI line", () => {
     const e = eventFinding({
       detail_md: detail("regressed", 7, "e2e@1.3.0"),

@@ -1,5 +1,5 @@
 // How a timeline tells a change to the task graph (task-graph.md TG11), for
-// the web's Activity and `cast task show`'s History alike. recordTaskChange
+// the web's Activity and `swarm task show`'s History alike. recordTaskChange
 // stores a list as "ct-1, ct-2" and a wait as its line (graph.ts waitLine:
 // "Waiting on PR #42", "PR #42 merged", "Wait on PR #6 failed: …"), so a row
 // is read back by comparing its old and new values. Each phrase follows its

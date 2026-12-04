@@ -43,21 +43,21 @@ const baseCtx = (): HookContext => ({
 // ---------------------------------------------------------------------------
 
 describe("buildHookEnv", () => {
-  test("sets CODECAST_* canonical vars", () => {
+  test("sets SWARM_* canonical vars", () => {
     const env = buildHookEnv(baseCtx(), "after-create");
-    expect(env.CODECAST_HOOK).toBe("after-create");
-    expect(env.CODECAST_WORKTREE_PATH).toBe(wtDir);
-    expect(env.CODECAST_WORKTREE_NAME).toBe("feat-x");
-    expect(env.CODECAST_BRANCH).toBe("codecast/feat-x");
-    expect(env.CODECAST_RESOURCE_INDEX).toBe("2");
-    expect(env.CODECAST_PARENT_BRANCH).toBe("main");
+    expect(env.SWARM_HOOK).toBe("after-create");
+    expect(env.SWARM_WORKTREE_PATH).toBe(wtDir);
+    expect(env.SWARM_WORKTREE_NAME).toBe("feat-x");
+    expect(env.SWARM_BRANCH).toBe("codecast/feat-x");
+    expect(env.SWARM_RESOURCE_INDEX).toBe("2");
+    expect(env.SWARM_PARENT_BRANCH).toBe("main");
   });
 
-  test("sets CODECAST_PORT_<NAME> AND bare PORT_<NAME>", () => {
+  test("sets SWARM_PORT_<NAME> AND bare PORT_<NAME>", () => {
     const env = buildHookEnv(baseCtx(), "after-create");
-    expect(env.CODECAST_PORT_WEB).toBe("3200");
+    expect(env.SWARM_PORT_WEB).toBe("3200");
     expect(env.PORT_WEB).toBe("3200");
-    expect(env.CODECAST_PORT_API).toBe("3201");
+    expect(env.SWARM_PORT_API).toBe("3201");
     expect(env.PORT_API).toBe("3201");
   });
 
@@ -69,16 +69,16 @@ describe("buildHookEnv", () => {
     expect(env.DMUX_TARGET_BRANCH).toBe("main");
   });
 
-  test("manifest [env] vars are layered with CODECAST_* taking precedence", () => {
+  test("manifest [env] vars are layered with SWARM_* taking precedence", () => {
     const ctx = baseCtx();
     ctx.extraEnv = {
       NODE_ENV: "development",
-      CODECAST_WORKTREE_NAME: "shouldnt-override",
+      SWARM_WORKTREE_NAME: "shouldnt-override",
     };
     const env = buildHookEnv(ctx, "after-create");
     expect(env.NODE_ENV).toBe("development");
-    // CODECAST_* canonical wins over extraEnv attempt to spoof it.
-    expect(env.CODECAST_WORKTREE_NAME).toBe("feat-x");
+    // SWARM_* canonical wins over extraEnv attempt to spoof it.
+    expect(env.SWARM_WORKTREE_NAME).toBe("feat-x");
   });
 });
 
@@ -100,10 +100,10 @@ describe("runHook", () => {
     expect(fs.existsSync(path.join(wtDir, "hook-ran.txt"))).toBe(true);
   });
 
-  test("hook receives CODECAST_* env vars", async () => {
+  test("hook receives SWARM_* env vars", async () => {
     writeHook(
       "after-create",
-      `echo "$CODECAST_HOOK $CODECAST_WORKTREE_NAME $CODECAST_BRANCH $CODECAST_PORT_WEB" > env.out`,
+      `echo "$SWARM_HOOK $SWARM_WORKTREE_NAME $SWARM_BRANCH $SWARM_PORT_WEB" > env.out`,
     );
     await runHook("after-create", baseCtx());
     expect(fs.readFileSync(path.join(wtDir, "env.out"), "utf-8").trim()).toBe(

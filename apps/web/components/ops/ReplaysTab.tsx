@@ -1675,7 +1675,7 @@ function ReplaysEmpty({ sources }: { sources: OpsSource[] }) {
       <details className="rp-cli">
         <summary>From the terminal</summary>
         <code className="ops-mono">
-          cast replay import --source &lt;name&gt; --since 30d
+          swarm replay import --source &lt;name&gt; --since 30d
         </code>
       </details>
     </div>

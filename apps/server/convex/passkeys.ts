@@ -69,7 +69,7 @@ const MAX_PASSKEYS = 20;
 
 // ── Relying party ────────────────────────────────────────────────────────────
 
-/** The relying party an origin's passkeys belong to: the web host, which its subdomains (local.codecast.sh) share. */
+/** The relying party an origin's passkeys belong to: the web host, which its subdomains (local.swarm.littlebird.ai) share. */
 export function rpIdFor(origin: string): string {
   const host = new URL(origin).hostname;
   const site = new URL(siteUrl()).hostname;

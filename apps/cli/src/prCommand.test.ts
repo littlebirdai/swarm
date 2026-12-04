@@ -64,10 +64,12 @@ describe("pull request references", () => {
   });
 
   test("a codecast page URL resolves", () => {
-    expect(parsePrRef("https://codecast.sh/pr/acme/widgets/9")).toEqual({
-      repository: "acme/widgets",
-      number: 9,
-    });
+    expect(parsePrRef("https://swarm.littlebird.ai/pr/acme/widgets/9")).toEqual(
+      {
+        repository: "acme/widgets",
+        number: 9,
+      },
+    );
   });
 
   test("no reference falls back to the session and the branch", () => {
@@ -277,8 +279,8 @@ describe("the watch socket URL", () => {
   });
 
   test("a self hosted deployment serves both from one origin", () => {
-    expect(convexUrlFromSiteUrl("https://convex.codecast.sh")).toBe(
-      "https://convex.codecast.sh",
+    expect(convexUrlFromSiteUrl("https://convex.swarm.littlebird.ai")).toBe(
+      "https://convex.swarm.littlebird.ai",
     );
   });
 
@@ -319,7 +321,7 @@ describe("the comment arguments", () => {
     );
   });
 
-  // `cast pr comment -` puts the dash in the reference slot, which the
+  // `swarm pr comment -` puts the dash in the reference slot, which the
   // program's stdin expansion skips, so it would otherwise post a hyphen.
   test("a dash alone reads stdin and leaves the reference to be inferred", () => {
     expect(splitCommentArgs("-", undefined, readBody)).toEqual({
@@ -487,7 +489,7 @@ describe("repository case", () => {
   });
 });
 
-describe("cast pr create description", () => {
+describe("swarm pr create description", () => {
   test("the task's change guide follows the written body as a walkthrough; no guide leaves the body as written", async () => {
     const { prBodyWithGuide } = await import("./prCommand.js");
     const guide = {

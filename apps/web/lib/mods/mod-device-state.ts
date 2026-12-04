@@ -7,7 +7,7 @@ function stateKey(modId: string): string {
   const uid = String(
     (useInboxStore.getState() as any).currentUser?._id ?? "anon",
   );
-  return `codecast-mod-state:${uid}:${modId}`;
+  return `swarm-mod-state:${uid}:${modId}`;
 }
 export function readState(modId: string): Record<string, unknown> {
   try {

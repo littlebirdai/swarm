@@ -9,10 +9,10 @@ afterEach(() => {
   else process.env.VITE_CONVEX_URL = saved;
 });
 
-for (const bad of ["convex.codecast.sh", "", "   ", "ws:/broken"]) {
+for (const bad of ["convex.swarm.littlebird.ai", "", "   ", "ws:/broken"]) {
   test(`VITE_CONVEX_URL=${JSON.stringify(bad)} falls back`, () => {
     process.env.VITE_CONVEX_URL = bad;
-    expect(getConvexUrl()).toBe("https://convex.codecast.sh");
+    expect(getConvexUrl()).toBe("https://convex.swarm.littlebird.ai");
   });
 }
 

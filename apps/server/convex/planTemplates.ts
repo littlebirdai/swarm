@@ -1,6 +1,6 @@
-// `cast plan template save <plan>` (docs/architecture/task-graph.md TG6): a
+// `swarm plan template save <plan>` (docs/architecture/task-graph.md TG6): a
 // plan worth repeating keeps its steps and edges as a plan_templates row, and
-// `cast plan create --template <name>` writes them again through the ordinary
+// `swarm plan create --template <name>` writes them again through the ordinary
 // create paths. A template carries the plan's workspace as its team_id: the
 // owner alone for a personal plan, the team for a team plan (plans.ts
 // createFromTemplate reads it the same way).
@@ -115,7 +115,7 @@ export const save = mutation({
   },
 });
 
-/** `cast plan template rm <name>`: only the person who saved it removes it,
+/** `swarm plan template rm <name>`: only the person who saved it removes it,
  *  from one workspace. A name saved in several needs `--team` to say which. */
 export const remove = mutation({
   args: {

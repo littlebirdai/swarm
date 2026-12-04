@@ -14,11 +14,13 @@ import {
 
 const ID = "k17abcdefghijklmnopqrstuvwxyz012";
 
-describe("cast board|sheet|data input", () => {
+describe("swarm board|sheet|data input", () => {
   test("a doc is an id, doc:<id>, or its page URL", () => {
     expect(parseDocRef(ID)).toBe(ID);
     expect(parseDocRef(`doc:${ID}`)).toBe(ID);
-    expect(parseDocRef(`https://codecast.sh/docs/${ID}?view=minimal`)).toBe(ID);
+    expect(
+      parseDocRef(`https://swarm.littlebird.ai/docs/${ID}?view=minimal`),
+    ).toBe(ID);
     expect(() => parseDocRef("ct-123")).toThrow(/Not an artifact id/);
   });
 
@@ -40,7 +42,7 @@ describe("cast board|sheet|data input", () => {
   });
 });
 
-describe("cast board|sheet|data: the whole life of an artifact", () => {
+describe("swarm board|sheet|data: the whole life of an artifact", () => {
   const program = () => {
     const p = new Command();
     const deps = {
@@ -108,21 +110,21 @@ describe("cast board|sheet|data: the whole life of an artifact", () => {
         "restore",
         "comment",
       ]) {
-        expect(text).toContain(`cast ${spec.cli} ${verb}`);
+        expect(text).toContain(`swarm ${spec.cli} ${verb}`);
       }
     }
   });
 
   test("read says what an archived or view-only artifact needs next, and how to write a draft", () => {
     expect(readNotes("sheet", "sheet", "d1", { archived: true })).toEqual([
-      "archived: read only. `cast sheet unarchive d1` brings it back.",
+      "archived: read only. `swarm sheet unarchive d1` brings it back.",
     ]);
     expect(readNotes("board", "board", "d1", { can_edit: false })[0]).toMatch(
-      /view only.*cast board comment/,
+      /view only.*swarm board comment/,
     );
     expect(
       readNotes("data", "dashboard", "d1", { draft: { by_name: "Rosa" } })[0],
-    ).toMatch(/--draft.*cast data draft d1 save/);
+    ).toMatch(/--draft.*swarm data draft d1 save/);
     expect(readNotes("board", "board", "d1", { can_edit: true })).toEqual([]);
   });
 
@@ -142,7 +144,7 @@ describe("cast board|sheet|data: the whole life of an artifact", () => {
       "c:Sheet1!A1",
     ]);
     expect(() => resolveRmKeys(sheet, view, ["B9"])).toThrow(
-      /no element B9.*cast sheet clear/,
+      /no element B9.*swarm sheet clear/,
     );
     const board = specForCli("board")!;
     const bview = artifactView("board", "B", [

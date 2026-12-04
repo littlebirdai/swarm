@@ -3,7 +3,7 @@
  * doing on the page, so a viewer can draw its cursor over the frames.
  *
  * Frames carry pixels only. The cursor Chrome dispatches input at is not in
- * them, and the daemon never sees the commands that place it: `cast browser`
+ * them, and the daemon never sees the commands that place it: `swarm browser`
  * runs on whichever engine is installed (the agent-browser binary, the
  * built-in CDP driver, the extension bridge into the human's own Chrome), and
  * each one talks to Chrome on its own socket. What every engine has in common

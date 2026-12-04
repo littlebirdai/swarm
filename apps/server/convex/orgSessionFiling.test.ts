@@ -451,7 +451,7 @@ describe("the Head of People's daily look at the inbox", () => {
     expect(look).toMatchObject({
       schedule_type: "recurring",
       interval_ms: HEAD_INBOX_EVERY_MS,
-      precheck: `cast org loose --new --team ${TEAM}`,
+      precheck: `swarm org loose --new --team ${TEAM}`,
       role_id: HOP,
     });
   });

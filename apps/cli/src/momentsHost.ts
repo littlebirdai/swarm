@@ -1,5 +1,5 @@
 // The host half of bringing moments (docs/architecture/learning-loop.md LL7).
-// A product's extractor is code in its repo, .codecast/moments/<kind>.ts,
+// A product's extractor is code in its repo, .swarm/moments/<kind>.ts,
 // that reads the product's own read-only data and prints one moment as JSON.
 // The machine that published it runs it: the daemon claims due moments, runs
 // each extractor in the checkout the way a line station runs a script (its
@@ -13,14 +13,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, findOnPath, TOOL_PATH, execFileAsync } from "./proc.js";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import { MOMENT_LIMITS, type ExtractorInput } from "@swarm/ingest/moments";
 import type { JudgeHandoff } from "@swarm/judges/judges";
 import type { ModelCallResult, ModelCallSpec } from "@swarm/judges/modelCall";
 import { subscriptionModelCall } from "./subscriptionCall.js";
 
-export const MOMENTS_DIR = ".codecast/moments";
-export const JUDGES_DIR = ".codecast/judges";
+export const MOMENTS_DIR = ".swarm/moments";
+export const JUDGES_DIR = ".swarm/judges";
 
 /** Where this machine notes the checkouts it published extractors from; the daemon claims only when it holds one. */
 export function hostFile(): string {
@@ -115,7 +115,7 @@ export async function runExtractor(
     const child = spawn(opts.bun ?? bunPath(), [file], {
       cwd: claim.extractor.root,
       stdio: ["pipe", "pipe", "pipe"],
-      env: { ...process.env, CODECAST_MOMENT: claim.moment },
+      env: { ...process.env, SWARM_MOMENT: claim.moment },
     });
     let out = "";
     let err = "";

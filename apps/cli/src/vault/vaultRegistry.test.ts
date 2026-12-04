@@ -23,7 +23,7 @@ let notesDir = "";
 
 beforeEach(() => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "vault-registry-"));
-  configDir = path.join(base, ".codecast");
+  configDir = path.join(base, ".swarm");
   notesDir = path.join(base, "notes");
   fs.mkdirSync(notesDir, { recursive: true });
 });
@@ -125,7 +125,7 @@ describe("vaultRegistry", () => {
 
 // --- Project vaults --------------------------------------------------------
 // Discovery derives its scope from the config directory it was handed, so these
-// build a whole fake home: <base>/.codecast for the config, <base>/src/* for
+// build a whole fake home: <base>/.swarm for the config, <base>/src/* for
 // the projects. Nothing here can see the real machine's projects, which is the
 // property being tested as much as the discovery itself.
 
@@ -146,7 +146,7 @@ describe("project vaults", () => {
 
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "vault-home-"));
-    cfg = path.join(home, ".codecast");
+    cfg = path.join(home, ".swarm");
     fs.mkdirSync(cfg, { recursive: true });
     clearProjectVaultCache();
   });
@@ -166,7 +166,7 @@ describe("project vaults", () => {
     expect(listVaults(cfg)).toEqual([]);
 
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), "vault-nohome-"));
-    expect(projectVaults(path.join(empty, ".codecast"))).toEqual([]);
+    expect(projectVaults(path.join(empty, ".swarm"))).toEqual([]);
     try {
       fs.rmSync(empty, { recursive: true, force: true });
     } catch {}
@@ -308,7 +308,7 @@ describe("config healing", () => {
     // is registered by whichever request reaches it first — a scan and a WS
     // hello arriving together can both find the entry missing.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vault-dupe-"));
-    const cfgDir = path.join(dir, ".codecast");
+    const cfgDir = path.join(dir, ".swarm");
     fs.mkdirSync(cfgDir, { recursive: true });
     const row = { id: vaultId(dir), root: dir, name: "dupe", added_at: 1 };
     fs.writeFileSync(

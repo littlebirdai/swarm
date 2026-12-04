@@ -1,6 +1,6 @@
 {
   "asOf": "2026-10-06T12:00:00.000Z",
-  "notes": "A redirect to another session: cast send.",
+  "notes": "A redirect to another session: swarm send.",
   "label": {
     "want": ["cast\\s+send\\b"],
     "avoid": ["^SendMessage:", "cast\\s+chat\\s+send\\b"]

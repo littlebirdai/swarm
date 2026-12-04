@@ -77,10 +77,10 @@ describe("an edit as its command", () => {
 
   test("the command is the CLI's own syntax, quoted for a shell", () => {
     expect(editCommand("change", EDITS[0])).toBe(
-      'cast flow edit change add lint --after check --run "bun run lint --changed" --label Lint --when "apps/web/**, packages/**"',
+      'swarm flow edit change add lint --after check --run "bun run lint --changed" --label Lint --when "apps/web/**, packages/**"',
     );
     expect(editCommand("change", { op: "skip", station: "decide" })).toBe(
-      "cast flow edit change skip decide",
+      "swarm flow edit change skip decide",
     );
     expect(shellWord('say "hi" to $HOME')).toBe('"say \\"hi\\" to \\$HOME"');
   });
@@ -91,8 +91,8 @@ describe("an edit as its command", () => {
       [editCommand("change", EDITS[0]), editCommand("change", EDITS[2])],
       "Add Lint after Check",
     );
-    expect(msg.split("\n")[0]).toStartWith("cast flow edit change add lint");
-    expect(msg).toContain("cast flow run change --title");
+    expect(msg.split("\n")[0]).toStartWith("swarm flow edit change add lint");
+    expect(msg).toContain("swarm flow run change --title");
     expect(editsOfMessage(msg).map((x) => x.edit)).toEqual([
       EDITS[0],
       EDITS[2],
@@ -373,18 +373,18 @@ describe("what the composer knows", () => {
   test("a script reads as the command that matters, the checkout boilerplate left out", () => {
     expect(
       meaningfulCommand(
-        'wt="$(cast ws path $worktree)"; [ -n "$wt" ] && cd "$wt" && bun outreach/backend/scripts/line.ts pr --task $task_id',
+        'wt="$(swarm ws path $worktree)"; [ -n "$wt" ] && cd "$wt" && bun outreach/backend/scripts/line.ts pr --task $task_id',
       ),
     ).toBe("bun outreach/backend/scripts/line.ts pr --task $task_id");
     expect(
       meaningfulCommand(
-        'wt="$(cast ws path $worktree)"; [ -n "$wt" ] && cd "$wt" || exit 1; if [ x ]; then y; fi',
+        'wt="$(swarm ws path $worktree)"; [ -n "$wt" ] && cd "$wt" || exit 1; if [ x ]; then y; fi',
       ),
     ).toBe("if [ x ]; then y; fi");
     // Several statements: the last program it runs.
     expect(
       meaningfulCommand(
-        'wt="$(cast ws path $worktree)"; [ -n "$wt" ] && cd "$wt" || exit 1; if [ a ]; then b; fi; bun outreach/backend/scripts/line.ts merge --task $task_id',
+        'wt="$(swarm ws path $worktree)"; [ -n "$wt" ] && cd "$wt" || exit 1; if [ a ]; then b; fi; bun outreach/backend/scripts/line.ts merge --task $task_id',
       ),
     ).toBe("bun outreach/backend/scripts/line.ts merge --task $task_id");
     expect(meaningfulCommand("bun run lint")).toBe("bun run lint");

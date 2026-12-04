@@ -33,7 +33,7 @@ test("a source with no graph list gets one", () => {
 
 test("flowBase reads a save's base, else the extends file", () => {
   expect(
-    flowBase({ source: `digraph z { graph [extends="../line.cast"] }` }),
+    flowBase({ source: `digraph z { graph [extends="../line.swarm"] }` }),
   ).toBe("line");
   expect(flowBase({ variant_of: "spine", source: null })).toBe("spine");
   expect(flowBase({ source: `digraph z { graph [kind="line"] }` })).toBe(null);

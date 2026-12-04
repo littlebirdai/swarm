@@ -88,7 +88,7 @@ test("actual terminal HTTP handler never awaits a probe and never turns a probe 
     const get = () =>
       fetch(url, {
         headers: {
-          Origin: "https://codecast.sh",
+          Origin: "https://swarm.littlebird.ai",
           Authorization: "Bearer fixture",
         },
         signal: AbortSignal.timeout(1000),

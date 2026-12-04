@@ -19,7 +19,7 @@
 import { internal } from "./_generated/api";
 import type { ActionCtx } from "./_generated/server";
 
-export const APNS_BUNDLE_ID = "com.ashotp.codecast";
+export const APNS_BUNDLE_ID = "ai.littlebird.swarm";
 
 export type ApnsEnvironment = "production" | "sandbox";
 

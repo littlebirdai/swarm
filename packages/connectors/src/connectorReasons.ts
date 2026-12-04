@@ -2,7 +2,7 @@
 // connectors return (oauthConnectors.ts, githubApp.ts, googleOAuth.ts,
 // whisk.ts) and the OAuth `error` a provider sends back. Every surface that
 // shows a refusal reads this one table (the web settings page, every connect
-// card, the simple lane, `cast integrations`), so its words name no surface.
+// card, the simple lane, `swarm integrations`), so its words name no surface.
 //
 // Two ways in, because the two sources deserve different trust:
 //   describeConnectorError  a reply from an action the person just called.

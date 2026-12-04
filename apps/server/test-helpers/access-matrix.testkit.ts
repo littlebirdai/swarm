@@ -138,7 +138,7 @@ export async function seedAccessMatrix(t: TestConvex<typeof schema>) {
         source: "",
         nodes: [],
         edges: [],
-        file: "flow.cast",
+        file: "flow.swarm",
         files: [],
         graph_nodes: [],
         first_run_id: run,

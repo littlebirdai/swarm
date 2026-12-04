@@ -243,7 +243,7 @@ export const ingestTables = {
     /** "union" makes signal fingerprints union:<segment>:<fp> (X6). */
     fingerprint_prefix: v.optional(v.string()),
     config: v.optional(sourceConfigValidator),
-    /** App connector manifest as JSON (X8), refreshed daily or on `cast connector refresh`. */
+    /** App connector manifest as JSON (X8), refreshed daily or on `swarm connector refresh`. */
     manifest_json: v.optional(v.string()),
     manifest_fetched_at: v.optional(v.number()),
     grants: v.optional(v.array(appGrantValidator)),
@@ -803,10 +803,10 @@ export const ingestTables = {
     version: v.optional(v.string()),
     version_at: v.optional(v.number()),
     version_since: v.optional(v.number()),
-    /** Why a person declared the definition (cast metrics redefine), and who. */
+    /** Why a person declared the definition (swarm metrics redefine), and who. */
     version_note: v.optional(v.string()),
     version_by: v.optional(v.id("users")),
-    /** Points a person removed (cast metrics points rm), newest last: what, why, who. */
+    /** Points a person removed (swarm metrics points rm), newest last: what, why, who. */
     point_removals: v.optional(
       v.array(
         v.object({
@@ -823,7 +823,7 @@ export const ingestTables = {
   })
     .index("by_source", ["source_id"])
     .index("by_next_check", ["next_check_at"])
-    // `cast metrics ls` and the Metrics tab list a workspace's watches; refs resolve by short id.
+    // `swarm metrics ls` and the Metrics tab list a workspace's watches; refs resolve by short id.
     .index("by_workspace", ["workspace"])
     .index("by_short_id", ["short_id"]),
 

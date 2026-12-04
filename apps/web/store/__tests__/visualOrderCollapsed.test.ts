@@ -253,7 +253,7 @@ describe("computeVisualOrder trigger view", () => {
   });
 });
 
-// QUESTIONS: a session that asked something (a pending blocking `cast decide`
+// QUESTIONS: a session that asked something (a pending blocking `swarm decide`
 // row) lifts out of its status section into the leading Questions group, even
 // while its agent still reads as working. Nav must walk it first, and a
 // collapsed Questions section must skip it like any other section.

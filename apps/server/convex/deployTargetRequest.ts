@@ -1,4 +1,4 @@
-// Asking for a deploy of one target (docs/architecture/deploys.md DP13): the Deploy button, `cast deploy`, a role's
+// Asking for a deploy of one target (docs/architecture/deploys.md DP13): the Deploy button, `swarm deploy`, a role's
 // release and dispatch all go through requestTargetDeployCore; deployTargets.ts holds the mutation.
 import type { Doc, Id } from "./_generated/dataModel";
 import { workspaceGrantsAccess } from "./lib/accessKeys";
@@ -26,7 +26,7 @@ import {
  * sha again (`redeploy`, only for a command that takes `$sha`), or the
  * target's rollback command (`rollback`, back to the live deploy before the
  * current one, or the one named). The machine that published the target runs
- * it (`cast line deploy run dp-N`, the line-deploy graph), and the deploy ends
+ * it (`swarm line deploy run dp-N`, the line-deploy graph), and the deploy ends
  * live or failed.
  */
 export async function requestTargetDeployCore(
@@ -65,7 +65,7 @@ export async function requestTargetDeployCore(
   ).filter((r) => r.name === name);
   if (!candidates.length)
     throw new Error(
-      `No deploy target ${name}: declare it as a [[target]] in .codecast/deploy.toml and publish (cast line deploy targets --publish)`,
+      `No deploy target ${name}: declare it as a [[target]] in .swarm/deploy.toml and publish (swarm line deploy targets --publish)`,
     );
   if (candidates.length > 1)
     throw new Error(
@@ -118,7 +118,7 @@ export async function requestTargetDeployCore(
     sha = of.sha;
     rollbackOf = of.short_id;
   }
-  // A deploy may name the commit it makes live (`cast deploy --sha`): a commit on the default branch, after the live
+  // A deploy may name the commit it makes live (`swarm deploy --sha`): a commit on the default branch, after the live
   // one. Without it the deploy sends main's head, fixed when its first step runs.
   if (args.sha !== undefined) {
     const named = args.sha.trim().toLowerCase();
@@ -219,7 +219,7 @@ export async function requestTargetDeployCore(
       );
     } catch (err) {
       throw new Error(
-        `${name} runs on the machine that published it, which is not yours: ask its owner, or run \`cast line deploy --target ${name} --go\` there (${err instanceof Error ? err.message : String(err)})`,
+        `${name} runs on the machine that published it, which is not yours: ask its owner, or run \`swarm line deploy --target ${name} --go\` there (${err instanceof Error ? err.message : String(err)})`,
       );
     }
   }

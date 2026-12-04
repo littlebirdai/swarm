@@ -13,7 +13,7 @@ export const TSC_HEAP_MB = 8192;
  * Carries an asker's larger heap cap to the watcher: a launchd job keeps only
  * CAST_* and a few other variables (launchdJob.ts), never NODE_OPTIONS.
  */
-export const CHECK_HEAP_ENV = "CAST_CHECK_HEAP_MB";
+export const CHECK_HEAP_ENV = "SWARM_CHECK_HEAP_MB";
 const HEAP_FLAG = /^--max[-_]old[-_]space[-_]size=(\d+)$/;
 
 /** The heap cap, in MB, a NODE_OPTIONS string sets; undefined when it sets none. */
@@ -76,6 +76,6 @@ export function heapDeath(opts: {
   return (
     `tsc ran out of memory on ${opts.project} at its ${gb(capMb)} GB heap cap (${opts.fatal.trim()}). ` +
     `Asking again starts a new watcher from the last finished pass; if it hits the cap again, raise it for this project: ` +
-    `NODE_OPTIONS=--max-old-space-size=${capMb + 4096} cast check --fresh ${opts.project} (this machine has ${total} GB)`
+    `NODE_OPTIONS=--max-old-space-size=${capMb + 4096} swarm check --fresh ${opts.project} (this machine has ${total} GB)`
   );
 }

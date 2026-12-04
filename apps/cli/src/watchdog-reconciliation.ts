@@ -257,7 +257,7 @@ const WARM_POOL_RECENCY_WINDOW_MS = 15 * 60 * 1000;
  */
 /**
  * The statusline script's per-session stamps (statuslineHook.ts). They used to
- * live in $TMPDIR, where the system swept them; under ~/.codecast nothing does,
+ * live in $TMPDIR, where the system swept them; under ~/.swarm nothing does,
  * and a machine that runs agents all day would otherwise keep one tiny file per
  * session forever. Dropping a live session's stamp costs it one re-render, so
  * the same one-hour cutoff as the status files above is safe.

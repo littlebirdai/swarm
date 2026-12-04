@@ -249,7 +249,7 @@ function SetupTokenCommand({
   const isTokenExpired = tokenExpiry ? now > tokenExpiry : false;
   const hasValidToken = setupToken && !isTokenExpired;
   const installCommand = hasValidToken
-    ? `curl -fsSL codecast.sh/install | sh -s -- ${setupToken}`
+    ? `curl -fsSL swarm.littlebird.ai/install | sh -s -- ${setupToken}`
     : null;
 
   if (!hasValidToken) {
@@ -295,7 +295,7 @@ function SetupTokenCommand({
         <div className="flex items-center justify-between gap-3 bg-sol-bg-inset px-4 py-3">
           <code className="text-sol-text text-sm font-mono truncate">
             <span className="text-sol-text-dim select-none">$ </span>
-            curl -fsSL codecast.sh/install | sh -s --{" "}
+            curl -fsSL swarm.littlebird.ai/install | sh -s --{" "}
             <span className="text-sol-green">{setupToken?.slice(0, 8)}...</span>
           </code>
           <button

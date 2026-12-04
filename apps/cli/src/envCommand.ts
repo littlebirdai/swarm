@@ -1,7 +1,7 @@
-// `cast env`: the environments this repo declares (`.codecast/envs.toml`,
+// `swarm env`: the environments this repo declares (`.swarm/envs.toml`,
 // envDeclaration.ts), run against a candidate and filed as attempts
-// (convex/envs.ts); and `cast goal envs`, the levels a goal names. The
-// line's eval station calls `cast env eval --task` to run the task's goal's
+// (convex/envs.ts); and `swarm goal envs`, the levels a goal names. The
+// line's eval station calls `swarm env eval --task` to run the task's goal's
 // L0..L2 envs on the base and the branch and report the paired delta.
 import fs from "node:fs";
 import os from "node:os";
@@ -53,7 +53,7 @@ import {
 import { CASES_FILE_ENV, isCaseSetSplit } from "@swarm/goals/envCases";
 
 /** Set on a dev run told to read the runner's own local corpus instead of codecast's dev set. */
-export const LOCAL_CASES_ENV = "CODECAST_ENV_LOCAL_CASES";
+export const LOCAL_CASES_ENV = "SWARM_ENV_LOCAL_CASES";
 
 /** How long a runner may take when its declaration says nothing. */
 export const ENV_TIMEOUT_DEFAULT_S = 1800;
@@ -83,7 +83,7 @@ type Palette = Record<
   string
 >;
 
-const cwd = () => process.env.CODECAST_CWD || process.cwd();
+const cwd = () => process.env.SWARM_CWD || process.cwd();
 function fail(message: string): never {
   console.error(`${c.red}error${c.reset} ${message}`);
   process.exit(1);
@@ -125,11 +125,11 @@ function declared(key: string): { decl: EnvDeclaration; root: string } {
   const { root, file, envs } = loadOrFail();
   if (!root)
     fail(
-      "not inside a git repository: envs are declared in <repo>/.codecast/envs.toml",
+      "not inside a git repository: envs are declared in <repo>/.swarm/envs.toml",
     );
   if (!file)
     fail(
-      `this repo declares no envs: add ${path.join(root, ".codecast/envs.toml")}`,
+      `this repo declares no envs: add ${path.join(root, ".swarm/envs.toml")}`,
     );
   const decl = envs.find((e) => e.key === key);
   if (!decl)
@@ -162,8 +162,8 @@ export async function runEnv(
       | string
       | null;
     quiet?: boolean;
-    /** The split's case-set file from codecast (envCases.ts withCaseFile), named to the runner in CODECAST_ENV_CASES. */ casesFile?: string;
-    /** Dev only: the runner may read its own local corpus (CODECAST_ENV_LOCAL_CASES=1). */ localCases?: boolean;
+    /** The split's case-set file from codecast (envCases.ts withCaseFile), named to the runner in SWARM_ENV_CASES. */ casesFile?: string;
+    /** Dev only: the runner may read its own local corpus (SWARM_ENV_LOCAL_CASES=1). */ localCases?: boolean;
   },
 ): Promise<EnvRun> {
   const out = path.join(
@@ -180,11 +180,11 @@ export async function runEnv(
   const started = Date.now();
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    CODECAST_ENV: decl.key,
-    CODECAST_ENV_CANDIDATE: opts.candidate,
-    CODECAST_ENV_SPLIT: opts.split,
-    CODECAST_ENV_OUT: out,
-    CODECAST_ENV_SHA: opts.sha ?? "",
+    SWARM_ENV: decl.key,
+    SWARM_ENV_CANDIDATE: opts.candidate,
+    SWARM_ENV_SPLIT: opts.split,
+    SWARM_ENV_OUT: out,
+    SWARM_ENV_SHA: opts.sha ?? "",
   };
   delete env[CASES_FILE_ENV];
   delete env[LOCAL_CASES_ENV];
@@ -479,7 +479,7 @@ const secs = (ms: number) =>
 
 // ── a goal's levels, printed ──
 
-/** A goal's levels as `cast goal show` and `cast goal envs` print them. */
+/** A goal's levels as `swarm goal show` and `swarm goal envs` print them. */
 /** The titles this checkout's envs.toml declares, by key; none when it declares none or does not read. */
 export function localEnvTitles(): (key: string) => string | undefined {
   try {
@@ -504,7 +504,7 @@ export function goalLevelLines(
   if (!levels.length)
     return [
       ...out,
-      `  ${p.dim}None yet: cast goal envs ${goalRef} set L0=<product>/<name> L2=...${p.reset}`,
+      `  ${p.dim}None yet: swarm goal envs ${goalRef} set L0=<product>/<name> L2=...${p.reset}`,
     ];
   for (const s of levels) {
     const title = s.title ?? declaredTitle(s.env);
@@ -527,7 +527,7 @@ export function goalLevelLines(
   return out;
 }
 
-/** `cast goal envs <in-N> [set|add|remove] [specs...]`: read or write the goal's envs. */
+/** `swarm goal envs <in-N> [set|add|remove] [specs...]`: read or write the goal's envs. */
 export async function goalEnvsAction(
   post: Post,
   ref: string,
@@ -560,7 +560,7 @@ export async function goalEnvsAction(
     fail(`unknown action "${action}": set, add, remove, or none to show`);
   if (action !== "set" && !specs.length)
     fail(
-      `name at least one env: cast goal envs ${ref} ${action} L2=<product>/<name>`,
+      `name at least one env: swarm goal envs ${ref} ${action} L2=<product>/<name>`,
     );
   let local: EnvDeclaration[] = [];
   try {
@@ -592,7 +592,7 @@ export async function goalEnvsAction(
       const decl = local.find((d) => d.key === e.env);
       if (!decl && !opts.allowUndeclared)
         fail(
-          `${e.env} is not declared in this repo's .codecast/envs.toml; run from the repo that declares it, or pass --allow-undeclared`,
+          `${e.env} is not declared in this repo's .swarm/envs.toml; run from the repo that declares it, or pass --allow-undeclared`,
         );
       if (decl && decl.level !== e.level)
         fail(`${e.env} is declared at ${decl.level}, not ${e.level}`);
@@ -650,7 +650,7 @@ export function withTreeAt<T>(
       if (
         !e.isDirectory() ||
         e.name === ".git" ||
-        (e.name.startsWith(".") && e.name !== ".codecast")
+        (e.name.startsWith(".") && e.name !== ".swarm")
       )
         continue;
       const sub = path.join(rel, e.name);
@@ -684,7 +684,7 @@ export function declarationAt(
 ): EnvDeclaration | null | "unreadable" {
   let text: string;
   try {
-    text = execFileSync("git", ["show", `${sha}:.codecast/envs.toml`], {
+    text = execFileSync("git", ["show", `${sha}:.swarm/envs.toml`], {
       cwd: root,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -807,13 +807,13 @@ export async function envEval(
         }
         const baseDecl = declarationAt(root, base, s.env);
         if (baseDecl === "unreadable") {
-          row.skipped = "the base's .codecast/envs.toml does not load";
+          row.skipped = "the base's .swarm/envs.toml does not load";
           continue;
         }
         if (!baseDecl) {
           row.skipped = branchDecl
             ? "new on this branch: the base does not declare it, so there is nothing to compare"
-            : "not declared in this repo's .codecast/envs.toml";
+            : "not declared in this repo's .swarm/envs.toml";
           continue;
         }
         if (baseDecl.level !== s.level) {
@@ -971,7 +971,7 @@ export function registerEnvCommand(program: Command, deps: PublishDeps): void {
       const { file, envs } = loadOrFail();
       if (!file) {
         console.log(
-          `No envs declared here: add .codecast/envs.toml (cast env --help shows its shape)`,
+          `No envs declared here: add .swarm/envs.toml (swarm env --help shows its shape)`,
         );
         return;
       }
@@ -1239,7 +1239,7 @@ export function registerEnvCommand(program: Command, deps: PublishDeps): void {
         );
       console.log(`\n  ${c.bold}Attempts (${rows.length})${c.reset}`);
       if (!rows.length)
-        console.log(`  ${c.dim}None yet: cast env run ${ref}${c.reset}`);
+        console.log(`  ${c.dim}None yet: swarm env run ${ref}${c.reset}`);
       for (const a of rows)
         console.log(
           `  ${c.cyan}${a.short_id}${c.reset} ${score(a)} ${c.dim}${a.split} ${a.candidate.label}${a.candidate.sha ? `@${a.candidate.sha.slice(0, 8)}` : ""} · ${ago(a.finished_at)}${a.task_id ? ` · ${a.task_id}` : ""}${c.reset}`,
@@ -1253,7 +1253,7 @@ export function registerEnvCommand(program: Command, deps: PublishDeps): void {
   const cases = env
     .command("cases")
     .description(
-      "An env's dev and held cases kept in codecast, so a run works on any machine: dev is readable by anyone in the workspace, held only by cast env run --split held",
+      "An env's dev and held cases kept in codecast, so a run works on any machine: dev is readable by anyone in the workspace, held only by swarm env run --split held",
     );
   cases
     .command("put")

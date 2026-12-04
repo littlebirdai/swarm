@@ -9,9 +9,9 @@
 // The form is therefore an ordinary markdown link to the public URL that already
 // addresses the object:
 //
-//   [Fix the sync clog](https://codecast.sh/tasks/ct-40561)
-//   [jx7dnj1](https://codecast.sh/conversation/jx7dnj1)
-//   [@ashot](https://codecast.sh/team/ashot)
+//   [Fix the sync clog](https://swarm.littlebird.ai/tasks/ct-40561)
+//   [jx7dnj1](https://swarm.littlebird.ai/conversation/jx7dnj1)
+//   [@ashot](https://swarm.littlebird.ai/team/ashot)
 //
 // Every reader in the world renders that as a working link. Codecast alone
 // recognizes the host and draws its own pill instead — the same pill a task id
@@ -23,7 +23,7 @@
 //
 //   * people, who address by github username at /team/<name> and have no
 //     EntityType of their own,
-//   * ID-SHAPE VALIDATION, so `https://codecast.sh/tasks/somethingelse` stays a
+//   * ID-SHAPE VALIDATION, so `https://swarm.littlebird.ai/tasks/somethingelse` stays a
 //     plain link instead of becoming a pill for an object that cannot exist,
 //   * a scan over raw markdown, so the vault index can record which notes
 //     reference which objects without a server call.

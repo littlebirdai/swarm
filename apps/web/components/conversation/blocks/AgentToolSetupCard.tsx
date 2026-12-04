@@ -1,5 +1,5 @@
 /**
- * The setup card under a `cast browser` / `cast computer` command that failed
+ * The setup card under a `swarm browser` / `swarm computer` command that failed
  * for want of the Chrome extension or the macOS grants. The agent cannot do
  * either step, so the card does them with the person reading: it reads where
  * setup stands on the session's machine, starts each step there, follows it
@@ -136,7 +136,7 @@ export function AgentToolSetupPanel({
       >
         {tool === "browser"
           ? "The agent needs the Codecast Chrome extension"
-          : "The agent needs macOS permissions for cast computer"}
+          : "The agent needs macOS permissions for swarm computer"}
         {machineName ? ` on ${machineName}` : ""}. Whoever runs this session can
         set it up from here.
       </div>
@@ -148,7 +148,7 @@ export function AgentToolSetupPanel({
       <div
         className={`${className} border-l-2 border-sol-yellow/40 pl-2.5 text-[12px] text-sol-text-muted`}
       >
-        {status.detail ?? "cast computer is not available on this machine."}
+        {status.detail ?? "swarm computer is not available on this machine."}
       </div>
     );
   }
@@ -177,7 +177,7 @@ export function AgentToolSetupPanel({
               ? "Checking setup…"
               : setup.waiting
                 ? tool === "computer"
-                  ? 'Turn on "codecast computer" in System Settings'
+                  ? 'Turn on "swarm computer" in System Settings'
                   : "Click Pair in Chrome"
                 : `Next: ${left.map((st) => st.next).join(", then ")}`}
           </span>
@@ -264,7 +264,7 @@ export function AgentToolSetupPanel({
       </ol>
       {setup.waiting && tool === "computer" && (
         <p className="text-meta text-sol-text-dim">
-          Turn on "codecast computer" in the pane that opened
+          Turn on "swarm computer" in the pane that opened
           {machineName ? ` on ${machineName}` : ""}. This card updates when it
           lands.
         </p>

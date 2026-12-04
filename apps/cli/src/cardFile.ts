@@ -1,4 +1,4 @@
-// A built card read back and held to its contract, for every reader: `cast
+// A built card read back and held to its contract, for every reader: `swarm
 // decide --card` and a gate node's card attribute. A change card
 // (packages/line/src/changeCard.ts) is what a decision rules on; a proposal
 // card (packages/line/src/proposalCard.ts) is the proposal gate's. Never

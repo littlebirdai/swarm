@@ -2,7 +2,7 @@
 // reconciler makes against the codecast backend.
 //
 // It used to live in publish.ts, which meant that reaching for one HTTP helper
-// pulled the whole `cast publish` command — its bundle walk, its watch loop,
+// pulled the whole `swarm publish` command — its bundle walk, its watch loop,
 // its thumbnailer — into the importer. That is how the daemon ended up with a
 // CLI command group in its bundle, and it is what would have put the command
 // group manifest there too. A leaf module with one dependency (cliHttp) ends
@@ -60,7 +60,7 @@ export function nonJsonError(
   const missing = missingRouteError(urlPath, status);
   if (missing) return missing;
   if (status === 502 || status === 503) {
-    return `The codecast backend is not answering (HTTP ${status} from its gateway): it did not take the request, so most likely nothing ${opts.read ? "was read" : "was saved"}. Retry in a minute; cast status shows the connection.`;
+    return `The codecast backend is not answering (HTTP ${status} from its gateway): it did not take the request, so most likely nothing ${opts.read ? "was read" : "was saved"}. Retry in a minute; swarm status shows the connection.`;
   }
   if (status === 504) {
     return opts.read
@@ -126,7 +126,7 @@ export async function apiPost(
 /** A 24 MB file on a slow uplink takes minutes, not the default request timeout. */
 const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 
-/** POST raw bytes (a bundle file for `cast publish`), the token in the header. */
+/** POST raw bytes (a bundle file for `swarm publish`), the token in the header. */
 export async function apiUpload(
   deps: PublishDeps,
   urlPath: string,

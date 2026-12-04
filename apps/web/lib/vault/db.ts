@@ -36,7 +36,7 @@ export interface VaultPrefsRow {
   bookmarks: BookmarkItem[];
 }
 
-const db = new Dexie("codecast-vault") as Dexie & {
+const db = new Dexie("swarm-vault") as Dexie & {
   vault_meta: EntityTable<VaultMetaRow, "id">;
   vault_bodies: EntityTable<VaultBodyRow, "key">;
   vault_prefs: EntityTable<VaultPrefsRow, "vaultId">;

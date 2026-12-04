@@ -79,7 +79,7 @@ export function SubagentFleetChip({ session }: { session: FleetRow }) {
       <span
         data-fleet-chip="queued"
         className="inline-flex shrink-0 text-meta font-mono text-sol-violet"
-        title="Waiting for a subagent slot. It starts when a running worker of this session or machine ends done, blocked or killed (cast config subagents.per_session / per_machine)."
+        title="Waiting for a subagent slot. It starts when a running worker of this session or machine ends done, blocked or killed (swarm config subagents.per_session / per_machine)."
       >
         {queuedLabel(ahead)}
       </span>

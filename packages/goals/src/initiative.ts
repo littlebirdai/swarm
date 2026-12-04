@@ -2,7 +2,7 @@
 // goal the company is trying to reach, carried by an intentional set of
 // projects, with one owner who drives it. ONE definition of its values and its
 // synced row, read by the server validators (convex/initiatives.ts), the CLI
-// (`cast initiative`) and the web store, so no two surfaces name a different
+// (`swarm initiative`) and the web store, so no two surfaces name a different
 // status or health.
 //
 // The row is raw. Everything a page shows beside it is derived at render from
@@ -80,8 +80,8 @@ export type InitiativePriority = "p0" | "p1" | "p2" | "p3";
  * the target wherever the goal is read (the page, the health panel, the role
  * card and the review), so "on track" means against the target and not only
  * what the owner said. The value is reported the way a template's scoreboard
- * is (`cast initiative report in-N key=value --source`, the same
- * `recordScores` path as `cast org template report`), and lives in
+ * is (`swarm initiative report in-N key=value --source`, the same
+ * `recordScores` path as `swarm org template report`), and lives in
  * `scoreboard` under the metric's key with its source and date.
  */
 export type InitiativeMetric = {

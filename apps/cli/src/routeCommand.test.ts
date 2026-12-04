@@ -3,7 +3,7 @@ import { routeLines } from "./routeCommand";
 
 const strip = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
-describe("cast route output", () => {
+describe("swarm route output", () => {
   test("a landing names the owner, the line, the task and the woken session", () => {
     const lines = routeLines({
       owner: {
@@ -56,7 +56,7 @@ describe("cast route output", () => {
       "Choices:",
       "  1. @growth (55%)  its plan names acquisition",
       "  2. @cold-email (40%)  sender health",
-      'Pick one with: cast route --to @<handle> "<the request>"',
+      'Pick one with: swarm route --to @<handle> "<the request>"',
     ]);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * `cast browser type|fill <target> --vault <name>[/field]` and `--stdin`: a
+ * `swarm browser type|fill <target> --vault <name>[/field]` and `--stdin`: a
  * value that must never be an argument goes into a field.
  *
  * The plain form hands its text to the engine as an argument, where `ps`
@@ -54,7 +54,7 @@ export type TypeArgs =
   | { error: string; hint: string };
 
 const usage = (verb: string) =>
-  `cast browser ${verb} <target> <text>, or --vault <name>[/username|/password|/otp] or --stdin in place of the text`;
+  `swarm browser ${verb} <target> <text>, or --vault <name>[/username|/password|/otp] or --stdin in place of the text`;
 
 /** `name` or `name/field` → the entry and the field it names. */
 export function parseVaultSpec(
@@ -136,7 +136,7 @@ export function parseTypeArgs(
   if (!target)
     return {
       error: `${verb} ${how} needs a target`,
-      hint: "a #e12 ref from `cast browser snapshot -i`, or a CSS selector",
+      hint: "a #e12 ref from `swarm browser snapshot -i`, or a CSS selector",
     };
   const base = {
     target,
@@ -157,7 +157,7 @@ export function stdinValue(
   if (process.stdin.isTTY)
     throw new SecretTypeRefusal(
       "--stdin reads the value from a pipe",
-      "cast vault get <name> | cast browser fill <target> --stdin, or use --vault <name>",
+      "swarm vault get <name> | swarm browser fill <target> --stdin, or use --vault <name>",
     );
   const text = read().replace(/\r?\n$/, "");
   if (!text) throw new SecretTypeRefusal("stdin was empty");

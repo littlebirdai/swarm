@@ -250,7 +250,7 @@ export const MD_THEME_CSS = `
 `;
 
 // Theme choice. The embedding codecast window wins (it passes ?theme= for the
-// first paint and posts "codecast:theme" when its setting changes), then the
+// first paint and posts "swarm:theme" when its setting changes), then the
 // reader's own toggle, then the OS. Runs in <head> so the first paint already
 // wears the right palette. The artifact origin is opaque, so storage throws:
 // the reader's choice also rides the address (?theme=) to survive a reload.
@@ -320,7 +320,7 @@ const MD_SCRIPT = `<script>(function(){
   if(os&&os.addEventListener) os.addEventListener("change",label);
   window.addEventListener("message",function(e){
     var m=e.data;
-    if(e.source!==window.parent||!m||m.type!=="codecast:theme"||(m.theme!=="dark"&&m.theme!=="light")) return;
+    if(e.source!==window.parent||!m||m.type!=="swarm:theme"||(m.theme!=="dark"&&m.theme!=="light")) return;
     d.setAttribute("data-theme-host","");
     setTheme(m.theme,null);
   });

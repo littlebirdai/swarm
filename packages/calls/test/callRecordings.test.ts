@@ -361,7 +361,7 @@ describe("sampleCallMoments", () => {
 
 describe("a frame of a moment", () => {
   test("one default view: the share's own file when one covers the moment, else the room", () => {
-    // `cast call snap` and the cl-42@12:34 embed both locate with this, so
+    // `swarm call snap` and the cl-42@12:34 embed both locate with this, so
     // the picture an agent read is the one its readers are shown.
     expect(CALL_FRAME_PREFER).toBe("screen");
     expect(at(min(3), { prefer: CALL_FRAME_PREFER })).toMatchObject({

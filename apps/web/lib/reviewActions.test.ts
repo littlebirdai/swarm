@@ -188,7 +188,7 @@ describe("formatDocFeedback", () => {
   test("names the doc, gives DB-edit instructions, and lists the annotations", () => {
     const out = formatDocFeedback("Spec", "d1", batch);
     expect(out).toContain('Feedback on document "Spec" (doc `d1`)');
-    expect(out).toContain("cast doc edit d1");
+    expect(out).toContain("swarm doc edit d1");
     expect(out).toContain("> line one");
     expect(out).toContain("make this clearer");
     expect(out).toContain("> line two");

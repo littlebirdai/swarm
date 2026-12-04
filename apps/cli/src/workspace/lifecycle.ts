@@ -7,7 +7,7 @@
  *   1. Resolve manifest (detection + file overrides)
  *   2. Check existing state; if "ready" and contract passes, return as-is
  *   3. Allocate ports (find an unused index)
- *   4. Build env (manifest [env] + PORT_<NAME> + CODECAST_*)
+ *   4. Build env (manifest [env] + PORT_<NAME> + SWARM_*)
  *   5. Persist initial state = "creating"
  *   6. Run before-create hook
  *   7. Create git worktree + branch
@@ -66,15 +66,15 @@ import type {
 import { daemonGitArgs, daemonWorktreeAddArgs } from "../daemon-git.js";
 
 /** Default location for codecast worktrees within a repo. */
-const WORKTREES_DIR = ".codecast/worktrees";
+const WORKTREES_DIR = ".swarm/worktrees";
 
-/** Default branch prefix for codecast-created branches. */
+/** Default branch prefix for swarm-created branches. */
 const BRANCH_PREFIX = "codecast/";
 
 /**
  * The reserved workspace name of the MAIN checkout itself: the record
- * `cast ws root` writes so a cloud session in shared mode gets ports that no
- * isolated `cast ws acquire` on the host reuses (ports are reserved from
+ * `swarm ws root` writes so a cloud session in shared mode gets ports that no
+ * isolated `swarm ws acquire` on the host reuses (ports are reserved from
  * listStates, so only a state file can hold them) and a `bun install` in the
  * root. Its state.path is the repo root, never a worktree.
  */
@@ -91,7 +91,7 @@ export interface AcquireResult {
  * Acquire (create or attach to) a workspace by name.
  *
  * Fast path (if a warm pool slot is available and skipPool is not set):
- *   1. Try to claim a ready slot from .codecast/workspaces/_pool/
+ *   1. Try to claim a ready slot from .swarm/workspaces/_pool/
  *   2. On success, the worktree is renamed to `name` and returned in ~ms
  *   3. On miss, fall through to the standard fresh-acquire path below
  */
@@ -124,12 +124,12 @@ async function acquireWorkspaceUnlocked(
 ): Promise<AcquireResult> {
   if (name === ROOT_WORKSPACE_NAME) {
     throw new Error(
-      `'${ROOT_WORKSPACE_NAME}' is reserved for the main checkout — use cast ws root`,
+      `'${ROOT_WORKSPACE_NAME}' is reserved for the main checkout — use swarm ws root`,
     );
   }
   await sweepTrash(path.join(repoRoot, WORKTREES_DIR));
   const previous = readState(repoRoot, name);
-  const savedInputRoot = previous?.env.CODECAST_WORKSPACE_INPUT_ROOT;
+  const savedInputRoot = previous?.env.SWARM_WORKSPACE_INPUT_ROOT;
   const inputRoot =
     savedInputRoot ??
     (opts.inputRoot ? fs.realpathSync(opts.inputRoot) : undefined);
@@ -137,8 +137,8 @@ async function acquireWorkspaceUnlocked(
     ? previous!.manifest
     : resolveManifest(repoRoot, inputRoot);
   const cloudWorkspace =
-    process.env.CODECAST_CLOUD_WORKSPACE === "1" ||
-    previous?.env.CODECAST_CLOUD_WORKSPACE === "1";
+    process.env.SWARM_CLOUD_WORKSPACE === "1" ||
+    previous?.env.SWARM_CLOUD_WORKSPACE === "1";
   if (cloudWorkspace) manifest.backend = "local";
   const noPorts = opts.noPorts === true || previous?.noPorts === true;
   if (noPorts) manifest.ports = {};
@@ -238,14 +238,14 @@ async function acquireWorkspaceUnlocked(
         opts.resourceIndex ?? existing?.resourceIndex ?? 0,
       );
       const initialEnv = buildWorkspaceEnv(manifest, portAlloc.ports);
-      if (inputRoot) initialEnv.CODECAST_WORKSPACE_INPUT_ROOT = inputRoot;
+      if (inputRoot) initialEnv.SWARM_WORKSPACE_INPUT_ROOT = inputRoot;
       if (cloudWorkspace) {
         Object.assign(initialEnv, {
-          CODECAST_CLOUD_WORKSPACE: "1",
+          SWARM_CLOUD_WORKSPACE: "1",
           BUN_INSTALL_GLOBAL_STORE: "0",
           BUN_INSTALL_CACHE_DIR: path.join(
             repoRoot,
-            ".codecast",
+            ".swarm",
             "workspaces",
             name,
             "bun-cache",
@@ -342,7 +342,7 @@ async function acquireWorkspaceUnlocked(
     }
 
     // No Chrome here: a workspace's browser starts only when something asks
-    // for it (`cast ws browser`, startWorkspaceBrowser). Six parked change
+    // for it (`swarm ws browser`, startWorkspaceBrowser). Six parked change
     // runs each held one at ~460% CPU on Nov 21 (ct-98941).
     if (!opts.skipHooks) {
       await runHook("after-create", ctxBase);
@@ -400,9 +400,9 @@ function currentBranchOf(repoRoot: string): string {
  * into the root), setup run, contract validated. Idempotent: a rerun keeps
  * the resource index and reports `created: false`. `state.branch` is always
  * re-read from the live HEAD — each shared placement checks out a fresh
- * branch, so the record must follow HEAD or `cast ws status` reports the
+ * branch, so the record must follow HEAD or `swarm ws status` reports the
  * root broken between placements. The backend is forced to "local" and the
- * env carries NO CODECAST_CLOUD_WORKSPACE / BUN_INSTALL_*: the root keeps
+ * env carries NO SWARM_CLOUD_WORKSPACE / BUN_INSTALL_*: the root keeps
  * bun's global store.
  */
 export async function acquireRootCheckout(
@@ -438,7 +438,7 @@ async function acquireRootCheckoutUnlocked(
         existing?.resourceIndex ?? 0,
       );
       const initialEnv = buildWorkspaceEnv(manifest, portAlloc.ports);
-      if (inputRoot) initialEnv.CODECAST_WORKSPACE_INPUT_ROOT = inputRoot;
+      if (inputRoot) initialEnv.SWARM_WORKSPACE_INPUT_ROOT = inputRoot;
       writeState(repoRoot, {
         name,
         path: root,
@@ -458,7 +458,7 @@ async function acquireRootCheckoutUnlocked(
     if (inputRoot && inputRoot !== root)
       copyFiles(manifest, inputRoot, root, { log: () => {}, overwrite: true });
     if (!opts.skipSetup) {
-      // The setup log goes under the state dir, not `<root>/.codecast/logs`:
+      // The setup log goes under the state dir, not `<root>/.swarm/logs`:
       // the root is a real checkout and an untracked log would dirty it.
       await runSetup(manifest, root, {
         env: initialEnv,
@@ -522,7 +522,7 @@ function refreshRootBranch(
   }
   if (branch === state.branch) return state;
   // Persisting is for callers holding the workspace lock (heal); a bare
-  // read (status, ls, validate) must not race a `cast ws root` in progress
+  // read (status, ls, validate) must not race a `swarm ws root` in progress
   // with a stale copy, and reports the file's own timestamp.
   if (!opts.persist) return { ...state, branch };
   const next = { ...state, branch, updatedAt: new Date().toISOString() };
@@ -652,7 +652,7 @@ async function healWorkspaceUnlocked(
   // copies only from a recorded input snapshot (overwriting), never from
   // itself.
   if (name === ROOT_WORKSPACE_NAME) {
-    const inputRoot = state.env.CODECAST_WORKSPACE_INPUT_ROOT;
+    const inputRoot = state.env.SWARM_WORKSPACE_INPUT_ROOT;
     if (inputRoot && fs.existsSync(inputRoot))
       copyFiles(state.manifest, inputRoot, state.path, {
         log: () => {},
@@ -663,7 +663,7 @@ async function healWorkspaceUnlocked(
       state.manifest,
       repoRoot,
       state.path,
-      state.env.CODECAST_WORKSPACE_INPUT_ROOT,
+      state.env.SWARM_WORKSPACE_INPUT_ROOT,
     );
   }
   await runSetup(state.manifest, state.path, {
@@ -841,7 +841,7 @@ function describePortExhaustion(
   return (
     `no free port for workspace '${name}': every port for indices ${searched.from}-${searched.to} is taken. ` +
     `${heldBy}. ` +
-    `Free one with \`cast ws destroy <name>\`, or run \`cast ws acquire ${name} --no-ports\` ` +
+    `Free one with \`swarm ws destroy <name>\`, or run \`swarm ws acquire ${name} --no-ports\` ` +
     `if this workspace needs no dev server.`
   );
 }
@@ -858,7 +858,7 @@ function withoutChrome(
   state: PersistedWorkspaceState,
 ): PersistedWorkspaceState {
   const { chrome: _gone, ...rest } = state;
-  const { CDP_PORT: _port, CODECAST_CDP_PORT: _legacy, ...env } = state.env;
+  const { CDP_PORT: _port, SWARM_CDP_PORT: _legacy, ...env } = state.env;
   return { ...rest, env };
 }
 
@@ -866,12 +866,12 @@ function withoutChrome(
  * The workspace's own headless Chrome, started now if it is not running.
  *
  * Nothing starts it implicitly: acquire, heal, a pool claim and a root
- * refresh all leave it off, because `cast browser` drives the machine's one
+ * refresh all leave it off, because `swarm browser` drives the machine's one
  * managed Chrome (browser/managedBrowser.ts) and never this one. It exists
  * for a project's own tooling that wants a CDP port of its own (Playwright, a
- * hook), which asks for it here (`cast ws browser <name>`) and gets the port
+ * hook), which asks for it here (`swarm ws browser <name>`) and gets the port
  * as CDP_PORT. It stops when the flow station that started it ends
- * (stopRunBrowser in workflow/runWorktree.ts), on `cast ws browser --stop`,
+ * (stopRunBrowser in workflow/runWorktree.ts), on `swarm ws browser --stop`,
  * and on release. Six parked change runs each held one at ~460% CPU on a
  * laptop, Nov 21 (ct-98941).
  */
@@ -886,7 +886,7 @@ export async function startWorkspaceBrowser(
     if (running) return running;
     if (!state.manifest.browser.enabled) {
       throw new Error(
-        `workspace '${name}' has no browser of its own: set \`[browser] enabled = true\` in ${MANIFEST_REL_PATH} if this project's tooling needs one (\`cast browser\` does not; it drives the machine's managed Chrome)`,
+        `workspace '${name}' has no browser of its own: set \`[browser] enabled = true\` in ${MANIFEST_REL_PATH} if this project's tooling needs one (\`swarm browser\` does not; it drives the machine's managed Chrome)`,
       );
     }
     const chrome = await launchWorkspaceChrome(
@@ -913,7 +913,7 @@ export async function stopWorkspaceBrowser(
 ): Promise<boolean> {
   return withWorkspaceOperation(repoRoot, name, async () => {
     const state = readState(repoRoot, name);
-    if (!state?.chrome && !state?.env.CDP_PORT && !state?.env.CODECAST_CDP_PORT)
+    if (!state?.chrome && !state?.env.CDP_PORT && !state?.env.SWARM_CDP_PORT)
       return false;
     const running = liveChrome(state.chrome);
     if (running) await stopChrome(running.pid, { timeoutMs: 3000 });
@@ -967,7 +967,7 @@ async function launchWorkspaceChrome(
 
   const userDataDir = path.join(
     repoRoot,
-    ".codecast/workspaces",
+    ".swarm/workspaces",
     workspaceName,
     "chrome-profile",
   );

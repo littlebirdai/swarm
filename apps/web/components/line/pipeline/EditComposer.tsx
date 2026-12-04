@@ -2,7 +2,7 @@
 // One edit to a repo's pipeline, composed on the page (docs/architecture/
 // pipeline.md PL5): the edits as one form, previewed as the words, the lane's
 // own track with the edit drawn in (dashed amber), and what it would have run on. Confirming
-// starts a session in the repo whose first message is the exact `cast flow
+// starts a session in the repo whose first message is the exact `swarm flow
 // edit` command and the ask to ship it through the flow, through the shared
 // confirm flow. The page writes no checkout; until the edit is live, the
 // pipeline draws it as a ghost (pipelineModel `pending`).

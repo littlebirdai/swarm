@@ -1,4 +1,4 @@
-// `cast herd` and `cast gc`: the person's view onto this machine's tmux agents.
+// `swarm herd` and `swarm gc`: the person's view onto this machine's tmux agents.
 
 import * as path from "node:path";
 import { spawn } from "./proc.js";
@@ -117,7 +117,7 @@ export async function runHerdCommand(
 ): Promise<void> {
   if (options.open === false || !process.stdout.isTTY) {
     console.log(
-      "Open cast herd in an interactive terminal to view agent sessions. No mirrors started.",
+      "Open swarm herd in an interactive terminal to view agent sessions. No mirrors started.",
     );
     return;
   }
@@ -125,7 +125,7 @@ export async function runHerdCommand(
   const bin = herdrBin();
   if (!bin) {
     console.error(
-      "cast herd runs on herdr (herdr.dev), which is not installed.",
+      "swarm herd runs on herdr (herdr.dev), which is not installed.",
     );
     console.error(HERDR_INSTALL_HINT);
     process.exit(1);
@@ -264,7 +264,7 @@ export function progressPrinter(
   };
 }
 
-/** `cast herd take <session>`: from inside a herdr pane, move the session's claude out of tmux into a tab beside it. */
+/** `swarm herd take <session>`: from inside a herdr pane, move the session's claude out of tmux into a tab beside it. */
 export async function runHerdTakeCommand(
   ref: string,
   options: { force?: boolean },
@@ -273,7 +273,7 @@ export async function runHerdTakeCommand(
   const workspaceId = process.env.HERDR_WORKSPACE_ID;
   if (!socketPath || !workspaceId) {
     console.error(
-      "cast herd take runs from inside a herdr pane (HERDR_SOCKET_PATH and HERDR_WORKSPACE_ID are not set).",
+      "swarm herd take runs from inside a herdr pane (HERDR_SOCKET_PATH and HERDR_WORKSPACE_ID are not set).",
     );
     process.exit(1);
   }
@@ -326,7 +326,7 @@ export function runGcCommand(options: {
   const mins = options.mins === undefined ? 60 : Number(options.mins);
   if (!Number.isInteger(mins) || mins < 1) {
     console.error(
-      `--mins takes whole minutes, at least 1 (got "${options.mins}"). Example: cast gc --mins 120 --dry-run`,
+      `--mins takes whole minutes, at least 1 (got "${options.mins}"). Example: swarm gc --mins 120 --dry-run`,
     );
     process.exit(1);
   }

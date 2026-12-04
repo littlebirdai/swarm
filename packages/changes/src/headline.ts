@@ -126,6 +126,7 @@ const LOWERCASE_NAMES = new Set([
   "tmux",
   "iterm",
   "eas",
+  "swarm",
   "cast",
 ]);
 

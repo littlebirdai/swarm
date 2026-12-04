@@ -1,11 +1,11 @@
-// Writing a product's codecast.json from `cast sources add` and `key rotate`
+// Writing a product's codecast.json from `swarm sources add` and `key rotate`
 // (docs/architecture/external-data.md X1, "Committed config"). The schema and
 // the merge are @swarm/connectors/codecastConfig; this is only where
 // the file is and the read-merge-write around it.
 import fs from "node:fs";
 import path from "node:path";
 import {
-  CODECAST_CONFIG_FILE,
+  SWARM_CONFIG_FILE,
   formatCodecastConfig,
   mergeCodecastConfig,
   parseCodecastConfig,
@@ -34,17 +34,17 @@ export function codecastJsonPath(
   if (typeof write === "string" && write.trim()) {
     const target = path.resolve(cwd, write.trim());
     return fs.existsSync(target) && fs.statSync(target).isDirectory()
-      ? path.join(target, CODECAST_CONFIG_FILE)
+      ? path.join(target, SWARM_CONFIG_FILE)
       : target;
   }
   const root = checkoutRoot(cwd);
   if (!root) return null;
   for (let at = path.resolve(cwd); ; at = path.dirname(at)) {
-    const file = path.join(at, CODECAST_CONFIG_FILE);
+    const file = path.join(at, SWARM_CONFIG_FILE);
     if (fs.existsSync(file)) return file;
     if (at === root || path.dirname(at) === at) break;
   }
-  return path.join(root, CODECAST_CONFIG_FILE);
+  return path.join(root, SWARM_CONFIG_FILE);
 }
 
 export type WriteOutcome =
@@ -82,7 +82,7 @@ export function writeCodecastJson(
   return { path: file, changes };
 }
 
-/** The ingestKey of the codecast.json `cast sources add` would write to from `cwd`, if it has one. */
+/** The ingestKey of the codecast.json `swarm sources add` would write to from `cwd`, if it has one. */
 export function committedIngestKey(cwd: string): string | undefined {
   const file = codecastJsonPath(cwd, undefined);
   if (!file || !fs.existsSync(file)) return undefined;

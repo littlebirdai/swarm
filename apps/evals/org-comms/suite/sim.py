@@ -12,7 +12,7 @@
 import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOME_DIR = os.path.join(os.environ.get("CODECAST_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
+HOME_DIR = os.path.join(os.environ.get("SWARM_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
 
 def live_messaging():

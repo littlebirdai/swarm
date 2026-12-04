@@ -36,7 +36,7 @@ export type LogEntry = {
   timestamp: number;
   /** The writer's checkout: short HEAD, "+dirty" with uncommitted changes. */
   commit?: string;
-  /** The writing session as other agents name it (`cast send <session>`), and its title. */
+  /** The writing session as other agents name it (`swarm send <session>`), and its title. */
   session?: string;
   title?: string;
 };
@@ -74,7 +74,7 @@ export function unreadLogEntries(
  * The shared-log entries of the calling session's plan that it has not read,
  * once: the read moves the session's cursor past them. Empty for a session
  * with no plan, and for a plan on any other messaging policy. Called by the
- * CLI after each `cast` command (`/cli/plans/log/unread`).
+ * CLI after each `swarm` command (`/cli/plans/log/unread`).
  */
 export const unread = mutation({
   args: { api_token: v.string(), session_id: v.string() },
@@ -150,7 +150,7 @@ export const unread = mutation({
   },
 });
 
-/** The numbers that compare runs of plans under different messaging policies (`cast plan eval`). */
+/** The numbers that compare runs of plans under different messaging policies (`swarm plan eval`). */
 export function summarizeRun(plan: any, tasks: any[], now = Date.now()) {
   const live = tasks.filter((t) => t.status !== "dropped");
   const done = live.filter((t) => t.status === "done");

@@ -16,7 +16,7 @@ import type {
 import type { ConversationData } from "../components/conversation/types";
 
 /**
- * Every `cast browser` row in a transcript, carried forward (buildBrowserRowMap).
+ * Every `swarm browser` row in a transcript, carried forward (buildBrowserRowMap).
  * A result can sit on a later message than its call; `results` indexes those,
  * and without it the messages are indexed here.
  */

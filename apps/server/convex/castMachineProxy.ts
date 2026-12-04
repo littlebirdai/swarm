@@ -1,4 +1,4 @@
-// The model route for pi on a cast machine (castMachines.ts). The machine
+// The model route for pi on a swarm machine (castMachines.ts). The machine
 // holds only its own key (castm_…, written at first boot); this checks it and
 // forwards the Anthropic Messages call with codecast's key, streaming the
 // answer back. Our key never reaches a machine its person controls.
@@ -8,7 +8,7 @@ import { sha256Hex } from "./lib/awsSigV4";
 import { forwardMessages } from "./lib/anthropic";
 
 /** Under /cli/, the prefix the public host hands to HTTP actions. */
-export const CAST_MODEL_PROXY_PATH = "/cli/cast/anthropic";
+export const SWARM_MODEL_PROXY_PATH = "/cli/cast/anthropic";
 const ROUTES = new Set(["/v1/messages", "/v1/messages/count_tokens"]);
 const FORWARDED_REQUEST_HEADERS = [
   "content-type",
@@ -40,7 +40,7 @@ const deny = (status: number, message: string) =>
 
 export const castModelProxy = httpAction(async (ctx, request) => {
   const url = new URL(request.url);
-  const route = url.pathname.slice(CAST_MODEL_PROXY_PATH.length);
+  const route = url.pathname.slice(SWARM_MODEL_PROXY_PATH.length);
   if (!ROUTES.has(route)) return deny(404, "Not found");
   const key =
     request.headers.get("x-api-key") ??

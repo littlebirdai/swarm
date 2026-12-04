@@ -15,7 +15,7 @@ const msg = (
   ...over,
 });
 
-describe("cast read --queued (GitHub #88)", () => {
+describe("swarm read --queued (GitHub #88)", () => {
   test("every queued message prints whole, multi-line text included, with its hold", () => {
     const long = `first line\nsecond line\n${"x".repeat(400)}`;
     const out = formatSessionQueue(

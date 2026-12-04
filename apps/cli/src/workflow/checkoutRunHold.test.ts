@@ -1,5 +1,5 @@
 // One pass through a flow per shared checkout (ship-checkout.md): a second
-// `cast flow run --checkout` is refused while the first run is live, and a hold
+// `swarm flow run --checkout` is refused while the first run is live, and a hold
 // whose starter died or whose run ended is taken over.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";

@@ -489,7 +489,7 @@ describe("codex", () => {
             hooks: [
               {
                 type: "command",
-                command: "/x/.codecast/hooks/stable-feed-codex.sh",
+                command: "/x/.swarm/hooks/stable-feed-codex.sh",
                 additionalContextLimit: 0,
               },
             ],
@@ -563,7 +563,7 @@ describe("codex", () => {
     expect(hook).toMatchObject({ client: "codex", scope: "user" });
     expect(hook?.meta).toMatchObject({
       event: "SessionStart",
-      command: "/x/.codecast/hooks/stable-feed-codex.sh",
+      command: "/x/.swarm/hooks/stable-feed-codex.sh",
     });
   });
 

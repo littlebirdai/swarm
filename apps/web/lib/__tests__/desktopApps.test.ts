@@ -41,7 +41,7 @@ function shell(
   const verbs = opts.verbs !== false;
   (globalThis as any).window = {
     location: { pathname: opts.path ?? "/inbox" },
-    __CODECAST_ELECTRON__: {
+    __SWARM_ELECTRON__: {
       appWindow: opts.appWindow ?? null,
       isTabWindow: opts.tab === true,
       isCallPanelWindow: opts.callPanel === true,
@@ -156,7 +156,7 @@ describe("routeElsewhere", () => {
     const sent = shell({ verbs: false, path: "/inbox" });
     (globalThis as any).window.addEventListener = () => {};
     installAppWindowRegistry(() => {});
-    const chatWindow = new BroadcastChannel("codecast-app-windows");
+    const chatWindow = new BroadcastChannel("swarm-app-windows");
     const heard: any[] = [];
     chatWindow.onmessage = (e) => heard.push(e.data);
     chatWindow.postMessage({ type: "hello", app: "chat" });

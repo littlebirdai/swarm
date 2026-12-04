@@ -394,11 +394,11 @@ export function fixPrompt(f: FixFacts): string {
   const lines = [`Investigate and fix ${subject}.`, ""];
   if (replay)
     lines.push(
-      `Read it with \`cast replay show ${replay}\` and generate a repro with \`cast replay repro ${replay}\`.`,
+      `Read it with \`swarm replay show ${replay}\` and generate a repro with \`swarm replay repro ${replay}\`.`,
     );
   if (f.groupRefs.length)
     lines.push(
-      `${replay ? "It is linked to" : "Read"} ${f.groupRefs.join(", ")} with \`cast events show <id>\`: its stack, samples and release.`,
+      `${replay ? "It is linked to" : "Read"} ${f.groupRefs.join(", ")} with \`swarm events show <id>\`: its stack, samples and release.`,
     );
   const recorded = (
     [

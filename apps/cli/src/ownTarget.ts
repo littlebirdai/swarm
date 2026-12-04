@@ -1,10 +1,10 @@
-// Argument resolution for `cast own` / `cast disown`.
+// Argument resolution for `swarm own` / `swarm disown`.
 //
-// Both take (session, member), both optional in practice: `cast own jx7c6zk`
-// claims a session for yourself, and `cast own <member>` should hand the
+// Both take (session, member), both optional in practice: `swarm own jx7c6zk`
+// claims a session for yourself, and `swarm own <member>` should hand the
 // CURRENT session to someone — the shape every sibling command already has
-// (cast rename, cast label set, cast state). Before this existed, a lone
-// argument always filled the SESSION slot, so `cast own ashot@example.com`
+// (swarm rename, swarm label set, swarm state). Before this existed, a lone
+// argument always filled the SESSION slot, so `swarm own ashot@example.com`
 // died with `No session found for "ashot@example.com"`.
 //
 // Lives in its own module so the rule is unit-testable: index.ts runs the whole

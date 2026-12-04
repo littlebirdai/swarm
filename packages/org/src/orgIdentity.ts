@@ -6,7 +6,7 @@
 // face from the bank sessions use, hashed from its id, so every role has a
 // name on every device and no migration invents one. One reader for every
 // surface: the org node, the scope page header, the inbox card, the chat
-// pill, the wake card, the header pin and `cast role show`.
+// pill, the wake card, the header pin and `swarm role show`.
 
 import {
   EXECUTIVE_ASSISTANT_NAME,

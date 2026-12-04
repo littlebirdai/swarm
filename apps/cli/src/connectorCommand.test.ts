@@ -1,4 +1,4 @@
-// `cast connector` (external-data.md X8, X10): typed args, the manifest
+// `swarm connector` (external-data.md X8, X10): typed args, the manifest
 // listings, and what each verb posts.
 import { describe, expect, test } from "bun:test";
 import {
@@ -95,7 +95,7 @@ describe("lines", () => {
   });
 });
 
-describe("cast connector on the wire", () => {
+describe("swarm connector on the wire", () => {
   const h = useCliHarness(
     "connector",
     async () =>

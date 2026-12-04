@@ -2,7 +2,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { clientIp, ipRateLimited } from "./lib/httpRateLimit";
 
-// `cast auth` registers its sign-in request here before opening the browser:
+// `swarm auth` registers its sign-in request here before opening the browser:
 // the nonce the URL will carry, the hash of a verifier that never leaves the
 // CLI, and its device. The caller's network is recorded for the Authorize
 // page (cliAuth.requestInfo). Called by the CLI only, so no CORS. Routed at

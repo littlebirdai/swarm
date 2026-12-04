@@ -2,7 +2,7 @@
 // DP10 to DP14).
 //
 //  - publish: the checkout's declared targets (packages/deploys/src/deployTargets), from
-//    the machine that holds it (`cast line deploy targets --publish`, and every
+//    the machine that holds it (`swarm line deploy targets --publish`, and every
 //    line profile publish).
 //  - CI on main: every workflow run and check suite on the default branch, per
 //    commit (recordCommitCi, from the webhook drain), and its backfill.
@@ -292,7 +292,7 @@ export const view = query({
   },
 });
 
-/** A team's recent `cast ship checkout` passes, newest first. */
+/** A team's recent `swarm ship checkout` passes, newest first. */
 export const shipPasses = query({
   args: {
     api_token: v.optional(v.string()),
@@ -516,7 +516,7 @@ export const autoDeployTargets = internalMutation({
 // ── a ship pass (DP11) ───────────────────────────────────────────────────────
 
 /**
- * Record one `cast ship checkout` pass: its commits, the groups it held back,
+ * Record one `swarm ship checkout` pass: its commits, the groups it held back,
  * each deploy step's result. A step that names a target records its deploy,
  * after the push, with the sha that went out (what it pushed, else the tip it
  * built when nothing was pushed); a failed one records a failed deploy.
@@ -624,7 +624,7 @@ export const recordShipPass = mutation({
           target: step.target,
           sha,
           repository,
-          source: "cast ship checkout",
+          source: "swarm ship checkout",
           started_by: startedBy,
           status: step.ok ? "live" : "failed",
           ...(step.ok

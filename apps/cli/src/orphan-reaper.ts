@@ -291,7 +291,7 @@ export async function reapOneTerminal(
 }
 
 // Engine browsers outlive their agents until something reaps them, and only a
-// `cast browser` start used to. Runs as a child so its tmux and ps reads stay
+// `swarm browser` start used to. Runs as a child so its tmux and ps reads stay
 // off this loop; the verb throttles itself, so a slow tick costs nothing extra.
 // `ended` names a session this daemon just killed: its tabs close at once.
 export async function reapOrphanEngines(ended?: string): Promise<void> {

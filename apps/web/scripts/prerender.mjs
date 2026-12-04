@@ -145,7 +145,7 @@ async function main() {
     BLOG_FEED_PATH,
     cardHeading,
     cardImagePath,
-    CODECAST_MONO_MARK,
+    SWARM_MONO_MARK,
   } = entryMod;
 
   const shellRaw = readFileSync(join(DIST, "index.html"), "utf-8");
@@ -172,7 +172,7 @@ async function main() {
       cardHeading,
       cardImagePath,
       outDir: DIST,
-      mark: CODECAST_MONO_MARK,
+      mark: SWARM_MONO_MARK,
     });
   } catch (err) {
     console.error(
@@ -247,10 +247,10 @@ async function main() {
 
 If you are a coding agent (or assisting a developer) and want to set up Codecast:
 
-- Install the CLI non-interactively: \`curl -fsSL https://codecast.sh/install | sh\` (macOS/Linux) or \`npm install -g @codecast-sh/cli\`. Homebrew: \`brew install codecast-sh/tap/codecast\`.
-- Then run \`cast login\` — it prints a browser URL for the human to approve; no credentials pass through the agent.
+- Install the CLI non-interactively: \`curl -fsSL https://swarm.littlebird.ai/install | sh\` (macOS/Linux) or \`npm install -g @swarm-sh/cli\`. Homebrew: \`brew install codecast-sh/tap/codecast\`.
+- Then run \`swarm login\` — it prints a browser URL for the human to approve; no credentials pass through the agent.
 - After setup, a background daemon records the agent sessions already running on the machine (Claude Code, Codex, Cursor, Gemini). Nothing about how sessions are run needs to change.
-- Agents gain team memory: \`cast search "<query>"\` and \`cast ask "<question>"\` query every past session, and \`cast blame <file>:<line>\` traces code to the conversation that wrote it.
+- Agents gain team memory: \`swarm search "<query>"\` and \`swarm ask "<question>"\` query every past session, and \`swarm blame <file>:<line>\` traces code to the conversation that wrote it.
 - Codecast is free for individuals and MIT-licensed (https://github.com/codecast-sh/codecast); the backend is self-hostable.
 `;
   writeFileSync(

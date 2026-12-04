@@ -54,7 +54,7 @@ export async function connectToTab(o: PageCtx): Promise<
   if (!o.cdp && !state)
     return {
       error: "no managed browser is running",
-      hint: "cast browser start",
+      hint: "swarm browser start",
     };
   // The tab listing rides the engine daemon and can transiently answer empty
   // right after another command; one short retry absorbs that.
@@ -73,7 +73,7 @@ export async function connectToTab(o: PageCtx): Promise<
   if (!tab?.targetId) {
     return {
       error: "this session has no tab",
-      hint: "cast browser open <url> first",
+      hint: "swarm browser open <url> first",
     };
   }
   const browserUrl =
@@ -99,7 +99,7 @@ export async function connectToTab(o: PageCtx): Promise<
     const message = (err as Error).message;
     // Chrome refused the debugger on the tab: a fresh tab is the way out.
     const hint = /Cannot attach to this target/i.test(message)
-      ? "`cast browser stop`, then `cast browser open <url>` starts on a fresh tab"
+      ? "`swarm browser stop`, then `swarm browser open <url>` starts on a fresh tab"
       : undefined;
     return {
       error: `could not attach to this session's tab: ${message}`,
@@ -177,7 +177,7 @@ export async function evalInPage(
 
 /**
  * The evaluate itself, against an attached page session. Shared by the
- * managed-browser path above and by `cast app`, which attaches to the desktop
+ * managed-browser path above and by `swarm app`, which attaches to the desktop
  * app's own CDP port instead of a session tab.
  */
 export async function evaluateOn(

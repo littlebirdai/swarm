@@ -82,7 +82,7 @@ test("worktrees are swept in checkouts kept outside ~/work too", async () => {
   fs.writeFileSync(path.join(checkout, "a.txt"), "a\n");
   git(checkout, "add", "-A");
   git(checkout, "commit", "-qm", "base");
-  const wt = path.join(checkout, ".codecast", "worktrees", "done");
+  const wt = path.join(checkout, ".swarm", "worktrees", "done");
   git(checkout, "worktree", "add", "-q", "-b", "done", wt);
   const r = await sweepHostDisk({
     workDir: work,
@@ -96,7 +96,7 @@ test("worktrees are swept in checkouts kept outside ~/work too", async () => {
 test("a line run's worktree goes once no live run works in it, whatever it holds; its branch stays (2026-10-24)", async () => {
   const { work, repo } = world();
   const tree = (name: string, runId: string) => {
-    const wt = path.join(repo, ".codecast", "worktrees", name);
+    const wt = path.join(repo, ".swarm", "worktrees", name);
     git(repo, "worktree", "add", "-q", "-b", `codecast/${name}`, wt);
     fs.writeFileSync(path.join(wt, "fix.txt"), "unmerged\n");
     git(wt, "add", "-A");

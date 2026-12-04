@@ -4,7 +4,7 @@ import {
   requireResultWith,
   requireFixture,
 } from "../test-helpers/database.testkit";
-// `cast decide --run` (decisions/src/commandRun.ts): the card carries the
+// `swarm decide --run` (decisions/src/commandRun.ts): the card carries the
 // command; only the session's person, signed in and confirmed with Touch ID,
 // can press Run; Run sends it to the session's machine; the machine's report
 // delivers the answer with the output; Don't run sends nothing to the machine.
@@ -27,7 +27,7 @@ setDefaultTimeout(60_000);
 
 const ANA_TOKEN = "a".repeat(64);
 const BEN_TOKEN = "b".repeat(64);
-const GRANT = `cast role authority @ads --team Union --grant '[{"id":"ads-spend","kind":"spend","label":"Ads","limit":{"usd_per_month":500}}]'`;
+const GRANT = `swarm role authority @ads --team Union --grant '[{"id":"ads-spend","kind":"spend","label":"Ads","limit":{"usd_per_month":500}}]'`;
 
 const backends: any[] = [];
 afterEach(async () => {
@@ -138,11 +138,13 @@ test("the card carries the parsed command, fixed options, and is the session's p
   expect(d.addressed).toBe(true);
 });
 
-test("a run line that is not one cast command is refused at ask", async () => {
+test("a run line that is not one swarm command is refused at ask", async () => {
   const { ask } = await seed();
-  expect((await ask("cast tasks ls | head")).error).toMatch(/one cast command/);
-  expect((await ask("cast decide 'x'")).error).toMatch(/another cast decide/);
-  expect((await ask("cast role authority @ads --grant -")).error).toMatch(
+  expect((await ask("swarm tasks ls | head")).error).toMatch(
+    /one swarm command/,
+  );
+  expect((await ask("swarm decide 'x'")).error).toMatch(/another swarm decide/);
+  expect((await ask("swarm role authority @ads --grant -")).error).toMatch(
     /no stdin/,
   );
 });

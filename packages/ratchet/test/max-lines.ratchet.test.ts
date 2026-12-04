@@ -92,7 +92,7 @@ import { join } from "node:path";
 // rigFixtures.ts, entityLinks.repo.test.ts). The growth is split work owed:
 // daemon.ts +1100, browser/bridge/host.ts +850, cliEngine.ts, schema.ts and
 // pendingMessages.ts +200 each lead it.
-// The fix forward of the next ship that day (cb77b3421, the cast command
+// The fix forward of the next ship that day (cb77b3421, the swarm command
 // overhaul) re-pinned six grown files under the same decision: formatter.ts
 // and convex tasks.ts by two steps, hosts/cli.ts, publish.ts,
 // remote/session-move.ts and packages/snippets/src/snippets.ts by one. It split the rest

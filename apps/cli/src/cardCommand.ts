@@ -1,11 +1,11 @@
-// `cast card build`: the change card (docs/architecture/the-line-end-to-end.md
+// `swarm card build`: the change card (docs/architecture/the-line-end-to-end.md
 // LE10) for one task. It reads what the line's nodes recorded (the task's cause
 // and ground fields, its evidence, its runs, the eval station's
 // eval-result.json, a recorded proof, the branch's diff), takes what the
 // author decided (its recommendation, and the findings the change covers, from
 // which reach is counted) plus any optional card words, validates, writes
 // card.json beside card.html, and with --publish publishes the page through
-// the same path as `cast publish --task`, so it lands on the task as evidence.
+// the same path as `swarm publish --task`, so it lands on the task as evidence.
 //
 // The assembly, validation and rendering live in @swarm/line so a
 // workflow node and the web build the same card.
@@ -757,7 +757,7 @@ async function alongsideUnsaid(
   return alongsideMissing(card, where, others);
 }
 
-/** `cast card proposal`: a proposal gate's card from its words node's fields, validated and written where the gate's card attribute reads it. */
+/** `swarm card proposal`: a proposal gate's card from its words node's fields, validated and written where the gate's card attribute reads it. */
 async function buildProposal(
   deps: PublishDeps,
   options: {
@@ -795,7 +795,7 @@ async function buildProposal(
     );
     if (missing.length)
       errors.push(
-        `alongside: ${missing.join(", ")} ${missing.length === 1 ? "waits" : "wait"} on a fix to the same code; read ${missing.length === 1 ? "it" : "them"} (cast line trial --json) and say in one line each how the two meet: which applies when both fire, or that they do not conflict`,
+        `alongside: ${missing.join(", ")} ${missing.length === 1 ? "waits" : "wait"} on a fix to the same code; read ${missing.length === 1 ? "it" : "them"} (swarm line trial --json) and say in one line each how the two meet: which applies when both fire, or that they do not conflict`,
       );
   }
   const out = path.resolve(options.out);

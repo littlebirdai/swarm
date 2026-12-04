@@ -57,7 +57,7 @@ fs.writeFileSync(
 const hookLog = path.join(scratch, "hooks.log");
 const hookCmd = (event: string) => ({
   type: "command",
-  command: `printf '%s backend=%s\\n' ${event} "\${CODECAST_SDK_SESSION:-none}" >> ${JSON.stringify(hookLog)}`,
+  command: `printf '%s backend=%s\\n' ${event} "\${SWARM_SDK_SESSION:-none}" >> ${JSON.stringify(hookLog)}`,
 });
 fs.writeFileSync(
   path.join(cwd, ".claude", "settings.json"),
@@ -226,7 +226,7 @@ try {
       "--session-id",
       sessionId,
     ],
-    env: { CODECAST_LAUNCH_TOKEN: "e2e" },
+    env: { SWARM_LAUNCH_TOKEN: "e2e" },
   });
   const label = readHostState(sessionId, hostDir)?.launchdLabel ?? "(none)";
   labels.add(label);

@@ -12,7 +12,7 @@ for (let i = 0; i < n; i++) {
       user_id: me._id,
       agent_type: "claude_code",
       session_id: crypto.randomUUID(),
-      project_path: "/tmp/codecast-e2e",
+      project_path: "/tmp/swarm-e2e",
       title: `E2E kill test ${i + 1} ${new Date().toISOString().slice(11, 19)}`,
       started_at: Date.now(),
     } as any,

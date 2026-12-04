@@ -6,7 +6,7 @@
 //
 // Before the handler registers, a status is DEFERRED rather than dropped. The
 // deferral writes the same JSON the hook script would have written on its own
-// (statusSpool.ts): one line appended to ~/.codecast/agent-status/<session>.jsonl,
+// (statusSpool.ts): one line appended to ~/.swarm/agent-status/<session>.jsonl,
 // plus the legacy <session>.json an older daemon still reads. The two drains
 // that already exist pick it up: the chokidar watcher on that directory and
 // the boot replay that runs once the handler is up. The spool is what keeps a
@@ -16,7 +16,7 @@
 // It has to be the daemon writing that file rather than the hook: the
 // installed hook runs `curl -s ... && exit 0` with no --fail, so curl exits 0
 // on a 503 and the script skips its own fallback. Adding --fail to the script
-// would not help either, because a copy only gets rewritten when a `cast`
+// would not help either, because a copy only gets rewritten when a `swarm`
 // command reinstalls it and old copies live on machines indefinitely.
 
 type HookStatusDelivery = "delivered" | "deferred";

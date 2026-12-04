@@ -206,7 +206,7 @@ export const NAV_PAGES: ReadonlyArray<{
     path: "/agent-features",
     icon: "grid",
     keywords:
-      "agent features snippets cast install memory messaging tasks triggers browser computer skills stable context teach",
+      "agent features snippets swarm install memory messaging tasks triggers browser computer skills stable context teach",
   },
   {
     label: "Capabilities",
@@ -218,7 +218,7 @@ export const NAV_PAGES: ReadonlyArray<{
     label: "Pages",
     path: "/pages",
     icon: "file",
-    keywords: "published html artifacts share cast publish gallery",
+    keywords: "published html artifacts share swarm publish gallery",
   },
   {
     label: "Mods",

@@ -1,5 +1,5 @@
 // `vault://<name>` and `vault://<name>/<field>` as values in an env file
-// (docs/architecture/vault.md, Second round). `cast vault run --env-file`
+// (docs/architecture/vault.md, Second round). `swarm vault run --env-file`
 // loads the files, passes literal values through, and fills each reference
 // from the one Vault read the command makes. A file of references names
 // secrets and holds no value, so it is safe to commit.

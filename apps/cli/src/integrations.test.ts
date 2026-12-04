@@ -1,4 +1,4 @@
-// cast integrations: the pure matcher, the two response shapes the server may
+// swarm integrations: the pure matcher, the two response shapes the server may
 // answer with, and the set command's toggle parsing. Regressions guarded here:
 // `candidates`/`import` once read `result.candidates` while the route returns
 // the array itself, and `import` printed `source._id` while the server returns
@@ -15,7 +15,7 @@ let answer: (path: string, body: Record<string, unknown>) => any = () => ({});
 // `apiPost` from it, so mocking that MODULE reaches far outside this file:
 // bun's `mock.module` is process-global and never lifts, so every suite loaded
 // afterwards saw a stub that answered `{}` to everything. That is not a
-// failure, it is a plausible wrong answer — `cast review add` posted nothing
+// failure, it is a plausible wrong answer — `swarm review add` posted nothing
 // and printed ok, and reviewCommand.test.ts failed 150 files later on an empty
 // batch, taking the runner down with it (ct-49918).
 //
@@ -44,7 +44,7 @@ async function run(...argv: string[]) {
   const program = new Command();
   program.exitOverride();
   registerIntegrationsCommand(program, deps);
-  await program.parseAsync(["node", "cast", "integrations", ...argv]);
+  await program.parseAsync(["node", "swarm", "integrations", ...argv]);
 }
 
 beforeEach(() => {
@@ -91,8 +91,8 @@ const cands = [
   },
   {
     kind: "github_repo",
-    external_id: "codecast-sh/codecast-docs",
-    name: "codecast-sh/codecast-docs",
+    external_id: "codecast-sh/swarm-docs",
+    name: "codecast-sh/swarm-docs",
   },
 ];
 
@@ -272,7 +272,7 @@ describe("connect with a token", () => {
     const program = new Command();
     program.exitOverride();
     registerIntegrationsCommand(program, d);
-    await program.parseAsync(["node", "cast", "integrations", ...argv]);
+    await program.parseAsync(["node", "swarm", "integrations", ...argv]);
   }
 
   test("posts the token and the provider's settings to connect-token, never argv", async () => {

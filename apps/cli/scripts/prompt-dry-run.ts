@@ -36,14 +36,14 @@
 //     the machine's item (ccKeychain.ts, the reader the CLI already has) and
 //     handed to the child as CLAUDE_CODE_OAUTH_TOKEN in its environment only:
 //     no file ever carries it. The directory is removed when the run ends.
-//  2. CODECAST_DIR points at an empty directory, so a real `cast` the agent
+//  2. SWARM_DIR points at an empty directory, so a real `swarm` the agent
 //     finds cannot post, send or pin anything: one built from this tree hands
 //     the call to the guard (3), any other answers "Not authenticated", and
 //     the eval reads such a run as one that left its world (evals dryRun.ts).
-//  3. `cast` on PATH is the guard beside this script (prompt-dry-run-bin/cast,
+//  3. `swarm` on PATH is the guard beside this script (prompt-dry-run-bin/cast,
 //     or the directory given as --guard), put first on PATH again before
 //     every Bash command through CLAUDE_ENV_FILE, since the user's profile
-//     would otherwise shadow it, and the target of a `cast` the agent reaches
+//     would otherwise shadow it, and the target of a `swarm` the agent reaches
 //     some other way (src/main.ts sends it there): reads pass through with the real
 //     state directory restored, writes are refused and logged, and
 //     `--serve <dir>` answers reads from files there (the legacy org files,
@@ -54,7 +54,7 @@
 //     directory of its own. calls.log marks each call SERVED, UNSERVED, LIVE,
 //     HELP or REFUSED.
 //  4. No controlling terminal (start_new_session), no tmux variables, none of
-//     the launching session's identity (CODECAST_SESSION_ID and friends).
+//     the launching session's identity (SWARM_SESSION_ID and friends).
 //  5. An agent run's scratch is its own (ct-56832). The model picks fixed
 //     paths like /tmp/org_inputs.json, so two runs in flight read each other's
 //     files. On macOS the agent's whole process tree runs under sandbox-exec
@@ -67,7 +67,7 @@
 //     codecast state directory (its token, the daemon's loopback token) and
 //     the convex CLI's login are unreadable, the guard cannot be rewritten,
 //     and nothing outside the run can be driven from it (a tmux socket, Apple
-//     events). So a route around the guard (unsetting CODECAST_DIR, `bun
+//     events). So a route around the guard (unsetting SWARM_DIR, `bun
 //     main.ts`, curl) finds nothing to sign in with. Live reads go to a
 //     broker in this process (DRY_RUN_BROKER), which runs the guard outside
 //     the sandbox; it classifies the argv again and runs only reads. On
@@ -82,7 +82,7 @@
 //     proxy that tunnels to Anthropic alone. It gets a home folder of its
 //     own and none of the shell's credentials, and every process it starts
 //     carries a tag: when the run ends, whatever is still running with the
-//     tag or inside the run dir is killed, however it detached. `cast vault`
+//     tag or inside the run dir is killed, however it detached. `swarm vault`
 //     is refused outright. On 2026-11-16 a guidance replay under the old
 //     sandbox read a checkout's secrets through its secret skill, wrote an
 //     OAuth catcher under the real ~/.cache and left it listening; the
@@ -122,7 +122,7 @@
 // run that keeps working after the message it meant to send ends on a
 // correction, and the result alone loses the message; two samples did on
 // 2026-09-24), stream.jsonl (the raw stream), exit.txt, took.txt, calls.log
-// (every cast call the guard saw), and live-reads/ (each read that went to the
+// (every swarm call the guard saw), and live-reads/ (each read that went to the
 // live workspace, under its served-read key). The prompt file goes to claude
 // on stdin and is the opening user message itself, as prod delivers a frame,
 // so a prompt of any size works; the harness note (what to write instead of
@@ -352,7 +352,7 @@ const noCast = path.join(runDir, ".nocast");
 fs.rmSync(configDir, { recursive: true, force: true });
 fs.mkdirSync(configDir, { recursive: true });
 fs.mkdirSync(noCast, { recursive: true });
-// The guard's help state directory (prompt-dry-run-bin/cast help_state): made
+// The guard's help state directory (prompt-dry-run-bin/swarm help_state): made
 // here, because a mkdir inside the run's sandbox can be refused under /tmp.
 fs.mkdirSync(path.join(runDir, ".cast-help"), { recursive: true });
 if (claudeMdFile)
@@ -439,7 +439,7 @@ const env = isolatedEnv({
   stripModelKeys: call,
   ...(maxOutputTokens ? { maxOutputTokens: Number(maxOutputTokens) } : {}),
 });
-env.CODECAST_DIR = noCast;
+env.SWARM_DIR = noCast;
 env.RUN_DIR = runDir;
 if (serveDir) env.DRY_RUN_SERVE_DIR = serveDir;
 // The fake answers from this process (the broker's /fake), never from a file the agent's guard would run.
@@ -449,7 +449,7 @@ const agentGuardDir = call ? guardDir : path.join(`${runDir}.harness`, "guard");
 env.PATH = `${agentGuardDir}:${env.PATH ?? ""}`;
 // The Bash tool runs each command over a snapshot of the user's shell, and a
 // snapshot cut short under load carries no PATH line, so the command sources
-// the profile and its `~/.local/bin` puts the real cast first (7 of 8 parallel
+// the profile and its `~/.local/bin` puts the real swarm first (7 of 8 parallel
 // runs at load 650, 2026-10-02). Claude Code sources CLAUDE_ENV_FILE before
 // every command, after the profile, so the guard is first on every call.
 const envFile = path.join(configDir, "dry-run-env.sh");
@@ -458,11 +458,11 @@ fs.writeFileSync(
   `export PATH='${agentGuardDir.replace(/'/g, `'\\''`)}':"$PATH"\n`,
 );
 env.CLAUDE_ENV_FILE = envFile;
-// A `cast` reached around the guard anyway, by an absolute path or a login
+// A `swarm` reached around the guard anyway, by an absolute path or a login
 // shell, finds the empty state directory and hands the call to the guard
 // (src/main.ts), so no call leaves the served world whatever PATH it took.
-env.DRY_RUN_GUARD = path.join(agentGuardDir, "cast");
-env.DRY_RUN_EMPTY_CODECAST_DIR = noCast;
+env.DRY_RUN_GUARD = path.join(agentGuardDir, "swarm");
+env.DRY_RUN_EMPTY_SWARM_DIR = noCast;
 
 /**
  * What an agent run carries that the real machine gave it: a home folder of
@@ -493,7 +493,7 @@ const AGENT_ENV = new Set([
   "CLAUDE_CONFIG_DIR",
   "CLAUDE_CODE_OAUTH_TOKEN",
   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
-  "CODECAST_DIR",
+  "SWARM_DIR",
   "RUN_DIR",
   "CLAUDE_ENV_FILE",
 ]);
@@ -572,7 +572,7 @@ function bakeGuard(): void {
     const from = path.join(guardDir, f);
     if (!fs.statSync(from).isFile()) continue;
     let text = fs.readFileSync(from, "utf8");
-    if (f === "cast") {
+    if (f === "swarm") {
       const line = 'BAKED_BROKER=""; BAKED_SERVE=""; BAKED_FAKE=""';
       // A launcher's own guard (--guard) without the line runs as it is: it never reaches the broker.
       text = text.replace(
@@ -644,7 +644,7 @@ async function guardPreflight(): Promise<string | null> {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, ".cast-help"), { recursive: true });
   const probe =
-    'cast task --help >/dev/null || exit 10; grep -q "^HELP task --help" "$RUN_DIR/calls.log" || exit 11';
+    'swarm task --help >/dev/null || exit 10; grep -q "^HELP task --help" "$RUN_DIR/calls.log" || exit 11';
   const p = Bun.spawn(
     [sandbox!.prefix[0], ...sandbox!.prefix.slice(1), "bash", "-c", probe],
     {
@@ -661,8 +661,8 @@ async function guardPreflight(): Promise<string | null> {
   ]);
   fs.rmSync(dir, { recursive: true, force: true });
   if (status === 0) return null;
-  if (status === 11) return "a cast call did not reach the guard";
-  return `the guard could not answer cast task --help: ${(stderr || `exit ${status}`).trim().slice(0, 400)}`;
+  if (status === 11) return "a swarm call did not reach the guard";
+  return `the guard could not answer swarm task --help: ${(stderr || `exit ${status}`).trim().slice(0, 400)}`;
 }
 const guardGap = call ? null : await guardPreflight();
 if (guardGap) {

@@ -3,7 +3,7 @@ import { reorientationNotice } from "./sessionMoveNotice.js";
 
 const base = {
   destination: "macOS - m1",
-  newCwd: "/Users/sam/.codecast/reparented/app-1a2b3c4d",
+  newCwd: "/Users/sam/.swarm/reparented/app-1a2b3c4d",
   machineChanged: true,
 };
 
@@ -160,7 +160,7 @@ describe("reorientationNotice", () => {
 // reparentSessionToDevice (devices.ts) emits them, plus what this machine found
 // when it prepared the checkout. Kept in step with devices.reparent.test.ts.
 describe("reorientationNotice with a restored snapshot", () => {
-  const cwd = "/Users/samvit/.codecast/reparented/app-1a2b";
+  const cwd = "/Users/samvit/.swarm/reparented/app-1a2b";
 
   test("work restored: says the tree was rebuilt, never 'only pushed work'", () => {
     const n = reorientationNotice({

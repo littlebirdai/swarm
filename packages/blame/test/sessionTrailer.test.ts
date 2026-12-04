@@ -12,7 +12,7 @@ const trailer = `${SESSION_TRAILER_KEY}: ${sessionTrailerValue(ID)}`;
 describe("session trailer", () => {
   test("value is the canonical session link", () => {
     expect(sessionTrailerValue(ID)).toBe(
-      `https://codecast.sh/conversation/${ID}`,
+      `https://swarm.littlebird.ai/conversation/${ID}`,
     );
   });
 
@@ -89,7 +89,7 @@ describe("session trailer", () => {
     expect(extractSessionTrailer(`x\n\ncodecast-session: ${ID}`)).toBe(ID);
     expect(
       extractSessionTrailer(
-        `x\n\nCodecast-Session: http://localhost:3200/conversation/${ID}`,
+        `x\n\nSwarm-Session: http://localhost:3200/conversation/${ID}`,
       ),
     ).toBe(ID);
   });
@@ -98,7 +98,7 @@ describe("session trailer", () => {
     const other = "jx71y3pbzq5dvrr08xybrbd2ad7ztmaq";
     expect(
       extractSessionTrailer(
-        `x\n\n${trailer}\nCodecast-Session: ${sessionTrailerValue(other)}`,
+        `x\n\n${trailer}\nSwarm-Session: ${sessionTrailerValue(other)}`,
       ),
     ).toBe(other);
   });
@@ -106,17 +106,17 @@ describe("session trailer", () => {
   test("refuses short ids, other objects and foreign hosts", () => {
     expect(
       extractSessionTrailer(
-        "x\n\nCodecast-Session: https://codecast.sh/conversation/jx7bq5k",
+        "x\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/jx7bq5k",
       ),
     ).toBeNull();
     expect(
       extractSessionTrailer(
-        "x\n\nCodecast-Session: https://codecast.sh/tasks/ct-1",
+        "x\n\nSwarm-Session: https://swarm.littlebird.ai/tasks/ct-1",
       ),
     ).toBeNull();
     expect(
       extractSessionTrailer(
-        `x\n\nCodecast-Session: https://evil.example/conversation/${ID}`,
+        `x\n\nSwarm-Session: https://evil.example/conversation/${ID}`,
       ),
     ).toBeNull();
     expect(extractSessionTrailer("")).toBeNull();
@@ -125,7 +125,7 @@ describe("session trailer", () => {
 });
 
 describe("splitSessionTrailer", () => {
-  const link = `Codecast-Session: https://codecast.sh/conversation/${ID}`;
+  const link = `Swarm-Session: https://swarm.littlebird.ai/conversation/${ID}`;
   test("takes the trailer line out and names its session; other trailers stay", () => {
     expect(splitSessionTrailer(`fix: thing\n\nbody\n\n${link}\n`)).toEqual({
       message: "fix: thing\n\nbody",
@@ -156,7 +156,7 @@ describe("splitSessionTrailer", () => {
   });
 
   test("agrees with extractSessionTrailer", () => {
-    for (const m of [`a\n\n${link}`, "a", `a\n\nCodecast-Session: not-an-id`]) {
+    for (const m of [`a\n\n${link}`, "a", `a\n\nSwarm-Session: not-an-id`]) {
       expect(splitSessionTrailer(m).session).toBe(extractSessionTrailer(m));
     }
   });

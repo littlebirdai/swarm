@@ -150,7 +150,7 @@ describe("attachments", () => {
 const out = {
   handleToSlackUser: (h: string) => (h === "ashot" ? "U1" : null),
   entityUrl: (id: string) =>
-    id === "ct-12" ? "https://codecast.sh/tasks/ct-12" : null,
+    id === "ct-12" ? "https://swarm.littlebird.ai/tasks/ct-12" : null,
 };
 
 describe("markdownToSlack", () => {
@@ -176,7 +176,7 @@ describe("markdownToSlack", () => {
   });
   test("entity ids become links", () => {
     expect(markdownToSlack("see ct-12 and ct-99", out)).toBe(
-      "see <https://codecast.sh/tasks/ct-12|ct-12> and ct-99",
+      "see <https://swarm.littlebird.ai/tasks/ct-12|ct-12> and ct-99",
     );
   });
   test("code is protected and escaped", () => {
@@ -214,6 +214,6 @@ test("decodeSlackEntities", () => {
 
 test("an entity id inside a link label is not linked twice", () => {
   expect(markdownToSlack("[ct-12](https://x.y/z) and ct-12", out)).toBe(
-    "<https://x.y/z|ct-12> and <https://codecast.sh/tasks/ct-12|ct-12>",
+    "<https://x.y/z|ct-12> and <https://swarm.littlebird.ai/tasks/ct-12|ct-12>",
   );
 });

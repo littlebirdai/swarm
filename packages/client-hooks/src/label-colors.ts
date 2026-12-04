@@ -218,7 +218,7 @@ function slotRegistry(storageKey: string, n: number) {
 }
 
 const slotFor = slotRegistry(
-  `codecast:label-color-slots:${HASH_PALETTE.length}`,
+  `swarm:label-color-slots:${HASH_PALETTE.length}`,
   HASH_PALETTE.length,
 );
 
@@ -299,7 +299,7 @@ const WORKSPACE_PALETTE = [
 export type WorkspaceColor = (typeof WORKSPACE_PALETTE)[number];
 
 const workspaceSlotFor = slotRegistry(
-  `codecast:workspace-color-slots:${WORKSPACE_PALETTE.length}`,
+  `swarm:workspace-color-slots:${WORKSPACE_PALETTE.length}`,
   WORKSPACE_PALETTE.length,
 );
 

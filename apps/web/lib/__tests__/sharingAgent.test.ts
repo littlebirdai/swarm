@@ -24,7 +24,7 @@ const { useInboxStore } = await import("../../store/inboxStore");
 const { startSharingAgent, SHARING_AGENT_PROMPT } =
   await import("../sharingAgent");
 
-test("the sharing agent starts private, where new sessions start, briefed on cast sharing, and opens beside the page", () => {
+test("the sharing agent starts private, where new sessions start, briefed on swarm sharing, and opens beside the page", () => {
   useInboxStore.setState({
     currentConversation: {
       ...useInboxStore.getState().currentConversation,
@@ -54,11 +54,11 @@ test("started from the settings modal, the modal closes so the conversation is i
 
 test("the brief names the commands and asks before anything that exposes the past or deletes", () => {
   for (const words of [
-    "cast sharing",
-    "cast sharing --help",
-    "cast sharing sessions",
+    "swarm sharing",
+    "swarm sharing --help",
+    "swarm sharing sessions",
     "--dry-run",
-    "cast update",
+    "swarm update",
     "Change nothing until I agree",
   ]) {
     expect(SHARING_AGENT_PROMPT).toContain(words);

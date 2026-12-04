@@ -57,7 +57,7 @@ export function CopyCommand({ command }: { command: string }) {
 /**
  * The steps of a batched tool call, one row each: label, what the step asked
  * for, and — once the result is in — what it reported. Shared by the
- * extension's browser_batch, Codex's exec program and `cast browser do`, so a
+ * extension's browser_batch, Codex's exec program and `swarm browser do`, so a
  * batch reads the same whichever client ran it. A failed step goes red; steps
  * after a failure never ran and stay dim with no outcome.
  */

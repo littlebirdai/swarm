@@ -196,7 +196,7 @@ export const EXTERNAL_EVENT_STYLE: Record<string, ExternalEventStyle> = {
   },
   file: { icon: "file-diff", accent: "blue", verb: "changed" },
   // Ship signals (the Changes page): a version tag push, and a deploy marker
-  // from `cast ship mark`. Green: the moment code reaches people.
+  // from `swarm ship mark`. Green: the moment code reaches people.
   release: { icon: "tag", accent: "green", verb: "released" },
   deploy: { icon: "rocket", accent: "green", verb: "deployed" },
 };

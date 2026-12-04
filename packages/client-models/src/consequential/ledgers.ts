@@ -1289,7 +1289,7 @@ export function agentConnectLedger(r: {
   };
 }
 
-/** Revoking a `cast` token seen reading through /mcp: it also signs that machine's cast out. */
+/** Revoking a `swarm` token seen reading through /mcp: it also signs that machine's swarm out. */
 export function castTokenRevokeLedger(r: {
   name: string;
   lastRead: string;
@@ -1301,8 +1301,8 @@ export function castTokenRevokeLedger(r: {
     figures: [{ value: r.lastRead, label: "last read over MCP" }],
     rows: [
       { k: "Ends", v: "MCP reads with it", tone: "ok" },
-      { k: "Also ends", v: "cast on the machine holding it", tone: "warn" },
-      { k: "To undo", v: "cast auth on that machine" },
+      { k: "Also ends", v: "swarm on the machine holding it", tone: "warn" },
+      { k: "To undo", v: "swarm auth on that machine" },
     ],
     confirm: "Revoke",
     keep: "Keep it",

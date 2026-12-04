@@ -176,11 +176,11 @@ describe("workflow run message jumps", () => {
     expect(loadAround).not.toHaveBeenCalled();
   });
 
-  test("a shell cast workflow run counts as the launch", async () => {
+  test("a shell swarm workflow run counts as the launch", async () => {
     const shell = msg("shell", RUN - 1_000, {
       name: "Bash",
       input: JSON.stringify({
-        command: "cd /x && cast workflow run flow.cast --task ct-1",
+        command: "cd /x && swarm workflow run flow.swarm --task ct-1",
       }),
     });
     expect(

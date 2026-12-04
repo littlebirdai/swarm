@@ -139,7 +139,7 @@ const spec = () => ({
   remote_cwd: "/w/r",
   local_root: path.join(dir, "laptop"),
 });
-const mirrorDir = () => path.join(dir, "laptop/.codecast/worktrees/sync-conv1");
+const mirrorDir = () => path.join(dir, "laptop/.swarm/worktrees/sync-conv1");
 
 test("syncs both ways while the session works, pauses without touching the host when it idles, resumes when it works again", async () => {
   const h = harness();

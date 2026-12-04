@@ -337,7 +337,7 @@ export async function validateToken(
 
 /**
  * Validate a pasted token and store it as a confirmed connection. Session
- * auth from the web form, `api_token` from `cast integrations connect`
+ * auth from the web form, `api_token` from `swarm integrations connect`
  * (integrations.cliConnectToken). Returns the row id and the account label,
  * never the token or its ciphertext.
  */
@@ -715,7 +715,7 @@ export async function tokenFor(
   if (!connectionId)
     return {
       ok: false,
-      error: `No ${name} connection in this source's workspace: connect it with \`cast integrations connect ${provider} --team <name>\` (or \`--personal\` for a personal source)`,
+      error: `No ${name} connection in this source's workspace: connect it with \`swarm integrations connect ${provider} --team <name>\` (or \`--personal\` for a personal source)`,
     };
   const cred = await readTokenCredential(ctx, connectionId);
   if (!cred.ok) return cred;

@@ -12,7 +12,7 @@ test("a pane gesture from the framed page lands on this window's stage", async (
   try {
     const web = await mountWeb(
       <FrameBackend
-        source={{ kind: "url", url: "https://codecast.sh/inbox" }}
+        source={{ kind: "url", url: "https://swarm.littlebird.ai/inbox" }}
         focused
         reloadToken={0}
         onTitle={() => {}}
@@ -54,29 +54,29 @@ test("a pane gesture from the framed page lands on this window's stage", async (
 
     await send(
       {
-        type: "codecast:open-pane",
+        type: "swarm:open-pane",
         source: { kind: "url", url: "http://localhost:8765" },
       },
-      "https://codecast.sh",
+      "https://swarm.littlebird.ai",
       framed,
     );
     const browserPath = "/browser?u=http%3A%2F%2Flocalhost%3A8765";
     expect(paths()).toEqual(["/inbox", browserPath]);
 
     await send(
-      { type: "codecast:open-beside", path: "/tasks/ct-1" },
-      "https://codecast.sh",
+      { type: "swarm:open-beside", path: "/tasks/ct-1" },
+      "https://swarm.littlebird.ai",
       framed,
     );
     expect(paths()).toEqual(["/inbox", browserPath, "/tasks/ct-1"]);
 
     await send(
-      { type: "codecast:open-beside", path: "/docs" },
-      "https://codecast.sh",
+      { type: "swarm:open-beside", path: "/docs" },
+      "https://swarm.littlebird.ai",
       window,
     );
     await send(
-      { type: "codecast:open-beside", path: "/docs" },
+      { type: "swarm:open-beside", path: "/docs" },
       "https://evil.example",
       framed,
     );

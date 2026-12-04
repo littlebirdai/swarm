@@ -83,9 +83,9 @@ describe("acquireFileLock", () => {
       acquireFileLock(lock, {
         waitMs: 200,
         staleMs: 60_000,
-        describe: "cast browser start",
+        describe: "swarm browser start",
       }),
-    ).rejects.toThrow(/cast browser start.*has held .*x\.lock/s);
+    ).rejects.toThrow(/swarm browser start.*has held .*x\.lock/s);
   });
 });
 

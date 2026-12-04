@@ -1,5 +1,5 @@
 // The on-device provider-key store: a standalone 0600 JSON file at
-// ~/.codecast/provider-keys.json holding `{ providerId: apiKey }`.
+// ~/.swarm/provider-keys.json holding `{ providerId: apiKey }`.
 //
 // Kept OUT of config.json on purpose: config.json carries device-specific fields
 // (auth_token, device_label, project mappings) that must not travel between
@@ -56,7 +56,7 @@ export function readProviderKeyStore(configDir: string): ProviderKeyStore {
  *
  * `readProviderKeyStore` above degrades an unreadable file to `{}` on purpose,
  * which is right for a launch: no managed keys means system auth, and no session
- * should die over this file. It is wrong for `cast keys set`, which adds one key
+ * should die over this file. It is wrong for `swarm keys set`, which adds one key
  * to what it read and writes the whole map back — there, a `{}` from a corrupt
  * read silently deletes every other provider's key, and the user only finds out
  * the next time a launch quietly falls back to system auth.

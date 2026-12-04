@@ -13,7 +13,7 @@
 // Ancestry never crosses a detach that a non-agent made. A process that leads
 // its own group with no controlling terminal started a session of its own
 // (setsid, `detached: true`): that is how every shared service starts (the
-// tsc watchers, the browser bridge, `cast dev` servers, the daemon itself),
+// tsc watchers, the browser bridge, `swarm dev` servers, the daemon itself),
 // and those outlive the session that happened to launch them on purpose. The
 // one detach followed is the agent's own: its tool shells are its work.
 //
@@ -216,10 +216,10 @@ function psEnvValue(psLine: string, key: string): string | null {
 }
 
 export function parsePsEnvConfigDir(psLine: string): string | null {
-  const configured = psEnvValue(psLine, "CODECAST_DIR");
+  const configured = psEnvValue(psLine, "SWARM_DIR");
   if (configured) return configured;
   const home = psEnvValue(psLine, "HOME");
-  return home ? path.join(home, ".codecast") : null;
+  return home ? path.join(home, ".swarm") : null;
 }
 
 export function canonicalConfigDir(dir: string): string {
@@ -240,7 +240,7 @@ export function canonicalConfigDir(dir: string): string {
 export function isLocalOnlyDaemon(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return env.CODECAST_LOCAL_ONLY === "1";
+  return env.SWARM_LOCAL_ONLY === "1";
 }
 
 export async function readProcessConfigDir(
@@ -252,15 +252,15 @@ export async function readProcessConfigDir(
       const entries = raw.split("\0");
       let home: string | null = null;
       for (const entry of entries) {
-        if (entry.startsWith("CODECAST_DIR=")) {
-          const val = entry.slice("CODECAST_DIR=".length).trim();
+        if (entry.startsWith("SWARM_DIR=")) {
+          const val = entry.slice("SWARM_DIR=".length).trim();
           if (val) return val;
         } else if (entry.startsWith("HOME=")) {
           const val = entry.slice("HOME=".length).trim();
           if (val) home = val;
         }
       }
-      return home ? path.join(home, ".codecast") : null;
+      return home ? path.join(home, ".swarm") : null;
     }
     if (process.platform === "darwin") {
       const { stdout } = await execFileAsync(
@@ -299,10 +299,10 @@ export function shouldSkipStaleTmuxSweep(
   defaultHome: string = os.homedir(),
 ): boolean {
   if (isLocalOnlyDaemon(env) || env.TMUX_TMPDIR?.trim()) return true;
-  const configured = env.CODECAST_DIR?.trim();
+  const configured = env.SWARM_DIR?.trim();
   if (!configured) return false;
   return (
     canonicalConfigDir(configured) !==
-    canonicalConfigDir(path.join(defaultHome, ".codecast"))
+    canonicalConfigDir(path.join(defaultHome, ".swarm"))
   );
 }

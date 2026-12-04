@@ -39,8 +39,8 @@ import { join } from "node:path";
 
 describe("watchdog plist is a resident KeepAlive job, not a StartInterval one-shot", () => {
   const plist = buildWatchdogPlistXml({
-    scriptPath: "/Users/x/.codecast/watchdog.sh",
-    configDir: "/Users/x/.codecast",
+    scriptPath: "/Users/x/.swarm/watchdog.sh",
+    configDir: "/Users/x/.swarm",
   });
 
   test("uses KeepAlive so launchd relaunches the loop if it ever exits", () => {
@@ -54,7 +54,7 @@ describe("watchdog plist is a resident KeepAlive job, not a StartInterval one-sh
 
   test("runs via the /bin/sh wrapper at the given script path", () => {
     expect(plist).toContain("<string>/bin/sh</string>");
-    expect(plist).toContain("<string>/Users/x/.codecast/watchdog.sh</string>");
+    expect(plist).toContain("<string>/Users/x/.swarm/watchdog.sh</string>");
   });
 });
 
@@ -171,8 +171,8 @@ describe("watchdogPlistNeedsUpgrade migrates legacy installs", () => {
 
   test("leaves the current resident KeepAlive plist alone", () => {
     const current = buildWatchdogPlistXml({
-      scriptPath: "/Users/x/.codecast/watchdog.sh",
-      configDir: "/Users/x/.codecast",
+      scriptPath: "/Users/x/.swarm/watchdog.sh",
+      configDir: "/Users/x/.swarm",
     });
     expect(watchdogPlistNeedsUpgrade(current)).toBe(false);
   });
@@ -212,8 +212,8 @@ describe("watchdogHeartbeatStale: liveness, not loaded-ness", () => {
 // identity) exec'ing a launcher script that holds the mutable command.
 describe("daemon plist has a stable BTM identity via the /bin/sh launcher", () => {
   const plist = buildDaemonPlistXml({
-    scriptPath: "/Users/x/.codecast/daemon-launcher.sh",
-    configDir: "/Users/x/.codecast",
+    scriptPath: "/Users/x/.swarm/daemon-launcher.sh",
+    configDir: "/Users/x/.swarm",
   });
 
   test("daemon stays KeepAlive + fast throttle", () => {
@@ -224,7 +224,7 @@ describe("daemon plist has a stable BTM identity via the /bin/sh launcher", () =
   test("runs via /bin/sh + launcher script, never the binary directly", () => {
     expect(plist).toContain("<string>/bin/sh</string>");
     expect(plist).toContain(
-      "<string>/Users/x/.codecast/daemon-launcher.sh</string>",
+      "<string>/Users/x/.swarm/daemon-launcher.sh</string>",
     );
     expect(daemonPlistNeedsUpgrade(plist)).toBe(false);
   });
@@ -249,8 +249,8 @@ describe("daemonPlistNeedsUpgrade migrates legacy direct-binary installs", () =>
 
   test("leaves the /bin/sh launcher form alone (migration runs once)", () => {
     const current = buildDaemonPlistXml({
-      scriptPath: "/Users/x/.codecast/daemon-launcher.sh",
-      configDir: "/Users/x/.codecast",
+      scriptPath: "/Users/x/.swarm/daemon-launcher.sh",
+      configDir: "/Users/x/.swarm",
     });
     expect(daemonPlistNeedsUpgrade(current)).toBe(false);
   });
@@ -264,8 +264,8 @@ describe("daemonPlistNeedsUpgrade migrates legacy direct-binary installs", () =>
 // write a launcher that execs itself.
 describe("daemon plist runs the agent fleet unclamped", () => {
   const current = buildDaemonPlistXml({
-    scriptPath: "/Users/x/.codecast/daemon-launcher.sh",
-    configDir: "/Users/x/.codecast",
+    scriptPath: "/Users/x/.swarm/daemon-launcher.sh",
+    configDir: "/Users/x/.swarm",
   });
   const beforeProcessType = current.replace(
     /  <key>ProcessType<\/key>\n  <string>Interactive<\/string>\n/,
@@ -328,7 +328,7 @@ function buildLegacyDirectBinaryDaemonPlist(): string {
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>sh.codecast.daemon</string>
+  <string>ai.littlebird.swarm.daemon</string>
   <key>ProgramArguments</key>
   <array>
     <string>/Users/x/.local/bin/codecast</string>
@@ -348,11 +348,11 @@ function buildLegacyStartIntervalPlist(): string {
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>sh.codecast.watchdog</string>
+  <string>ai.littlebird.swarm.watchdog</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
-    <string>/Users/x/.codecast/watchdog.sh</string>
+    <string>/Users/x/.swarm/watchdog.sh</string>
   </array>
   <key>StartInterval</key>
   <integer>60</integer>
@@ -370,7 +370,7 @@ describe("watchdogSupervisionAction", () => {
   const fresh = String(now - 10_000);
   const stale = String(now - WATCHDOG_HEARTBEAT_STALE_MS - 60_000);
 
-  test("not loaded with a plist bootstraps; without one it can only ask for cast setup", () => {
+  test("not loaded with a plist bootstraps; without one it can only ask for swarm setup", () => {
     expect(
       watchdogSupervisionAction({
         loaded: false,
@@ -425,7 +425,7 @@ describe("watchdogSupervisionAction", () => {
 });
 
 // A daemon can stop for a configuration fact no restart can change (no HOME, an
-// unusable ~/.codecast). To a supervisor that only sees "the process is gone"
+// unusable ~/.swarm). To a supervisor that only sees "the process is gone"
 // that is indistinguishable from a crash, so it revived the daemon every minute
 // into the same failure. Exit code 78 plus the stamp file is how the daemon says
 // "not until a human fixes this" — and BOTH watchdog forms have to honour it.
@@ -451,7 +451,7 @@ describe("exit 78: do not restart", () => {
     expect(guardAt).toBeLessThan(kickstartAt);
     // …and it names the way back: the stamp is cleared by the next daemon that
     // boots past the config gate.
-    expect(dev).toContain("cast start");
+    expect(dev).toContain("swarm start");
   });
 
   test("the binary form delegates the decision to the compiled pass, which makes the same check", () => {
@@ -493,7 +493,7 @@ describe("exit 78: do not restart", () => {
     const runOnce = (stamp?: string) => {
       const home = mkdtempSync(join(tmpdir(), "watchdog-run-"));
       const bin = join(home, "bin");
-      mkdirSync(join(home, ".codecast"), { recursive: true });
+      mkdirSync(join(home, ".swarm"), { recursive: true });
       mkdirSync(bin, { recursive: true });
       writeFileSync(
         join(bin, "launchctl"),
@@ -501,7 +501,7 @@ describe("exit 78: do not restart", () => {
         { mode: 0o755 },
       );
       if (stamp)
-        writeFileSync(join(home, ".codecast", DAEMON_EXIT_STAMP_FILE), stamp);
+        writeFileSync(join(home, ".swarm", DAEMON_EXIT_STAMP_FILE), stamp);
       const script = buildWatchdogShellScript({
         isBinary: false,
         watchdogCommand: "",
@@ -523,7 +523,7 @@ describe("exit 78: do not restart", () => {
       };
       const result = {
         launchctl: read(join(home, "launchctl.calls")),
-        log: read(join(home, ".codecast", "watchdog-shell.log")),
+        log: read(join(home, ".swarm", "watchdog-shell.log")),
       };
       rmSync(home, { recursive: true, force: true });
       return result;

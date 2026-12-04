@@ -212,7 +212,7 @@ done
  * Caller is responsible for cleaning up via fs.unlinkSync.
  */
 export function writeShimScript(opts: ShimOptions = {}): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-fake-claude-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-fake-claude-"));
   const scriptPath = path.join(dir, "claude");
   fs.writeFileSync(scriptPath, buildShimScript(opts), { mode: 0o755 });
   return scriptPath;

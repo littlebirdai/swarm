@@ -13,7 +13,7 @@
 // be accepted (413 means split it); 401 for an unknown key; 403 for a refused
 // origin; 429 and 5xx for the SDK to retry. A paused source answers 503 with a
 // Retry-After, so a running SDK keeps backing off and resumes on its own after
-// `cast sources resume` (a 401 or 403 stops it for the life of its process).
+// `swarm sources resume` (a 401 or 403 stops it for the life of its process).
 import { Gunzip } from "fflate";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";

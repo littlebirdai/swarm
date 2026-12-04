@@ -27,25 +27,25 @@ import {
 } from "../src/browser/secretType.ts";
 import { pageForRef } from "../src/browser/oopif.ts";
 
-const A = process.env.CAST_RIG_FIXTURES;
-const B = process.env.CAST_RIG_FIXTURES_B;
-const RIG = process.env.CAST_RIG_DIR;
+const A = process.env.SWARM_RIG_FIXTURES;
+const B = process.env.SWARM_RIG_FIXTURES_B;
+const RIG = process.env.SWARM_RIG_DIR;
 if (!A || !B || !RIG)
   throw new Error("source the rig's env first (browser-rig.ts up --fixtures)");
-// Never the human's machine state: the rig swaps HOME and CODECAST_DIR to its own temp dir.
+// Never the human's machine state: the rig swaps HOME and SWARM_DIR to its own temp dir.
 if (
   !process.env.HOME?.startsWith(RIG) ||
-  !process.env.CODECAST_DIR?.startsWith(RIG)
+  !process.env.SWARM_DIR?.startsWith(RIG)
 )
   throw new Error(
-    `HOME and CODECAST_DIR must be the rig's (under ${RIG}); refusing to run`,
+    `HOME and SWARM_DIR must be the rig's (under ${RIG}); refusing to run`,
   );
 const CLI = path.resolve(import.meta.dir, "../src/main.ts");
-// The CLI names its session from CODECAST_SESSION_ID (sessionIdFromEnv), not the rig's CAST_SESSION_ID; pin both
+// The CLI names its session from SWARM_SESSION_ID (sessionIdFromEnv), the same variable the rig sets; pin it
 // children and this process to one key, so the tab `open` makes is the tab type-secret attaches to.
-process.env.CODECAST_SESSION_ID = process.env.CAST_SESSION_ID || "rig-e2e";
+process.env.SWARM_SESSION_ID = process.env.SWARM_SESSION_ID || "rig-e2e";
 const deps = {
-  detectCurrentSessionId: () => process.env.CODECAST_SESSION_ID ?? null,
+  detectCurrentSessionId: () => process.env.SWARM_SESSION_ID ?? null,
 } as unknown as PublishDeps;
 
 const PASSWORD = `rig-pw-${Math.random().toString(36).slice(2, 10)}`;

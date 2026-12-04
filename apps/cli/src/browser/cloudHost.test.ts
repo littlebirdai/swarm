@@ -31,14 +31,14 @@ const base: CloudHost = {
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-hosts-"));
-  prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   writeHosts([base, { ...base, id: "i-2", address: "2.2.2.2" }]);
 });
 
 afterEach(() => {
-  if (prev === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prev;
+  if (prev === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prev;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -51,7 +51,7 @@ describe("login setting on new hosts (#99)", () => {
     expect(readHosts().find((h) => h.id === "i-new")!.logins).toEqual(
       NEW_HOST_LOGINS,
     );
-    // Re-registering an entry that predates the setting (cast hosts add on it again) leaves it unset: every login.
+    // Re-registering an entry that predates the setting (swarm hosts add on it again) leaves it unset: every login.
     upsertHost({ ...base, address: "3.3.3.3" });
     expect(readHosts().find((h) => h.id === "i-1")!.logins).toBeUndefined();
     // A caller's own setting wins on a new host.
@@ -173,7 +173,7 @@ esac
     fs.writeFileSync(path.join(localBin, "ssh"), "#!/bin/sh\nexit 0\n", {
       mode: 0o755,
     });
-    // The object ensureUp was handed still says forwardAgent: true; `cast hosts forward-agent --off` ran meanwhile.
+    // The object ensureUp was handed still says forwardAgent: true; `swarm hosts forward-agent --off` ran meanwhile.
     patchHost("i-1", {
       forwardAgent: false,
       gitAccess: { origin: "o", read: true, write: true, checkedAt: 7 },

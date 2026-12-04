@@ -146,14 +146,14 @@ describe("[ship] flow: a pass runs through a flow", () => {
     expect(() =>
       checkoutFlowArgs("change", { hold: "s:jx7abc1", push: false }),
     ).toThrow(
-      "--hold, --no-push only steer a pass cast ship checkout pushes itself",
+      "--hold, --no-push only steer a pass swarm ship checkout pushes itself",
     );
     expect(() => checkoutFlowArgs("change", { plan: true })).toThrow(
       "--plan only steers",
     );
   });
 
-  test("cast ship checkout with a flow set runs the flow in the checkout and pushes nothing itself", async () => {
+  test("swarm ship checkout with a flow set runs the flow in the checkout and pushes nothing itself", async () => {
     const root = fs.realpathSync(
       fs.mkdtempSync(path.join(os.tmpdir(), "cast-ship-flow-")),
     );
@@ -167,9 +167,9 @@ describe("[ship] flow: a pass runs through a flow", () => {
     const git = (...args: string[]) =>
       execFileSync("git", ["-C", root, ...args], { env, encoding: "utf-8" });
     git("init", "-q", "-b", "main");
-    fs.mkdirSync(path.join(root, ".codecast"));
+    fs.mkdirSync(path.join(root, ".swarm"));
     fs.writeFileSync(
-      path.join(root, ".codecast", "workspace.toml"),
+      path.join(root, ".swarm", "workspace.toml"),
       `[ship]\nmode = "direct"\nflow = "change"\n`,
     );
     git("add", "-A");

@@ -1,4 +1,4 @@
-// One session under a role, in its brief, as `cast brief` and `cast role show` print it.
+// One session under a role, in its brief, as `swarm brief` and `swarm role show` print it.
 // Kept out of index.ts so a test can pin the field names against the
 // server's BriefHand shape (org.ts): `state` is the work state, and the task
 // carries its handoff status and review verdict.
@@ -19,7 +19,7 @@ import {
   type RoleWake,
 } from "@swarm/org/rolePlaybook";
 
-/** A role in one line, as every `cast role` and `cast brief` read heads it. */
+/** A role in one line, as every `swarm role` and `swarm brief` read heads it. */
 export function roleLine(r: any): string {
   const id = roleIdentity(r, { teamName: r.team_name ?? null });
   return `${c.bold}${id.name}${c.reset} ${c.dim}${id.subtitle} · @${r.handle}${r.icon?.concept ? ` · icon: ${r.icon.concept}` : ""} · ${r.short_id} · ${r.status} · ${autonomyWords(autonomyOn(r.trust))}${r.review_backend ? ` · review on ${r.review_backend}` : ""}${c.reset}`;
@@ -86,7 +86,7 @@ export function standingSessionLine(
   return `  ${c.dim}standing session: ${role.standing_short_id ?? "none"}${state}${routineLine(role.routine, now)}${c.reset}`;
 }
 
-/** The initiatives the role serves, as `cast brief` prints them: the ones it
+/** The initiatives the role serves, as `swarm brief` prints them: the ones it
  *  owns first (its daily check refreshes their health), each with its health
  *  as last said and when, then its numbers against their targets. */
 export type BriefInitiativeRow = {
@@ -175,7 +175,7 @@ export function briefHandLine(h: BriefHandRow): string {
   return `    ${c.dim}${h.short_id}${c.reset} ${h.title} ${c.dim}· ${h.state}${task}${c.reset}`;
 }
 
-// The people who report to the role (org-roles-run-work.md R6), as `cast
+// The people who report to the role (org-roles-run-work.md R6), as `swarm
 // brief` prints them: each person's goals from the brief with what moved and
 // what stalled, then the sessions of theirs that changed since the last frame.
 export type BriefPersonRow = {
@@ -217,7 +217,7 @@ export function briefPeopleLines(
   return out;
 }
 
-// The charter block of `cast brief`: the humans' statement of the job, which
+// The charter block of `swarm brief`: the humans' statement of the job, which
 // every frame tells the role to read here. Absent charter says so.
 export function briefCharterLines(charter: string): string[] {
   const body = charter.trim()
@@ -291,7 +291,7 @@ export function briefPlanLines(
 }
 
 /**
- * `cast brief` as it prints, from what /cli/brief/get answers (org.brief):
+ * `swarm brief` as it prints, from what /cli/brief/get answers (org.brief):
  * the role, its live facts, the people who report to it, the charter and the
  * narrative. The eval worlds render a synthetic brief's text from its --json
  * through this, so a fixture reads what prod would print.
@@ -346,7 +346,7 @@ export function briefTextLines(brief: any, now: number): string[] {
       : []),
     "",
     `  ${c.bold}## Brief${c.reset}`,
-    ...String(brief.narrative || "(no narrative yet: cast brief edit -)")
+    ...String(brief.narrative || "(no narrative yet: swarm brief edit -)")
       .split("\n")
       .map((line) => `  ${line}`),
     // The playbook (S38): how full the brief is, and the shape of what it lacks.
@@ -379,7 +379,7 @@ export function briefChatLines(
   ];
 }
 
-/** `cast brief edit --old/--new`: the narrative with `old` replaced, the first
+/** `swarm brief edit --old/--new`: the narrative with `old` replaced, the first
  *  occurrence or every one with `all`. `old` must appear, and appear once
  *  unless `all`, so a patch never lands somewhere the role did not mean. */
 export function patchBriefNarrative(
@@ -393,7 +393,7 @@ export function patchBriefNarrative(
   const found = parts.length - 1;
   if (found === 0)
     return {
-      error: `--old is not in the brief. Print the narrative as stored with: cast brief --narrative`,
+      error: `--old is not in the brief. Print the narrative as stored with: swarm brief --narrative`,
     };
   if (found > 1 && !all)
     return {

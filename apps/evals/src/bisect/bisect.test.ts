@@ -55,20 +55,20 @@ import {
 
 let home: string;
 const saved = {
-  home: process.env.CODECAST_EVALS_HOME,
-  test: process.env.CODECAST_EVALS_TEST,
+  home: process.env.SWARM_EVALS_HOME,
+  test: process.env.SWARM_EVALS_TEST,
 };
 beforeAll(() => {
-  process.env.CODECAST_EVALS_TEST = "1";
+  process.env.SWARM_EVALS_TEST = "1";
 });
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "evals-bisect-"));
-  process.env.CODECAST_EVALS_HOME = home;
+  process.env.SWARM_EVALS_HOME = home;
 });
 afterAll(() => {
   for (const [k, v] of [
-    ["CODECAST_EVALS_HOME", saved.home],
-    ["CODECAST_EVALS_TEST", saved.test],
+    ["SWARM_EVALS_HOME", saved.home],
+    ["SWARM_EVALS_TEST", saved.test],
   ] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;

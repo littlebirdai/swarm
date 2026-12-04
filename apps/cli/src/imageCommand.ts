@@ -1,7 +1,7 @@
-// `cast image` — upload a screenshot (local file or remote image URL) to
+// `swarm image` — upload a screenshot (local file or remote image URL) to
 // codecast storage and print a stable URL that renders inline for the human.
 // A video file (.mp4, .webm, .mov, .m4v) goes to media hosting instead, and its
-// markdown line plays in the cast player inline.
+// markdown line plays in the swarm player inline.
 //
 // Why this exists: agents kept "sharing" screenshots as links to local temp
 // paths (/var/folders/...), which are dead in the web UI — the viewer's browser
@@ -125,7 +125,7 @@ export async function prepareImage(
   return { bytes, mediaType, downscaledFrom };
 }
 
-/** `cast call snap --share`: a frame becomes a public image the server
+/** `swarm call snap --share`: a frame becomes a public image the server
  *  stores itself, tied to the recording file it came from so deleting the
  *  recording deletes it. Not uploadOne: its upload cache hands back the
  *  storage id of any earlier upload with the same bytes, and a recording's
@@ -151,7 +151,7 @@ export async function shareCallFrame(
   };
 }
 
-/** Exported so `cast browser shot --share` reuses the whole pipeline — hash
+/** Exported so `swarm browser shot --share` reuses the whole pipeline — hash
  *  dedupe, downscaling, upload, markdown — instead of growing a second one. */
 export async function uploadOne(
   deps: PublishDeps,
@@ -217,7 +217,7 @@ export async function uploadOne(
 }
 
 /** A local video file, uploaded to media hosting (publish.ts, the same upload
- *  `cast publish` uses), where it streams with range requests. */
+ *  `swarm publish` uses), where it streams with range requests. */
 async function shareVideo(
   deps: PublishDeps,
   target: string,

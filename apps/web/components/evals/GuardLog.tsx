@@ -59,7 +59,7 @@ export function GuardLog({
   if (!entries.length) {
     return (
       <div className="ev-card ev-empty-note">
-        The guard logged nothing: this rep typed no cast commands.
+        The guard logged nothing: this rep typed no swarm commands.
       </div>
     );
   }

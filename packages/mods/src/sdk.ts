@@ -1,4 +1,4 @@
-// The mod SDK: what `import ... from "codecast-mod"` resolves to. The CLI bundles
+// The mod SDK: what `import ... from "swarm-mod"` resolves to. The CLI bundles
 // it into every mod, so it runs inside the mod's sandboxed iframe, never in the
 // app. It turns JSX into plain element trees, keeps the hooks a mod registers,
 // answers the host's requests (render a surface, run a command, call a

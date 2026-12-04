@@ -122,7 +122,7 @@ describe("normalizeBaseUrl", () => {
       "https://100.64.0.1",
       "https://[::1]",
       "https://[fd00::1]",
-      "https://convex.codecast.sh",
+      "https://convex.swarm.littlebird.ai",
       "https://db.internal",
     ]) {
       expect(normalizeBaseUrl(url)).toBeNull();

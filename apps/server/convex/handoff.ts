@@ -1,4 +1,4 @@
-// `cast handoff --to <agent>` / the web's "Hand off to…": continue a session's
+// `swarm handoff --to <agent>` / the web's "Hand off to…": continue a session's
 // work in a NEW session on another agent or model, linked both ways.
 //
 // One action does the whole thing, so the CLI (/cli/handoff) and the web (an
@@ -241,7 +241,7 @@ export function fallbackHandoffBrief(input: HandoffBriefInput): string {
 }
 
 // The one access rule for handing a session off: you run it or you own it —
-// the same rule `cast state` uses, since the handoff pins the source's state.
+// the same rule `swarm state` uses, since the handoff pins the source's state.
 async function callerId(ctx: any, apiToken?: string): Promise<Id<"users">> {
   const sessionUserId = ctx.auth ? await getAuthUserId(ctx) : null;
   if (sessionUserId) return sessionUserId;
@@ -521,7 +521,7 @@ export async function applyHandoffLink(
   await ctx.db.patch(source._id, { handed_off_to_conversation_id: child._id });
 
   // The board follows the work: the child joins the task's and the plan's
-  // session lists the way `cast task start` / `cast plan bind` add a session.
+  // session lists the way `swarm task start` / `swarm plan bind` add a session.
   if (source.active_task_id) {
     const task = await ctx.db.get(source.active_task_id);
     if (task) {

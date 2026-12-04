@@ -34,7 +34,7 @@ let notesDir = "";
 
 beforeEach(() => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "vault-cli-"));
-  configDir = path.join(base, ".codecast");
+  configDir = path.join(base, ".swarm");
   notesDir = path.join(base, "notes");
   fs.mkdirSync(notesDir, { recursive: true });
 });
@@ -75,7 +75,7 @@ describe("selectVault", () => {
   test("no vaults registered is a not-found", async () => {
     const err = await failure(() => selectVault(configDir));
     expect(err.exitCode).toBe(VAULT_EXIT.notFound);
-    expect(err.message).toContain("cast files add");
+    expect(err.message).toContain("swarm files add");
   });
 
   test("several vaults and a cwd in none of them is ambiguous, and lists them", async () => {
@@ -527,7 +527,7 @@ describe("pathGlobMatcher", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The reading primitives cast doc and cast vault share
+// The reading primitives swarm doc and swarm vault share
 // ---------------------------------------------------------------------------
 
 describe("resolveLineRange", () => {

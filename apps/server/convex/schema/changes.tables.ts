@@ -8,7 +8,7 @@ const changeReleaseValidator = v.object({
   version: v.optional(v.string()),
   sha: v.string(),
   at: v.number(),
-  // A pushed tag or bump (`release`), or a `cast ship mark` (`deploy`), and the deploy object it recorded (dp-N).
+  // A pushed tag or bump (`release`), or a `swarm ship mark` (`deploy`), and the deploy object it recorded (dp-N).
   kind: v.optional(v.union(v.literal("release"), v.literal("deploy"))),
   deploy: v.optional(v.string()),
 });

@@ -1,4 +1,4 @@
-// Where a run placed on a named machine works (`cast flow run --device`,
+// Where a run placed on a named machine works (`swarm flow run --device`,
 // ct-98920): the whole run (its runner, its worktree, every station) goes to
 // one of the caller's own machines, in that machine's checkout of the same
 // repository. The repository is named by its origin; the target's checkout is
@@ -11,7 +11,7 @@ import { normalizeGitOrigin } from "@swarm/capabilities/capabilityScopes";
 import { compareVersions } from "@swarm/org-templates/orgTemplateManifest";
 import { isDeviceOnline } from "../ccAccountsShared";
 
-/** The first cast whose `workflow run-daemon` fetches a placed run's change (cli workflow/placedChange.ts). An older
+/** The first swarm whose `workflow run-daemon` fetches a placed run's change (cli workflow/placedChange.ts). An older
  *  daemon would run the placed run in its plain checkout, without the change, so it takes none. */
 export const PLACED_RUN_MIN_CLI = "1.1.255";
 
@@ -52,7 +52,7 @@ export function placeRunOnDevice(o: {
   const row = o.devices.find((d) => d.device_id === o.target);
   if (!row)
     return {
-      refusal: `${o.target} is not one of your machines (cast devices ls lists them)`,
+      refusal: `${o.target} is not one of your machines (swarm devices ls lists them)`,
     };
   const name = placeName(row);
   if (!isDeviceOnline(row, o.now))
@@ -68,7 +68,7 @@ export function placeRunOnDevice(o: {
     compareVersions(cli, PLACED_RUN_MIN_CLI) < 0
   ) {
     return {
-      refusal: `${name} runs cast ${cli || "of an unknown version"}, and a run placed there needs ${PLACED_RUN_MIN_CLI} or later: update it (cast update there, or its Update button in Settings), then run this again`,
+      refusal: `${name} runs swarm ${cli || "of an unknown version"}, and a run placed there needs ${PLACED_RUN_MIN_CLI} or later: update it (swarm update there, or its Update button in Settings), then run this again`,
     };
   }
   const origin = o.origin ? normalizeGitOrigin(o.origin) : null;

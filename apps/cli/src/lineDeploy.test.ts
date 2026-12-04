@@ -43,10 +43,10 @@ describe("the deploy path's environment", () => {
       { id: "dp-3", sha: "abc" },
     );
     expect(Object.keys(env).sort()).toEqual([
-      "CAST_DEPLOY_ID",
-      "CAST_DEPLOY_SHA",
       "GH_TOKEN",
       "PATH",
+      "SWARM_DEPLOY_ID",
+      "SWARM_DEPLOY_SHA",
     ]);
   });
 
@@ -127,7 +127,7 @@ describe("a deploy step", () => {
       root: tmp(),
       profile: {
         command: "x",
-        finish: "echo floor $version $CAST_DEPLOY_VERSION",
+        finish: "echo floor $version $SWARM_DEPLOY_VERSION",
       },
       read: live.read,
       post: live.post,
@@ -160,7 +160,7 @@ describe("a deploy step", () => {
       step: "finish",
       deploy: "dp-3",
       root: tmp(),
-      profile: { command: "x", finish: "cast force-update $version" },
+      profile: { command: "x", finish: "swarm force-update $version" },
       read: s.read,
       post: s.post,
       log: () => {},
@@ -206,7 +206,7 @@ describe("a deploy step", () => {
       root: tmp(),
       profile: {
         command:
-          "echo $CAST_DEPLOY_SHA; echo https://github.com/acme/app/actions/runs/42",
+          "echo $SWARM_DEPLOY_SHA; echo https://github.com/acme/app/actions/runs/42",
       },
       read: s.read,
       post: s.post,
@@ -572,12 +572,12 @@ describe("a deploy.toml written for a newer cast", () => {
     );
     expect(entries.map((e) => e.target.name)).toEqual(["production"]);
     expect(deployTargetWarnings(entries)).toEqual([
-      ".codecast/deploy.toml: target production: 'canary' is not a key this cast reads, so it is ignored (a newer cast's step? cast update; a typo? fix it)",
+      ".swarm/deploy.toml: target production: 'canary' is not a key this swarm reads, so it is ignored (a newer cast's step? swarm update; a typo? fix it)",
     ]);
   });
 });
 
-// `cast deploy --sha 3117e08fd` once made dp-2322 of main's head: the request named no sha, and the first step took
+// `swarm deploy --sha 3117e08fd` once made dp-2322 of main's head: the request named no sha, and the first step took
 // origin's head. A deploy that names its sha runs every step on it.
 describe("a deploy pinned to a commit", () => {
   test("every step, CI first, runs on the deploy's own sha, not origin's head", async () => {
@@ -587,7 +587,7 @@ describe("a deploy pinned to a commit", () => {
     });
     const ran: string[] = [];
     const exec = async (cmd: string, env: NodeJS.ProcessEnv) => {
-      ran.push(`${cmd} | ${env.CAST_DEPLOY_SHA}`);
+      ran.push(`${cmd} | ${env.SWARM_DEPLOY_SHA}`);
       return 0;
     };
     const head = () => ({
@@ -601,7 +601,7 @@ describe("a deploy pinned to a commit", () => {
         root: tmp(),
         profile: {
           command: "./send.sh $sha",
-          ci: "cast line deploy ci --sha $sha",
+          ci: "swarm line deploy ci --sha $sha",
         },
         read: s.read,
         post: s.post,
@@ -611,7 +611,7 @@ describe("a deploy pinned to a commit", () => {
       });
     }
     expect(ran).toEqual([
-      "cast line deploy ci --sha '3117e08fd0000000000000000000000000000000' | 3117e08fd0000000000000000000000000000000",
+      "swarm line deploy ci --sha '3117e08fd0000000000000000000000000000000' | 3117e08fd0000000000000000000000000000000",
       "./send.sh '3117e08fd0000000000000000000000000000000' | 3117e08fd0000000000000000000000000000000",
     ]);
     expect(
@@ -622,7 +622,7 @@ describe("a deploy pinned to a commit", () => {
     });
   });
 
-  test("cast deploy --sha asks for that commit; with none, the server sends main's head", () => {
+  test("swarm deploy --sha asks for that commit; with none, the server sends main's head", () => {
     expect(
       releaseRequest(
         "acme/app",
@@ -753,7 +753,7 @@ describe("a release with no --sha", () => {
   });
 });
 
-describe("cast line deploy show", () => {
+describe("swarm line deploy show", () => {
   const base = {
     short_id: "dp-9",
     target: "backend",
@@ -761,7 +761,7 @@ describe("cast line deploy show", () => {
     status: "live",
     live_at: 1,
     trigger: "outside",
-    source: "cast ship mark",
+    source: "swarm ship mark",
     started_by: { name: "Ashot" },
     carries: [],
   };
@@ -797,7 +797,7 @@ describe("cast line deploy show", () => {
   });
 });
 
-describe("cast line deploy targets", () => {
+describe("swarm line deploy targets", () => {
   const NOW = 1_700_000_000_000;
   const queue = {
     known: true,

@@ -14,7 +14,7 @@ describe("the child environment", () => {
       OPENAI_API_KEY: "oa-x",
       CLAUDE_CODE_USE_BEDROCK: "1",
       AWS_PROFILE: "p",
-      CODECAST_SESSION_ID: "jx1",
+      SWARM_SESSION_ID: "jx1",
       CLAUDE_CODE_MAX_OUTPUT_TOKENS: "99",
       KEEP_ME: "yes",
     });
@@ -32,7 +32,7 @@ describe("the child environment", () => {
         "OPENAI_API_KEY",
         "CLAUDE_CODE_USE_BEDROCK",
         "AWS_PROFILE",
-        "CODECAST_SESSION_ID",
+        "SWARM_SESSION_ID",
       ])
         expect(env[k]).toBeUndefined();
       expect(env).toMatchObject({

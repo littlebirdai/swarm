@@ -229,7 +229,7 @@ function peopleTitle(
 }
 
 /** How long a call ran, on every surface that lists it (the web's history
- *  and call page, `cast calls`): `31s` under a minute, `12m`, `1h 14m`, or
+ *  and call page, `swarm calls`): `31s` under a minute, `12m`, `1h 14m`, or
  *  `live` while it has no end. One rule, so a call has one length. */
 export function callLength(
   startedAt: number,

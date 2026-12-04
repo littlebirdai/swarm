@@ -6,7 +6,7 @@ import { closeDomWindow } from "../../test-helpers/domGlobals";
 import { useInboxStore, useTrackedStore } from "../inboxStore";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://codecast.sh",
+  url: "https://swarm.littlebird.ai",
 });
 const restore = replaceGlobals({
   window: dom.window,

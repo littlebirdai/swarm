@@ -67,7 +67,7 @@ function showCard(
 
 const prompt = createUpdatePrompt({
   appKey: "codecast",
-  bakedGeneration: __CODECAST_BUILD__.promptGeneration ?? 0,
+  bakedGeneration: __SWARM_BUILD__.promptGeneration ?? 0,
   show: showCard,
 });
 

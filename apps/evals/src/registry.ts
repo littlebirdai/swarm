@@ -49,7 +49,7 @@ const PHASE1: SurfaceMeta[] = [
 ];
 
 /** The test surface joins only when a test asks for it. */
-export const testMode = (): boolean => process.env.CODECAST_EVALS_TEST === "1";
+export const testMode = (): boolean => process.env.SWARM_EVALS_TEST === "1";
 
 export function surfaces(): SurfaceMeta[] {
   return testMode() ? [...PHASE1, echoMeta] : PHASE1;

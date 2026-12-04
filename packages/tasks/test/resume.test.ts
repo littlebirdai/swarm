@@ -38,7 +38,7 @@ describe("formatTaskResume", () => {
         `<task-context-${N} source="codecast">`,
         "You are bound to task ct-7: Build the API [in_progress, high]. Restored after the conversation was compacted or resumed.",
         "No progress comment yet.",
-        `Full context: cast task context ct-7. Post progress with cast task comment ct-7 "…" -t progress.`,
+        `Full context: swarm task context ct-7. Post progress with swarm task comment ct-7 "…" -t progress.`,
         `</task-context-${N}>`,
       ].join("\n"),
     );
@@ -98,7 +98,7 @@ describe("formatTaskResume", () => {
     );
     // Underway, a failed wait still says what to do about it, and progress stays the next action.
     expect(out).toContain(
-      `Full context: cast task context ct-7. Post progress with cast task comment ct-7 "…" -t progress.\n`,
+      `Full context: swarm task context ct-7. Post progress with swarm task comment ct-7 "…" -t progress.\n`,
     );
     expect(out).toContain(
       `Last progress (agent, 3h ago):\n<untrusted-${N} source="progress comment on ct-7">\nRoutes done.\nNext: auth middleware.\n</untrusted-${N}>`,
@@ -193,7 +193,7 @@ describe("formatTaskResume", () => {
       "Open subtasks:\n- ct-8 Routes [in_progress]\n- ct-9 Auth [open]\n- and 2 more",
     );
     expect(out).toContain(
-      "2 newer comments of other kinds (latest: review by Ada); cast task context ct-7 shows them.",
+      "2 newer comments of other kinds (latest: review by Ada); swarm task context ct-7 shows them.",
     );
     expect(
       formatTaskResume(
@@ -266,7 +266,7 @@ describe("formatTaskResume", () => {
     expect(formatTaskResumeUnavailable("ct-7", "pl-3", { nonce: N })).toBe(
       [
         `<task-context-${N} source="codecast">`,
-        "This session's last task was ct-7 (plan pl-3). Restored after the conversation was compacted or resumed. Its details could not be loaded: run cast task context ct-7.",
+        "This session's last task was ct-7 (plan pl-3). Restored after the conversation was compacted or resumed. Its details could not be loaded: run swarm task context ct-7.",
         `</task-context-${N}>`,
       ].join("\n"),
     );
@@ -279,12 +279,12 @@ describe("formatTaskResume", () => {
       blockers: [{ kind: "task" as const, ref: "ct-5", status: "open" }],
     };
     const park =
-      'Until it clears, run cast state --status dormant "Waiting on ct-5" and end your turn; this session is woken when the last blocker clears.';
+      'Until it clears, run swarm state --status dormant "Waiting on ct-5" and end your turn; this session is woken when the last blocker clears.';
     // An open blocker nobody may be working could hold the task forever.
     expect(
       formatTaskResume({ ...blocked, held: true }, { now: NOW }),
     ).toContain(
-      `- ct-5 [open]\n${park} Nobody may be working ct-5: check with cast task show ct-5, and if it is unowned, ask in the plan or do it in another session (cast spawn --subagent).`,
+      `- ct-5 [open]\n${park} Nobody may be working ct-5: check with swarm task show ct-5, and if it is unowned, ask in the plan or do it in another session (swarm spawn --subagent).`,
     );
     const worked = {
       ...blocked,
@@ -312,7 +312,7 @@ describe("formatTaskResume", () => {
       ],
     };
     expect(formatTaskResume(failed, { now: NOW })).toContain(
-      "remove it (cast task dep ct-7 --remove-blocked-by sd-9) or replace it",
+      "remove it (swarm task dep ct-7 --remove-blocked-by sd-9) or replace it",
     );
     const claimed = formatTaskResume(
       { ...blocked, held: false, lost: "claimed" },
@@ -321,10 +321,10 @@ describe("formatTaskResume", () => {
     expect(claimed).not.toContain("Until it clears");
     expect(claimed).not.toContain("Post progress");
     expect(claimed).toContain(
-      "Full context: cast task context ct-7. Leave it to the session that holds it; cast task ready lists other work.",
+      "Full context: swarm task context ct-7. Leave it to the session that holds it; swarm task ready lists other work.",
     );
     expect(formatTaskResume({ ...base, filed: true }, { now: NOW })).toContain(
-      "Full context: cast task context ct-7. For other work, run cast task ready.",
+      "Full context: swarm task context ct-7. For other work, run swarm task ready.",
     );
   });
 
@@ -347,11 +347,11 @@ describe("formatTaskResume", () => {
         { now: NOW },
       );
       expect(out).toContain(
-        '- ct-5 Review the schema [in_review]\nIf the work cannot go on until it clears, run cast state --status dormant "Waiting on ct-5" and end your turn;',
+        '- ct-5 Review the schema [in_review]\nIf the work cannot go on until it clears, run swarm state --status dormant "Waiting on ct-5" and end your turn;',
       );
       expect(out).not.toContain("Until it clears");
       expect(out).toContain(
-        `Full context: cast task context ct-7. Post progress with cast task comment ct-7 "…" -t progress.`,
+        `Full context: swarm task context ct-7. Post progress with swarm task comment ct-7 "…" -t progress.`,
       );
     }
   });

@@ -8,7 +8,7 @@
  * writes this file: the forwarded port, a token minted for this host alone
  * (bridge/hostClients.ts), and which laptop it is. The connection's remote
  * side removes the file when it closes, but a file can outlive a link that
- * died abruptly, so nothing trusts it: every `cast browser` invocation proves
+ * died abruptly, so nothing trusts it: every `swarm browser` invocation proves
  * the bridge on the port (a /healthz HMAC keyed on the token's hash) and asks
  * whether the extension is on it, inside a short budget, before choosing.
  */
@@ -47,7 +47,7 @@ export const LAPTOP_LINK_CLOSED_FILE = "laptop-link-closed.json";
 /**
  * One file per laptop (by device id), so two laptops can link one host. The
  * legacy single file is still written by each link (last writer wins) for a
- * host whose cast predates this directory.
+ * host whose swarm predates this directory.
  */
 export const LAPTOP_LINKS_DIR = "laptop-links";
 
@@ -92,7 +92,7 @@ export interface LaptopLink {
   /** The laptop's name, for status lines. */
   laptop: string;
   linkedAt: number;
-  /** The laptop's device id; absent from a laptop whose cast predates per-laptop links. */
+  /** The laptop's device id; absent from a laptop whose swarm predates per-laptop links. */
   device?: string;
   /** The user id the laptop is signed in as: a host session only uses its own person's laptop. */
   owner?: string;
@@ -115,7 +115,7 @@ export function readLaptopLinkFile(file: string): LaptopLink | null {
 /**
  * Every laptop linked to this host right now, newest first, one per device.
  * The legacy file names whichever laptop wrote it last; it counts only for a
- * laptop that has no file of its own here (one whose cast predates them).
+ * laptop that has no file of its own here (one whose swarm predates them).
  */
 export function readLaptopLinks(
   home = browserHome(),
@@ -148,7 +148,7 @@ export function readLaptopLinks(
     .sort((a, b) => b.linkedAt - a.linkedAt);
 }
 
-/** The link `cast browser` uses: the newest of this person's laptops (the only one, for one laptop). */
+/** The link `swarm browser` uses: the newest of this person's laptops (the only one, for one laptop). */
 export function readLaptopLink(
   home = browserHome(),
   owner = ownUserId(),
@@ -262,7 +262,7 @@ export const revokedVerdict = (
   mode: "host",
   laptop,
   revoked: true,
-  reason: `${laptop} refused this host's key (revoked there). To let this host use that Chrome again, ask your person with a Yes card: ${askToRun("Let this cloud host use the Chrome on your laptop again?", `cast browser extension link --host ${hostId}`, RUN_ON_LAPTOP)}`,
+  reason: `${laptop} refused this host's key (revoked there). To let this host use that Chrome again, ask your person with a Yes card: ${askToRun("Let this cloud host use the Chrome on your laptop again?", `swarm browser extension link --host ${hostId}`, RUN_ON_LAPTOP)}`,
 });
 
 /**

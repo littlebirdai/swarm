@@ -31,7 +31,7 @@ export const WHISK_APP_ID = "codecast";
 export const WHISK_PROVIDER = "whisk";
 
 /** The codecast page Whisk returns to with its one-time code. Whisk allows
- *  exactly this path on codecast.sh (plus WHISK_APP_RETURN_URLS_CODECAST on
+ *  exactly this path on swarm.littlebird.ai (plus WHISK_APP_RETURN_URLS_CODECAST on
  *  its side for a local or staging codecast). */
 export const WHISK_RETURN_PATH = "/connect/whisk";
 

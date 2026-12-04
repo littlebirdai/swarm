@@ -25,7 +25,7 @@ describe("daemon warm worktree pool wiring", () => {
 
   test("registerWorktreePool only arms repos with a workspace manifest", () => {
     const block = functionBlock(daemon, "registerWorktreePool");
-    expect(block.text).toContain(".codecast/workspace.toml");
+    expect(block.text).toContain(".swarm/workspace.toml");
     expect(block.text).toContain("startPoolMaintainer");
     // One maintainer per repo, whatever the create rate.
     expect(block.text).toContain("worktreePoolMaintainers.has(repoRoot)");

@@ -3,11 +3,11 @@
  * once, the queue a spawn joins when either limit is full, and what happened
  * to an isolated worker's changes when it finished.
  *
- * A subagent spawned with `cast spawn --subagent` takes a slot. The slot is the
+ * A subagent spawned with `swarm spawn --subagent` takes a slot. The slot is the
  * row's own field (`subagent_slot`): "running" while the worker holds it,
  * "queued" while it waits, absent once the worker ends (done, blocked or
  * killed) or for rows the fleet never counted. The limits come from the
- * spawning machine's config (`cast config subagents.per_session 6`) and ride
+ * spawning machine's config (`swarm config subagents.per_session 6`) and ride
  * on each row, so a queued row is judged by the limits it was spawned under.
  *
  * Everything here is pure: the server feeds it rows and acts on the answer,
@@ -17,7 +17,7 @@
 /**
  * No cap unless a person configures one (sd-460): 0 means no limit, and it is
  * the default for both. A configured limit is a positive whole number from
- * `cast config set subagents.per_session N` (or per_machine).
+ * `swarm config set subagents.per_session N` (or per_machine).
  */
 export const SUBAGENT_CAP_DEFAULTS = {
   per_session: 0,

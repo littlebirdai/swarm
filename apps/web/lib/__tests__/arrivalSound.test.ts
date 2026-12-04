@@ -129,7 +129,7 @@ describe("one arrival, one sound", () => {
 
   test("agent tabs create no audio graph until explicitly opted into alert testing", async () => {
     const previous = globalThis.sessionStorage;
-    const values = new Map([["codecast-agent-tab", "1"]]);
+    const values = new Map([["swarm-agent-tab", "1"]]);
     globalThis.sessionStorage = {
       getItem: (key: string) => values.get(key) ?? null,
     } as Storage;
@@ -142,7 +142,7 @@ describe("one arrival, one sound", () => {
       await settle();
       expect(oscStarts).toBe(0);
       expect(bufferStarts).toBe(0);
-      values.set("codecast-agent-alerts", "1");
+      values.set("swarm-agent-alerts", "1");
       soundChatMessage("agent-opted-in");
       await settle();
       expect(sampleStarts).toBe(1);

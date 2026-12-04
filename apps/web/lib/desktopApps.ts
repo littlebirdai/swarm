@@ -51,8 +51,7 @@ export type { DesktopApp };
  */
 export function desktopAppWindow(path?: string): DesktopApp | null {
   if (typeof window === "undefined") return null;
-  let app =
-    window.__CODECAST_ELECTRON__?.appWindow ?? getDesktopWindowRole().app;
+  let app = window.__SWARM_ELECTRON__?.appWindow ?? getDesktopWindowRole().app;
   if (!app && isDetachedTabWindow() && !canOpenDesktopApp()) {
     app = appForRoute(path ?? window.location.pathname);
   }
@@ -117,7 +116,7 @@ export async function openDesktopApp(
   return (await open(app, path ?? null)) === true;
 }
 
-// A navigation the SHELL placed in this window (`codecast-navigate` with
+// A navigation the SHELL placed in this window (`swarm-navigate` with
 // `placed`): it already chose the window, so the rule below must not send
 // the path back. Set for the synchronous span of applying that navigation.
 let placedByShell = false;

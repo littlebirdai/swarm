@@ -5,12 +5,12 @@ import { registerFlowCommands, type FlowDeps } from "./flowCommand";
 import { stationProgress } from "./flowStations";
 import { sessionIdFromEnv } from "./sessionIdentity";
 
-// The change flow's station commands as `cast flow` parses them. The reviewer's
+// The change flow's station commands as `swarm flow` parses them. The reviewer's
 // prompt (templates/change/review.md) has its spawned session run one literal
 // line, with the run's $vars expanded and nothing else: no run, no node.
 
 // The line as change/review.md writes it.
-const REVIEW_MD_LINE = `cast flow review-verdict --verdict changes --head "$pr.json.head_sha" --round "$pr.json.round"`;
+const REVIEW_MD_LINE = `swarm flow review-verdict --verdict changes --head "$pr.json.head_sha" --round "$pr.json.round"`;
 
 function cast(env: NodeJS.ProcessEnv) {
   const posts: Array<{ path: string; body: Record<string, unknown> }> = [];
@@ -22,7 +22,7 @@ function cast(env: NodeJS.ProcessEnv) {
       posts.push({ path, body: structuredClone(body) });
       return { run_id: "run_1", node_id: "review__review", attempt: 1 };
     },
-    // How `cast` names the session it runs inside: from the agent's own environment.
+    // How `swarm` names the session it runs inside: from the agent's own environment.
     callingSession: () => sessionIdFromEnv(env) ?? undefined,
     realCwd: () => process.cwd(),
     readWorkspace: refuse("readWorkspace"),
@@ -30,7 +30,7 @@ function cast(env: NodeJS.ProcessEnv) {
     writeWorkspace: refuse("writeWorkspace"),
     requireFlows: refuse("requireFlows"),
   };
-  const program = new Command("cast").exitOverride();
+  const program = new Command("swarm").exitOverride();
   registerFlowCommands(program, deps);
   return { program, posts };
 }
@@ -43,13 +43,13 @@ function argv(line: string, vars: Record<string, string>): string[] {
   );
   const out = spawnSync(
     "bash",
-    ["-c", `printf '%s\\0' ${expanded.replace(/^cast /, "")}`],
+    ["-c", `printf '%s\\0' ${expanded.replace(/^swarm /, "")}`],
     { encoding: "utf-8" },
   ).stdout;
   return out.split("\0").filter(Boolean);
 }
 
-describe("cast flow review-verdict", () => {
+describe("swarm flow review-verdict", () => {
   test("review.md's literal line, from a spawned reviewer session, records the verdict naming only the session", async () => {
     const head = "c".repeat(40);
     const { program, posts } = cast({
@@ -57,7 +57,7 @@ describe("cast flow review-verdict", () => {
     });
     await program.parseAsync([
       "node",
-      "cast",
+      "swarm",
       ...argv(REVIEW_MD_LINE, {
         "pr.json.head_sha": head,
         "pr.json.round": "r2",
@@ -77,10 +77,10 @@ describe("cast flow review-verdict", () => {
   });
 
   test("--run and --node pass through when a session must name them", async () => {
-    const { program, posts } = cast({ CODECAST_SESSION_ID: "rev-agent-uuid" });
+    const { program, posts } = cast({ SWARM_SESSION_ID: "rev-agent-uuid" });
     await program.parseAsync([
       "node",
-      "cast",
+      "swarm",
       "flow",
       "review-verdict",
       "--verdict",

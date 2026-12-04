@@ -10,7 +10,7 @@ describe("listDescription", () => {
 
   test("only the first paragraph is kept", () => {
     const text =
-      "Your machines and your team's\n\n  cast devices show <device>   one machine\n\nA device is an id prefix.";
+      "Your machines and your team's\n\n  swarm devices show <device>   one machine\n\nA device is an id prefix.";
     expect(listDescription(text)).toBe("Your machines and your team's");
   });
 

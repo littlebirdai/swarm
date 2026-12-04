@@ -7,7 +7,7 @@ import {
 import { freshRunBranch } from "../lineTrialBranch.js";
 import { sweepHostDisk } from "../hostDiskSweep.js";
 import { pruneTree } from "../land/prune.js";
-import { isolateCodecastDir } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "../test-helpers/swarmDir.js";
 import { restoreRunWorktree } from "../workflow/runWorktree.js";
 import { releaseWorkspace } from "../workspace/lifecycle.js";
 import { expect, test } from "bun:test";
@@ -213,13 +213,13 @@ test("a failed workspace install frees the occupancy lock and a later epoch can 
   const isolated = isolateCodecastDir();
   const repo = makeRepo();
   try {
-    const manifest = join(repo, ".codecast", "workspace.toml");
+    const manifest = join(repo, ".swarm", "workspace.toml");
     mkdirSync(dirname(manifest), { recursive: true });
     writeFileSync(manifest, '[setup]\ninstall = ["exit 9"]\n');
     await expect(
       resolveOwnedWorktree(target("workspace", 1, repo, "broken")),
     ).rejects.toThrow();
-    const cwd = join(repo, ".codecast", "worktrees", "broken");
+    const cwd = join(repo, ".swarm", "worktrees", "broken");
     expect(existsSync(cwd)).toBe(false);
     expect(worktreeHeld(cwd)).toBe(false);
     writeFileSync(manifest, '[setup]\ninstall = ["true"]\n');
@@ -331,7 +331,7 @@ test("a retirement blocked by an external Git lock preserves the worktree and it
       cwd: repo,
     });
     const name = "git-locked";
-    const cwd = join(repo, ".codecast", "worktrees", name);
+    const cwd = join(repo, ".swarm", "worktrees", name);
     execFileSync("git", ["worktree", "add", "-q", "--detach", cwd], {
       cwd: repo,
     });

@@ -1,6 +1,6 @@
 // Renders the App Store screenshots: each SHOTS entry (shots.js) composed by
 // frame.html over the app's own screen (raw/<device>-<screen>.png), captured
-// at 2x through this session's cast browser tab over the bridge, the way
+// at 2x through this session's swarm browser tab over the bridge, the way
 // apps/web/scripts/readme-shots.ts captures the README shots.
 //
 //   bun apps/web/scripts/store-shots.ts                 # every shot, iPhone and iPad
@@ -74,11 +74,11 @@ try {
   const session = Object.keys(tabs).find((k) =>
     tabs[k].some((t) => t.url.startsWith(base)),
   );
-  if (!session) throw new Error("no cast browser tab on the frame page");
+  if (!session) throw new Error("no swarm browser tab on the frame page");
   const ep = await bridgeEndpointIfConfigured(session);
   if (!ep)
     throw new Error(
-      "the cast browser bridge is not running: check cast browser extension status",
+      "the swarm browser bridge is not running: check swarm browser extension status",
     );
 
   const conn = await CdpConnection.fromPort(ep);

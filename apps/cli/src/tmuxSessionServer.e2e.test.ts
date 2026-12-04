@@ -18,7 +18,7 @@ const second = `cx-resume-e2e${run}`;
 const shared = `cast-term-e2e${run}`;
 const orphaned = `wf-e2e${run}`;
 // Generous timeouts: these run beside a busy fleet.
-const on = { env: { CODECAST_TMUX_PER_SESSION: "1" }, timeout: 60_000 };
+const on = { env: { SWARM_TMUX_PER_SESSION: "1" }, timeout: 60_000 };
 const slow = { timeout: 60_000 };
 const socketPath = (session: string) =>
   path.join(tmuxSocketDir(), `cast-${session}`);
@@ -54,7 +54,7 @@ describe("one tmux server per agent session", () => {
 
   test("the launchd job that started it is gone, and the server outlived it", () => {
     if (process.platform !== "darwin") return;
-    const label = `sh.codecast.tmux.${own}`;
+    const label = `ai.littlebird.swarm.tmux.${own}`;
     const deadline = Date.now() + 10_000;
     while (
       Date.now() < deadline &&
@@ -84,9 +84,9 @@ describe("one tmux server per agent session", () => {
       "-g",
       "-t",
       own,
-      "CAST_LAUNCHD_LABEL",
+      "SWARM_LAUNCHD_LABEL",
     ]);
-    expect(r.stdout).not.toContain("sh.codecast.tmux.");
+    expect(r.stdout).not.toContain("ai.littlebird.swarm.tmux.");
   });
 
   test("calls naming the session reach its server", () => {
@@ -185,7 +185,7 @@ describe("one tmux server per agent session", () => {
     const plain = `cc-claude-plain${run}`;
     expect(
       tmuxRun(["new-session", "-d", "-s", plain], {
-        env: { CODECAST_TMUX_PER_SESSION: "0" },
+        env: { SWARM_TMUX_PER_SESSION: "0" },
         timeout: 60_000,
       }).status,
     ).toBe(0);

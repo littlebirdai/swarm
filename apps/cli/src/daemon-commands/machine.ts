@@ -110,7 +110,7 @@ export async function handleMachineCommand(
       setTimeout(() => {
         try {
           execSync(
-            "curl -fsSL --proto '=https' --proto-redir '=https' https://codecast.sh/install | sh",
+            "curl -fsSL --proto '=https' --proto-redir '=https' https://swarm.littlebird.ai/install | sh",
             { timeout: 120000, stdio: "ignore" },
           );
           logLifecycle(

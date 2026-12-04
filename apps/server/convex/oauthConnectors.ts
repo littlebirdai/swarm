@@ -154,7 +154,7 @@ function isConnectorId(v: unknown): v is ConnectorId {
  * Connect
  * ========================================================================== */
 
-// api_token is what lets `cast integrations connect linear` reach the same
+// api_token is what lets `swarm integrations connect linear` reach the same
 // flow as the web button (googleOAuth.getConnectUrl and slack.getInstallUrl
 // take it for the same reason). The signed state is identical either way, so
 // the CLI and the browser cannot drift apart on what a callback carries.

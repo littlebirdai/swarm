@@ -6,7 +6,7 @@ import { writeJsonAtomic } from "../../paths";
 // calling, what it created, what it sent. A run starts from a seed (the
 // replay's identity and the ids prod would mint next) and every answered
 // write lands here, so a later call sees it: `task show` on a task the turn
-// created, a comment counted on it, `cast state` printing the pin it set.
+// created, a comment counted on it, `swarm state` printing the pin it set.
 // The file sits in the run dir, so each rep has its own world.
 
 export interface FakeTask {

@@ -44,7 +44,7 @@ describe("kill_session ownership while the session index refreshes", () => {
     let refresh: Promise<void> | undefined;
     const restoreEnv = patchEnv({
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     });
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });

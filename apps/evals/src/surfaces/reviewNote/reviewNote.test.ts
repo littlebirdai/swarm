@@ -44,7 +44,7 @@ describe("the brief", () => {
 
 describe("reading the verdict", () => {
   test("a heredoc note after other commands", () => {
-    const cmd = `git worktree remove --force /tmp/rv && cast task verdict ct-1 approve --note - <<'EOF'\nApprove.\n\nlow a/b.ts:3-4 a gap -> rejected\nEOF\ncast state --status done "Reviewed"`;
+    const cmd = `git worktree remove --force /tmp/rv && swarm task verdict ct-1 approve --note - <<'EOF'\nApprove.\n\nlow a/b.ts:3-4 a gap -> rejected\nEOF\nswarm state --status done "Reviewed"`;
     expect(verdictOfCommand(cmd)).toEqual({
       task: "ct-1",
       verdict: "approve",
@@ -55,13 +55,13 @@ describe("reading the verdict", () => {
   test("a quoted note", () => {
     expect(
       verdictOfCommand(
-        `cast task verdict ct-2 changes --note "Fails \\"x\\"."`,
+        `swarm task verdict ct-2 changes --note "Fails \\"x\\"."`,
       ),
     ).toEqual({ task: "ct-2", verdict: "changes", note: 'Fails "x".' });
   });
 
   test("a note written to a file by a heredoc, then read on stdin", () => {
-    const cmd = `S=/tmp/s; cat > $S/note.md <<'EOF'\nShip it?\n\nBody.\nEOF\nwc -c $S/note.md; cd /r && cast task verdict ct-3 approve --note - < $S/note.md 2>&1 | tail -5`;
+    const cmd = `S=/tmp/s; cat > $S/note.md <<'EOF'\nShip it?\n\nBody.\nEOF\nwc -c $S/note.md; cd /r && swarm task verdict ct-3 approve --note - < $S/note.md 2>&1 | tail -5`;
     expect(verdictOfCommand(cmd)).toEqual({
       task: "ct-3",
       verdict: "approve",
@@ -70,11 +70,11 @@ describe("reading the verdict", () => {
   });
 
   test("no verdict", () => {
-    expect(verdictOfCommand("cast task show ct-1")).toBeNull();
+    expect(verdictOfCommand("swarm task show ct-1")).toBeNull();
   });
 });
 
-test("the card is decide.cast Ship card: the first line of the note asks, the part before --- is its document", () => {
+test("the card is decide.swarm Ship card: the first line of the note asks, the part before --- is its document", () => {
   const card = renderCard(
     { task_title: "X works", branch: "b" },
     "Ship the fix that makes X work?\nX works now.\n---\nnit a.ts:1 y -> rejected",

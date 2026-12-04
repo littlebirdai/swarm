@@ -38,7 +38,7 @@ const profile = (
   prompting: "https://example.com/prompting.md",
   size_budget: 400,
   watch_days: 7,
-  commands: { check: "cast ws check", prove: null, eval: null, ship: null },
+  commands: { check: "swarm ws check", prove: null, eval: null, ship: null },
   caps: { cards: 5 },
   sources: {
     "commands.check": "default",
@@ -52,7 +52,7 @@ const profile = (
     "no ship command: the ship station runs Ship, which opens a pull request and merges only under [line.merge] auto or the line's role's merge grant",
   ],
   warnings: [],
-  file: ".codecast/line.toml",
+  file: ".swarm/line.toml",
   device_id: "mac",
   published_at: 2,
   ...over,
@@ -132,7 +132,7 @@ describe("applyLineEdits", () => {
           source: "sentry",
           kind: "any",
           fingerprint: "s:<x>",
-          runs: "cast trigger tr-1",
+          runs: "swarm trigger tr-1",
         },
       },
     ]);
@@ -141,7 +141,7 @@ describe("applyLineEdits", () => {
       source: "sentry",
       kind: "any",
       fingerprint: "s:<x>",
-      runs: "cast trigger tr-1",
+      runs: "swarm trigger tr-1",
     });
     applyLineEdits(lp, [{ op: "remove_finder", id: "evals" }]);
     expect(lp.finders.map((f) => f.id)).toEqual(["sentry-web"]);
@@ -161,7 +161,7 @@ describe("applyLineEdits", () => {
 
   test("an older row without values reads the defaults", () => {
     expect(lineValue({ finders: [], changed_at: 1 }, "commands.check")).toBe(
-      "cast ws check",
+      "swarm ws check",
     );
     expect(
       lineValue({ finders: [], changed_at: 1 }, "commands.ship"),
@@ -216,7 +216,7 @@ describe("editOutcome", () => {
       editOutcome({
         executed_at: 1,
         error:
-          "/src/app/.codecast/line.toml: [line] size_budget must be a positive integer",
+          "/src/app/.swarm/line.toml: [line] size_budget must be a positive integer",
       }),
     ).toEqual({
       state: "refused",
@@ -237,7 +237,7 @@ describe("editOutcome", () => {
       }),
     ).toMatchObject({
       state: "refused",
-      message: expect.stringMatching(/older cast/),
+      message: expect.stringMatching(/older swarm/),
     });
     expect(
       editOutcome({
@@ -248,7 +248,7 @@ describe("editOutcome", () => {
     ).toMatchObject({
       state: "refused",
       message: expect.stringMatching(
-        /older cast that cannot edit the flow's steps/,
+        /older swarm that cannot edit the flow's steps/,
       ),
     });
     expect(

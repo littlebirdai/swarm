@@ -249,7 +249,7 @@ export async function eligibleTargets(
 }
 
 // ---------------------------------------------------------------------------
-// Sharing (Settings → Claude Accounts pill, `cast accounts share`)
+// Sharing (Settings → Claude Accounts pill, `swarm accounts share`)
 // ---------------------------------------------------------------------------
 
 /**
@@ -416,7 +416,7 @@ export async function performSetAccountDevices(
   return { email, device_ids: next ?? null };
 }
 
-/** `cast accounts devices`: the web writes the same fact through the store's
+/** `swarm accounts devices`: the web writes the same fact through the store's
  *  setAccountDevices dispatch. */
 export const setAccountDevices = mutation({
   args: {
@@ -440,7 +440,7 @@ async function deleteShare(ctx: any, share: Share) {
   await ctx.db.delete(share._id);
 }
 
-/** `cast accounts share`: the web writes the same fact through the store's
+/** `swarm accounts share`: the web writes the same fact through the store's
  *  setAccountShares dispatch. */
 export const setAccountShares = mutation({
   args: {

@@ -11,7 +11,8 @@ export type StoryMedia =
   | { kind: "canvas"; block: string };
 
 const IMAGE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
-const PAGE = /^\s*(https?:\/\/(?:www\.)?codecast\.sh\/a\/([\w-]+)\S*)\s*$/gm;
+const PAGE =
+  /^\s*(https?:\/\/(?:www\.)?swarm\.littlebird\.ai\/a\/([\w-]+)\S*)\s*$/gm;
 const CANVAS = /```cast-canvas\n[\s\S]*?\n```/g;
 
 /** The story's media in article order. */

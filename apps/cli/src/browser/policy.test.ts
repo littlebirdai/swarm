@@ -218,7 +218,7 @@ describe("loading from disk", () => {
   let restoreEnv: (() => void) | undefined;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-policy-"));
-    restoreEnv = patchEnv({ CODECAST_DIR: path.join(dir, "codecast-home") });
+    restoreEnv = patchEnv({ SWARM_DIR: path.join(dir, "swarm-home") });
   });
   afterEach(() => {
     restoreEnv?.();
@@ -227,8 +227,8 @@ describe("loading from disk", () => {
   });
 
   const writeManifest = (root: string, body: string) => {
-    fs.mkdirSync(path.join(root, ".codecast"), { recursive: true });
-    fs.writeFileSync(path.join(root, ".codecast", "workspace.toml"), body);
+    fs.mkdirSync(path.join(root, ".swarm"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".swarm", "workspace.toml"), body);
   };
 
   test("nothing configured anywhere → null policy", () => {
@@ -240,7 +240,7 @@ describe("loading from disk", () => {
     const sub = path.join(dir, "packages", "web");
     fs.mkdirSync(sub, { recursive: true });
     expect(findManifestFile(sub)).toBe(
-      path.join(dir, ".codecast", "workspace.toml"),
+      path.join(dir, ".swarm", "workspace.toml"),
     );
     const policy = loadSitePolicy(sub)!;
     expect(policy.sources).toHaveLength(1);
@@ -255,14 +255,14 @@ describe("loading from disk", () => {
 
   test("global browser_allow in config.json is a source, unioned with the project", () => {
     writeManifest(dir, `[browser]\nallow = ["github.com"]\n`);
-    fs.mkdirSync(process.env.CODECAST_DIR!, { recursive: true });
+    fs.mkdirSync(process.env.SWARM_DIR!, { recursive: true });
     fs.writeFileSync(
-      path.join(process.env.CODECAST_DIR!, "config.json"),
-      JSON.stringify({ browser_allow: ["codecast.sh"] }),
+      path.join(process.env.SWARM_DIR!, "config.json"),
+      JSON.stringify({ browser_allow: ["swarm.littlebird.ai"] }),
     );
     const policy = loadSitePolicy(dir)!;
     expect(policy.sources).toHaveLength(2);
-    expect(checkUrl(policy, "https://codecast.sh").allowed).toBe(true);
+    expect(checkUrl(policy, "https://swarm.littlebird.ai").allowed).toBe(true);
     expect(checkUrl(policy, "https://github.com").allowed).toBe(true);
   });
 
@@ -274,9 +274,9 @@ describe("loading from disk", () => {
   });
 
   test("a malformed global browser_allow blocks rather than vanishing", () => {
-    fs.mkdirSync(process.env.CODECAST_DIR!, { recursive: true });
+    fs.mkdirSync(process.env.SWARM_DIR!, { recursive: true });
     fs.writeFileSync(
-      path.join(process.env.CODECAST_DIR!, "config.json"),
+      path.join(process.env.SWARM_DIR!, "config.json"),
       JSON.stringify({ browser_allow: "github.com" }),
     );
     const policy = loadSitePolicy(dir)!;
@@ -288,23 +288,27 @@ describe("loading from disk", () => {
   // applies, from a cwd that is not a project.
   test("loadMachinePolicy: null without browser_allow, the config source with it, an error entry when malformed", () => {
     expect(loadMachinePolicy()).toBeNull();
-    fs.mkdirSync(process.env.CODECAST_DIR!, { recursive: true });
-    const configFile = path.join(process.env.CODECAST_DIR!, "config.json");
+    fs.mkdirSync(process.env.SWARM_DIR!, { recursive: true });
+    const configFile = path.join(process.env.SWARM_DIR!, "config.json");
     fs.writeFileSync(configFile, JSON.stringify({ auth_token: "x" }));
     expect(loadMachinePolicy()).toBeNull();
     fs.writeFileSync(
       configFile,
-      JSON.stringify({ browser_allow: ["codecast.sh"] }),
+      JSON.stringify({ browser_allow: ["swarm.littlebird.ai"] }),
     );
     expect(loadMachinePolicy()).toEqual({
       sources: [
-        { file: configFile, key: "browser_allow", patterns: ["codecast.sh"] },
+        {
+          file: configFile,
+          key: "browser_allow",
+          patterns: ["swarm.littlebird.ai"],
+        },
       ],
       errors: [],
     });
     fs.writeFileSync(
       configFile,
-      JSON.stringify({ browser_allow: "codecast.sh" }),
+      JSON.stringify({ browser_allow: "swarm.littlebird.ai" }),
     );
     expect(loadMachinePolicy()).toEqual({
       sources: [],
@@ -318,8 +322,8 @@ describe("loading from disk", () => {
   });
 
   test("loadMachinePolicy: a torn config.json keeps the list last read whole (none stays none)", () => {
-    fs.mkdirSync(process.env.CODECAST_DIR!, { recursive: true });
-    const configFile = path.join(process.env.CODECAST_DIR!, "config.json");
+    fs.mkdirSync(process.env.SWARM_DIR!, { recursive: true });
+    const configFile = path.join(process.env.SWARM_DIR!, "config.json");
     fs.writeFileSync(configFile, JSON.stringify({ auth_token: "x" }));
     expect(loadMachinePolicy()).toBeNull();
     fs.writeFileSync(configFile, '{"auth_tok');
@@ -329,22 +333,24 @@ describe("loading from disk", () => {
     );
     fs.writeFileSync(
       configFile,
-      JSON.stringify({ browser_allow: ["codecast.sh"] }),
+      JSON.stringify({ browser_allow: ["swarm.littlebird.ai"] }),
     );
-    expect(loadMachinePolicy()!.sources[0]!.patterns).toEqual(["codecast.sh"]);
+    expect(loadMachinePolicy()!.sources[0]!.patterns).toEqual([
+      "swarm.littlebird.ai",
+    ]);
     fs.writeFileSync(configFile, '{"browser_al');
     const torn = loadMachinePolicy()!;
     expect(torn.errors).toEqual([]);
-    expect(checkUrl(torn, "https://codecast.sh/x").allowed).toBe(true);
+    expect(checkUrl(torn, "https://swarm.littlebird.ai/x").allowed).toBe(true);
     expect(checkUrl(torn, "https://example.com").allowed).toBe(false);
   });
 
   test("loadMachinePolicy never walks up for a project manifest; loadSitePolicy still unions manifest first, machine second", () => {
     writeManifest(dir, `[browser]\nallow = ["github.com"]\n`);
-    fs.mkdirSync(process.env.CODECAST_DIR!, { recursive: true });
+    fs.mkdirSync(process.env.SWARM_DIR!, { recursive: true });
     fs.writeFileSync(
-      path.join(process.env.CODECAST_DIR!, "config.json"),
-      JSON.stringify({ browser_allow: ["codecast.sh"] }),
+      path.join(process.env.SWARM_DIR!, "config.json"),
+      JSON.stringify({ browser_allow: ["swarm.littlebird.ai"] }),
     );
     const prevCwd = process.cwd();
     process.chdir(dir);

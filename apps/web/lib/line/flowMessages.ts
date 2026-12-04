@@ -7,12 +7,12 @@ export function runThroughMessage(flow: {
   slug: string;
   label: string;
 }): string {
-  return `Run your change through the ${flow.label} flow: \`cast flow run ${flow.slug} --title "<what your change does>"\`. It takes every file this session changed here, so when you changed files that are not part of this change, name the ones that are with --only (check with --dry-run). When it ends, tell me where it stopped or that it passed.`;
+  return `Run your change through the ${flow.label} flow: \`swarm flow run ${flow.slug} --title "<what your change does>"\`. It takes every file this session changed here, so when you changed files that are not part of this change, name the ones that are with --only (check with --dry-run). When it ends, tell me where it stopped or that it passed.`;
 }
 
 /** What the session that ran a workflow is asked: make its shape a flow of the pool, its prompts free of this one task. */
 export function addToFlowsMessage(name: string, runId: string): string {
-  return `Add the ${name} workflow you ran (${runId}) to the pool of flows: \`cast flow import ${runId}\`. It starts as your draft. Make it general (its name, step names, description and prompts say what it does for any change, not this one task), then \`cast flow publish\` it. Tell me what the flow does and when to use it.`;
+  return `Add the ${name} workflow you ran (${runId}) to the pool of flows: \`swarm flow import ${runId}\`. It starts as your draft. Make it general (its name, step names, description and prompts say what it does for any change, not this one task), then \`swarm flow publish\` it. Tell me what the flow does and when to use it.`;
 }
 
 /** Whether a message is a Ship press: the session asked to run its change through a flow. */
@@ -20,7 +20,7 @@ export function isRunThroughPress(raw: string): boolean {
   const t = raw.trimStart();
   return (
     t.startsWith("Run your change through the ") &&
-    t.includes("`cast flow run ")
+    t.includes("`swarm flow run ")
   );
 }
 
@@ -29,8 +29,8 @@ export function isFlowPressMessage(raw: string): boolean {
   const t = raw.trimStart();
   return (
     (t.startsWith("Run your change through the ") &&
-      t.includes("`cast flow run ")) ||
-    (t.startsWith("Add the ") && t.includes("`cast flow import "))
+      t.includes("`swarm flow run ")) ||
+    (t.startsWith("Add the ") && t.includes("`swarm flow import "))
   );
 }
 

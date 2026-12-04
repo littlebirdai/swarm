@@ -24,7 +24,7 @@ export type FeedCandidate = {
   // A subagent conversation has no human author at all — every user-role turn
   // in it is a prompt its parent agent wrote through the Agent tool.
   //
-  // A machine-started conversation (`cast spawn` from another session, a
+  // A machine-started conversation (`swarm spawn` from another session, a
   // scheduled run) has exactly ONE agent-written turn, the seed prompt that
   // created it; everything after it can still be typed by a person, so the
   // merge resolves that one message id instead of hiding the conversation.

@@ -19,7 +19,7 @@ const run = Math.random().toString(36).slice(2, 8);
 const names = [0, 1, 2, 3].map((i) => `cc-claude-inv${run}${i}`);
 const rawTmux = (args: string[]) =>
   spawnSync("tmux", args, { stdio: "ignore", env: process.env }).status;
-const off = { env: { CODECAST_FLEET_INVENTORY: "0" } };
+const off = { env: { SWARM_FLEET_INVENTORY: "0" } };
 const STAMP = [
   "list-sessions",
   "-F",

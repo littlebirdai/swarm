@@ -132,7 +132,7 @@ export function GoalWhy({
  *  track here means against the target; the owner's word stands in the head
  *  so the two can disagree visibly. Drawn only for a goal that has a number,
  *  or while one is being written. A role reports the value with
- *  `cast initiative report`. */
+ *  `swarm initiative report`. */
 export function GoalMeasures({
   goal,
   all,
@@ -227,7 +227,7 @@ export function GoalMeasures({
               <p
                 className="text-meta"
                 style={{ color: DIM }}
-                title={`An agent reports it with: cast initiative report ${goal.short_id} ${readings[0].key}=<value> --source <link>`}
+                title={`An agent reports it with: swarm initiative report ${goal.short_id} ${readings[0].key}=<value> --source <link>`}
                 data-initiative-no-reading
               >
                 No reading yet. Ask its owner for the first one.

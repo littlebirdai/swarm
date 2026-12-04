@@ -1,4 +1,4 @@
-// `cast mdm`: what an organization's device management decides on this
+// `swarm mdm`: what an organization's device management decides on this
 // machine, and enrolling it into the team its profile names. The policy itself
 // is resolved by config/managedPolicy.ts; this is the report and the
 // enrollment request. index.ts registers the command, because enrolling ends
@@ -126,7 +126,7 @@ export function formatMdmStatus(s: MdmStatus): string {
   return lines.join("\n");
 }
 
-/** What `cast mdm enroll` should do next on this machine. */
+/** What `swarm mdm enroll` should do next on this machine. */
 export type EnrollStep =
   | { kind: "unmanaged" }
   | { kind: "invalid_token" }

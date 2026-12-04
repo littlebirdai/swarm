@@ -1,6 +1,6 @@
 // End-to-end check of the live artifact foundation: a person in the browser
-// (this session's cast browser tab on the dev server) and an agent session
-// (the `cast board` CLI, signed as this session) edit the same board at once.
+// (this session's swarm browser tab on the dev server) and an agent session
+// (the `swarm board` CLI, signed as this session) edit the same board at once.
 //
 //   bun apps/web/scripts/live-artifacts-e2e.ts [--base http://localhost:3201] [--shots dir]
 //

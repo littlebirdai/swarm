@@ -1,6 +1,6 @@
 // A machine whose device id moved (Migration Assistant, a disk clone, a host
 // on new hardware) still holds a token bound to the old id. These run the real
-// reader in real child processes against a scratch CODECAST_DIR and a fake
+// reader in real child processes against a scratch SWARM_DIR and a fake
 // Convex that binds tokens the way the server does, so the machine key
 // rotation, the device id, the encryption and the lock are all the shipped
 // code paths.
@@ -82,12 +82,12 @@ import * as fs from "node:fs";
 const { bearerFromStored, storedFromBearer, pendingDeviceTokenHeal } = await import(${JSON.stringify(`${SRC}/bearerToken.ts`)});
 const { deviceId } = await import(${JSON.stringify(`${SRC}/remote/device.ts`)});
 const { encryptToken } = await import(${JSON.stringify(`${SRC}/tokenEncryption.ts`)});
-const file = process.env.CODECAST_DIR + "/config.json";
+const file = process.env.SWARM_DIR + "/config.json";
 const [mode, arg] = process.argv.slice(2);
 const out = { device: deviceId() };
 try {
   if (mode === "login") {
-    // What cast auth writes: the raw minted secret, through the one writer.
+    // What swarm auth writes: the raw minted secret, through the one writer.
     fs.writeFileSync(file, JSON.stringify({ user_id: "u1", convex_url: process.env.FAKE_CONVEX, auth_token: storedFromBearer(arg) }));
   } else if (mode === "legacy") {
     // What 1.1.154 wrote for a bound token: the secret alone, encrypted.
@@ -98,7 +98,7 @@ try {
     cfg.auth_token = storedFromBearer(arg);
     fs.writeFileSync(file, JSON.stringify(cfg));
   } else {
-    // The daemon's and an ordinary cast command's config load: the ones that heal.
+    // The daemon's and an ordinary swarm command's config load: the ones that heal.
     out.bearer = bearerFromStored(JSON.parse(fs.readFileSync(file, "utf-8")).auth_token, { heal: true });
     await pendingDeviceTokenHeal();
   }
@@ -117,7 +117,7 @@ async function cast(
   const proc = Bun.spawn(["bun", script, mode, arg], {
     env: {
       ...process.env,
-      CODECAST_DIR: dir,
+      SWARM_DIR: dir,
       FAKE_CONVEX: `http://127.0.0.1:${server.port}`,
     },
     stdout: "pipe",
@@ -244,15 +244,15 @@ describe("a bound token on a machine whose device id moved", () => {
     expect(mints).toBe(1);
   }, 30_000);
 
-  it("fails with a clear cast auth message when the server will not take the token, and never retries", async () => {
+  it("fails with a clear swarm auth message when the server will not take the token, and never retries", async () => {
     await cast("legacy", OLD);
     refuseAll = true;
     migrate();
 
     await cast("read");
     const next = await cast("read");
-    expect(next.error).toContain("cast auth");
-    expect((await cast("read")).error).toContain("cast auth");
+    expect(next.error).toContain("swarm auth");
+    expect((await cast("read")).error).toContain("swarm auth");
     expect(mints).toBe(0);
   }, 30_000);
 });
@@ -266,7 +266,7 @@ describe("a heal never holds a process up", () => {
 
     const started = Date.now();
     const proc = Bun.spawn(["bun", `${SRC}/index.ts`, "stable-context"], {
-      env: { ...process.env, CODECAST_DIR: dir },
+      env: { ...process.env, SWARM_DIR: dir },
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",

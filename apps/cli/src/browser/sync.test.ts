@@ -1,5 +1,5 @@
 /**
- * `cast browser sync` on the cloud host: what leaves the host (an origin, a
+ * `swarm browser sync` on the cloud host: what leaves the host (an origin, a
  * live port, never a URL), what is refused before any request, and how the
  * laptop's answer is read. On a laptop the body is the old local carry.
  */
@@ -66,7 +66,7 @@ function harness(
       },
     }),
     deviceId: () => "box-device",
-    env: { CODECAST_CONVERSATION_ID: "conv_1" },
+    env: { SWARM_CONVERSATION_ID: "conv_1" },
     sleep: async () => {
       calls.order.push("sleep");
     },
@@ -94,7 +94,7 @@ describe("on the cloud host", () => {
   test("no url and no --all: usage line, exit 1, no request", async () => {
     const h = harness();
     expect(await runBrowserSync(undefined, opts, h.deps)).toBe(1);
-    expect(h.err[0]).toContain("cast browser sync <site>");
+    expect(h.err[0]).toContain("swarm browser sync <site>");
     expect(h.calls.mutations).toEqual([]);
   });
   test("a URL with a path and query sends only its origin, the live port, the conversation and --via", async () => {

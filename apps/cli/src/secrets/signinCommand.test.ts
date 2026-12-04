@@ -14,7 +14,7 @@ describe("--from-chrome", () => {
     const person = () => false;
     expect(
       chromeReadRefusal({ CLAUDE_CODE_SESSION_ID: "abc" }, person),
-    ).toContain("cast decide");
+    ).toContain("swarm decide");
     expect(chromeReadRefusal({ CODEX_THREAD_ID: "t" }, person)).not.toBeNull();
     expect(chromeReadRefusal({}, person)).toBeNull();
     // An agent that cleared its session variables is still under its agent process.
@@ -23,7 +23,7 @@ describe("--from-chrome", () => {
     expect(
       sessionIdFromEnv({
         CLAUDE_CODE_SESSION_ID: "abc",
-        CODECAST_SESSION_ID: "x",
+        SWARM_SESSION_ID: "x",
         ...NO_SESSION_ENV,
       }),
     ).toBeNull();
@@ -50,7 +50,7 @@ describe("--from-chrome", () => {
     expect(ask.question).toContain("for you");
     expect(chromeSigninAsk("suno.com", {}, true).on).toBe("laptop");
     expect(chromeSigninAsk("suno.com", { team: "t1" }, false).command).toBe(
-      "cast vault save-signin suno.com --from-chrome --team t1",
+      "swarm vault save-signin suno.com --from-chrome --team t1",
     );
   });
 

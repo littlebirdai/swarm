@@ -10,7 +10,7 @@ const serverId = (seed: string) => seed.padEnd(32, "0").slice(0, 32);
 const CHANNEL = serverId("chan1");
 const ME = serverId("userme");
 const THEM = serverId("userthem");
-const URL = "https://codecast.sh/conversation/abc";
+const URL = "https://swarm.littlebird.ai/conversation/abc";
 
 function currentPick(): PalettePick {
   const pick = useInboxStore.getState().palette.pick;
@@ -75,7 +75,7 @@ describe("openForwardToChat", () => {
       },
     } as any);
     openForwardToChat({
-      url: `https://codecast.sh/conversation/${id}`,
+      url: `https://swarm.littlebird.ai/conversation/${id}`,
       label: "session",
     });
     expect(currentPick().preview?.title).toBe("Polish the chat send dialog");
@@ -99,7 +99,7 @@ describe("openForwardToChat", () => {
       },
     } as any);
     openForwardToChat({
-      url: `https://codecast.sh/conversation/jx7test#msg-${messageId}`,
+      url: `https://swarm.littlebird.ai/conversation/jx7test#msg-${messageId}`,
       label: "message",
     });
     expect(currentPick().preview?.title).toBe("Chat polish");
@@ -107,7 +107,7 @@ describe("openForwardToChat", () => {
   });
 
   it("carries an excerpt for public share links without changing the sent message", () => {
-    const url = "https://codecast.sh/share/message/share-token";
+    const url = "https://swarm.littlebird.ai/share/message/share-token";
     openForwardToChat({
       url,
       label: "messages",

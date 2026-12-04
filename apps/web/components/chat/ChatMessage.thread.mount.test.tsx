@@ -9,7 +9,7 @@ import type { ChatMessageView } from "./chatTypes";
 test("a broadcast reply opens its root's thread", async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM('<div id="root"></div>', {
-    url: "https://local.codecast.sh/chat/c1",
+    url: "https://local.swarm.littlebird.ai/chat/c1",
   });
   const restore = replaceGlobals({
     window: dom.window,

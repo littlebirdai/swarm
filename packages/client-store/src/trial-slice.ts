@@ -4,7 +4,7 @@
 // name (convex/dispatch.ts trialAnswer), which hands it to the paused run. A
 // failed run's rerun rides trialRerun the same way, and a paused run that can
 // take no answer is asked again through trialReask. An answer from a tab a
-// cast browser session drives is an agent's, so it rides as a stand-in
+// swarm browser session drives is an agent's, so it rides as a stand-in
 // (the action's result carries `agent`) and never reads as the person's verdict.
 import { getStoreRuntime } from "./store-runtime";
 import { action } from "./mutative-middleware";

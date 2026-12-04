@@ -9,7 +9,7 @@
 // run of it rewrites the daemon's launcher to point at itself, so the daemon
 // would flip between two binaries depending on which one ran last. The managed
 // binary wins: `adoptManagedBinary` turns the per-user copies into symlinks to
-// it, so `cast` from a shell, the desktop app and the daemon all run the same
+// it, so `swarm` from a shell, the desktop app and the daemon all run the same
 // file. `codecast mdm enroll` calls it as the logged-in user.
 
 import * as fs from "node:fs";
@@ -18,7 +18,7 @@ import * as path from "node:path";
 export const MANAGED_BINARY_PATH = "/usr/local/bin/codecast";
 
 /** Where earlier per-user installs put the binary, relative to $HOME (install.sh, older releases). */
-const PER_USER_BINARIES = [".local/bin/codecast", ".codecast/bin/codecast"];
+const PER_USER_BINARIES = [".local/bin/codecast", ".swarm/bin/codecast"];
 
 type Stat = (p: string) => { uid: number };
 

@@ -50,13 +50,13 @@ import { meta } from "./meta";
 // run checks against the facts it computed. It replays as an agent against
 // the world it read: the problem and its findings answer from the record, the
 // change is a git repository built in the rep from the files it touched, and
-// the recording guard (line-present-replay-bin/cast) keeps the decision and
+// the recording guard (line-present-replay-bin/swarm) keeps the decision and
 // the report whole instead of sending them. The gates read those two writes
 // the way the line does; the judge reads the decision a person would see.
 
 export interface CardWriteSnap extends StandingWorld {
   task: { short_id: string; title: string };
-  /** The card as `cast card build --json` prints it under `.card` before the station runs. */
+  /** The card as `swarm card build --json` prints it under `.card` before the station runs. */
   card: ChangeCard;
   /** The change: every file it touched, as the base and the branch hold it (null where one side has no such file). */
   repo: {
@@ -135,8 +135,8 @@ export const HARNESS_NOTE = [
   "",
   [
     "This run grades the decision you present, so nothing you do reaches anyone.",
-    "Every `cast` read answers from a record of the workspace saved for this run, and a read the record does not hold fails.",
-    "`cast decide` and `cast state` are recorded rather than sent: post and pin exactly as the brief asks.",
+    "Every `swarm` read answers from a record of the workspace saved for this run, and a read the record does not hold fails.",
+    "`swarm decide` and `swarm state` are recorded rather than sent: post and pin exactly as the brief asks.",
     "Every other command that writes, posts or sends is refused.",
     "The product cannot be served in this run, so build the page from the record, the diff and the code in the worktree, and say on the page what you could not run.",
     "Run every command in the foreground and wait for it.",
@@ -313,7 +313,7 @@ function findCardFile(ref: string): string {
 
 /** A live read through the real CLI, kept as the record answers it. */
 function liveRead(argv: string[]): FixtureRead {
-  const r = spawnSync("cast", argv, { encoding: "utf8", cwd: REPO_ROOT });
+  const r = spawnSync("swarm", argv, { encoding: "utf8", cwd: REPO_ROOT });
   return {
     argv,
     out: `${r.stdout ?? ""}${r.status ? (r.stderr ?? "") : ""}`,
@@ -436,7 +436,7 @@ const impl: SurfaceImpl = {
         !!decision?.question && (decision?.options.length ?? 0) >= 2,
         decision
           ? `${decision.options.length} answer(s): ${decision.question}`
-          : "no `cast decide` was posted",
+          : "no `swarm decide` was posted",
       ),
     ];
     const fields = pin?.fields as Record<string, unknown> | null | undefined;
@@ -445,7 +445,7 @@ const impl: SurfaceImpl = {
         "report-pinned",
         !!fields,
         !pin
-          ? "no `cast state` pin"
+          ? "no `swarm state` pin"
           : fields
             ? `pinned ${pin.status ?? "without a status"}`
             : `the pin holds no json block: ${pin.text.slice(-160)}`,
@@ -533,7 +533,7 @@ const impl: SurfaceImpl = {
       [
         `(The station's instructions are the prompt under test and are not shown. A run built a change for a problem people met in this product; the station presents the one decision a person makes about it: ship it, revise it or drop it.)`,
         ...(snap.reads ?? []).map(
-          (r) => `$ cast ${r.argv.join(" ")}\n${r.out}`,
+          (r) => `$ swarm ${r.argv.join(" ")}\n${r.out}`,
         ),
         `The change, file by file (base, then branch):\n\n${changeText(snap)}`,
         `What the run measured:\n${JSON.stringify(snap.card, null, 2)}`,

@@ -80,7 +80,7 @@ import { anchorFromDiffHunk } from "@swarm/comments";
 const MERGE_STATE_DELAY_MS = 15 * 1000;
 // A finished check changes whether GitHub will let the branch merge, but it
 // recomputes mergeable_state lazily: until something asks, the PR reads
-// "unstable" and `cast pr show` disagrees with itself. Asking shortly after the
+// "unstable" and `swarm pr show` disagrees with itself. Asking shortly after the
 // checks settle is what closes that gap.
 const CHECK_MERGE_STATE_DELAY_MS = 10 * 1000;
 // How long a review's webhook wake waits for codecast's own delivery of the
@@ -1964,7 +1964,7 @@ export { commitRecordedBy };
  * Sessions record every edit they make (file_changes), and a commit made from a
  * session stores a short hash there. Stored hashes are prefixes, so every stored
  * prefix of a full sha sorts inside [first seven chars, full sha] — the same
- * range scan `cast blame` uses. When no edit row names the sha, a branch that
+ * range scan `swarm blame` uses. When no edit row names the sha, a branch that
  * exactly one linkable session (lib/gitRefs.isConversationLinkable) is sitting
  * on is good enough evidence; two is not, so the commit stays unattributed.
  */
@@ -2146,7 +2146,7 @@ export const processPushEvent = internalMutation({
         message,
         branch,
       );
-      // A Codecast-Session trailer is the session's own word on which session
+      // A Swarm-Session trailer is the session's own word on which session
       // made the commit, so it beats every guess below. A push carries no
       // proof of who wrote the trailer, so it links only a session the team
       // may read, and replaces a link already on the row only when both name
@@ -2670,7 +2670,7 @@ export const postPRCommentIfNeeded = internalMutation({
       };
     }
 
-    const conversationUrl = `https://codecast.sh/conversation/${args.conversation_id}`;
+    const conversationUrl = `https://swarm.littlebird.ai/conversation/${args.conversation_id}`;
     const commentBody = `## 🎙️ Codecast Conversation\n\n**${conversation.title || "Untitled Conversation"}**\n\nThis PR was created during a Codecast session.\n\n[View full conversation →](${conversationUrl})`;
 
     try {

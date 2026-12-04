@@ -116,7 +116,7 @@ describe("denylist", () => {
     ".netrc",
     ".npmrc",
     ".pgpass",
-    ".codecast/config.json",
+    ".swarm/config.json",
     ".cursor/extensions/ext/package.json",
     ".cursor/projects/p/t.txt",
     ".cursor/cli-config.json",
@@ -158,7 +158,7 @@ describe("denylist", () => {
       ".aws",
       ".gnupg",
       ".kube",
-      ".codecast",
+      ".swarm",
       ".claude.json",
       ".codex/auth.json",
     ])
@@ -168,7 +168,7 @@ describe("denylist", () => {
 });
 
 describe("collectMirrorFiles", () => {
-  test("every present source is collected with its kind; denied and codecast-owned paths never are, even when included", async () => {
+  test("every present source is collected with its kind; denied and swarm-owned paths never are, even when included", async () => {
     write(".claude/CLAUDE.md", "# me\n");
     write(".claude/settings.json", "{}");
     write(".claude/settings.local.json", "{}");
@@ -176,7 +176,7 @@ describe("collectMirrorFiles", () => {
     write(".claude/agents/mine.md", "agent");
     write(".claude/agents/implementer.md", "owned");
     write(".claude/skills/mine/SKILL.md", "skill");
-    write(".claude/skills/codecast-orchestrate/SKILL.md", "owned");
+    write(".claude/skills/swarm-orchestrate/SKILL.md", "owned");
     write(".claude/commands/c.md", "cmd");
     write(".claude/prompts/p.md", "prompt");
     write(".claude/output-styles/o.md", "style");
@@ -222,7 +222,7 @@ describe("collectMirrorFiles", () => {
     write(".config/opencode/agent/a.md", "a");
     write(".config/opencode/command/c.md", "c");
     write(".config/opencode/plugins/mine.js", "js");
-    write(".config/opencode/plugins/codecast-stable.js", "owned");
+    write(".config/opencode/plugins/swarm-stable.js", "owned");
     write(".cursor/rules/mine.mdc", "rule");
     write(".cursor/rules/codecast.mdc", "owned");
     write(".cursor/skills/c/SKILL.md", "c");
@@ -239,11 +239,11 @@ describe("collectMirrorFiles", () => {
     write(".config/gh/hosts.yml", "SECRET");
     write(".ssh/id_ed25519", "SECRET");
     write(".aws/credentials", "SECRET");
-    write(".codecast/config.json", "SECRET");
+    write(".swarm/config.json", "SECRET");
     write(".netrc", "SECRET");
     const inv = await collect({
       cloud_mirror_include:
-        ".ssh,.claude/.credentials.json,.claude.json,.codecast,.netrc,.codex/auth.json",
+        ".ssh,.claude/.credentials.json,.claude.json,.swarm,.netrc,.codex/auth.json",
     });
     const byPath = new Map(inv.entries.map((e) => [e.path, e]));
     const expectKinds: Record<string, MirrorKind> = {
@@ -300,7 +300,7 @@ describe("collectMirrorFiles", () => {
     }
     for (const p of [
       ".claude/agents/implementer.md",
-      ".claude/skills/codecast-orchestrate/SKILL.md",
+      ".claude/skills/swarm-orchestrate/SKILL.md",
       ".claude/hooks/stable-feed.sh",
       ".claude/hooks/thread-state.sh",
       ".claude/.credentials.json",
@@ -312,11 +312,11 @@ describe("collectMirrorFiles", () => {
       ".codex/sessions/a.jsonl",
       ".grok/sessions/a",
       ".gemini/oauth_creds.json",
-      ".config/opencode/plugins/codecast-stable.js",
+      ".config/opencode/plugins/swarm-stable.js",
       ".config/gh/hosts.yml",
       ".ssh/id_ed25519",
       ".aws/credentials",
-      ".codecast/config.json",
+      ".swarm/config.json",
       ".netrc",
       ".cursor/rules/codecast.mdc",
       ".cursor/extensions/ext/package.json",
@@ -336,8 +336,8 @@ describe("collectMirrorFiles", () => {
       ]),
     );
     expect(inv.skipped.find((s) => s.path === ".ssh")?.reason).toBe("denied");
-    // .codecast is codecast-owned rather than merely denied: not shipped, not reported as a user mistake.
-    expect(shipped.some((p) => p.startsWith(".codecast/"))).toBe(false);
+    // .swarm is swarm-owned rather than merely denied: not shipped, not reported as a user mistake.
+    expect(shipped.some((p) => p.startsWith(".swarm/"))).toBe(false);
     // Every source path in the table is exercised by this fixture or is an alternate spelling.
     const alternates = new Set([".opencode"]);
     for (const src of MIRROR_SOURCES) {
@@ -428,7 +428,7 @@ describe("collectMirrorFiles", () => {
       `#!/bin/sh\n${"#".repeat(1024 * 1024)}\n`,
       0o755,
     );
-    write(".local/bin/cast", "#!/bin/sh\nexec codecast\n", 0o755);
+    write(".local/bin/swarm", "#!/bin/sh\nexec codecast\n", 0o755);
     write(".local/bin/gh", '#!/bin/sh\nexec /opt/gh "$@"\n', 0o755);
     write(".local/bin/claude", "#!/bin/sh\nexec claude-real\n", 0o755);
     write(
@@ -467,7 +467,7 @@ describe("collectMirrorFiles", () => {
     );
     expect(reasons[".local/bin/elf-tool"]).toBe("native binary");
     expect(reasons[".local/bin/macho-tool"]).toBe("native binary");
-    expect(reasons[".local/bin/cast"]).toBe("denied");
+    expect(reasons[".local/bin/swarm"]).toBe("denied");
     expect(reasons[".local/bin/gh"]).toBe("denied");
     expect(reasons[".local/bin/claude"]).toBe("denied");
     expect(reasons[".local/bin/uv-tool"]).toBe("not a portable text script");

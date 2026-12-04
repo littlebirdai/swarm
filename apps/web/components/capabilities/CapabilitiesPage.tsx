@@ -251,7 +251,7 @@ function CapabilitiesContent() {
               {loading ? (
                 <RowSkeleton />
               ) : devices.length === 0 ? (
-                <Empty text="No machines yet. Run cast start on a machine to see what its agents have." />
+                <Empty text="No machines yet. Run swarm start on a machine to see what its agents have." />
               ) : visible.length === 0 ? (
                 <Empty
                   text={

@@ -41,7 +41,7 @@ export default function SettingsScreen() {
   const meter = usePlanMeter();
   const mail = useLaneMailAbilities();
   const vaultAsks = useSecrets().filter((r) => r.status === "requested").length;
-  // The route is cast for the same reason the inbox's pushes are: expo's
+  // The route is swarm for the same reason the inbox's pushes are: expo's
   // typed-route union only regenerates when Metro runs.
   const open = (section: string) =>
     router.push(`/settings/${section}` as never);

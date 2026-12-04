@@ -58,7 +58,7 @@ export interface LaunchChromeOptions {
 export class ChromeNotFoundError extends Error {
   constructor(probed: string[]) {
     super(
-      `Could not find a Chromium binary. Set CODECAST_CHROMIUM env var, or install Chrome/Chromium. Tried: ${probed.join(", ")}`,
+      `Could not find a Chromium binary. Set SWARM_CHROMIUM env var, or install Chrome/Chromium. Tried: ${probed.join(", ")}`,
     );
     this.name = "ChromeNotFoundError";
   }
@@ -110,7 +110,7 @@ const CFT_RETRY_MS = 6 * 60 * 60 * 1000;
 
 /** Where codecast keeps its own Chrome for Testing, one directory per version. */
 export function chromeForTestingDir(home: string = os.homedir()): string {
-  return path.join(home, ".codecast", "chrome-for-testing");
+  return path.join(home, ".swarm", "chrome-for-testing");
 }
 
 /** A Chrome app bundle's major version, from its Info.plist; 0 when unreadable. */
@@ -147,7 +147,7 @@ function bundleMajor(binary: string): number {
  * background download of the current stable one whenever none is installed or
  * it is a major version behind the human's Chrome; until the first download
  * lands, the human's Chrome is used and stderr says so. An explicit
- * CODECAST_CHROMIUM or CHROME_PATH still wins. Not for a headless `cast
+ * SWARM_CHROMIUM or CHROME_PATH still wins. Not for a headless `swarm
  * browser`: its profile is cloned from the human's Chrome, whose cookies are
  * sealed with Google Chrome's keychain key, which Chrome for Testing cannot
  * open, and it empties the cookie store on its first start.
@@ -161,7 +161,7 @@ export function automationChromeBinary(
 ): string | null {
   if (
     (opts.platform ?? process.platform) !== "darwin" ||
-    process.env.CODECAST_CHROMIUM ||
+    process.env.SWARM_CHROMIUM ||
     process.env.CHROME_PATH
   )
     return findChromeBinary();
@@ -241,7 +241,7 @@ ls | grep '^[0-9]' | sort -t. -k1,1nr -k2,2nr -k3,3nr -k4,4nr | tail -n +3 | whi
 /** Probe list (in priority order). Exported for error reporting. */
 export function chromeBinaryProbes(): string[] {
   const probes: string[] = [];
-  for (const env of [process.env.CODECAST_CHROMIUM, process.env.CHROME_PATH])
+  for (const env of [process.env.SWARM_CHROMIUM, process.env.CHROME_PATH])
     if (env) probes.push(env);
   // macOS app bundles
   probes.push("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");

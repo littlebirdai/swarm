@@ -174,7 +174,7 @@ describe("a refused send", () => {
     const body = "a long\nmulti-line brief";
     await expect(
       program.parseAsync(["send", "jx7c6zk", body], { from: "user" }),
-    ).rejects.toThrow("cast send --wake jx7c6zk - < /tmp/held/jx7c6zk-1.txt");
+    ).rejects.toThrow("swarm send --wake jx7c6zk - < /tmp/held/jx7c6zk-1.txt");
     expect(held).toEqual([{ target: "jx7c6zk", body }]);
   });
 
@@ -193,7 +193,7 @@ describe("a refused send", () => {
         from: "user",
       }),
     ).rejects.toThrow(
-      "cast send --wake --done jx7c6zk - < /tmp/held/jx7c6zk-2.txt",
+      "swarm send --wake --done jx7c6zk - < /tmp/held/jx7c6zk-2.txt",
     );
   });
 

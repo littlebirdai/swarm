@@ -297,7 +297,7 @@ export const SessionCard = memo(function SessionCard({
     (s) => sessionPullRequestsSig(s as any, cardId),
     // The project it works in, as one short string.
     (s) => workProjectSig(s as any, cardId),
-    // Modern only: a pending `cast decide` on this session, so the card in
+    // Modern only: a pending `swarm decide` on this session, so the card in
     // Decisions says Needs you. Constant (false) in Classic and Minimal.
     (s) =>
       modern && !hosted ? awaitingOkIds(s.sessionDecisions).has(cardId) : false,

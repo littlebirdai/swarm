@@ -1,4 +1,4 @@
-// `cast task ls` lists a workspace. The CLI sends its working directory on
+// `swarm task ls` lists a workspace. The CLI sends its working directory on
 // every call, and that path only picks the workspace (a directory mapping);
 // it never narrows the rows. Paths are per machine: a task filed from
 // /Users/ashot/src/codecast and one filed from /home/ubuntu/src/codecast sit
@@ -157,7 +157,7 @@ test("a listing run from one checkout shows the team's tasks filed from any chec
   ]);
 });
 
-// `cast task ready --claim` and the claim frontier hand a session work to
+// `swarm task ready --claim` and the claim frontier hand a session work to
 // take, so the ready frontier stays in the checkout it runs from: a session in
 // one repo never claims a task filed from another.
 test("a ready listing stays in this checkout and leaves out another repo's task", async () => {

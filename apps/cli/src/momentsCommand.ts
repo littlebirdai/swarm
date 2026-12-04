@@ -1,13 +1,13 @@
-// `cast line moments` and `cast line budget` (docs/architecture/
+// `swarm line moments` and `swarm line budget` (docs/architecture/
 // learning-loop.md LL7, LL8, LL10): a repo's extractors and judges published
 // from the machine that runs them, the moments they made, and the team's
 // monthly model budget that judging and grouping draw from.
 //
-//   cast line moments publish --source <name> [--dry-run] [--json]
-//   cast line moments ls [--source <name>] [--json]
-//   cast line moments show <mo-N> [--body] [--json]
-//   cast line moments extract        (one pass of what the daemon does)
-//   cast line budget [--set <usd>] [--json]
+//   swarm line moments publish --source <name> [--dry-run] [--json]
+//   swarm line moments ls [--source <name>] [--json]
+//   swarm line moments show <mo-N> [--body] [--json]
+//   swarm line moments extract        (one pass of what the daemon does)
+//   swarm line budget [--set <usd>] [--json]
 import fs from "node:fs";
 import path from "node:path";
 import { Option, type Command } from "commander";
@@ -49,7 +49,7 @@ async function repoRoot(cwd: string): Promise<string> {
     return String(stdout).trim();
   } catch {
     fail(
-      "Run from inside the product's repository: its extractors and judges live in .codecast/",
+      "Run from inside the product's repository: its extractors and judges live in .swarm/",
     );
   }
 }
@@ -276,7 +276,7 @@ export function registerMomentsCommands(
   moments
     .command("publish")
     .description(
-      "Publish this repo's .codecast/moments extractors and .codecast/judges judges for a source; this machine runs the extractors",
+      "Publish this repo's .swarm/moments extractors and .swarm/judges judges for a source; this machine runs the extractors",
     )
     .requiredOption(
       "--source <name>",
@@ -286,7 +286,7 @@ export function registerMomentsCommands(
     .option("--json", "Machine-readable output")
     .action(
       async (options: { source: string; dryRun?: boolean; json?: boolean }) => {
-        const root = await repoRoot(process.env.CODECAST_CWD || process.cwd());
+        const root = await repoRoot(process.env.SWARM_CWD || process.cwd());
         const set = await readPublishSet(root, options.source);
         if (options.dryRun) {
           if (options.json)
@@ -464,7 +464,7 @@ export function registerMomentsCommands(
           console.log(
             f.stale
               ? fmt.warning(
-                  `${line}; ${f.stale_moments.length} moment${f.stale_moments.length === 1 ? "" : "s"} to read again: cast line moments retry --again $(cast line moments ls --source ${f.source} --stale)`,
+                  `${line}; ${f.stale_moments.length} moment${f.stale_moments.length === 1 ? "" : "s"} to read again: swarm line moments retry --again $(swarm line moments ls --source ${f.source} --stale)`,
                 )
               : line,
           );

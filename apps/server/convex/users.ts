@@ -1254,7 +1254,7 @@ export const reportCommandResult = mutation({
       await stampStartedWorktree(ctx, command.args, args.result);
     if (command.command === "resume_session" && !args.error)
       await settleLateResume(ctx, command);
-    // A `cast decide --run` the machine could not take fails its card and tells the session.
+    // A `swarm decide --run` the machine could not take fails its card and tells the session.
     if (command.command === "run_cast" && args.error) {
       const decision_id = (() => {
         try {
@@ -2581,7 +2581,7 @@ export const getUserProfileFeed = query({
     team_id: v.optional(v.id("teams")),
     // Deployed web bundles (and the remote-URL Electron shell) outlive convex
     // deploys by days — accept the pre-pagination {limit} shape and answer it
-    // with the pre-pagination array return. The export is cast below so the
+    // with the pre-pagination array return. The export is swarm below so the
     // generated types only advertise the paginated signature.
     paginationOpts: v.optional(paginationOptsValidator),
     limit: v.optional(v.number()),
@@ -2603,7 +2603,7 @@ export const getUserProfileFeed = query({
 
     // Messages are the spine of the feed: the per-send log (user_sends), so
     // "Typed" here means what the Typed chart and the Prompts page count, with
-    // restart notices, trigger briefs, spawned briefs and cast sends already
+    // restart notices, trigger briefs, spawned briefs and swarm sends already
     // left out. Paging the log (one row per send, newest first) keeps every
     // "load more" page full. The activity overlay (tasks/docs/commits) rides
     // the first page only, so it sits at the top without re-fetching.
@@ -2844,7 +2844,7 @@ export const unlinkGitHub = mutation({
 
 export const updateSyncSettings = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     sync_mode: v.optional(v.union(v.literal("all"), v.literal("selected"))),
     sync_projects: v.optional(v.array(v.string())),
@@ -3379,7 +3379,7 @@ export const backfillDirectoryTeamMappingConversations = internalMutation({
 });
 
 // The one write behind every "share this directory with a team" control
-// (web settings, the team setup flows, `cast teams map`). A mapping shares
+// (web settings, the team setup flows, `swarm teams map`). A mapping shares
 // every session in the directory, past included, unless `include_past` is
 // false: then the mapping is stamped with a share start and sessions that
 // began before it stay private (privacy.ts mappingCoversStart). Changing the
@@ -3596,7 +3596,7 @@ export async function upsertDirectoryMapping(
 
 export const updateDirectoryTeamMapping = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefix: v.string(),
     team_id: v.optional(v.id("teams")),
@@ -3627,7 +3627,7 @@ export const updateDirectoryTeamMapping = mutation({
 
 export const removeDirectoryTeamMapping = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefix: v.string(),
     delete_conversations: v.optional(v.boolean()),
@@ -3860,7 +3860,7 @@ export async function listConversationsForPathInternal(
 
 export const listConversationsForPath = query({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     // Every checkout of the repository under review; the rows merge, newest first.
     path_prefixes: v.array(v.string()),
@@ -3920,7 +3920,7 @@ function summarizeNothing(): PathShareSummary {
 // settings page shows how many older sessions a live mapping keeps private.
 export const shareImpactForPaths = query({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefixes: v.array(v.string()),
     since: v.optional(v.number()),
@@ -3994,7 +3994,7 @@ export const shareImpactForPaths = query({
 
 export const deleteConversationsForPath = mutation({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     path_prefix: v.string(),
   },
@@ -4009,7 +4009,7 @@ export const deleteConversationsForPath = mutation({
 
 export const getRecentProjectsWithGitInfo = query({
   args: {
-    // A CLI caller (cast sharing) presents its token; the web signs in.
+    // A CLI caller (swarm sharing) presents its token; the web signs in.
     api_token: v.optional(v.string()),
     limit: v.optional(v.number()),
   },

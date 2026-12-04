@@ -90,7 +90,7 @@ export function registerHashedAssets(app: Hono, distDir: string) {
 //
 // The origin has to say so out loud. Serving these with no Cache-Control at all
 // is not neutral: Cloudflare then applies its own four-hour browser TTL and
-// caches the file at the edge. That is how codecast.sh kept serving a worker
+// caches the file at the edge. That is how swarm.littlebird.ai kept serving a worker
 // precaching the previous day's bundle for 95 minutes after a healthy deploy
 // (2026-09-06) — the HTML had already moved to the new chunk, so only clients
 // that had never installed the worker got the new build.

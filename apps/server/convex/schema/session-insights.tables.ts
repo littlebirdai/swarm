@@ -17,7 +17,7 @@ export const sessionPatternTables = {
     tags: v.optional(v.array(v.string())),
     // The repository the decision governs ("owner/name", getRepoKeyFromRemote)
     // and the paths in it, repo-relative files or directories ending in "/".
-    // `cast decisions --touching` matches a diff against these, so a reviewer
+    // `swarm decisions --touching` matches a diff against these, so a reviewer
     // finds the decisions a change could break.
     repo: v.optional(v.string()),
     files: v.optional(v.array(v.string())),
@@ -25,7 +25,7 @@ export const sessionPatternTables = {
     // nothing; it stays for the history.
     superseded_by: v.optional(v.id("decisions")),
     // "automatic" when consolidated from a session insight (projectMemory.ts);
-    // absent when a person or agent recorded it with `cast decisions add`.
+    // absent when a person or agent recorded it with `swarm decisions add`.
     source: v.optional(v.literal("automatic")),
     created_at: v.number(),
     updated_at: v.number(),
@@ -248,9 +248,9 @@ export const sessionInsightTables = {
 export const projectMemoryTables = {
   // An explicit decision an agent hands to its human: one question, real
   // options, and enough context to choose without opening the session. Written
-  // by `cast decide`; consumed by the web decision queue. The web answers
+  // by `swarm decide`; consumed by the web decision queue. The web answers
   // client-side through the normal message send pipeline; a server-side answer
-  // (`cast decide answer`, a role under a grant, a stack auto default) delivers
+  // (`swarm decide answer`, a role under a grant, a stack auto default) delivers
   // through finalizeAnswer in sessionDecisions.ts.
   //
   // W2 (docs/architecture/decisions-as-documents.md D1): a decision is a

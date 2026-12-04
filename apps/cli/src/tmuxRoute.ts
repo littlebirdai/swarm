@@ -34,7 +34,7 @@ import {
 export const SESSION_SOCKET_PREFIX = TMUX_SESSION_SOCKET_PREFIX;
 
 /** Names of the tmux sessions agents run in (resumeCommand.ts MANAGED_TMUX_PREFIXES, plus workflow, task and wrapper panes). */
-const AGENT_SESSION_RE = /^(cc|cx|cu|gm|oc|pi|wf|ct|codecast)-[\w-]+$/;
+const AGENT_SESSION_RE = /^(cc|cx|cu|gm|oc|pi|wf|ct|swarm|codecast)-[\w-]+$/;
 
 export function tmuxSocketDir(env: NodeJS.ProcessEnv = process.env): string {
   return path.join(
@@ -75,8 +75,7 @@ let enabledCache: { at: number; value: boolean } | null = null;
 export function perSessionServersEnabled(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (env.CODECAST_TMUX_PER_SESSION)
-    return env.CODECAST_TMUX_PER_SESSION === "1";
+  if (env.SWARM_TMUX_PER_SESSION) return env.SWARM_TMUX_PER_SESSION === "1";
   if (process.platform !== "darwin") return false;
   const now = Date.now();
   if (!enabledCache || now - enabledCache.at > 10_000) {

@@ -22,7 +22,7 @@ export const meta: SurfaceMeta = {
     "packages/org/src/orgProposal.ts",
     "apps/cli/src/orgInitRun.ts",
     "apps/cli/src/orgInit.ts",
-    "apps/cli/scripts/prompt-dry-run-bin/cast",
+    "apps/cli/scripts/prompt-dry-run-bin/swarm",
     "apps/cli/scripts/prompt-dry-run-bin/git",
   ),
   reps: { check: 8, smoke: 3 },

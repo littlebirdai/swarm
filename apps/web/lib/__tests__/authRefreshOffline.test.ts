@@ -1,6 +1,6 @@
 // ct-74162: a token refresh that cannot reach Convex must not strand the app.
 //
-// The failing `POST convex.codecast.sh/api/action` ("no response", "Failed to
+// The failing `POST convex.swarm.littlebird.ai/api/action` ("no response", "Failed to
 // fetch" in 1-207 ms) is Convex Auth's refresh of the access token. When the
 // server rejects the current token, Convex's AuthenticationManager stops the
 // websocket and asks the auth provider for a fresh token. If that request

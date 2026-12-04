@@ -1,4 +1,4 @@
-// `cast switch` — stay on this session and change the agent or model.
+// `swarm switch` — stay on this session and change the agent or model.
 //
 // Default is in-place: the conversation id does not change, a divider lands in
 // the thread, and the live process is reconstituted as the new agent when the
@@ -91,7 +91,7 @@ export function registerSwitchCommand(
           options.effort === undefined
         ) {
           console.error(
-            "Nothing to switch: pass --agent <name>, --model <name> and/or --effort <level> (e.g. cast switch --model opus)",
+            "Nothing to switch: pass --agent <name>, --model <name> and/or --effort <level> (e.g. swarm switch --model opus)",
           );
           process.exit(1);
         }

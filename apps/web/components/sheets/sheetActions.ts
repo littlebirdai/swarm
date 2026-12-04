@@ -632,7 +632,7 @@ export function writeSheetClipboard(
   // The system clipboard keeps only text and HTML (Chrome drops custom types), so the HTML carries the copy's id.
   e.clipboardData.setData(
     "text/html",
-    `<table data-codecast-clip="${id}">${grid.map((r) => `<tr>${r.map((v) => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`).join("")}</table>`,
+    `<table data-swarm-clip="${id}">${grid.map((r) => `<tr>${r.map((v) => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`).join("")}</table>`,
   );
   // Our own payload names the copy, so a paste knows it came from here (and whether it is a move).
   e.clipboardData.setData(CLIP_MIME, JSON.stringify({ id, doc: docId }));
@@ -663,7 +663,7 @@ export function pasteSheetClipboard(e: React.ClipboardEvent, c: SheetCtx) {
   // Our own copy, recognized by its id (custom type, else the HTML), else by being exactly the text we put there.
   const htmlId = e.clipboardData
     .getData("text/html")
-    .match(/data-codecast-clip="([a-z0-9]+)"/)?.[1];
+    .match(/data-swarm-clip="([a-z0-9]+)"/)?.[1];
   if (
     !mine &&
     lastClip &&

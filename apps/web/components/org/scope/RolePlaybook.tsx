@@ -1,6 +1,6 @@
 // A role's playbook on its Overview (docs/architecture/org-staffing.md S38):
 // what the role has learned, read from the same sections of its brief that
-// `cast brief` and the wake frame read (rolePlaybook.ts), so the page never
+// `swarm brief` and the wake frame read (rolePlaybook.ts), so the page never
 // shows a second copy. How the role wakes is read off its trigger, not its
 // words. Pure: the brief's narrative and the routine in, markup out.
 import { useMemo } from "react";

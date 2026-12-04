@@ -1,7 +1,7 @@
 // What we show a person when GitHub refuses.
 //
 // GitHub puts the useful sentence in two different places, and the one that
-// matters most to `cast pr review` is the buried one: approving your own pull
+// matters most to `swarm pr review` is the buried one: approving your own pull
 // request answers "Unprocessable Entity" at the top level, with the real
 // reason inside errors[]. Showing the top-level message there tells the caller
 // nothing about what they did wrong.
@@ -78,7 +78,7 @@ describe("GitHub's own words", () => {
 });
 
 // The other half of showing GitHub's words: an error thrown inside an action
-// arrives at its caller wrapped in Convex's own reporting. `cast pr review`
+// arrives at its caller wrapped in Convex's own reporting. `swarm pr review`
 // has to strip that back off, or a refusal reads as a crash.
 describe("unwrapping an action's error", () => {
   test("the stack frame and the Uncaught prefix come off", () => {

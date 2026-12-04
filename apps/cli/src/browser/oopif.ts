@@ -5,7 +5,7 @@
  * reachable only through a child session of the tab: Accessibility, DOM and
  * Input sent on the tab's session never see inside it. Auto-attach (flat
  * sessions) lists those children, on the human's Chrome through the bridge
- * (bridge/frameSessions.ts) and on a Chrome cast launched alike.
+ * (bridge/frameSessions.ts) and on a Chrome swarm launched alike.
  *
  * Refs. A snapshot ref is a backendNodeId, and node ids are per renderer, so
  * one inside a frame could collide with one in the page. A ref inside a frame

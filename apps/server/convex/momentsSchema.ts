@@ -94,7 +94,7 @@ export const momentsTables = {
     blocks: v.optional(v.number()),
     error: v.optional(v.string()),
     judged_at: v.optional(v.number()),
-    /** The bulk start that opened it (`cast line reviews start --batch`), carried to its agent reviews. */
+    /** The bulk start that opened it (`swarm line reviews start --batch`), carried to its agent reviews. */
     batch: v.optional(v.string()),
     /** Lines a pending re-read was scoped to (`retry --again --lines`): the next judging grades all, files and lets go only these. */
     rejudge_lines: v.optional(v.array(v.string())),
@@ -120,7 +120,7 @@ export const momentsTables = {
     .index("by_short_id", ["short_id"]),
 
   // LL7. A product's extractor for one moment kind, as its repo published it:
-  // .codecast/moments/<kind>.ts, run on the publishing machine.
+  // .swarm/moments/<kind>.ts, run on the publishing machine.
   moment_extractors: defineTable({
     workspace: v.string(),
     source_id: v.id("event_sources"),
@@ -139,7 +139,7 @@ export const momentsTables = {
     .index("by_source_kind", ["source_id", "kind"])
     .index("by_device", ["device_id"]),
 
-  // LL8. A codecast judge as its repo published it: .codecast/judges/<name>.md.
+  // LL8. A codecast judge as its repo published it: .swarm/judges/<name>.md.
   judges: defineTable({
     workspace: v.string(),
     team_id: v.optional(v.id("teams")),

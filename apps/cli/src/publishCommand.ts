@@ -1,4 +1,4 @@
-// Pure helpers for `cast publish` — split from index.ts so they're testable
+// Pure helpers for `swarm publish` — split from index.ts so they're testable
 // (index.ts runs program.parse() on import). The command action itself lives in
 // index.ts alongside the other commands; it delegates the non-IO logic here.
 
@@ -240,7 +240,7 @@ export function bundleSizeError(
   return `Bundle is ${formatBytes(total)} — the limit is ${formatBytes(maxBytes)} total. Biggest files:\n${listing}`;
 }
 
-// ── `cast publish ls` table ──────────────────────────────────────────────────
+// ── `swarm publish ls` table ──────────────────────────────────────────────────
 
 export interface ArtifactLsRow {
   slug: string;
@@ -281,13 +281,13 @@ function truncate(text: string, max: number): string {
   return text.length <= max ? text : text.slice(0, max - 1) + "…";
 }
 
-/** Plain-text table for `cast publish ls` (no ANSI — callers may colorize). */
+/** Plain-text table for `swarm publish ls` (no ANSI — callers may colorize). */
 export function formatArtifactTable(
   rows: ArtifactLsRow[],
   now: number = Date.now(),
 ): string[] {
   if (!rows.length)
-    return ["No published pages. Publish one with: cast publish <file.html>"];
+    return ["No published pages. Publish one with: swarm publish <file.html>"];
   const cells = rows.map((r) => [
     r.slug,
     truncate(r.title, 32),

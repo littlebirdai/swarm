@@ -1,5 +1,5 @@
 import os
-HOME_DIR = os.path.join(os.environ.get("CODECAST_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
+HOME_DIR = os.path.join(os.environ.get("SWARM_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
 import json,sys,random,collections
 def mw_p(a,b,iters=20000,seed=0):
     # one-sided: P(b > a) by permutation of the rank-sum (Mann-Whitney U)

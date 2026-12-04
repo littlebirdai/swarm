@@ -1,4 +1,4 @@
-// `cast events` (external-data.md X3, X10): the lines, the watch loop, and
+// `swarm events` (external-data.md X3, X10): the lines, the watch loop, and
 // what each verb posts.
 import { describe, expect, test } from "bun:test";
 import {
@@ -108,7 +108,7 @@ describe("lines", () => {
     );
     expect(text).toContain("TypeError: x is undefined");
     expect(text).toContain("at f (a.ts:3)");
-    expect(text).toContain("cast replay ls --source web");
+    expect(text).toContain("swarm replay ls --source web");
   });
 
   test("a group's messages and stacks read inside one fence under the untrusted-data line", () => {
@@ -221,7 +221,7 @@ describe("the watch loop", () => {
   });
 });
 
-describe("cast events on the wire", () => {
+describe("swarm events on the wire", () => {
   const h = useCliHarness(
     "events",
     async () => (await import("./eventsCommand.js")).registerEventsCommand,
@@ -337,7 +337,7 @@ describe("cast events on the wire", () => {
       body: { group: "eg-99" },
     });
     expect(h.out()).toContain(
-      "No group eg-99 that you can see. Find it with: cast events groups",
+      "No group eg-99 that you can see. Find it with: swarm events groups",
     );
   });
 
@@ -345,15 +345,15 @@ describe("cast events on the wire", () => {
     h.answer = (path) =>
       path === "/cli/sources/list"
         ? [
-            { name: "codecast-posthog", provider: "posthog" },
-            { name: "codecast-web", provider: "sdk" },
+            { name: "swarm-posthog", provider: "posthog" },
+            { name: "swarm-web", provider: "sdk" },
           ]
         : new Response(JSON.stringify({ error: "Source PostHog not found" }), {
             status: 404,
           });
     await expect(h.run("ls", "--source", "PostHog")).rejects.toThrow(/exit 1/);
     expect(h.out()).toContain(
-      "Source PostHog not found. Sources in this workspace: codecast-posthog (posthog), codecast-web (sdk).",
+      "Source PostHog not found. Sources in this workspace: swarm-posthog (posthog), swarm-web (sdk).",
     );
   });
 

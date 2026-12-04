@@ -1,5 +1,5 @@
 /**
- * One budget per `cast browser` verb: when it runs out the verb names the
+ * One budget per `swarm browser` verb: when it runs out the verb names the
  * stage it was stuck in and exits 124, instead of agents wrapping every call
  * in `timeout` and reading a bare exit status.
  */
@@ -19,10 +19,10 @@ afterEach(() => disarmVerbDeadline());
 describe("deadlineSeconds", () => {
   test("the flag wins over the environment, which wins over the default", () => {
     expect(deadlineSeconds(undefined, {})).toBe(DEFAULT_DEADLINE_S);
-    expect(deadlineSeconds(undefined, { CAST_BROWSER_DEADLINE: "30" })).toBe(
+    expect(deadlineSeconds(undefined, { SWARM_BROWSER_DEADLINE: "30" })).toBe(
       30,
     );
-    expect(deadlineSeconds("200", { CAST_BROWSER_DEADLINE: "30" })).toBe(200);
+    expect(deadlineSeconds("200", { SWARM_BROWSER_DEADLINE: "30" })).toBe(200);
     expect(deadlineSeconds("0", {})).toBe(0);
     expect(deadlineSeconds("abc", {})).toBeNull();
   });
@@ -54,9 +54,9 @@ describe("armVerbDeadline", () => {
     }
     expect(code).toBe(124);
     expect(lines[0]).toContain(
-      "cast browser open gave up after 0.05s while connecting to the human's Chrome through the extension",
+      "swarm browser open gave up after 0.05s while connecting to the human's Chrome through the extension",
     );
-    expect(lines[1]).toContain("cast browser extension status");
+    expect(lines[1]).toContain("swarm browser extension status");
   });
 });
 

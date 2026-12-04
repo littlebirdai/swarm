@@ -279,7 +279,7 @@ export const orgChangeTables = {
     // while `at` is later than the row's last revision; an amend makes the
     // row answerable again.
     reply: v.optional(orgChangeReplyValidator),
-    // The author's answer to a question on this change (`cast org revise
+    // The author's answer to a question on this change (`swarm org revise
     // --answer`). The card shows it under the person's words it came after.
     answer: v.optional(v.object({ text: v.string(), at: v.number() })),
   }).index("by_proposal", ["proposal_id", "seq"]),

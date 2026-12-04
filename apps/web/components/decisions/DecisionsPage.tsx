@@ -32,7 +32,7 @@ import { modernButton } from "../ui/modernLook";
 const routeOf = (d: SessionDecisionItem) => `/decisions/${d.short_id ?? d._id}`;
 
 /** How passing, escalating, areas and the thread work, as people meet them (a published page). */
-const GUIDE_URL = "https://codecast.sh/a/uwp726v59XIX";
+const GUIDE_URL = "https://swarm.littlebird.ai/a/uwp726v59XIX";
 
 /** A decision whole, beside the list: a flow's in the flows' reader, any other as its document. */
 export function DecisionPeek({

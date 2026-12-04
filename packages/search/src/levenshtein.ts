@@ -1,6 +1,6 @@
 // Edit distance between two strings: the fewest single-character inserts,
 // deletes and substitutions that turn one into the other. Typo recovery uses
-// it in more than one place (`cast <unknown>` suggestions in the CLI, the sim
+// it in more than one place (`swarm <unknown>` suggestions in the CLI, the sim
 // backend's "did you mean" for an unknown function name), so it lives here.
 export function levenshtein(a: string, b: string): number {
   if (a === b) return 0;

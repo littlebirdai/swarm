@@ -222,7 +222,7 @@ export const MACHINES_SHOTS: Shot[] = [
       { wait: "[data-composer-field]" },
       { click: "[data-composer-field]" },
       { type: "/cast-" },
-      { wait: "[role=listbox]", text: "cast-second-opinion" },
+      { wait: "[role=listbox]", text: "swarm-second-opinion" },
       { sleep: 800 },
     ],
     // The conversation pane's box: the menu is a portal, but a clip takes whatever is painted there.

@@ -1,5 +1,5 @@
 /**
- * `cast resume` runs the agent in the foreground on THIS machine, so the
+ * `swarm resume` runs the agent in the foreground on THIS machine, so the
  * conversation must be owned by this machine too. The server routes every
  * message and restart sent from the web to `owner_device_id`, and the daemon on
  * any other machine refuses to deliver (the single-owner guard). A resume that
@@ -50,7 +50,7 @@ export async function adoptConversationForResume(
   return { kind: "adopted", from: owner };
 }
 
-/** The line `cast resume` prints for a result, or null when there is nothing to say. */
+/** The line `swarm resume` prints for a result, or null when there is nothing to say. */
 export function describeResumeOwnership(
   result: ResumeOwnershipResult,
   sessionRef: string,
@@ -63,7 +63,7 @@ export function describeResumeOwnership(
         ? "Moved this session to this machine: messages sent from codecast now come here, and the other machine stops its copy."
         : null;
     case "failed":
-      return `Couldn't move this session to this machine (${result.error}). Messages sent from codecast may still go to the machine it ran on before; run \`cast pull ${sessionRef}\` to move it here.`;
+      return `Couldn't move this session to this machine (${result.error}). Messages sent from codecast may still go to the machine it ran on before; run \`swarm pull ${sessionRef}\` to move it here.`;
   }
 }
 

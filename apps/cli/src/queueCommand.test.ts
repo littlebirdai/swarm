@@ -50,7 +50,9 @@ test("the report shows each queue's load against its cap, what waits, and how to
     },
     interactive_jobs: {
       cap: 8,
-      running: [{ pid: 3, at: now - 3 * 60_000, what: "cast spawn --cloud x" }],
+      running: [
+        { pid: 3, at: now - 3 * 60_000, what: "swarm spawn --cloud x" },
+      ],
       waiting: [],
     },
     workers: {
@@ -90,7 +92,7 @@ test("the report shows each queue's load against its cap, what waits, and how to
   expect(text).toContain("Typecheck watchers  1/6 running, 1 waiting");
   expect(text).toContain("waiting 2m: web @ /r");
   expect(text).toContain("Interactive jobs  1/8 running");
-  expect(text).toContain("3m  pid 3  cast spawn --cloud x");
+  expect(text).toContain("3m  pid 3  swarm spawn --cloud x");
   expect(text).toContain("Workers on this machine  1/2 running, 1 waiting");
   expect(text).toContain("jx7que1  queued, next, 1m  fix the thing");
   expect(text).toContain("(1 more on your other machines)");

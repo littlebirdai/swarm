@@ -7,7 +7,7 @@
  * placement re-check (cloud.placeConversation), the CLI's up-front park
  * (spawn.createSessionFromCli), both move paths (devices.ts) and the laptop's
  * own pre-flight (cloud/prepare.ts fetchRootOccupant) all call it, so the
- * server, the CLI and `cast hosts ls` cannot drift on what "in use" means.
+ * server, the CLI and `swarm hosts ls` cannot drift on what "in use" means.
  * Pure data in, verdict out; no runtime imports.
  */
 
@@ -37,7 +37,7 @@ export function normalizeCloudStartFrom(v: unknown): CloudStartFrom {
  * source, the commit the worktree started at, the laptop branch when it
  * came from a checkout, whether that tree was dirty, the preparing device
  * and why an automatic downgrade to origin/main happened. Projected into
- * inbox rows, the header pill, the worktree chip and `cast hosts ls`.
+ * inbox rows, the header pill, the worktree chip and `swarm hosts ls`.
  */
 export interface CloudSeedRecord {
   source: CloudStartFrom;
@@ -156,7 +156,7 @@ export function sharedCheckoutOccupant(
 /**
  * The first alive row other than `excludeId` working in the host checkout at
  * `root`: in it or a folder of it, but not in a worktree of its own under
- * `<root>/.codecast/`, which is a checkout of its own. Null when the checkout
+ * `<root>/.swarm/`, which is a checkout of its own. Null when the checkout
  * has nobody else, so what a departing session left in it is nobody's work.
  */
 export function otherSessionInCheckout(
@@ -178,7 +178,7 @@ export function otherSessionInCheckout(
     );
     if (
       at === trimmed ||
-      (at.startsWith(`${trimmed}/`) && !at.startsWith(`${trimmed}/.codecast/`))
+      (at.startsWith(`${trimmed}/`) && !at.startsWith(`${trimmed}/.swarm/`))
     )
       return row;
   }

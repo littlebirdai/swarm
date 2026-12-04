@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { accountReach, devicesIntent } from "./accountPoolCommand";
 
-// `cast accounts devices <profile>` with no machine named only reads. Run that
+// `swarm accounts devices <profile>` with no machine named only reads. Run that
 // way to see where an account ran, it once narrowed the account to its holder
 // (2026-11-22).
-describe("cast accounts devices", () => {
+describe("swarm accounts devices", () => {
   test("naming no machine shows the reach and changes nothing", () => {
     expect(devicesIntent([], {})).toBe("show");
   });

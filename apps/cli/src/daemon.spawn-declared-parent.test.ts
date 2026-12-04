@@ -11,7 +11,7 @@ import "./daemon.js";
 // A detached headless run has no process path back to its spawner (the walk
 // finds nothing for a transcript no live process holds), so the inherited
 // conversation declared by the session-register hook is what nests it.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-spawn-decl-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-spawn-decl-"));
 const noSpawns = new TmuxSpawnRegistry(path.join(dir, "no-spawns.json"));
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -53,7 +53,7 @@ test("a run never nests under its own conversation", async () => {
   expect(await resolve("child-c", { "child-c": "jx7self" })).toBeNull();
 });
 
-test("a cast exec declaration names the caller's conversation", async () => {
+test("a swarm exec declaration names the caller's conversation", async () => {
   declareSpawnParent(dir, "child-d", "caller-sess");
   expect(await resolve("child-d", { "caller-sess": "jx7caller" })).toBe(
     "jx7caller",
@@ -82,7 +82,7 @@ async function detachedHeadlessRun(
   const child = Bun.spawn([process.execPath, script, "exec", transcript], {
     env: {
       PATH: process.env.PATH ?? "",
-      CODECAST_CONVERSATION_ID: inheritedConversation,
+      SWARM_CONVERSATION_ID: inheritedConversation,
     },
     stdio: ["ignore", "ignore", "ignore"],
   });

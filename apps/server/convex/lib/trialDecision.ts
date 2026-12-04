@@ -1,6 +1,6 @@
 // Where a trial project's decisions go (learning-loop.md LL12). A station of a
 // trial run (a session the runner nested under the run's primary
-// conversation) asks the way any session does, with `cast decide`; the
+// conversation) asks the way any session does, with `swarm decide`; the
 // decision rail notices whose run it serves and files it as a trial decision:
 // flagged `trial`, bound to the run's task, in the trial's one stack, and
 // asked of nobody's queue, inbox or ladder. A leaf, so sessionDecisions can
@@ -86,7 +86,7 @@ export async function trialStationOf(
  * The role a trial run's decision belongs to when it is not the trial owner's:
  * a judge-route run (its graph is the project's judge route) asks about a fix
  * to the judges every conversation is graded by, which is the role the trial
- * names as that route's decider (`line_trial.judge.decides`, set by `cast line
+ * names as that route's decider (`line_trial.judge.decides`, set by `swarm line
  * trial on --judge-decides <role>`). Null for a product run, a trial that names
  * no decider, or a decider no longer active: the decision is then the owner's.
  */
@@ -192,7 +192,7 @@ export async function settleTrialCard(
 /**
  * The node a station ran in its run, else the node the run stands at. The
  * runner names a station's session by its session id, its short id, or the
- * conversation id's first characters (the short form `cast` prints).
+ * conversation id's first characters (the short form `swarm` prints).
  */
 export function stationNodeOf(
   run: Pick<Doc<"workflow_runs">, "node_statuses" | "current_node_id">,

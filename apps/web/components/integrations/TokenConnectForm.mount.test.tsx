@@ -14,7 +14,7 @@ test("token connect form", async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh", pretendToBeVisual: true },
+    { url: "https://local.swarm.littlebird.ai", pretendToBeVisual: true },
   );
   for (const key of [
     "window",

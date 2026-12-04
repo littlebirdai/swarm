@@ -8,7 +8,7 @@ final class ScreenshotFileTests: XCTestCase {
     private var root = ""
 
     override func setUpWithError() throws {
-        root = NSTemporaryDirectory().appending("codecast-shot-\(UUID().uuidString)")
+        root = NSTemporaryDirectory().appending("swarm-shot-\(UUID().uuidString)")
         try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
     }
 
@@ -21,7 +21,7 @@ final class ScreenshotFileTests: XCTestCase {
     }
 
     func testWritesOwnerOnlyInsideAnOwnerOnlyDirectory() throws {
-        let directory = root + "/codecast-computer"
+        let directory = root + "/swarm-computer"
         let path = try ScreenshotFile.write(Data([1, 2, 3]), directory: directory, snapshotId: "ABC-123")
         XCTAssertEqual(path, directory + "/ABC-123-screenshot.png")
         XCTAssertEqual(try mode(of: path), 0o600)
@@ -32,7 +32,7 @@ final class ScreenshotFileTests: XCTestCase {
     func testRefusesASymlinkWhereTheDirectoryShouldBe() throws {
         let target = root + "/elsewhere"
         try FileManager.default.createDirectory(atPath: target, withIntermediateDirectories: true)
-        let link = root + "/codecast-computer"
+        let link = root + "/swarm-computer"
         try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: target)
         XCTAssertThrowsError(try ScreenshotFile.write(Data([1]), directory: link, snapshotId: "x"))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: target), [])

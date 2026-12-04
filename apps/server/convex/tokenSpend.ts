@@ -104,7 +104,7 @@ export const conversationPage = internalQuery({
 });
 
 // A project name a human recognises. Three corrections a basename gets wrong:
-// a worktree lives at <repo>/.codecast/worktrees/<name>, so its basename is the
+// a worktree lives at <repo>/.swarm/worktrees/<name>, so its basename is the
 // feature; a session started in a subdirectory (~/src/union/backend) reads as
 // the subdirectory, not the repo; and the workspace convention is ~/src/<project>,
 // so the segment after the last /src/ is the project. git_root beats
@@ -115,7 +115,7 @@ export function projectOf(row: {
 }): string {
   const raw = row.git_root ?? row.project_path;
   if (!raw) return "(no project)";
-  const cut = raw.split("/.codecast/worktrees/")[0];
+  const cut = raw.split("/.swarm/worktrees/")[0];
   const marker = "/src/";
   const at = cut.lastIndexOf(marker);
   if (at >= 0) {

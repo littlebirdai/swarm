@@ -6,7 +6,7 @@ import { cliDocWriter, writeDocBody } from "./docBody";
 
 // A role's charter has one home: its charter doc (org-roles-standing.md T2).
 // The role row holds only `charter_doc_id`. Every surface that shows the
-// charter, and every door that changes it (the role page, `cast role update
+// charter, and every door that changes it (the role page, `swarm role update
 // --charter`, a proposal's charter edit, a template's loader), reads and
 // writes the doc through these two functions, so what a person edits is what
 // the role reads at its next run.

@@ -1,6 +1,6 @@
 // The desktop version floor, as the WEB sees it.
 //
-// Every desktop window loads this bundle from codecast.sh, so the web layer is
+// Every desktop window loads this bundle from swarm.littlebird.ai, so the web layer is
 // the one channel that reaches a shell whose own update path is broken. Two
 // facts are readable with no bridge at all: Electron stamps `Codecast/<version>`
 // into the user agent and no preload can take it away, and the floor is a

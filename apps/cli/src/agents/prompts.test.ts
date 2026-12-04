@@ -29,7 +29,7 @@ describe("buildImplementerPrompt and the plan's messaging policy", () => {
     );
     expect(prompt).toContain("## Shared log");
     expect(prompt).toContain(
-      'cast plan comment pl-7 --type fact|fail|interface "<entry>"',
+      'swarm plan comment pl-7 --type fact|fail|interface "<entry>"',
     );
     expect(prompt).not.toContain("<plan_id>");
     expect(prompt.indexOf("## Shared log")).toBeLessThan(

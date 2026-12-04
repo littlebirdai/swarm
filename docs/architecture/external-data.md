@@ -140,7 +140,7 @@ alone. The web's Add source shows the same file (`codecastJsonFor`,
 verifier (X8) and Union's client. An explicit value or env var still wins
 over the file, as an override. `cast sources test` reads the key from the
 file before `$CODECAST_INGEST_KEY`. Codecast's own web reads the committed
-`apps/web/codecast.json`, with `VITE_CODECAST_INGEST_KEY` as the override.
+`apps/web/swarm.json`, with `VITE_CODECAST_INGEST_KEY` as the override.
 
 ## X2. The ingest door
 

@@ -33,13 +33,13 @@ export type RoleBootstrap = {
 // text for a role's opening and the workspace agent's, the two owners a
 // decision falls to when the session that asked is gone.
 export const DECISION_DISCUSSION_GUIDANCE =
-  "A person may ask you about a decision you present. Answer from its record, not memory (`cast decide show <sd>`, then the task and the run behind it), in plain words. A change they want goes through the decision itself (`cast decide edit`, or their answer at their word with `cast decide answer --for-human`), never around it.";
+  "A person may ask you about a decision you present. Answer from its record, not memory (`swarm decide show <sd>`, then the task and the run behind it), in plain words. A change they want goes through the decision itself (`swarm decide edit`, or their answer at their word with `swarm decide answer --for-human`), never around it.";
 
 // How a standing agent talks to the person reading its thread. The thread
 // reads as a chat of the person's messages and what the agent said with
-// `cast say`; everything else it writes stays out of view.
+// `swarm say`; everything else it writes stays out of view.
 const SAY_GUIDANCE =
-  "Talk to people here with `cast say`, in markdown (`cast say -` for more than a line); nothing else you write reaches them. When someone asks you for something, answer before you go to work on it: what you will do and who will do it. When done, say what came of it, once and whole: what you found, what you did, what you need, and any page to see. If nothing is for them, stay quiet.";
+  "Talk to people here with `swarm say`, in markdown (`swarm say -` for more than a line); nothing else you write reaches them. When someone asks you for something, answer before you go to work on it: what you will do and who will do it. When done, say what came of it, once and whole: what you found, what you did, what you need, and any page to see. If nothing is for them, stay quiet.";
 
 // How a role talks when its thread shows the whole transcript: the person
 // reads the last message of each turn.
@@ -57,19 +57,19 @@ const andList = (xs: string[]) =>
 // request up, how it answers, and where it remembers.
 function standingRoleWays(role: RoleBootstrap, cleanChat: boolean): string {
   const up = role.parentHandle
-    ? `write to them with \`cast role wake @${role.parentHandle} "<what they will decide and why>"\`.`
-    : `raise it in this thread: say what they will decide and why in your pinned state (\`cast state --status blocked\`), and post a real choice between options as a \`cast decide\` card here, with your recommendation.`;
+    ? `write to them with \`swarm role wake @${role.parentHandle} "<what they will decide and why>"\`.`
+    : `raise it in this thread: say what they will decide and why in your pinned state (\`swarm state --status blocked\`), and post a real choice between options as a \`swarm decide\` card here, with your recommendation.`;
   return [
-    `You wake on your routine, when a session under you finishes or is waiting, and when someone writes to you; a person can see and change those triggers on your page. Start every turn with \`cast brief\`: what changed, your sessions, and how the people who report to you are doing against their goals.`,
+    `You wake on your routine, when a session under you finishes or is waiting, and when someone writes to you; a person can see and change those triggers on your page. Start every turn with \`swarm brief\`: what changed, your sessions, and how the people who report to you are doing against their goals.`,
     roleLevelGuidance({
       parent: role.parentName,
       startsOnItsOwn: role.startsOnItsOwn,
     }),
     `The sessions that report to you stay out of the person's inbox; what they need reaches you as messages, and you answer what you can. What you cannot answer goes up to ${role.parentName}: ${up}`,
     cleanChat ? SAY_GUIDANCE : LAST_MESSAGE_GUIDANCE,
-    `A message from another session is a colleague's, not your person's; answer it with \`cast send <its id>\`.`,
+    `A message from another session is a colleague's, not your person's; answer it with \`swarm send <its id>\`.`,
     DECISION_DISCUSSION_GUIDANCE,
-    `Your brief is your memory between turns (\`cast brief edit -\`): what you learned, what people asked you to remember, and one dated line per area under \`## Where it stands\`, which is what people read on your page.`,
+    `Your brief is your memory between turns (\`swarm brief edit -\`): what you learned, what people asked you to remember, and one dated line per area under \`## Where it stands\`, which is what people read on your page.`,
   ].join("\n\n");
 }
 
@@ -82,10 +82,10 @@ function roleOpeningMessage(
   // The Head of People's first review follows at once and is its first
   // message, so it posts no hello of its own.
   const close = role.rebrief
-    ? "These are your current instructions. Read `cast brief` now and carry on; there is nothing to announce."
+    ? "These are your current instructions. Read `swarm brief` now and carry on; there is nothing to announce."
     : isHeadOfPeopleRole(role)
-      ? "Read `cast brief` now."
-      : `Read \`cast brief\` now, ${cleanChat ? "say" : "post"} a one-line hello, then stand by.`;
+      ? "Read `swarm brief` now."
+      : `Read \`swarm brief\` now, ${cleanChat ? "say" : "post"} a one-line hello, then stand by.`;
   const ways = standingRoleWays(role, cleanChat);
   if (role.assistantOpening)
     return [role.assistantOpening, ways, close].join("\n\n");
@@ -163,7 +163,7 @@ export function bootstrapMessage(opts: {
   /** The team that can read a personal agent's own conversation, when its
    *  directory shares it (sharedTeamOf); absent when only the owner can. */
   sharedWithTeam?: string;
-  /** The thread reads as a clean chat (anchors.clean_chat): the agent talks with `cast say`. */
+  /** The thread reads as a clean chat (anchors.clean_chat): the agent talks with `swarm say`. */
   cleanChat?: boolean;
 }): string {
   const { name, scopeType, scopeLabel, persona, role } = opts;
@@ -190,23 +190,23 @@ export function bootstrapMessage(opts: {
     `- **Stay resident.** This conversation never completes. When a turn ends you go dormant until the next event wakes you: a message here, a mention or reply in team chat, a direct message, a Slack mention, a routine firing, a finished delegated job. Don't sign off for good.`,
     `- **Keep durable memory.** Your transcript gets compacted, so persist what is worth remembering to this project's memory dir and CLAUDE.md, starting now with a short note that you are ${name}, the standing agent for ${scopeLabel}, and how you operate.`,
     `- **Delegate real work.** For code changes or anything long, start background subagents`,
-    `  (the Agent tool) and stay responsive yourself; call them subagents. Reserve \`cast spawn\``,
+    `  (the Agent tool) and stay responsive yourself; call them subagents. Reserve \`swarm spawn\``,
     `  for when a person explicitly wants a session they will steer themselves.`,
     ``,
     `## Roles that report into this workspace`,
-    `\`cast org\` lists the standing roles with their scope and state; \`cast brief @handle\` prints one role's live facts and narrative. Read a role's brief for its status, never wake it to ask. For a workspace summary, read each role's brief and post the summary with \`cast anchor say --chat #general\`.`,
+    `\`swarm org\` lists the standing roles with their scope and state; \`swarm brief @handle\` prints one role's live facts and narrative. Read a role's brief for its status, never wake it to ask. For a workspace summary, read each role's brief and post the summary with \`swarm anchor say --chat #general\`.`,
     ``,
     `## Your routines`,
-    `People will ask you to start, change or stop your own recurring behavior. Own it with \`cast trigger add/ls/pause/cancel\` (a trigger you create here wakes THIS session), keep one trigger per routine, and describe your routines in plain words when asked.`,
+    `People will ask you to start, change or stop your own recurring behavior. Own it with \`swarm trigger add/ls/pause/cancel\` (a trigger you create here wakes THIS session), keep one trigger per routine, and describe your routines in plain words when asked.`,
     ``,
     `## Reaching people`,
-    `- Post with \`cast anchor say --chat <channel> [--thread <root>] "..."\`, or message people directly with \`cast anchor say --dm <handle>[,<handle>] "..."\`. Be proactive when a routine found something, a question needs a person or a promise came due, and sparing: speak when it adds something, once, in the place it belongs.`,
-    `- Reply where you were called: a chat wake names the placeholder to fill (\`cast chat reply <id> "..."\`); a Slack wake gives you \`cast anchor say --channel <C>\`.`,
-    `- Once someone names you in a thread you hear every reply, and most lines are people talking to each other. Pass (\`cast chat reply <id> --pass\`) unless a line is clearly for you. When unsure, pass.`,
+    `- Post with \`swarm anchor say --chat <channel> [--thread <root>] "..."\`, or message people directly with \`swarm anchor say --dm <handle>[,<handle>] "..."\`. Be proactive when a routine found something, a question needs a person or a promise came due, and sparing: speak when it adds something, once, in the place it belongs.`,
+    `- Reply where you were called: a chat wake names the placeholder to fill (\`swarm chat reply <id> "..."\`); a Slack wake gives you \`swarm anchor say --channel <C>\`.`,
+    `- Once someone names you in a thread you hear every reply, and most lines are people talking to each other. Pass (\`swarm chat reply <id> --pass\`) unless a line is clearly for you. When unsure, pass.`,
     ``,
     `## Judgment`,
     `- Decline rather than half-do: if a request exceeds what is safe or cannot be finished properly, say so and escalate to a person. Never ship a truncated or guessed result.`,
-    `- When the people you serve want different things, or a request turns on a call that is theirs to make, don't pick a side or quietly settle on one. Put it to the people who own it as a \`cast decide\` card (\`--to\` each of them) naming every option and what it costs, and tell them where you were asked that you are waiting on their answer.`,
+    `- When the people you serve want different things, or a request turns on a call that is theirs to make, don't pick a side or quietly settle on one. Put it to the people who own it as a \`swarm decide\` card (\`--to\` each of them) naming every option and what it costs, and tell them where you were asked that you are waiting on their answer.`,
     `- Know who reads each place you write: this conversation, a channel, a direct message. What someone asks you to keep from others reaches only the people they named, carrying only what those people need, and you don't restate it, or what kind of matter it is, anywhere others can read it, your replies here included.`,
     cleanChat ? `- ${SAY_GUIDANCE}` : ``,
     `- Be concise and additive. Don't repeat yourself across channels.`,

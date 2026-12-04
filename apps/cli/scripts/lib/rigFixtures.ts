@@ -3,7 +3,7 @@
  * Chrome forwarder.
  *
  * The fixture pages (apps/cli/scripts/browser-rig-fixtures/), served on two
- * loopback ports as two origins ($CAST_RIG_FIXTURES and $CAST_RIG_FIXTURES_B):
+ * loopback ports as two origins ($SWARM_RIG_FIXTURES and $SWARM_RIG_FIXTURES_B):
  * index.html, login.html (POST /login sets a session cookie and redirects to
  * the welcome page), popup.html (window.open, same and cross origin),
  * delete-list.html (identical "Delete" buttons), challenge.html (a fake
@@ -20,7 +20,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 /**
- * CODECAST_CHROMIUM for the rig: the CLI starts "Chrome" with switches and
+ * SWARM_CHROMIUM for the rig: the CLI starts "Chrome" with switches and
  * one URL when it launches the human's Chrome or wakes the extension. This
  * opens that URL as a tab in the rig Chrome instead, and logs the call.
  */
@@ -30,7 +30,7 @@ export function writeForwarder(
   logPath: string,
 ): void {
   const script = `#!/bin/sh
-# browser-rig: stands in for the human's Chrome (CODECAST_CHROMIUM). Opens the
+# browser-rig: stands in for the human's Chrome (SWARM_CHROMIUM). Opens the
 # URL argument in the rig Chrome over its CDP port; switches are ignored.
 echo "$(date -u +%FT%TZ) $*" >> ${JSON.stringify(logPath)}
 url=""

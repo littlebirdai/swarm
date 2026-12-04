@@ -4,7 +4,7 @@ import { performTellParent, REPORT_COVERS_SETTLE_MS } from "./workerSettle";
 import { scheduleWorkerSettle } from "./lib/workerSettleTrigger";
 import { makeFakeDb } from "./testDb";
 
-// A `cast spawn --subagent` worker reports to the session it nests under. On
+// A `swarm spawn --subagent` worker reports to the session it nests under. On
 // 2026-09-30 jx75xx3 spawned jx75tw6, pinned dormant "waiting on the worker",
 // and ended its turn with no watch armed. The worker finished four hours later
 // and nothing told the parent: it slept on a report nobody delivered, and the
@@ -109,7 +109,7 @@ describe("a spawned worker's settle wakes its parent", () => {
     const [msg] = wakes(tables);
     expect(msg.content).toContain('title="Worker jx75tw6 finished"');
     expect(msg.content).toContain("Change is on branch call-action-timing");
-    expect(msg.content).toContain("cast read jx75tw6");
+    expect(msg.content).toContain("swarm read jx75tw6");
     // The needs-input check runs more than once per settle; the episode tells once.
     expect(await tell(ctx, "jx75tw6")).toEqual({ told: 0, reason: "already" });
     expect(wakes(tables)).toHaveLength(1);
@@ -177,7 +177,7 @@ describe("a spawned worker's settle wakes its parent", () => {
   });
 
   test("with nothing pinned, the report is the last thing a person typed, never a machine message", async () => {
-    // jx7fee0 settled with no `cast state`; its last user-role row was a harness
+    // jx7fee0 settled with no `swarm state`; its last user-role row was a harness
     // <task-notification>, and the lead read that raw XML as the worker's report.
     const notification =
       "<task-notification> <task-id>bq6r273mk</task-id> <tool-use-id>toolu_01Hk</tool-use-id> <output-file>/tmp/x</output-file></task-notification>";
@@ -272,7 +272,7 @@ describe("a spawned worker's settle wakes its parent", () => {
     expect(wakes(tables)).toHaveLength(1);
   });
 
-  // 2026-10-14, jx77sf8: every worker sent its report with `cast send`, then
+  // 2026-10-14, jx77sf8: every worker sent its report with `swarm send`, then
   // the settle woke the parent a second time with nothing new to read.
   test("a worker that reported its result itself is not told about again", async () => {
     const reported = { reported_to_parent_at: STATUS_TS - 20_000 };

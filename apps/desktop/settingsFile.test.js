@@ -7,7 +7,7 @@ const path = require("node:path");
 const { createSettingsFile } = require("./settingsFile");
 
 function rig(initial) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-settings-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-settings-"));
   const file = path.join(dir, "settings.json");
   if (initial !== undefined)
     fs.writeFileSync(

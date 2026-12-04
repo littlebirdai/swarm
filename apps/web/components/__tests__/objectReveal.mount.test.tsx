@@ -49,7 +49,7 @@ import { RevealHost } from "../ObjectReveal";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/inbox",
+  url: "https://swarm.littlebird.ai/inbox",
 });
 const restoreGlobals = replaceGlobals({
   window: Object.assign(dom.window, { innerWidth: 1400 }),

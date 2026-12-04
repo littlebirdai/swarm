@@ -6,7 +6,7 @@ import { closeDomWindow } from "../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/threads",
+  url: "https://swarm.littlebird.ai/threads",
 });
 dom.window.document.hasFocus = () => true;
 const restoreGlobals = replaceGlobals({

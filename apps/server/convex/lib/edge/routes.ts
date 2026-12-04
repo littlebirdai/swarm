@@ -52,7 +52,7 @@ const policy = {
   capabilities: ["heartbeat"],
 };
 function parkingBudgetBytes(): number | undefined {
-  const value = Number(process.env.CODECAST_EDGE_MEMORY_PARKING_BYTES);
+  const value = Number(process.env.SWARM_EDGE_MEMORY_PARKING_BYTES);
   if (
     !Number.isSafeInteger(value) ||
     value <= 0 ||

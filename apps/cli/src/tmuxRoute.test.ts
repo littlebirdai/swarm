@@ -22,7 +22,7 @@ let env: NodeJS.ProcessEnv;
 beforeAll(() => {
   env = {
     TMUX_TMPDIR: fs.mkdtempSync(path.join(os.tmpdir(), "tmux-route-")),
-    CODECAST_TMUX_PER_SESSION: "1",
+    SWARM_TMUX_PER_SESSION: "1",
   };
   fs.mkdirSync(tmuxSocketDir(env), { recursive: true });
   for (const s of ["default", "cast-cc-claude-own", "cast-cx-resume-two"])
@@ -207,7 +207,7 @@ describe("ownServerSession", () => {
     expect(
       ownServerSession(["new-session", "-d", "-s", "cc-claude-abc"], {
         ...env,
-        CODECAST_TMUX_PER_SESSION: "0",
+        SWARM_TMUX_PER_SESSION: "0",
       }),
     ).toBeNull();
     expect(

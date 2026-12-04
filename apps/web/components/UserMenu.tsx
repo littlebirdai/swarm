@@ -154,8 +154,8 @@ export function UserMenu() {
   const handleEnvSwitch = () => {
     const { pathname, search, hash } = window.location;
     const target = isLocal
-      ? `https://codecast.sh${pathname}${search}${hash}`
-      : `http://local.codecast.sh${pathname}${search}${hash}`;
+      ? `https://swarm.littlebird.ai${pathname}${search}${hash}`
+      : `http://local.swarm.littlebird.ai${pathname}${search}${hash}`;
     window.location.href = target;
   };
 

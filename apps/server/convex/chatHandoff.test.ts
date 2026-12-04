@@ -202,7 +202,7 @@ describe("hand a chat thread to a new agent", () => {
     expect(brief.content).toContain("Alice: the deploy test flakes on CI");
     expect(brief.content).toContain("Bob: only on the cache step");
     expect(brief.content).toContain(
-      `cast chat send --channel ${CHANNEL} --thread ${root.message_id}`,
+      `swarm chat send --channel ${CHANNEL} --thread ${root.message_id}`,
     );
 
     const thinking = rows(db).find((r) => r.agent_status === "thinking");

@@ -34,14 +34,14 @@ afterEach(() => {
   for (const fn of cleanups.splice(0)) fn();
 });
 
-/** Point CODECAST_DIR at a temp dir so nothing touches the real ~/.codecast. */
+/** Point SWARM_DIR at a temp dir so nothing touches the real ~/.codecast. */
 function isolatedHome(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-instance-test-"));
-  const prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   cleanups.push(() => {
-    if (prev === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prev;
+    if (prev === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   return dir;
@@ -261,7 +261,7 @@ describe("acquireStartLock", () => {
         `process.exit(1);\n`,
     );
     const proc = Bun.spawn([process.execPath, script], {
-      env: { ...process.env, CODECAST_DIR: dir },
+      env: { ...process.env, SWARM_DIR: dir },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -292,7 +292,7 @@ describe("acquireStartLock", () => {
         `await new Promise(() => {});\n`,
     );
     const proc = Bun.spawn([process.execPath, script], {
-      env: { ...process.env, CODECAST_DIR: dir },
+      env: { ...process.env, SWARM_DIR: dir },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -401,7 +401,7 @@ describe("strayPids", () => {
     // `waitForStraysGone` never reaches zero. macOS hides it (its `sh` execs a
     // lone simple command and is gone); Debian's `sh` stays (ct-49945).
     expect(
-      strayPids(path.join(os.tmpdir(), "codecast-chrome-nobody-here")),
+      strayPids(path.join(os.tmpdir(), "swarm-chrome-nobody-here")),
     ).toEqual([]);
   });
 });

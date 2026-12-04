@@ -669,14 +669,14 @@ function EmptyMods() {
   );
 }
 
-const SCAFFOLD = "cast mod new my-mod\ncd my-mod && cast mod dev";
+const SCAFFOLD = "swarm mod new my-mod\ncd my-mod && swarm mod dev";
 
 export function ModsPage() {
   const rows = useModRows();
   const mine = rows.filter((r) => r.is_mine !== false);
   const shared = rows.filter((r) => r.is_mine === false);
   const forScripts = (
-    <CommandDisclosure label="For scripts" text="cast mod new <name>" />
+    <CommandDisclosure label="For scripts" text="swarm mod new <name>" />
   );
   const legacy = (
     <header className="mb-5 flex items-center gap-3">

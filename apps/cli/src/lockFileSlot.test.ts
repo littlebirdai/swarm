@@ -48,16 +48,16 @@ test("a full cap with a deadline says so", async () => {
 
 test("a listing names what holds each slot and what waits, and forgets a waiter once it starts", async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "slots-list-"));
-  const held = await acquireFileSlot(d, 1, { what: "cast spawn --cloud a" });
-  const pending = acquireFileSlot(d, 1, { what: "cast spawn --cloud b" });
+  const held = await acquireFileSlot(d, 1, { what: "swarm spawn --cloud a" });
+  const pending = acquireFileSlot(d, 1, { what: "swarm spawn --cloud b" });
   await Bun.sleep(300);
   const before = listFileSlots(d);
-  expect(before.holding.map((e) => e.what)).toEqual(["cast spawn --cloud a"]);
-  expect(before.waiting.map((e) => e.what)).toEqual(["cast spawn --cloud b"]);
+  expect(before.holding.map((e) => e.what)).toEqual(["swarm spawn --cloud a"]);
+  expect(before.waiting.map((e) => e.what)).toEqual(["swarm spawn --cloud b"]);
   held();
   const second = await pending;
   const after = listFileSlots(d);
-  expect(after.holding.map((e) => e.what)).toEqual(["cast spawn --cloud b"]);
+  expect(after.holding.map((e) => e.what)).toEqual(["swarm spawn --cloud b"]);
   expect(after.waiting).toEqual([]);
   second();
   fs.rmSync(d, { recursive: true, force: true });

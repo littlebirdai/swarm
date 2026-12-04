@@ -30,7 +30,7 @@ import { gitHead } from "../state";
 // `./evals snapshot <surface> --team T [--name n]`: captures the world an
 // agent surface reads into EVALS_HOME/snapshots/<surface>/<name>, so a replay
 // is answered from a record and never from a moving workspace. Each read in
-// meta.frozenReads runs once through the real `cast`; the guard serves it back
+// meta.frozenReads runs once through the real `swarm`; the guard serves it back
 // by the same key (served.ts). Everything is redacted and made read-only.
 // A surface with meta.cut also captures the records those reads name, freezes
 // every other read and pins git history at the capture (cutSnapshot).
@@ -115,7 +115,7 @@ export function runSnapshot(
     if (legacy && code !== 0) {
       rmSync(dir, { recursive: true, force: true });
       throw new Error(
-        `cast ${argv.join(" ")} failed 3 times (exit ${code}); nothing saved, run the snapshot again`,
+        `swarm ${argv.join(" ")} failed 3 times (exit ${code}); nothing saved, run the snapshot again`,
       );
     }
     const text = redactSecrets(out);
@@ -125,7 +125,7 @@ export function runSnapshot(
     if (legacy) writeFileSync(join(dir, legacy), text);
     captured.push({ argv, out: text });
     console.log(
-      `${code === 0 ? "captured" : `captured (exit ${code})`}  cast ${argv.join(" ")}`,
+      `${code === 0 ? "captured" : `captured (exit ${code})`}  swarm ${argv.join(" ")}`,
     );
   }
   const follow = meta.cut?.follow(captured) ?? [];
@@ -238,7 +238,7 @@ export function backfillCut(surface: string, name: string): string {
 }
 
 function liveCast(argv: string[]): { out: string; code: number } {
-  const r = spawnSync("cast", argv, {
+  const r = spawnSync("swarm", argv, {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });

@@ -3,7 +3,7 @@
 // happened (clicks, pages, console, network, errors) on the same clock, and
 // below sit the issues it caught with their fixes, and the person's other
 // recordings. When the recording kept its page capture (DOM chunks), the page
-// is the isolated player (ReplayPlayerFrame, on replay.codecast.sh, never
+// is the isolated player (ReplayPlayerFrame, on replay.swarm.littlebird.ai, never
 // this origin) with its own bar hidden, driven from this one: every seek here
 // is posted to it, and its time posts move the scrubber and the rail, so the
 // two clocks are one (both are the replay clock, ms since its first event).

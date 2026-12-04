@@ -2,7 +2,7 @@
 
 // The tasks pulled from a call (tasks.from_call), under the recap on the call
 // page. The list derives from the store's task rows, so a task linked here, on
-// another device or by `cast task create --from-call` shows at once. Linking
+// another device or by `swarm task create --from-call` shows at once. Linking
 // an existing task is the palette in pick mode; typing a new title there
 // creates one on the call.
 

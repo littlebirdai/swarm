@@ -90,10 +90,10 @@ function WorktreeRow({
           )}
           {w.manager === "codecast" && !w.state && (
             <span
-              title="Made with a plain git worktree add, so it has no ports or setup, and cast ws heal and destroy do not know it"
+              title="Made with a plain git worktree add, so it has no ports or setup, and swarm ws heal and destroy do not know it"
               className="text-meta border border-sol-border rounded-full px-2 text-sol-text-dim"
             >
-              no cast ws record
+              no swarm ws record
             </span>
           )}
         </div>
@@ -261,7 +261,7 @@ export function RepoWorktreesContent({ repository }: { repository: string }) {
         <p className="p-8 text-center text-sol-text-dim">
           No machine has published this repository's worktrees yet. A machine
           publishes them while a session runs in the repository, and again
-          whenever <code className="font-mono">cast ws</code> makes or removes
+          whenever <code className="font-mono">swarm ws</code> makes or removes
           one.
         </p>
       )}

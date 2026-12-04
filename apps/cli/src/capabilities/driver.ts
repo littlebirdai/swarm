@@ -288,7 +288,7 @@ export interface SectionPlanOptions {
 /** The end marker that makes a region ours. Derived from the slug, so a
  *  region is found again whatever its heading has become since. */
 export function sectionMarker(slug: string): string {
-  return `<!-- /codecast-kit ${slug} -->`;
+  return `<!-- /swarm-kit ${slug} -->`;
 }
 
 /** A slug that could close the comment or break the marker out of its line
@@ -391,9 +391,7 @@ export function findKitSections(text: string): Array<{
     end: number;
   }> = [];
   const seen = new Set<string>();
-  for (const m of text.matchAll(
-    /<!-- \/codecast-kit ([A-Za-z0-9._:\/-]+) -->/g,
-  )) {
+  for (const m of text.matchAll(/<!-- \/swarm-kit ([A-Za-z0-9._:\/-]+) -->/g)) {
     const slug = m[1]!;
     if (seen.has(slug)) continue;
     seen.add(slug);

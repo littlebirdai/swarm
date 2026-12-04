@@ -98,7 +98,7 @@ describe("the trigger run frame", () => {
         },
       ],
       role: null,
-      body: "Read the result with cast read <id> and act on it.",
+      body: "Read the result with swarm read <id> and act on it.",
     };
     expect(parseScheduledTask(formatScheduledTask(frame))).toEqual(frame);
   });

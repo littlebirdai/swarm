@@ -1,16 +1,16 @@
-// `cast signal`: the one typed door in (docs/architecture/the-line-end-to-end.md
+// `swarm signal`: the one typed door in (docs/architecture/the-line-end-to-end.md
 // LE3). A finder, or a person, types what it saw; the server attaches it to
 // one cause task by fingerprint, by a small judge call, or as a new cause
 // (LE4), and reopens a cause still in watch (LE12).
 //
-//   cast signal add --source <s> --kind <k> --title <t> [--fingerprint <f>] [--project <ref>] [--detail -] [--url] [--subject] [--goal-hint] [--json]
-//   cast signal ls [--task ct-N | --fingerprint <f>] [--project <ref>] [--source <s>] [--json]
-//   cast signal show sg-N [--json]
-//   cast signal move --fingerprint <f> --from ct-N [--to ct-M | --title <t> --project <ref>] [--json]
-//   cast signal merge --issue <A> --into <B> [--json]
-//   cast signal split --issue <C> --from <A> --source <s> --kind <k> --title <t> [--move sg-1,sg-2] [--json]
-//   cast signal judge-defects <judge-defects.json> [--run <id>] [--json]
-//   cast signal diagnosis sg-N (--answer missing|misread|upheld [--fact] [--why] | --result <json>) [--json]
+//   swarm signal add --source <s> --kind <k> --title <t> [--fingerprint <f>] [--project <ref>] [--detail -] [--url] [--subject] [--goal-hint] [--json]
+//   swarm signal ls [--task ct-N | --fingerprint <f>] [--project <ref>] [--source <s>] [--json]
+//   swarm signal show sg-N [--json]
+//   swarm signal move --fingerprint <f> --from ct-N [--to ct-M | --title <t> --project <ref>] [--json]
+//   swarm signal merge --issue <A> --into <B> [--json]
+//   swarm signal split --issue <C> --from <A> --source <s> --kind <k> --title <t> [--move sg-1,sg-2] [--json]
+//   swarm signal judge-defects <judge-defects.json> [--run <id>] [--json]
+//   swarm signal diagnosis sg-N (--answer missing|misread|upheld [--fact] [--why] | --result <json>) [--json]
 //
 // A product that brings findings (learning-loop.md LL3) files each one with
 // --issue <its issue's key> instead of --fingerprint: the key is exactly one
@@ -95,7 +95,7 @@ export interface SignalRow {
   task_status?: string;
 }
 
-/** The wire body for `cast signal add`, or the one line that says what is missing.
+/** The wire body for `swarm signal add`, or the one line that says what is missing.
  *  A finder passes its own fingerprint; a person filing by hand gets one from
  *  the source and title, so the same report filed twice joins one cause. */
 export function signalAddBody(
@@ -110,7 +110,7 @@ export function signalAddBody(
   );
   if (missing.length) {
     throw new Error(
-      `cast signal add needs ${missing.map((k) => `--${k}`).join(", ")}${missing.includes("kind") ? ` (kinds: ${SIGNAL_KINDS.join(", ")})` : ""}. Example: cast signal add --source person --kind bug --title "Login button overlaps the footer on Safari"`,
+      `swarm signal add needs ${missing.map((k) => `--${k}`).join(", ")}${missing.includes("kind") ? ` (kinds: ${SIGNAL_KINDS.join(", ")})` : ""}. Example: swarm signal add --source person --kind bug --title "Login button overlaps the footer on Safari"`,
     );
   }
   const kind = options.kind!.trim().toLowerCase();
@@ -162,7 +162,7 @@ export function formatSignalList(
   now: number = Date.now(),
 ): string {
   if (rows.length === 0)
-    return 'No findings. File one: cast signal add --source person --kind bug --title "..."';
+    return 'No findings. File one: swarm signal add --source person --kind bug --title "..."';
   return rows
     .map(
       (s) =>
@@ -390,9 +390,9 @@ export function registerSignalCommand(
       "after",
       `
 Examples:
-  cast signal move sg-12 sg-15 --to ct-9      # those findings, with their keys, onto ct-9
-  cast signal move sg-12 --title "Held cards dial outside hours"   # a new problem of their own
-  cast signal move --fingerprint union:cluster:c1 --from ct-7 --to ct-9`,
+  swarm signal move sg-12 sg-15 --to ct-9      # those findings, with their keys, onto ct-9
+  swarm signal move sg-12 --title "Held cards dial outside hours"   # a new problem of their own
+  swarm signal move --fingerprint union:cluster:c1 --from ct-7 --to ct-9`,
     )
     .action(
       async (
@@ -411,7 +411,7 @@ Examples:
           fail("Name the findings (sg-N) or a key (--fingerprint), not both");
         if (!refs.length && !options.fingerprint)
           fail(
-            "Name the findings to move: cast signal move sg-12 [sg-15 ...] --to ct-9 (or --fingerprint <key> --from <ct>)",
+            "Name the findings to move: swarm signal move sg-12 [sg-15 ...] --to ct-9 (or --fingerprint <key> --from <ct>)",
           );
         if (options.fingerprint && !options.from)
           fail("--fingerprint needs --from <ct>, the problem the key is on");
@@ -626,8 +626,8 @@ judgment of the moment does; name: a short name for the moment):
     "sentence": "The agent waited for the contact's reply as asked, so no follow-up was owed.",
     "name": "waited as the contact asked"}]
 
-  cast signal judge-defects judge-defects.json --run <run id>
-Then record each one's diagnosis: cast signal diagnosis sg-4312 --answer misread --fact "..." --why "..."`,
+  swarm signal judge-defects judge-defects.json --run <run id>
+Then record each one's diagnosis: swarm signal diagnosis sg-4312 --answer misread --fact "..." --why "..."`,
     )
     .action(async (file: string, options: { run?: string; json?: boolean }) => {
       let defects: unknown;
@@ -684,7 +684,7 @@ Then record each one's diagnosis: cast signal diagnosis sg-4312 --answer misread
       "after",
       `
 Example:
-  cast signal diagnosis sg-4312 --answer misread \\
+  swarm signal diagnosis sg-4312 --answer misread \\
     --fact "The contact asked to be contacted after the 15th" \\
     --why "The moment shows the ask on the 9th; the judge counted the quiet week as a missed follow-up."`,
     )

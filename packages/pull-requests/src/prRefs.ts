@@ -79,7 +79,7 @@ export function parsePrRef(raw: string | null | undefined): ParsedPrRef | null {
   );
   if (github) return ref(`${github[1]}/${github[2]}`, Number(github[3]));
 
-  // A codecast PR page: https://codecast.sh/pr/owner/name/12
+  // A codecast PR page: https://swarm.littlebird.ai/pr/owner/name/12
   const codecast = text.match(new RegExp(`/pr/(${NAME})/(${NAME})/(\\d+)`));
   if (codecast)
     return ref(`${codecast[1]}/${codecast[2]}`, Number(codecast[3]));
@@ -125,7 +125,7 @@ export function codecastPrPath(repository: string, number: number): string {
 export function codecastPrUrl(
   repository: string,
   number: number,
-  origin = "https://codecast.sh",
+  origin = "https://swarm.littlebird.ai",
 ): string {
   return `${origin.replace(/\/+$/, "")}${codecastPrPath(repository, number)}`;
 }

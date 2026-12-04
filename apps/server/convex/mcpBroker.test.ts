@@ -252,7 +252,7 @@ describe("brokered MCP calls on the server", () => {
       "https://[::1]/mcp",
       "https://metadata.internal/mcp",
       "http://mcp.example.com/mcp",
-      "https://api.codecast.sh/mcp",
+      "https://api.swarm.littlebird.ai/mcp",
     ]) {
       await expect(
         owner.mutation(api.mcpBroker.configureConnection, {

@@ -1211,7 +1211,7 @@ export function ToolBlock({
   // A frame of a call the agent looked at syncs as the moment's reference,
   // never the picture (cli callFrameRefs.ts), and renders here as that frame
   // under the call's own access rule, where an image would have been. A frame
-  // of a replay (`cast replay snap`) does the same: the recorded page plays
+  // of a replay (`swarm replay snap`) does the same: the recorded page plays
   // from that moment, under the replay's workspace rule.
   const seenFrame =
     callFrameSeenRef(result?.content) ?? replayFrameSeenRef(result?.content);
@@ -1494,7 +1494,7 @@ export function ToolBlock({
       </div>
 
       {(() => {
-        // A command can hand back several images at once (`cast browser shot
+        // A command can hand back several images at once (`swarm browser shot
         // --viewports`); side by side they read as the comparison they are,
         // stacked they read as a sequence. Each keeps its own lightbox click.
         let toolImages =
@@ -2391,7 +2391,7 @@ export function TaskCreateUpdateBlock({
 const EMPTY_BROWSER_ROWS: Record<string, BrowserRowState> = {};
 
 /**
- * "watch live" on a `cast browser` row: opens the stream of the tab this agent
+ * "watch live" on a `swarm browser` row: opens the stream of the tab this agent
  * is driving. Rendered on every browser row — whether a stream actually exists
  * is the daemon's call, and the stream reports it honestly on connect.
  *
@@ -2473,7 +2473,7 @@ export function BrowserWatchButton({
   );
 }
 
-/** On a `cast sim` row: the session's simulator, live and touchable, in a
+/** On a `swarm sim` row: the session's simulator, live and touchable, in a
  *  pane beside the thread. Addressed by the agent's session uuid, the name
  *  the simulator's lock records. */
 export function SimulatorWatchButton({

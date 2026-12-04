@@ -55,7 +55,7 @@ describe("local data", () => {
       "/opt/homebrew/lib/a.dylib",
       "/private/var/folders/t/tmp.bin",
       `${HOME}/Library/Caches/x`,
-      `${HOME}/.codecast/cache.db`,
+      `${HOME}/.swarm/cache.db`,
       `${HOME}/src/app/node_modules/x/y.js`,
       `${HOME}/src/app/.git/objects/pack/p.pack`,
     ])

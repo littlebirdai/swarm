@@ -334,15 +334,12 @@ describe("code_paths", () => {
   });
 });
 
-// Every program `cast check` verifies locally has to be typechecked in CI too,
+// Every program `swarm check` verifies locally has to be typechecked in CI too,
 // or it drifts red unnoticed (bun test strips types).
 describe("typecheck", () => {
-  test("runs every program in .codecast/check.toml except the local-only ones", async () => {
+  test("runs every program in .swarm/check.toml except the local-only ones", async () => {
     const { projects } = Bun.TOML.parse(
-      readFileSync(
-        new URL("../../.codecast/check.toml", import.meta.url),
-        "utf8",
-      ),
+      readFileSync(new URL("../../.swarm/check.toml", import.meta.url), "utf8"),
     ) as { projects: Record<string, string> };
     const groups: string[] = jobs.typecheck.strategy.matrix.programs;
     const programs = groups.flatMap((group) => group.split(" "));
@@ -918,7 +915,7 @@ describe("computer tests are opt-in", () => {
     for (const name of [
       "Swift unit tests (helper core)",
       "Build and sign the computer helper",
-      "Unit and e2e tests (cast computer, ungranted half)",
+      "Unit and e2e tests (swarm computer, ungranted half)",
     ]) {
       const step = jobs["computer-macos"].steps.find(
         (step: any) => step.name === name,

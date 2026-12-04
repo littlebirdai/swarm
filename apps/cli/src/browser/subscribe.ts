@@ -1,12 +1,12 @@
 /**
- * `cast browser subscribe`: wake this session when its tab changes.
+ * `swarm browser subscribe`: wake this session when its tab changes.
  *
  * An agent that hands the human a step in the browser (a sign-in, a
  * permission, a form only they can fill) or waits on the page itself (an
  * export finishing, a build going green, a reply arriving) ends its turn
  * instead of polling or asking to be told. The subscription is the shared
  * one (@platform/cli-kit/subscribe): a codecast trigger bound to this
- * session whose precheck is `cast browser subscription check <id>`. Each
+ * session whose precheck is `swarm browser subscription check <id>`. Each
  * check reads the session's own tab once and exits 0 only when the condition
  * has just become true, so waiting spends no agent turn and the wake lands in
  * the session that asked.
@@ -35,7 +35,7 @@ import {
 import { CHEAP_MODEL } from "@swarm/agent-clients/modelOptions";
 import type { ModelCallResult, ModelCallSpec } from "@swarm/judges/modelCall";
 import { globMatch } from "@swarm/deploys/deployTargets";
-import { codecastDir } from "../codecastDir.js";
+import { codecastDir } from "../swarmDir.js";
 import { resolveCastInvocation } from "../castInvocation.js";
 import { signInHost } from "./siteGuard.js";
 import { evalInPage, type PageCtx } from "./pageEval.js";
@@ -55,7 +55,7 @@ export type PageCondition = {
   signedIn?: boolean;
   /** Any change to the page text since the subscription started (or last woke). */
   change?: boolean;
-  /** A handoff (`cast browser handoff`) by id: holds once it is no longer waiting on the human. */
+  /** A handoff (`swarm browser handoff`) by id: holds once it is no longer waiting on the human. */
   handoff?: string;
 };
 
@@ -214,21 +214,21 @@ export function browserWakePrompt(sub: Subscription, until: string): string {
   const d = sub.data as Data;
   if (d.condition.handoff) return handoffWakePrompt(sub);
   return [
-    `Your browser tab now matches ${sub.label} (cast browser subscription ${sub.id}).`,
+    `Your browser tab now matches ${sub.label} (swarm browser subscription ${sub.id}).`,
     "",
     `1. Look at it: \`${sub.read}\`. It is your own tab, where you left it.`,
     `2. ${sub.note ? `Carry on: ${sub.note}` : "Carry on with the work you were waiting on this page for."}`,
     sub.once
       ? "3. The subscription has ended; nothing to clean up."
-      : `3. It wakes you again each time this becomes true, until ${until}. When you no longer need it: \`cast browser unsubscribe ${sub.id}\`.`,
+      : `3. It wakes you again each time this becomes true, until ${until}. When you no longer need it: \`swarm browser unsubscribe ${sub.id}\`.`,
     ...(d.condition.described
-      ? ["", "`cast browser subscriptions` shows why the model judged it met."]
+      ? ["", "`swarm browser subscriptions` shows why the model judged it met."]
       : []),
   ].join("\n");
 }
 
 /**
- * The command the precheck runs. An installed cast is `cast` on the daemon's
+ * The command the precheck runs. An installed swarm is `swarm` on the daemon's
  * PATH, which follows updates; a run from source arms a precheck that calls
  * that same source, since the installed binary may not know this verb yet.
  */
@@ -236,7 +236,7 @@ export function browserCli(): string {
   const { cmd, prefixArgs } = resolveCastInvocation();
   return prefixArgs.length
     ? [cmd, ...prefixArgs, "browser"].map((a) => JSON.stringify(a)).join(" ")
-    : "cast browser";
+    : "swarm browser";
 }
 
 export type BrowserSubDeps = {
@@ -424,7 +424,7 @@ export async function subscribeToPage(
   const source = browserSource(deps, async () => ({
     key: `tab:${tab.session}:${JSON.stringify(condition)}`,
     label,
-    read: "cast browser snapshot -i",
+    read: "swarm browser snapshot -i",
     cursor: 0,
     data,
   }));
@@ -493,7 +493,7 @@ export function registerBrowserSubscriptions(
           `${r.existing ? "Already subscribed" : "Subscribed"} ${sub.id}: ${sub.trigger} checks this tab every ${sub.every} for ${sub.label}, until ${untilText(sub.expires_at)}.`,
         );
         console.log(
-          `${sub.once ? "The first match wakes this session and ends it" : "Each match wakes this session"}. End your turn now (cast state --status dormant naming ${sub.id}). Cancel: cast browser unsubscribe ${sub.id}`,
+          `${sub.once ? "The first match wakes this session and ends it" : "Each match wakes this session"}. End your turn now (swarm state --status dormant naming ${sub.id}). Cancel: swarm browser unsubscribe ${sub.id}`,
         );
       } catch (err) {
         fail((err as Error).message);
@@ -506,7 +506,7 @@ export function registerBrowserSubscriptions(
       const ended = unsubscribe(source, ids);
       if (ended.length === 0)
         fail(
-          `no browser subscription matches ${ids.join(", ")} (cast browser subscriptions lists them)`,
+          `no browser subscription matches ${ids.join(", ")} (swarm browser subscriptions lists them)`,
         );
       for (const s of ended)
         console.log(
@@ -524,7 +524,7 @@ export function registerBrowserSubscriptions(
       if (o.json) return console.log(JSON.stringify(subs, null, 2));
       if (subs.length === 0)
         return console.log(
-          "No browser subscriptions. cast browser subscribe makes one.",
+          "No browser subscriptions. swarm browser subscribe makes one.",
         );
       for (const s of subs) {
         const d = s.data as Data;
@@ -556,7 +556,7 @@ function fail(message: string): never {
 }
 
 // ---------------------------------------------------------------------------
-// Handoffs: the condition `cast browser handoff` arms
+// Handoffs: the condition `swarm browser handoff` arms
 // ---------------------------------------------------------------------------
 
 type ListedTab = {
@@ -594,9 +594,9 @@ export async function readHandoffState(
 /** Written when the trigger is armed, so it names every way a handoff ends; `subscriptions` shows which one. */
 function handoffWakePrompt(sub: Subscription): string {
   return [
-    `The step you handed the human on your tab is no longer waiting (cast browser subscription ${sub.id}): they clicked Continue, it timed out, or the tab went away.`,
+    `The step you handed the human on your tab is no longer waiting (swarm browser subscription ${sub.id}): they clicked Continue, it timed out, or the tab went away.`,
     "",
-    `1. See which: \`cast browser handoff --status\` says how it ended, and \`${sub.read}\` shows where the page is now.`,
+    `1. See which: \`swarm browser handoff --status\` says how it ended, and \`${sub.read}\` shows where the page is now.`,
     `2. ${sub.note ? `Carry on: ${sub.note}` : "Carry on with the work that needed them."}`,
   ].join("\n");
 }

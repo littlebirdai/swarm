@@ -241,7 +241,7 @@ fi
         return new Response(Bun.file(authoritative));
       if (pathname.startsWith(`/${prefix}/`)) {
         const name = pathname.slice(prefix.length + 2);
-        if (options.corruptImmutable && name === "codecast-windows-x64.exe") {
+        if (options.corruptImmutable && name === "swarm-windows-x64.exe") {
           return new Response("corrupted immutable bytes");
         }
         return new Response(Bun.file(join(local, name)));
@@ -269,7 +269,7 @@ fi
       const run = s.run
         .replaceAll("/tmp/", `${root}/`)
         .replaceAll(
-          "https://dl.codecast.sh",
+          "https://dl.swarm.littlebird.ai",
           `http://127.0.0.1:${server.port}`,
         );
       const child = Bun.spawn(["bash", "-c", run], {

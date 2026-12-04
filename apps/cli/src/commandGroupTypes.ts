@@ -5,12 +5,12 @@ import type { FlowDeps } from "./flowCommand.js";
 import type { RestrictionKey } from "./config/managedPolicy.js";
 
 /** Everything any group's register function asks for: the backend deps every
- *  command needs, plus the one lookup `cast integrations` adds. A register
+ *  command needs, plus the one lookup `swarm integrations` adds. A register
  *  function destructures the keys it uses, so a wider object is harmless.
  *  Type-only imports, so this stays a leaf at runtime. */
 export interface GroupDeps extends PublishDeps {
   resolveProjectId: (ref: string) => Promise<string>;
-  /** What `cast flow` reads beyond the backend: the caller's session, its cwd and the team's pool. */
+  /** What `swarm flow` reads beyond the backend: the caller's session, its cwd and the team's pool. */
   flow: FlowDeps;
 }
 

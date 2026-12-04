@@ -37,7 +37,7 @@ export interface CloudAgentProviderSpec {
   sessionIdPrefix: string;
   /** The agent's page on the vendor's site, for its session id or a branch's (cloudAgentRootId); none when the vendor has no page per agent. */
   agentUrl?: (sessionId: string) => string;
-  /** The daemon's mirror directory under ~/.codecast (transcripts, state, sessions). */
+  /** The daemon's mirror directory under ~/.swarm (transcripts, state, sessions). */
   mirrorDir: string;
   /**
    * The daemon's setup card copy for missing or refused credentials: the

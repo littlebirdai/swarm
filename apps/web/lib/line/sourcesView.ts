@@ -12,7 +12,7 @@ import {
   type LineSignal,
 } from "../lineFlow";
 import {
-  CODECAST_LINE,
+  SWARM_LINE,
   graphTitle,
   newestGraphByTask,
   processKeyOf,
@@ -574,7 +574,7 @@ export type FinderRow = {
  *  AgentWatch's), whichever line its findings are filed into. Null for a finder that is no judge, or a judge of no
  *  product with a line of its own. */
 export function judgeLine(source: string, judged: boolean): string | null {
-  if (/^judge:/.test(source)) return CODECAST_LINE;
+  if (/^judge:/.test(source)) return SWARM_LINE;
   const key = processKeyOf(source);
   return judged && knownName(key) ? key : null;
 }

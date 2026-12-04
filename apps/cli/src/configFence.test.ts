@@ -19,9 +19,9 @@ function world() {
   const other = path.join(base, "src", "other");
   for (const d of [
     path.join(home, ".claude"),
-    path.join(repo, ".codecast"),
-    path.join(repo, "sub", ".codecast"),
-    path.join(other, ".codecast"),
+    path.join(repo, ".swarm"),
+    path.join(repo, "sub", ".swarm"),
+    path.join(other, ".swarm"),
   ])
     fs.mkdirSync(d, { recursive: true });
   return { base, home, repo, other, roots: [repo] };
@@ -37,29 +37,27 @@ const admits = (
 };
 
 describe("line profile", () => {
-  test("a tracked root's .codecast/line.toml is admitted for line_profile and read, never for config_write", () => {
+  test("a tracked root's .swarm/line.toml is admitted for line_profile and read, never for config_write", () => {
     const w = world();
     expect(
-      admits(w, path.join(w.repo, ".codecast/line.toml"), "line_profile"),
+      admits(w, path.join(w.repo, ".swarm/line.toml"), "line_profile"),
     ).toBe(true);
-    expect(admits(w, path.join(w.repo, ".codecast/line.toml"), "read")).toBe(
-      true,
-    );
+    expect(admits(w, path.join(w.repo, ".swarm/line.toml"), "read")).toBe(true);
     // config_write skips the loader, the base check and the republish: line_profile_edit is the one writer.
-    expect(admits(w, path.join(w.repo, ".codecast/line.toml"))).toBe(false);
-    expect(admits(w, path.join(w.repo, ".codecast/line.toml"), "config")).toBe(
+    expect(admits(w, path.join(w.repo, ".swarm/line.toml"))).toBe(false);
+    expect(admits(w, path.join(w.repo, ".swarm/line.toml"), "config")).toBe(
       false,
     );
     // A package's own profile inside the tracked checkout (findLineProfile walks up to it).
     expect(
-      admits(w, path.join(w.repo, "sub/.codecast/line.toml"), "line_profile"),
+      admits(w, path.join(w.repo, "sub/.swarm/line.toml"), "line_profile"),
     ).toBe(true);
   });
 
   test("an untracked repo's profile is refused", () => {
     const w = world();
     expect(
-      admits(w, path.join(w.other, ".codecast/line.toml"), "line_profile"),
+      admits(w, path.join(w.other, ".swarm/line.toml"), "line_profile"),
     ).toBe(false);
   });
 
@@ -72,27 +70,27 @@ describe("line profile", () => {
       admits(w, path.join(w.home, ".claude/settings.json"), "line_profile"),
     ).toBe(false);
     expect(
-      admits(w, path.join(w.repo, ".codecast/workspace.toml"), "line_profile"),
+      admits(w, path.join(w.repo, ".swarm/workspace.toml"), "line_profile"),
     ).toBe(false);
     expect(
-      admits(w, path.join(w.repo, ".codecast/line.toml.bak"), "line_profile"),
+      admits(w, path.join(w.repo, ".swarm/line.toml.bak"), "line_profile"),
     ).toBe(false);
     expect(admits(w, path.join(w.repo, "notline.toml"), "line_profile")).toBe(
       false,
     );
   });
 
-  test("a symlinked .codecast pointing outside the root is refused", () => {
+  test("a symlinked .swarm pointing outside the root is refused", () => {
     const w = world();
     const evil = path.join(w.base, "evil");
     fs.mkdirSync(path.join(evil), { recursive: true });
-    fs.rmSync(path.join(w.repo, "sub", ".codecast"), { recursive: true });
+    fs.rmSync(path.join(w.repo, "sub", ".swarm"), { recursive: true });
     fs.symlinkSync(
-      path.join(w.other, ".codecast"),
-      path.join(w.repo, "sub", ".codecast"),
+      path.join(w.other, ".swarm"),
+      path.join(w.repo, "sub", ".swarm"),
     );
     expect(
-      admits(w, path.join(w.repo, "sub/.codecast/line.toml"), "line_profile"),
+      admits(w, path.join(w.repo, "sub/.swarm/line.toml"), "line_profile"),
     ).toBe(false);
   });
 
@@ -100,9 +98,9 @@ describe("line profile", () => {
     const w = world();
     const outside = path.join(w.base, "outside.toml");
     fs.writeFileSync(outside, "# not the repo's\n");
-    fs.symlinkSync(outside, path.join(w.repo, ".codecast/line.toml"));
+    fs.symlinkSync(outside, path.join(w.repo, ".swarm/line.toml"));
     for (const kind of ["config", "line_profile", "read"] as const)
-      expect(admits(w, path.join(w.repo, ".codecast/line.toml"), kind)).toBe(
+      expect(admits(w, path.join(w.repo, ".swarm/line.toml"), kind)).toBe(
         false,
       );
   });
@@ -119,20 +117,20 @@ describe("line profile", () => {
     expect(
       admits(
         w,
-        path.join(w.repo, "..", "other", ".codecast/line.toml"),
+        path.join(w.repo, "..", "other", ".swarm/line.toml"),
         "line_profile",
       ),
     ).toBe(false);
   });
 
-  test("a .codecast directory that does not exist yet still resolves (file creation)", () => {
+  test("a .swarm directory that does not exist yet still resolves (file creation)", () => {
     const w = world();
     const fresh = path.join(w.base, "src", "fresh");
     fs.mkdirSync(fresh);
     expect(
       admits(
         { ...w, roots: [fresh] },
-        path.join(fresh, ".codecast/line.toml"),
+        path.join(fresh, ".swarm/line.toml"),
         "line_profile",
       ),
     ).toBe(true);
@@ -143,10 +141,9 @@ describe("line profile", () => {
     const link = path.join(w.base, "repo-link");
     fs.symlinkSync(w.repo, link);
     expect(
-      isTrackedLineProfile(
-        realTargetOf(path.join(link, ".codecast/line.toml"))!,
-        [link],
-      ),
+      isTrackedLineProfile(realTargetOf(path.join(link, ".swarm/line.toml"))!, [
+        link,
+      ]),
     ).toBe(true);
   });
 });
@@ -174,10 +171,10 @@ test("a line profile that is itself a symlink is judged by what it names", () =>
   const w = world();
   const outside = path.join(w.base, "outside.toml");
   fs.writeFileSync(outside, "[line]\n");
-  fs.symlinkSync(outside, path.join(w.repo, ".codecast/line.toml"));
+  fs.symlinkSync(outside, path.join(w.repo, ".swarm/line.toml"));
   expect(
     fenceAdmits(
-      realTargetOf(path.join(w.repo, ".codecast/line.toml"), {
+      realTargetOf(path.join(w.repo, ".swarm/line.toml"), {
         followFile: true,
       })!,
       { home: w.home, roots: w.roots, kind: "line_profile" },

@@ -43,14 +43,14 @@ test("goals list the projects that carry them; live projects no open goal carrie
 test("an unplaced plan says how to file it, then the tree", () => {
   const lines = unplacedPlanLines(c, "pl-9", goals, projects);
   expect(lines[0]).toContain("unplaced pl-9");
-  expect(lines[1]).toBe("    cast plan update pl-9 --project <ref>");
+  expect(lines[1]).toBe("    swarm plan update pl-9 --project <ref>");
   expect(lines).toHaveLength(6);
   expect(unplacedPlanLines(c, "pl-9", goals, [])).toHaveLength(1);
 });
 
 test("a new project lists the open goals it could serve, and nothing when there are none", () => {
   expect(newProjectGoalLines(c, "pj-z", goals)).toEqual([
-    "  no goal Add it to the goal it serves:  cast goal add-project <in-N> pj-z",
+    "  no goal Add it to the goal it serves:  swarm goal add-project <in-N> pj-z",
     "    in-2 Close deals",
     "    in-4 New market",
   ]);

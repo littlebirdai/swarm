@@ -345,7 +345,7 @@ export async function narrowByOperators(
       rowTime.set(row.conversation_id.toString(), row.timestamp);
       add(row.conversation_id.toString(), row.timestamp);
     }
-    // ...or a prefix of the full sha, which is cast blame's resolution.
+    // ...or a prefix of the full sha, which is swarm blame's resolution.
     const resolved = await resolveCommitSessions(
       ctx,
       scope.viewerId,

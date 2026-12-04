@@ -1,5 +1,5 @@
 import os
-HOME_DIR = os.path.join(os.environ.get("CODECAST_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
+HOME_DIR = os.path.join(os.environ.get("SWARM_EVALS_HOME") or os.path.expanduser("~/.local/share/codecast/evals"), "org-comms")
 import json,sys,glob,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from scenarios import SCENARIOS

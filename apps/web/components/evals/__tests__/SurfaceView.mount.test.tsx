@@ -12,7 +12,7 @@ import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals/s/settle",
+  url: "https://local.swarm.littlebird.ai/evals/s/settle",
   pretendToBeVisual: true,
 });
 // The epoch sheet is a Radix dialog: its focus scope and dismiss layer walk

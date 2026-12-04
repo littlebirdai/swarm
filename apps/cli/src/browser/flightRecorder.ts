@@ -1,9 +1,9 @@
 /**
- * `cast browser flight`: a rolling video of the session's tab, kept in memory
+ * `swarm browser flight`: a rolling video of the session's tab, kept in memory
  * and written out only when asked.
  *
  * `flight start` launches a recorder process that outlives the command (every
- * `cast browser` call is a fresh process, so a buffer needs one that is not).
+ * `swarm browser` call is a fresh process, so a buffer needs one that is not).
  * It attaches to the tab over CDP, through the extension bridge in the
  * human's Chrome or straight to the agent browser, and keeps the screencast's
  * JPEG frames in a ring bounded by time (60 s default, 120 s max), bytes
@@ -22,7 +22,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
-import { codecastPath } from "../codecastDir.js";
+import { codecastPath } from "../swarmDir.js";
 import { resolveCastInvocation } from "../castInvocation.js";
 import { spawn } from "../proc.js";
 import { CdpConnection, type CdpClient } from "./cdp.js";
@@ -608,7 +608,7 @@ export async function launchRecorder(
   );
 }
 
-/** A saved video as a page: the cast player shows a bundle's <video controls>. */
+/** A saved video as a page: the swarm player shows a bundle's <video controls>. */
 export function flightPageHtml(title: string): string {
   const esc = title.replace(
     /[&<>"]/g,
@@ -623,7 +623,7 @@ export function flightPageHtml(title: string): string {
 
 // ── The verbs ───────────────────────────────────────────────────────────────
 
-/** `cast browser flight start|save|stop|status`. One recorder per agent session, whichever tab it started on. */
+/** `swarm browser flight start|save|stop|status`. One recorder per agent session, whichever tab it started on. */
 export function registerFlightCommand(br: Command, deps: PublishDeps): void {
   const paths = () =>
     flightPaths(ownerKey(deps.detectCurrentSessionId) ?? "default");
@@ -639,9 +639,9 @@ export function registerFlightCommand(br: Command, deps: PublishDeps): void {
     .addHelpText(
       "after",
       `
-  cast browser flight start               # buffer the last 60s (--seconds up to ${FLIGHT_MAX_SECONDS})
-  cast browser flight save                # the last ${FLIGHT_SAVE_DEFAULT_SECONDS}s as an mp4, posted as a page; --local keeps it here
-  cast browser flight stop
+  swarm browser flight start               # buffer the last 60s (--seconds up to ${FLIGHT_MAX_SECONDS})
+  swarm browser flight save                # the last ${FLIGHT_SAVE_DEFAULT_SECONDS}s as an mp4, posted as a page; --local keeps it here
+  swarm browser flight stop
 
 The buffer is memory only (at most ${formatBytes(FLIGHT_MAX_BYTES)}) and nothing is written until a save.
 It records what the tab shows: a field showing a secret in plain text shows in the video.`,
@@ -739,7 +739,7 @@ It records what the tab shows: a field showing a secret in plain text shows in t
         }).catch((err) => fail((err as Error).message));
         if (!res)
           fail(
-            "no flight recorder is running for this session: cast browser flight start",
+            "no flight recorder is running for this session: swarm browser flight start",
           );
         if (!res.ok) fail(res.error);
         const saved = res.saved as FlightSaved;

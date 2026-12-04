@@ -13,7 +13,7 @@ export function isSessionDismissed(
 // Retired: the agent was torn down. A distinct field from inbox_dismissed_at,
 // not a synonym. Most kills write both — a hide patch carries
 // inbox_dismissed_at and applyHideTransition stamps the marker on top, which
-// covers the web's kill action AND `cast kill` (cliSetSessionVisibility patches
+// covers the web's kill action AND `swarm kill` (cliSetSessionVisibility patches
 // inbox_dismissed_at, then forces the kill transition). The exception is the
 // killSession MUTATION (conversations.ts), which stamps inbox_killed_at ALONE:
 // that's the path behind the web's convCommand("killSession") (the Killed

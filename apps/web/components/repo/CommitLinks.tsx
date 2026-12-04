@@ -54,7 +54,7 @@ export function CommitLinks({
             </span>
           </span>
         ) : !joins.session?.title && joins.session?.href === undefined ? (
-          // Only an id in hand (the single-commit row, a Codecast-Session
+          // Only an id in hand (the single-commit row, a Swarm-Session
           // trailer): the entity pill resolves the title and the viewer's access.
           <EntityIdPill type="session" id={sessionId} />
         ) : (

@@ -122,7 +122,7 @@ describe("cloud agent canary", () => {
   test("the script exits with the canary's code, and the precheck runs the trigger on any other (a crash)", async () => {
     const dir = tmp("canary-script-");
     const proc = Bun.spawnSync(["bun", SCRIPT, "no-such-provider"], {
-      env: { ...process.env, CODECAST_DIR: dir },
+      env: { ...process.env, SWARM_DIR: dir },
     });
     expect(proc.exitCode).toBe(CANARY_EXIT.quiet);
     expect(proc.stdout.toString()).toContain(

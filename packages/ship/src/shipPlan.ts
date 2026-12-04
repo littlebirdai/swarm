@@ -82,7 +82,7 @@ export type ShipPlan = {
   /**
    * via says who allows the merge: the PR page press, the profile's
    * merge.auto, or the line's role under its merge grant (which merges
-   * through `cast line merge`, so the role's daily limit counts it).
+   * through `swarm line merge`, so the role's daily limit counts it).
    */
   merge: {
     will: boolean;
@@ -99,7 +99,7 @@ export type ShipPlan = {
 };
 
 /** The line's default check when a project has no profile (line-profile.md LP2). */
-export const SHIP_DEFAULT_CHECK = "cast ws check";
+export const SHIP_DEFAULT_CHECK = "swarm ws check";
 export const SHIP_DEFAULT_MERGE: ShipProfileFacts["merge"] = {
   auto: false,
   method: "squash",
@@ -177,12 +177,12 @@ export function resolveShipPlan(facts: ShipFacts): ShipPlan {
   };
   const mergeStep =
     via === "role"
-      ? `Merges through @${role!.handle}'s merge grant once the checks are green (\`cast line merge\`, counted in its daily limit).`
+      ? `Merges through @${role!.handle}'s merge grant once the checks are green (\`swarm line merge\`, counted in its daily limit).`
       : `Merges with ${method} once the checks are green.`;
 
   // A line run's change card: Ship answers it and the line's ship station
   // lands the change. With a ship command that command decides; without one
-  // the station runs this same Ship (cast ship run), so the merge rule is the
+  // the station runs this same Ship (swarm ship run), so the merge rule is the
   // task button's.
   if (facts.lineGate) {
     const prStep = facts.pr
@@ -287,7 +287,7 @@ export function shipBrief(
   const lines: string[] = [
     `# Ship ${plan.label}`,
     "",
-    "You are a ship worker. Land this one change the way the plan below says, report each step with `cast state`, and stop. Do not change the code beyond what shipping needs; a real fix belongs to the session that wrote it.",
+    "You are a ship worker. Land this one change the way the plan below says, report each step with `swarm state`, and stop. Do not change the code beyond what shipping needs; a real fix belongs to the session that wrote it.",
     "",
     `- Checkout: ${facts.projectPath ?? "(unknown)"}`,
     `- Branch: ${plan.branch}${plan.newBranch ? ` (new; the change is on ${plan.base} now)` : ""}, landing in ${plan.base}`,
@@ -303,7 +303,7 @@ export function shipBrief(
     );
   else if (facts.sessionShortId)
     lines.push(
-      `- Changes from session ${facts.sessionShortId} (\`cast diff ${facts.sessionShortId}\` lists its files; ship only those)`,
+      `- Changes from session ${facts.sessionShortId} (\`swarm diff ${facts.sessionShortId}\` lists its files; ship only those)`,
     );
   if (plan.pr.action === "shepherd")
     lines.push(
@@ -316,32 +316,32 @@ export function shipBrief(
       `${n++}. Create ${plan.branch} from ${plan.base} in a worktree (\`git worktree add\`), carry over only the files this work changed, and commit them there. Never stash, reset or discard other sessions' changes in the checkout.`,
     );
   lines.push(
-    `${n++}. \`cast state --status working "Checks running"\`, then run ${plan.checks.map((c) => `\`${c}\``).join(" and ")}. If one fails: \`cast state --status blocked "Failed: <the failing check and its first error>"\` and stop.`,
+    `${n++}. \`swarm state --status working "Checks running"\`, then run ${plan.checks.map((c) => `\`${c}\``).join(" and ")}. If one fails: \`swarm state --status blocked "Failed: <the failing check and its first error>"\` and stop.`,
   );
   if (plan.command) {
     lines.push(
-      `${n++}. Run the project's ship command from the branch's checkout with task_id, branch and default_branch in its environment: \`${plan.command}\`. Its last line says what is true now; pin it with \`cast state\`.`,
+      `${n++}. Run the project's ship command from the branch's checkout with task_id, branch and default_branch in its environment: \`${plan.command}\`. Its last line says what is true now; pin it with \`swarm state\`.`,
     );
   } else if (plan.pr.action === "open") {
     lines.push(
-      `${n++}. Follow the cast-ship skill: commit in topical pieces, push ${plan.branch}, open the pull request into ${plan.base} with \`gh pr create\`, then \`cast pr shepherd on\`. Pin \`cast state "PR opened: <url>"\`.`,
+      `${n++}. Follow the swarm-ship skill: commit in topical pieces, push ${plan.branch}, open the pull request into ${plan.base} with \`gh pr create\`, then \`swarm pr shepherd on\`. Pin \`swarm state "PR opened: <url>"\`.`,
     );
   } else {
     lines.push(
-      `${n++}. Push any commits to ${plan.branch}, then \`cast pr shepherd on ${plan.pr.repository}#${plan.pr.number}\`. Pin \`cast state "Shepherding ${plan.pr.repository}#${plan.pr.number}"\`.`,
+      `${n++}. Push any commits to ${plan.branch}, then \`swarm pr shepherd on ${plan.pr.repository}#${plan.pr.number}\`. Pin \`swarm state "Shepherding ${plan.pr.repository}#${plan.pr.number}"\`.`,
     );
   }
   if (plan.merge.will && plan.merge.via === "role") {
     lines.push(
-      `${n++}. When its checks are green, merge under the flow's merge grant: \`cast line merge --run ${plan.merge.runId} --branch ${plan.branch} --into ${plan.base}${facts.taskShortId ? ` --task ${facts.taskShortId}` : ""}\`. It checks @${plan.merge.role}'s allowance again, merges and counts it; if it leaves the merge to a person, pin that line with \`cast state --status blocked\`. Otherwise \`cast state --status done "Merged"\`. ${plan.merge.why}`,
+      `${n++}. When its checks are green, merge under the flow's merge grant: \`swarm line merge --run ${plan.merge.runId} --branch ${plan.branch} --into ${plan.base}${facts.taskShortId ? ` --task ${facts.taskShortId}` : ""}\`. It checks @${plan.merge.role}'s allowance again, merges and counts it; if it leaves the merge to a person, pin that line with \`swarm state --status blocked\`. Otherwise \`swarm state --status done "Merged"\`. ${plan.merge.why}`,
     );
   } else if (plan.merge.will) {
     lines.push(
-      `${n++}. When its checks are green, \`cast pr merge --${plan.merge.method}\`, then \`cast state --status done "Merged"\`. ${plan.merge.why}`,
+      `${n++}. When its checks are green, \`swarm pr merge --${plan.merge.method}\`, then \`swarm state --status done "Merged"\`. ${plan.merge.why}`,
     );
   } else {
     lines.push(
-      `${n++}. Do not merge. ${plan.merge.why} Pin \`cast state --status done "PR opened: <url>, waiting on review"\`.`,
+      `${n++}. Do not merge. ${plan.merge.why} Pin \`swarm state --status done "PR opened: <url>, waiting on review"\`.`,
     );
   }
   return lines.join("\n");

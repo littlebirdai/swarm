@@ -8,7 +8,7 @@ import {
   sessionEscalationCaption,
 } from "../src/sessionEscalation";
 
-// The verb that wrote this tag (`cast escalate`) is gone (org-staffing.md
+// The verb that wrote this tag (`swarm escalate`) is gone (org-staffing.md
 // S28); threads written before that still carry it, so the parser and the
 // caption stay so those dividers keep reading. Only reads are tested: nothing
 // writes the tag any more.

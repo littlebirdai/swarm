@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 // Exercises the REAL electron preload (apps/desktop/preload.js) under a
-// mocked `electron` module. The bug this guards: a codecast:// deep link that
+// mocked `electron` module. The bug this guards: a swarm:// deep link that
 // arrives during cold start — before the page's React onDeepLink handler has
 // mounted — used to hit a not-yet-registered listener and vanish, stranding the
 // app on its restored last conversation. The preload now registers the IPC
@@ -43,7 +43,7 @@ function loadPreload(): LoadedPreload {
     require: (id: string) =>
       id === "electron" ? electronMock() : preloadRequire(id),
     process: { isMainFrame: true, argv: [], env: {}, versions: {} },
-    location: { href: "https://codecast.sh/inbox" },
+    location: { href: "https://swarm.littlebird.ai/inbox" },
     URL,
     console,
   });
@@ -66,14 +66,14 @@ describe("electron preload deep-link delivery", () => {
 
   test("replays links that arrived BEFORE subscribe, in order", () => {
     const p = loadPreload();
-    p.emit("deep-link", "codecast://open/tasks/A");
-    p.emit("deep-link", "codecast://open/conversation/B");
+    p.emit("deep-link", "swarm://open/tasks/A");
+    p.emit("deep-link", "swarm://open/conversation/B");
 
     const got: string[] = [];
     p.exposed.onDeepLink((u: string) => got.push(u));
     expect(got).toEqual([
-      "codecast://open/tasks/A",
-      "codecast://open/conversation/B",
+      "swarm://open/tasks/A",
+      "swarm://open/conversation/B",
     ]);
   });
 
@@ -81,17 +81,17 @@ describe("electron preload deep-link delivery", () => {
     const p = loadPreload();
     const got: string[] = [];
     p.exposed.onDeepLink((u: string) => got.push(u));
-    p.emit("deep-link", "codecast://open/tasks/C");
-    expect(got).toEqual(["codecast://open/tasks/C"]);
+    p.emit("deep-link", "swarm://open/tasks/C");
+    expect(got).toEqual(["swarm://open/tasks/C"]);
   });
 
   test("subscribing does not add IPC listeners and never double-delivers buffered links", () => {
     const p = loadPreload();
-    p.emit("deep-link", "codecast://open/tasks/D");
+    p.emit("deep-link", "swarm://open/tasks/D");
 
     const first: string[] = [];
     p.exposed.onDeepLink((u: string) => first.push(u));
-    expect(first).toEqual(["codecast://open/tasks/D"]);
+    expect(first).toEqual(["swarm://open/tasks/D"]);
 
     // A re-subscribe (e.g. handler swap) must not re-flush an already-drained
     // buffer, and must not stack a second ipcRenderer listener.
@@ -101,8 +101,8 @@ describe("electron preload deep-link delivery", () => {
     expect(p.listenerCount("deep-link")).toBe(1);
 
     // Live links after the swap go to the latest handler only.
-    p.emit("deep-link", "codecast://open/tasks/E");
-    expect(first).toEqual(["codecast://open/tasks/D"]);
-    expect(second).toEqual(["codecast://open/tasks/E"]);
+    p.emit("deep-link", "swarm://open/tasks/E");
+    expect(first).toEqual(["swarm://open/tasks/D"]);
+    expect(second).toEqual(["swarm://open/tasks/E"]);
   });
 });

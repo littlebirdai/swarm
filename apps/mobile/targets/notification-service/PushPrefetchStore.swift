@@ -13,9 +13,9 @@ import Foundation
 import Security
 
 public enum PushPrefetchStore {
-    public static let appGroup = "group.com.ashotp.codecast"
-    public static let keychainGroup = "WRG9THCK9Q.com.ashotp.codecast.shared"
-    static let service = "sh.codecast.push-prefetch"
+    public static let appGroup = "group.ai.littlebird.swarm"
+    public static let keychainGroup = "WRG9THCK9Q.ai.littlebird.swarm.shared"
+    static let service = "ai.littlebird.swarm.push-prefetch"
     static let tokenAccount = "convex-access-token"
 
     static var container: URL? {

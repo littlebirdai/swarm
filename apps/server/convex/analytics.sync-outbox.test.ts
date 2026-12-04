@@ -8,7 +8,7 @@ const env = {
   POSTHOG_KEY: "fixture",
   POSTHOG_HOST: "https://metrics.invalid",
   VITE_POSTHOG_KEY: undefined,
-  CODECAST_TELEMETRY_DISABLED: undefined,
+  SWARM_TELEMETRY_DISABLED: undefined,
   DO_NOT_TRACK: undefined,
   ...Object.fromEntries(
     [...CI_FLAG_VARS, ...CI_PRESENCE_VARS].map((name) => [name, undefined]),

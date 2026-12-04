@@ -1,7 +1,7 @@
 // The user's login shell PATH, for processes launchd starts. A LaunchAgent
 // inherits launchd's bare PATH (/usr/bin:/bin:/usr/sbin:/sbin), so the daemon
 // and every agent it starts miss what the user's shell profile adds: Homebrew,
-// nvm, asdf, mise, a custom prefix. `cast start` captures the PATH an
+// nvm, asdf, mise, a custom prefix. `swarm start` captures the PATH an
 // interactive login shell ends up with and records it in the config dir; the
 // daemon launcher (supervision.ts) puts it ahead of the inherited PATH before
 // it execs the daemon, so a new shell setup reaches the daemon on its next
@@ -14,7 +14,7 @@ import { spawnSync } from "./proc.js";
 import { defaultConfigDir } from "./config/configDir.js";
 
 export const LOGIN_PATH_FILENAME = "login-path";
-const MARK = "__CAST_LOGIN_PATH__";
+const MARK = "__SWARM_LOGIN_PATH__";
 const CAPTURE_TIMEOUT_MS = 5_000;
 /** A capture this fresh is reused: the autostart pass runs on every daemon boot. */
 const REFRESH_MS = 60 * 60 * 1000;
@@ -44,7 +44,7 @@ export function captureLoginShellPath(
       env: {
         ...process.env,
         TERM: "dumb",
-        TMUX: process.env.TMUX || "codecast-login-path",
+        TMUX: process.env.TMUX || "swarm-login-path",
       },
     },
   );

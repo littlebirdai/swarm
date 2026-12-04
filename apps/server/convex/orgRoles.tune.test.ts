@@ -169,7 +169,7 @@ describe("a role tunes its own check", () => {
       digest.role_focus ?? null,
       digest.tune_why ?? null,
     ]).toEqual([DAY, null, null]);
-    // One revision of the trigger, so `cast trigger history` shows it.
+    // One revision of the trigger, so `swarm trigger history` shows it.
     expect(tables.agent_task_revisions).toHaveLength(1);
     expect(tables.agent_task_revisions[0].changed_fields).toEqual(
       expect.arrayContaining(["interval_ms", "role_focus", "tune_why"]),
@@ -212,7 +212,7 @@ describe("a role tunes its own check", () => {
     const rows = tables.org_changes.length;
     await expect(
       performTuneRoutine(ctx, ME as any, { ...own, every: "30m", why: "busy" }),
-    ).rejects.toThrow(/cast org propose/);
+    ).rejects.toThrow(/swarm org propose/);
     await expect(
       performTuneRoutine(ctx, ME as any, { ...own, every: "2w", why: "quiet" }),
     ).rejects.toThrow(/outside that/);
@@ -415,7 +415,7 @@ describe("the brief's budget", () => {
     await expect(
       performBriefEdit(ctx, ME as any, { ...own, content: over }),
     ).rejects.toThrow(/over its budget, so it was not saved/);
-    // Each save names the revision it was written from, as `cast brief` hands it out.
+    // Each save names the revision it was written from, as `swarm brief` hands it out.
     const base = () => {
       const d = tables.docs.find((x) => x.doc_type === "brief")!;
       return docRevision(

@@ -28,7 +28,7 @@ export function roleCardInitiativeLine(i: RoleCardInitiative): string {
   return `${i.title} (${i.short_id})${i.chain.length ? `, under ${i.chain.join(", under ")}` : ""}${i.metrics.length ? `; ${i.metrics.join("; ")}` : ""}`;
 }
 /** The card's body as labelled lines, the one wording a wake frame and a
- *  session's org context (`cast org where`) both print. */
+ *  session's org context (`swarm org where`) both print. */
 export function roleCardLines(r: RoleCard): string[] {
   return [
     r.scope.length

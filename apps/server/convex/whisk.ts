@@ -7,7 +7,7 @@
 //   1. getConnectUrl signs a state naming the person and the lane page to
 //      come back to, and sends the browser to whisk.email/connect.
 //   2. The person approves in Whisk, which returns the browser to
-//      codecast.sh/connect/whisk with ?whisk_code&state.
+//      swarm.littlebird.ai/connect/whisk with ?whisk_code&state.
 //   3. That page calls finishConnect from the person's signed-in session.
 //      The state must verify AND name the caller, so a link minted for
 //      someone else cannot bind another person's mailbox here. The code is

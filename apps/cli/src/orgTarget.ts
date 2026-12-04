@@ -1,4 +1,4 @@
-// Resolve a `cast org` target reference against the org tree the server
+// Resolve a `swarm org` target reference against the org tree the server
 // returned: a role by short id (or-N), id, or @handle; else a person by id,
 // name, or "me". The server validators want real ids, so a short id must
 // resolve here rather than travel on the wire.

@@ -3,7 +3,7 @@ import { createDataContext, pathIsWithin, scopeByProject } from "./data";
 
 // Regression for the work-item privacy leak (ct-38419): resolveWorkspace used
 // to fall back to the caller's active_team_id when no directory mapping
-// matched, so `cast task create` from a private ("Only Me" = unmapped)
+// matched, so `swarm task create` from a private ("Only Me" = unmapped)
 // directory attached the task to the user's team — and team_id alone grants
 // every team member full read access to a task (canAccessTask has no privacy
 // gate). Directory mappings are now the whole rule: mapped → that team,
@@ -210,7 +210,7 @@ describe("project scoping stops at a path boundary", () => {
     );
     // A worktree lives under its repository, and a trailing slash names the same directory.
     expect(
-      pathIsWithin("/repo/codecast/.codecast/worktrees/fix", "/repo/codecast/"),
+      pathIsWithin("/repo/codecast/.swarm/worktrees/fix", "/repo/codecast/"),
     ).toBe(true);
     expect(pathIsWithin("/repo/codecast-web", "/repo/codecast/")).toBe(false);
     expect(pathIsWithin("/anything", "/")).toBe(true);

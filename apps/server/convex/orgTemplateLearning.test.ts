@@ -290,10 +290,10 @@ const optIn = (db: any) =>
   performSetLearning(ctx(db), DANA, { team_id: ACME, enabled: true });
 
 beforeEach(() => {
-  process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
+  process.env.SWARM_TEMPLATES_TEAM_ID = CODECAST;
 });
 afterEach(() => {
-  delete process.env.CODECAST_TEMPLATES_TEAM_ID;
+  delete process.env.SWARM_TEMPLATES_TEAM_ID;
 });
 
 describe("the opt-in", () => {
@@ -336,7 +336,7 @@ describe("the opt-in", () => {
         enabled: true,
         from_session: "sess-1",
       }),
-    ).rejects.toThrow(/--run "cast org template learning on"/);
+    ).rejects.toThrow(/--run "swarm org template learning on"/);
     expect(await learningEnabled(ctx(db) as any, WS)).toBe(false);
   });
 

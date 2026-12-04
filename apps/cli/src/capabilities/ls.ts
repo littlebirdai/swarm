@@ -1,4 +1,4 @@
-// `cast cap ls` — every capability across the fleet, filterable.
+// `swarm cap ls` — every capability across the fleet, filterable.
 
 import type { Command } from "commander";
 import { apiPost, type PublishDeps } from "../castApi.js";
@@ -94,7 +94,7 @@ export function registerCapLs(cap: Command, deps: PublishDeps): void {
         if (hits.length === 0) {
           console.log(
             rows.length === 0
-              ? "No machine has reported yet — run `cast cap status` for what to check."
+              ? "No machine has reported yet — run `swarm cap status` for what to check."
               : "Nothing matches those filters.",
           );
           return;

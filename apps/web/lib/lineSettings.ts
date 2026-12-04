@@ -1,6 +1,6 @@
 // The line settings page's model (plan pl-838): what each value of a
 // project's line profile controls, where it came from, how an edit typed on
-// the page becomes a daemon edit of `.codecast/line.toml`, how that edit
+// the page becomes a daemon edit of `.swarm/line.toml`, how that edit
 // paints the store row ahead of the daemon, and whether the viewer can edit
 // at all. Pure, so the page, the store slice and the tests share one copy.
 import {
@@ -414,18 +414,18 @@ export function editOutcome(answer: CommandAnswer): EditOutcome {
       return {
         state: "refused",
         message:
-          "That machine runs an older cast that cannot edit the flow. Update it with cast update, then edit again.",
+          "That machine runs an older swarm that cannot edit the flow. Update it with swarm update, then edit again.",
       };
     if (/unknown edit op "(set|reset)_station"/.test(answer.error))
       return {
         state: "refused",
         message:
-          "That machine runs an older cast that cannot edit the flow's steps. Update it with cast update, then edit again.",
+          "That machine runs an older swarm that cannot edit the flow's steps. Update it with swarm update, then edit again.",
       };
     return {
       state: "refused",
       message: answer.error
-        .replace(/^.*?\.codecast\/line\.toml: /, "")
+        .replace(/^.*?\.(?:swarm|codecast)\/line\.toml: /, "")
         .replace(/^\[line(\.\w+)?\]\s*/, ""),
     };
   }

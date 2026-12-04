@@ -13,7 +13,7 @@ import {
 } from "./heartbeat.js";
 
 // The builtin driver turns resolved bindings into CLAUDE.md sections using the
-// SAME writers cast install/uninstall use. These tests run against a fake HOME
+// SAME writers swarm install/uninstall use. These tests run against a fake HOME
 // (getSnippetTargets reads process.env.HOME first) and pin the three things
 // the live proof showed: off cuts exactly one section, on installs it, and an
 // unchanged steady state writes nothing.
@@ -65,7 +65,7 @@ describe("applyBuiltins", () => {
     const state = resolveCapabilities([bind("builtin/visual", true)], CTX);
     const out = applyBuiltins(state);
     expect(out.installed).toEqual(["visual"]);
-    expect(claudeMd()).toContain("<!-- /codecast-visual -->");
+    expect(claudeMd()).toContain("<!-- /swarm-visual -->");
     expect(claudeMd()).toContain("keep me");
   });
 
@@ -89,8 +89,8 @@ describe("applyBuiltins", () => {
       ),
     );
     const withBoth = claudeMd();
-    expect(withBoth).toContain("/codecast-visual");
-    expect(withBoth).toContain("/codecast-memory");
+    expect(withBoth).toContain("/swarm-visual");
+    expect(withBoth).toContain("/swarm-memory");
 
     const out = applyBuiltins(
       resolveCapabilities(
@@ -100,8 +100,8 @@ describe("applyBuiltins", () => {
     );
     expect(out.removed).toEqual(["visual"]);
     const after = claudeMd();
-    expect(after).not.toContain("/codecast-visual");
-    expect(after).toContain("/codecast-memory");
+    expect(after).not.toContain("/swarm-visual");
+    expect(after).toContain("/swarm-memory");
     expect(after).toContain("keep me");
   });
 
@@ -112,14 +112,14 @@ describe("applyBuiltins", () => {
       resolveCapabilities([bind("builtin/memory", true)], CTX),
     );
     expect(out.removed).toEqual([]);
-    expect(claudeMd()).toContain("/codecast-visual");
+    expect(claudeMd()).toContain("/swarm-visual");
   });
 
   test("dry run reports and writes nothing", () => {
     const state = resolveCapabilities([bind("builtin/visual", true)], CTX);
     const out = applyBuiltins(state, true);
     expect(out.installed).toEqual(["visual"]);
-    expect(claudeMd()).not.toContain("/codecast-visual");
+    expect(claudeMd()).not.toContain("/swarm-visual");
   });
 
   test("a builtin slug the catalog does not know is reported, not thrown", () => {
@@ -192,7 +192,7 @@ describe("reconcileFromHeartbeat", () => {
       fetchImpl: stubFetch(rows),
     });
     expect(first.ran).toBe(true);
-    expect(claudeMd()).toContain("/codecast-visual");
+    expect(claudeMd()).toContain("/swarm-visual");
     expect(convergenceState().applied).toBe(3);
 
     let fetchedAgain = false;
@@ -235,7 +235,7 @@ describe("reconcileFromHeartbeat", () => {
     });
     expect(out.ran).toBe(true);
     expect(out.wrote).toBe(0);
-    expect(claudeMd()).not.toContain("/codecast-visual");
+    expect(claudeMd()).not.toContain("/swarm-visual");
     expect(convergenceState().applied).toBe(0);
   });
 
@@ -305,7 +305,7 @@ describe("reconcileFromHeartbeat", () => {
       capability_desired_revision: 4,
     });
     expect((await reconcileFromHeartbeat(deps)).ran).toBe(true);
-    expect(claudeMd()).toContain("/codecast-visual");
+    expect(claudeMd()).toContain("/swarm-visual");
     expect(convergenceState().applied).toBe(4);
   });
 
@@ -367,13 +367,13 @@ describe("reconcileFromHeartbeat", () => {
       ...deps,
       projectKeys: ["git:github.com/other/repo"],
     });
-    expect(claudeMd()).not.toContain("/codecast-visual");
+    expect(claudeMd()).not.toContain("/swarm-visual");
 
     recordConvergenceSignals({
       capabilities_mode: "on",
       capability_desired_revision: 4,
     });
     await reconcileFromHeartbeat({ ...deps, projectKeys: [key] });
-    expect(claudeMd()).toContain("/codecast-visual");
+    expect(claudeMd()).toContain("/swarm-visual");
   });
 });

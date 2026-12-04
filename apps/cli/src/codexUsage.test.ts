@@ -403,10 +403,10 @@ describe("collectCodexUsageSnapshot", () => {
 
   beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codex-usage-test-"));
-    origEnv.CODECAST_CODEX_HOME = process.env.CODECAST_CODEX_HOME;
-    origEnv.CODECAST_DIR = process.env.CODECAST_DIR;
-    process.env.CODECAST_CODEX_HOME = path.join(tmp, "codex");
-    process.env.CODECAST_DIR = path.join(tmp, "codecast");
+    origEnv.SWARM_CODEX_HOME = process.env.SWARM_CODEX_HOME;
+    origEnv.SWARM_DIR = process.env.SWARM_DIR;
+    process.env.SWARM_CODEX_HOME = path.join(tmp, "codex");
+    process.env.SWARM_DIR = path.join(tmp, "codecast");
     resetCodexUsageCacheForTests();
   });
 

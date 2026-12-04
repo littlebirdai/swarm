@@ -189,13 +189,13 @@ export const FEATURE_EXPLAINERS: Record<string, FeatureExplainer> = {
     pitch:
       "Slash commands for the rituals that need more than one session can see.",
     youSee: [
-      "/cast-pickup to start from where the team left off, /cast-handoff to pass work on, /cast-ship to see a PR to merge, and more.",
+      "/swarm-pickup to start from where the team left off, /swarm-handoff to pass work on, /swarm-ship to see a PR to merge, and more.",
     ],
     agentsUse: [
       "When you type the command, or when a ritual fits (picking up after a break, ending the day).",
       "Each loads only when used, so they cost nothing until then.",
     ],
-    tryIt: "/cast-why on a line that confuses you.",
+    tryIt: "/swarm-why on a line that confuses you.",
   },
   pr: {
     pitch:

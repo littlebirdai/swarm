@@ -7,7 +7,7 @@
  *
  * Collection is pure over a `home`: an lstat walk that follows in-home
  * symlinks (a dotfiles repo is the common skill setup), refuses anything that
- * resolves outside $HOME or into a denied root, excludes codecast-owned
+ * resolves outside $HOME or into a denied root, excludes swarm-owned
  * paths, honours cloud_mirror_include/exclude — the denylist always wins —
  * and refuses a bundle over the size cap naming the roots that filled it.
  */
@@ -15,7 +15,7 @@
 import { execFileSync } from "../../proc.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isCodecastOwnedHomePath } from "../../codecastOwned.js";
+import { isCodecastOwnedHomePath } from "../../swarmOwned.js";
 import type { Config } from "../../config/types.js";
 import {
   credentialContentReason,
@@ -227,7 +227,7 @@ export async function collectMirrorSources(
       return null;
     }
     if (isCodecastOwnedHomePath(rel)) {
-      skip(rel, "codecast-owned path");
+      skip(rel, "swarm-owned path");
       return null;
     }
     if (isDeniedPath(rel, true)) {
@@ -355,7 +355,7 @@ export async function collectMirrorSources(
           .map(([r, n]) => `${r} (${(n / 1048576).toFixed(1)} MiB)`)
           .join(", ");
         throw new Error(
-          `home mirror is over the ${(opts.maxBytes ?? MIRROR_SIZE_CAP) / 1048576} MiB cap — largest: ${largest}; exclude with cast config cloud_mirror_exclude`,
+          `home mirror is over the ${(opts.maxBytes ?? MIRROR_SIZE_CAP) / 1048576} MiB cap — largest: ${largest}; exclude with swarm config cloud_mirror_exclude`,
         );
       }
       totalBytes += stat.size;
@@ -623,7 +623,7 @@ export async function collectMirrorSources(
       .map(([r, n]) => `${r} (${(n / 1048576).toFixed(1)} MiB)`)
       .join(", ");
     throw new Error(
-      `home mirror is ${(total / 1048576).toFixed(1)} MiB, over the ${+(cap / 1048576).toFixed(1)} MiB cap — largest: ${biggest}; exclude with \`cast config cloud_mirror_exclude\``,
+      `home mirror is ${(total / 1048576).toFixed(1)} MiB, over the ${+(cap / 1048576).toFixed(1)} MiB cap — largest: ${biggest}; exclude with \`swarm config cloud_mirror_exclude\``,
     );
   }
   return {

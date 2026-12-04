@@ -1,11 +1,11 @@
 import {
   buildEntityUrl,
-  CODECAST_BASE_URL,
+  SWARM_BASE_URL,
   isConvexId,
   parseEntityUrl,
 } from "@swarm/entities";
 
-// The pure half of session blame, shared by the CLI (`cast blame`), the
+// The pure half of session blame, shared by the CLI (`swarm blame`), the
 // server resolver (convex/blame.ts) and the web viewer.
 //
 // A blamed line reaches its session two ways. Its commit sha names the session
@@ -184,29 +184,31 @@ export function overlapLinesBySha(
   return new Map([...sets].map(([sha, set]) => [sha, [...set]]));
 }
 
-// ── The Codecast-Session trailer ──
+// ── The Swarm-Session trailer ──
 //
 // A commit an agent makes carries the session that made it as a git trailer:
 //
-//   Codecast-Session: https://codecast.sh/conversation/<conversation id>
+//   Swarm-Session: https://swarm.littlebird.ai/conversation/<conversation id>
 //
 // The link travels in the message, so it survives rebases, squash merges and
 // any git host, and `git log` alone leads back to the conversation. It names
 // the FULL conversation id: short ids are prefixes that collide, and the
 // trailer is only worth having if it resolves to exactly one session.
 
-export const SESSION_TRAILER_KEY = "Codecast-Session";
+export const SESSION_TRAILER_KEY = "Swarm-Session";
+
+export const LEGACY_SESSION_TRAILER_KEY = "Codecast-Session";
 
 /** The trailer value for a conversation: its canonical session link. */
 export function sessionTrailerValue(
   conversationId: string,
-  base: string = CODECAST_BASE_URL,
+  base: string = SWARM_BASE_URL,
 ): string {
   return buildEntityUrl("session", conversationId, base)!;
 }
 
 const TRAILER_LINE = new RegExp(
-  `^${SESSION_TRAILER_KEY}\\s*:\\s*(\\S+)\\s*$`,
+  `^(?:${SESSION_TRAILER_KEY}|${LEGACY_SESSION_TRAILER_KEY})\\s*:\\s*(\\S+)\\s*$`,
   "i",
 );
 // Any git trailer line (`Key: value`), and a trailer's folded continuation.
@@ -224,7 +226,7 @@ function isTrailerBlock(paragraph: string): boolean {
 }
 
 /**
- * The conversation id a commit message's Codecast-Session trailer names, or
+ * The conversation id a commit message's Swarm-Session trailer names, or
  * null. Trailers are read where git and GitHub put them: the message's last
  * paragraph, and, inside a GitHub squash merge, each squashed commit's own
  * trailer block (a paragraph of nothing but `Key: value` lines that ends one
@@ -242,7 +244,7 @@ export function extractSessionTrailer(
 }
 
 /**
- * A commit message with the Codecast-Session trailer lines that
+ * A commit message with the Swarm-Session trailer lines that
  * extractSessionTrailer reads taken out (a paragraph left empty goes with
  * them), and the session they name, for a reader that shows the session as a
  * link of its own instead of a raw URL. A message without one comes back as is.

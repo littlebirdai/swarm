@@ -1,6 +1,6 @@
 // Where one session sits in the organization, as the session reads it: the
 // payload of org.where (convex/orgWhere.ts) and its one rendering, printed by
-// `cast org where` and injected at session start beside the stable context.
+// `swarm org where` and injected at session start beside the stable context.
 import { MESSAGING_POLICIES } from "./messagingPolicy";
 import { roleCardLines, type RoleCard } from "@swarm/org/roleCard";
 import type { ProjectContext } from "@swarm/projects/projectContext";
@@ -116,7 +116,7 @@ export function orgWhereLines(w: OrgWhere): string[] {
       out.push(
         work.length
           ? `No role covers this work, so it answers to ${person}.`
-          : `No role answers for an unbound session; it answers to ${person}. Binding it to a task or plan (cast task start) places it under the role that owns that work.`,
+          : `No role answers for an unbound session; it answers to ${person}. Binding it to a task or plan (swarm task start) places it under the role that owns that work.`,
       );
   }
   if (w.card) out.push(...roleCardLines(w.card).map((l) => `  ${l}`));
@@ -133,7 +133,7 @@ export function orgWhereLines(w: OrgWhere): string[] {
     );
   }
   if (w.roles.length > ORG_WHERE_ROLES_MAX)
-    out.push(`  +${w.roles.length - ORG_WHERE_ROLES_MAX} more: cast org ls`);
+    out.push(`  +${w.roles.length - ORG_WHERE_ROLES_MAX} more: swarm org ls`);
   if (w.chat) out.push(...orgChatLines(w.chat));
   if (w.people.length)
     out.push(
@@ -166,14 +166,14 @@ export function orgChatLines(chat: NonNullable<OrgWhere["chat"]>): string[] {
   const you = chat.handle ? ` (@${chat.handle})` : "";
   return [
     `Team chat: ${rooms.length ? rooms.join(" · ") : "no room is tied to this work"}.`,
-    `A chat line reaches you as a turn only when it names you${you}, is a person's line in a room you are a member of, or replies in a thread you posted in. For the rest, cast chat channels shows every room with its topic and latest line, and cast chat search finds past talk.`,
+    `A chat line reaches you as a turn only when it names you${you}, is a person's line in a room you are a member of, or replies in a thread you posted in. For the rest, swarm chat channels shows every room with its topic and latest line, and swarm chat search finds past talk.`,
   ];
 }
 
 /** How a session uses where it sits. Read with the facts above it. */
 export const ORG_CONTEXT_GUIDANCE = `${MESSAGING_POLICIES.lead.guidance}
 
-cast role wake @handle reaches a role; cast send <id> a session; cast chat dm @handle "<text>" a person; cast route --dry names the owner of a request when you are unsure; cast decide puts a choice in a person's queue; cast org where shows this picture as it stands now.`;
+swarm role wake @handle reaches a role; swarm send <id> a session; swarm chat dm @handle "<text>" a person; swarm route --dry names the owner of a request when you are unsure; swarm decide puts a choice in a person's queue; swarm org where shows this picture as it stands now.`;
 
 /** The block injected at session start. */
 export function orgContextBlock(w: OrgWhere): string {

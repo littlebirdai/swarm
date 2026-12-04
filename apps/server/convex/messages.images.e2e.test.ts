@@ -52,7 +52,7 @@ describe.each([false, true])(
         {
           id: "shot",
           name: "commandExecution",
-          input: '{"command":"cast browser shot"}',
+          input: '{"command":"swarm browser shot"}',
         },
       ],
     };

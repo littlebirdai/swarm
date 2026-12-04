@@ -33,7 +33,7 @@ import { installationForTeam } from "./lib/slackOutbound";
 // An Anchor is codecast's standing agent member: one per team (shared) and one
 // per user (personal). It owns a long-lived `persistent` conversation that is
 // pinned in the inbox, rendered under a synthetic bot identity, woken by events,
-// and delegates code work to ephemeral `cast spawn` hands.
+// and delegates code work to ephemeral `swarm spawn` hands.
 //
 // Identity is decoupled from hosting on purpose (see schema): `bot_user_id` is
 // the name/avatar the session renders as; `host_user_id` (= the human caller) is
@@ -139,7 +139,7 @@ export async function findExistingAnchor(
   const plain = live.find((a: any) => !a.org_role_id);
   if (plain) return plain;
   // The workspace's standing agent is a role's seat. Its row still answers as
-  // the workspace anchor, so Slack, chat and `cast anchor say` keep working as
+  // the workspace anchor, so Slack, chat and `swarm anchor say` keep working as
   // aliases of whichever role answers.
   const seated: { seat: any; role: any }[] = [];
   for (const a of live) {
@@ -255,7 +255,7 @@ export async function workspaceAnchorFor(
 
 // provisionStandingAgent — idempotently create (or return) a standing agent:
 // mint its bot identity, its anchors row, and its persistent session, and
-// queue the bootstrap turn. Shared by the workspace anchor (`cast anchor
+// queue the bootstrap turn. Shared by the workspace anchor (`swarm anchor
 // create`) and an org role's standing session (orgRoles.provision,
 // org-roles-standing.md T1): a role IS an anchor row with `org_role_id` set,
 // a `users.bot_kind` of "role", and a conversation that carries
@@ -647,7 +647,7 @@ export async function provisionStandingAgent(
 
 // There is no door that provisions a bare workspace anchor (org-staffing.md
 // S22): a workspace's standing agent is its root role, and `orgRoles.staff`
-// is the one way to seat it. `cast anchor create` and the web onboarding go
+// is the one way to seat it. `swarm anchor create` and the web onboarding go
 // through that mutation.
 
 // Deliver a message into an anchor's standing session, auto-resuming it if
@@ -756,7 +756,7 @@ export async function briefingFor(
 
 // rebriefAnchor — re-send the standing briefing to a live anchor. Admin gated
 // like every reshaping of the anchor: it changes how the agent behaves from
-// here on. Backs `cast anchor brief` and the settings panel's "Re-brief".
+// here on. Backs `swarm anchor brief` and the settings panel's "Re-brief".
 export const rebriefAnchor = mutation({
   args: { api_token: v.optional(v.string()), anchor_id: v.id("anchors") },
   handler: async (ctx, args) => {
@@ -992,7 +992,7 @@ export const resolveAnchorForScope = query({
 });
 
 // listAnchors — anchors visible to the caller: their personal one plus the team
-// anchors of every team they belong to. Backs `cast anchor ls`.
+// anchors of every team they belong to. Backs `swarm anchor ls`.
 export const listAnchors = query({
   args: { api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {
@@ -1085,7 +1085,7 @@ export const listAnchors = query({
 // decommissionAnchor — the explicit retire path the never-complete invariant
 // depends on: clear `persistent` (so the session may complete normally), unpin,
 // mark it completed, drop channel mappings, and mark the anchor decommissioned so
-// a fresh `cast anchor create` can provision a new one.
+// a fresh `swarm anchor create` can provision a new one.
 export const decommissionAnchor = mutation({
   args: { api_token: v.optional(v.string()), anchor_id: v.id("anchors") },
   handler: async (ctx, args) => {

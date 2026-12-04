@@ -1,4 +1,4 @@
-// `cast line profile`, `cast line set|unset|finder` and `cast line
+// `swarm line profile`, `swarm line set|unset|finder` and `swarm line
 // eval-result` (docs/architecture/line-profile.md LP2, LP4): the repo's
 // resolved line profile, edits to it, and the eval station's verdict built
 // from the reps a project's eval command wrote. An edit goes through the
@@ -6,13 +6,13 @@
 // place with comments kept, checked by the loader before anything is
 // written, then published.
 //
-//   cast line profile [--json] [--publish]
-//   cast line set <key> <value...> | unset <key> [--no-publish] [--json]
-//   cast line finder set <id> [--source] [--kind] [--fingerprint] [--runs] [--project] | rm <id>
-//   cast line station set <id> [--prompt-file] [--script-file] [--timeout] | reset <id>
-//   cast line profile --starter --project <name> [--team <name>] [--write]
-//   cast line eval-result --reps <reps.json> --out <eval-result.json> [--json]
-//   cast line proof-check <line-proof.json> [--json]
+//   swarm line profile [--json] [--publish]
+//   swarm line set <key> <value...> | unset <key> [--no-publish] [--json]
+//   swarm line finder set <id> [--source] [--kind] [--fingerprint] [--runs] [--project] | rm <id>
+//   swarm line station set <id> [--prompt-file] [--script-file] [--timeout] | reset <id>
+//   swarm line profile --starter --project <name> [--team <name>] [--write]
+//   swarm line eval-result --reps <reps.json> --out <eval-result.json> [--json]
+//   swarm line proof-check <line-proof.json> [--json]
 import fs from "node:fs";
 import { spawnSync } from "./proc.js";
 import path from "node:path";
@@ -166,7 +166,7 @@ export function publishFacts(r: ResolvedLineProfile): LineProfileFacts {
 }
 
 /**
- * Publish a resolved profile onto its projects (LP3), where `cast signal add`
+ * Publish a resolved profile onto its projects (LP3), where `swarm signal add`
  * from this checkout would write. Throws LineProfileError when the profile
  * names no project, since there is nowhere to put it.
  */
@@ -190,7 +190,7 @@ export async function publishLineProfile(
   const { groups, unprojected } = publishGroups(resolved);
   if (!groups.length)
     throw new LineProfileError(
-      `nothing to publish: the profile names no project (${resolved.file ?? "no .codecast/line.toml"})`,
+      `nothing to publish: the profile names no project (${resolved.file ?? "no .swarm/line.toml"})`,
     );
   const { scopeFor } = await import("./lineScope.js");
   const { deviceId } = await import("./remote/device.js");
@@ -210,7 +210,7 @@ export async function publishLineProfile(
       if (targets.length)
         await publishDeployTargets(deps, resolved.root, targets);
     } catch {
-      // `cast line deploy targets --publish` says why.
+      // `swarm line deploy targets --publish` says why.
     }
   }
   return { projects: result.projects ?? [], unprojected };
@@ -228,7 +228,7 @@ export type DeployTargetsPublish = {
 
 /**
  * Publish a checkout's deploy targets for its repository, from this machine, which is where a deploy of one runs.
- * Only a checkout of the default branch as origin has it (at or behind it) with .codecast clean publishes
+ * Only a checkout of the default branch as origin has it (at or behind it) with .swarm clean publishes
  * (pipeline.ts publishRefusal): a feature worktree or an edited deploy.toml would put targets main does not declare
  * back on /deploys. The server keeps the newest commit's set and refuses an older one; a target that set lacks retires.
  */
@@ -266,7 +266,7 @@ export async function publishDeployTargets(
   );
   if (r.refused) return r;
   // The repository's pipeline rides with its targets, from the same checkout (pipeline.md PL6); one that fails to build or
-  // publish never fails the targets' (`cast flow pipeline --publish` says why).
+  // publish never fails the targets' (`swarm flow pipeline --publish` says why).
   try {
     const { publishPipeline } = await import("./pipeline.js");
     r.pipeline = await publishPipeline(
@@ -366,7 +366,7 @@ export async function editThisLineProfile(
   opts: { publish: boolean; cwd?: string },
 ): Promise<LineProfileEditReply> {
   const { root } = findLineProfile(
-    opts.cwd ?? (process.env.CODECAST_CWD || process.cwd()),
+    opts.cwd ?? (process.env.SWARM_CWD || process.cwd()),
   );
   if (!root)
     throw new LineProfileError(
@@ -404,7 +404,7 @@ export async function editThisLineProfile(
   );
 }
 
-/** A finder as `cast line finder set` was told it, over the one the profile declares by that id. */
+/** A finder as `swarm line finder set` was told it, over the one the profile declares by that id. */
 export function finderEdit(
   current: LineFinder | undefined,
   id: string,
@@ -525,7 +525,7 @@ export function registerLineProfileCommands(
   line
     .command("set <key> <value...>")
     .description(
-      `Set one value in this repo's .codecast/line.toml, in place with comments kept, checked before it is written, then published so the app shows it. Keys: ${keyList}`,
+      `Set one value in this repo's .swarm/line.toml, in place with comments kept, checked before it is written, then published so the app shows it. Keys: ${keyList}`,
     )
     .option("--no-publish", "Write the file only")
     .option("--json", "Machine-readable output")
@@ -548,7 +548,7 @@ export function registerLineProfileCommands(
   line
     .command("unset <key>")
     .description(
-      "Remove one value from this repo's .codecast/line.toml, so the flow uses its default; then publish",
+      "Remove one value from this repo's .swarm/line.toml, so the flow uses its default; then publish",
     )
     .option("--no-publish", "Write the file only")
     .option("--json", "Machine-readable output")
@@ -563,7 +563,7 @@ export function registerLineProfileCommands(
   const finder = line
     .command("finder")
     .description(
-      "Add, change or remove a finder (a source that files findings into this flow) in this repo's .codecast/line.toml",
+      "Add, change or remove a finder (a source that files findings into this flow) in this repo's .swarm/line.toml",
     );
   finder
     .command("set <id>")
@@ -633,7 +633,7 @@ export function registerLineProfileCommands(
   const station = line
     .command("station")
     .description(
-      "Change one station of this repo's own steps (.codecast/line/), written out from the Standard steps the first time; checked before it is written, then published",
+      "Change one station of this repo's own steps (.swarm/line/), written out from the Standard steps the first time; checked before it is written, then published",
     );
   station
     .command("set <id>")
@@ -702,7 +702,7 @@ export function registerLineProfileCommands(
   line
     .command("profile")
     .description(
-      "The flow profile for this directory (.codecast/line.toml merged with the defaults), each value with where it came from",
+      "The flow profile for this directory (.swarm/line.toml merged with the defaults), each value with where it came from",
     )
     .option("--json", "Machine-readable output")
     .option(
@@ -711,7 +711,7 @@ export function registerLineProfileCommands(
     )
     .option(
       "--starter",
-      "Print a starter .codecast/line.toml for a repository that has none: the defaults written out, the project filled in",
+      "Print a starter .swarm/line.toml for a repository that has none: the defaults written out, the project filled in",
     )
     .option(
       "--project <name>",
@@ -748,7 +748,7 @@ export function registerLineProfileCommands(
             return;
           }
           const { file, root } = findLineProfile(
-            process.env.CODECAST_CWD || process.cwd(),
+            process.env.SWARM_CWD || process.cwd(),
           );
           if (file)
             fail(`${file} already exists; edit it rather than replacing it`);

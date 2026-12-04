@@ -1,5 +1,5 @@
 /**
- * `cast browser sync [url]` — one body for both drivers.
+ * `swarm browser sync [url]` — one body for both drivers.
  *
  * On a laptop it carries this machine's current Chrome logins into the
  * managed browser (the local carry; the Keychain is here). On the cloud host
@@ -131,7 +131,7 @@ export async function runBrowserSync(
     if (!s || s.remote || !s.sourceProfile)
       return fail(
         "no local browser started from your Chrome profile",
-        "`cast browser start` (without --fresh) first",
+        "`swarm browser start` (without --fresh) first",
       );
     const target = url ? withScheme(url) : null;
     const r = await (deps.provisionLocalLogins ?? provisionLocalLogins)(
@@ -152,13 +152,13 @@ export async function runBrowserSync(
   const note = () => out(fmt.muted(`  ${DATACENTER_IP_NOTE}`));
   if (!url && !o.all)
     return fail(
-      "on the cloud host name the site: cast browser sync <site> (or --all for every site)",
+      "on the cloud host name the site: swarm browser sync <site> (or --all for every site)",
     );
   // The whole jar is a deliberate act (the mutation takes exactly one of the
   // two); silently sending the site would make `--all` a no-op.
   if (url && o.all)
     return fail(
-      "name a site or --all, not both: cast browser sync <site> carries that site, cast browser sync --all every site",
+      "name a site or --all, not both: swarm browser sync <site> carries that site, swarm browser sync --all every site",
     );
   const wait = parseWaitSeconds(o.wait);
   if (wait === null)
@@ -201,7 +201,7 @@ export async function runBrowserSync(
       );
   } else if ((deps.loadSitePolicy ?? loadSitePolicy)()) {
     return fail(
-      "with a site allowlist active, name the site: cast browser sync <site>",
+      "with a site allowlist active, name the site: swarm browser sync <site>",
     );
   }
   const label = hostname || "every site";
@@ -211,10 +211,10 @@ export async function runBrowserSync(
   if (!s?.port)
     return fail(
       "no managed browser is running on this host",
-      "`cast browser start` first",
+      "`swarm browser start` first",
     );
   const env = deps.env ?? process.env;
-  const conversationId = env.CODECAST_CONVERSATION_ID || undefined;
+  const conversationId = env.SWARM_CONVERSATION_ID || undefined;
 
   const { client, token, api } = await (deps.convex ?? convexClient)();
   let asked: { command_id: string; device_id: string; label: string | null };
@@ -240,7 +240,7 @@ export async function runBrowserSync(
     }
     if (/Could not find public function/i.test(raw)) {
       return fail(
-        "this host's cast and its server disagree about browser sync — update the host's cast (cast hosts provision from the laptop)",
+        "this host's swarm and its server disagree about browser sync — update the host's cast (swarm hosts provision from the laptop)",
       );
     }
     return fail(msg);

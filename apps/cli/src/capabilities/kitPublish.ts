@@ -1,6 +1,6 @@
 // Publishing one item into a workspace's kit (docs/architecture/team-kit.md).
 //
-// One code path for both callers: `cast cap publish` on a terminal, and the
+// One code path for both callers: `swarm cap publish` on a terminal, and the
 // daemon's `cap_publish` command when someone presses "Share with team" on
 // the web. Each passes its own transport (`post`) and its own resolved
 // workspace; everything between finding the item and the publish call is here.
@@ -128,7 +128,7 @@ export function locateKitItem(
   });
   if (hits.length === 0) {
     throw new KitPublishError(
-      `No skill, command or subagent named "${name}" on this machine. \`cast cap ls -q ${name}\` searches partial names.`,
+      `No skill, command or subagent named "${name}" on this machine. \`swarm cap ls -q ${name}\` searches partial names.`,
     );
   }
   if (hits.length > 1) {

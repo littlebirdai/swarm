@@ -95,9 +95,9 @@
       ".claude/agents/implementer.md": "a8f235ac4fcefa4c",
       ".claude/agents/reviewer.md": "bdd5a03c6aac7951",
       ".claude/settings.json": "c313dbe2c568fbcb",
-      ".claude/skills/codecast-orchestrate/SKILL.md": "2ed98decaba83c2e",
-      ".codecast/orchestration/scripts/agent-complete.sh": "02834fb294e9cb68",
-      ".codecast/orchestration/scripts/reground.sh": "0032a90b8d285b09"
+      ".claude/skills/swarm-orchestrate/SKILL.md": "2ed98decaba83c2e",
+      ".swarm/orchestration/scripts/agent-complete.sh": "02834fb294e9cb68",
+      ".swarm/orchestration/scripts/reground.sh": "0032a90b8d285b09"
     }
   }
 }

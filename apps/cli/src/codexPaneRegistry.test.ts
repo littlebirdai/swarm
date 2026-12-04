@@ -25,15 +25,15 @@ describe("codexPaneRegistry", () => {
 
   beforeEach(async () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codex-panes-test-"));
-    origDir = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = path.join(tmp, "codecast");
+    origDir = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = path.join(tmp, "codecast");
     await resetCodexPaneRegistry();
   });
 
   afterEach(async () => {
     await resetCodexPaneRegistry();
-    if (origDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = origDir;
+    if (origDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = origDir;
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 

@@ -1,5 +1,5 @@
-// `cast flow` carries every working subcommand `cast line` has (flows.md FL0): one registration under both names, so
-// scripts and station files that call `cast line …` keep running while people and prompts read `cast flow …`.
+// `swarm flow` carries every working subcommand `swarm line` has (flows.md FL0): one registration under both names, so
+// scripts and station files that call `swarm line …` keep running while people and prompts read `swarm flow …`.
 import { describe, expect, test } from "bun:test";
 import { Command } from "commander";
 import { commandGroup } from "./commandGroups";
@@ -7,8 +7,8 @@ import { commandGroup } from "./commandGroups";
 const names = (cmd: Command | undefined) =>
   (cmd?.commands ?? []).map((c) => c.name());
 
-describe("cast flow and cast line", () => {
-  test("cast flow holds every cast line subcommand, beside the library's and the live flows' own", async () => {
+describe("swarm flow and swarm line", () => {
+  test("swarm flow holds every swarm line subcommand, beside the library's and the live flows' own", async () => {
     const program = new Command();
     const deps = { flow: {} } as never;
     (await commandGroup("flow").load())(program, deps);

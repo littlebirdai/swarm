@@ -2,7 +2,7 @@ import * as fs from "fs";
 import type { Command } from "commander";
 
 /**
- * Stdin supplied to `cast send <session> -` has one newline added by the
+ * Stdin supplied to `swarm send <session> -` has one newline added by the
  * transport (for example, the newline immediately before a heredoc delimiter).
  * Remove only that one newline. Any earlier newline is message content.
  */

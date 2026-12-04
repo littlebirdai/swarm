@@ -14,7 +14,7 @@ function shell(flags: Record<string, unknown> | null, sent: string[] = []) {
     flags === null
       ? {}
       : {
-          __CODECAST_ELECTRON__: {
+          __SWARM_ELECTRON__: {
             ...flags,
             paletteNavigate: (p: string) => sent.push(p),
           },

@@ -17,7 +17,7 @@ import {
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/trial",
+  url: "https://swarm.littlebird.ai/trial",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

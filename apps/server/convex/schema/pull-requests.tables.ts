@@ -323,7 +323,7 @@ export const pullRequestTables = {
     // GitHub's author_association for a comment that arrived by webhook; see reviews.
     author_association: v.optional(v.string()),
     author_user_id: v.optional(v.id("users")),
-    // ── Review notes written from a worktree (`cast review`, ct-49560) ──
+    // ── Review notes written from a worktree (`swarm review`, ct-49560) ──
     // A note is a comment first, so it lives here and the web diff view picks
     // it up from listForFile like any other. These four fields are what a
     // batch needs on top of that.

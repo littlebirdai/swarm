@@ -172,9 +172,9 @@ export function startSubjectParker(
 /**
  * Why the landed change is not live yet, or null once every deploy target its
  * files touch runs a deploy that holds it (a change no target ships is live
- * when it lands). Read once, the way `cast flow await-deploy --once` reads it;
+ * when it lands). Read once, the way `swarm flow await-deploy --once` reads it;
  * targets that cannot be read count as not live, and so does a target the
- * checkout declares (.codecast/deploy.toml) that the server has never listed:
+ * checkout declares (.swarm/deploy.toml) that the server has never listed:
  * nothing has deployed it, so nothing holds the change there.
  */
 export async function notLiveYet(

@@ -713,7 +713,7 @@ function TeamMachineRow({ box }: { box: TeamMachine }) {
             <p className="mt-2 text-meta text-sol-text-dim">
               Pick it in the composer&apos;s machine row, or{" "}
               <code className="font-mono text-sol-text-muted">
-                cast spawn --device &quot;{box.label}&quot;
+                swarm spawn --device &quot;{box.label}&quot;
               </code>
               .
             </p>
@@ -799,7 +799,7 @@ export default function DevicesSettingsPage() {
             session you explicitly move there, and wakes from sleep when you do.
             Share a machine with a team and teammates can start sessions on it
             too. A machine can be removed once it is offline; stop its daemon
-            with <code className="font-mono text-sol-text">cast stop</code>{" "}
+            with <code className="font-mono text-sol-text">swarm stop</code>{" "}
             first, or it lists itself again.
           </>
         }
@@ -825,7 +825,7 @@ export default function DevicesSettingsPage() {
               get the install command
             </button>
             . Already installed? Start it with{" "}
-            <code className="font-mono text-sol-text">cast start</code>.
+            <code className="font-mono text-sol-text">swarm start</code>.
           </div>
         ) : (
           current.map((d) => <DeviceRow key={d.device_id} d={d} />)

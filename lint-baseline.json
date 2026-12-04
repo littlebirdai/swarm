@@ -39,7 +39,7 @@
   "apps/cli/learning/bunToMatchObject.learning.test.ts": {
     "swarm/no-comments": 5
   },
-  "apps/cli/npm/bin/codecast.js": {
+  "apps/cli/npm/bin/swarm.js": {
     "swarm/no-comments": 3
   },
   "apps/cli/npm/install.js": {
@@ -936,7 +936,7 @@
   "apps/cli/src/browser/tabId.ts": {
     "swarm/no-comments": 3
   },
-  "apps/cli/src/browser/testCodecastDir.guard.test.ts": {
+  "apps/cli/src/browser/testSwarmDir.guard.test.ts": {
     "swarm/no-comments": 16
   },
   "apps/cli/src/browser/timing.ts": {
@@ -1778,20 +1778,8 @@
     "swarm/no-blocking-child-process-call": 1,
     "swarm/no-comments": 9
   },
-  "apps/cli/src/codecastDir.guard.test.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/cli/src/codecastDir.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/cli/src/codecastJson.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/cli/src/codecastOwned.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/cli/src/codecastOwned.ts": {
-    "swarm/no-comments": 12
   },
   "apps/cli/src/codex-app-server.ts": {
     "swarm/no-comments": 66
@@ -3113,7 +3101,7 @@
     "swarm/no-comments": 8
   },
   "apps/cli/src/index.ts": {
-    "swarm/no-blocking-child-process-call": 68,
+    "swarm/no-blocking-child-process-call": 67,
     "swarm/no-comments": 1615
   },
   "apps/cli/src/infraExit.ts": {
@@ -4563,6 +4551,18 @@
   "apps/cli/src/supervision.ts": {
     "swarm/no-comments": 138
   },
+  "apps/cli/src/swarmDir.guard.test.ts": {
+    "swarm/no-comments": 19
+  },
+  "apps/cli/src/swarmDir.ts": {
+    "swarm/no-comments": 4
+  },
+  "apps/cli/src/swarmOwned.test.ts": {
+    "swarm/no-comments": 1
+  },
+  "apps/cli/src/swarmOwned.ts": {
+    "swarm/no-comments": 12
+  },
   "apps/cli/src/switchCommand.test.ts": {
     "swarm/no-comments": 3
   },
@@ -4760,9 +4760,6 @@
   "apps/cli/src/test-helpers/cloudFetch.ts": {
     "swarm/no-comments": 7
   },
-  "apps/cli/src/test-helpers/codecastDir.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/cli/src/test-helpers/codexCloudFixtures.ts": {
     "swarm/no-comments": 8
   },
@@ -4834,6 +4831,9 @@
   },
   "apps/cli/src/test-helpers/strictStub.ts": {
     "swarm/no-comments": 8
+  },
+  "apps/cli/src/test-helpers/swarmDir.ts": {
+    "swarm/no-comments": 5
   },
   "apps/cli/src/test-helpers/systemPath.ts": {
     "swarm/no-comments": 2
@@ -7524,22 +7524,22 @@
   "apps/mobile/metro.config.test.cjs": {
     "swarm/no-comments": 17
   },
-  "apps/mobile/modules/codecast-live-activity/attributes.test.ts": {
+  "apps/mobile/modules/swarm-live-activity/attributes.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/mobile/modules/codecast-live-activity/index.ts": {
+  "apps/mobile/modules/swarm-live-activity/index.ts": {
     "swarm/no-comments": 5
   },
-  "apps/mobile/modules/codecast-push-prefetch/index.ts": {
+  "apps/mobile/modules/swarm-push-prefetch/index.ts": {
     "swarm/no-comments": 8
   },
-  "apps/mobile/modules/codecast-push-prefetch/prefetch.test.ts": {
+  "apps/mobile/modules/swarm-push-prefetch/prefetch.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/mobile/modules/codecast-share-inbox/index.ts": {
+  "apps/mobile/modules/swarm-share-inbox/index.ts": {
     "swarm/no-comments": 6
   },
-  "apps/mobile/modules/codecast-share-inbox/shareInbox.test.ts": {
+  "apps/mobile/modules/swarm-share-inbox/shareInbox.test.ts": {
     "swarm/no-comments": 4
   },
   "apps/mobile/scripts/audit-export.mjs": {
@@ -11448,7 +11448,7 @@
     "swarm/no-comments": 6
   },
   "apps/server/convex/passkeys.test.ts": {
-    "swarm/no-comments": 31
+    "swarm/no-comments": 30
   },
   "apps/server/convex/passkeys.testkit.ts": {
     "swarm/no-comments": 12

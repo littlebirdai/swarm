@@ -63,7 +63,7 @@ describe("writersNamed", () => {
       "Expected: 2",
       "Received: 1",
       "",
-      "      at <anonymous> (/repo/.codecast/worktrees/change-ct-9/src/b.test.ts:8:15)",
+      "      at <anonymous> (/repo/.swarm/worktrees/change-ct-9/src/b.test.ts:8:15)",
       "(fail) b > breaks [3.00ms]",
       "",
       " 2 pass",
@@ -71,16 +71,16 @@ describe("writersNamed", () => {
       "Ran 3 tests across 2 files. [40.00ms]",
     ].join("\n");
     expect(
-      named(c, out, ["/repo", "/repo/.codecast/worktrees/change-ct-9"]),
+      named(c, out, ["/repo", "/repo/.swarm/worktrees/change-ct-9"]),
     ).toEqual({ writers: { jx7bbbb: ["src/b.test.ts"] }, unclaimed: [] });
   });
 
   test("a stack frame under the run's worktree names the file once that root is read off", () => {
     const c = change({ "src/b.ts": B });
     const out =
-      "error: b is not a function\n      at run (/repo/.codecast/worktrees/change-ct-9/src/b.ts:3:9)";
+      "error: b is not a function\n      at run (/repo/.swarm/worktrees/change-ct-9/src/b.ts:3:9)";
     expect(
-      named(c, out, ["/repo/.codecast/worktrees/change-ct-9"]).writers,
+      named(c, out, ["/repo/.swarm/worktrees/change-ct-9"]).writers,
     ).toEqual({ jx7bbbb: ["src/b.ts"] });
     // Without it, an absolute path is some other tree's file, never the tail match it would otherwise be.
     expect(named(c, out).writers).toEqual({});
@@ -175,8 +175,8 @@ describe("writersNamed in a repo of packages", () => {
     "packages/web/lib/foo.ts": R,
   });
 
-  test("cast check's tsc lines, relative to the package, name the file by its one tail", () => {
-    // Captured from `cast check cli` in this repo.
+  test("swarm check's tsc lines, relative to the package, name the file by its one tail", () => {
+    // Captured from `swarm check cli` in this repo.
     const out = [
       "src/land/checkoutReport.test.ts(192,31): error TS2345: Argument of type '{ now: number; post: (p: string, b: any) => Promise<{}>; }' is not assignable to parameter of type '{ post: Post; sendBrief: SendBrief; }'.",
       "  Property 'sendBrief' is missing in type '{ now: number; post: (p: string, b: any) => Promise<{}>; }' but required in type '{ post: Post; sendBrief: SendBrief; }'.",

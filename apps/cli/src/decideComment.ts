@@ -1,4 +1,4 @@
-// `cast decide comment <sd-N> "words"`: a comment in a decision's team thread
+// `swarm decide comment <sd-N> "words"`: a comment in a decision's team thread
 // (convex decisionThread.ts). From a plain shell it is the person's: the
 // decision's owner, the thread's people and anyone @mentioned are told, and a
 // session or role it @mentions is asked. From inside a session the thread
@@ -29,7 +29,7 @@ export async function commentOnDecision(
   if (!text) {
     console.error(
       fmt.error(
-        'Usage: cast decide comment <sd-N> "what you want to say" (or - to read it from stdin)',
+        'Usage: swarm decide comment <sd-N> "what you want to say" (or - to read it from stdin)',
       ),
     );
     process.exit(1);

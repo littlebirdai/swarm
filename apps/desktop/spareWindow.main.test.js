@@ -42,7 +42,9 @@ test("the first detach loads a cold window on demand", (t) => {
   rig.handlers.get("detach-tab")(rig.event(), "/inbox");
   const detached = rig.windows.at(-1);
   assert.equal(isSpare(detached), false);
-  assert.deepEqual(detached.last("loadURL"), ["https://codecast.sh/inbox"]);
+  assert.deepEqual(detached.last("loadURL"), [
+    "https://swarm.littlebird.ai/inbox",
+  ]);
 });
 
 test("an unclaimed spare closes after the idle window", (t) => {
@@ -82,7 +84,9 @@ test("detaching a tab discards a crashed spare and loads a fresh window", (t) =>
   const detached = rig.windows.at(-1);
   assert.equal(spare.isDestroyed(), true);
   assert.notEqual(detached, spare);
-  assert.deepEqual(detached.last("loadURL"), ["https://codecast.sh/inbox"]);
+  assert.deepEqual(detached.last("loadURL"), [
+    "https://swarm.littlebird.ai/inbox",
+  ]);
   detached.emit("ready-to-show");
   assert.equal(detached.isVisible(), true);
 });
@@ -97,7 +101,7 @@ test("detaching a tab still reuses a healthy ready spare", async (t) => {
     if (channel === "window-role") events.push(["role", role.spare]);
   };
   spare.webContents.executeJavaScript = async (script) => {
-    if (script.includes("codecast-navigate")) events.push(["navigate"]);
+    if (script.includes("swarm-navigate")) events.push(["navigate"]);
   };
   rig.listeners.get("browser-window-created")(null, spare);
   spare.webContents.emit("did-finish-load");
@@ -194,7 +198,7 @@ for (const hydrates of [true, false]) {
       const document = { title: "Inbox" };
       const inboxState = { clientStateInitialized: false };
       spare.webContents.executeJavaScript = (source) => {
-        if (source.includes("codecast-navigate")) {
+        if (source.includes("swarm-navigate")) {
           document.title = "Questions";
           return Promise.resolve();
         }

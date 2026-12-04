@@ -1,4 +1,4 @@
-// `cast state` — the agent's pinned answer to "where does this thread stand?".
+// `swarm state` — the agent's pinned answer to "where does this thread stand?".
 //
 // The text is stored on the session and rendered pinned above the composer in
 // the web UI, and truncated on the inbox card, so a human opening a long or
@@ -42,7 +42,7 @@ export type StateInvocation =
 /**
  * Resolve the argv shape into an intent. The command deliberately takes free
  * arguments rather than commander subcommands so that the common write —
- * `cast state "waiting on CI"` — needs no verb at all; `set`, `show` and the
+ * `swarm state "waiting on CI"` — needs no verb at all; `set`, `show` and the
  * clear words are recognized only when they are the FIRST argument, so a state
  * that happens to begin with "done deploying" is still text.
  */
@@ -135,12 +135,12 @@ export function staleStateNotice(
     messagesSince != null
       ? `${messagesSince} messages old`
       : `set ${formatAge(Math.max(0, now - (row.at ?? now)))}`;
-  return `pinned state is ${gap}: \`cast state "<text>"\` to refresh it, or \`cast state clear\``;
+  return `pinned state is ${gap}: \`swarm state "<text>"\` to refresh it, or \`swarm state clear\``;
 }
 
 /**
- * Print the reminder after a command that marks a phase boundary (`cast task
- * done`, `cast task start`, `cast plan comment`). Those are exactly the moments
+ * Print the reminder after a command that marks a phase boundary (`swarm task
+ * done`, `swarm task start`, `swarm plan comment`). Those are exactly the moments
  * the pinned state went out of date, and the agent is already thinking about
  * this session's status, so one dim line lands where it can be acted on.
  *
@@ -227,14 +227,14 @@ export function registerStateCommand(
         }
         if (intent.mode !== "set" && options.status !== undefined) {
           console.error(
-            `--status goes with a state to pin: cast state --status ${options.status} "<text>"`,
+            `--status goes with a state to pin: swarm state --status ${options.status} "<text>"`,
           );
           process.exit(1);
         }
         const session = intent.session || deps.detectCurrentSessionId();
         if (!session) {
           console.error(
-            'No session given and none detected: pass one with --for (cast state --for jx7c6zk "<text>")',
+            'No session given and none detected: pass one with --for (swarm state --for jx7c6zk "<text>")',
           );
           process.exit(1);
         }
@@ -266,7 +266,7 @@ export function registerStateCommand(
           intent.mode === "set" ? normalizeThreadState(intent.text) : "";
         if (intent.mode === "set" && !text) {
           console.error(
-            "Empty state: pass text to pin, or `cast state clear` to remove it",
+            "Empty state: pass text to pin, or `swarm state clear` to remove it",
           );
           process.exit(1);
         }
@@ -325,7 +325,7 @@ export function registerStateCommand(
             (truncated
               ? ` ${fmt.muted(`(text past ${THREAD_STATE_MAX_CHARS} chars was cut${stationResult ? "; the json block is kept whole" : ""})`)}`
               : "") +
-            ` ${fmt.muted("(the human already sees the pin: do not mention this update in your reply. Rewrite it when this changes; `cast state clear` when it no longer holds)")}`,
+            ` ${fmt.muted("(the human already sees the pin: do not mention this update in your reply. Rewrite it when this changes; `swarm state clear` when it no longer holds)")}`,
         );
         // A blocked declaration from a hidden session is a claim on the human's
         // eyes — the server just honored it; say so, since the agent may believe

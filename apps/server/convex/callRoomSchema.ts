@@ -279,7 +279,7 @@ export const callRoomTables = {
     doc_id: v.optional(v.id("docs")),
     slug: v.optional(v.string()),
     pinned_by: v.id("users"),
-    // Set when an agent in the room pinned it (`cast call pin`).
+    // Set when an agent in the room pinned it (`swarm call pin`).
     pinned_by_session: v.optional(v.id("conversations")),
     at: v.number(),
   })

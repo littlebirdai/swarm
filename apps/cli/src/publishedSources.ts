@@ -1,4 +1,4 @@
-// Every extractor and judge a repo publishes (`cast line moments publish`,
+// Every extractor and judge a repo publishes (`swarm line moments publish`,
 // docs/architecture/learning-loop.md LL7), kept by version in a git repo of
 // its own under EVALS_HOME (`published/`), outside the product's checkout.
 //

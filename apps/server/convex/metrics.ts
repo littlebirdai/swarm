@@ -389,7 +389,7 @@ export const recountRollups = internalMutation({
 });
 
 /**
- * `cast metrics redefine`: declares that the watch's values read before
+ * `swarm metrics redefine`: declares that the watch's values read before
  * `since` were under an older definition. They stay stored, and windows,
  * bands and the chart leave them out (the chart's rollups are recounted);
  * values read since count. For a reader that sends no version of its own.
@@ -446,7 +446,7 @@ export const redefine = mutation({
 
 const REMOVALS_KEPT = 50;
 /**
- * `cast metrics points rm`: removes a watch's stored values at one time (to
+ * `swarm metrics points rm`: removes a watch's stored values at one time (to
  * the minute when the time names no seconds), from its history, its row and
  * its reader series, and logs what went, why and who. The watch's creator or
  * a team admin only: a person's correction of a stale or wrong value, until
@@ -1136,7 +1136,7 @@ export const readNow = mutation({
   },
 });
 
-// ── History (metrics.loadHistory, `cast metrics backfill`) ──
+// ── History (metrics.loadHistory, `swarm metrics backfill`) ──
 
 export function backfillDays(days: number | undefined): number {
   if (days === undefined) return METRIC_WATCH_LIMITS.backfill_days_default;
@@ -1146,7 +1146,7 @@ export function backfillDays(days: number | undefined): number {
 }
 
 /**
- * `cast metrics backfill` and the Metrics tab's "Load history": every watch
+ * `swarm metrics backfill` and the Metrics tab's "Load history": every watch
  * in reach (one, a source's, or the workspace's) reads the past its source
  * can answer, `days` back, each in its own action. A new watch does this on
  * its own.

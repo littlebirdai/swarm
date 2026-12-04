@@ -3,7 +3,7 @@
  * the host's device row) and the web's actions on a host (cloud_host_action).
  *
  * Building a report makes blocking AWS calls, so it runs in a child
- * (`cast hosts report --json`); so does every action (`cast hosts wake`,
+ * (`swarm hosts report --json`); so does every action (`swarm hosts wake`,
  * `sleep`, `setup --force`, `image`, `image --delete`). The daemon keeps each
  * host's last action and its outcome and folds them into the next report.
  */
@@ -95,7 +95,7 @@ export function buildCloudHostReport(
   };
 }
 
-/** The `cast` arguments that carry out a web action on a host. */
+/** The `swarm` arguments that carry out a web action on a host. */
 export function hostActionArgs(
   action: CloudHostAction,
   hostId: string,
@@ -312,7 +312,7 @@ export class HostReports {
       30 * 60_000,
     );
     if (!r.ok)
-      throw new Error(r.tail || `cast ${cmd.join(" ")} exited ${r.code}`);
+      throw new Error(r.tail || `swarm ${cmd.join(" ")} exited ${r.code}`);
     return r.tail;
   }
 }

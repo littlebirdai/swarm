@@ -52,9 +52,9 @@ let cache:
   | { key: string; at: number; status: TailnetStatus | null }
   | undefined;
 
-/** The binary to ask: CODECAST_TAILSCALE_BIN, else `tailscale` on PATH, else the macOS app's. */
+/** The binary to ask: SWARM_TAILSCALE_BIN, else `tailscale` on PATH, else the macOS app's. */
 function candidates(): string[] {
-  const pinned = process.env.CODECAST_TAILSCALE_BIN;
+  const pinned = process.env.SWARM_TAILSCALE_BIN;
   if (pinned !== undefined) return pinned ? [pinned] : [];
   return process.platform === "darwin" && fs.existsSync(MAC_APP_BIN)
     ? ["tailscale", MAC_APP_BIN]
@@ -76,7 +76,7 @@ export function parseTailnetStatus(stdout: string): TailnetStatus | null {
  * Cached briefly: toRemoteHost runs on every daemon tick for every host.
  */
 export function localTailnet(): TailnetStatus | null {
-  const key = `${process.env.CODECAST_TAILSCALE_BIN ?? ""}|${process.env.PATH ?? ""}`;
+  const key = `${process.env.SWARM_TAILSCALE_BIN ?? ""}|${process.env.PATH ?? ""}`;
   if (cache && cache.key === key && Date.now() - cache.at < CACHE_MS)
     return cache.status;
   let status: TailnetStatus | null = null;
@@ -108,7 +108,7 @@ let inflight:
   | { key: string; promise: Promise<TailnetStatus | null> }
   | undefined;
 export function localTailnetAsync(): Promise<TailnetStatus | null> {
-  const key = `${process.env.CODECAST_TAILSCALE_BIN ?? ""}|${process.env.PATH ?? ""}`;
+  const key = `${process.env.SWARM_TAILSCALE_BIN ?? ""}|${process.env.PATH ?? ""}`;
   if (cache && cache.key === key && Date.now() - cache.at < CACHE_MS)
     return Promise.resolve(cache.status);
   if (inflight?.key === key) return inflight.promise;

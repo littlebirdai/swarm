@@ -133,12 +133,12 @@ export const sessionDecisionTables = {
         ),
       }),
     ),
-    // Published artifact slug (cast publish) carrying a full HTML report.
+    // Published artifact slug (swarm publish) carrying a full HTML report.
     report_slug: v.optional(v.string()),
     // A change card (the-line-end-to-end.md LE10, packages/line/src/changeCard.ts):
     // the web renders it natively in place of a report. Validated on ask.
     card: v.optional(v.any()),
-    // A command the asker wants a person to run (`cast decide --run`,
+    // A command the asker wants a person to run (`swarm decide --run`,
     // decisions/src/commandRun.ts): the card shows it, a person's Run
     // executes it on the session's machine (daemon run_cast) and the result
     // comes back as the answer.
@@ -195,7 +195,7 @@ export const sessionDecisionTables = {
     impact: v.optional(v.number()),
     impact_reason: v.optional(v.string()),
     // answered / dismissed are the human's verdicts; withdrawn is the agent
-    // taking its own question back (`cast decide cancel`) — the facts changed
+    // taking its own question back (`swarm decide cancel`) — the facts changed
     // and there is nothing left to decide.
     status: v.union(
       v.literal("pending"),
@@ -256,7 +256,7 @@ export const sessionDecisionTables = {
         to: v.array(v.id("users")),
       }),
     ),
-    // Asked of named people (`cast decide --to`): Share out leaves it with them (decisionRouting.ts).
+    // Asked of named people (`swarm decide --to`): Share out leaves it with them (decisionRouting.ts).
     addressed: v.optional(v.boolean()),
     // The people it is visible to; materialized one row each in decision_inbox.
     asked_user_ids: v.optional(v.array(v.id("users"))),
@@ -281,7 +281,7 @@ export const sessionDecisionTables = {
           v.literal("policy"),
         ),
         id: v.string(),
-        // A person's answer given by their agent at their word (`cast decide
+        // A person's answer given by their agent at their word (`swarm decide
         // answer --for-human`): the session that carried it.
         via: v.optional(v.id("conversations")),
       }),
@@ -294,7 +294,7 @@ export const sessionDecisionTables = {
     scope_keys: v.optional(v.array(v.string())),
     // A person reopened a granted answer: the grant and the answer it gave, so
     // the person's own answer can be scored as an agreement or an override.
-    // Set by `cast org apply` (orgInit.performApplyDecision) once an org
+    // Set by `swarm org apply` (orgInit.performApplyDecision) once an org
     // proposal's answer was acted on, so a second run skips the row.
     applied_at: v.optional(v.number()),
     applied_note: v.optional(v.string()),
@@ -320,7 +320,7 @@ export const sessionDecisionTables = {
     team_id: v.optional(v.id("teams")),
     session_title: v.optional(v.string()),
     project_path: v.optional(v.string()),
-    // Last `cast decide edit`. created_at stays the ask time because the queue
+    // Last `swarm decide edit`. created_at stays the ask time because the queue
     // ranks by age; this is what wakes a card whose text changed underneath it.
     updated_at: v.optional(v.number()),
     resolved_at: v.optional(v.number()),

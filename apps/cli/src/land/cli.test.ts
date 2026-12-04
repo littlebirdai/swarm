@@ -1,4 +1,4 @@
-// `cast land scan --verdict`: only the named verdicts' trees, on this machine and every host.
+// `swarm land scan --verdict`: only the named verdicts' trees, on this machine and every host.
 import { describe, expect, test } from "bun:test";
 import { keepVerdicts, type LandScan } from "./cli.js";
 

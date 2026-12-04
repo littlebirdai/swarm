@@ -1,5 +1,5 @@
 /**
- * Where a `cast computer` screenshot goes, and why it never goes into `--json`.
+ * Where a `swarm computer` screenshot goes, and why it never goes into `--json`.
  *
  * A window capture is hundreds of kilobytes. As base64 inside the helper's
  * reply it crossed the socket, was parsed, decoded and written out again, and
@@ -27,7 +27,7 @@ const CLEANUP_MARKER = ".last-cleanup";
 const SUFFIX = "-screenshot.png";
 
 export function screenshotDir(): string {
-  return path.join(os.tmpdir(), "codecast-computer");
+  return path.join(os.tmpdir(), "swarm-computer");
 }
 
 /** Delete captures older than the TTL, at most once an hour. */

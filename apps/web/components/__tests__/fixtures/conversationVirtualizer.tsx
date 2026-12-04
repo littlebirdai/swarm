@@ -517,7 +517,7 @@ test("fold mode draws the person's message and what the agent said, as bubbles, 
     id: "say-1",
     name: "Bash",
     input: JSON.stringify({
-      command: `cast say "One funnel: introductions per week."`,
+      command: `swarm say "One funnel: introductions per week."`,
     }),
   };
   const data = {

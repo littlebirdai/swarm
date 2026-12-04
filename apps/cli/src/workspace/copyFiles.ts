@@ -77,7 +77,7 @@ export class InvalidWorkspaceManifest extends Error {
  *  — that is a project with nothing to copy, not a broken one. */
 export function manifestCopyEntries(
   root: string,
-  failMessage = "invalid workspace manifest; fix .codecast/workspace.toml before copying setup files",
+  failMessage = "invalid workspace manifest; fix .swarm/workspace.toml before copying setup files",
 ): string[] {
   try {
     return resolveManifest(root).setup.copy;

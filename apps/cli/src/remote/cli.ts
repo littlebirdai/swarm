@@ -1,11 +1,11 @@
 /**
- * `cast remote` CLI subcommand wiring.
+ * `swarm remote` CLI subcommand wiring.
  *
  * Move a Claude Code session between this machine and a remote Mac:
- *   cast remote hosts                 list configured remote hosts
- *   cast remote push <session>        push a session to the remote Mac
- *   cast remote pull <session>        pull the latest remote state back
- *   cast remote run  <session> <msg>  drive the moved session on the remote
+ *   swarm remote hosts                 list configured remote hosts
+ *   swarm remote push <session>        push a session to the remote Mac
+ *   swarm remote pull <session>        pull the latest remote state back
+ *   swarm remote run  <session> <msg>  drive the moved session on the remote
  *
  * Registered via registerRemoteCommand(program) from index.ts.
  */
@@ -50,8 +50,8 @@ import { defaultConfigDir } from "../config/configDir.js";
  * Find the machine a session should move to, whichever registry it lives in.
  *
  * Two registries exist for historical reasons: the Scaleway Macs
- * (~/.codecast/scaleway) came first, then the AWS Linux boxes
- * (~/.codecast/browser/hosts.json). The Linux box is the default — it wakes on
+ * (~/.swarm/scaleway) came first, then the AWS Linux boxes
+ * (~/.swarm/browser/hosts.json). The Linux box is the default — it wakes on
  * demand and sleeps when idle, so "move this session to the cloud" should not
  * require naming anything. An explicit --host id is honored from either
  * registry; waking a stopped instance is part of resolving it.
@@ -269,7 +269,7 @@ export function registerRemoteCommand(program: Command): void {
         matches.find((x) => x.conversation_id === conversation) ?? matches[0];
       if (!r) {
         console.error(
-          `no placement of ${conversation} recorded on this machine (cast remote timings lists them)`,
+          `no placement of ${conversation} recorded on this machine (swarm remote timings lists them)`,
         );
         process.exit(1);
       }
@@ -337,7 +337,7 @@ export function registerRemoteCommand(program: Command): void {
       console.log(
         `  resume there: ssh ${host.user}@${host.address} 'cd ${move.remoteCwd} && claude --resume ${sessionId}'`,
       );
-      console.log(`  or drive it:  cast remote run ${sessionId} "<message>"`);
+      console.log(`  or drive it:  swarm remote run ${sessionId} "<message>"`);
     });
 
   remote
@@ -385,7 +385,7 @@ export function registerRemoteCommand(program: Command): void {
       },
     );
 
-  // cast remote teardown — wipe credentials + stop daemon on a Mac
+  // swarm remote teardown — wipe credentials + stop daemon on a Mac
   remote
     .command("teardown")
     .description("Wipe credentials and stop the daemon on the remote Mac")
@@ -405,7 +405,7 @@ export function registerRemoteCommand(program: Command): void {
       console.log(`tearing down ${host.user}@${host.address}`);
       const { execSync } = await import("../proc.js");
       execSync(
-        `${SSH} 'rm -f ~/.claude/.credentials.json ~/.codecast/config.json; pkill -f "index.ts _daemon" 2>/dev/null; echo "credentials wiped, daemon stopped"'`,
+        `${SSH} 'rm -f ~/.claude/.credentials.json ~/.swarm/config.json; pkill -f "index.ts _daemon" 2>/dev/null; echo "credentials wiped, daemon stopped"'`,
         { stdio: "inherit" },
       );
       if (_opts.destroy) {
@@ -460,7 +460,7 @@ export function registerRemoteCommand(program: Command): void {
       },
     );
 
-  // cast remote move <session> — atomic live handoff local -> Mac
+  // swarm remote move <session> — atomic live handoff local -> Mac
   remote
     .command("move <sessionId>")
     .description(
@@ -521,7 +521,7 @@ export function registerRemoteCommand(program: Command): void {
           console.error(
             targetDevice
               ? `Device ${targetDevice} not found`
-              : "No online remote device found (is the remote daemon provisioned? `cast browser hosts provision`)",
+              : "No online remote device found (is the remote daemon provisioned? `swarm browser hosts provision`)",
           );
           process.exit(1);
         }
@@ -597,7 +597,7 @@ export function registerRemoteCommand(program: Command): void {
       },
     );
 
-  // cast remote back <session> — migrate Mac -> local
+  // swarm remote back <session> — migrate Mac -> local
   remote
     .command("back <sessionId>")
     .description("Bring a session back from the Mac to this machine")
@@ -672,11 +672,11 @@ export function registerRemoteCommand(program: Command): void {
       console.log("  done — session is local again");
     });
 
-  // cast remote sync <session>: the same as cast sync start (cloud/syncCli.ts)
+  // swarm remote sync <session>: the same as swarm sync start (cloud/syncCli.ts)
   remote
     .command("sync <session>")
     .description(
-      "Keep a cloud session's folder in step with a copy on this laptop, both ways (same as cast sync start)",
+      "Keep a cloud session's folder in step with a copy on this laptop, both ways (same as swarm sync start)",
     )
     .option("--watch-only", "Changes go from the cloud to the laptop only")
     .action(async (ref: string, o: { watchOnly?: boolean }) => {

@@ -14,14 +14,14 @@ export function refuse(message: string): never {
 /** The directories that hold a sign-in a run must never use: the codecast
  *  state directory (its token, the daemon's loopback token) and the convex
  *  CLI's login. A run's agent cannot read them, so no route it finds around
- *  the guard (unsetting CODECAST_DIR, a direct `bun main.ts`, curl with a
+ *  the guard (unsetting SWARM_DIR, a direct `bun main.ts`, curl with a
  *  token) can write anywhere; its live reads go through the broker below. */
 function credentialDirs(): string[] {
   const home = process.env.HOME || os.homedir();
   return [
     ...new Set([
-      process.env.CODECAST_DIR || path.join(home, ".codecast"),
-      path.join(home, ".codecast"),
+      process.env.SWARM_DIR || path.join(home, ".swarm"),
+      path.join(home, ".swarm"),
       path.join(home, ".convex"),
     ]),
   ];
@@ -164,7 +164,7 @@ const realOf = (p: string) => (fs.existsSync(p) ? fs.realpathSync(p) : p);
 const AGENT_TOOLS = [
   "claude",
   "bun",
-  "cast",
+  "swarm",
   "node",
   "git",
   "jq",
@@ -227,7 +227,7 @@ function toolInstalls(): { files: string[]; dirs: string[] } {
 
 /** The evals data home (apps/evals paths.ts evalsHome): labels, every freeze, other reps' runs. */
 const evalsHome = (): string =>
-  process.env.CODECAST_EVALS_HOME ||
+  process.env.SWARM_EVALS_HOME ||
   path.join(realHome(), ".local", "share", "codecast", "evals");
 
 /**

@@ -308,7 +308,7 @@ export function heldError(hold: any, task?: { short_id?: string }): Error {
   const ref = hold.short_id ?? hold._id;
   const id = task?.short_id ?? "<task>";
   return new Error(
-    `Held at ${hold.station} by ${ref}, a decision for a person to answer: the task moves once they do. Record your work with \`cast task comment ${id} - -t review\` (or \`cast task handoff\`, which keeps the evidence and leaves the task here), then park with \`cast task dep ${id} --blocked-by ${ref}\``,
+    `Held at ${hold.station} by ${ref}, a decision for a person to answer: the task moves once they do. Record your work with \`swarm task comment ${id} - -t review\` (or \`swarm task handoff\`, which keeps the evidence and leaves the task here), then park with \`swarm task dep ${id} --blocked-by ${ref}\``,
   );
 }
 

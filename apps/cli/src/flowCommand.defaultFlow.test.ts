@@ -1,6 +1,6 @@
-// `cast flow run` with no flow named runs the workspace's default flow (flows.md FL4): the slug its team set
+// `swarm flow run` with no flow named runs the workspace's default flow (flows.md FL4): the slug its team set
 // (`default_flow` on the pool read) when that flow is here and takes a session's change, else Change, else the first
-// that does: the web's rule (defaultFlowOf). `cast flow ls` marks it, and session start's <flows> line names it.
+// that does: the web's rule (defaultFlowOf). `swarm flow ls` marks it, and session start's <flows> line names it.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Command } from "commander";
 import { spawnSync } from "node:child_process";
@@ -19,14 +19,14 @@ const mkdtemp = () => {
   tmp.push(d);
   return d;
 };
-const savedCache = process.env.CODECAST_FLOWS_CACHE;
+const savedCache = process.env.SWARM_FLOWS_CACHE;
 beforeEach(() => {
-  process.env.CODECAST_FLOWS_CACHE = mkdtemp();
+  process.env.SWARM_FLOWS_CACHE = mkdtemp();
 });
 afterEach(() => {
   for (const d of tmp.splice(0)) fs.rmSync(d, { recursive: true, force: true });
-  if (savedCache === undefined) delete process.env.CODECAST_FLOWS_CACHE;
-  else process.env.CODECAST_FLOWS_CACHE = savedCache;
+  if (savedCache === undefined) delete process.env.SWARM_FLOWS_CACHE;
+  else process.env.SWARM_FLOWS_CACHE = savedCache;
 });
 
 const git = (cwd: string, ...args: string[]) => {
@@ -52,18 +52,18 @@ const line = (
 function repo(): string {
   const root = mkdtemp();
   git(root, "init", "-q", "-b", "main");
-  const flows = path.join(root, ".codecast", "flows");
+  const flows = path.join(root, ".swarm", "flows");
   fs.mkdirSync(flows, { recursive: true });
   fs.writeFileSync(
-    path.join(flows, "ship-now.cast"),
+    path.join(flows, "ship-now.swarm"),
     line("ship-now", "Ship now", "task,branch"),
   );
   fs.writeFileSync(
-    path.join(flows, "triage.cast"),
+    path.join(flows, "triage.swarm"),
     line("triage", "Triage", "task"),
   );
   fs.writeFileSync(
-    path.join(flows, "broken.cast"),
+    path.join(flows, "broken.swarm"),
     `digraph broken { graph [kind="line", takes="branch"] start [shape=Mdiamond] start -> nowhere }`,
   );
   fs.writeFileSync(path.join(root, "README.md"), "repo\n");
@@ -117,7 +117,7 @@ const DIR_SHIP = {
   ],
 };
 
-/** Run `cast flow <args>` from inside `cwd`, a directory mapped to team "dir" (or, with `mapped` false, to none) while
+/** Run `swarm flow <args>` from inside `cwd`, a directory mapped to team "dir" (or, with `mapped` false, to none) while
  *  the active team is "active". Team "dir"'s pool holds DIR_SHIP and carries `defaultFlow` (or fails with it, an Error);
  *  team "active"'s carries `activeDefault`. */
 async function castFlow(
@@ -170,7 +170,7 @@ async function castFlow(
   }) as typeof process.exit;
   try {
     await program
-      .parseAsync(["node", "cast", "flow", ...args])
+      .parseAsync(["node", "swarm", "flow", ...args])
       .catch((e: Error) => {
         if (code === null) throw e;
       });
@@ -192,7 +192,7 @@ async function castFlow(
   };
 }
 
-describe("cast flow run with no flow named", () => {
+describe("swarm flow run with no flow named", () => {
   test("runs the workspace's default and says so (--dry-run)", async () => {
     const r = await castFlow(
       repo(),
@@ -320,7 +320,7 @@ describe("cast flow run with no flow named", () => {
     );
     expect(r.code).toBe(1);
     expect(r.err).toContain(
-      "Could not read the workspace's flows, so its default flow is unknown (network down): name the flow to run (cast flow ls)",
+      "Could not read the workspace's flows, so its default flow is unknown (network down): name the flow to run (swarm flow ls)",
     );
     expect(r.err).not.toContain("No flow named");
     expect(r.out).toBe("");
@@ -338,7 +338,7 @@ describe("cast flow run with no flow named", () => {
   });
 });
 
-describe("cast flow ls marks the default", () => {
+describe("swarm flow ls marks the default", () => {
   test("--json names it, and the listing marks its row", async () => {
     const root = repo();
     const json = JSON.parse(
@@ -350,7 +350,7 @@ describe("cast flow ls marks the default", () => {
       /^\s*(└ )?ship-now\b/,
     );
     expect(text).toContain(
-      "Run this session's change through ship-now, the default:  cast flow run",
+      "Run this session's change through ship-now, the default:  swarm flow run",
     );
   });
 });
@@ -364,7 +364,7 @@ describe("session start's <flows> line", () => {
     const none = await flowsLine(root, [], null);
     expect(none).toContain("the default is change (");
     expect(none).toContain(
-      "`cast flow run` sends this session's own edits through the default",
+      "`swarm flow run` sends this session's own edits through the default",
     );
   });
 });

@@ -116,7 +116,7 @@ describe("BranchCodeLink pick up", () => {
       />,
     );
     expect(html).toContain('aria-label="Pick up this tree"');
-    expect(html).toContain("cast ws acquire pickup-jx7abcd --from jx7abcd");
+    expect(html).toContain("swarm ws acquire pickup-jx7abcd --from jx7abcd");
   });
   test("a clean tree, or a card, does not", () => {
     expect(

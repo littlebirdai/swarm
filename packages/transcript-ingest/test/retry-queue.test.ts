@@ -603,7 +603,7 @@ describe("RetryQueue", () => {
     queue.setExecutor(async () => {
       attempts++;
       throw new Error(
-        "Uncaught Error: Session moved to another account as jx74yqy; run `cast pull jx74yqy` to bring it back here",
+        "Uncaught Error: Session moved to another account as jx74yqy; run `swarm pull jx74yqy` to bring it back here",
       );
     });
 
@@ -1187,7 +1187,7 @@ describe("RetryQueue", () => {
   });
 
   it("fires onEnqueue when an op is added so the status snapshot refreshes on accumulation", () => {
-    // Regression: `cast status` reads a persisted snapshot that was refreshed only
+    // Regression: `swarm status` reads a persisted snapshot that was refreshed only
     // on sync success / drain. During the accumulation phase (before any retry
     // succeeds) it printed "Queue: empty" while messages piled into the queue.
     // The onEnqueue hook lets the daemon refresh its health snapshot as backlog

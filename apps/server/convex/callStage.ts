@@ -2,7 +2,7 @@
 // sheets, dashboards, docs, published pages and other codecast objects that
 // someone in the room pinned for everyone to look at and work on together.
 // Like a screen share, a pin is the room's: anyone seated may pin or unpin,
-// and so may an agent fed the room (`cast call pin`). Unlike a screen share it
+// and so may an agent fed the room (`swarm call pin`). Unlike a screen share it
 // is not a picture: each person sees the thing itself, live, and edits it
 // with the others' cursors on it.
 //
@@ -53,7 +53,7 @@ async function resolveTarget(
   const target = parseStagePinRef(raw);
   if (!target)
     throw new Error(
-      `Nothing to pin in "${raw}": give a doc (doc:<id> or its /docs link), a page link (https://codecast.sh/a/<slug>), or an object's short id`,
+      `Nothing to pin in "${raw}": give a doc (doc:<id> or its /docs link), a page link (https://swarm.littlebird.ai/a/<slug>), or an object's short id`,
     );
   if (target.kind === "doc") {
     const id = ctx.db.normalizeId("docs", target.id);
@@ -321,7 +321,7 @@ export const pinCallBoard = mutation({
   },
 });
 
-// ── Agents in the room (`cast call pin|unpin|pins|board`) ─────────────────
+// ── Agents in the room (`swarm call pin|unpin|pins|board`) ─────────────────
 
 /** The live huddle a session is fed, as its owner may act in it. */
 async function sessionRoom(ctx: any, apiToken: string, session: string) {

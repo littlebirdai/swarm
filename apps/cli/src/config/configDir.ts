@@ -1,13 +1,13 @@
 // The one answer to "where does codecast keep its state on this machine?"
 //
 // Every restatement of this expression was a chance for two code paths to
-// disagree, and they did: readAuthConfig built `$HOME + "/.codecast"` while
-// browser/autoShot read CODECAST_DIR first, so under the CODECAST_DIR
+// disagree, and they did: readAuthConfig built `$HOME + "/.swarm"` while
+// browser/autoShot read SWARM_DIR first, so under the SWARM_DIR
 // isolation the tests use, the auth reader and the browser settings read
 // different directories (ct-49869).
 //
 // Both halves of the order are load-bearing:
-//  - CODECAST_DIR wins, because that variable is how a test, a worktree or a
+//  - SWARM_DIR wins, because that variable is how a test, a worktree or a
 //    second machine identity moves the whole state tree somewhere else. A
 //    reader that ignores it silently escapes the isolation around it.
 //  - $HOME is preferred over os.homedir(), because bun caches os.homedir() at
@@ -24,8 +24,8 @@ import * as path from "node:path";
 
 export function defaultConfigDir(): string {
   return (
-    process.env.CODECAST_DIR ||
-    path.join(process.env.HOME || os.homedir(), ".codecast")
+    process.env.SWARM_DIR ||
+    path.join(process.env.HOME || os.homedir(), ".swarm")
   );
 }
 
@@ -33,7 +33,7 @@ export function defaultConfigDir(): string {
  * Shell (bash or sh): the one line by which a hook finds codecast's state
  * directory, in the order defaultConfigDir above uses. Every hook script carries
  * it once, near the top, and every path under the directory is built from
- * $CC_DIR, so a session started under another CODECAST_DIR (a test, a
+ * $CC_DIR, so a session started under another SWARM_DIR (a test, a
  * worktree, a second identity) posts to and writes state for that daemon.
  */
-export const HOOK_STATE_DIR = `CC_DIR="\${CODECAST_DIR:-$HOME/.codecast}"`;
+export const HOOK_STATE_DIR = `CC_DIR="\${SWARM_DIR:-$HOME/.swarm}"`;

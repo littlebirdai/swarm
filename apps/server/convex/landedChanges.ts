@@ -1,6 +1,6 @@
 // Fix attribution and regret rates (docs/architecture/regret.md).
 //
-// `record` is the one writer of landed_changes: the nightly trace (`cast line
+// `record` is the one writer of landed_changes: the nightly trace (`swarm line
 // fixloop --record`, run by the daemon on the machine that publishes a team's
 // line profile) sends what landed on main and which earlier changes each fix
 // repaired. `summary` reads the rows back as each role's and flow's
@@ -30,7 +30,7 @@ const changeV = v.object({
   subject: v.string(),
   // Commit time on main (ms); the commits table's main_at wins when it has the sha.
   committed_at: v.number(),
-  // The Codecast-Session trailer's conversation id, read from the message by the CLI.
+  // The Swarm-Session trailer's conversation id, read from the message by the CLI.
   session: v.optional(v.string()),
   fix_reason: v.optional(v.string()),
 });

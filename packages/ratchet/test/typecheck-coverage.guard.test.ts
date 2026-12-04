@@ -8,7 +8,7 @@ import {
 } from "../../../scripts/ci/typecheck";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../..");
-const CHECK_CONFIG_PATH = join(REPO_ROOT, ".codecast/check.toml");
+const CHECK_CONFIG_PATH = join(REPO_ROOT, ".swarm/check.toml");
 
 const IGNORED_SEGMENTS = new Set([
   "node_modules",

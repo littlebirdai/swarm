@@ -13,7 +13,9 @@ describe("the setup pass (learning-loop.md LL4)", () => {
       ref: '"Agent Quality"',
     });
     expect(text).toContain("# Set up judging for Agent Quality");
-    expect(text).toContain('cast expectations show\n--project "Agent Quality"');
+    expect(text).toContain(
+      'swarm expectations show\n--project "Agent Quality"',
+    );
     expect(text).not.toContain("{{");
     expect(text).toContain("Give Agent Quality the judges it needs");
   });

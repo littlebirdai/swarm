@@ -1,5 +1,5 @@
 /**
- * Byte-for-byte golden of what `cast install <slug>` writes, for every slug in
+ * Byte-for-byte golden of what `swarm install <slug>` writes, for every slug in
  * SNIPPET_CATALOG.
  *
  * This is a characterization test, not a specification. It pins what the
@@ -30,13 +30,13 @@
  *               the path every upgrade takes, and the one the shipped CLI got
  *               wrong (see snippets.ts:104 — it stacked one extra blank line per
  *               snippet per run, so a CLAUDE.md grew forever).
- *   stub/     — `cast install <slug> --stubs` on a fresh HOME: the short form
+ *   stub/     — `swarm install <slug> --stubs` on a fresh HOME: the short form
  *               that says what the capability is and leaves the flags to
- *               `cast guide <slug>` (ct-49544). Recorded because the stub is
+ *               `swarm guide <slug>` (ct-49544). Recorded because the stub is
  *               GENERATED from the catalog's display fields, so a reworded
  *               `detail` silently rewrites what every stub machine reads.
  *
- * `help.txt` holds `cast install -h`, the one screen where a user reads the slug
+ * `help.txt` holds `swarm install -h`, the one screen where a user reads the slug
  * list. It is recorded once, not per slug.
  *
  * Two guards deliberately do NOT read a fixture, so that re-recording cannot
@@ -65,7 +65,7 @@
  *   3. A slug that writes no CLAUDE.md at all — `orchestration` writes skills,
  *      agents, and hooks; `skills` writes SKILL.md files — goldens the sentinel @ABSENT@ rather than a
  *      missing file, so "wrote nothing" is asserted rather than skipped.
- *   4. Every install stamps the running cast version above the section's end
+ *   4. Every install stamps the running swarm version above the section's end
  *      marker (ct-49544). That one token is replaced with @VERSION@, so the
  *      fixtures still say a stamp was written and in which line, without
  *      churning on every release. The check below that no live fixture carries
@@ -138,15 +138,13 @@ const scratchHomes: string[] = [];
 // filed as a handoff on ct-42800 — landing it here alone would leave the copy
 // in that file behind, and that file is owned by another session.
 function scratchHome(): string {
-  const home = fs.mkdtempSync(
-    path.join(os.tmpdir(), "codecast-install-golden-"),
-  );
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-install-golden-"));
   scratchHomes.push(home);
-  // A fresh update-state stops the CLI reaching for dl.codecast.sh on startup,
+  // A fresh update-state stops the CLI reaching for dl.swarm.littlebird.ai on startup,
   // which would put the network in the middle of a byte comparison.
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({ lastCheck: new Date().toISOString() }),
   );
   return home;
@@ -183,7 +181,7 @@ function runCli(
   });
   if (proc.status !== 0) {
     throw new Error(
-      `cast ${args.join(" ")} exited ${proc.status}${attempt}.\n` +
+      `swarm ${args.join(" ")} exited ${proc.status}${attempt}.\n` +
         `  cli: ${cliEntry}\n` +
         `  stdout: ${proc.stdout}\n` +
         `  stderr: ${proc.stderr}`,
@@ -197,20 +195,20 @@ function runCli(
   // fault, never a baseline. Run this file from apps/cli.
   if (proc.stdout.length === 0) {
     throw new Error(
-      `cast ${args.join(" ")} exited 0 with empty stdout${attempt}.\n  stderr: ${proc.stderr}`,
+      `swarm ${args.join(" ")} exited 0 with empty stdout${attempt}.\n  stderr: ${proc.stderr}`,
     );
   }
   return proc.stdout;
 }
 
 /**
- * Run `cast install <slug>` against a scratch HOME and collect everything a user
+ * Run `swarm install <slug>` against a scratch HOME and collect everything a user
  * could see afterwards.
  *
  * `seed` is the CLAUDE.md the install lands on; omit it for the fresh case.
  * `runs` above 1 repeats the command in the SAME HOME and reports the final
  * state — that is the upgrade path, where the writer reads bytes it wrote
- * itself. Only ~/.claude and ~/.codecast are inspected: bun writes its own
+ * itself. Only ~/.claude and ~/.swarm are inspected: bun writes its own
  * cache under a scratch HOME, and that is not part of the install.
  */
 function runInstall(
@@ -236,26 +234,26 @@ function runInstall(
   }
 
   const rawConfig = JSON.parse(
-    fs.readFileSync(path.join(home, ".codecast", "config.json"), "utf8"),
+    fs.readFileSync(path.join(home, ".swarm", "config.json"), "utf8"),
   ) as Record<string, unknown>;
   delete rawConfig.created_at;
   delete rawConfig.updated_at;
 
   const files: Record<string, string> = {};
-  for (const dir of [".claude", ".codecast"]) {
+  for (const dir of [".claude", ".swarm"]) {
     const root = path.join(home, dir);
     if (!fs.existsSync(root)) continue;
     for (const abs of walk(root)) {
       const rel = path.relative(home, abs);
       // Recorded elsewhere (config, CLAUDE.md) or scaffolding this harness wrote.
-      if (rel === path.join(".codecast", "config.json")) continue;
-      if (rel === path.join(".codecast", "update-state.json")) continue;
+      if (rel === path.join(".swarm", "config.json")) continue;
+      if (rel === path.join(".swarm", "update-state.json")) continue;
       // The harness change history: timestamps make its bytes unstable, and
       // harnessHooksInstall.test.ts covers what it records.
-      if (rel === path.join(".codecast", "harness-changes.jsonl")) continue;
+      if (rel === path.join(".swarm", "harness-changes.jsonl")) continue;
       // The machine key is random per machine, and the hook ownership ledger
       // is signed with it, so neither has stable bytes.
-      if (rel.startsWith(path.join(".codecast", ".machine_key"))) continue;
+      if (rel.startsWith(path.join(".swarm", ".machine_key"))) continue;
       if (path.basename(rel).startsWith(".codecast-owned.")) continue;
       if (rel === path.join(".claude", "CLAUDE.md")) continue;
       const body = fs.readFileSync(abs, "utf8").split(home).join("@HOME@");
@@ -353,7 +351,7 @@ const seed = fs.readFileSync(seedPath, "utf8");
 
 /**
  * Every line of seed.md that belongs to the user — the file minus each run that
- * starts at a `## ` heading and ends at a `<!-- /codecast-… -->` marker.
+ * starts at a `## ` heading and ends at a `<!-- /swarm-… -->` marker.
  *
  * Derived from the seed instead of copied out of it, so editing the seed cannot
  * leave a stale list behind that quietly stops guarding anything.
@@ -370,14 +368,14 @@ function userLinesOf(text: string): string[] {
         j < lines.length && !lines[j].startsWith("## ");
         j++
       ) {
-        if (lines[j].includes("<!-- /codecast-")) {
+        if (lines[j].includes("<!-- /swarm-")) {
           inOwnedBlock = true;
           break;
         }
       }
     }
     if (inOwnedBlock) {
-      if (line.includes("<!-- /codecast-")) inOwnedBlock = false;
+      if (line.includes("<!-- /swarm-")) inOwnedBlock = false;
       continue;
     }
     if (line.trim()) kept.push(line);
@@ -449,7 +447,7 @@ function expectKnownBugs(
   );
 }
 
-describe("cast install — golden output per catalog slug", () => {
+describe("swarm install — golden output per catalog slug", () => {
   for (const descriptor of slugs) {
     const slug = descriptor.slug;
 
@@ -544,7 +542,7 @@ describe("cast install — golden output per catalog slug", () => {
     }
   });
 
-  // `cast install -h` is the only place a user reads the slug list, and the one
+  // `swarm install -h` is the only place a user reads the slug list, and the one
   // surface that names a snippet the catalog does not: `stable` is a
   // SessionStart hook, printed by a hand-written line under a generated one
   // (index.ts:9532). That line is what goes stale when the catalog moves.
@@ -571,7 +569,7 @@ describe("cast install — golden output per catalog slug", () => {
     );
   }, 120_000);
 
-  test("cast install -h is unchanged", () => {
+  test("swarm install -h is unchanged", () => {
     expectGolden("help.txt", runCli(scratchHome(), ["install", "-h"]));
     // If `stable` ever became a catalog slug, the generated rows and the
     // hand-written line would both print it and the help would list it twice.
@@ -677,18 +675,18 @@ describe("installed skills", () => {
       },
     });
     try {
-      const configDir = path.join(home, ".codecast");
+      const configDir = path.join(home, ".swarm");
       const child = Bun.spawn(
         [process.execPath, cliEntry, "login", "fixture-setup-token"],
         {
           env: {
             ...personEnv(process.env),
             HOME: home,
-            CODECAST_DIR: configDir,
+            SWARM_DIR: configDir,
             CLAUDE_CONFIG_DIR: path.join(home, ".claude"),
             CODEX_HOME: path.join(home, ".codex"),
-            CODECAST_NO_AUTO_UPDATE: "1",
-            CODECAST_NO_AUTOSTART: "1",
+            SWARM_NO_AUTO_UPDATE: "1",
+            SWARM_NO_AUTOSTART: "1",
             CONVEX_URL: server.url.origin,
             NO_COLOR: "1",
           },
@@ -711,10 +709,10 @@ describe("installed skills", () => {
         home,
         ".claude",
         "skills",
-        "cast-org",
+        "swarm-org",
         "SKILL.md",
       );
-      expect(fs.readFileSync(skill, "utf8")).toContain("name: cast-org");
+      expect(fs.readFileSync(skill, "utf8")).toContain("name: swarm-org");
       const config = JSON.parse(
         fs.readFileSync(path.join(configDir, "config.json"), "utf8"),
       );
@@ -727,15 +725,15 @@ describe("installed skills", () => {
 
   test("refresh restores an enabled skill and either disable path keeps it off", () => {
     const home = scratchHome();
-    const env = { CODECAST_DIR: path.join(home, ".codecast") };
-    const skill = path.join(home, ".claude", "skills", "cast-org", "SKILL.md");
+    const env = { SWARM_DIR: path.join(home, ".swarm") };
+    const skill = path.join(home, ".claude", "skills", "swarm-org", "SKILL.md");
     for (const disable of [
       ["install", "skills", "--disable"],
       ["install", "--disable"],
     ]) {
       runCli(home, ["install", "skills"], "", env);
       const installed = fs.readFileSync(skill, "utf8");
-      expect(installed).toContain("name: cast-org");
+      expect(installed).toContain("name: swarm-org");
       fs.unlinkSync(skill);
       runCli(home, ["snippets-refresh"], "", env);
       expect(fs.readFileSync(skill, "utf8")).toBe(installed);
@@ -754,11 +752,11 @@ describe("installed skills", () => {
       mode: 0o755,
     });
     const env = {
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
       CODEX_HOME: path.join(home, ".codex"),
       PATH: `${bin}:/usr/bin:/bin`,
     };
-    const skill = path.join(home, ".claude", "skills", "cast-org", "SKILL.md");
+    const skill = path.join(home, ".claude", "skills", "swarm-org", "SKILL.md");
     runCli(home, ["install", "skills"], "", env);
     expect(fs.existsSync(skill)).toBe(true);
     runCli(home, ["uninstall", "--yes", "--keep-config"], "", env);

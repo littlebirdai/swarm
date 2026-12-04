@@ -2,7 +2,7 @@
  * A cloud host keeps its own disk: what sessions leave behind in its checkouts
  * is released once nobody uses it and it holds no work only the host has.
  *
- * Two kinds of leftovers. Codecast worktrees (`<repo>/.codecast/worktrees/*`)
+ * Two kinds of leftovers. Codecast worktrees (`<repo>/.swarm/worktrees/*`)
  * whose session ended some way other than the kill path that already releases
  * them (worktreeGc.ts); they go through that same rule, in every checkout: the
  * ones under ~/work and the ones kept where the laptop keeps them (`checkouts`,
@@ -131,7 +131,7 @@ async function sweepWorktrees(
   opts: SweepOpts,
   result: SweepResult,
 ): Promise<void> {
-  const root = path.join(repo, ".codecast", "worktrees");
+  const root = path.join(repo, ".swarm", "worktrees");
   let names: string[] = [];
   try {
     names = fs.readdirSync(root);

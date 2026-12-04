@@ -232,7 +232,7 @@ export function roots(projectPath: string): {
     const common = fs.realpathSync(
       path.resolve(root, git(root, "rev-parse", "--git-common-dir")),
     );
-    return { root, directory: path.join(common, "codecast-locks") };
+    return { root, directory: path.join(common, "swarm-locks") };
   } catch (error) {
     throw new Error(
       `Cannot resolve the git root of ${projectPath}: ${String(error)}`,

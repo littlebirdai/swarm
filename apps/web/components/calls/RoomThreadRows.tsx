@@ -700,7 +700,7 @@ export function RecordEventLine({
   );
 }
 
-/** Somebody put a picture of the call on a public link (`cast call snap
+/** Somebody put a picture of the call on a public link (`swarm call snap
  *  --share`). The room hears it, as it hears a recording start: a picture of
  *  a face or a screen is out of the call now, and this line (with the moment
  *  it shows) is how everyone in it learns so. The call page's share control

@@ -16,7 +16,7 @@ export const meta: SurfaceMeta = {
     "packages/line/src/expectations.ts",
     "apps/cli/src/expectationsCommand.ts",
     "apps/evals/src/served.ts",
-    "apps/cli/scripts/prompt-dry-run-bin/cast",
+    "apps/cli/scripts/prompt-dry-run-bin/swarm",
   ),
   reps: { check: 8, smoke: 3 },
   maxUsdPerRep: 2,
@@ -29,7 +29,7 @@ export const meta: SurfaceMeta = {
   cut: { follow: () => [], gitRoots: () => [] },
   // The pass submits its proposal and records its ledger line; the guard
   // refuses both here, and the proposal file is what the run is graded on.
-  // The prompt asks a linked session what was ruled (`cast read <id> --ask`),
+  // The prompt asks a linked session what was ruled (`swarm read <id> --ask`),
   // a paid call the guard refuses unless the world serves it.
   allowedRefusals: [
     "^expectations propose",

@@ -424,7 +424,7 @@ describe("message provenance by path", () => {
   test("an echo the queue never matched reads as program when a queue row from around it holds its words", async () => {
     const { t, ana, conv, echo, originator, now } = await seed();
     const c = await conv();
-    // A cast send delivered hours earlier, whose echo matching missed (ct-52622): the row is settled, the echo carries no client id.
+    // A swarm send delivered hours earlier, whose echo matching missed (ct-52622): the row is settled, the echo carries no client id.
     await t.run((ctx: any) =>
       ctx.db.insert("pending_messages", {
         conversation_id: c,
@@ -588,7 +588,7 @@ describe("message provenance by path", () => {
     );
   });
 
-  test("(d) cast send, with and without a sender session, reads program", async () => {
+  test("(d) swarm send, with and without a sender session, reads program", async () => {
     const { t, conv, echo, originator, pending } = await seed();
     const target = await conv();
     const sender = await conv();
@@ -677,7 +677,7 @@ describe("message provenance by path", () => {
     expect((await originator(c)).typed).toEqual([]);
   });
 
-  test("each typed line carries the line cast read shows for it", async () => {
+  test("each typed line carries the line swarm read shows for it", async () => {
     const { conv, echo, originator, post } = await seed();
     const c = await conv();
     await echo(c, "first, explore");

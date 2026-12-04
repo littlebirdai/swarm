@@ -22,7 +22,7 @@ import type { Plugin, ViteDevServer } from "vite";
  * once the new server answers.
  */
 
-const PLUGIN_NAME = "codecast-deps-cache-guard";
+const PLUGIN_NAME = "swarm-deps-cache-guard";
 
 export interface CacheGuardOptions {
   /** Absolute path of the optimizer metadata file to watch. */

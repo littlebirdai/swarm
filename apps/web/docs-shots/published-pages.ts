@@ -1,4 +1,4 @@
-// Raw captures of a published page (cast publish) for the docs: the page with
+// Raw captures of a published page (swarm publish) for the docs: the page with
 // its bar and discussion open, its Manage sharing sheet, and the page embedded
 // in a conversation. A published page is served by Convex HTTP, not by the web
 // app, so the docs shots server cannot draw it. This script renders it with
@@ -6,7 +6,7 @@
 // the Acme world's report, served from a local fixture origin that answers
 // every request the page and its bar make (/cli/a/<slug>, ?meta=1,
 // /cli/artifacts/*), so nothing reaches a real origin. The address bar is not
-// in the capture; the bar names the page by its codecast.sh share link. The
+// in the capture; the bar names the page by its swarm.littlebird.ai share link. The
 // shots mode points the app's page URLs at this origin (lib/publishedPageUrls),
 // so the embed in the report session's transcript and the Pages list's
 // previews frame these pages too: keep `serve` running while the

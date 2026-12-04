@@ -1,13 +1,13 @@
-// `cast line reviews` (docs/architecture/learning-loop.md LL8; convex
+// `swarm line reviews` (docs/architecture/learning-loop.md LL8; convex
 // agentReviews.ts, agentReviewsHost.ts): an agent judge's reviews, started in
 // bulk, run on this machine's slots, watched, stopped and read back.
 //
-//   cast line reviews start --source <s> [--kind <k>] [--batch <label>] (--file <subjects.txt> | <subject>...)
-//   cast line reviews run [--slots N] [--accounts a,b] [--max-percent 85] [--per-account 3] [--root <source>=<path>]
-//   cast line reviews stop
-//   cast line reviews status [--source <s>] [--batch <label>] [--json]
-//   cast line reviews cancel|retry --source <s> [--batch <label>]
-//   cast line reviews show <rv-N|mo-N> [--json]
+//   swarm line reviews start --source <s> [--kind <k>] [--batch <label>] (--file <subjects.txt> | <subject>...)
+//   swarm line reviews run [--slots N] [--accounts a,b] [--max-percent 85] [--per-account 3] [--root <source>=<path>]
+//   swarm line reviews stop
+//   swarm line reviews status [--source <s>] [--batch <label>] [--json]
+//   swarm line reviews cancel|retry --source <s> [--batch <label>]
+//   swarm line reviews show <rv-N|mo-N> [--json]
 import fs from "node:fs";
 import type { Command } from "commander";
 import { fmt } from "./colors.js";
@@ -137,7 +137,7 @@ export function registerReviewsCommands(
           `${subjects.length} subject${subjects.length === 1 ? "" : "s"}: ${opened} moment${opened === 1 ? "" : "s"} opened as of ${options.asOf ?? "now"}${joined ? `, ${joined} joined one already waiting` : ""}${options.batch ? `, batch ${options.batch}` : ""}.`,
         );
         console.log(
-          "The machine that runs the extractor reads them; each queues its agent review. Watch with: cast line reviews status" +
+          "The machine that runs the extractor reads them; each queues its agent review. Watch with: swarm line reviews status" +
             (options.batch ? ` --batch ${options.batch}` : ""),
         );
       },

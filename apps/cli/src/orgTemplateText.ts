@@ -30,7 +30,7 @@ export function receiptPath(dir: string, instance: string): string {
     );
   const file = path.join(
     canonicalDirectory(dir),
-    ".codecast",
+    ".swarm",
     "org-templates",
     `${instance}.json`,
   );
@@ -39,14 +39,14 @@ export function receiptPath(dir: string, instance: string): string {
 }
 /** One shell argument, single quoted: how every command a template prints names its values. */
 export { quoteTemplateArg };
-/** How the role uses one tool: a command through `cast org template run` (the pin it runs from follows the instance), a skill at its SKILL.md in the pinned release. */
+/** How the role uses one tool: a command through `swarm org template run` (the pin it runs from follows the instance), a skill at its SKILL.md in the pinned release. */
 export function toolUse(
   receipt: Pick<TemplateReceipt, "instance" | "project" | "template">,
   tool: TemplateTool,
 ): string {
   return tool.kind === "skill"
     ? path.join(receipt.template.root, tool.path, "SKILL.md")
-    : `cast org template run ${quoteTemplateArg(receipt.instance)} ${quoteTemplateArg(tool.id)} --dir ${quoteTemplateArg(receipt.project.dir)} --`;
+    : `swarm org template run ${quoteTemplateArg(receipt.instance)} ${quoteTemplateArg(tool.id)} --dir ${quoteTemplateArg(receipt.project.dir)} --`;
 }
 function values(
   receipt: TemplateReceipt,
@@ -156,5 +156,5 @@ export function toolsBlock(
     (tool) =>
       `- ${tool.id} (${tool.kind}): ${toolSummary(tool, artifact.files, artifact.executable)}\n  ${tool.kind === "skill" ? "Read" : "Run"}: ${toolUse(receipt, tool)}${tool.kind === "command" ? " <args>" : ""}`,
   );
-  return `Tools this template ships. Change one in a draft: cast org template edit ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)}, then diff and release.\n${lines.join("\n")}`;
+  return `Tools this template ships. Change one in a draft: swarm org template edit ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)}, then diff and release.\n${lines.join("\n")}`;
 }

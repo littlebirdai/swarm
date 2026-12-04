@@ -24,7 +24,7 @@ let dir: string;
 let restoreEnv: (() => void) | undefined;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-audit-"));
-  restoreEnv = patchEnv({ CODECAST_DIR: dir });
+  restoreEnv = patchEnv({ SWARM_DIR: dir });
 });
 afterEach(() => {
   restoreEnv?.();
@@ -127,7 +127,7 @@ describe("auditLanding", () => {
       policy: lockdown,
     });
     expect(warn).toContain("OUTSIDE the site allowlist");
-    expect(warn).toContain("cast browser audit");
+    expect(warn).toContain("swarm browser audit");
     expect(readAudit()[0].blocked).toBe(true);
   });
 

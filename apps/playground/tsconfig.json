@@ -1,6 +1,6 @@
 {
   // One program for the shell (src/), the playground's Convex functions and
-  // the app runtime SDK (runtime/), so `cast check playground` covers all.
+  // the app runtime SDK (runtime/), so `swarm check playground` covers all.
   // convex/tsconfig.json stays the config the Convex CLI bundles and checks
   // against on push.
   "compilerOptions": {

@@ -1,5 +1,5 @@
 /**
- * `cast sim record`: the simulator's screen to a video, in the background so
+ * `swarm sim record`: the simulator's screen to a video, in the background so
  * the agent can tap and type while it runs. `simctl io recordVideo` records
  * until it is sent SIGINT, then finishes the file; the pid and path live in a
  * small state file per simulator between `record start` and `record stop`.
@@ -40,7 +40,7 @@ export async function startRecording(
   const existing = readState(udid);
   if (existing && alive(existing.pid))
     return {
-      error: `already recording to ${existing.file}; \`cast sim record stop\` finishes it`,
+      error: `already recording to ${existing.file}; \`swarm sim record stop\` finishes it`,
     };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const log = `${statePath(udid)}.log`;
@@ -83,7 +83,7 @@ export async function stopRecording(
   if (!state)
     return {
       error:
-        "nothing is recording on this simulator; `cast sim record start` begins",
+        "nothing is recording on this simulator; `swarm sim record start` begins",
     };
   if (alive(state.pid)) {
     process.kill(state.pid, "SIGINT");

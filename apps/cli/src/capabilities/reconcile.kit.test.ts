@@ -213,7 +213,7 @@ describe("the reconciler installs the kit", () => {
       fs.existsSync(
         path.join(
           home,
-          ".codecast",
+          ".swarm",
           "capabilities",
           "store",
           folderHash(PROSE_SKILL.files),
@@ -522,7 +522,7 @@ describe("the reconciler installs the kit", () => {
     const stored = fs.readFileSync(
       path.join(
         home,
-        ".codecast",
+        ".swarm",
         "capabilities",
         "store",
         published.folder_hash,
@@ -599,7 +599,7 @@ describe("the reconciler installs the kit", () => {
 
       const { out, report } = await pass(home, server);
       // Out of every skills dir, so no client loads the old copy as a second skill.
-      const asideRoot = path.join(home, ".codecast", "capabilities", "aside");
+      const asideRoot = path.join(home, ".swarm", "capabilities", "aside");
       const aside = fs
         .readdirSync(asideRoot)
         .find((n) => /^deploy\.mine-\d{12}$/.test(n));
@@ -618,7 +618,7 @@ describe("the reconciler installs the kit", () => {
         slug: SKILL,
         hash: folderHash(PROSE_SKILL.files),
         status: "installed",
-        detail: `moved your copy to ~/.codecast/capabilities/aside/${aside}`,
+        detail: `moved your copy to ~/.swarm/capabilities/aside/${aside}`,
       });
       expect(
         JSON.parse(fs.readFileSync(kitLedgerPath(home), "utf-8")).files[SKILL],
@@ -647,7 +647,7 @@ describe("the reconciler installs the kit", () => {
         hash: folderHash(PROSE_SKILL.files),
       });
       const { report } = await pass(home, server);
-      const asideRoot = path.join(home, ".codecast", "capabilities", "aside");
+      const asideRoot = path.join(home, ".swarm", "capabilities", "aside");
       const moved = fs.readdirSync(asideRoot).sort();
       expect(moved).toHaveLength(2);
       const texts = moved

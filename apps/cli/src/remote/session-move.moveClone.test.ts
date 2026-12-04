@@ -19,8 +19,8 @@ describe("move clones belong to the host checkout they stand in for", () => {
 
   test("any other folder is its own root", () => {
     expect(checkoutOfMoveClone(main, only(main))).toBe(main);
-    expect(checkoutOfMoveClone("/home/ashot/src/codecast-v2", only(main))).toBe(
-      "/home/ashot/src/codecast-v2",
+    expect(checkoutOfMoveClone("/home/ashot/src/swarm-v2", only(main))).toBe(
+      "/home/ashot/src/swarm-v2",
     );
   });
 });

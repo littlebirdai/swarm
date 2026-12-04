@@ -23,8 +23,8 @@ import {
   parseFeed,
 } from "../../../apps/desktop/updatePolicy.js";
 
-const DESKTOP_FEED = "https://dl.codecast.sh/desktop/latest-mac.yml";
-const DESKTOP_BASE = "https://dl.codecast.sh/desktop";
+const DESKTOP_FEED = "https://dl.swarm.littlebird.ai/desktop/latest-mac.yml";
+const DESKTOP_BASE = "https://dl.swarm.littlebird.ai/desktop";
 const APP_PATH = "/Applications/Codecast.app";
 const APP_PLIST = path.join(APP_PATH, "Contents", "Info.plist");
 // Our Apple Developer Team ID. The swapped bundle MUST be signed by this team,
@@ -38,13 +38,13 @@ const WORK_DIR = path.join(
   process.env.HOME || "",
   "Library",
   "Caches",
-  "codecast-desktop-update",
+  "swarm-desktop-update",
 );
 const SHIPIT_CACHE = path.join(
   process.env.HOME || "",
   "Library",
   "Caches",
-  "sh.codecast.desktop.ShipIt",
+  "ai.littlebird.swarm.desktop.ShipIt",
 );
 
 // Don't re-download the (~95MB) artifact for the same target version more often
@@ -91,7 +91,7 @@ function writeState(state: DesktopUpdateState): void {
 // source checkout (cast/daemon under `bun src/…` → isDevMode) is skipped for
 // AUTOMATIC checks so it never swaps the installed app behind the dev's back —
 // but an explicit `force` (the in-app "Update now" button or
-// `cast desktop-update --force`) is a deliberate human action and must run even
+// `swarm desktop-update --force`) is a deliberate human action and must run even
 // from a dev environment. Without the force bypass a dev-mode machine can never
 // update through any path: every caller bailed here, leaving the in-app banner
 // stuck on "Updating…" forever. Pure so it can be tested without side effects.
@@ -114,7 +114,7 @@ export function shouldApplyWhileRunning(
 }
 
 // Whether a forced run should reinstall an app that is ALREADY at the feed
-// version. `cast desktop-update --force` means "put a fresh copy down" and
+// version. `swarm desktop-update --force` means "put a fresh copy down" and
 // reinstalls. The web's below-floor gate sends the same forced command to every
 // daemon of the user (it cannot name the machine it runs on: the shell bridge
 // is exactly what is dead on the builds it rescues), so a second Mac that is
@@ -150,7 +150,7 @@ export interface DesktopUpdateOpts {
   force?: boolean;
   minVersion?: string | null;
   reinstall?: boolean;
-  // Install the app when /Applications has none. Only `cast desktop-update`,
+  // Install the app when /Applications has none. Only `swarm desktop-update`,
   // run by a person on this Mac, sets it: a floor or a remote command must
   // never put the app on a machine that does not have it.
   install?: boolean;
@@ -420,7 +420,7 @@ export async function checkForDesktopUpdate(
   if (!shouldAttemptDesktopUpdate(process.platform, isDevMode(), force)) {
     if (belowFloor) {
       bail(
-        `desktop update: v${installed} is below the floor v${opts.minVersion}, but this daemon runs from a source checkout and never swaps the app on its own; run \`cast desktop-update --force\` from the installed cast`,
+        `desktop update: v${installed} is below the floor v${opts.minVersion}, but this daemon runs from a source checkout and never swaps the app on its own; run \`swarm desktop-update --force\` from the installed cast`,
       );
     }
     return false;
@@ -642,7 +642,7 @@ export async function checkForDesktopUpdate(
     log(`desktop update: installed v${version}; relaunching`);
 
     // Relaunch. When the user explicitly asked for this (force — the in-app
-    // "Update now" command or `cast desktop-update --force`), bring the app to
+    // "Update now" command or `swarm desktop-update --force`), bring the app to
     // the FOREGROUND so the update doesn't look like it silently died: the
     // foreground app vanished (we killed it) and a background `open -g` relaunch
     // left nothing visible, which read as a hang. The silent below-floor rollout

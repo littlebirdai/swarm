@@ -9,10 +9,10 @@
 # 3210, through a service hard-coded to 4 requests at a time. At ~13 HTTP
 # actions a second, with model calls holding a slot for 10s, every request
 # behind it queued: 2026-10-13 the same action answered in 0.1s on
-# 3210/http and in 5 to 17s on 3211, for every `cast` command, webhook, sign
+# 3210/http and in 5 to 17s on 3211, for every `swarm` command, webhook, sign
 # in and published page.
 #
-# TLS: convex.codecast.sh is DNS-only in Cloudflare, NOT proxied (verified
+# TLS: convex.swarm.littlebird.ai is DNS-only in Cloudflare, NOT proxied (verified
 # 2026-09-13: no cf-ray, server: railway-hikari). Clients therefore talk to this
 # origin directly and need a PUBLICLY TRUSTED certificate — a Cloudflare Origin
 # CA certificate would be rejected, because only Cloudflare's proxy trusts those
@@ -22,14 +22,14 @@
 # it: HTTP-01 requires the hostname to already point here, which is only true
 # after the switch. So this uses a DNS challenge, which proves control through a
 # DNS record instead. That needs a Cloudflare API token with DNS:Edit on the
-# codecast.sh zone in CLOUDFLARE_API_TOKEN, and a Caddy binary built with the
+# swarm.littlebird.ai zone in CLOUDFLARE_API_TOKEN, and a Caddy binary built with the
 # caddy-dns/cloudflare module — the stock binary does not include it.
 {
 	admin off
 	acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}
 }
 
-convex.codecast.sh {
+convex.swarm.littlebird.ai {
 	@http_actions path /.well-known/* /api/auth/* /api/github-app/* /api/webhooks/* /cli/*
 	handle @http_actions {
 		rewrite * /http{uri}

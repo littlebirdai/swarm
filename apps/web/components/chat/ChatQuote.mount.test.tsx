@@ -20,7 +20,7 @@ const plain = "> just a quote";
 test("a quoted message renders as a card that opens the original in place", async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM('<div id="root"></div>', {
-    url: "https://local.codecast.sh/chat/dm",
+    url: "https://local.swarm.littlebird.ai/chat/dm",
   });
   const restore = replaceGlobals({
     window: dom.window,

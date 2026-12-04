@@ -291,7 +291,7 @@ describe("hasLiveDraft", () => {
 
 // Server-side hide cascade: killing a session takes the whole nested group
 // (Task subagents + agent-team teammates) — the same set the inbox renders
-// beneath the card; stashing one stamps its teammates. Bug history: cast kill
+// beneath the card; stashing one stamps its teammates. Bug history: swarm kill
 // on a team lead stranded its teammates as loose top-level needs-input cards
 // (only the web store's optimistic sweep cascaded, and only over
 // parent_conversation_id).

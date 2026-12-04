@@ -169,7 +169,7 @@ describe("a run's decisions are a person's unless the flow says otherwise", () =
     expect(tables.session_decisions[0].category).toBe("production");
   });
 
-  test("cast decide edit on a run's card may only tighten it", async () => {
+  test("swarm decide edit on a run's card may only tighten it", async () => {
     const { ctx, tables } = await seed();
     const r: any = await pause(ctx);
     const id = String(tables.session_decisions[0]._id);

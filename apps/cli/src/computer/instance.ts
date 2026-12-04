@@ -1,10 +1,10 @@
 /**
- * State between `cast computer` invocations, in a file rather than memory.
+ * State between `swarm computer` invocations, in a file rather than memory.
  *
- * Every `cast computer` command is a fresh short-lived process, exactly like
- * `cast browser`. Element indexes come from the previous `get-app-state`, so a
+ * Every `swarm computer` command is a fresh short-lived process, exactly like
+ * `swarm browser`. Element indexes come from the previous `get-app-state`, so a
  * helper that died with its client would hand back `element_not_found` on the
- * second command of every loop. The resolution is the one `cast browser`
+ * second command of every loop. The resolution is the one `swarm browser`
  * already uses: the CLI is short lived, the helper persists, and this file
  * connects them (browser/instance.ts:1-12).
  *
@@ -98,7 +98,7 @@ export function clearInstance(): void {
 /**
  * The helper's handshake answer, kept beside its socket.
  *
- * Every `cast computer` command is a new process, and a handshake on each one
+ * Every `swarm computer` command is a new process, and a handshake on each one
  * was a round trip per agent step to learn what this same helper said the last
  * time. The answer cannot change while the helper lives, and the socket
  * directory is minted per launch and swept with it, so a file there is valid
@@ -171,7 +171,7 @@ export async function probeLiveness(
  * Why here rather than in the caller: both raise sites in the feature need it
  * (`--restore-window` through the client, `permissions --open-settings`
  * through the helper's setup window), and this file is already where a
- * short-lived `cast computer` process writes state the daemon reads.
+ * short-lived `swarm computer` process writes state the daemon reads.
  *
  * The sentinel's read is gated behind a front-app change, so this costs the
  * daemon nothing — see InstanceState.computerRaisedAt. With no managed browser
@@ -180,7 +180,7 @@ export async function probeLiveness(
  *
  * The browser's state module is loaded here, on a raise, rather than at the top
  * of this file: it brings the whole Chrome launcher with it, and every
- * `cast computer` command loads this file.
+ * `swarm computer` command loads this file.
  */
 export async function stampComputerRaise(): Promise<void> {
   try {
@@ -202,7 +202,7 @@ export function acquireStartLock(
   return acquireFileLock(path.join(computerHome(), "start.lock"), {
     waitMs,
     onWait,
-    describe: "cast computer",
+    describe: "swarm computer",
   });
 }
 

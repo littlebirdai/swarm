@@ -78,7 +78,7 @@ function managed(
 // One fixture, every rule: working, idle (needs input), pinned, dismissed,
 // stashed, the fold (edge + folded), a hidden anchor, done, a blank, an asking
 // parent (child permission prompt), a standing trigger home (dormant), a
-// pending `cast decide` (questions).
+// pending `swarm decide` (questions).
 function fixture() {
   return makeFakeDb({
     users: [{ _id: ME, name: "Me", email: "me@example.com" }],
@@ -315,8 +315,8 @@ describe("server projection == replica projection", () => {
     expect(placed.needsInput.map((s) => s._id)).toEqual([cid("impl")]);
   });
 
-  it("a child's pending `cast decide` and a teammate's open prompt lift the parent on BOTH sides (one rollup rule)", async () => {
-    // (a) A `cast spawn --subagent` worker posts `cast decide` on ITS session.
+  it("a child's pending `swarm decide` and a teammate's open prompt lift the parent on BOTH sides (one rollup rule)", async () => {
+    // (a) A `swarm spawn --subagent` worker posts `swarm decide` on ITS session.
     // (b) An agent-team teammate (spawned_by + agent_team_name, its own
     //     member) sits on a permission prompt.
     // (c) A row whose newest turn is a login banner is blocked on plumbing,

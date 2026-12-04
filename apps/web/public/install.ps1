@@ -6,17 +6,17 @@
 # task), which never worked correctly.
 #
 # Usage (install only):
-#   irm codecast.sh/install.ps1 | iex
+#   irm swarm.littlebird.ai/install.ps1 | iex
 #
 # Usage (install AND link this device with a setup token from Settings -> CLI):
-#   $env:CODECAST_SETUP_TOKEN="<token>"; irm codecast.sh/install.ps1 | iex
+#   $env:SWARM_SETUP_TOKEN="<token>"; irm swarm.littlebird.ai/install.ps1 | iex
 #
 # A token is passed via env var rather than an argument because `irm | iex`
 # evaluates the script text and cannot forward positional parameters.
 
 $ErrorActionPreference = "Stop"
 
-$setupToken = $env:CODECAST_SETUP_TOKEN
+$setupToken = $env:SWARM_SETUP_TOKEN
 
 Write-Host "codecast on Windows runs inside WSL (Windows Subsystem for Linux)."
 Write-Host ""
@@ -46,17 +46,17 @@ if (Test-Path (Join-Path $legacyDir "codecast.exe")) {
     }
 }
 
-# The npm package on Windows leaves a POSIX `cast` launcher in npm's global
+# The npm package on Windows leaves a POSIX `swarm` launcher in npm's global
 # folder. WSL appends the Windows PATH to its own, so a WSL shell that has not
 # picked up ~/.local/bin runs that launcher and fails with "node: not found".
 $npm = Get-Command npm -ErrorAction SilentlyContinue
 if ($npm) {
-    & cmd.exe /c "npm ls -g --depth=0 @codecast-sh/cli >nul 2>&1"
+    & cmd.exe /c "npm ls -g --depth=0 @swarm-sh/cli >nul 2>&1"
     if ($LASTEXITCODE -eq 0) {
         Write-Host "Removing the npm install of codecast from Windows (it runs inside WSL instead)..."
-        & cmd.exe /c "npm uninstall -g @codecast-sh/cli >nul 2>&1"
+        & cmd.exe /c "npm uninstall -g @swarm-sh/cli >nul 2>&1"
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "Could not remove it. Run this yourself:  npm uninstall -g @codecast-sh/cli" -ForegroundColor Yellow
+            Write-Host "Could not remove it. Run this yourself:  npm uninstall -g @swarm-sh/cli" -ForegroundColor Yellow
         }
     }
 }
@@ -116,9 +116,9 @@ if (-not (Test-WslDistro)) {
         }
         Write-Host ""
         if ($setupToken) {
-            Write-Host '     $env:CODECAST_SETUP_TOKEN="<token>"; irm codecast.sh/install.ps1 | iex'
+            Write-Host '     $env:SWARM_SETUP_TOKEN="<token>"; irm swarm.littlebird.ai/install.ps1 | iex'
         } else {
-            Write-Host "     irm codecast.sh/install.ps1 | iex"
+            Write-Host "     irm swarm.littlebird.ai/install.ps1 | iex"
         }
         exit 1
     }
@@ -140,33 +140,33 @@ Write-Host "Installing codecast inside WSL..."
 Write-Host ""
 
 if ($setupToken) {
-    & wsl.exe -- sh -c "curl -fsSL https://codecast.sh/install | sh -s -- '$setupToken'"
+    & wsl.exe -- sh -c "curl -fsSL https://swarm.littlebird.ai/install | sh -s -- '$setupToken'"
 } else {
-    & wsl.exe -- sh -c "curl -fsSL https://codecast.sh/install | sh"
+    & wsl.exe -- sh -c "curl -fsSL https://swarm.littlebird.ai/install | sh"
 }
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host ""
     Write-Host "Install inside WSL failed (exit $LASTEXITCODE)." -ForegroundColor Yellow
-    Write-Host "Open your WSL terminal (run: wsl) and try:  curl -fsSL codecast.sh/install | sh"
+    Write-Host "Open your WSL terminal (run: wsl) and try:  curl -fsSL swarm.littlebird.ai/install | sh"
     exit 1
 }
 
-# Link cast into /usr/local/bin. Every WSL shell searches it ahead of the
+# Link swarm into /usr/local/bin. Every WSL shell searches it ahead of the
 # Windows folders WSL appends, including a shell opened before this install and
 # `wsl -- cast`, which never read the profile line install.sh wrote. An entry
 # already there is replaced only when it is ours. Passed with --exec and no
 # double quotes, so neither PowerShell nor a login shell re-parses the script.
 $wslHome = (& wsl.exe -e printenv HOME | Out-String).Trim()
 if ($wslHome -match '^/[A-Za-z0-9._/-]+$') {
-    $linkScript = 'T=$1/.local/bin/codecast; [ -x $T ] || exit 0; for n in cast codecast; do L=/usr/local/bin/$n; case $(readlink $L 2>/dev/null) in */.local/bin/codecast) ln -sfn $T $L; continue;; esac; [ -e $L ] || [ -L $L ] || ln -s $T $L; done'
+    $linkScript = 'T=$1/.local/bin/swarm; [ -x $T ] || exit 0; for n in swarm; do L=/usr/local/bin/$n; case $(readlink $L 2>/dev/null) in */.local/bin/swarm|*/.local/bin/codecast) ln -sfn $T $L; continue;; esac; [ -e $L ] || [ -L $L ] || ln -s $T $L; done'
     & wsl.exe -u root -e sh -c $linkScript sh $wslHome
 }
 
 Write-Host ""
-Write-Host "codecast is installed inside WSL." -ForegroundColor Green
-Write-Host "Open a new WSL terminal (run: wsl) and use 'cast' from there."
-& wsl.exe -e sh -c 'test -f ~/.codecast/config.json'
+Write-Host "swarm is installed inside WSL." -ForegroundColor Green
+Write-Host "Open a new WSL terminal (run: wsl) and use 'swarm' from there."
+& wsl.exe -e sh -c 'test -f ~/.swarm/config.json'
 if (-not $setupToken -and $LASTEXITCODE -ne 0) {
-    Write-Host "Then run 'cast auth' to authenticate and start syncing."
+    Write-Host "Then run 'swarm auth' to authenticate and start syncing."
 }

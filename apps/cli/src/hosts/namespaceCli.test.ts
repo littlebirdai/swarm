@@ -27,11 +27,10 @@ const sshFile = () => keyFile().replace(/\.key$/, ".ssh");
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "cast-nscli-"));
   fake = installFakeNamespace(root);
-  for (const k of ["HOME", "FAKE_NS", "CODECAST_DIR"])
-    saved[k] = process.env[k];
+  for (const k of ["HOME", "FAKE_NS", "SWARM_DIR"]) saved[k] = process.env[k];
   process.env.HOME = fake.home;
   process.env.FAKE_NS = fake.state;
-  process.env.CODECAST_DIR = path.join(root, "codecast");
+  process.env.SWARM_DIR = path.join(root, "codecast");
   lines = [];
   log = spyOn(console, "log").mockImplementation((...a: unknown[]) => {
     lines.push(a.join(" "));
@@ -75,7 +74,7 @@ const REGISTERED = (home: string): CloudHost => ({
   proxyCommand: `${path.join(home, ".local", "bin", "devbox")} ssh-proxy cast-box`,
 });
 
-describe("cast hosts add --provider namespace", () => {
+describe("swarm hosts add --provider namespace", () => {
   test("registers the box by name with its generated key and proxy, and no --key", async () => {
     installBox();
     await cast("add", "--provider", "namespace", "cast-box");
@@ -118,7 +117,7 @@ describe("cast hosts add --provider namespace", () => {
       "--max-run",
       "90m",
     );
-    expect(lines.join("\n")).not.toContain("cast hosts provision");
+    expect(lines.join("\n")).not.toContain("swarm hosts provision");
     await cast(
       "add",
       "--provider",
@@ -127,10 +126,12 @@ describe("cast hosts add --provider namespace", () => {
       "--max-run",
       "90m",
     );
-    expect(lines.join("\n")).not.toContain("cast hosts provision");
+    expect(lines.join("\n")).not.toContain("swarm hosts provision");
     await cast("add", "--provider", "namespace", "cast-box", "--max-run", "2h");
     expect(
-      lines.filter((l) => l.includes("cast hosts provision box123` is needed")),
+      lines.filter((l) =>
+        l.includes("swarm hosts provision box123` is needed"),
+      ),
     ).toHaveLength(1);
     expect(readHosts()[0]!.maxRunMinutes).toBe(120);
   });
@@ -154,7 +155,7 @@ describe("cast hosts add --provider namespace", () => {
   });
 });
 
-describe("cast hosts create --provider namespace", () => {
+describe("swarm hosts create --provider namespace", () => {
   test("runs devbox create with the 5 minute idle stop, registers the box and prints the Registered line", async () => {
     await cast(
       "create",
@@ -184,7 +185,7 @@ describe("cast hosts create --provider namespace", () => {
       { ...REGISTERED(fake.home), maxRunMinutes: 240, logins: NEW_HOST_LOGINS },
     ]);
     expect(lines).toContain(
-      "Registered box123. Resume setup with: cast hosts provision box123",
+      "Registered box123. Resume setup with: swarm hosts provision box123",
     );
     expect(registeredHostId(lines.at(-1)!)).toBe("box123");
   });
@@ -268,7 +269,7 @@ describe("cast hosts create --provider namespace", () => {
   });
 });
 
-describe("cast hosts rm for a Namespace host", () => {
+describe("swarm hosts rm for a Namespace host", () => {
   test("forgets the entry and removes the two generated ssh files, with one line on restoring them", async () => {
     installBox();
     await cast("add", "--provider", "namespace", "cast-box");
@@ -335,12 +336,12 @@ describe("autoscale's registered-host id", () => {
   test("reads an EC2 id and a Devbox id, and nothing else", () => {
     expect(
       registeredHostId(
-        "Registered i-0123abc. Resume setup with: cast hosts provision i-0123abc",
+        "Registered i-0123abc. Resume setup with: swarm hosts provision i-0123abc",
       ),
     ).toBe("i-0123abc");
     expect(
       registeredHostId(
-        "Registered box123. Resume setup with: cast hosts provision box123",
+        "Registered box123. Resume setup with: swarm hosts provision box123",
       ),
     ).toBe("box123");
     expect(
@@ -350,7 +351,7 @@ describe("autoscale's registered-host id", () => {
   });
 });
 
-describe("the run limit on `cast hosts ls` and the host report", () => {
+describe("the run limit on `swarm hosts ls` and the host report", () => {
   const MIN = 60_000;
   const limited: CloudHost = { ...REGISTERED("/h"), maxRunMinutes: 240 };
   const strip = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, "");

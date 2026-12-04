@@ -11,15 +11,15 @@ const spine: FlowRouteRow = {
   slug: "agentwatch",
   source: 'digraph a { graph [kind="line"] }',
   serves: ["person", "judge:agent-review"],
-  origin: { file: "outreach/line/agentwatch.cast" },
+  origin: { file: "outreach/line/agentwatch.swarm" },
   updated_at: 1,
 };
 const system: FlowRouteRow = {
   _id: "w_system",
   slug: "agentwatch-system",
-  source: 'digraph s { graph [extends="agentwatch.cast"] }',
+  source: 'digraph s { graph [extends="agentwatch.swarm"] }',
   serves: ["union.eval", "sdk:union-errors"],
-  origin: { file: "outreach/line/agentwatch-system.cast" },
+  origin: { file: "outreach/line/agentwatch-system.swarm" },
   updated_at: 2,
 };
 const judge: FlowRouteRow = {
@@ -27,7 +27,7 @@ const judge: FlowRouteRow = {
   slug: "agentwatch-trial-judge",
   source: 'digraph j { graph [kind="line", serves="judge-review"] }',
   serves: ["judge-review"],
-  origin: { file: "outreach/line/agentwatch-trial-judge.cast" },
+  origin: { file: "outreach/line/agentwatch-trial-judge.swarm" },
   runs_from: "library",
   updated_at: 3,
 };
@@ -86,7 +86,7 @@ describe("flowRouteFor", () => {
       extendsFlow(
         {
           ...system,
-          source: 'digraph s { graph [extends="../line/agentwatch.cast"] }',
+          source: 'digraph s { graph [extends="../line/agentwatch.swarm"] }',
         },
         spine,
       ),

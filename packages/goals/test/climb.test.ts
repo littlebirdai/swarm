@@ -175,15 +175,15 @@ describe("separates", () => {
 });
 
 describe("what a candidate may touch", () => {
-  test("globs, the env's protects and .codecast always", () => {
+  test("globs, the env's protects and .swarm always", () => {
     expect(globMatch("evals/**", "evals/graders/pitch.ts")).toBe(true);
     expect(globMatch("evals/*.ts", "evals/graders/pitch.ts")).toBe(false);
     expect(
       protectedTouches(
-        [".codecast/envs.toml", "src/prompt.md", "evals/held/x.json"],
+        [".swarm/envs.toml", "src/prompt.md", "evals/held/x.json"],
         ["evals/held/**"],
       ),
-    ).toEqual([".codecast/envs.toml", "evals/held/x.json"]);
+    ).toEqual([".swarm/envs.toml", "evals/held/x.json"]);
   });
 });
 

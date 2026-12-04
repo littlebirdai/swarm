@@ -16,7 +16,7 @@ async function waitForFile(path: string) {
 test.skipIf(!Bun.which("lsof"))(
   "dev shutdown leaves connected browser processes alive",
   async () => {
-    const dir = mkdtempSync(join(tmpdir(), "codecast-dev-shutdown-"));
+    const dir = mkdtempSync(join(tmpdir(), "swarm-dev-shutdown-"));
     const portFile = join(dir, "port");
     const clientFile = join(dir, "connected");
     const server = Bun.spawn(

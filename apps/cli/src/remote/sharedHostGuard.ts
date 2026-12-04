@@ -5,7 +5,7 @@
  * laptop's logins go there as on any host; every other user's home is
  * readable by the admin, so nothing is pushed into it. It lives on the host,
  * so it holds whichever laptop pushes and whichever path pushes:
- * provisioning, a wake, `cast hosts sync-auth`, a session move, the daemon's
+ * provisioning, a wake, `swarm hosts sync-auth`, a session move, the daemon's
  * periodic refresh. No imports: session-move.ts and browser/sharedHost.ts
  * both read it.
  */

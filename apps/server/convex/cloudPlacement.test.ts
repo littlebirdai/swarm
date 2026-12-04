@@ -184,7 +184,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
         {
           ...base(),
           conv: blankRow({
-            worktree_path: "/home/ubuntu/work/app/.codecast/worktrees/x",
+            worktree_path: "/home/ubuntu/work/app/.swarm/worktrees/x",
           }),
         },
       ),
@@ -196,7 +196,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
     expect(
       await cloudPlacementNeeded(
         { db },
-        { ...base(), paths: ["/home/ubuntu/work/app/.codecast/worktrees/x"] },
+        { ...base(), paths: ["/home/ubuntu/work/app/.swarm/worktrees/x"] },
       ),
     ).toBeNull();
     expect(
@@ -220,7 +220,7 @@ describe("cloudPlacementNeeded — the chokepoint's upgrade rule", () => {
         { db: macDb },
         {
           ...base(),
-          paths: ["/Users/codecast/work/app/.codecast/worktrees/x"],
+          paths: ["/Users/codecast/work/app/.swarm/worktrees/x"],
         },
       ),
     ).toBeNull();
@@ -718,7 +718,7 @@ describe("reissueStrandedCloudSpawns — a laptop's offline→online catch-up", 
         blankRow({
           _id: "placed",
           owner_device_id: "host",
-          worktree_path: "/home/ubuntu/work/app/.codecast/worktrees/x",
+          worktree_path: "/home/ubuntu/work/app/.swarm/worktrees/x",
         }),
         blankRow({
           _id: "refused",

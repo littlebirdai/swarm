@@ -1,5 +1,5 @@
 /**
- * `cast check`: the typecheck, answered by one long lived watcher per tree
+ * `swarm check`: the typecheck, answered by one long lived watcher per tree
  * and tsconfig instead of a fresh `tsc` per session.
  *
  * A typecheck is a function of the tree. Building the program graph is the
@@ -16,9 +16,9 @@
  *
  * The unit of sharing is the tree: sessions in the shared checkout share a
  * watcher; a worktree gets its own on first use. A watcher is a detached
- * `cast check-watch` process wrapping tsc's watch mode; it records each
+ * `swarm check-watch` process wrapping tsc's watch mode; it records each
  * pass in a state file (in progress, finished at, error count, the
- * diagnostics) that `cast check` reads. A watcher nobody has asked for in
+ * diagnostics) that `swarm check` reads. A watcher nobody has asked for in
  * a while exits on its own, and a new one starts only when the memory it is
  * likely to take fits beside the live ones (watcherMemory.ts): each holds a
  * program in memory, and a fleet of worktrees could otherwise recreate the
@@ -32,13 +32,13 @@
  * hold its slot forever on a loaded machine.
  *
  * Which programs a tree carries is the tree's own business, read from
- * `.codecast/check.toml` (a `[projects]` table of name = tsconfig path;
+ * `.swarm/check.toml` (a `[projects]` table of name = tsconfig path;
  * tracked, so a worktree inherits it). A tree without one is checked from
  * the tsconfig nearest the caller's directory, and any project can be named
  * by the path of its directory or tsconfig.
  */
 
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 import { CHECK_CONFIG_REL_PATH } from "./checkConfigPath.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -82,7 +82,7 @@ export interface CheckProject {
   tsconfig: string;
 }
 
-/** The `[projects]` table of `.codecast/check.toml`, or null when the tree has none. */
+/** The `[projects]` table of `.swarm/check.toml`, or null when the tree has none. */
 export function readCheckConfig(root: string): CheckProject[] | null {
   const file = path.join(root, CHECK_CONFIG_REL_PATH);
   if (!fs.existsSync(file)) return null;
@@ -159,7 +159,7 @@ export function resolveProjects(
     if (!nearest) {
       throw new Error(
         `no tsconfig.json between ${cwd} and ${root}, and no ${CHECK_CONFIG_REL_PATH} names the tree's projects; ` +
-          `name one by path (cast check packages/foo), or add a [projects] table to ${CHECK_CONFIG_REL_PATH}`,
+          `name one by path (swarm check packages/foo), or add a [projects] table to ${CHECK_CONFIG_REL_PATH}`,
       );
     }
     return [{ name: slugOf(path.dirname(nearest)), tsconfig: nearest }];
@@ -194,7 +194,7 @@ export function resolveProjects(
       const known = configured?.map((p) => p.name).join(", ");
       if (fs.existsSync(file)) {
         throw new Error(
-          `'${name}' is outside this tree (${root}); a watcher belongs to one tree, so run cast check from inside that folder (cd ${path.dirname(file)} && cast check)`,
+          `'${name}' is outside this tree (${root}); a watcher belongs to one tree, so run swarm check from inside that folder (cd ${path.dirname(file)} && swarm check)`,
         );
       }
       throw new Error(
@@ -722,13 +722,13 @@ export function removeOwnState(dir: string, pid: number): void {
   if (!s || s.pid === pid) fs.rmSync(statePath(dir), { force: true });
 }
 
-/** What makes a process a watcher: its command line runs `cast check-watch`. Tests that stand in for a watcher with their own pid widen it. */
+/** What makes a process a watcher: its command line runs `swarm check-watch`. Tests that stand in for a watcher with their own pid widen it. */
 export const watcherIdentity = {
   matches: (command: string, _pid: number): boolean =>
     /\bcheck-watch\b/.test(command),
 };
 
-/** Which of `pids` run `cast check-watch`, from one ps; null when ps cannot say (then every pid is taken at its word). */
+/** Which of `pids` run `swarm check-watch`, from one ps; null when ps cannot say (then every pid is taken at its word). */
 function watcherPids(pids: number[]): Set<number> | null {
   if (!pids.length) return new Set();
   const r = spawnSync("ps", ["-o", "pid=,command=", "-p", pids.join(",")], {
@@ -745,7 +745,7 @@ function watcherPids(pids: number[]): Set<number> | null {
   return out;
 }
 
-/** The pid runs `cast check-watch`, not some program that inherited a dead watcher's pid. */
+/** The pid runs `swarm check-watch`, not some program that inherited a dead watcher's pid. */
 function isWatcherProcess(pid: number): boolean {
   const r = spawnSync("ps", ["-o", "command=", "-p", String(pid)], {
     encoding: "utf-8",
@@ -759,7 +759,7 @@ function isWatcherProcess(pid: number): boolean {
 
 /** The launchd label a tree's watcher for one project runs under. */
 export const watcherLabel = (dir: string): string =>
-  `sh.codecast.check.${path.basename(path.dirname(dir))}.${path.basename(dir)}`.replace(
+  `ai.littlebird.swarm.check.${path.basename(path.dirname(dir))}.${path.basename(dir)}`.replace(
     /[^A-Za-z0-9._-]/g,
     "_",
   );
@@ -939,7 +939,7 @@ export function watchReducer(
   };
 }
 
-/** The foreground body of the hidden `cast check-watch` command. */
+/** The foreground body of the hidden `swarm check-watch` command. */
 export async function runWatcher(
   root: string,
   project: string,
@@ -1122,7 +1122,7 @@ export async function runWatcher(
       const missing = (err as NodeJS.ErrnoException).code === "ENOENT" && !own;
       console.log(
         missing
-          ? `tsc did not start: this tree has no TypeScript installed (its dependencies are missing) and none is on PATH. Install them (the setup install in .codecast/workspace.toml, e.g. bun install), then ask again`
+          ? `tsc did not start: this tree has no TypeScript installed (its dependencies are missing) and none is on PATH. Install them (the setup install in .swarm/workspace.toml, e.g. bun install), then ask again`
           : `tsc did not start: ${err.message}`,
       );
       resolve();
@@ -1233,7 +1233,7 @@ export async function checkProject(
   let started = false;
   let state: WatchState | null;
   const release = await lockFor(path.join(dir, "start.lock"), {
-    describe: `cast check ${project}`,
+    describe: `swarm check ${project}`,
   });
   try {
     state = readWatchState(dir);
@@ -1244,7 +1244,7 @@ export async function checkProject(
     }
     // The tree's config now names a different tsconfig for this project than
     // the running watcher was built on (an entry corrected in
-    // .codecast/check.toml). The old program would keep answering, so it is
+    // .swarm/check.toml). The old program would keep answering, so it is
     // replaced rather than trusted.
     if (state && state.tsconfig !== target.tsconfig) {
       note(
@@ -1400,7 +1400,7 @@ function moduleResolver(
 }
 
 /**
- * A lock `cast check` waits on, its timeout told apart: another live ask
+ * A lock `swarm check` waits on, its timeout told apart: another live ask
  * holding it is contention (busy, ask again), a lock nobody can reclaim is
  * the tool's own failure.
  */
@@ -1435,7 +1435,7 @@ export function watcherDeath(
       ? null
       : logged;
   const command =
-    /NODE_OPTIONS=--max-old-space-size=\d+ cast check --fresh \S+/.exec(
+    /NODE_OPTIONS=--max-old-space-size=\d+ swarm check --fresh \S+/.exec(
       last ?? "",
     )?.[0];
   return new CheckFailure(
@@ -1466,7 +1466,7 @@ export function lastLogLine(dir: string, fromByte = 0): string | null {
   }
 }
 
-/** Every live watcher on this machine, for `cast check-status` and the cap; a state file whose pid is gone is cleared. */
+/** Every live watcher on this machine, for `swarm check-status` and the cap; a state file whose pid is gone is cleared. */
 export function listWatchers(): Array<WatchState & { dir: string }> {
   const out: Array<WatchState & { dir: string }> = [];
   const home = checkHome();

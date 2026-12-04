@@ -217,23 +217,20 @@ describe("freshRunBranch", () => {
     }
   }, 60_000);
 
-  // th75zjnq (ct-60855): the earlier run's hands asked `cast check`, and its
+  // th75zjnq (ct-60855): the earlier run's hands asked `swarm check`, and its
   // watchers (one tsc per program) kept working in the tree for the 45 minutes
   // until their idle exit, so the next run was refused as "still in use".
   test("the earlier run's typecheck watchers are stopped, and the fresh branch starts", async () => {
     const { root, repo, tree, stopHand } = await earlierRunWithHand();
     stopHand();
-    const home = path.join(root, "codecast-home");
+    const home = path.join(root, "swarm-home");
     let watcher: ReturnType<typeof spawn> | undefined;
-    const restoreEnv = patchEnv({ CODECAST_DIR: home });
+    const restoreEnv = patchEnv({ SWARM_DIR: home });
     try {
       // Named as a real watcher is: only a process running check-watch is a watcher to stop.
       const tsc = spawn(
         "perl",
-        [
-          "-e",
-          '$0 = "codecast check-watch tree backend tsconfig.json"; sleep 60',
-        ],
+        ["-e", '$0 = "swarm check-watch tree backend tsconfig.json"; sleep 60'],
         { cwd: path.join(tree), detached: true, stdio: "ignore" },
       );
       watcher = tsc;
@@ -280,7 +277,7 @@ describe("freshRunBranch", () => {
       "19749 18227 /bin/zsh -c source snapshot.sh && eval 'cd /wt && find / -name probe2.ts'",
       "19752 19749 /bin/zsh -c source snapshot.sh",
       "19753 19752 bfs -S dfs / -name probe2.ts",
-      `4000 1 /Users/x/.codecast/bin/claude --permission-mode bypassPermissions --session-id ${SESSION} --model opus -- You are running unattended`,
+      `4000 1 /Users/x/.swarm/bin/claude --permission-mode bypassPermissions --session-id ${SESSION} --model opus -- You are running unattended`,
       "4100 1 codex resume 0199a1b2-c3d4-4e5f-8a9b-0c1d2e3f4a5b",
       "5567 1 codecast check --json",
     ].join("\n");

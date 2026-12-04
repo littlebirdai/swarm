@@ -30,7 +30,7 @@ export interface RemoteRequest {
 }
 
 export const grantCommand = (hostId: string): string =>
-  `cast computer remote grant --host ${hostId}`;
+  `swarm computer remote grant --host ${hostId}`;
 
 export const askForGrant = (hostId: string, laptop: string): string =>
   askToRun(

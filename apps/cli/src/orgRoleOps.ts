@@ -1,6 +1,6 @@
-// Role operations added with org-staffing.md S32 to S34: `cast role split` and
-// `cast role handoff`. Registered from index.ts onto the existing role group.
-// `cast line` is its own command group (lineCommand.ts).
+// Role operations added with org-staffing.md S32 to S34: `swarm role split` and
+// `swarm role handoff`. Registered from index.ts onto the existing role group.
+// `swarm line` is its own command group (lineCommand.ts).
 
 import type { Command } from "commander";
 import type { OrgInitDeps } from "./orgInit.js";

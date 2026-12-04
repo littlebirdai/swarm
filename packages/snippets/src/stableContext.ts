@@ -1,5 +1,5 @@
 // Stable-context contract: the structured record of the feed injected into a
-// session at start (the <stable-context> block built from `cast feed`), plus
+// session at start (the <stable-context> block built from `swarm feed`), plus
 // the per-session launch overrides that adjust it. Shared by the CLI (which
 // builds + records the context), the Convex backend (which stores it on the
 // conversation), and the web (which renders it as cards and sends overrides
@@ -46,12 +46,12 @@ export interface StableLaunchPrefs {
 }
 
 // Env vars the daemon sets on a spawned agent process so the SessionStart
-// hook (`cast stable-context`) can honor per-session choices and record
+// hook (`swarm stable-context`) can honor per-session choices and record
 // against the right conversation without any lookup race.
-export const STABLE_ENV_MODE = "CODECAST_STABLE_MODE";
-export const STABLE_ENV_GLOBAL = "CODECAST_STABLE_GLOBAL";
-export const STABLE_ENV_EXCLUDE = "CODECAST_STABLE_EXCLUDE";
-export const STABLE_ENV_CONVERSATION_ID = "CODECAST_CONVERSATION_ID";
+export const STABLE_ENV_MODE = "SWARM_STABLE_MODE";
+export const STABLE_ENV_GLOBAL = "SWARM_STABLE_GLOBAL";
+export const STABLE_ENV_EXCLUDE = "SWARM_STABLE_EXCLUDE";
+export const STABLE_ENV_CONVERSATION_ID = "SWARM_CONVERSATION_ID";
 
 export interface ResolvedStableLaunch {
   /** null = injection disabled (no configured mode, or explicit "off"). */

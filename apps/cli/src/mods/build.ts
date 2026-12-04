@@ -11,14 +11,14 @@ import path from "node:path";
 import SDK_SOURCE from "@swarm/mods/sdk" with { type: "text" };
 // @ts-ignore: embedded as text; bundled into every local half.
 import LOCAL_SDK_SOURCE from "@swarm/mods/local-sdk" with { type: "text" };
-// @ts-ignore: embedded as text for `cast mod new` and `cast mod types`.
+// @ts-ignore: embedded as text for `swarm mod new` and `swarm mod types`.
 import AUTHORING_TYPES from "@swarm/mods/authoring.d.ts" with { type: "text" };
 import { validateManifest, type ModManifest } from "@swarm/mods/mods";
 import { inspectModSource, type ModInspection } from "@swarm/mods/inspect";
 import { localHash } from "./local-identity.js";
 
-export const MANIFEST_FILE = "codecast-mod.json";
-export const TYPES_FILE = "codecast-mod.d.ts";
+export const MANIFEST_FILE = "swarm-mod.json";
+export const TYPES_FILE = "swarm-mod.d.ts";
 export const authoringTypes = (): string => AUTHORING_TYPES as string;
 
 export type ModBuild =
@@ -38,7 +38,7 @@ export type ModBuild =
 /** The mod's instructions to agents, in markdown beside the manifest. */
 export const AGENTS_FILE = "AGENTS.md";
 const SOURCE_EXT = /\.(tsx?|jsx?|json|md|css|svg|txt)$/;
-const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".codecast"]);
+const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".swarm"]);
 
 /** Every text file of the mod, path → text: what a version keeps so it can be read and forked. */
 export function readModSource(dir: string): Record<string, string> {
@@ -81,7 +81,7 @@ export async function buildMod(dirArg: string): Promise<ModBuild> {
       ok: false,
       dir,
       errors: [
-        `no ${MANIFEST_FILE} in ${dir} or above it (cast mod new <name> makes one)`,
+        `no ${MANIFEST_FILE} in ${dir} or above it (swarm mod new <name> makes one)`,
       ],
     };
   let raw: unknown;
@@ -204,8 +204,8 @@ export async function buildMod(dirArg: string): Promise<ModBuild> {
 
 /**
  * One half of a mod as one script. Both halves are IIFEs with no host modules:
- * the UI half runs in the browser with `codecast-mod` resolved to the SDK, and
- * the local half runs in the daemon's QuickJS sandbox with `codecast-mod/local`
+ * the UI half runs in the browser with `swarm-mod` resolved to the SDK, and
+ * the local half runs in the daemon's QuickJS sandbox with `swarm-mod/local`
  * resolved to the local SDK. Both start the SDK with the module's `register`.
  */
 async function bundle(
@@ -215,7 +215,7 @@ async function bundle(
   | { ok: true; code: string; warnings: string[] }
   | { ok: false; errors: string[] }
 > {
-  const sdk = target === "browser" ? "codecast-mod" : "codecast-mod/local";
+  const sdk = target === "browser" ? "swarm-mod" : "swarm-mod/local";
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cast-mod-"));
   const entry = path.join(tmp, "entry.ts");
   fs.writeFileSync(
@@ -233,13 +233,13 @@ async function bundle(
       jsx: { factory: "h", fragment: "Fragment", runtime: "classic" } as any,
       plugins: [
         {
-          name: "codecast-mod-sdk",
+          name: "swarm-mod-sdk",
           setup(b) {
-            b.onResolve({ filter: /^codecast-mod(\/local)?$/ }, (args) => ({
-              path: args.path === "codecast-mod" ? "sdk" : "local",
-              namespace: "codecast-mod",
+            b.onResolve({ filter: /^swarm-mod(\/local)?$/ }, (args) => ({
+              path: args.path === "swarm-mod" ? "sdk" : "local",
+              namespace: "swarm-mod",
             }));
-            b.onLoad({ filter: /.*/, namespace: "codecast-mod" }, (args) => ({
+            b.onLoad({ filter: /.*/, namespace: "swarm-mod" }, (args) => ({
               contents: (args.path === "sdk"
                 ? SDK_SOURCE
                 : LOCAL_SDK_SOURCE) as string,

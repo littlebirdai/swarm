@@ -365,7 +365,7 @@ describe("L6 evidence binding at publish", () => {
   });
 });
 
-describe("L6 cast task handoff --page (artifacts.attachFromCLI)", () => {
+describe("L6 swarm task handoff --page (artifacts.attachFromCLI)", () => {
   test("the owner attaches a page by slug at the task's current station", async () => {
     const { ctx } = await fixtures();
     const r = await (attachFromCLI as any)._handler(ctx, {
@@ -585,7 +585,7 @@ describe("L6 tasks.evidence (taskEvidence.get)", () => {
     }))!;
     expect(mate.images.map((i: any) => i.url)).toEqual(["https://img/1.png"]);
     expect(mate.docs).toEqual([]);
-    // The same rule cast task show applies: a private session sits in its
+    // The same rule swarm task show applies: a private session sits in its
     // owner's personal workspace, not the team's, so a team task does not
     // list it even for the owner.
     const owner = (await (get as any)._handler(ctx, {

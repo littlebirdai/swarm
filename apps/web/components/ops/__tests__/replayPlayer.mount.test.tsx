@@ -10,7 +10,7 @@ let React: typeof import("react");
 let createRoot: typeof import("react-dom/client").createRoot;
 let Player: typeof import("../ReplayPlayer").Player;
 let ReplayMomentEmbed: typeof import("../ReplayMomentEmbed").ReplayMomentEmbed;
-const PLAYER = "https://replay.codecast.sh";
+const PLAYER = "https://replay.swarm.littlebird.ai";
 const minted: any[] = [];
 const lengthChecks: any[] = [];
 let answer: any = null;
@@ -46,7 +46,7 @@ beforeAll(async () => {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     "<!doctype html><html><body><div id='root'></div></body></html>",
-    { url: "https://local.codecast.sh" },
+    { url: "https://local.swarm.littlebird.ai" },
   );
   for (const key of [
     "window",
@@ -116,7 +116,7 @@ function fromPlayer(frame: HTMLIFrameElement, data: any, origin = PLAYER) {
   React.act(() => {
     window.dispatchEvent(
       new MessageEvent("message", {
-        data: { source: "codecast-replay-player", ...data },
+        data: { source: "swarm-replay-player", ...data },
         origin,
         source: frame.contentWindow as any,
       }),
@@ -169,7 +169,7 @@ test("the ops page drives the player from its scrubber and list, and follows its
   });
   expect(sent).toEqual([
     {
-      msg: { source: "codecast-replay-host", type: "seek", t_ms: 0 },
+      msg: { source: "swarm-replay-host", type: "seek", t_ms: 0 },
       origin: PLAYER,
     },
   ]);
@@ -218,8 +218,8 @@ test("the ops page drives the player from its scrubber and list, and follows its
     ).click(),
   );
   expect(sent.map((s) => s.msg)).toEqual([
-    { source: "codecast-replay-host", type: "pause" },
-    { source: "codecast-replay-host", type: "speed", speed: 4 },
+    { source: "swarm-replay-host", type: "pause" },
+    { source: "swarm-replay-host", type: "speed", speed: 4 },
   ]);
 
   // Anything not from the player's origin and this frame is ignored.
@@ -300,7 +300,7 @@ test("moving from one recording to another in the app opens the next at the time
     ),
   );
   expect(sent.map((x) => x.msg).filter((m) => m.type === "seek")).toEqual([
-    { source: "codecast-replay-host", type: "seek", t_ms: 6_000 },
+    { source: "swarm-replay-host", type: "seek", t_ms: 6_000 },
   ]);
   // The address echoing the player's own time moves nothing.
   sent.length = 0;
@@ -350,7 +350,7 @@ test("skip idle jumps the player over a quiet stretch and keeps it playing; idle
   // 5s to 20s holds nothing: from 6s it jumps to a second before the error, still playing.
   fromPlayer(frame, { type: "time", t_ms: 6_500, playing: true });
   expect(sent.map((s) => s.msg)).toEqual([
-    { source: "codecast-replay-host", type: "seek", t_ms: 19_000, play: true },
+    { source: "swarm-replay-host", type: "seek", t_ms: 19_000, play: true },
   ]);
   expect(document.querySelector("button[aria-label='Pause']")).not.toBeNull();
   await React.act(async () => {
@@ -531,7 +531,7 @@ test("rp-N@m:ss embeds the player at that second, driven by the page's own bar",
   const sent = spyOn(frame);
   fromPlayer(frame, { type: "hello" });
   expect(sent).toEqual([
-    { msg: { source: "codecast-replay-host", type: "hello" }, origin: PLAYER },
+    { msg: { source: "swarm-replay-host", type: "hello" }, origin: PLAYER },
   ]);
   fromPlayer(frame, { type: "hello" }, "https://evil.example");
   expect(sent.length).toBe(1);

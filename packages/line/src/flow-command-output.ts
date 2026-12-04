@@ -1,6 +1,6 @@
-// What a `cast flow` command in a transcript names (docs/architecture/flows.md
+// What a `swarm flow` command in a transcript names (docs/architecture/flows.md
 // FL6): the flow it ran or showed, and the run it started. Read from the
-// command's own words and the CLI's output (`run <id> · cast workflow runs`,
+// command's own words and the CLI's output (`run <id> · swarm workflow runs`,
 // or `--json`'s `"run_id"`). Pure.
 
 export const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -51,7 +51,7 @@ export function flowCommandTarget(
     liveSlug ??
     written ??
     (named && named !== "-" && !/^(@|or-\d)/.test(named)
-      ? named.replace(/^.*\//, "").replace(/\.cast$/, "")
+      ? named.replace(/^.*\//, "").replace(/\.swarm$/, "")
       : null);
   const dryRun = words.includes("--dry-run");
   const runId =
@@ -63,7 +63,7 @@ export function flowCommandTarget(
   return { flow, runId, dryRun };
 }
 
-/** The repository a `cast flow pipeline` printed: `"repository": "owner/repo"` with --json, else its first line, "Pipeline of owner/repo". */
+/** The repository a `swarm flow pipeline` printed: `"repository": "owner/repo"` with --json, else its first line, "Pipeline of owner/repo". */
 export function pipelineCommandRepo(
   output: string,
   isError: boolean,

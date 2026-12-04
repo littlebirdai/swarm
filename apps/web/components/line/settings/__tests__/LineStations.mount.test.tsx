@@ -12,7 +12,7 @@ import { closeDomWindow } from "../../../../test-helpers/domGlobals";
 const dom = new JSDOM(
   "<!doctype html><html><body><div id='root'></div></body></html>",
   {
-    url: "https://local.codecast.sh/flows/settings?project=pr-1",
+    url: "https://local.swarm.littlebird.ai/flows/settings?project=pr-1",
     pretendToBeVisual: true,
   },
 );
@@ -266,11 +266,11 @@ test("a published project edits its repo's line through the profile's edit path"
     finders: [],
     changed_at: 1,
     published_at: 1,
-    commands: { check: "cast ws check", prove: null, eval: null, ship: null },
+    commands: { check: "swarm ws check", prove: null, eval: null, ship: null },
     sources: {},
     notes: [],
     warnings: [],
-    file: ".codecast/line.toml",
+    file: ".swarm/line.toml",
   };
   useInboxStore.setState({
     projects: { p1: { ...project, line_profile: published } },
@@ -346,7 +346,7 @@ test("a published project edits its repo's line through the profile's edit path"
           ...published,
           published_at: 2,
           line: {
-            file: ".codecast/line/line.cast",
+            file: ".swarm/line/line.swarm",
             graph_hash: "abcdef0123456789",
             name: "line",
             source: "",
@@ -360,7 +360,7 @@ test("a published project edits its repo's line through the profile's edit path"
   } as any);
   await m.render();
   expect(headline(m.host)).toBe(
-    "This project's line lives in its repo, in .codecast/line, at version abcdef01.",
+    "This project's line lives in its repo, in .swarm/line, at version abcdef01.",
   );
   await m.unmount();
 });

@@ -234,7 +234,7 @@ export function failureExcerpt(
     : `...\n${joined.slice(joined.length - maxChars)}`;
 }
 
-/** Where the run's worktree is on disk, read the way `cast ws path` reads it; null when it is gone. */
+/** Where the run's worktree is on disk, read the way `swarm ws path` reads it; null when it is gone. */
 export async function runWorktreePath(
   cwd: string,
   name: string | undefined,
@@ -246,8 +246,7 @@ export async function runWorktreePath(
     await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => cwd)
   ).trim();
   const at =
-    readState(root, name)?.path ??
-    path.join(root, ".codecast", "worktrees", name);
+    readState(root, name)?.path ?? path.join(root, ".swarm", "worktrees", name);
   return fs.existsSync(at) ? at : null;
 }
 
@@ -300,7 +299,7 @@ export function runEndMessage(
   // A stop after Land leaves the change on the default branch: only what comes after it did not happen.
   const after = opts.landed
     ? "The change is on the default branch; nothing after this stage ran."
-    : `The change was not shipped. Run it again with \`cast flow run ${graph.name}\` once it is ready.`;
+    : `The change was not shipped. Run it again with \`swarm flow run ${graph.name}\` once it is ready.`;
   return `The ${flow} run${on} stopped at ${opts.endLabel}: ${why}. ${after}`;
 }
 

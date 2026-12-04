@@ -24,7 +24,7 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-const CMD = "/home/u/.claude/hooks/codecast-status.sh";
+const CMD = "/home/u/.claude/hooks/swarm-status.sh";
 
 describe("installOwnedHook", () => {
   test("adds a blanket matcher under each event", () => {
@@ -192,7 +192,7 @@ describe("removeOwnedHook", () => {
   });
 });
 
-const STATUSLINE = "/home/u/.claude/hooks/codecast-statusline.sh";
+const STATUSLINE = "/home/u/.claude/hooks/swarm-statusline.sh";
 
 describe("installOwnedStatusLine", () => {
   test("writes Claude Code's statusLine shape into a file that has none", () => {
