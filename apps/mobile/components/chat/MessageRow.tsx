@@ -15,7 +15,7 @@ import {
   type ChatAttachmentKind,
   type ChatMessageView,
 } from "@codecast/web/components/chat/chatTypes";
-import type { ChatMessageRow } from "@codecast/web/store/inboxStore";
+import type { ChatMessageRow } from "@codecast/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";

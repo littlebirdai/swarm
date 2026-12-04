@@ -42,7 +42,7 @@ import {
   ago,
   opsStyles,
 } from "@/components/ops/OpsRows";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   useOpsGroups,

@@ -6,7 +6,7 @@ import * as Haptics from "expo-haptics";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Text as RNText } from "@/components/Themed";
 import { Theme, themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore, isConvexId } from "@codecast/web/store/inboxStore";
+import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
 import { useWorkflowRun } from "@codecast/web/hooks/useSyncWorkflows";
 
 // The server posts workflow lifecycle anchors as JSON message content

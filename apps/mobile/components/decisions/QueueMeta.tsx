@@ -8,7 +8,7 @@ import {
   CHROME_FONT_CAP,
 } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
-import { getProjectName } from "@codecast/web/store/inbox/utils/project-paths";
+import { getProjectName } from "@codecast/client-store/inbox/utils/project-paths";
 import { formatTimeAgo } from "@codecast/web/lib/messageNavigator";
 import type { QueueItem } from "@codecast/web/lib/decisionQueue";
 

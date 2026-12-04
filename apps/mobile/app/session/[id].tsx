@@ -79,7 +79,7 @@ import {
   useInboxStore,
   isConvexId,
   retryPendingSend,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/client-store/inbox-store";
 import { CODECAST_BASE_URL, sharePath } from "@codecast/entities";
 import { sessionIdentity } from "@codecast/web/lib/sessionIdentity";
 import {
@@ -188,7 +188,7 @@ import {
   useConversationCommentRows,
 } from "@codecast/web/hooks/useConversationCommentsSync";
 import { useManagedSessionFields } from "@codecast/web/hooks/useManagedSessionFields";
-import { beginLocalFork } from "@codecast/web/store/beginLocalFork";
+import { beginLocalFork } from "@codecast/client-store/begin-local-fork";
 import { useMissingSessionLookup } from "@codecast/web/hooks/useMissingSessionRow";
 import { useAckActiveSession } from "@/hooks/useAckActiveSession";
 import { PermissionCard } from "@/components/PermissionCard";

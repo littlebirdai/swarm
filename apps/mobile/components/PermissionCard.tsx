@@ -4,8 +4,8 @@ import { themedStyles } from "@/constants/Theme";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { submitApprovalAnswer } from "@codecast/web/store/approval-card-actions";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { submitApprovalAnswer } from "@codecast/client-store/approval-card-actions";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import {
   PERMISSION_CARD_COPY,
   PERMISSION_CARD_STYLE,

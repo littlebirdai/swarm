@@ -8,7 +8,7 @@ import {
 import { Text as RNText } from "@/components/Themed";
 import { useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useTeamFeed } from "@codecast/web/hooks/useTeamFeed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {

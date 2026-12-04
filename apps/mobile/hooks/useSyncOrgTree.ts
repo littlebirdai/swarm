@@ -1,5 +1,5 @@
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { windowOrgTree } from "@codecast/web/store/orgSlice";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { windowOrgTree } from "@codecast/client-store/org-slice";
 import { useSyncOrgTreeFull } from "@codecast/web/hooks/useSyncOrgTree";
 import type { OrgTree } from "@codecast/org/org-types";
 

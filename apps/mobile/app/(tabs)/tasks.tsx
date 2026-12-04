@@ -23,10 +23,10 @@ import {
   useAppearanceKey,
   useTheme,
 } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { type TaskItem } from "@codecast/web/store/slices/tasks-slice";
-import { type DocItem } from "@codecast/web/store/slices/docs-slice";
-import { type PlanItem } from "@codecast/web/store/slices/plans-projects-slice";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
+import { type DocItem } from "@codecast/client-store/slices/docs-slice";
+import { type PlanItem } from "@codecast/client-store/slices/plans-projects-slice";
 import { createTaskAndAdopt } from "@codecast/web/lib/taskActions";
 import {
   buildTaskTree,

@@ -20,7 +20,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { flowName } from "@codecast/flows/flowPool";
 import { costParts, costUsd, isLineRun } from "@codecast/line/changeCard";
 import { publicUrl } from "@codecast/entities";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   useRunWorkflow,

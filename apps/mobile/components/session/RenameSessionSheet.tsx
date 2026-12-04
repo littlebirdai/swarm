@@ -4,7 +4,7 @@ import * as Haptics from "expo-haptics";
 import { Text, TextInput } from "@/components/Themed";
 import { BottomSheet } from "@/components/BottomSheet";
 import { themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 
 // Tap the session title to rename it. Same store action as web's inline title
 // edit: the new title paints at once and rides the conversation patch rail.

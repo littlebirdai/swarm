@@ -1,5 +1,5 @@
 import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useSyncCollection } from "@codecast/web/hooks/useSyncCollection";
 import { useBootstrapCollection } from "@codecast/web/hooks/useBootstrapCollection";
 import { useSyncOrgTreeFeeder } from "@codecast/web/hooks/useSyncOrgTree";

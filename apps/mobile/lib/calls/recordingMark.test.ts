@@ -1,7 +1,7 @@
 // The phone's Stop asks once more, in the web's own words, and only the
 // destructive answer stops the room's recording, through the shared press.
 // Run: bun test lib/calls/recordingMark.test.ts
-import "@codecast/web/test-helpers/store-persistence";
+import "../test-store-persistence";
 import { beforeAll, beforeEach, expect, mock, test } from "bun:test";
 
 let alerts: Array<{ title: string; body: string; buttons: any[] }> = [];
@@ -21,7 +21,7 @@ mock.module("@codecast/web/lib/calls/recordingPress", () => ({
     void presses.push({ roomKey, on }),
   useRoomRecordingMark: () => ({ status: null, live: null }),
 }));
-mock.module("@codecast/web/store/inboxStore", () => ({
+mock.module("@codecast/client-store/inbox-store", () => ({
   useInboxStore: () => undefined,
 }));
 

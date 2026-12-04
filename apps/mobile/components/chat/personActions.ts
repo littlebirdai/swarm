@@ -3,7 +3,7 @@
 import * as Haptics from "expo-haptics";
 import type { Router } from "expo-router";
 import { dmRoomKey } from "@codecast/calls/callRoomKeys";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import type { LiveRoomRow } from "@/components/calls/LiveRooms";
 import { joinCall, startHuddle } from "@/lib/calls/callManager";
 

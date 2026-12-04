@@ -21,7 +21,7 @@ import { useCallList, useCallPlaces } from "@codecast/web/hooks/useSyncCalls";
 import { isCallLive } from "@codecast/calls/call-status";
 import { callTitle, type CallPlace } from "@codecast/web/lib/calls/roomLabels";
 import { firstName } from "@codecast/calls/speakers";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import { RelativeTime } from "@/components/RelativeTime";
 import {

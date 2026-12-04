@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { PaneTerminal } from "@/components/terminal/PaneTerminal";
 
 /** /terminal/<conversation id>: the session's live pane. */

@@ -15,7 +15,7 @@ import {
   useConfirmStopRecording,
   useRoomRecordingMark,
 } from "@/lib/calls/recordingMark";
-import { useMyUserId } from "@codecast/web/store/inboxStore";
+import { useMyUserId } from "@codecast/client-store/inbox-store";
 import { LivePulse } from "./LiveRooms";
 
 // Runs this phone has already told its person about, by run id, the key the

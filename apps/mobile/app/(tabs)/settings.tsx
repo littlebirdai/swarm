@@ -18,7 +18,7 @@ import {
   useSettingsUser,
   themeLabelOf,
 } from "@/components/settings/SettingsPages";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { LANE_COPY, meterWords } from "@codecast/web/components/simple/lane";
 import { usePlanMeter } from "@codecast/web/components/simple/usePlanFigures";
 import { useLaneMailAbilities } from "@codecast/web/components/simple/useLaneMail";

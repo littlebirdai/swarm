@@ -27,9 +27,11 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import {
   clearProtectedInboxMemory,
   useInboxStore,
-} from "@codecast/web/store/inboxStore";
-import { purgeLocalCache } from "@codecast/web/store/idb-cache";
-import { openPrincipalDispatchOutbox } from "./dispatch-outbox";
+} from "@codecast/client-store/inbox-store";
+import {
+  openPrincipalOutbox,
+  purgeLocalCache,
+} from "./store-persistence-mobile";
 import * as SplashScreen from "expo-splash-screen";
 import {
   authRenderDecision,
@@ -213,7 +215,7 @@ function RealAuthProvider({ children }: { children: ReactNode }) {
     setOutboxFailure(null);
     if (!subject || !principalId) return;
     let cancelled = false;
-    void openPrincipalDispatchOutbox(principalId)
+    void openPrincipalOutbox(principalId)
       .then((outbox) => {
         if (
           cancelled ||

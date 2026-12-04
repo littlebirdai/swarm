@@ -229,7 +229,7 @@ describe("mobile new-session launch options", () => {
 
 describe("mobile principal outbox binding", () => {
   test("binds trusted-principal storage and immediately replays it", () => {
-    expect(authSource).toContain("openPrincipalDispatchOutbox(principalId)");
+    expect(authSource).toContain("openPrincipalOutbox(principalId)");
     expect(authSource).toContain(
       "store._setOutbox(outbox.enqueue, outbox.remove, outbox.load)",
     );
@@ -294,7 +294,7 @@ describe("mobile principal outbox binding", () => {
       "_setOutbox(null, null, null)",
       transition,
     );
-    const open = authSource.indexOf("openPrincipalDispatchOutbox(principalId)");
+    const open = authSource.indexOf("openPrincipalOutbox(principalId)");
 
     expect(transition).toBeGreaterThanOrEqual(0);
     expect(clear).toBeGreaterThan(transition);

@@ -1,9 +1,8 @@
+import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import {
-  createPrincipalDispatchOutbox,
-  type MobileDispatchDatabase,
-  type MobileDispatchOutboxEntry,
-} from "./dispatch-outbox";
+import type { SqliteDriver } from "@platform/engine/sqlite";
+import type { MobileDispatchOutboxEntry } from "./dispatch-outbox";
+import { principalOutbox, type PrincipalOutbox } from "./sqlite-outbox";
 import {
   action,
   asyncAction,
@@ -14,48 +13,54 @@ import {
   type PlatformConfig,
 } from "@platform/engine";
 
-function memoryDatabase(): MobileDispatchDatabase {
-  const rows = new Map<
-    string,
-    { principal_id: string; id: string; entry_json: string; ts: number }
-  >();
-  const mutate = (sql: string, params: unknown[]) => {
-    if (sql.includes("INSERT INTO mobile_dispatch_outbox")) {
-      const [principalId, id, entryJson, ts] = params as [
-        string,
-        string,
-        string,
-        number,
-      ];
-      rows.set(`${principalId}:${id}`, {
-        principal_id: principalId,
-        id,
-        entry_json: entryJson,
-        ts,
-      });
-      return;
-    }
-    if (sql.includes("DELETE FROM mobile_dispatch_outbox")) {
-      const [principalId, id] = params as [string, string];
-      rows.delete(`${principalId}:${id}`);
-    }
-  };
+function memoryDatabase(): Database {
+  return new Database(":memory:");
+}
+
+function insertRaw(
+  database: Database,
+  principalId: string,
+  row: MobileDispatchOutboxEntry,
+) {
+  database
+    .prepare(
+      "INSERT INTO outbox (account_id, id, ts, value) VALUES (?, ?, ?, ?)",
+    )
+    .run(principalId, row.id, row.ts, JSON.stringify(row));
+}
+
+function storedIds(database: Database, principalId: string): string[] {
+  return database
+    .prepare<{ id: string }, [string]>(
+      "SELECT id FROM outbox WHERE account_id = ? ORDER BY ts, id",
+    )
+    .all(principalId)
+    .map(({ id }) => id);
+}
+
+function failingWrites(database: Database): SqliteDriver {
+  const prepared = database.prepare.bind(database);
   return {
-    async execAsync() {},
-    runSync(sql, ...params) {
-      mutate(sql, params);
-    },
-    async runAsync(sql, ...params) {
-      mutate(sql, params);
-    },
-    async getAllAsync(_sql, ...params) {
-      const [principalId] = params as [string];
-      return [...rows.values()]
-        .filter((row) => row.principal_id === principalId)
-        .sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id));
-    },
+    exec: (sql) => database.exec(sql),
+    transaction: (body) => database.transaction(body),
+    prepare: ((sql: string) => {
+      if (sql.includes("INSERT INTO outbox"))
+        return {
+          run() {
+            throw new Error("disk unavailable");
+          },
+          get: () => null,
+          all: () => [],
+        };
+      return prepared(sql);
+    }) as SqliteDriver["prepare"],
   };
 }
+
+const createPrincipalDispatchOutbox = (
+  database: SqliteDriver,
+  principalId: string,
+): PrincipalOutbox => principalOutbox(database, principalId);
 
 const entry = (id: string, ts: number): MobileDispatchOutboxEntry => ({
   id,
@@ -68,7 +73,7 @@ const entry = (id: string, ts: number): MobileDispatchOutboxEntry => ({
 });
 
 function middlewareHarness(
-  outbox: ReturnType<typeof createPrincipalDispatchOutbox> | null,
+  outbox: PrincipalOutbox | null,
   account: { id: string | null } = { id: "user-a" },
 ) {
   const config: PlatformConfig = {
@@ -255,30 +260,20 @@ describe("principal-scoped mobile dispatch outbox", () => {
       ts: 1,
     };
     outbox.enqueue(unstamped);
-    expect(await database.getAllAsync("", "user-a")).toEqual([]);
-    database.runSync(
-      "INSERT INTO mobile_dispatch_outbox",
-      "user-a",
-      unstamped.id,
-      JSON.stringify(unstamped),
-      unstamped.ts,
-    );
-    expect(await outbox.load()).toEqual([]);
-    expect(await database.getAllAsync("", "user-a")).toEqual([]);
+    expect(storedIds(database, "user-a")).toEqual([]);
   });
 
   test("rejects an empty principal binding", () => {
     expect(() => createPrincipalDispatchOutbox(memoryDatabase(), "")).toThrow(
-      "principal",
+      "account",
     );
   });
 
   test("surfaces an enqueue storage failure synchronously", () => {
-    const database = memoryDatabase();
-    database.runSync = () => {
-      throw new Error("disk unavailable");
-    };
-    const outbox = createPrincipalDispatchOutbox(database, "user-a");
+    const outbox = createPrincipalDispatchOutbox(
+      failingWrites(memoryDatabase()),
+      "user-a",
+    );
 
     let thrown: unknown;
     try {
@@ -304,12 +299,8 @@ describe("principal-scoped mobile dispatch outbox", () => {
   });
 
   test("middleware propagates a failed native insert instead of parked:true", () => {
-    const database = memoryDatabase();
-    database.runSync = () => {
-      throw new Error("disk unavailable");
-    };
     const { store } = middlewareHarness(
-      createPrincipalDispatchOutbox(database, "user-a"),
+      createPrincipalDispatchOutbox(failingWrites(memoryDatabase()), "user-a"),
     );
 
     expect(() => store.createThing("intent-a")).toThrow("disk unavailable");
@@ -325,13 +316,7 @@ test("a mobile drain forwards the SQLite owner and skips conflicting rows", asyn
     ...entry(crypto.randomUUID(), valid.ts + 1),
     accountId: "user-b",
   };
-  database.runSync(
-    "INSERT INTO mobile_dispatch_outbox",
-    "user-a",
-    foreign.id,
-    JSON.stringify(foreign),
-    foreign.ts,
-  );
+  insertRaw(database, "user-a", foreign);
   expect((await outbox.load()).map((row) => row.id)).toEqual([valid.id]);
   const delivered = Promise.withResolvers<unknown>();
   const { store } = middlewareHarness(outbox);

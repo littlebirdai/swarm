@@ -695,7 +695,6 @@ apps/web/store/__tests__/syncLogClient.test.ts 900
 apps/web/store/__tests__/undoWorkInverses.test.ts 1050
 apps/web/store/__tests__/undoWriters.contract.test.ts 900
 apps/web/store/capabilities.ts 1400
-apps/web/store/idb-cache.native.ts 1200
 apps/web/store/strandedStub.test.ts 1150
 apps/web/store/vaultStore.ts 1650
 apps/web/tours/guides/flowsGuide.tsx 1300
