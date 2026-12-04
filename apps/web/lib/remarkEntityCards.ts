@@ -40,7 +40,7 @@ function cardEligible(payload: string, types?: readonly EntityType[]): boolean {
 }
 
 /** Set on a link that named a pull request or commit by URL: the reference
- *  is beyond doubt, so the card path keeps it a reference even when codecast
+ *  is beyond doubt, so the card path keeps it a reference even when swarm
  *  holds no row for it (see EntityIdPill `certain`). */
 export const REF_CERTAIN_ATTR = "data-ref-certain";
 

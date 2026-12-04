@@ -27,5 +27,5 @@ export type OrgTemplateBindResult = {
   host?: string;
 };
 
-/** Where the daemon keeps a secret it received for an instance: one 0600 file per input under a 0700 directory in the codecast config dir. */
+/** Where the daemon keeps a secret it received for an instance: one 0600 file per input under a 0700 directory in the swarm config dir. */
 export const ORG_TEMPLATE_SECRETS_DIR = "org-template-secrets";

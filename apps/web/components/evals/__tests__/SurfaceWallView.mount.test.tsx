@@ -480,7 +480,7 @@ describe("the wall", () => {
       "Nothing has moved in the window: no new epoch, footing change, flip or finished bisect.",
     );
     await q.unmount();
-    // Codecast's slot names its own kind in the empty line and marks a sim failure with its X.
+    // Swarm's slot names its own kind in the empty line and marks a sim failure with its X.
     const c = await mount(quiet);
     expect(c.container.textContent).toContain(
       "Nothing has moved in the window: no new epoch, footing change, flip, finished bisect or Multiplayer sim failure.",

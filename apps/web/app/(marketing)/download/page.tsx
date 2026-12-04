@@ -47,7 +47,7 @@ function Cursor({ className }: { className?: string }) {
 
 /** Step 1 — browser download shelf with the finished dmg. */
 function OpenIllustration({ version }: { version: string | null }) {
-  const file = version ? `Codecast-${version}-arm64.dmg` : "Codecast-arm64.dmg";
+  const file = version ? `Swarm-${version}-arm64.dmg` : "Swarm-arm64.dmg";
   return (
     <div className="relative h-48 overflow-hidden rounded-t-xl bg-[#002b36]">
       {/* Browser chrome, cropped at the card edges like a zoomed-in corner */}
@@ -156,7 +156,7 @@ function InstallIllustration() {
   );
 }
 
-/** Step 3 — the dock with Codecast ready to launch. */
+/** Step 3 — the dock with Swarm ready to launch. */
 function LaunchIllustration() {
   return (
     <div className="relative flex h-48 items-end justify-center overflow-hidden rounded-t-xl bg-[#002b36] pb-8">
@@ -167,7 +167,7 @@ function LaunchIllustration() {
           {/* Tooltip */}
           <div className="absolute -top-12 left-1/2 -translate-x-1/2 whitespace-nowrap">
             <span className="rounded-md bg-[#fdf6e3] px-2.5 py-1 font-mono text-xs font-medium text-[#002b36] shadow">
-              Codecast
+              Swarm
             </span>
           </div>
           <AppTile size={48} />
@@ -257,10 +257,10 @@ export default function DownloadPage() {
           {isMac
             ? "Install and open the app"
             : platform === "windows"
-              ? "Codecast on Windows"
+              ? "Swarm on Windows"
               : platform === "linux"
-                ? "Codecast on Linux"
-                : "Get Codecast"}
+                ? "Swarm on Linux"
+                : "Get Swarm"}
         </h1>
         {isMac ? (
           <p className="mx-auto max-w-xl text-lg leading-relaxed text-[#657b83]">
@@ -281,9 +281,9 @@ export default function DownloadPage() {
         ) : (
           <>
             <p className="mx-auto mb-6 max-w-xl text-lg leading-relaxed text-[#657b83]">
-              Codecast works fully in the browser. Install the CLI on each
-              machine where your agents work: it records their sessions and
-              keeps them in sync.
+              Swarm works fully in the browser. Install the CLI on each machine
+              where your agents work: it records their sessions and keeps them
+              in sync.
               {platform === "windows"
                 ? " On Windows it runs inside WSL, and the installer sets that up."
                 : ""}
@@ -296,7 +296,7 @@ export default function DownloadPage() {
                 href="/signup"
                 className="font-medium text-[#b58900] hover:text-[#cb4b16]"
               >
-                Open Codecast in your browser
+                Open Swarm in your browser
               </Link>
               {/* The desktop app is a Mac build only: a Windows or Linux visitor offered
                   the dmg downloads a file that cannot run there. */}
@@ -334,21 +334,21 @@ export default function DownloadPage() {
                 title="Open"
                 illustration={<OpenIllustration version={version} />}
               >
-                Open the Codecast dmg file from your downloads.
+                Open the Swarm dmg file from your downloads.
               </StepCard>
               <StepCard
                 step={2}
                 title="Install"
                 illustration={<InstallIllustration />}
               >
-                Drag Codecast into your Applications folder.
+                Drag Swarm into your Applications folder.
               </StepCard>
               <StepCard
                 step={3}
                 title="Launch"
                 illustration={<LaunchIllustration />}
               >
-                Open Codecast from Applications or Spotlight and sign in.
+                Open Swarm from Applications or Spotlight and sign in.
               </StepCard>
             </div>
           </section>
@@ -437,8 +437,8 @@ export default function DownloadPage() {
             card.
           </p>
           <p className="mt-3 text-xs leading-relaxed text-[#657b83]">
-            Requires desktop Chrome and codecast on the same computer. Chrome
-            keeps the extension up to date.{" "}
+            Requires desktop Chrome and swarm on the same computer. Chrome keeps
+            the extension up to date.{" "}
             <Link
               href="/documentation/browser"
               className="text-[#2aa198] underline underline-offset-2"

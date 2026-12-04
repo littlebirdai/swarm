@@ -14,7 +14,7 @@
 // so that file marks a dir Claude Code has run in and tells it apart from a
 // backup copy of ~/.claude. The search covers the hidden dirs directly under
 // $HOME, which is where people put them; the daemon's own CLAUDE_CONFIG_DIR is
-// added because every session it launches inherits it. Codecast's private
+// added because every session it launches inherits it. Swarm's private
 // config dirs (dry runs, subscription calls) live under run dirs, never
 // directly under $HOME, so they stay out.
 

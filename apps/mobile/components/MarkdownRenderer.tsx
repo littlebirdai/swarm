@@ -100,7 +100,7 @@ const TEXT_REF_SOURCE =
   // Bounded as the shared scanner is, so "5-in-1" stays prose.
   `|${BARE_ID_BEFORE}(${BARE_ID_SOURCE})${BARE_ID_AFTER}`;
 
-/** The codecast object a URL names, as the pill to draw. A link carrying its
+/** The swarm object a URL names, as the pill to draw. A link carrying its
  *  share token is the same object; its pill opens through the link itself, so
  *  the token reaches the screen (web's EntityAwareLink does the same). */
 function linkedEntity(
@@ -313,7 +313,7 @@ function renderInlineNode(node: Nodes, ctx: MdCtx, k: string): React.ReactNode {
       );
     }
     case "link": {
-      // A codecast object URL becomes a rich in-app pill, not an external link
+      // A swarm object URL becomes a rich in-app pill, not an external link
       // (web's EntityAwareLink parity).
       const entityRef = linkedEntity(node.url);
       if (entityRef)

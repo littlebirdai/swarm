@@ -1,24 +1,24 @@
 # MacMiniBackend — Architecture (Phase D5)
 
-This document specifies how `cast workspace acquire ... --backend mac` works against a Scaleway Apple Silicon Mac mini. It defines the substrate model, exec channel, file sync, credentials, and idle handling — the constraints D6 must satisfy.
+This document specifies how `swarm workspace acquire ... --backend mac` works against a Scaleway Apple Silicon Mac mini. It defines the substrate model, exec channel, file sync, credentials, and idle handling — the constraints D6 must satisfy.
 
 ## Why a Mac backend exists
 
-Two reasons codecast users need this beyond what E2B offers:
+Two reasons swarm users need this beyond what E2B offers:
 
 1. **claude-in-chrome talks to real macOS Chrome**, not headless Chromium on Linux. Different rendering pipelines, fonts (San Francisco vs Inter substitution), extension surface, Safari WebKit fallbacks. For frontends that look correct locally on Mac but break in headless Linux Chromium, this preserves the substrate.
-2. **Dev environment fidelity**. macOS-specific tooling (Xcode, iOS Simulator, AppleScript, codesigning) doesn't run on Linux. For a codecast user who develops native Mac/iOS code, the cloud workspace must be macOS for the work to mean anything.
+2. **Dev environment fidelity**. macOS-specific tooling (Xcode, iOS Simulator, AppleScript, codesigning) doesn't run on Linux. For a swarm user who develops native Mac/iOS code, the cloud workspace must be macOS for the work to mean anything.
 
 ## The substrate: one host, many workspaces
 
 E2B's model is "one ephemeral VM per workspace, destroyed on release."
 
-The Mac model is fundamentally different because of cost economics: even Scaleway's cheaper hourly billing (~€0.11/hr for M1 mini) means we want to amortize a host across many workspaces. **One Scaleway Mac per codecast user**, with multiple workspaces sharing the host:
+The Mac model is fundamentally different because of cost economics: even Scaleway's cheaper hourly billing (~€0.11/hr for M1 mini) means we want to amortize a host across many workspaces. **One Scaleway Mac per swarm user**, with multiple workspaces sharing the host:
 
 ```
                     ┌─ Scaleway Mac M1 (one host per user) ─┐
                     │                                        │
-codecast user  ───→ │  workspace "feat-auth"  ──┐            │
+swarm user  ───→ │  workspace "feat-auth"  ──┐            │
                     │  workspace "fix-bug"    ──┼─ all       │
                     │  workspace "experiment" ──┘  on        │
                     │                              same Mac  │
@@ -49,7 +49,7 @@ Each workspace = a system user account on the host (`workspace-feat-auth`, `work
 
 ### Option C: directory-only isolation
 
-Each workspace = a subdirectory (`/Users/codecast/workspaces/feat-auth/`). No process/user/network isolation; just file separation.
+Each workspace = a subdirectory (`/Users/swarm/workspaces/feat-auth/`). No process/user/network isolation; just file separation.
 
 **Pros**: Trivial provisioning. Zero overhead.
 **Cons**: No real isolation. Two parallel agents can collide on ports/processes. Single bug in one workspace can corrupt all of them.
@@ -59,13 +59,13 @@ Each workspace = a subdirectory (`/Users/codecast/workspaces/feat-auth/`). No pr
 
 ## Exec channel: SSH
 
-The codecast CLI runs locally; commands need to reach the remote Mac. Options:
+The swarm CLI runs locally; commands need to reach the remote Mac. Options:
 
 1. **Plain SSH** to the host's public IPv6/IPv4 from Scaleway. Mac's IP is stable while the host exists.
 2. **Tailscale** mesh for zero-config private network. Requires Tailscale auth on both sides.
 3. **Scaleway bastion** for security-isolated networks.
 
-**Decision: Plain SSH.** Scaleway gives the host a public IPv6 and (for some tiers) IPv4. We use SSH with a per-user keypair generated at first host provisioning, stored at `~/.codecast/scaleway/<host-id>/id_ed25519`.
+**Decision: Plain SSH.** Scaleway gives the host a public IPv6 and (for some tiers) IPv4. We use SSH with a per-user keypair generated at first host provisioning, stored at `~/.swarm/scaleway/<host-id>/id_ed25519`.
 
 Tailscale is now layered on top, never required (`docs/architecture/peer-transport.md`). A cloud host's tailnet node is learned over SSH, and the laptop dials its tailnet IP while its own `tailscale status` shows that node online (`cloud/tailnet.ts`), falling back to the public address when the tailnet does not carry the connection; live sync remembers such a failure for a few minutes rather than probing every tick. Between two of one owner's machines on the same Tailscale user, session folders move directly over a single-use grant, with the Convex relay as fallback. The Scaleway Macs are still dialed on their public address only.
 
@@ -86,13 +86,13 @@ For SandboxBackend.readFile/writeFile (single file API), use `scp` directly. For
 
 - `SCALEWAY_API_TOKEN` — used to provision/start/stop hosts via Scaleway API
 - `SCALEWAY_PROJECT_ID` — Scaleway project the host lives in
-- Generated per-host SSH keypair stored locally under `~/.codecast/scaleway/<host-id>/`
+- Generated per-host SSH keypair stored locally under `~/.swarm/scaleway/<host-id>/`
 - Apple Silicon dedicated hosts must be enabled in the user's Scaleway console first (manual step — can't automate)
 
 **Provisioning flow:**
 
-1. User runs `cast workspace acquire feat-x --backend mac` for the first time.
-2. CLI looks for an existing usable host in `~/.codecast/scaleway/hosts.json`.
+1. User runs `swarm workspace acquire feat-x --backend mac` for the first time.
+2. CLI looks for an existing usable host in `~/.swarm/scaleway/hosts.json`.
 3. If none: provision a new M1 host via Scaleway API (POST /apple-silicon/v1alpha1/zones/<zone>/servers). Wait for `ready` state (typically 8-15 min).
 4. Generate SSH keypair, install via Scaleway's serial-console or first-boot script.
 5. Install tart via Homebrew or pre-baked image.
@@ -123,7 +123,7 @@ This changes the cost model fundamentally:
 
 Concrete policy:
 
-- Hosts in `~/.codecast/scaleway/hosts.json` carry `lastUsedAt`.
+- Hosts in `~/.swarm/scaleway/hosts.json` carry `lastUsedAt`.
 - `autoStopIdleHosts()` powers a host off after idle (default 30 min) to stop
   _additional_ charges beyond the committed window and free the hardware — but
   understand the first 24h is already sunk.
@@ -146,13 +146,13 @@ How the standard interface maps onto this substrate:
 | `validate(repoRoot, name)`                 | Standard contract checks via SSH probes (worktree exists, deps installed, etc).                                                                       |
 | `list(repoRoot)`                           | Combine local state (which workspaces exist) + tart list of running VMs on the host.                                                                  |
 
-## What this looks like for the codecast user
+## What this looks like for the swarm user
 
 ```bash
 # First time on this machine
 $ export SCALEWAY_API_TOKEN=...
 $ export SCALEWAY_PROJECT_ID=...
-$ cast workspace acquire feat-auth --backend mac
+$ swarm workspace acquire feat-auth --backend mac
 provisioning a new Scaleway Mac M1 host (this takes ~10 min)...
 host ready: mac-host-xyz
 creating tart VM workspace-feat-auth...
@@ -162,37 +162,37 @@ ready: feat-auth on mac-host-xyz
   cost so far: €0.02
 
 # Second workspace — much faster
-$ cast workspace acquire fix-bug --backend mac
+$ swarm workspace acquire fix-bug --backend mac
 reusing host mac-host-xyz
 creating tart VM workspace-fix-bug...
 ready: fix-bug on mac-host-xyz (30s)
 
 # Both running in parallel
-$ cast workspace ls --backend mac
+$ swarm workspace ls --backend mac
 NAME       STATE  HOST              VM
 feat-auth  ready  mac-host-xyz      workspace-feat-auth
 fix-bug    ready  mac-host-xyz      workspace-fix-bug
 
 # Idle for a while → host auto-stops
-$ cast workspace acquire fix-bug --backend mac  # resume
+$ swarm workspace acquire fix-bug --backend mac  # resume
 resuming host mac-host-xyz... (~60s)
 reattaching to workspace fix-bug
 
 # Explicit cleanup
-$ cast workspace destroy fix-bug --backend mac
+$ swarm workspace destroy fix-bug --backend mac
 stopped VM workspace-fix-bug
 host mac-host-xyz still running (1 workspace remaining)
 ```
 
 ## Open questions for D6 implementation
 
-1. **tart image source**: Bake our own `macos-sonoma-codecast` image and host on a CDN, or ship a script that bootstraps a vanilla Sonoma + Homebrew? First-acquire experience favors the former; maintenance burden favors the latter. **Lean: ship the bootstrap script, cache the resulting image on the user's host after first run.**
+1. **tart image source**: Bake our own `macos-sonoma-swarm` image and host on a CDN, or ship a script that bootstraps a vanilla Sonoma + Homebrew? First-acquire experience favors the former; maintenance burden favors the latter. **Lean: ship the bootstrap script, cache the resulting image on the user's host after first run.**
 2. **VM image storage on host**: tart stores VMs under `~/.tart`. M1 minis have 256GB-1TB SSDs; we can fit ~20 lightweight VMs per host. Beyond that, we'd need eviction policy.
 3. **claude-in-chrome installation**: The MCP server runs locally; the cloud Mac just runs Chrome. The MCP client needs to connect to the cloud Chrome via the CDP endpoint over SSH port-forwarding. We need a small helper that opens `ssh -L 9222:vm-ip:9222 host` when an agent wants to drive the cloud browser.
 
 ## Acceptance criteria for D6
 
-1. `mac` backend appears in `cast workspace --backend` help text.
+1. `mac` backend appears in `swarm workspace --backend` help text.
 2. With `SCALEWAY_API_TOKEN` set to a fake value, unit tests pass against a mock Scaleway API client.
 3. Without `SCALEWAY_API_TOKEN`, attempting `--backend mac` produces a clear error pointing to the setup docs.
 4. SandboxBackend interface fully satisfied (parity tests with mocked API will pass).

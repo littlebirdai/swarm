@@ -115,7 +115,7 @@ export function RailFilterMenu({
   const machines = useRosterMachines();
   const labels = useMemo(() => sortLabels(s.buckets), [s.buckets]);
   const router = useRouter();
-  // The project axis holds Codecast projects (`pj:` keys, shown by their
+  // The project axis holds Swarm projects (`pj:` keys, shown by their
   // title, store/workProjects), folders (where a session ran) and machines
   // (`mc:` keys, shown by the device's name).
   const chipLabel = (name: string) =>
@@ -607,7 +607,7 @@ export function RailFilterMenu({
               )}
               {workProjects.length > 0 && (
                 <>
-                  {/* Codecast projects: the sessions working in them
+                  {/* Swarm projects: the sessions working in them
                       (store/workProjects). Few, so all of them. */}
                   <DropdownMenuLabel className={groupLabel}>
                     Projects
@@ -619,7 +619,7 @@ export function RailFilterMenu({
               {folders.length > 0 && (
                 <>
                   {/* A folder is where a session ran (its repo root, else its
-                      working directory), not a Codecast project. */}
+                      working directory), not a Swarm project. */}
                   <DropdownMenuLabel className={groupLabel}>
                     Folders
                   </DropdownMenuLabel>

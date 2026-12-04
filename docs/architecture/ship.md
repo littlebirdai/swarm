@@ -2,7 +2,7 @@
 
 One standard way to land a change, pressed from three places: a task in review,
 a pull request page, and a line run's
-change card. `cast ship run` is the same press from a terminal. Every press
+change card. `swarm ship run` is the same press from a terminal. Every press
 reaches one server action, `startShipCore` in `apps/server/convex/ship.ts`.
 
 ## What a press does
@@ -13,14 +13,14 @@ itself, or the PR's shepherd), the pull request already open from that
 session, the project's published line profile, and, for a task, a line run
 parked at its change card. `resolveShipPlan`
 (`packages/ship/src/shipPlan.ts`) turns those facts into the plan. The
-popover renders that plan, `cast ship run --dry-run` prints it, and the press
+popover renders that plan, `swarm ship run --dry-run` prints it, and the press
 runs it, so all three say the same thing.
 
-| Procedure         | When                                           | What runs                                                                                                                                                     |
-| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `line_gate`       | a task whose line run waits at its change card | Ship answers the card; the line's ship station runs the profile's `ship` command, or, when there is none, `cast ship run --task` (the `cast_ship` flow below) |
-| `profile_command` | the project's profile has `commands.ship`      | a ship session runs the profile's check, then the ship command                                                                                                |
-| `cast_ship`       | anything else                                  | a ship session runs the check, then the cast-ship skill: commit, push, open the PR, shepherd it                                                               |
+| Procedure         | When                                           | What runs                                                                                                                                                      |
+| ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `line_gate`       | a task whose line run waits at its change card | Ship answers the card; the line's ship station runs the profile's `ship` command, or, when there is none, `swarm ship run --task` (the `cast_ship` flow below) |
+| `profile_command` | the project's profile has `commands.ship`      | a ship session runs the profile's check, then the ship command                                                                                                 |
+| `cast_ship`       | anything else                                  | a ship session runs the check, then the cast-ship skill: commit, push, open the PR, shepherd it                                                                |
 
 The ship session is spawned through `spawnSessionCore`, nested under the work's
 session, else under the session that asked (`shipParent`: a worker counts, and
@@ -38,7 +38,7 @@ Ship never merges unless one of these holds, and the popover says which:
 - the project's profile sets `[line.merge] auto = true`, or
 - the task is on a role's line and that role holds a merge grant
   (`org_roles.line_merge`, the-line.md L12); the ship session then merges
-  through `cast line merge`, which counts it against the role's daily limit.
+  through `swarm line merge`, which counts it against the role's daily limit.
 
 A task or session press opens the PR and shepherds it, and so does a change
 card's Ship on a project with no ship command. `[line.merge] method` picks
@@ -50,7 +50,7 @@ squash (default), merge or rebase.
 answered). `ship.forTarget` feeds one `shipTargets` store row per target: the
 plan a press would run now, the latest run, and for a card answer the line
 run's ship station. The control reads the ship session's row
-(`sessions`, its pinned `cast state` and `pr_status`) and its PR's checks
+(`sessions`, its pinned `swarm state` and `pr_status`) and its PR's checks
 (`pullRequests`) from the store, and `shipProgress` folds them into one phase:
 starting, working, checks running, PR open, merged, failed (naming the failing
 check), or done.

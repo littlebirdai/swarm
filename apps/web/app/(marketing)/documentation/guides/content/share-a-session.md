@@ -1,4 +1,4 @@
-"Share this session" can mean three things. You want a teammate to read a conversation that already finished. You want someone to follow one that is still running. Or you want the team's sessions visible without anyone deciding to share each one. Codecast does all three, and each starts from the session itself.
+"Share this session" can mean three things. You want a teammate to read a conversation that already finished. You want someone to follow one that is still running. Or you want the team's sessions visible without anyone deciding to share each one. Swarm does all three, and each starts from the session itself.
 
 ![The share popover: What the team sees set to Full, Link access set to Restricted, and Copy link and Send to chat](/documentation/share-a-session/share-popover.webp "The share button at the right of a conversation's header.")
 
@@ -41,7 +41,7 @@ In a session on the phone, tap **More actions** in the header, then **Share**. T
 
 ## Watch a session while it runs
 
-A session you can see in Codecast is live: new messages, commands and file changes appear as the agent writes them, on the web, in the Mac app and on your phone. So "watch this" is the same link as "read this". If the session needs input, the person who runs it can answer from any of those places.
+A session you can see in Swarm is live: new messages, commands and file changes appear as the agent writes them, on the web, in the Mac app and on your phone. So "watch this" is the same link as "read this". If the session needs input, the person who runs it can answer from any of those places.
 
 ## How this compares to other tools
 
@@ -53,6 +53,6 @@ Three needs, four tools. Most tools answer one need well and leave the other two
 - **Claude Code's own sharing** works for sessions that ran in the cloud at claude.ai/code. You set a session to Team or Public and send the link; the reader sees it as it was when they opened it.
 - **Lore** turns one conversation into a shareable thread, for Claude Code, Codex, Cowork and Amp.
 - **Remote Control** lets you follow and steer one running Claude Code session from claude.ai or the Claude app, while it runs.
-- **Codecast** records every session on every machine as it happens, for the folders you choose, and keeps them afterwards to search and link to.
+- **Swarm** records every session on every machine as it happens, for the folders you choose, and keeps them afterwards to search and link to.
 
-They work together: a session you steer with Remote Control is still an ordinary Claude Code session on your machine, so Codecast records it like any other. See [Codecast vs Claude Code Remote Control](/compare/codecast-vs-claude-code-remote-control).
+They work together: a session you steer with Remote Control is still an ordinary Claude Code session on your machine, so Swarm records it like any other. See [Swarm vs Claude Code Remote Control](/compare/swarm-vs-claude-code-remote-control).

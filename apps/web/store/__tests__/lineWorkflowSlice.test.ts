@@ -17,7 +17,7 @@ import {
 
 const s = () => useInboxStore.getState() as any;
 const SERVER = "w".repeat(32);
-const project = { _id: "j".repeat(32), short_id: "pj-1", title: "Codecast" };
+const project = { _id: "j".repeat(32), short_id: "pj-1", title: "Swarm" };
 
 let calls: Array<[string, unknown[]]> = [];
 const owner = {};

@@ -168,7 +168,7 @@
     root = host.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>${STYLE}</style>
       <div id="card" role="dialog" aria-labelledby="title" aria-describedby="message">
-        <div id="head"><span id="dot"></span><span id="title">Your turn</span><span id="from">codecast</span></div>
+        <div id="head"><span id="dot"></span><span id="title">Your turn</span><span id="from">swarm</span></div>
         <p id="message"></p>
         <div id="foot"><span id="origin"></span><button id="continue" type="button">Continue</button></div>
       </div>`;

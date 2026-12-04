@@ -904,7 +904,7 @@ describe("a close that folded the problem into another cause", () => {
     }
   });
 
-  test("into a codecast cause that was resolved: what came after its fix went live came back", () => {
+  test("into a swarm cause that was resolved: what came after its fix went live came back", () => {
     const target = {
       ...queued,
       _id: "t40",

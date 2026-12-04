@@ -1,5 +1,5 @@
 // Env case sets (pl-1049 ct-96179; design "Goals that agents can climb" §4
-// Split, §6): an env's dev and held cases kept by codecast, versioned, so a
+// Split, §6): an env's dev and held cases kept by swarm, versioned, so a
 // run or a climb works on any machine, not only the one that built them.
 //
 // Both splits come in through `swarm env cases put <env> --split dev|held

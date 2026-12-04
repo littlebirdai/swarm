@@ -22,7 +22,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { spawn, execFile } = require("child_process");
 
-app.name = "Codecast";
+app.name = "Swarm";
 
 // Isolated profile for dev/test runs so a from-source instance can run beside
 // the installed app: its own singleton lock, service-worker cache, IndexedDB,
@@ -238,7 +238,7 @@ const dockChannel = (verb) => appChannel(agentDockChannel(verb));
 
 let mainWindow = null;
 let paletteWindow = null;
-// The Codecast window (main, Chat/Work, a breakout) that was frontmost when the
+// The Swarm window (main, Chat/Work, a breakout) that was frontmost when the
 // palette was summoned, or null when another app was. Decides where Enter's
 // fire-and-forget hand-back lands (see compose-submit).
 let paletteSummonedOver = null;
@@ -268,7 +268,7 @@ const editUndo = createEditUndo({
     BrowserWindow.getFocusedWindow()?.webContents,
   isShell: (contents) => trustedShellUrl(contents.getURL(), SHELL_ORIGINS),
 });
-// Every Codecast window is built here. A see-through one (the palette, the
+// Every Swarm window is built here. A see-through one (the palette, the
 // rings, the dock) says so to its page, which then paints nothing while it
 // loads: a boot screen or a loader there is an opaque card over somebody's work.
 function createShellWindow(options) {
@@ -469,7 +469,7 @@ function getAutoZoomFactor() {
 
 // EVERY WINDOW LOADS THE SAME PRELOAD, AND THE PRELOAD IS A NODE MODULE.
 //
-// preload.js composes @platform/desktop's bridge with Codecast's own half,
+// preload.js composes @platform/desktop's bridge with Swarm's own half,
 // which means a `require` of a package at load time. A sandboxed renderer —
 // Electron's default since 20 whenever nodeIntegration is off — only
 // polyfills `require` for electron, events, timers and url, so the preload
@@ -1193,7 +1193,7 @@ function createPeopleWindow() {
     backgroundColor: "#002b36",
   });
   peopleWindow = win;
-  pinWindowTitle(win, "Codecast People");
+  pinWindowTitle(win, "Swarm People");
 
   win.loadURL(`${currentBaseUrl}${PEOPLE_PATH}`);
   win.once("ready-to-show", () => win.show());
@@ -2538,7 +2538,7 @@ function createPaletteWindow() {
 
   const win = paletteWindow;
 
-  pinWindowTitle(win, "Codecast Palette");
+  pinWindowTitle(win, "Swarm Palette");
   win.loadURL(`${currentBaseUrl}/palette`);
 
   // Same rule as the main window: new-window links open in the default browser.
@@ -2591,13 +2591,13 @@ function togglePalette() {
 // so we never flash the previous face during the swap.
 function placePaletteWindow() {
   if (!paletteWindow) return;
-  // Capture BEFORE the palette takes focus: which Codecast window, if any, is
+  // Capture BEFORE the palette takes focus: which Swarm window, if any, is
   // it being summoned over? Enter's fire-and-forget hand-back (compose-submit)
   // must step back into that window, not app.hide() past it to whatever app
   // sits behind. Re-summoning while the palette itself is focused (pressing
   // the shortcut again, switching face) keeps the window it first opened over.
   // The agent dock is a panel that holds the keyboard without activating
-  // Codecast, so the app in front is still someone else's.
+  // Swarm, so the app in front is still someone else's.
   const focused = BrowserWindow.getFocusedWindow();
   if (focused !== paletteWindow)
     paletteSummonedOver = focused === agentDockWindow ? null : focused;
@@ -2709,7 +2709,7 @@ function createMeetingOfferWindow() {
     },
   });
   meetingOfferWindow = win;
-  pinWindowTitle(win, "Codecast Meeting");
+  pinWindowTitle(win, "Swarm Meeting");
   // Over a fullscreen meeting app — which is exactly where the person is when
   // this card matters.
   win.setAlwaysOnTop(true, "screen-saver");
@@ -2802,7 +2802,7 @@ function createShareCursorsWindow() {
       backgroundThrottling: false,
     },
   });
-  pinWindowTitle(win, "Codecast Cursors");
+  pinWindowTitle(win, "Swarm Cursors");
   win.setContentProtection(true);
   win.setIgnoreMouseEvents(true);
   win.setAlwaysOnTop(true, "screen-saver");
@@ -2867,7 +2867,7 @@ function createCallRingWindow() {
     },
   });
   callRingWindow = win;
-  pinWindowTitle(win, "Codecast Ring");
+  pinWindowTitle(win, "Swarm Ring");
   // Over a fullscreen app — which is exactly where somebody is when a ring
   // they cannot see arrives.
   win.setAlwaysOnTop(true, "screen-saver");
@@ -3008,7 +3008,7 @@ shellIpc.on("call-ring-answer", (e, inviteId, roomKey) => {
 // behind it keeps its clicks.
 //
 // It is an NSPanel (`type: "panel"`): it can take the keyboard for the card's
-// keys without activating Codecast, so answering an agent from the dock never
+// keys without activating Swarm, so answering an agent from the dock never
 // drags the main window in front of whatever the person was doing.
 // ---------------------------------------------------------------------------
 let agentDockWindow = null;
@@ -3047,7 +3047,7 @@ function createAgentDockWindow() {
     },
   });
   agentDockWindow = win;
-  pinWindowTitle(win, "Codecast Dock");
+  pinWindowTitle(win, "Swarm Dock");
   win.setAlwaysOnTop(true, "floating");
   win.setVisibleOnAllWorkspaces(true, WORKSPACES_OPTS);
   win.setIgnoreMouseEvents(true, { forward: true });
@@ -3130,7 +3130,7 @@ function saveAgentDock(patch) {
 
 shellIpc.handle(dockChannel("set"), (_e, patch) => saveAgentDock(patch));
 
-// The card takes the keyboard while it is open (a panel, so Codecast is not
+// The card takes the keyboard while it is open (a panel, so Swarm is not
 // activated) and gives it back when it closes.
 shellIpc.handle(dockChannel("focus"), (e, on) => {
   const win = senderIsAgentDock(e);
@@ -3327,7 +3327,7 @@ function setTrayMenu() {
   const dock = loadAgentDock();
   const menu = Menu.buildFromTemplate([
     {
-      label: "Show Codecast",
+      label: "Show Swarm",
       click: () => {
         mainWindow?.show();
         mainWindow?.focus();
@@ -3367,7 +3367,7 @@ function setTrayMenu() {
     },
     { label: `Version ${app.getVersion()}`, enabled: false },
     { type: "separator" },
-    { label: "Quit Codecast", click: () => confirmQuit() },
+    { label: "Quit Swarm", click: () => confirmQuit() },
   ]);
   tray.setContextMenu(menu);
 }
@@ -3387,7 +3387,7 @@ async function confirmQuit() {
   try {
     const { response, checkboxChecked } = await dialog.showMessageBox({
       type: "question",
-      message: "Quit Codecast?",
+      message: "Quit Swarm?",
       detail: "Open windows and any call in progress will close.",
       buttons: ["Quit", "Cancel"],
       defaultId: 0,
@@ -3408,7 +3408,7 @@ async function confirmQuit() {
 function buildAppMenu() {
   const template = [
     {
-      label: "Codecast",
+      label: "Swarm",
       submenu: [
         { role: "about" },
         { type: "separator" },
@@ -3439,7 +3439,7 @@ function buildAppMenu() {
           click: (item) => updateSettings({ warnBeforeQuit: item.checked }),
         },
         {
-          label: "Quit Codecast",
+          label: "Quit Swarm",
           accelerator: "CommandOrControl+Q",
           click: () => confirmQuit(),
         },
@@ -3591,7 +3591,7 @@ function buildAppMenu() {
           click: () => checkForDesktopUpdate({ manual: true }),
         },
         {
-          label: "Codecast Website",
+          label: "Swarm Website",
           click: () => shell.openExternal("https://swarm.littlebird.ai"),
         },
       ],
@@ -3645,7 +3645,7 @@ function emitUpdateStatus(status) {
 }
 
 // The .app bundle we're actually running from (NOT hardcoded to /Applications —
-// respect wherever the user installed it). exe is <bundle>/Contents/MacOS/Codecast.
+// respect wherever the user installed it). exe is <bundle>/Contents/MacOS/Swarm.
 function installedBundlePath() {
   const bundle = path.dirname(path.dirname(path.dirname(app.getPath("exe"))));
   return bundle.endsWith(".app") ? bundle : null;
@@ -3717,14 +3717,14 @@ async function checkForDesktopUpdate(opts = {}) {
   // An organization that turns automatic updates off ships versions itself;
   // a person asking from the menu still can.
   if (!opts.manual && managedAutoUpdate() === "off") return;
-  // A bundle this user cannot write (root-owned, installed by Codecast.pkg)
+  // A bundle this user cannot write (root-owned, installed by Swarm.pkg)
   // is updated by whoever installed it; the swap would only fail.
   const bundle = installedBundlePath();
   if (bundle && !isWritable(bundle)) {
     if (opts.manual)
       showNativeNotification(
         "Updates come from your organization",
-        "Codecast was installed by your organization and updates when it ships a new version.",
+        "Swarm was installed by your organization and updates when it ships a new version.",
       );
     return;
   }
@@ -3738,7 +3738,7 @@ async function checkForDesktopUpdate(opts = {}) {
     emitUpdateStatus({ status: "ready", version: stagedUpdate.version });
     if (opts.manual)
       showNativeNotification(
-        `Codecast ${stagedUpdate.version} is ready`,
+        `Swarm ${stagedUpdate.version} is ready`,
         "Click to restart and install.",
         () => installUpdateAndRestart(),
       );
@@ -3792,7 +3792,7 @@ async function runDesktopUpdateCheck(opts) {
     if (cmpVersions(version, app.getVersion()) <= 0 && !opts.force) {
       if (opts.manual)
         showNativeNotification(
-          "Codecast is up to date",
+          "Swarm is up to date",
           `You're on the latest version (${app.getVersion()}).`,
         );
       return;
@@ -3820,9 +3820,9 @@ async function runDesktopUpdateCheck(opts) {
       extractDir,
     ]);
     if (!ex.ok) throw new Error("extract failed");
-    const newApp = path.join(extractDir, "Codecast.app");
+    const newApp = path.join(extractDir, "Swarm.app");
     if (!fs.existsSync(newApp))
-      throw new Error("Codecast.app missing from archive");
+      throw new Error("Swarm.app missing from archive");
     if (!(await verifyBundleSignature(newApp)))
       throw new Error("signature/team verification failed");
     const plist = await execFileP("/usr/bin/plutil", [
@@ -3842,7 +3842,7 @@ async function runDesktopUpdateCheck(opts) {
 
     // Pre-stage a sibling copy on the SAME volume as the running bundle so the
     // post-quit swap is just two atomic renames (minimal downtime, no half-state).
-    const incoming = path.join(path.dirname(bundle), ".Codecast.app.incoming");
+    const incoming = path.join(path.dirname(bundle), ".Swarm.app.incoming");
     rmrf(incoming);
     const cp = await execFileP("/usr/bin/ditto", [newApp, incoming]);
     if (!cp.ok) throw new Error("stage copy failed");
@@ -3851,7 +3851,7 @@ async function runDesktopUpdateCheck(opts) {
     stagedUpdate = { version, incomingPath: incoming, bundlePath: bundle };
     emitUpdateStatus({ status: "ready", version });
     showNativeNotification(
-      `Codecast ${version} is ready`,
+      `Swarm ${version} is ready`,
       "Click to restart and install now; otherwise it installs when you next quit.",
       () => installUpdateAndRestart(),
     );
@@ -3877,7 +3877,7 @@ async function runDesktopUpdateCheck(opts) {
 let updateInstallTriggered = false;
 function spawnUpdateSwap({ relaunch }) {
   const { incomingPath, bundlePath } = stagedUpdate;
-  const oldPath = path.join(path.dirname(bundlePath), ".Codecast.app.old");
+  const oldPath = path.join(path.dirname(bundlePath), ".Swarm.app.old");
   const pid = process.pid;
   const sh = (p) => `'${String(p).replace(/'/g, `'\\''`)}'`; // single-quote for /bin/sh
   const script = [
@@ -3924,7 +3924,7 @@ shellIpc.handle("set-badge-count", (e, count) => {
 });
 // OS-wide seconds since last user input — feeds the web layer's presence
 // heartbeat so the server knows a human is at this machine even while
-// Codecast itself is unfocused. powerMonitor is only usable after app ready,
+// Swarm itself is unfocused. powerMonitor is only usable after app ready,
 // which holds whenever this handler runs: renderers exist only post-ready.
 shellIpc.handle("get-system-idle-seconds", () =>
   powerMonitor.getSystemIdleTime(),
@@ -4033,7 +4033,7 @@ shellIpc.on("palette-hide", () => {
 // The compose popup reports back after the user sends the first message. The
 // session was already created + the message sent from the popup's renderer; all
 // we do here is manage focus:
-//   navigate → bring Codecast forward on the new conversation (Cmd+Enter)
+//   navigate → bring Swarm forward on the new conversation (Cmd+Enter)
 //   else     → fire-and-forget: hide the popup and step out of the app (Enter)
 shellIpc.on("compose-submit", (_e, data) => {
   hidePalette();
@@ -4045,7 +4045,7 @@ shellIpc.on("compose-submit", (_e, data) => {
     );
   } else if (!data?.navigate) {
     if (paletteSummonedOver && !paletteSummonedOver.isDestroyed()) {
-      // Summoned while a Codecast window was frontmost — "stepping back out"
+      // Summoned while a Swarm window was frontmost — "stepping back out"
       // means returning to that window, not hiding the whole app.
       paletteSummonedOver.show();
       paletteSummonedOver.focus();
@@ -4229,7 +4229,7 @@ function registerShortcuts() {
 }
 
 // The app's own windows keep their warnings and errors on disk
-// (~/Library/Logs/Codecast/renderer.log), so a window that reloads or dies
+// (~/Library/Logs/Swarm/renderer.log), so a window that reloads or dies
 // leaves its console behind. Pages on other origins are never logged.
 const rendererLog = createRendererLog({
   dir: () => app.getPath("logs"),
@@ -4358,8 +4358,8 @@ app.whenReady().then(() => {
   });
 
   app.setAboutPanelOptions({
-    applicationName: "Codecast",
-    copyright: "Codecast",
+    applicationName: "Swarm",
+    copyright: "Swarm",
     website: "https://swarm.littlebird.ai",
   });
   createWindow();

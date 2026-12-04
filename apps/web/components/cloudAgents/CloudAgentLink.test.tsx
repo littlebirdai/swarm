@@ -116,7 +116,7 @@ test("a paused lane says so beside the chip, and that messages wait; Settings ad
   expect(word(host)).toBe("paused");
   unmount();
   expect(said(problem, "session")).toBe(
-    `${sentence} Messages to it wait until codecast can read Codex Cloud again.`,
+    `${sentence} Messages to it wait until swarm can read Codex Cloud again.`,
   );
   expect(said(problem, "settings")).toBe(sentence);
 });

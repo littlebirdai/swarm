@@ -14,7 +14,7 @@
 // the multiplayer sim's artifacts (apps/web/store/__tests__/sim/report.ts
 // and dsl.ts). The neutral part, which every product's eval views share,
 // lives in @platform/evals/contract; each part re-exports it and adds what is
-// codecast's own.
+// swarm's own.
 //
 // PURE isomorphic data: no Node or DOM APIs.
 

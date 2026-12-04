@@ -17,7 +17,7 @@ import { getPost } from "../posts";
 import { KeyCap } from "@/components/KeyCap";
 
 // Genuine material from the author's account on 2026-08-15, all of it from
-// sessions in the codecast repository. The quoted message is message 26 of
+// sessions in the swarm repository. The quoted message is message 26 of
 // session jx7c9d2, trimmed where marked with an editorial "…"; one em dash in
 // it is set as a colon. The cast context capture is CLI output, excerpted the
 // same way.
@@ -33,13 +33,13 @@ const CONTEXT_OUTPUT = `<CONTEXT query="add a new marketing page with SEO">
 Found 10 relevant sessions
 
 ## Most Relevant
-[jx7a9s8] 4:04 PM - "Codecast monorepo setup"
+[jx7a9s8] 4:04 PM - "Swarm monorepo setup"
   Preview: ... checks run in both directions (\`routes.manifest.test.ts:266\`, \`:317\`, \`:375\`). Adding a manifest...
 
 [jx7c9d2] Yesterday - "CodeCast SEO backlink campaign"
   Preview: ...dy to go live on the next push to main. \`\`\`cast-canvas <div data-canvas-title="SEO fix — what cr...
 
-[jx76rg1] Jul 22 - "Codecast market positioning launch"
+[jx76rg1] Jul 22 - "Swarm market positioning launch"
   Preview: ...f"> ct-39374 blog work is done and verified. Files (all under packages/web/app/(marketing)/blog/,...
 
 …  7 more sessions
@@ -94,14 +94,14 @@ export default function YourAgentsForgetPost() {
             style={{ color: SOL.base00 }}
           >
             Every agent session is a problem being solved out loud, and then the
-            terminal closes. Codecast keeps the record searchable — so the next
+            terminal closes. Swarm keeps the record searchable — so the next
             agent, or the next person, starts from the answer.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "August 2026"}
@@ -131,17 +131,17 @@ export default function YourAgentsForgetPost() {
         <P>
           Here is a session from this repository, one week ago. The prompt was
           one line:{" "}
-          <em>why is my seo so bad — we don&apos;t even rank for codecast</em>.
-          Twenty-six messages later the agent had the root cause. Codecast
-          recorded the session as it happened, so today it is one search away.
-          Here is that search in the app, with the filters that scope it:
-          everyone or only you, everything or only your prompts, a time window,
-          and sort by recency or relevance:
+          <em>why is my seo so bad — we don&apos;t even rank for swarm</em>.
+          Twenty-six messages later the agent had the root cause. Swarm recorded
+          the session as it happened, so today it is one search away. Here is
+          that search in the app, with the filters that scope it: everyone or
+          only you, everything or only your prompts, a time window, and sort by
+          recency or relevance:
         </P>
 
         <Screenshot
           src="/blog/your-agents-forget-your-team-does-not/search.png"
-          alt="The codecast web app search page showing the query 'SEO Googlebot', filter controls, and a result card for the session 'CodeCast SEO backlink campaign' with five matching messages including the root-cause diagnosis"
+          alt="The swarm web app search page showing the query 'SEO Googlebot', filter controls, and a result card for the session 'CodeCast SEO backlink campaign' with five matching messages including the root-cause diagnosis"
           caption="Search in the web app: one card per session, one row per matching message, the original prompt at the bottom."
         />
 
@@ -194,10 +194,10 @@ export default function YourAgentsForgetPost() {
 
         <H2>Agents remember through it too</H2>
         <P>
-          The interesting part is who else reads the record. Every codecast
-          agent session gets a command line into it, and an agent about to start
-          a task can ask what came before it. This part has no screen, because
-          its reader is an agent: <Code>cast context</Code> ranks past sessions
+          The interesting part is who else reads the record. Every swarm agent
+          session gets a command line into it, and an agent about to start a
+          task can ask what came before it. This part has no screen, because its
+          reader is an agent: <Code>cast context</Code> ranks past sessions
           against a task. We ran it while drafting this post:
         </P>
 
@@ -239,7 +239,7 @@ export default function YourAgentsForgetPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -275,13 +275,13 @@ export default function YourAgentsForgetPost() {
         >
           The quoted message and the <Code>cast context</Code> capture are
           genuine, from the author&apos;s account on 2026-08-15, and the session
-          they point at (<Code>jx7c9d2</Code>) is a real session from the
-          codecast repository, one week earlier. Excerpts are trimmed to the
-          codecast repository; every omission is marked <Code>…</Code>. The
-          screenshot is the web app&apos;s search page cropped to its content
-          area, joined from two captures of the same results, the query header
-          and the result card for that session; one card between them, for the
-          session that wrote this post, is left out.
+          they point at (<Code>jx7c9d2</Code>) is a real session from the swarm
+          repository, one week earlier. Excerpts are trimmed to the swarm
+          repository; every omission is marked <Code>…</Code>. The screenshot is
+          the web app&apos;s search page cropped to its content area, joined
+          from two captures of the same results, the query header and the result
+          card for that session; one card between them, for the session that
+          wrote this post, is left out.
         </p>
       </article>
     </main>

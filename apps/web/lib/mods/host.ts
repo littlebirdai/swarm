@@ -1,4 +1,4 @@
-// The web host for codecast mods (plan pl-839; contract in
+// The web host for swarm mods (plan pl-839; contract in
 // packages/mods/src/mods.ts). Each enabled mod runs in its own hidden iframe on
 // /mod-host.html with sandbox="allow-scripts" and no same origin, so its code
 // has an opaque origin and reaches nothing of the app. Everything it does goes
@@ -6,7 +6,7 @@
 // local store (so reads are instant and offline), filtered by what the
 // manifest grants; it asks for an action, the host runs the store's own action
 // (so writes are optimistic like any other); it returns an element tree, the
-// host draws it with codecast's components (ModTree).
+// host draws it with swarm's components (ModTree).
 
 import { toast } from "sonner";
 import {
@@ -227,7 +227,7 @@ export class ModRuntime {
     frame.addEventListener("load", () => {
       if (++this.loads > 1 && frame === this.frame)
         this.fail(
-          "the mod navigated its own frame away; mods draw through codecast and never navigate",
+          "the mod navigated its own frame away; mods draw through swarm and never navigate",
         );
     });
     this.container.appendChild(frame);

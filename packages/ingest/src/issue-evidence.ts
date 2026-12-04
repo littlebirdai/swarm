@@ -542,7 +542,7 @@ export function hogqlBreakdown(query: string, limit = 8): string | null {
   return `select ${key} as k, count() as n from events where ${m[1]} group by k order by n desc limit ${limit}`;
 }
 
-/** One part of a metric's value: what it counted, how many, its share, and the codecast issue that names it when one does. */
+/** One part of a metric's value: what it counted, how many, its share, and the swarm issue that names it when one does. */
 export type BreakdownRow = {
   key: string;
   n: number;

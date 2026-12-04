@@ -572,7 +572,7 @@ describe("the connected page", () => {
 });
 
 describe("another host", () => {
-  // Plain stand-ins for every slot the group draws: a product without codecast's components still gets working views.
+  // Plain stand-ins for every slot the group draws: a product without swarm's components still gets working views.
   const Sheet = {
     Root: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
       open ? <div data-other-sheet>{children}</div> : null,

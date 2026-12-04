@@ -76,7 +76,7 @@ const DAY = 86_400_000;
 const project = {
   _id: "p1",
   short_id: "pr-1",
-  title: "Codecast",
+  title: "Swarm",
   workspace: WS,
   line_profile: {
     finders: [],

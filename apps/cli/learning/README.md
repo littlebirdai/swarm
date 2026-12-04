@@ -1,6 +1,6 @@
 # Learning tests
 
-Each file here pins one behaviour of a tool codecast depends on (tmux, bun),
+Each file here pins one behaviour of a tool swarm depends on (tmux, bun),
 learned the hard way and fixed around in `src/`. When an upgrade changes the
 behaviour, the test fails and names what to revisit.
 

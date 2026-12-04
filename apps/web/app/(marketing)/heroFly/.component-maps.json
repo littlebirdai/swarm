@@ -1569,7 +1569,7 @@
         "role": "Deps-array subscription hook. Hardwired to the singleton: useSyncExternalStore(useInboxStore.subscribe, () => useInboxStore.getState()) at L12954-12976. There is no context or provider indirection anywhere.",
         "deps": "useInboxStore singleton only",
         "presentational": "no",
-        "howToRender": "Cannot be pointed at another store without editing it. The engine already ships a factory: makeUseTrackedStore(source) at platform/packages/engine/src/react.ts:22 and createLocalFirstStore at platform/packages/engine/src/store.ts:28. Codecast does not use either."
+        "howToRender": "Cannot be pointed at another store without editing it. The engine already ships a factory: makeUseTrackedStore(source) at platform/packages/engine/src/react.ts:22 and createLocalFirstStore at platform/packages/engine/src/store.ts:28. Swarm does not use either."
       },
       {
         "name": "useCollectionRows",

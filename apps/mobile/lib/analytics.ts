@@ -1,5 +1,5 @@
-// Codecast's mobile analytics surface. The PostHog and Sentry wiring was
-// extracted into @platform/analytics/native; codecast's Expo env values and its
+// Swarm's mobile analytics surface. The PostHog and Sentry wiring was
+// extracted into @platform/analytics/native; Swarm's Expo env values and its
 // "mobile" platform label are what stay here. Every consumer (app/_layout.tsx)
 // keeps importing from this module.
 //
@@ -50,7 +50,7 @@ export function initAnalytics() {
     sentryDsn: regulated ? undefined : process.env.EXPO_PUBLIC_SENTRY_DSN,
     environment: __DEV__ ? "development" : "production",
     platform: "mobile",
-    appName: "codecast",
+    appName: "swarm",
     // Replay walks the view tree on the JS thread (and masks every text
     // input); for everyone it froze taps for seconds, so only a sample records.
     sessionReplaySampleRate: POSTHOG_REPLAY_SAMPLE_RATE,

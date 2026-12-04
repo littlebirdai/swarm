@@ -1,6 +1,6 @@
-// Codecast's binding of the @platform/engine sync protocol. The pending
+// Swarm's binding of the @platform/engine sync protocol. The pending
 // machinery (exclude / include / field locks, identity reuse, delta semantics,
-// scoped pruning) lives in the engine; this module injects the one codecast
+// scoped pruning) lives in the engine; this module injects the one swarm
 // specific: which fields treat a server-omitted value and a local null as the
 // same acknowledgement. The exported surface is unchanged.
 import {

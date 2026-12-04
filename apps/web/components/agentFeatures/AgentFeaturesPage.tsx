@@ -37,7 +37,7 @@ import { featureOnLedger } from "./useFeatureOffer";
 import { modernMenuRow } from "../ui/modernLook";
 
 /**
- * /agent-features: what codecast can teach your agents. The web twin of
+ * /agent-features: what swarm can teach your agents. The web twin of
  * `swarm install`. Each machine keeps its own config (its ~/.swarm/config.json),
  * heartbeat-reported into `device.settings`, so the page shows ONE device at a
  * time. Flipping a switch enqueues a device-targeted command that runs the same

@@ -49,7 +49,7 @@ test("a problem's source is the one most of its findings name, with that source'
   expect(sourceChipWords(m.get("t1")!)).toBe("AgentWatch comms judge");
   expect(sourceChipWords(m.get("t2")!)).toBe("Sentry");
   expect(sourceChipWords({ source: "judge:comms", judge: "comms" })).toBe(
-    "Codecast comms judge",
+    "Swarm comms judge",
   );
   expect(
     sourceChipWords({ source: "person", judge: null, findings: 1, others: 0 }),
@@ -100,7 +100,7 @@ test("one reading for every surface: findings, else kept quotes, else who filed 
     findings: 0,
     all: [{ source: "judge:match", n: 0 }],
   });
-  expect(sourceChipWords(gone.get("t4")!)).toBe("Codecast match judge");
+  expect(sourceChipWords(gone.get("t4")!)).toBe("Swarm match judge");
   expect(gone.has("t5")).toBe(false);
 });
 

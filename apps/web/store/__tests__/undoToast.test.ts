@@ -34,7 +34,7 @@ import { undoAsOne } from "../undoActions";
 
 // B4: a toast's Undo takes back the change it announced, even after newer
 // changes were recorded on top of it. The toasts are read from sonner's own
-// history, so this exercises the notifier codecast installs.
+// history, so this exercises the notifier swarm installs.
 const A = "a".repeat(32);
 const B = "b".repeat(32);
 

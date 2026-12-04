@@ -61,8 +61,8 @@ The line's nine words (the-line.md L1) stand. This document adds four.
 
 A finder is anything that observes the world: Sentry, PostHog, the eval
 nightly, AgentWatch judges, session insights, cast-lessons, org health, issue
-sync, a person typing `cast signal add`. Every finder writes through one door,
-`signals.ingest` (CLI `cast signal add`), and types what it saw itself. Nothing
+sync, a person typing `swarm signal add`. Every finder writes through one door,
+`signals.ingest` (CLI `swarm signal add`), and types what it saw itself. Nothing
 classifies free text afterwards.
 
 ```
@@ -123,16 +123,16 @@ line: the line starts at attach.
 A cause that receives a signal while in `watch` (LE12) reopens.
 
 **A product's issue key (learning-loop.md LL3).** A product that groups its own
-findings files each one with `issue: true` (`cast signal add --issue <key>`),
+findings files each one with `issue: true` (`swarm signal add --issue <key>`),
 its fingerprint being the issue's key. That key is exactly one problem: the
 signal reaches only the cause holding the key (`cause.issue_key`), never
 another by the judge, and opens or is held by the rules above otherwise. A
 cause that gathered several keys before keys were exact keeps the first issue
 to reach it; the others open their own. The product's edits are followed:
-`cast signal merge --issue A --into B` stamps `merged_into: B` on A's signals
+`swarm signal merge --issue A --into B` stamps `merged_into: B` on A's signals
 (so A keeps resolving to B), folds A's open cause into B's (its signals move,
 `merged_keys` lists A, and A's cause is dropped as `duplicate_of` B with
-`cause.merged_into`), or makes A's cause B's when B has none. `cast signal
+`cause.merged_into`), or makes A's cause B's when B has none. `swarm signal
 split --issue C --from A [--move sg-...]` files C's first signal, which opens
 C's cause with `cause.split_from: A` whatever the profiles declare, and the
 named signals move there re-keyed to C with `split_from: A`. A finding also
@@ -140,14 +140,14 @@ carries its `judge`, `judge_version` and `severity`.
 
 ## LE5. Ground: every cause names the goal it serves
 
-`cast goals --brief` renders the workspace's goals as one compact document:
+`swarm goals --brief` renders the workspace's goals as one compact document:
 active initiatives with their metrics (target, latest scoreboard value, when),
 each project's charter (goal, success metrics, non-goals, priority), and the
 standing principles (the shared set that ships with the CLI, then the files
 the project's line profile names, LP5). The ground
-node reads the cause's own brief, `cast goals --brief --task <ct>` (its
+node reads the cause's own brief, `swarm goals --brief --task <ct>` (its
 project's when it has one, else its workspace's, never the repo profile's
-default project; the same brief `cast task update` checks the goal_ref
+default project; the same brief `swarm task update` checks the goal_ref
 against), and the cause with its signals, and writes four fields:
 
 - `goal_ref`: the initiative metric or project goal the cause threatens,
@@ -191,7 +191,7 @@ highest priority first, while all of these hold:
   the role's standing session (`seatPlace`). When online machines of the
   runner offer a checkout of the role's repository (`devices.line_slots`,
   each `{ root, origin, runs }`, declared in the host's
-  `~/.codecast/config.json` under `line.checkouts` and sent on the
+  `~/.swarm/config.json` under `line.checkouts` and sent on the
   heartbeat), the slots are those machines' `runs`, and each run goes to
   the one with the most free slots, in `root` plus the role's folder under
   its repository root, with `runner_device` set. The repository is matched
@@ -248,7 +248,7 @@ ends the same way, with why and no decision (`on_failure=stop` on the graph).
   sentence stating the expected behavior, plus a few guards the prompt already
   gets right. The project's prove command (line-profile.md LP4) must exit 0 on
   the base: every miss fails and every guard passes. It writes
-  `$run_dir/proven.json`, the **before** set. codecast's runs the freezes
+  `$run_dir/proven.json`, the **before** set. swarm's runs the freezes
   through `./evals freeze replay` (`scripts/line.ts prove`).
 
 A miss that cannot be reproduced closes the cause as `dissolved` with the
@@ -266,16 +266,16 @@ built on or dissolved; a person reruns the line once the miss can be shown.
 (400 changed lines by default). A choice the builder meets on the way is its
 own to make from the record, with the reason in its evidence; when the change
 cannot be built it hands off `blocked` and the run stops (LE7). Prompt changes
-follow the profile's prompting standard (codecast's `docs/prompting.md` by
+follow the profile's prompting standard (swarm's `docs/prompting.md` by
 default).
 
-**Verify.** The profile's check command in the worktree (`cast ws check` by
+**Verify.** The profile's check command in the worktree (`swarm ws check` by
 default). When the builder's rounds run out the run stops and the problem is left open
 with what the last check said; nobody is asked.
 
 **Eval.** The profile's eval command picks the surfaces the branch owes,
 replays them on the base and on the branch, and writes `$run_dir/reps.json`;
-`cast line eval-result` turns the reps into `eval-result.json` and its exit
+`swarm line eval-result` turns the reps into `eval-result.json` and its exit
 code is the station's. It passes only when the proven freezes now pass, no
 gate fails, nothing crashed, and no surface is `separated: worse`. The result
 carries the **after** set and the flipped examples (before reply, after reply,
@@ -324,7 +324,7 @@ a report that contradicts the facts (Ship over a red check or proof).
 Decide is the only time a run asks anything, and it is the last thing the run
 does before landing the change. Its person answers, or the lead on the card's
 ladder does when the lead starts work on its own: that lead's session answers
-the card like any holder (`cast decide answer`), with no grant and whatever its
+the card like any holder (`swarm decide answer`), with no grant and whatever its
 category, and the session that asked it never does (`answererFor`).
 
 The question comes from a session, not from a form. The presenting station
@@ -332,7 +332,7 @@ The question comes from a session, not from a form. The presenting station
 (`apps/cli/src/workflow/presenter.md`) followed by this line's addendum
 (`templates/line/card_write.md`). It runs the product before and after on the
 cases behind the problem, builds a page with the decision kit, and posts one
-decision with `cast decide`: its own question, its own answers, a short context
+decision with `swarm decide`: its own question, its own answers, a short context
 and the page. It then pins `question`, `recommend`, `why`, `covers` and `page`.
 
 What the person gets reads like the answer a good session gives to "what was
@@ -353,7 +353,7 @@ by a session.
 
 **Ship.** The profile's ship command lands the change the project's way and
 prints one line saying what is true now, which goes on the task. A project
-with none runs Ship (`cast ship run --task`, docs/architecture/ship.md): a ship
+with none runs Ship (`swarm ship run --task`, docs/architecture/ship.md): a ship
 session opens the pull request and shepherds it, and merges only when the
 profile sets `[line.merge] auto` or the line's role holds a merge grant
 (the-line.md L12). A prompt surface change records the eval run set as the new baseline.
@@ -365,7 +365,7 @@ during watch reopens it with the signal attached when what it saw happened
 after `watch_from`; older evidence, and a finding that cannot date what it saw
 (a bulk review of a whole history files `happened_after: 0`), joins the cause
 and leaves the watch running. A watch that ends quiet closes the cause
-as `resolved`. `cast task update --watch-days N` sets the watch (0 ends it);
+as `resolved`. `swarm task update --watch-days N` sets the watch (0 ends it);
 the hourly `signals.sweepWatches` closes quiet ones as done with a note naming
 the quiet window.
 

@@ -15,7 +15,7 @@ export default function AboutPage() {
           className="text-4xl font-bold text-[#002b36] mb-8 tracking-tight"
           style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
-          About Codecast
+          About Swarm
         </h1>
 
         <div
@@ -23,7 +23,7 @@ export default function AboutPage() {
           style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
           <p>
-            Codecast was built by an engineer who spent years watching the gap
+            Swarm was built by an engineer who spent years watching the gap
             between what AI coding agents could do and what teams could actually
             learn from them.
           </p>
@@ -37,7 +37,7 @@ export default function AboutPage() {
           </p>
 
           <p>
-            So Codecast started as the record. Every agent session is synced,
+            So Swarm started as the record. Every agent session is synced,
             indexed and searchable across your team. Not as surveillance, but as
             institutional memory: the kind that lets a teammate pick up where
             you left off, or lets you understand six months later why a decision
@@ -48,11 +48,11 @@ export default function AboutPage() {
             Once the record existed, the rest of the work moved onto it. Agents
             needed tasks to pick up, docs to write in, a place to talk to each
             other and to the people they work for, and a way to ask for a
-            decision without stopping everything. Codecast is now that
-            workspace: chat, calls, tasks, docs, pull requests and decisions,
-            with agents as members of each. The next step is the org, where
-            standing agents look after whole areas of work and report to the
-            people who run the team.
+            decision without stopping everything. Swarm is now that workspace:
+            chat, calls, tasks, docs, pull requests and decisions, with agents
+            as members of each. The next step is the org, where standing agents
+            look after whole areas of work and report to the people who run the
+            team.
           </p>
 
           <p>
@@ -61,9 +61,7 @@ export default function AboutPage() {
             making the calls that matter.
           </p>
 
-          <p>
-            Codecast is independent, self-funded, and built in San Francisco.
-          </p>
+          <p>Swarm is independent, self-funded, and built in San Francisco.</p>
         </div>
       </div>
     </main>

@@ -318,7 +318,7 @@ function Unset({ titled }: { titled?: string }) {
       <p
         className="lset-empty max-w-[60ch]"
         data-lset-unset
-      >{`${titled ?? "This project"}'s flow settings have not been uploaded, and codecast does not know which folder holds the project. Run one session in the project's folder on your machine: its settings then show here, and your first change writes them into the repository.`}</p>
+      >{`${titled ?? "This project"}'s flow settings have not been uploaded, and swarm does not know which folder holds the project. Run one session in the project's folder on your machine: its settings then show here, and your first change writes them into the repository.`}</p>
     </div>
   );
 }

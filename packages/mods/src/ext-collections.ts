@@ -78,7 +78,7 @@ export function validateExtCollection(
   if (typeof prefix !== "string" || !OBJECT_PREFIX_RE.test(prefix))
     errors.push(`${label}: prefix must be 2 to 8 lowercase letters`);
   else if (RESERVED_OBJECT_PREFIXES.has(prefix))
-    errors.push(`${label}: "${prefix}" is a prefix codecast already uses`);
+    errors.push(`${label}: "${prefix}" is a prefix swarm already uses`);
   if (!EXT_COLLECTION_HOMES.includes(input.home as ExtCollectionHome))
     errors.push(
       `${label}: home must be one of ${EXT_COLLECTION_HOMES.join(", ")}`,

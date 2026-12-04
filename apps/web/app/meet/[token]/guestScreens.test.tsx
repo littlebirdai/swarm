@@ -689,7 +689,7 @@ describe("the lobby and the door", () => {
 
   test("a signed-in browser is pointed at the app, to join as themselves", () => {
     expect(text(lobby("ask", { signedIn: true }))).toContain(
-      "Join as yourself, not as a guest: open codecast and join from Live now in the sidebar",
+      "Join as yourself, not as a guest: open swarm and join from Live now in the sidebar",
     );
     expect(text(lobby("ask"))).not.toContain("as yourself");
   });

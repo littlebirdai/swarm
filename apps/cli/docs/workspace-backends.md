@@ -1,7 +1,7 @@
 # Workspace Backends
 
-`cast workspace` can run a workspace on different substrates via pluggable
-**backends**. Pick one with the `backend` field in `.codecast/workspace.toml`
+`swarm workspace` can run a workspace on different substrates via pluggable
+**backends**. Pick one with the `backend` field in `.swarm/workspace.toml`
 or the `--backend` CLI flag. Default is `local`.
 
 | Backend | Substrate                            | When to use                                                                  | Cost                                        |
@@ -11,25 +11,25 @@ or the `--backend` CLI flag. Default is `local`.
 | `mac`   | Scaleway Apple Silicon Mac (tart VM) | Persistent macOS dev env; real macOS Chrome for claude-in-chrome; Xcode/iOS. | M1-M ~~€0.11/h, **24h min lease (~~€2.64)** |
 
 All backends satisfy the same contract — `acquire / release / exec / readFile
-/ writeFile / validate / list` — so the rest of codecast treats them
+/ writeFile / validate / list` — so the rest of swarm treats them
 identically. They differ only in where the workspace physically lives.
 
 ## Choosing a backend
 
 ```toml
-# .codecast/workspace.toml
+# .swarm/workspace.toml
 backend = "local"   # or "e2b" or "mac"
 ```
 
 or per-invocation:
 
 ```bash
-cast workspace acquire feat-x --backend e2b
+swarm workspace acquire feat-x --backend e2b
 ```
 
 ## local (default)
 
-Git worktree under `.codecast/worktrees/<name>` on your machine. Everything
+Git worktree under `.swarm/worktrees/<name>` on your machine. Everything
 runs on your hardware. This is what you get with no configuration. See the
 main workspace docs for detection, manifest, hooks, and the warm pool.
 
@@ -48,7 +48,7 @@ export E2B_API_KEY="e2b_..."
 bun add e2b   # or: npm install e2b
 
 # 3. Acquire
-cast workspace acquire feat-x --backend e2b
+swarm workspace acquire feat-x --backend e2b
 ```
 
 **How it works:**
@@ -85,7 +85,7 @@ export SCALEWAY_API_TOKEN="..."
 export SCALEWAY_PROJECT_ID="..."   # console.scaleway.com/project/settings
 
 # 2. Acquire — first run provisions a host (~10 min); later runs reuse it (~30s)
-cast workspace acquire feat-x --backend mac
+swarm workspace acquire feat-x --backend mac
 ```
 
 **Cost reality:** macOS cloud hosts have a **24-hour minimum lease** (Apple
@@ -138,7 +138,7 @@ defaultRegistry.register(MyBackend);
 Then run the parity suite against it:
 
 ```bash
-CODECAST_TEST_BACKENDS=local,my-backend bun test src/workspace/backends/parity.test.ts
+SWARM_TEST_BACKENDS=local,my-backend bun test src/workspace/backends/parity.test.ts
 ```
 
 The parity suite runs the same cross-backend contract scenarios against every
@@ -151,6 +151,6 @@ listed backend — no test duplication.
 bun test src/workspace/backends/parity.test.ts
 
 # Include cloud backends (requires their credentials)
-E2B_API_KEY=... CODECAST_TEST_BACKENDS=local,e2b bun test src/workspace/backends/parity.test.ts
-SCALEWAY_API_TOKEN=... SCALEWAY_PROJECT_ID=... CODECAST_TEST_BACKENDS=local,mac bun test src/workspace/backends/parity.test.ts
+E2B_API_KEY=... SWARM_TEST_BACKENDS=local,e2b bun test src/workspace/backends/parity.test.ts
+SCALEWAY_API_TOKEN=... SCALEWAY_PROJECT_ID=... SWARM_TEST_BACKENDS=local,mac bun test src/workspace/backends/parity.test.ts
 ```

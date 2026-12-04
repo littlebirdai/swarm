@@ -1,4 +1,4 @@
-// The OS-level permissions Codecast depends on, as one registry.
+// The OS-level permissions Swarm depends on, as one registry.
 //
 // "OS-level" means the thing System Settings or the browser's site permission
 // decides — not the in-app preference switches. With one of these off, the
@@ -56,7 +56,7 @@ export type OsPermissionInfo = {
   // the dialog for; optional ones are listed but never gate "all set".
   required: boolean;
   // What to say when the grant is not on, for a kind the generic sentence
-  // would describe wrongly — a grant Codecast does not hold itself.
+  // would describe wrongly — a grant Swarm does not hold itself.
   offHint?: string;
 };
 
@@ -64,7 +64,7 @@ export const OS_PERMISSIONS: Record<OsPermissionKind, OsPermissionInfo> = {
   notifications: {
     kind: "notifications",
     label: "Notifications",
-    why: "Messages from your team and sessions waiting on you, when Codecast is in the background.",
+    why: "Messages from your team and sessions waiting on you, when Swarm is in the background.",
     required: true,
   },
   microphone: {
@@ -247,7 +247,7 @@ export function permissionHint(
   if (readiness === "off") {
     if (info.offHint) return info.offHint;
     return isElectron()
-      ? `${label} ${are} turned off for Codecast in System Settings.`
+      ? `${label} ${are} turned off for Swarm in System Settings.`
       : `${label} ${are} blocked for this site — allow ${them} in the site settings (the icon next to the address bar).`;
   }
   if (readiness === "ask")

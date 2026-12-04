@@ -9,7 +9,7 @@ Snippets:
   memory        Cross-session recall (swarm search / context / feed)
   messaging     Session-to-session messages (swarm send)
   pr            Review and steer pull requests from the shell (swarm pr)
-  mods          Agents build mods that extend the codecast app, live in the conversation (swarm mod)
+  mods          Agents build mods that extend the swarm app, live in the conversation (swarm mod)
   forks         Delegate nested workers, hand off independent inbox threads, or run a prompt
   tasks         Work tracking for agents (swarm task / plan)
   triggers      Delayed, recurring, and event-driven agent runs (swarm trigger)
@@ -29,7 +29,7 @@ Snippets:
   orchestration Multi-agent plan execution (/orchestrate)
   skills        Slash commands over the team's shared state (/swarm-pickup, /swarm-why, /swarm-ship, …)
   stable        Inject recent session history into every new conversation
-  hooks         Codecast's Claude Code hooks (session status, delivery, live usage)
+  hooks         Swarm's Claude Code hooks (session status, delivery, live usage)
 
 Examples:
   swarm install                      Interactive wizard (all snippets)

@@ -131,7 +131,7 @@ export function ThreeWays() {
         <>
           It can stop and ask, which pulls you out of your own work to read a
           transcript. Or it can pick alone, and you find out after code depends
-          on the choice. Codecast puts the question in a queue instead, and the
+          on the choice. Swarm puts the question in a queue instead, and the
           agent asks only what is yours to answer: everything else it decides
           and reports.
         </>
@@ -340,7 +340,7 @@ export function Anatomy() {
       }
       aside={
         <>
-          Codecast refuses a question posted with no reasoning or evidence, and
+          Swarm refuses a question posted with no reasoning or evidence, and
           warns the agent when the reasoning is thin or an option does not say
           what happens if chosen.
         </>

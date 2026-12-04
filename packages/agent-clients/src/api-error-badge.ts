@@ -55,7 +55,7 @@ export function apiErrorBadge(
         kind,
         label: "throttled",
         title:
-          "The provider's per-minute rate limit rejected a request burst — codecast retries a few sessions at a time; send continue to retry now",
+          "The provider's per-minute rate limit rejected a request burst — swarm retries a few sessions at a time; send continue to retry now",
       };
     case "fatal":
       return {

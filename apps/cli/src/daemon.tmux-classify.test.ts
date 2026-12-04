@@ -347,7 +347,7 @@ ${box}`;
     // Pre-fix, the classifier matched /Update available/ first and returned
     // "warning", which made ensureTmuxReady press Enter against the still-visible
     // banner, loop 3x, throw AGENT_STUCK_WARNING (and in practice AGENT_BUSY when
-    // the agent was also working), and abandon delivery — so no Codecast-launched
+    // the agent was also working), and abandon delivery — so no Swarm-launched
     // tmux session could ever receive a message while any Claude update was
     // available. Real blocker warnings replace the input box, so prompt-visible
     // is a reliable "no modal" signal.

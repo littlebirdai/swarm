@@ -1,6 +1,6 @@
-Every coding agent your team runs already keeps a full record of its session on the machine that ran it: Claude Code, Codex, Cursor, OpenCode, pi, Grok and Gemini all do. Nobody else can see those records. Codecast puts the sessions in one place for the whole team, live, without anyone changing how they run their agents.
+Every coding agent your team runs already keeps a full record of its session on the machine that ran it: Claude Code, Codex, Cursor, OpenCode, pi, Grok and Gemini all do. Nobody else can see those records. Swarm puts the sessions in one place for the whole team, live, without anyone changing how they run their agents.
 
-Each teammate installs Codecast once ([Getting started](/documentation#getting-started)). From then on, every session they start in a terminal, an editor, tmux or over SSH shows up in Codecast as it happens. You choose which of your folders the team can see, and everything else stays yours.
+Each teammate installs Swarm once ([Getting started](/documentation#getting-started)). From then on, every session they start in a terminal, an editor, tmux or over SSH shows up in Swarm as it happens. You choose which of your folders the team can see, and everything else stays yours.
 
 ## Two ways to look at the same sessions
 
@@ -30,7 +30,7 @@ Sharing is set per folder, so you decide once. Your work repository can be visib
 
 When you join a team, the **What teammates see** step asks which repositories you work in with that team. You can change it any time in **Settings → Sync & Privacy**, under **Sharing**:
 
-- Every repository and folder Codecast has seen is listed under the team it is shared with, with how many sessions it holds. The rest sit under **Private — only you** or **Never shared — locked by you**.
+- Every repository and folder Swarm has seen is listed under the team it is shared with, with how many sessions it holds. The rest sit under **Private — only you** or **Never shared — locked by you**.
 - Click a repository's share control and pick **Only me**, a team, or **Never share**.
 - When you pick a team, the panel shows exactly who will see what: how many teammates, how many sessions, and over which dates. Choose whether the share covers **Everything, past sessions included**, starts **From today on**, or starts **Since a date**, and untick any session you want to keep private. Nothing changes until you press **Share with** and the team's name.
 - **Never share** locks a folder, so nothing in it reaches a team even if a folder around it is shared.
@@ -59,6 +59,6 @@ Because every session lands in one place, the record keeps paying off after the 
 | What you notice                         | What to do                                                                                                                                                            |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Your sessions are missing from Activity | Activity shows _Your sessions are hidden from_ your team. Click **Share workspaces** and share the repositories you work in                                           |
-| A teammate's sessions are missing       | They haven't shared that repository yet, or their computer hasn't connected. Shared sessions appear as soon as their Codecast is running                              |
+| A teammate's sessions are missing       | They haven't shared that repository yet, or their computer hasn't connected. Shared sessions appear as soon as their Swarm is running                                 |
 | Old sessions showed up after you shared | You picked _Everything, past sessions included_. Open the repository in **Sync & Privacy** and change it to **From today on**, or untick the sessions to keep private |
 | A folder should never reach the team    | Set it to **Never share** in **Sync & Privacy**                                                                                                                       |

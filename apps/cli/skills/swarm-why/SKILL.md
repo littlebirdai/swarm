@@ -1,6 +1,6 @@
 ---
 name: swarm-why
-description: Explain why a line of code is the way it is. Traces the line through swarm blame to the codecast session that wrote it and the message where it was decided, then answers from the author's own reasoning. Use when asked why code looks like this, who wrote it and why, or what the intent behind a change was.
+description: Explain why a line of code is the way it is. Traces the line through swarm blame to the swarm session that wrote it and the message where it was decided, then answers from the author's own reasoning. Use when asked why code looks like this, who wrote it and why, or what the intent behind a change was.
 argument-hint: "<file>:<line> [question]"
 ---
 

@@ -1,12 +1,12 @@
-A session runs on one computer. That is a limit when your laptop has to close, when thirty sessions compete for its memory, or when the work needs a Linux box or a Mac with Xcode. Codecast lets a session run on any machine you've connected, including a cloud machine in your own AWS account, and you watch and steer it from the same inbox, on the web, the Mac app or your phone. Moving a session between machines keeps it one conversation: the agent picks up where it was, on the new machine.
+A session runs on one computer. That is a limit when your laptop has to close, when thirty sessions compete for its memory, or when the work needs a Linux box or a Mac with Xcode. Swarm lets a session run on any machine you've connected, including a cloud machine in your own AWS account, and you watch and steer it from the same inbox, on the web, the Mac app or your phone. Moving a session between machines keeps it one conversation: the agent picks up where it was, on the new machine.
 
 ![A Codex session running in a cloud worktree, its header naming the worktree](/documentation/remote-and-cloud-sessions/cloud-worker.webp "A session on a cloud machine is the same thread as one on your laptop.")
 
-A task that runs on a vendor's machines rather than yours, such as a Codex Cloud task, works differently: see [Codex Cloud tasks in codecast](/documentation/codex-cloud).
+A task that runs on a vendor's machines rather than yours, such as a Codex Cloud task, works differently: see [Codex Cloud tasks in swarm](/documentation/codex-cloud).
 
 ## Your machines
 
-**Settings → Devices** lists every machine connected to codecast, whether it's online, and the repositories on it. To connect another computer of yours, install codecast on it ([Getting started](/documentation#getting-started)); it appears here once it signs in.
+**Settings → Devices** lists every machine connected to swarm, whether it's online, and the repositories on it. To connect another computer of yours, install swarm on it ([Getting started](/documentation#getting-started)); it appears here once it signs in.
 
 ![Settings, Devices: a laptop and a Linux cloud machine with its state, size, cost and Wake button](/documentation/remote-and-cloud-sessions/devices.webp "Every machine, with each cloud machine's state and cost.")
 
@@ -60,7 +60,7 @@ For a session on a cloud machine, the machine menu offers **Sync with** your lap
 
 - **The terminal.** The terminal pill in the header, which names the machine for a session that runs elsewhere, opens the agent's terminal above the conversation. For a session on another machine it's relayed, so typing works but each keystroke takes a moment: fine for answering an agent, slow for a full screen editor.
 - **The agent's browser.** On a cloud machine, agents use a browser of their own there. **watch live** on a browser step shows its tab beside the conversation, and **Take the wheel** gives you the mouse and keyboard, for example to sign in where the agent can't. **Hand back** returns it.
-- **The whole screen.** From the browser watch, the screen button opens the cloud machine's whole display in a **Host screen** pane, for a popup, a file picker or a dialog outside the tab. It opens from codecast on the laptop that manages the machine.
+- **The whole screen.** From the browser watch, the screen button opens the cloud machine's whole display in a **Host screen** pane, for a popup, a file picker or a dialog outside the tab. It opens from swarm on the laptop that manages the machine.
 
 ```figure
 BrowserWatchFigure
@@ -71,16 +71,16 @@ The browser watch beside a cloud session: the agent's tab, live. Take the wheel 
 
 You don't set a cloud machine up by hand. Your laptop keeps it in step with how you work:
 
-- **Your agent setup**: instruction files, agent settings, skills, hooks and your codecast feature switches, plus your shell setup.
-- **Your sign-ins**: Claude, Codex and the other agents, and tools such as GitHub, AWS, Cloudflare and Vercel. They travel from your laptop over SSH, never through codecast's servers, and only while they're valid.
+- **Your agent setup**: instruction files, agent settings, skills, hooks and your swarm feature switches, plus your shell setup.
+- **Your sign-ins**: Claude, Codex and the other agents, and tools such as GitHub, AWS, Cloudflare and Vercel. They travel from your laptop over SSH, never through swarm's servers, and only while they're valid.
 - **Your tools**: the agents and command line tools your laptop uses, at the same versions.
 - **Agent memory**, both ways: what an agent learns on the cloud machine comes back to your laptop.
 
-If a repository needs more on the machine, such as a database or a system package, ask an agent to add it to the repository's codecast setup; the machine applies it on its next wake, or right away with **Apply setup now**.
+If a repository needs more on the machine, such as a database or a system package, ask an agent to add it to the repository's swarm setup; the machine applies it on its next wake, or right away with **Apply setup now**.
 
 ## Pushing code from a machine
 
-A cloud machine can push to GitHub without anyone handing it a key, through the codecast GitHub app when it's installed for the repository. Otherwise, or on any other machine that can't reach a repository, **Settings → Devices** shows the repository as **needs access** with a public key and a **Copy** button. Add it to the repository on GitHub as a deploy key with write access. It starts working within minutes; there's nothing else to run.
+A cloud machine can push to GitHub without anyone handing it a key, through the swarm GitHub app when it's installed for the repository. Otherwise, or on any other machine that can't reach a repository, **Settings → Devices** shows the repository as **needs access** with a public key and a **Copy** button. Add it to the repository on GitHub as a deploy key with write access. It starts working within minutes; there's nothing else to run.
 
 ## Keeping a busy machine responsive
 
@@ -104,4 +104,4 @@ The iPhone app shows which machine a session runs on in its header; tap it to mo
 
 ## For agents and scripts
 
-Agents start work on a cloud machine with `cast spawn --cloud`, move sessions in bulk with `cast migrate`, and keep a laptop copy with `cast remote sync`. `cast hosts` manages the machines themselves.
+Agents start work on a cloud machine with `swarm spawn --cloud`, move sessions in bulk with `swarm migrate`, and keep a laptop copy with `swarm remote sync`. `swarm hosts` manages the machines themselves.

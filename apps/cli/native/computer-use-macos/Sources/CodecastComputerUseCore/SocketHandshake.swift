@@ -86,7 +86,7 @@ public enum AgentSessionRegistration: Sendable {
     case retained
 }
 
-/// Codecast's CLI is short lived, so a helper that exited on the last hang up
+/// Swarm's CLI is short lived, so a helper that exited on the last hang up
 /// would relaunch on every command and hand out element indexes against an
 /// empty cache. Ownership therefore drains rather than closes: the last hang up
 /// starts the idle timer, and a reconnect inside that window claims the same

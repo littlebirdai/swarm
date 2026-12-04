@@ -600,7 +600,7 @@ jobs:
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$tag" "$release_sha" -m "Codecast CLI $RELEASE_VERSION"
+            git tag -a "$tag" "$release_sha" -m "Swarm CLI $RELEASE_VERSION"
           fi
 
           if [[ "$created_commit" == true ]]; then

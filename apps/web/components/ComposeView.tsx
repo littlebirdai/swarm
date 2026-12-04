@@ -59,8 +59,8 @@ const draftContentFor = (id: string | null) => {
  * empty conversation shows — so there is one component, not a parallel form.
  * Sending routes through onSubmitWithIntent:
  *   - Enter      → fire-and-forget: start the session, hide the popup, never
- *                  bring Codecast to the front.
- *   - Cmd+Enter  → send & open: start the session and switch into Codecast on
+ *                  bring Swarm to the front.
+ *   - Cmd+Enter  → send & open: start the session and switch into Swarm on
  *                  the new conversation.
  *
  * Lifecycle (one contract, two hosts): opening seeds a DEFERRED local stub — no
@@ -635,7 +635,7 @@ export function ComposeView({
           else bridge("paletteHide")?.();
           return;
         }
-        // Cmd+Enter → send & open: hide the popup now, then switch Codecast onto
+        // Cmd+Enter → send & open: hide the popup now, then switch Swarm onto
         // the new conversation once its real id resolves.
         bridge("paletteHide")?.();
         if (projectKey) {

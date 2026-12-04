@@ -1,4 +1,4 @@
-Most tools let an agent change your code. Codecast also lets an agent change the tool. A mod adds panes, palette commands, sidebar sections, whole new kinds of objects (`bug-14`, `inc-3`) and blocks that draw richly wherever markdown renders. You ask for a dashboard, a tracker or a control in the conversation, the agent builds it as a mod, and you watch the running pane redraw in the thread each time it pushes a change.
+Most tools let an agent change your code. Swarm also lets an agent change the tool. A mod adds panes, palette commands, sidebar sections, whole new kinds of objects (`bug-14`, `inc-3`) and blocks that draw richly wherever markdown renders. You ask for a dashboard, a tracker or a control in the conversation, the agent builds it as a mod, and you watch the running pane redraw in the thread each time it pushes a change.
 
 ## What a mod adds to the app
 
@@ -11,9 +11,9 @@ Most tools let an agent change your code. Codecast also lets an agent change the
 | Object kinds     | A board, a page per object, and pills      | New first-class objects with their own numbering, statuses and typed fields.                                                                                   |
 | A local half     | Your own machines                          | Code that can read files and processes on a machine you approved, feeding values to the panes.                                                                 |
 
-Mods are drawn with codecast's own cards, tables, stats, charts, tabs and pills, so a mod looks native rather than embedded. They read your sessions, tasks, plans and pull requests from the app's local store, so a pane fills instantly and updates as sessions move.
+Mods are drawn with swarm's own cards, tables, stats, charts, tabs and pills, so a mod looks native rather than embedded. They read your sessions, tasks, plans and pull requests from the app's local store, so a pane fills instantly and updates as sessions move.
 
-![The Fleet Pulse mod open as a pane in codecast: four stat tiles (working, needs you, done, parked) over a table of sessions waiting on the viewer](/blog/field-manual/mods-pane.webp 'Fleet Pulse, a small mod, running as a tab inside the app. The tiles and the "Waiting on you" table read straight from the local store, so they update as sessions move.')
+![The Fleet Pulse mod open as a pane in swarm: four stat tiles (working, needs you, done, parked) over a table of sessions waiting on the viewer](/blog/field-manual/mods-pane.webp 'Fleet Pulse, a small mod, running as a tab inside the app. The tiles and the "Waiting on you" table read straight from the local store, so they update as sessions move.')
 
 ## Building one in the thread
 
@@ -21,7 +21,7 @@ You describe what you want; the agent writes the mod and pushes it. A link to a 
 
 When something breaks, it breaks small. A pane that fails to draw shows a red box in its own spot with **Try again**, and if a redraw fails the last good drawing stays on screen with a one-line note under it; the conversation and sidebar around it are untouched. The agent reads the same errors you see under **Logs**, so "it threw on an empty list" is usually fixed before you mention it. When the mod is right, the agent publishes it as a numbered version.
 
-The **Mods** page lists everything you and your agents added: each card says whether it is running, off or failed, what it adds (panes, commands, blocks) and what it may touch ("reads sessions", "writes tasks"), with an on/off switch, its logs and an **Open** button. A workspace with no mods yet offers **Ask an agent** as the way in. (Agents, and anyone who prefers a terminal, can also start from a working scaffold with `cast mod new`.)
+The **Mods** page lists everything you and your agents added: each card says whether it is running, off or failed, what it adds (panes, commands, blocks) and what it may touch ("reads sessions", "writes tasks"), with an on/off switch, its logs and an **Open** button. A workspace with no mods yet offers **Ask an agent** as the way in. (Agents, and anyone who prefers a terminal, can also start from a working scaffold with `swarm mod new`.)
 
 ## Mods teach agents new nouns
 
@@ -35,4 +35,4 @@ A mod's interface runs in a locked-down sandbox: no access to the page around it
 
 A teammate's mod appears under **Shared by your team** and runs for you only after you press **Install**, at the grants shown on its card. If its author later widens what it may read, write or fetch, it stops and the button reads **Grants changed: review** until you install it again. A local half runs only on a machine where a person approved that exact version of its code, by typing the mod's name in a terminal there; agents are told they cannot approve their own.
 
-> **Why it matters.** The team's workflow stops being limited to the views codecast ships. If a team tracks incidents, an agent builds the incident desk in an afternoon, and from then on every agent knows the noun, files the object, and renders the block. Live redraws in the thread make building one a conversation instead of a deploy.
+> **Why it matters.** The team's workflow stops being limited to the views swarm ships. If a team tracks incidents, an agent builds the incident desk in an afternoon, and from then on every agent knows the noun, files the object, and renders the block. Live redraws in the thread make building one a conversation instead of a deploy.

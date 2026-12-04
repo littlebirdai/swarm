@@ -61,7 +61,7 @@ export function AccountPoolPill({
           points: [
             "Teammates' sessions spend this account's windows. Settings › Account pool shows who spent what.",
             "Each of their machines gets a sealed copy of its setup-token. Anyone with a shell on one can copy the token while it is valid.",
-            "Take it back with one press: codecast's copies are deleted and sessions move off it within a minute.",
+            "Take it back with one press: swarm's copies are deleted and sessions move off it within a minute.",
           ],
           confirmLabel: (t) => `Share with ${t.name}`,
         }}

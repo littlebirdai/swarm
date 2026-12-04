@@ -579,7 +579,7 @@ type OrgServerVerbs<R> = {
     }[],
     deviceId?: string,
   ) => R;
-  /** Whether Codecast may learn from the workspace's template roles (H12): orgTemplateLearning.setLearning. */
+  /** Whether Swarm may learn from the workspace's template roles (H12): orgTemplateLearning.setLearning. */
   setOrgTemplateLearning: (teamId: string | undefined, enabled: boolean) => R;
 };
 

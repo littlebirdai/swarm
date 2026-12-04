@@ -1,7 +1,7 @@
 // How a pull request is named, in one place.
 //
 // People write a pull request four ways: a bare number, an owner and name with
-// a number, a GitHub pull request URL, and a codecast PR page URL. The CLI
+// a number, a GitHub pull request URL, and a swarm PR page URL. The CLI
 // parses what a person typed, the Convex resolver parses what the CLI forwards,
 // and the web builds the same links. Without one parser each of the three
 // invents its own idea of what "owner/repo#12" means, and they drift.
@@ -79,7 +79,7 @@ export function parsePrRef(raw: string | null | undefined): ParsedPrRef | null {
   );
   if (github) return ref(`${github[1]}/${github[2]}`, Number(github[3]));
 
-  // A codecast PR page: https://swarm.littlebird.ai/pr/owner/name/12
+  // A swarm PR page: https://swarm.littlebird.ai/pr/owner/name/12
   const codecast = text.match(new RegExp(`/pr/(${NAME})/(${NAME})/(\\d+)`));
   if (codecast)
     return ref(`${codecast[1]}/${codecast[2]}`, Number(codecast[3]));
@@ -116,12 +116,12 @@ export function extractRepoFromRemoteUrl(
   return match ? normalizeRepository(`${match[1]}/${match[2]}`) : null;
 }
 
-/** The path of the codecast page for a pull request. */
+/** The path of the swarm page for a pull request. */
 export function swarmPrPath(repository: string, number: number): string {
   return `/pr/${repository}/${number}`;
 }
 
-/** The full codecast page URL for a pull request. */
+/** The full swarm page URL for a pull request. */
 export function swarmPrUrl(
   repository: string,
   number: number,

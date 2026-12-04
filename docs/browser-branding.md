@@ -8,13 +8,13 @@ The app keeps Google's signed executable, frameworks, bundle identifier and inte
 
 The CLI embeds the artwork and a universal macOS helper compiled during the release build. The helper is signed with the CLI's Developer ID identity; users need neither Xcode nor Swift. A source checkout without a compiled helper uses ordinary Chrome.
 
-Copies live under `~/.codecast/browser/applications`, or the corresponding directory under `CODECAST_DIR`. Preparation uses a process lock, macOS clone copying and an atomic directory rename. A Chrome version or artwork revision change creates a new copy. Active older copies remain until a later preparation finds they have exited. Interrupted copies are removed under the lock.
+Copies live under `~/.swarm/browser/applications`, or the corresponding directory under `SWARM_DIR`. Preparation uses a process lock, macOS clone copying and an atomic directory rename. A Chrome version or artwork revision change creates a new copy. Active older copies remain until a later preparation finds they have exited. Interrupted copies are removed under the lock.
 
 The copied application passes full code signature validation and macOS launch assessment before use. Preparation or assessment failure falls back to installed Chrome with an explanation. Cast does not disable Gatekeeper, remove quarantine or change Google's signed resources.
 
 Launches of the branded copy disable Chrome's updater scheduler; the installed Chrome remains responsible for updates. Cast registers the original application after its copy to preserve normal Chrome routing. Existing agent sessions continue running until their usual restart.
 
-Headless launches, explicit `CODECAST_CHROMIUM` overrides, other Chrome channels, Linux and Windows keep their existing appearance and launch behavior.
+Headless launches, explicit `SWARM_CHROMIUM` overrides, other Chrome channels, Linux and Windows keep their existing appearance and launch behavior.
 
 ## Verification
 
@@ -23,7 +23,7 @@ The release workflow runs native installer tests and the compiled CLI browser te
 ```bash
 cd apps/cli
 bun test src/browser/appIdentity.test.ts src/browser/appIdentity.native.test.ts --timeout 30000
-bun scripts/test-browser-branding.ts ../web/binaries/codecast-darwin-arm64
+bun scripts/test-browser-branding.ts ../web/binaries/swarm-darwin-arm64
 ```
 
 The native tests cover reuse, version and icon refresh, concurrent preparation, interrupted installation, failed preparation and preserving active copies. The end-to-end test uses an isolated profile, checks the actual running executable and signatures, opens a local page, captures a screenshot, and verifies cookies and local storage survive a restart. It prints the temporary evidence directory and closes its browser afterward.

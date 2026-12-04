@@ -58,7 +58,7 @@ export function VaultScopeLine({
   home?: string;
   presence: VaultPresence;
   team: VaultTeamScope;
-  /** The codecast doc mirroring the open file, when there is one. The other half
+  /** The swarm doc mirroring the open file, when there is one. The other half
    *  of the answer to "where did I write that?" */
   docTwin?: { _id: string; title: string } | null;
 }) {

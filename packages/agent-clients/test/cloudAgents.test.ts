@@ -199,7 +199,7 @@ describe("cloud agent providers", () => {
     ).toBeNull();
   });
 
-  test("a sign-in codecast only reads has expired once its expiry is past; one with none never has", () => {
+  test("a sign-in swarm only reads has expired once its expiry is past; one with none never has", () => {
     expect(signInExpired(1_000, 1_000)).toBe(true);
     expect(signInExpired(1_001, 1_000)).toBe(false);
     expect(signInExpired(undefined, 1_000)).toBe(false);
@@ -387,7 +387,7 @@ describe("cloud agent lane problems: a provider that changed, a limit", () => {
       "Codex Cloud lets this account in",
     );
     expect(cloudAgentProblemInfo("changed")!.until(codex)).toBe(
-      "codecast can read Codex Cloud again",
+      "swarm can read Codex Cloud again",
     );
     expect(cloudAgentProblemInfo("changed")!.saysPaused).toBe(true);
     expect(cloudAgentProblemInfo("repo")!.heading).toBe("setup needed");

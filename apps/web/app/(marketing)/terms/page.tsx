@@ -21,8 +21,8 @@ export default function TermsPage() {
               1. Agreement to Terms
             </h2>
             <p className="text-stone-600 leading-relaxed">
-              By accessing or using Codecast (&quot;Service&quot;), you agree to
-              be bound by these Terms of Service (&quot;Terms&quot;). If you
+              By accessing or using Swarm (&quot;Service&quot;), you agree to be
+              bound by these Terms of Service (&quot;Terms&quot;). If you
               disagree with any part of these terms, you may not access the
               Service.
             </p>
@@ -33,8 +33,8 @@ export default function TermsPage() {
               2. Description of Service
             </h2>
             <p className="text-stone-600 leading-relaxed mb-4">
-              Codecast provides tools for synchronizing, managing, and sharing
-              AI coding conversations. The Service includes:
+              Swarm provides tools for synchronizing, managing, and sharing AI
+              coding conversations. The Service includes:
             </p>
             <ul className="list-disc pl-6 text-stone-600 space-y-2">
               <li>A command-line interface (CLI) for syncing conversations</li>
@@ -97,7 +97,7 @@ export default function TermsPage() {
               5. Your Content
             </h2>
             <p className="text-stone-600 leading-relaxed mb-4">
-              You retain all rights to the content you sync through Codecast. By
+              You retain all rights to the content you sync through Swarm. By
               using the Service, you grant us a limited license to:
             </p>
             <ul className="list-disc pl-6 text-stone-600 space-y-2">
@@ -134,10 +134,10 @@ export default function TermsPage() {
             </h2>
             <p className="text-stone-600 leading-relaxed">
               The Service and its original content (excluding content provided
-              by users), features, and functionality are owned by Codecast and
-              are protected by copyright, trademark, and other intellectual
-              property laws. The Codecast CLI and related tools are open source
-              under the MIT License.
+              by users), features, and functionality are owned by Swarm and are
+              protected by copyright, trademark, and other intellectual property
+              laws. The Swarm CLI and related tools are open source under the
+              MIT License.
             </p>
           </section>
 
@@ -203,10 +203,10 @@ export default function TermsPage() {
               12. Indemnification
             </h2>
             <p className="text-stone-600 leading-relaxed">
-              You agree to indemnify and hold harmless Codecast and its
-              officers, directors, employees, and agents from any claims,
-              damages, losses, or expenses arising from your use of the Service
-              or violation of these Terms.
+              You agree to indemnify and hold harmless Swarm and its officers,
+              directors, employees, and agents from any claims, damages, losses,
+              or expenses arising from your use of the Service or violation of
+              these Terms.
             </p>
           </section>
 

@@ -525,7 +525,7 @@ export class CloudAgentSetupError extends CloudAgentHoldError {
       adapter,
       "changed",
       cloudAgentChangedProblem(adapter.spec, deviceLabel()),
-      `waiting until codecast can read ${adapter.spec.label} again`,
+      `waiting until swarm can read ${adapter.spec.label} again`,
     );
     err.detail = detail;
     return err;

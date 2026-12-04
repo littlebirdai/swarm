@@ -291,17 +291,17 @@ export function Linked() {
 
       <div className="space-y-4">
         <LinkWay n="1" title="Sessions on the branch">
-          When GitHub reports the pull request opened, codecast links the
-          sessions that worked on its head branch, and picks the most recent one
-          in that repository as the shepherd candidate. The candidate does not
-          wake until you turn it on.
+          When GitHub reports the pull request opened, swarm links the sessions
+          that worked on its head branch, and picks the most recent one in that
+          repository as the shepherd candidate. The candidate does not wake
+          until you turn it on.
         </LinkWay>
         <LinkWay n="2" title="A trailer on every agent commit">
           A Claude Code hook adds <C>Codecast-Session: &lt;link&gt;</C> to each{" "}
           <C>git commit</C> an agent runs, only for sessions your team can see.
-          The trailer comes from the session itself, so codecast trusts it over
-          any link it infers. Off with <C>cast config session_trailer false</C>{" "}
-          or <C>git config codecast.sessionTrailer false</C>.
+          The trailer comes from the session itself, so swarm trusts it over any
+          link it infers. Off with <C>cast config session_trailer false</C> or{" "}
+          <C>git config codecast.sessionTrailer false</C>.
         </LinkWay>
         <LinkWay n="3" title="Task ids in the text">
           A task id like <C>{TASK.id}</C> in the title, the body or the branch
@@ -881,7 +881,7 @@ export function Tour() {
         style={{ color: SOL.base00 }}
       >
         Every verb takes the same reference: a number, <C>owner/repo#123</C>, a
-        GitHub or codecast URL, or nothing. Nothing means the pull request this
+        GitHub or swarm URL, or nothing. Nothing means the pull request this
         session is bound to, and failing that the one for the branch you are
         standing on. Every read takes <C>--json</C>.
       </p>

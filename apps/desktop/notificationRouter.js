@@ -4,7 +4,7 @@
 //
 // The routing itself is @platform/desktop's now. Its default route table IS
 // this one (the package was lifted from this file), so `areas` and
-// `entityQueryParams` are left alone; what codecast adds on top is the people
+// `entityQueryParams` are left alone; what swarm adds on top is the people
 // window, which the package knows nothing about and takes as two hooks.
 //
 // Window descriptors main.js supplies:
@@ -16,7 +16,7 @@
 //             carries the roster, the call and walkie pumps and their sounds.
 //
 // Exports areaOf, classifyRoute, sameEntity, scoreWindow, pickWindow,
-// chooseLeader and RecentKeys unchanged, plus BannerGate — codecast's own
+// chooseLeader and RecentKeys unchanged, plus BannerGate — swarm's own
 // decision about WHETHER a banner goes up at all (see the block below it).
 
 const { createNotificationRouter } =

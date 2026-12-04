@@ -5,7 +5,7 @@
  * `swarm plan show` prints the same material for a human with an agent watching
  * the terminal. Both used to interpolate the goal, the plan doc, every comment
  * and every task title straight into stdout. Plan prose is written inside
- * codecast, so it is less hostile than an imported issue body, but a plan
+ * swarm, so it is less hostile than an imported issue body, but a plan
  * lists tasks whose titles arrive from GitHub or Linear through issueSync, and
  * a raw escape or bidi character in any of those repaints the terminal the
  * agent is reading.

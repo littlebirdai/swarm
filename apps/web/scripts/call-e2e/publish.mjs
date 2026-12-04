@@ -17,7 +17,7 @@
 //                          wants.
 //
 //   identity (pick one; default identity call-e2e:<random>):
-//   --member <userId>      join as that codecast user (identity = the user id,
+//   --member <userId>      join as that swarm user (identity = the user id,
 //                          exactly what calls.mintAccessToken signs)
 //   --guest[=<guestId>]    join as an outside guest (identity guest:<guestId>,
 //                          a fresh random id when no id is given)

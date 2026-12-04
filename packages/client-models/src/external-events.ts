@@ -1,5 +1,5 @@
-// One shape for every event that happened OUTSIDE codecast and belongs inside
-// a codecast timeline: a git push, a check result, a review, a GitHub issue
+// One shape for every event that happened OUTSIDE swarm and belongs inside
+// a swarm timeline: a git push, a check result, a review, a GitHub issue
 // move, a Linear issue move.
 //
 // The point of the shape is that a single row component can render all of
@@ -8,7 +8,7 @@
 // ExternalEventRow. Nothing else about the surface has to know what a check
 // run is.
 //
-// `refs` names the codecast and code objects the event belongs to. The row
+// `refs` names the swarm and code objects the event belongs to. The row
 // turns each one into a pill that opens it. A source adds a ref by filling a
 // field; it never has to touch the row component.
 import { repoBlobHref } from "./repo-view";

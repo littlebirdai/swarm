@@ -77,7 +77,7 @@ export function LocalDaemonUnreachable({
       title: "Can't reach the local daemon",
       body: (
         <>
-          {what} are read straight from this machine, which needs the codecast
+          {what} are read straight from this machine, which needs the swarm
           daemon running. Start it with{" "}
           <code className="text-sol-text">swarm daemon</code> or check{" "}
           <code className="text-sol-text">swarm doctor</code>. If it IS running,
@@ -122,12 +122,12 @@ export function LocalDaemonUnreachable({
       ),
     },
     "no-checkout": {
-      title: "No codecast checkout has run ./evals on this machine",
+      title: "No swarm checkout has run ./evals on this machine",
       body: (
         <>
           {what} live on the laptop that ran them, read off its disk by the eval
           tool in that checkout. Run{" "}
-          <code className="text-sol-text">./evals</code> once from your codecast
+          <code className="text-sol-text">./evals</code> once from your swarm
           checkout here, or open this page on the machine that ran them.
         </>
       ),

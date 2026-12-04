@@ -572,7 +572,7 @@ describe("kill switch: a changed API pauses the lane, and a check that passes re
     const problem = watcher.setupProblem!;
     expect(problem.kind).toBe("changed");
     expect(problem.message).toMatch(
-      /^Codex Cloud changed in a way codecast can't read yet\. Syncing on .+ is paused and checks again every 5 minutes; the message retries on its own\.$/,
+      /^Codex Cloud changed in a way swarm can't read yet\. Syncing on .+ is paused and checks again every 5 minutes; the message retries on its own\.$/,
     );
     // Where it broke is the log's, not the card's.
     expect(problem.detail).toBe(
@@ -990,12 +990,12 @@ describe("kill switch: a changed API pauses the lane, and a check that passes re
     const err = await thrown(reg.deliver("conv-1", "next step"));
     expect(err).toBeInstanceOf(CloudAgentSetupError);
     expect(err.holdReason).toBe(
-      "waiting until codecast can read Codex Cloud again",
+      "waiting until swarm can read Codex Cloud again",
     );
     expect(calls.length).toBe(before);
     expect(lines).toHaveLength(1);
     expect(lines[0].content).toStartWith(
-      `${CLIENT_ERROR_BANNER_PREFIX} Codex Cloud changed in a way codecast can't read yet`,
+      `${CLIENT_ERROR_BANNER_PREFIX} Codex Cloud changed in a way swarm can't read yet`,
     );
     // The card's id says which card it is: the web reads its kind there, never in its words.
     expect(cloudAgentCardOf(CODEX, lines[0].key, lines[0].content)).toEqual({

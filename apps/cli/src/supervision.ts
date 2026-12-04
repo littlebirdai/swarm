@@ -97,7 +97,7 @@ fi
 # A watchdog bootstrapped from inside a Claude Code session would hand that
 # session's markers to every daemon it revives (agentEnv.ts).
 ${AGENT_ENV_UNSET_SH}
-${loginPath}# Codecast daemon launcher. The LaunchAgent runs this via /bin/sh so the login
+${loginPath}# Swarm daemon launcher. The LaunchAgent runs this via /bin/sh so the login
 # item's identity stays stable across binary self-updates (see supervision.ts).
 exec ${opts.daemonCommand}
 `;

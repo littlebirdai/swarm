@@ -20,7 +20,7 @@ const REPO = `# .swarm/line.toml: the line profile.
 # \`swarm line profile\` prints the resolved profile.
 
 [line]
-project = "Codecast: Product"        # default project for signals filed here
+project = "Swarm: Product"        # default project for signals filed here
 principles = ["docs/line/principles.md"]  # the shared set is always read too
 prompting = "docs/prompting.md"
 size_budget = 400                    # changed lines before a run returns to plan

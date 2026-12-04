@@ -239,7 +239,7 @@ function rowOf(
   };
 }
 
-/** The source key of the row codecast's own judges gather under: each files as `judge:<name>`, one source apiece. */
+/** The source key of the row swarm's own judges gather under: each files as `judge:<name>`, one source apiece. */
 export const JUDGES_GROUP = "judge:*";
 const isGroup = (source: string) => source.endsWith(":*");
 /** Whether a finding's (or a problem's) source is one a row holds: its own, or for a group row any source it gathers. */
@@ -331,7 +331,7 @@ export function buildSources(input: SourcesInput): SourceRow[] {
     }
     rows.push(row);
   }
-  // Codecast's own judges file one source apiece ("judge:call", "judge:comms"): two or more read as one "Judges" row
+  // Swarm's own judges file one source apiece ("judge:call", "judge:comms"): two or more read as one "Judges" row
   // with a judge under it each, the way a product's judges sit under their source, never as look-alike sources.
   const judges = rows.filter((r) =>
     r.source.toLowerCase().startsWith("judge:"),
@@ -349,7 +349,7 @@ export function buildSources(input: SourcesInput): SourceRow[] {
       input,
       graphOfTask,
     );
-    group.name = "Codecast judges";
+    group.name = "Swarm judges";
     group.undeclared = judges.every((r) => r.undeclared);
     group.children = judges.map((r) => ({ ...r, children: [] })).sort(byBusy);
     return [...rows.filter((r) => !judges.includes(r)), group].sort(byBusy);
@@ -555,7 +555,7 @@ export type FindingMark = { run_id: string; verdict: string };
 
 /** One finder as the Find table lists it: findings in the window, how many reached a problem, and for a judge how
  *  often people marked it wrong. `wrong` is null for a finder whose findings cannot be marked (not a judge). */
-/** `name`: the finder's one name (`SourceRow.name`): a judge with its product ("AgentWatch comms judge", "Codecast comms judge"). */
+/** `name`: the finder's one name (`SourceRow.name`): a judge with its product ("AgentWatch comms judge", "Swarm comms judge"). */
 /** `filesHere`: a judge of another product's line, listed on this one only because it files problems here. */
 export type FinderRow = {
   row: SourceRow;
@@ -570,7 +570,7 @@ export type FinderRow = {
   firstUnfiled: string | null;
 };
 
-/** The line a judge belongs to: its product's (codecast's own judges are Codecast's line, "agentwatch/comms" is
+/** The line a judge belongs to: its product's (codecast's own judges are Swarm's line, "agentwatch/comms" is
  *  AgentWatch's), whichever line its findings are filed into. Null for a finder that is no judge, or a judge of no
  *  product with a line of its own. */
 export function judgeLine(source: string, judged: boolean): string | null {

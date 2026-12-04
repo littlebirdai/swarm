@@ -256,8 +256,8 @@ export function CommentFlow() {
         foot={
           <>
             The comment remembers the passage it was left on and the version it
-            was read at. A teammate signed in to codecast comments as
-            themselves; anyone else types a name.
+            was read at. A teammate signed in to swarm comments as themselves;
+            anyone else types a name.
           </>
         }
       >

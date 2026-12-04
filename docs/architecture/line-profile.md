@@ -10,7 +10,7 @@ LP1 onward.
 
 ## LP1. What belongs to a project
 
-A project (a codecast `projects` row) is where a problem lives: its goals, its
+A project (a swarm `projects` row) is where a problem lives: its goals, its
 expectations, and the person who answers its cards (the-line-model.md LM1).
 Sources and flows are the team's.
 
@@ -21,10 +21,10 @@ Sources and flows are the team's.
   Fingerprint attach looks across the workspace: an open cause holding the
   key takes the signal wherever it sits, and a signal filed for another
   project records that project in `filed_for_project_id` (the-line-end-to-end.md LE4).
-- `cast signal add` takes `--project <ref>` when the filer knows it. Without
+- `swarm signal add` takes `--project <ref>` when the filer knows it. Without
   one, placement follows the order above; the repo profile's `[line] project`
   is the last default, for signals nothing else places.
-- `cast goals --project <ref>` renders that project's charter and the
+- `swarm goals --project <ref>` renders that project's charter and the
   initiatives that carry it. The ground node passes the problem's project.
 - `/line` lists every project's problems with a project filter. Flows are
   listed across all projects.
@@ -34,8 +34,8 @@ Sources and flows are the team's.
 
 ## LP2. The profile file
 
-A repo declares its line in `.codecast/line.toml`, tracked the way
-`.codecast/check.toml` is. One file may hold several projects when one repo
+A repo declares its line in `.swarm/line.toml`, tracked the way
+`.swarm/check.toml` is. One file may hold several projects when one repo
 serves several.
 
 ```toml
@@ -43,10 +43,10 @@ serves several.
 team = "Union"                       # workspace for writes from this repo
 project = "Agent Quality"            # default project for signals filed here
 principles = ["outreach/docs/line/principles.md"]
-prompting = "outreach/docs/line/prompting.md"   # omitted: codecast's standard
+prompting = "outreach/docs/line/prompting.md"   # omitted: swarm's standard
 size_budget = 400                    # changed lines before a run returns to plan
 watch_days = 7
-ci_paths = ["scripts/ci/**"]         # beyond .github/** and .codecast/**, what decides what CI runs; read from the base, a change touching one goes to a person
+ci_paths = ["scripts/ci/**"]         # beyond .github/** and .swarm/**, what decides what CI runs; read from the base, a change touching one goes to a person
 
 [line.commands]                      # run from the run's worktree; $vars expand
 check = "cast check && cd outreach/backend && bun run test:touched"
@@ -83,20 +83,20 @@ runs = "backend job captureInvariantSnapshots"
 project = "Infrastructure"
 ```
 
-`cast line profile [--json]` prints the resolved profile for the current
+`swarm line profile [--json]` prints the resolved profile for the current
 directory. The runner loads it once per run, from the run's project directory,
 and exposes every value as a variable (`$line.commands.check`,
 `$line.principles`, `$line.prompting`, `$line.size_budget`,
 `$line.watch_days`), so the shipped template names no repository path and no
-tool of codecast's own; a malformed profile stops the run. A command runs from
+tool of swarm's own; a malformed profile stops the run. A command runs from
 the run's worktree in its own shell, with `task_id`, `branch`,
 `default_branch`, `run_dir`, `run_id`, `project_path` and `worktree` in its
 environment (`LINE_COMMAND_VARS`), which is how `$run_dir` in a command
 expands. `$run_dir` is the run's files directory, inside the repository's git
 directory (`<git common dir>/cast-line/line-<task>`), the same for every
 station and never committed.
-A repo without a profile gets the defaults: `cast ws check`, no prove or eval
-command (the stations pass with a note saying so), codecast's prompting
+A repo without a profile gets the defaults: `swarm ws check`, no prove or eval
+command (the stations pass with a note saying so), swarm's prompting
 standard, and the shared principles with no project file.
 
 ## LP3. Finders are declared
@@ -142,7 +142,7 @@ a declaration.
   `cost_usd`, plus `gates_failed`. It does no statistics. The shape is
   `EvalRepsFile` in `packages/line/src/evalResult.ts`; a crashed rep
   carries `error` and counts as no verdict.
-- `cast line eval-result --reps $run_dir/reps.json --out eval-result.json`
+- `swarm line eval-result --reps $run_dir/reps.json --out eval-result.json`
   turns reps into the `EvalResult` the card reads: separation by the one
   Mann-Whitney implementation (`platform/packages/evals/src/analysis/stats.ts`), flips, proven
   freezes, the verdict. Its exit code is the eval station's. A failed suite
@@ -165,18 +165,18 @@ a declaration.
   station runs Ship (docs/architecture/ship.md), which opens the pull request
   and merges in either of two cases: the profile sets `[line.merge] auto`, or
   the role that owns the line holds a merge grant (`org_roles.line_merge` with
-  its merge authority, the-line.md L12). A grant merges through `cast line
+  its merge authority, the-line.md L12). A grant merges through `swarm line
 merge`, so it counts against the role's daily limit.
 
 ## LP5. Principles and prompting per project
 
-Principles are split three ways. The shared set ships with codecast
+Principles are split three ways. The shared set ships with swarm
 (`docs/principles.md`, the ones the evidence shows in more than one project,
 in project-neutral language). A project's own set lives in its repo at the
-path its profile names: codecast's is `docs/line/principles.md` (`CC-` ids),
+path its profile names: swarm's is `docs/line/principles.md` (`CC-` ids),
 Union's `outreach/docs/line/principles.md` (`UN-` ids). A project file holds
 what is true only there and the concrete form a shared principle takes in
-that project. Every reader takes both, shared first: `cast goals` reads the
+that project. Every reader takes both, shared first: `swarm goals` reads the
 shared set from the copy built into the CLI and the profile's files from the
 repo, and the plan, implement and review nodes receive the shared set's
 public link with the profile's paths (`$line.principles`). Reviews cite ids.
@@ -205,7 +205,7 @@ is a signal.
 
 ## LP7. Shipping a default
 
-The default line that ships with codecast is an org template: one role that
+The default line that ships with swarm is an org template: one role that
 owns a project's line, routines that are its finders, the shipped `line`
 workflow, and the shared principles. A project's profile overrides any
 default.
@@ -214,7 +214,7 @@ The release lives in this repository at `apps/cli/org-templates/line/`
 and installs like any other (org-templates.md):
 
 ```sh
-cast org template install apps/cli/org-templates/line --instance <name> \
+swarm org template install apps/cli/org-templates/line --instance <name> \
   --project <exact-project-id> --team <team-id> --dir <checkout>
 ```
 
@@ -248,9 +248,9 @@ cast org template install apps/cli/org-templates/line --instance <name> \
   cursor (decisions, tasks, calls, chat) and proposes changes to the
   project's expectations, each quoting its source (the-line-model.md LM5).
 - **The starter profile.** The role's one setup item reads the repository's
-  `.codecast/line.toml`. When there is none it shows the person the output of
-  `cast line profile --starter --project <name>` (the defaults of LP2 written
+  `.swarm/line.toml`. When there is none it shows the person the output of
+  `swarm line profile --starter --project <name>` (the defaults of LP2 written
   out, the project filled in, optional commands and a finder as comments) and
   writes it with `--write` only on their yes; `--write` refuses when a profile
-  exists. Then `cast line profile --publish` declares the finders and the role
+  exists. Then `swarm line profile --publish` declares the finders and the role
   records `profile`, which unlocks `finder-health`.

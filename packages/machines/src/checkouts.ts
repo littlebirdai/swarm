@@ -20,7 +20,7 @@ export const CHECKOUT_IDLE_MS = 30 * 60_000;
 
 /** One session's uncommitted edits in the checkout: the files it wrote last. */
 export type CheckoutSession = {
-  /** The codecast conversation, when the transcript is synced; null for one the daemon only reads locally. */
+  /** The swarm conversation, when the transcript is synced; null for one the daemon only reads locally. */
   conversation_id: string | null;
   /** The agent's own session id (claude, codex). */
   session_id: string;

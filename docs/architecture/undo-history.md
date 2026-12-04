@@ -11,7 +11,7 @@ The engine undo stack (`~/src/platform/packages/engine/src/undoStack.ts`):
 - Pushing a new entry clears the redo stack.
 - Nothing can subscribe to it.
 
-Codecast installs sonner as its notifier (`apps/web/store/undoStack.ts`). The hand-written undos live in `apps/web/store/undoActions.ts`. Every one of them writes its local half with raw `useInboxStore.setState`. That bypasses `wrapAction` (`middleware.ts` ~1236), which is where pending locks, the view guard, IDB write-through, the replication tee and the outbox live, so each undo has to rebuild those by hand.
+Swarm installs sonner as its notifier (`apps/web/store/undoStack.ts`). The hand-written undos live in `apps/web/store/undoActions.ts`. Every one of them writes its local half with raw `useInboxStore.setState`. That bypasses `wrapAction` (`middleware.ts` ~1236), which is where pending locks, the view guard, IDB write-through, the replication tee and the outbox live, so each undo has to rebuild those by hand.
 
 Verified defects the design must remove:
 
@@ -49,7 +49,7 @@ Verified defects the design must remove:
 
 ## 3. Engine API (`@platform/engine`)
 
-The canonical source is `~/src/platform/packages/engine/src`. Codecast holds a generated mirror, refreshed only by `scripts/vendor-platform.sh`. Commit `platform/vendor-manifest.txt` together with the mirror.
+The canonical source is `~/src/platform/packages/engine/src`. Swarm holds a generated mirror, refreshed only by `scripts/vendor-platform.sh`. Commit `platform/vendor-manifest.txt` together with the mirror.
 
 ### 3.1 Config (`types.ts`, beside `viewGuard`)
 
@@ -88,7 +88,7 @@ export type UndoWriter = {
 // PlatformConfig
 undo?: {
   specs: Record<string, UndoSpec>;
-  replayAction: string;                        // codecast: "applyUndoPatches"
+  replayAction: string;                        // swarm: "applyUndoPatches"
   writers?: Record<string, UndoWriter>;        // store keys off the patch rail
   stampFields?: ReadonlySet<string>;           // "updated_at": restamped Date.now(), never compared
   serverAssignedFields?: ReadonlySet<string>;  // "created_at": the echo of an add carries the server's own value
@@ -210,7 +210,7 @@ The notifier gains `onHistoryStep?(kind: "undo" | "redo", steps: number, entry)`
 ### 3.5 Undo replay
 
 1. **Guard.** Run the rule from section 2 over the protected cells, grouped by row. `stampFields` are never compared. On a field in `PlatformConfig.optionalClearFields`, null and absent are the same value, as they are to the lock layer's echo check: the server's echo of a clear leaves the field out. A row that is gone counts as a conflict, unless the cell is a row add, which counts as already undone. A row add whose row is still there is taken back only while every field the forward wrote still holds its value (stamps, `_` system fields and `serverAssignedFields` aside, so a bookmark's echo with the server's own `created_at` stays undoable); otherwise it is a conflict. A mirror cell that holds neither its after nor its before value is left alone and recorded as a mirror conflict; a mirror-only entry whose cells all conflict is a conflict. Inside a group, a child whose rows all already hold their before values counts as undone, not as changed since. If no row applies, mark the entry `conflict`, notify "Can't undo <label>: changed since", remove it from the stack, and stop. The next keypress continues with the older entries.
-2. **Prepare.** Call `beforeReplay(entry, "undo")`. Codecast uses it to call `declareViewNav("undo")`.
+2. **Prepare.** Call `beforeReplay(entry, "undo")`. Swarm uses it to call `declareViewNav("undo")`.
 3. **Plan the passes.**
    - If the spec has `inverse`, use its invocations. The first one carries the overlay for every applicable cell. After a partial guard, or when a mirror cell changed since, the inverse is asked again with the skipped rows' cells and the conflicting mirror cells taken out of `ctx.changes`, so an inverse must derive its invocations from the changed cells. Otherwise it would send a teammate's later change back to its prior value on the server while the local row keeps the teammate's value. If an invocation still names a skipped row, the undo is refused as a conflict: sending it would overwrite that row's later change on the server.
    - Otherwise, the cells on keys with a writer are grouped per row into that writer's invocations, each carrying its row's overlay. All other cells (patch rail and mirror) go into one `replayAction` pass with args `[]`.
@@ -235,15 +235,15 @@ The notifier gains `onHistoryStep?(kind: "undo" | "redo", steps: number, entry)`
 
 - **Refusal.** Every capture stores its outbox id. When `releaseRefusedLocks` or `applyReceiptRejection` rolls an action back, the engine marks the entry that names that outbox id `refused` and removes it from both stacks. If an undo's own dispatch is refused, its locks roll back through the same path, and the entry returns to the undo stack.
 - **Refusal order.** A refusal's rebase never depends on when it arrives. Each replay keeps the cells it sent (`replaySent`: the value written over the value it replaced), and a refused replay rebases from that snapshot, never from the entry's cells, which other refusals may have moved since. A refused forward write under an entry already undone with its replay out does not rewrite that entry: the replay carried the old value, so the move waits beside it (`replayDeferred`) and applies only if the replay is refused. The walk's later steps count by whether their replay went out, a step whose forward was refused since included. An undo replay whose every cell a later step of the walk wrote over leaves its entry undone until one of those steps' replays is refused too. A step of an entry (undo replay, partial redo, re-invoke redo) starts through `beginStep` in `undo.ts`, which keeps the replay it overtakes findable (`supersededReplay`): when that step is refused and its rollback steps back past the overtaken replay's dropped send, neither landed, and the entry goes back to the stack its value is on. A group's child does the same, rejoining its group if a refusal took it out, with its owner on the stack its status needs. Rebases deferred beside a replay outlive every later step (`lapsedDeferred`, by the replay's ids): a re-invoke records the replay's value as its before, so whenever that replay is refused, the moves reach the entry's cells. A refused forward is judged against the entry's later steps: under a redo replay that re-sends the after values it waits beside that replay (`forwardRefused`), and a forward a re-invoke replaced (`priorOutboxIds`) is judged when that redo settles; if the redo is refused too, nothing of the entry landed and it stays refused. A coalesced run that ended where it began leaves the history while its calls are on the wire, and every rebase that walks the entries recorded after one reaches it at the place it would come back to (`withVanished`): a run whose start moved that way is a change again and returns at once. Tests: "refusals rebase the same in either arrival order", "an undo replay overtaken by a redo" (and its group form), "a vanished run takes the rebases of the history", "a refused forward under the entry's later steps", and the randomized "refusal fuzz" (`UNDO_FUZZ=<seeds>`, `UNDO_FUZZ_LEN=<n>` for longer runs; its ops include coalesced calls, `undoEntry` and `redoTo`) in `undo.test.ts`.
-- **Stub ids.** Wherever `rekeyExtra` and `rekeyPending` run (`syncEngine.ts` ~214), the engine also rewrites `id` in live entries' cells and objects, and any field value that names the stub. Codecast's own syncTable and `resolveSessionId` rekey through `rekeyId`, which calls `rekeyUndoIds`. A coalesced entry's run (the origin cells and each merged call's cells and args, kept beside the entry) is rekeyed with it, so a call under the server id merges into the same cells and a refusal rebuilds the entry under the server id.
+- **Stub ids.** Wherever `rekeyExtra` and `rekeyPending` run (`syncEngine.ts` ~214), the engine also rewrites `id` in live entries' cells and objects, and any field value that names the stub. Swarm's own syncTable and `resolveSessionId` rekey through `rekeyId`, which calls `rekeyUndoIds`. A coalesced entry's run (the origin cells and each merged call's cells and args, kept beside the entry) is rekeyed with it, so a call under the server id merges into the same cells and a refusal rebuilds the entry under the server id.
 - **Thin conversation rows** (`store/undo/thinConversation.ts`). A session never opened in this window has no `conversations` row, and an action that writes one (`toggleFavorite`, `patchConversation`, `switchProject`, `setPrivacy`, `setTeamVisibility`) creates a thin `{_id}` row to carry the write. The capture sees a whole-row add. No undoable action mints a conversation, so that row always stands for a server row: `UNDO_SPECS` (`store/undo/policy.ts`) wraps every spec's `spell` with `keepConversationRows`, which turns the add into one cell per field the action wrote and keeps the row. Deleting the row would plant a `conversations:<id>` exclude that nothing retires, so the conversation's meta could never sync in again, and it would discard meta that loaded between the gesture and its undo. The thin row says nothing about what a field held before; the inbox row does. `sessions` and `conversations` are two copies of one server row and the undo's patch merges their cells into one field, so each field cell takes the prior value of the `sessions` cell for the same row and field (unfavorite a favorited row, undo, and the server gets `is_favorite: true`, not a clear). A field the inbox row did not change is dropped. A field cell with no prior value on a row that already exists (a stub an earlier write left) takes the inbox row's prior value the same way. `toggleFavorite` adds its own `spell`: a row can be a favorite by the favorites list alone, so an `is_favorite` cell that went to false from nothing is restored to true. **A gesture whose prior values nothing knows is not recorded:** the same wrapper returns a null label when a conversations cell has no prior value, the row was never delivered by the server (no `_creationTime`), and there is no inbox row for it. That is the `/sessions` page acting on a row this window holds in neither store; an undo there could only send a clear, so taking back an unpin would unpin again. **The inbox row is the truth on a loaded row too.** The meta can lag: the server leaves a cleared stamp out of the meta and `syncRecord` merges field by field, so after a restore elsewhere the conversations copy kept the old `inbox_dismissed_at` while the inbox row showed it clear. A snooze writes the clear on both copies, only the stale one changed, and its undo sent the stale stamp to the server, which killed the session. So wherever the `sessions` row existed before the gesture, every conversations field cell takes the prior value of its `sessions` twin cell, and a cell with no twin whose written value the inbox row already showed is dropped. The meta feeder (`useConversationMessages`) also spells each inbox stamp the server left out of the whole doc as a clear (`withClearedInboxStamps`, `store/syncProtocol.ts`). Test: `undoThinConversation.test.ts`. The inverses of `switchProject`, `setPrivacy` and `setTeamVisibility` set the field back on the server instead of clearing it, so on a row whose meta is loaded without the field, a lock for an absent value would never meet its echo and would strip the field from the meta when it syncs. Their `spell` (`spellThinConversation`, `policies/work.ts`) uses the same `sessions` prior and drops the cell where the inbox row did not change. Test: `undoWorkInverses.test.ts`.
 - **Offline.** Outbox rows replay in `ts` order (`nextOutboxTimestamp`), so a forward write and its undo arrive in causal order.
 - **Order within a walk.** Two ⌘Z presses, `undoTo`, `redoTo` and a group step several entries that can write the same cell, and a live send that failed once retries after later sends went out. So the controller keeps, per cell (row id and field, or the whole row), the last send that wrote it: a forward capture, an undo replay pass or a redo. Every replay or re-invoke is ordered (`runAction`'s `after`) behind the entry's own sends and the last send of every cell it writes; a whole-row cell follows every field of its row. A send that is itself still held behind others counts as unsent, so a follower waits for it too and the order holds down the chain. Sends on other fields of the same row are not followed: a follower marks a first-attempt send it follows as overtaken, and that send is not retried. Test: "a walk of several steps reaches the server in order" in `undo.test.ts`.
 - **Outbox ownership** (`outboxOwner.ts`). The outbox is one IndexedDB table per origin, and every window drains all of it (at boot, on `online`, on becoming visible, every 30 s). A window's guards against re-sending (in flight, already acknowledged) live in its own memory. So a sibling window could re-send rows another window had already delivered but not yet deleted. Under a slow IndexedDB (a read of the table took over 60 s during verification), that re-send landed after the undo and put the forward value back on the server: a task's status and assignee were undone at 8:36:55 and re-applied at 8:37:07. Each row now carries its window's `owner` id. Each window holds a Web Lock named for that id for its lifetime, and a drain skips rows whose owner is another window still holding its lock. A closed, reloaded or crashed window releases the lock, so its rows replay as before. Without Web Locks (React Native, tests) nothing changes. One gap remains, in section 14: a reloaded window's rows that were delivered but not yet deleted still replay once.
 
-## 4. Codecast binding
+## 4. Swarm binding
 
-**Config** (`packages/client-store/src/mutative-middleware.ts`, `CODECAST_PLATFORM_CONFIG`):
+**Config** (`packages/client-store/src/mutative-middleware.ts`, `SWARM_PLATFORM_CONFIG`):
 
 - `undo.specs = UNDO_SPECS`, built from `store/undo/policy.ts`.
 - `replayAction: "applyUndoPatches"`.
@@ -338,7 +338,7 @@ Call sites call the store actions directly. The action itself is now undoable, s
 
 **Undo enter animation**
 
-The session coverage package adds an `afterReplay` extension point: `store/undo/onRevert.ts` exports a registry of per-store callbacks. Codecast's `afterReplay` calls `animateSessionEnter(id)` for a session row whose hide fields went from set to clear. The animation then plays for every un-hide undo.
+The session coverage package adds an `afterReplay` extension point: `store/undo/onRevert.ts` exports a registry of per-store callbacks. Swarm's `afterReplay` calls `animateSessionEnter(id)` for a session row whose hide fields went from set to clear. The animation then plays for every un-hide undo.
 
 ## 7. Keyboard and focus rules
 
@@ -475,7 +475,7 @@ The footer legend uses KeyCaps. The list is cmdk, like `RecentsPanel`, with no s
 
 Keys: `keys/src/dispatch.test.ts` covers `noRepeat`.
 
-**Codecast** (`bun test <file>`; `cast check web`)
+**Swarm** (`bun test <file>`; `swarm check web`)
 
 Ports, with the same assertions:
 
@@ -502,9 +502,9 @@ Timeline:
 
 ## 12. Verification plan (browser)
 
-Run on the dev server at http://localhost:3200 with `cast browser`. Use this session's tab, plus `--new-tab` for the second window.
+Run on the dev server at http://localhost:3200 with `swarm browser`. Use this session's tab, plus `--new-tab` for the second window.
 
-1. **Two windows.** Open the inbox in tab A and tab B. In A, stash a session; B shows it gone. Press ⌘Z in A (`cast browser press "Meta+z"` with focus on the page). Both tabs show the row back. Reload A; the row stays.
+1. **Two windows.** Open the inbox in tab A and tab B. In A, stash a session; B shows it gone. Press ⌘Z in A (`swarm browser press "Meta+z"` with focus on the page). Both tabs show the row back. Reload A; the row stays.
 2. **Defer, pin, snooze.** Defer a snoozed session, undo, and wait at least one sync push (30 s or a heartbeat). The snooze and position hold.
 3. **Bulk filing.** Multi-select three sessions and file them as Done. The timeline shows one entry, and one ⌘Z restores all three.
 4. **Tasks.** Change a task's status and assignee, then undo. Reload: the server holds the prior values.
@@ -514,7 +514,7 @@ Run on the dev server at http://localhost:3200 with `cast browser`. Use this ses
 8. **Timeline.** Open it from the palette and with the chord. Hold ⌘ after ⌘Z to see the peek. Use "Back to here". Take screenshots in light and dark, and check the `?preview=1` fixture on a route that keeps its query, such as `/tasks?preview=1` (`/inbox` redirects to a conversation and drops it). Open the palette from a page with no live composer, and confirm its input has focus before typing.
 9. **Desktop.** Repeat step 7 and one app undo in the Electron app to settle the Edit menu question.
 
-**Results (2026-10-03, ct-56508 WP5).** Run with a raw-CDP driver over the `cast browser` bridge. Both tabs were background tabs, so each script enabled `Emulation.setFocusEmulationEnabled` (a background tab reloaded behind other windows has no focused frame, and key events to it are dropped) and allowed for throttled timers.
+**Results (2026-10-03, ct-56508 WP5).** Run with a raw-CDP driver over the `swarm browser` bridge. Both tabs were background tabs, so each script enabled `Emulation.setFocusEmulationEnabled` (a background tab reloaded behind other windows has no focused frame, and key events to it are dropped) and allowed for throttled timers.
 
 | #   | Scenario                                                                                 | Result                                                                                                                                                                                                                                                                                                                                   |
 | --- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

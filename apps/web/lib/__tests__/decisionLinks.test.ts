@@ -62,7 +62,7 @@ describe("decisionWaitLabel", () => {
       decisionWaitLabel({ status: "pending", blocking: true, in_queue: false }),
     ).toBe("Waiting on a teammate");
   });
-  test("a silent card was asked by codecast, so no agent went ahead", () => {
+  test("a silent card was asked by swarm, so no agent went ahead", () => {
     expect(
       decisionWaitLabel({ status: "pending", blocking: false, silent: true }),
     ).toBe("Asked of you");

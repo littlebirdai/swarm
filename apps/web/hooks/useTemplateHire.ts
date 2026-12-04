@@ -33,7 +33,7 @@ function fixture(): { catalog?: any[]; instance?: any } | null {
   }
 }
 
-/** The templates this workspace may hire: its own and Codecast's (H1). */
+/** The templates this workspace may hire: its own and Swarm's (H1). */
 export function useTemplateCatalog(teamId: string | undefined) {
   const { data, error } = useQueryNoThrow(
     api.orgTemplates.catalog,
@@ -87,7 +87,7 @@ export function useTemplateInstance(roleId: string | undefined) {
   return { instance, ready: ready || rows.length > 0, error };
 }
 
-/** The workspace's choice to let Codecast learn from its template roles (H12): its state and whether this person may change it. */
+/** The workspace's choice to let Swarm learn from its template roles (H12): its state and whether this person may change it. */
 export function useTemplateLearning(teamId: string | undefined) {
   const { data } = useQueryNoThrow(
     api.orgTemplateLearning.learning,

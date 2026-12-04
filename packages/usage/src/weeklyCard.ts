@@ -16,7 +16,7 @@ export const TOKEN_HISTORY_START = Date.UTC(2026, 8, 13);
 
 export type WeekWhich = "last" | "current";
 
-/** The feature flag: Codecast staff only until the card is reviewed. Every reader (server and app) asks this. */
+/** The feature flag: Swarm staff only until the card is reviewed. Every reader (server and app) asks this. */
 export function weeklyCardAllowed(
   user: { staff?: boolean } | null | undefined,
 ): boolean {

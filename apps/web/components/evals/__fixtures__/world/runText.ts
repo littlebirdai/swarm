@@ -240,7 +240,7 @@ const judgeNote = (score: number) =>
     ? "It answers the question the moment asks and invents nothing."
     : "It reads as finished, but the session ended on an unanswered question.";
 
-/** A rep's folder as codecast reads it: everything on its page but the row and its neighbours, which the query adds. */
+/** A rep's folder as swarm reads it: everything on its page but the row and its neighbours, which the query adds. */
 export type FixtureRunDetail = Omit<
   RunResponse,
   "row" | "siblings" | "adjacent"

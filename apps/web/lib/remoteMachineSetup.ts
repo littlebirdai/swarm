@@ -13,8 +13,8 @@ export type RemoteMachineSetup = {
   dedicatedHost: string;
   serviceUser?: string;
   instanceType?: string;
-  /** The newest saved codecast image, when there is one: a new machine starts from it unless an image is named.
-   *  A new Mac needs none either way: it falls back to codecast's public base image. */
+  /** The newest saved swarm image, when there is one: a new machine starts from it unless an image is named.
+   *  A new Mac needs none either way: it falls back to swarm's public base image. */
   savedImage?: string;
 };
 

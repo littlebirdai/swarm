@@ -94,7 +94,7 @@ export interface WatchdogDependencies extends TranscriptSyncDeps {
   syncStaleCursorTranscript: (filePath: string) => Promise<void>;
 }
 
-// Out-of-band updater for the Codecast desktop app: Squirrel.Mac's in-app
+// Out-of-band updater for the Swarm desktop app: Squirrel.Mac's in-app
 // auto-update is wedged on macOS 26 (launchd never runs its ShipIt helper), so
 // the daemon — which updates over a Squirrel-independent channel — finishes the
 // job. Gated on config (opt-out) and guarded against disrupting a running app.

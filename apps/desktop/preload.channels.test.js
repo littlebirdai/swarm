@@ -3,7 +3,7 @@
 // Every method the preload exposes must reach a handler in this shell.
 //
 // The shared half of the bridge is @platform/desktop's, written against that
-// package's own main process; Codecast runs its own main.js. A method whose
+// package's own main process; Swarm runs its own main.js. A method whose
 // channel main.js never registered is not a no-op: `invoke` rejects with "No
 // handler registered", and the web side, which gates on a method being
 // PRESENT, takes presence as support. Seven such methods were exposed until

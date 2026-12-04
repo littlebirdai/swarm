@@ -30,7 +30,7 @@ export function AgentDockSection() {
     <SettingsSection
       title="Agent dock"
       icon={PanelRight}
-      description="A pill on the edge of your screen with a dot for every agent. Click it, or press its shortcut, to answer the ones waiting on you without opening Codecast. Hide it from the pill itself or the menu bar icon; turn it back on here or in the menu bar."
+      description="A pill on the edge of your screen with a dot for every agent. Click it, or press its shortcut, to answer the ones waiting on you without opening Swarm. Hide it from the pill itself or the menu bar icon; turn it back on here or in the menu bar."
       padded
     >
       <div className="space-y-3">

@@ -29,7 +29,7 @@ function browserSteps(s: BrowserStatus | undefined): AgentSetupStep[] {
   const installed = s?.installed ?? !!s?.paired;
   return [
     {
-      label: "Add Codecast to Chrome",
+      label: "Add Swarm to Chrome",
       next: "install the Chrome extension",
       hint: "Use the Chrome profile you want agents to work in.",
       done: installed || !!s?.connected,
@@ -83,7 +83,7 @@ export function agentSetupSteps(
     : computerSteps(status as ComputerStatus | undefined);
 }
 
-/** What the Codecast extension in the viewing Chrome profile wrote onto the setup page (background.js tellSetupPage). */
+/** What the Swarm extension in the viewing Chrome profile wrote onto the setup page (background.js tellSetupPage). */
 export interface ThisProfileExtension {
   state: string;
   connected: boolean;

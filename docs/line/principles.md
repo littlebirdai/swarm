@@ -1,10 +1,10 @@
-# Codecast's principles
+# Swarm's principles
 
-How work on codecast is judged, beyond the shared principles in docs/principles.md (ids `PR-<area>-<n>`), which apply here as well and are not repeated. This file holds what is codecast's own: principles whose evidence comes almost entirely from codecast sessions, and the codecast form of a shared principle where codecast's steering names something concrete in this codebase. Each carries a stable id (`CC-<area>-<n>`) so a plan, a review or a card can cite it.
+How work on swarm is judged, beyond the shared principles in docs/principles.md (ids `PR-<area>-<n>`), which apply here as well and are not repeated. This file holds what is swarm's own: principles whose evidence comes almost entirely from swarm sessions, and the swarm form of a shared principle where swarm's steering names something concrete in this codebase. Each carries a stable id (`CC-<area>-<n>`) so a plan, a review or a card can cite it.
 
-Codecast is a local-first product used all day by the people who build it, across web, desktop, mobile and the CLI, with many agent sessions working in one checkout at once. Most of what follows comes from those facts: a lag, a lost message or a flicker is felt immediately, and a mistake in shared infrastructure reaches every session and every client at once.
+Swarm is a local-first product used all day by the people who build it, across web, desktop, mobile and the CLI, with many agent sessions working in one checkout at once. Most of what follows comes from those facts: a lag, a lost message or a flicker is felt immediately, and a mistake in shared infrastructure reaches every session and every client at once.
 
-The evidence line gives the corrections and sessions the principle was asked for in, and names the section of CLAUDE.md where the team recorded the rule, when there is one. A shared principle a codecast form extends is named in brackets.
+The evidence line gives the corrections and sessions the principle was asked for in, and names the section of CLAUDE.md where the team recorded the rule, when there is one. A shared principle a swarm form extends is named in brackets.
 
 ## Store and data
 
@@ -14,7 +14,7 @@ Server data a surface renders lives in the store, and the surface reads the stor
 
 Why: copies drift the moment two feeders or two readers disagree about which one is current, and each drift then needs its own reconciler. A surface that waits on the network when the answer is already local feels slow in a product built to feel instant.
 
-Evidence: 13 corrections across 13 sessions [PR-code-1]: codecast/6faa44cb, codecast/jx74z5d, codecast/c26c9845, codecast/jx75vha, vello/d4dab4d0, codecast/b795b31f, codecast/2f965f0d, codecast/ca8c862a, codecast/116ee3ec, codecast/62a49be8, codecast/7d29c234, codecast/733dcc00, codecast/f631eb0e. Recorded in CLAUDE.md (Store: Local-first is the law).
+Evidence: 13 corrections across 13 sessions [PR-code-1]: swarm/6faa44cb, swarm/jx74z5d, swarm/c26c9845, swarm/jx75vha, vello/d4dab4d0, swarm/b795b31f, swarm/2f965f0d, swarm/ca8c862a, swarm/116ee3ec, swarm/62a49be8, swarm/7d29c234, swarm/733dcc00, swarm/f631eb0e. Recorded in CLAUDE.md (Store: Local-first is the law).
 
 ### CC-store-2 What a person does shows at once and is never lost
 
@@ -22,7 +22,7 @@ Every user action renders from the local store synchronously: the optimistic wri
 
 Why: losing or scrambling what a person did destroys trust faster than any other bug, and a second optimism layer beside the store's is where the losses came from.
 
-Evidence: 15 corrections across 13 sessions: codecast/c7f5f0a6, codecast/949849b2, codecast/4a588d0d, codecast/6026b7e4, codecast/2907ac83, codecast/3d59bf6c, codecast/6d17a0fa, codecast/638ee419, codecast/jx7c3x7, codecast/be5f2068, codecast/d9511a43, codecast/0853ea59, codecast/ea723145. Recorded in CLAUDE.md (Store).
+Evidence: 15 corrections across 13 sessions: swarm/c7f5f0a6, swarm/949849b2, swarm/4a588d0d, swarm/6026b7e4, swarm/2907ac83, swarm/3d59bf6c, swarm/6d17a0fa, swarm/638ee419, swarm/jx7c3x7, swarm/be5f2068, swarm/d9511a43, swarm/0853ea59, swarm/ea723145. Recorded in CLAUDE.md (Store).
 
 ### CC-store-3 Workspace is access, team_id is routing
 
@@ -30,7 +30,7 @@ Two fields answer two questions and are never read for each other. `workspace` d
 
 Why: conflating the two leaked private rows into team views and made the personal workspace unreachable, a class of bug that one field per question removes.
 
-Evidence [PR-code-1, PR-product-6]: 2 corrections across 1 session: codecast/219bd4c6; recorded in CLAUDE.md (Workspace access vs routing).
+Evidence [PR-code-1, PR-product-6]: 2 corrections across 1 session: swarm/219bd4c6; recorded in CLAUDE.md (Workspace access vs routing).
 
 ## Code
 
@@ -40,15 +40,15 @@ When a result keeps needing manual intervention or a workaround, change the syst
 
 Why: manual one-offs, silent spinners and fragile daemons push ongoing work and support back onto the owner.
 
-Evidence: 52 corrections across 45 sessions [PR-code-2]: codecast/446fdf0b, codecast/64995d35, codecast/9bb93b3f, codecast/fa0d609c, codecast/a13c6b2d, codecast/bc05fcae, codecast/906a0808, codecast/c760787a, codecast/1861a847, codecast/738de269, codecast/6d66a45e, codecast/0f33215d, codecast/204dc98c, codecast/c8c6771d, codecast/616fbff1, codecast/jx7162g, codecast/jx79098, codecast/jx7e9av, codecast/b7e8002b, codecast/jx73zke, codecast/c3f8856c, codecast/91cd1654, union-mobile-outreach/281e2ac7, bookmark/67e9d943, aurora/fc51b6ab, codecast/e6d9c003, codecast/0c1345c3, codecast/c35bef55, codecast/6fee4a65, codecast/ad386d76, codecast/ca17cd9c, codecast/a52e0a86, codecast/bb01e8f8, codecast/27e92264, codecast/d1c54572, codecast/8c983e64, codecast/262eb4b2, codecast/2de89e01, codecast/184842c5, codecast/ace992a7, codecast/90b055ca, codecast/75ad7b70, codecast/8c5048dc, codecast/c9d6048e, codecast/fb8238be.
+Evidence: 52 corrections across 45 sessions [PR-code-2]: swarm/446fdf0b, swarm/64995d35, swarm/9bb93b3f, swarm/fa0d609c, swarm/a13c6b2d, swarm/bc05fcae, swarm/906a0808, swarm/c760787a, swarm/1861a847, swarm/738de269, swarm/6d66a45e, swarm/0f33215d, swarm/204dc98c, swarm/c8c6771d, swarm/616fbff1, swarm/jx7162g, swarm/jx79098, swarm/jx7e9av, swarm/b7e8002b, swarm/jx73zke, swarm/c3f8856c, swarm/91cd1654, union-mobile-outreach/281e2ac7, bookmark/67e9d943, aurora/fc51b6ab, swarm/e6d9c003, swarm/0c1345c3, swarm/c35bef55, swarm/6fee4a65, swarm/ad386d76, swarm/ca17cd9c, swarm/a52e0a86, swarm/bb01e8f8, swarm/27e92264, swarm/d1c54572, swarm/8c983e64, swarm/262eb4b2, swarm/2de89e01, swarm/184842c5, swarm/ace992a7, swarm/90b055ca, swarm/75ad7b70, swarm/8c5048dc, swarm/c9d6048e, swarm/fb8238be.
 
 ### CC-code-2 Cut load at its source
 
-Many sessions share one machine, so work that contends for it is shared or batched at its source rather than rationed. Typecheck through `cast check`, which keeps one watcher per tree, never a fresh `tsc`; run the test files a change touches, and keep whole-suite runs rare. One window per origin syncs and the rest replicate. An always-mounted component subscribes to a signature of the fields it shows, not to a whole high-churn collection.
+Many sessions share one machine, so work that contends for it is shared or batched at its source rather than rationed. Typecheck through `swarm check`, which keeps one watcher per tree, never a fresh `tsc`; run the test files a change touches, and keep whole-suite runs rare. One window per origin syncs and the rest replicate. An always-mounted component subscribes to a signature of the fields it shows, not to a whole high-churn collection.
 
 Why: a copy of the same work per session put the machine into swap and stalled everything on it, and gates that ration duplicated work keep the waste while adding a new way to fail.
 
-Evidence: 3 corrections across 3 sessions: codecast/6d66a45e, codecast/1adfe699, codecast/1b910ce2. Recorded in CLAUDE.md (Typechecking; Store: One window syncs; Reading state in components).
+Evidence: 3 corrections across 3 sessions: swarm/6d66a45e, swarm/1adfe699, swarm/1b910ce2. Recorded in CLAUDE.md (Typechecking; Store: One window syncs; Reading state in components).
 
 ## Shipping
 
@@ -58,7 +58,7 @@ Convex ships only when a person runs `apps/server/deploy.sh`, and web ships on e
 
 Why: every gap between the two clocks took a live surface down: deploys from stale trees deleted production functions three times in one day, and a client asking for a function prod lacked took out the whole conversation header.
 
-Evidence [PR-product-4, PR-code-5]: 9 corrections across 8 sessions, 7 of them codecast: codecast/52d95fcf, codecast/81fa353e, codecast/19bfa707, codecast/e7b2cf97, codecast/1582c431, codecast/6faa44cb, codecast/71261eae. Recorded in CLAUDE.md (Convex deploys; Mobile bundle and native modules).
+Evidence [PR-product-4, PR-code-5]: 9 corrections across 8 sessions, 7 of them swarm: swarm/52d95fcf, swarm/81fa353e, swarm/19bfa707, swarm/e7b2cf97, swarm/1582c431, swarm/6faa44cb, swarm/71261eae. Recorded in CLAUDE.md (Convex deploys; Mobile bundle and native modules).
 
 ### CC-ship-2 Process weight matches the work
 
@@ -66,7 +66,7 @@ Work happens in the main checkout, with no branch, pull request or worktree unle
 
 Why: mandatory overhead on every task and inherited gates slowed the owner's main-branch workflow and buried the board in noise.
 
-Evidence: 11 corrections across 8 sessions: codecast/b8189b1a, codecast/e277f266, codecast/30f7f14e, codecast/af185144, codecast/26a56b6e, codecast/jx7b0e1, codecast/jx780bb, codecast/5ae87b50. Recorded in CLAUDE.md (Working directory; Git history).
+Evidence: 11 corrections across 8 sessions: swarm/b8189b1a, swarm/e277f266, swarm/30f7f14e, swarm/af185144, swarm/26a56b6e, swarm/jx7b0e1, swarm/jx780bb, swarm/5ae87b50. Recorded in CLAUDE.md (Working directory; Git history).
 
 ### CC-ship-3 Finish the work instead of filing it
 
@@ -74,7 +74,7 @@ Work ends with what was asked done, not with a list of tasks for later. Do the f
 
 Why: a board filled with self-filed leftovers buries the work people actually chose, and an agent that files instead of finishing has handed its work back to the person it was meant to relieve.
 
-Evidence [PR-process-2]: 2 corrections across 2 sessions: codecast/b3223646, codecast/23132c02. Recorded in the global agent instructions (Tasks & Plans: Finishing files nothing).
+Evidence [PR-process-2]: 2 corrections across 2 sessions: swarm/b3223646, swarm/23132c02. Recorded in the global agent instructions (Tasks & Plans: Finishing files nothing).
 
 ## Verification
 
@@ -84,23 +84,23 @@ Before changing or rebuilding something, list everything the current version doe
 
 Why: redesigns silently dropped features the owner relied on, and a broken tool that used to work is a release blocker.
 
-Evidence: 15 corrections across 12 sessions [PR-verify-2]: codecast/c26c9845, codecast/4b84ce1d, codecast/jx7evm9, codecast/91cd1654, codecast/a9c89211, codecast/0f83ee96, codecast/1ee27c51, codecast/378a9c20, codecast/fb8e21ef, codecast/c6f40e40, codecast/3f51d2f8, codecast/fa8d6b6a.
+Evidence: 15 corrections across 12 sessions [PR-verify-2]: swarm/c26c9845, swarm/4b84ce1d, swarm/jx7evm9, swarm/91cd1654, swarm/a9c89211, swarm/0f83ee96, swarm/1ee27c51, swarm/378a9c20, swarm/fb8e21ef, swarm/c6f40e40, swarm/3f51d2f8, swarm/fa8d6b6a.
 
 ### CC-verify-2 A prompt change is proven on frozen moments
 
-A change to a prod prompt is shown on real codecast moments before and after: freeze the moments that matter, take a baseline, change the prompt, and run `./evals check` until the verdict separates. A win needs `separated: better`; a handful of draws decides nothing, and gates fail on a single sample. Every headless model run, whether a dry run, a grade or a rehearsal, goes through `apps/cli/scripts/prompt-dry-run.ts`, the only harness that keeps the run out of the owner's inbox. Real content never enters git; only synthetic fixtures do.
+A change to a prod prompt is shown on real swarm moments before and after: freeze the moments that matter, take a baseline, change the prompt, and run `./evals check` until the verdict separates. A win needs `separated: better`; a handful of draws decides nothing, and gates fail on a single sample. Every headless model run, whether a dry run, a grade or a rehearsal, goes through `apps/cli/scripts/prompt-dry-run.ts`, the only harness that keeps the run out of the owner's inbox. Real content never enters git; only synthetic fixtures do.
 
 Why: score-only comparisons on a few synthetic draws passed while real behavior regressed, and bare headless runs leaked into the founder's inbox on four separate days.
 
-Evidence [PR-prompt-1]: codecast/fb8e21ef, codecast/jx7a1d6, codecast/jx79ea6. Recorded in CLAUDE.md (Prompt evals; Prompt dry runs).
+Evidence [PR-prompt-1]: swarm/fb8e21ef, swarm/jx7a1d6, swarm/jx79ea6. Recorded in CLAUDE.md (Prompt evals; Prompt dry runs).
 
 ### CC-verify-3 Done is observed where it lands
 
-A green `cast check` or a passing test shows that code runs, not that the feature works. Client behavior is checked in the owner's own Chrome through `cast browser`, with screenshots in the thread; backend changes and anything that touches other sessions' work get an end-to-end run; something is deployed or attached only once it has been seen there. Scale the depth of checking to the risk: copy and small visual changes need a read and a typecheck, not a browser session.
+A green `swarm check` or a passing test shows that code runs, not that the feature works. Client behavior is checked in the owner's own Chrome through `swarm browser`, with screenshots in the thread; backend changes and anything that touches other sessions' work get an end-to-end run; something is deployed or attached only once it has been seen there. Scale the depth of checking to the risk: copy and small visual changes need a read and a typecheck, not a browser session.
 
 Why: the owner caught done claims that rested on scores and typechecks while the real outcome was absent.
 
-Evidence [PR-verify-2]: codecast/e2738e6f, codecast/790a2342.
+Evidence [PR-verify-2]: swarm/e2738e6f, swarm/790a2342.
 
 ## Design
 
@@ -110,7 +110,7 @@ Interactions never leave the user guessing or surprise them. Every action gets i
 
 Why: hidden actions, jumping layouts, silent states and unexpected view switches made features feel broken even when they worked.
 
-Evidence: 47 corrections across 37 sessions: codecast/5cd65a63, codecast/8a5da82a, codecast/356f3371, codecast/2622f9a4, codecast/f388ef97, codecast/d78076a5, codecast/7603dece, codecast/bae26244, codecast/357dc99a, codecast/d0e1b2a5, codecast/d1b0172a, codecast/fcfb7767, codecast/6b76b81e, codecast/57e10167, codecast/3d3a114d, codecast/ba3755d7, codecast/23b202ab, codecast/26856fb1, codecast/377c6024, codecast/9924c5e6, codecast/03d88c38, codecast/2912b750, union-mobile/96cc4996, union-mobile-outreach/afd41522, codecast/904f00f7, codecast/81cae024, codecast/9e5d1eb5, codecast/665f4c2a, codecast/ca4d8feb, codecast/edddcb88, codecast/8d8ff33a, codecast/0cc88547, codecast/422f463a, codecast/f241b445, codecast/ff004dc3, codecast/3353b41a, codecast/6b3bfe46.
+Evidence: 47 corrections across 37 sessions: swarm/5cd65a63, swarm/8a5da82a, swarm/356f3371, swarm/2622f9a4, swarm/f388ef97, swarm/d78076a5, swarm/7603dece, swarm/bae26244, swarm/357dc99a, swarm/d0e1b2a5, swarm/d1b0172a, swarm/fcfb7767, swarm/6b76b81e, swarm/57e10167, swarm/3d3a114d, swarm/ba3755d7, swarm/23b202ab, swarm/26856fb1, swarm/377c6024, swarm/9924c5e6, swarm/03d88c38, swarm/2912b750, union-mobile/96cc4996, union-mobile-outreach/afd41522, swarm/904f00f7, swarm/81cae024, swarm/9e5d1eb5, swarm/665f4c2a, swarm/ca4d8feb, swarm/edddcb88, swarm/8d8ff33a, swarm/0cc88547, swarm/422f463a, swarm/f241b445, swarm/ff004dc3, swarm/3353b41a, swarm/6b3bfe46.
 
 ### CC-design-2 One scroller, content first
 
@@ -118,15 +118,15 @@ Each view has one scroll, the page's own: no scroll panes nested inside it and n
 
 Why: nested scrolls and permanent chrome fight the browser and waste the space the content needs.
 
-Evidence: 22 corrections across 19 sessions: codecast/7e53831c, codecast/743fc3d3, codecast/72d440bf, codecast/e264cab9, codecast/619d3d49, codecast/52563eab, codecast/05bc9938, codecast/jx77j0w, codecast/jx73063, codecast/jx74ybv, codecast/db1f2407, codecast/1fe7e745, codecast/a5d9cd23, codecast/56a4bba2, codecast/23b202ab, codecast/db2088f5, codecast/f3a3d81e, codecast/d9e1ce6c, codecast/38109b53.
+Evidence: 22 corrections across 19 sessions: swarm/7e53831c, swarm/743fc3d3, swarm/72d440bf, swarm/e264cab9, swarm/619d3d49, swarm/52563eab, swarm/05bc9938, swarm/jx77j0w, swarm/jx73063, swarm/jx74ybv, swarm/db1f2407, swarm/1fe7e745, swarm/a5d9cd23, swarm/56a4bba2, swarm/23b202ab, swarm/db2088f5, swarm/f3a3d81e, swarm/d9e1ce6c, swarm/38109b53.
 
 ### CC-design-3 One design language on every platform
 
-Codecast speaks one visual language: JetBrains Mono everywhere, mobile included through the Themed text components; colors from the `--sol-*` tokens, so a theme reaches every surface; keyboard keys rendered as `<KeyCap>` with the platform's modifier name, never as bare glyphs in the surrounding text. Color carries meaning, and everyday components get the same polish as the showcase surfaces. An object looks the same and opens the same page wherever it is referenced.
+Swarm speaks one visual language: JetBrains Mono everywhere, mobile included through the Themed text components; colors from the `--sol-*` tokens, so a theme reaches every surface; keyboard keys rendered as `<KeyCap>` with the platform's modifier name, never as bare glyphs in the surrounding text. Color carries meaning, and everyday components get the same polish as the showcase surfaces. An object looks the same and opens the same page wherever it is referenced.
 
 Why: too many font styles, weights and loud colors made surfaces read as uncohesive, and each surface that bypassed the shared fonts, tokens or components needed its own fix.
 
-Evidence [PR-design-2, PR-design-4]: 29 of the 41 sessions behind PR-design-2 and 20 of the 26 behind PR-design-4 are codecast's, among them codecast/357dc99a, codecast/377c6024, codecast/c26c9845, codecast/be5f2068, codecast/58d03e78, codecast/9a39ebc7, codecast/0cc88547, codecast/2c03068a, codecast/04126458, codecast/1701d953. Recorded in CLAUDE.md (UI conventions).
+Evidence [PR-design-2, PR-design-4]: 29 of the 41 sessions behind PR-design-2 and 20 of the 26 behind PR-design-4 are swarm's, among them swarm/357dc99a, swarm/377c6024, swarm/c26c9845, swarm/be5f2068, swarm/58d03e78, swarm/9a39ebc7, swarm/0cc88547, swarm/2c03068a, swarm/04126458, swarm/1701d953. Recorded in CLAUDE.md (UI conventions).
 
 ### CC-design-4 Acting on an item takes you to it and keeps your way back
 
@@ -134,7 +134,7 @@ When a person acts on something from one surface (replies from a decision card, 
 
 Why: an action that makes its item vanish, leaves the old selection in place or strands the person in another view reads as broken, and they stop trusting that acting from a card or alert lands anywhere useful.
 
-Evidence [CC-design-1, CC-store-1]: 3 corrections across 3 sessions: codecast/55c400b3, codecast/7d29c234, codecast/76fe128d.
+Evidence [CC-design-1, CC-store-1]: 3 corrections across 3 sessions: swarm/55c400b3, swarm/7d29c234, swarm/76fe128d.
 
 ## Product
 
@@ -144,7 +144,7 @@ Defaults make a feature work the first time and never lose what the user already
 
 Why: a feature that fails quietly or forgets the user's state looks broken, even when the code behind it is correct.
 
-Evidence: 12 corrections across 11 sessions: codecast/5cd65a63, codecast/c64919c4, codecast/106d22b7, codecast/f8e404e4, codecast/c8c6771d, codecast/36878dea, -Users-ashot/b22e7a56, codecast/2ec12812, codecast/c91f47c0, codecast/ec16e62c, codecast/b3c70aa8.
+Evidence: 12 corrections across 11 sessions: swarm/5cd65a63, swarm/c64919c4, swarm/106d22b7, swarm/f8e404e4, swarm/c8c6771d, swarm/36878dea, -Users-ashot/b22e7a56, swarm/2ec12812, swarm/c91f47c0, swarm/ec16e62c, swarm/b3c70aa8.
 
 ### CC-product-2 A message reaches the people it is for, once, and gets noticed
 
@@ -152,7 +152,7 @@ Every message and notification goes to exactly the audience it was addressed to,
 
 Why: a message that lands in the wrong room, arrives twice, names the wrong author or arrives silently makes people miss what matters, and then stop trusting the channel at all. An alert that never clears, or rings for work that was never theirs, teaches them to ignore every alert.
 
-Evidence: 30 corrections across 26 sessions: codecast/0f1ec09f, codecast/10f5a1df, codecast/148dc33b, codecast/44076792, codecast/6079b35f, codecast/8644250c, codecast/3dd04819, codecast/6f46e420, codecast/f53fa6df, codecast/3bf087ae, codecast/2e154d8a, codecast/1a972efd, codecast/24470faa, codecast/f9fc999c, codecast/09594a71, codecast/63452593, codecast/bd06ec0e, codecast/57c83dab, codecast/c8381c08, codecast/9547fac0, codecast/eb4f2e4c, codecast/2e72a830, codecast/ae1cca4f, codecast/7da2df3f, codecast/657bcf6b, codecast/792a92da.
+Evidence: 30 corrections across 26 sessions: swarm/0f1ec09f, swarm/10f5a1df, swarm/148dc33b, swarm/44076792, swarm/6079b35f, swarm/8644250c, swarm/3dd04819, swarm/6f46e420, swarm/f53fa6df, swarm/3bf087ae, swarm/2e154d8a, swarm/1a972efd, swarm/24470faa, swarm/f9fc999c, swarm/09594a71, swarm/63452593, swarm/bd06ec0e, swarm/57c83dab, swarm/c8381c08, swarm/9547fac0, swarm/eb4f2e4c, swarm/2e72a830, swarm/ae1cca4f, swarm/7da2df3f, swarm/657bcf6b, swarm/792a92da.
 
 ## Agents
 
@@ -162,15 +162,15 @@ Keep the human's attention for what only they can do. Work an agent delegates or
 
 Why: every row in the needs-input queue costs attention, and inbox noise and needless wakes buried the few asks that mattered and wasted tokens.
 
-Evidence: 42 corrections across 33 sessions: codecast/75340f90, codecast/eb7cdbed, codecast/ac950a1e, codecast/2622f9a4, codecast/b8189b1a, codecast/fb8e21ef, codecast/jx7csbd, codecast/jx76e8h, codecast/jx7bs90, codecast/jx7as3d, codecast/700edf11, codecast/jx7er8q, codecast/7064c786, codecast/c397f70d, codecast/ab9f99a3, codecast/jx72nyf, codecast/jx7ey9r, union-mobile/bb47b784, -Users-ashot-src/c71b7cc8, -Users-ashot-src/421e971d, union-mobile-outreach-backend/d98a708c, codecast/10c015f6, codecast/378a9c20, codecast/88b135ad, codecast/32ae8b13, codecast/0f3d4676, codecast/7bf7bf94, codecast/f596c8b0, codecast/e6536ab5, codecast/4a7919d2, codecast/abe1ff02, codecast/c97da9d2, codecast/66f03e62.
+Evidence: 42 corrections across 33 sessions: swarm/75340f90, swarm/eb7cdbed, swarm/ac950a1e, swarm/2622f9a4, swarm/b8189b1a, swarm/fb8e21ef, swarm/jx7csbd, swarm/jx76e8h, swarm/jx7bs90, swarm/jx7as3d, swarm/700edf11, swarm/jx7er8q, swarm/7064c786, swarm/c397f70d, swarm/ab9f99a3, swarm/jx72nyf, swarm/jx7ey9r, union-mobile/bb47b784, -Users-ashot-src/c71b7cc8, -Users-ashot-src/421e971d, union-mobile-outreach-backend/d98a708c, swarm/10c015f6, swarm/378a9c20, swarm/88b135ad, swarm/32ae8b13, swarm/0f3d4676, swarm/7bf7bf94, swarm/f596c8b0, swarm/e6536ab5, swarm/4a7919d2, swarm/abe1ff02, swarm/c97da9d2, swarm/66f03e62.
 
 ### CC-agents-2 A decision card carries its own context
 
-Before a direction that is costly to undo (a schema, a protocol, a migration), trace how the whole loop would work and queue the choice with `cast decide` rather than building on a guess. The card is the whole message: what the thing is, what the system does today, what each option costs, your recommendation and why, and exactly what you need, in plain words someone who never opened the session can act on. Check what the system already does before asking, and withdraw a card the work has moved past.
+Before a direction that is costly to undo (a schema, a protocol, a migration), trace how the whole loop would work and queue the choice with `swarm decide` rather than building on a guess. The card is the whole message: what the thing is, what the system does today, what each option costs, your recommendation and why, and exactly what you need, in plain words someone who never opened the session can act on. Check what the system already does before asking, and withdraw a card the work has moved past.
 
 Why: cards with bare ids and buried asks could not be decided without opening the session, which defeats the queue, and directions nobody examined wasted the build.
 
-Evidence [PR-agents-3]: codecast/894d8984, codecast/a5d62c59, codecast/30f7f14e, codecast/fb8e21ef, codecast/jx7fk24, codecast/7f143785, codecast/717f2b8e, codecast/378a9c20, codecast/45e09d37, codecast/aded396f, codecast/d4517ec3, codecast/84ba71e9, codecast/13a8a115, codecast/4ef5e6aa, codecast/cc3323ac.
+Evidence [PR-agents-3]: swarm/894d8984, swarm/a5d62c59, swarm/30f7f14e, swarm/fb8e21ef, swarm/jx7fk24, swarm/7f143785, swarm/717f2b8e, swarm/378a9c20, swarm/45e09d37, swarm/aded396f, swarm/d4517ec3, swarm/84ba71e9, swarm/13a8a115, swarm/4ef5e6aa, swarm/cc3323ac.
 
 ### CC-agents-3 Strongest model decides, briefed in full
 
@@ -178,7 +178,7 @@ Give the work that decides quality, the hard judgment calls and the core build, 
 
 Why: decisions made by a weaker model or an under-briefed worker cost rework.
 
-Evidence: 6 corrections across 5 sessions: codecast/fb8e21ef, codecast/jx7csbd, codecast/6ed7379d, codecast/jx72xk0, aurora/fc51b6ab.
+Evidence: 6 corrections across 5 sessions: swarm/fb8e21ef, swarm/jx7csbd, swarm/6ed7379d, swarm/jx72xk0, aurora/fc51b6ab.
 
 ### CC-agents-4 Recurring work earns its cadence
 
@@ -186,7 +186,7 @@ Recurring agent work lives in triggers, never in a hidden loop, so a person can 
 
 Why: hidden, stale or overlapping loops wasted capacity and attention; one cleanup found 51 triggers.
 
-Evidence: 6 corrections across 6 sessions: codecast/d2892238, codecast/jx75tcn, codecast/jx7csbd, codecast/fb8e21ef, codecast/ffa3b13c, -Users-ashot-src/c71b7cc8.
+Evidence: 6 corrections across 6 sessions: swarm/d2892238, swarm/jx75tcn, swarm/jx7csbd, swarm/fb8e21ef, swarm/ffa3b13c, -Users-ashot-src/c71b7cc8.
 
 ### CC-agents-5 Agent runs spend quota before money
 
@@ -194,7 +194,7 @@ Agent sessions, evals, judges and trial runs use the owner's subscription logins
 
 Why: runs routed to metered keys turned covered work into bills, and caps that added quota to dollars stopped runs that cost nothing and asked the owner to approve spend that need not exist.
 
-Evidence: 4 corrections across 2 sessions: codecast/378a9c20, codecast/1f6146fa.
+Evidence: 4 corrections across 2 sessions: swarm/378a9c20, swarm/1f6146fa.
 
 ### CC-agents-6 The team's own roles and agents run open by default
 
@@ -202,7 +202,7 @@ Roles, leads and agent sessions start work, spend and admit runs freely unless a
 
 Why: limits added by default stalled the work the owner had just asked for, and every one of them had to be found, explained and removed by hand before anything moved.
 
-Evidence: 6 corrections across 5 sessions [PR-product-2]: codecast/193c74c3, codecast/be3269af, codecast/92d5aeac, codecast/fb8e21ef, codecast/378a9c20. Union holds the same rule for access as UN-process-4.
+Evidence: 6 corrections across 5 sessions [PR-product-2]: swarm/193c74c3, swarm/be3269af, swarm/92d5aeac, swarm/fb8e21ef, swarm/378a9c20. Union holds the same rule for access as UN-process-4.
 
 ### CC-agents-7 Agents speak up and show their work
 
@@ -210,4 +210,4 @@ An agent with something a person in front of it needs says it without waiting to
 
 Why: agents that stayed silent or described instead of showing left the people they were meant to help without the answer that was one message away.
 
-Evidence: 3 corrections across 3 sessions: codecast/b986aae9, codecast/fb8e21ef, codecast/f3a3d81e. The same ask about huddle agents a week earlier is ct-70894.
+Evidence: 3 corrections across 3 sessions: swarm/b986aae9, swarm/fb8e21ef, swarm/f3a3d81e. The same ask about huddle agents a week earlier is ct-70894.

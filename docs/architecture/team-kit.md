@@ -2,7 +2,7 @@
 
 A team's shared agent setup: skills, slash commands, subagents and instruction
 fragments that one member publishes and every member's machines can install.
-Codecast holds the source of truth (decision sd-1921). Tracked under plan
+Swarm holds the source of truth (decision sd-1921). Tracked under plan
 pl-313, label `team-kit`.
 
 ## Identity
@@ -63,7 +63,7 @@ The daemon reads own rows and team rows through one reader
 
 ## Publishing
 
-From a machine: `cast cap publish <name>` archives the item, computes
+From a machine: `swarm cap publish <name>` archives the item, computes
 `folder_hash` (sorted relative paths, executable bit, sha256 of raw bytes),
 asks `/cli/cap/kit/upload-url` for an upload URL, uploads the archive, then
 calls `/cli/cap/kit/publish` with the metadata. Instruction fragments publish
@@ -79,7 +79,7 @@ The web shows the item as publishing until the version row arrives.
 On each heartbeat the reconciler resolves bindings; for every enabled
 `authored/` slug it fetches the current version (`/cli/cap/kit/version` returns
 metadata and a download URL), verifies `folder_hash`, keeps it in
-`~/.codecast/capabilities/store/<hash>/`, and plans writes through
+`~/.swarm/capabilities/store/<hash>/`, and plans writes through
 `driver.ts`:
 
 - skill: `~/.agents/skills/<name>/` via `materializeSkill`, client symlinks.

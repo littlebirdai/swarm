@@ -25,7 +25,7 @@ The results include the 25 ms coalescing delay from the product scheduler. The p
 
 ## Continuous reporting
 
-Set `CODECAST_SYNC_PROBE_METRICS=1` and `POSTHOG_KEY` in the environment of a dedicated measurement process.
+Set `SWARM_SYNC_PROBE_METRICS=1` and `POSTHOG_KEY` in the environment of a dedicated measurement process.
 
 ```sh
 bun apps/web/scripts/sync-probe.ts --samples 30 --interval-ms 60000
@@ -55,7 +55,7 @@ The inbox digest heartbeat covers the personal projection. A heartbeat represent
 After a deployment, pass each definition to the existing watch command with its matching PostHog source. The queries aggregate matching events in that source.
 
 ```sh
-cast metrics add "$name" --source "$source" --hogql "$query" --above "$threshold" --every "$every"
+swarm metrics add "$name" --source "$source" --hogql "$query" --above "$threshold" --every "$every"
 ```
 
 Use each definition’s `every` value with `--every`. Open the watch in Metrics. Under **No data**, select **Alert after 3 missed**, which matches the `no_data_after` value in each definition. The count starts when the query’s lookback window no longer contains a usable sample.

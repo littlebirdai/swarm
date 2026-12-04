@@ -17,7 +17,7 @@ import { useWatchEffect } from "./useWatchEffect";
 // Tell the server a human is at this desktop surface (pushRouter.reportPresence).
 // The server uses it to keep mobile pushes quiet while you're actually here, so
 // the fidelity bar is low: a coarse heartbeat with input recency. Electron
-// reports OS-wide idle (correct even while Codecast is unfocused); a browser
+// reports OS-wide idle (correct even while Swarm is unfocused); a browser
 // tab reports only in-page input and stops entirely while hidden, letting
 // presence go stale on its own — same as when the machine sleeps.
 //

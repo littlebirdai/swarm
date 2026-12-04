@@ -111,7 +111,7 @@ describe("cloud agent lane problems: a provider that changed, a limit", () => {
   test("each opens with the provider; on a card neither is a sign-in card or a usage park", () => {
     const changed = cloudAgentChangedProblem(codex, "Ashot's MacBook");
     expect(changed).toBe(
-      "Codex Cloud changed in a way codecast can't read yet. Syncing on Ashot's MacBook is paused and checks again every 5 minutes",
+      "Codex Cloud changed in a way swarm can't read yet. Syncing on Ashot's MacBook is paused and checks again every 5 minutes",
     );
     const limit = cloudAgentLimitProblem(
       codex,

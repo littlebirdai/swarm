@@ -307,7 +307,7 @@ export function AssignmentChip({
                 <Text style={styles.sectionLabel}>Device</Text>
                 {sortedDevices.length === 0 && (
                   <Text style={styles.emptyText}>
-                    No devices yet. Run the codecast daemon on a machine.
+                    No devices yet. Run the swarm daemon on a machine.
                   </Text>
                 )}
                 {sortedDevices.map((dev) => {

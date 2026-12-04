@@ -25,8 +25,8 @@ export function BlameLayer() {
         <>
           <p>
             When agents write the code, git blame names whoever committed it,
-            which tells you nothing about why. Open a file in codecast&apos;s
-            repo view and set <b>Blame</b> to <b>Sessions</b> (
+            which tells you nothing about why. Open a file in swarm&apos;s repo
+            view and set <b>Blame</b> to <b>Sessions</b> (
             <KeyCap size="xs">b</KeyCap>): each line is marked with the session
             that wrote it, a strip above the file reads how much of it traces to
             sessions (&ldquo;84% by 3 sessions&rdquo;), and a click opens the
@@ -43,10 +43,10 @@ export function BlameLayer() {
       <Shot
         className="mb-8"
         src="/features/memory/session-blame.webp"
-        alt="A file in codecast's repo view with Blame set to Sessions: a strip reading 32% by 2 sessions with chips for the sessions Deploy messaging and CLI release and Desktop app crash fix, and a gutter naming the session or git author beside each line"
+        alt="A file in swarm's repo view with Blame set to Sessions: a strip reading 32% by 2 sessions with chips for the sessions Deploy messaging and CLI release and Desktop app crash fix, and a gutter naming the session or git author beside each line"
         width={1630}
         height={870}
-        caption="A file in codecast's own repo. The gutter names the session behind each line, and lines written by hand keep their git author."
+        caption="A file in swarm's own repo. The gutter names the session behind each line, and lines written by hand keep their git author."
       />
       <ForScripts note="The same answer in a terminal, in git blame's own format.">
         <Pane label="cast blame">
@@ -99,7 +99,7 @@ export function BlameLayer() {
       <Seam />
       <div className="grid md:grid-cols-3 gap-3 mt-4">
         <Note label="how">
-          Codecast&apos;s hook in Claude Code adds the trailer to each{" "}
+          Swarm&apos;s hook in Claude Code adds the trailer to each{" "}
           <C>git commit</C> the agent runs. It never fails a commit.
         </Note>
         <Note label="who" color={SOL.cyan}>

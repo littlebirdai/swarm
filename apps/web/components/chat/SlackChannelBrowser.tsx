@@ -3,7 +3,7 @@
 // Bring Slack channels into codecast. The connected workspace's channels in
 // one list, the ones already here marked as such, a checkbox per row, one
 // choice of how much history to bring, one direction, one button. Each
-// channel picked becomes a codecast channel of the same name, mirrored both
+// channel picked becomes a swarm channel of the same name, mirrored both
 // ways by default, with a month of history: the defaults are the choice most
 // teams would make, so the common case is search, tick, add.
 //
@@ -137,7 +137,7 @@ export function SlackChannelBrowser({
     }
     return map;
   }, [s.chatSlackLinks, team?.installation?.workspace_id]);
-  // A codecast channel that already carries a Slack channel's name becomes
+  // A swarm channel that already carries a Slack channel's name becomes
   // that channel's mirror rather than a duplicate: the row says so up front.
   const existingByName = useMemo(() => {
     const map = new Map<string, string>();
@@ -470,8 +470,7 @@ export function SlackChannelBrowser({
               sorted.open.some((c) => !addable(c)) && (
                 <p className="ch-slack-fine">
                   A greyed private channel is one you are not in. Join it in
-                  Slack, or have a member run <code>/invite @Codecast</code>{" "}
-                  there.
+                  Slack, or have a member run <code>/invite @Swarm</code> there.
                 </p>
               )}
           </section>
@@ -590,7 +589,7 @@ function BrowserRow({
   disabled: boolean;
   state: RowState;
   link: ChatSlackLinkRow | null;
-  /** A codecast channel of this name already exists; the mirror joins it. */
+  /** A swarm channel of this name already exists; the mirror joins it. */
   joins?: boolean;
   onToggle: () => void;
 }) {
@@ -638,7 +637,7 @@ function BrowserRow({
         {joins && !here && (
           <span
             className="ch-slack-tag ch-slack-tag-quiet"
-            title={`A codecast #${c.name} already exists; it becomes this channel's mirror`}
+            title={`A swarm #${c.name} already exists; it becomes this channel's mirror`}
           >
             joins #{c.name}
           </span>

@@ -45,7 +45,7 @@ import {
 /** The single named union for a supported agent client — the daemon's
  *  agent-type spelling and the registry key. Every id but `swarm` is a
  *  local CLI a daemon launches (LocalAgentClientId); `swarm` is the hosted
- *  assistant, whose turns run in codecast's backend (plan pl-840). */
+ *  assistant, whose turns run in swarm's backend (plan pl-840). */
 export type AgentClientId =
   | "claude"
   | "codex"
@@ -62,7 +62,7 @@ export type AgentClientId =
 export type LocalAgentClientId = Exclude<AgentClientId, "swarm">;
 
 /** Runtime transports that may create/deliver for a fenced execution binding.
- *  `hosted` is codecast's own backend: no device, no binding, no daemon. */
+ *  `hosted` is swarm's own backend: no device, no binding, no daemon. */
 export type AgentExecutionTransport =
   | "tmux"
   | "app-server"
@@ -241,7 +241,7 @@ export interface AgentClientCapabilities {
   /** The daemon watches the tmux pane for structured prompts (permission /
    *  AskUserQuestion) for this client. */
   panePromptMonitoring: boolean;
-  /** codecast can branch a conversation from a message into a LIVE session that
+  /** swarm can branch a conversation from a message into a LIVE session that
    *  actually carries the copied history: claude/codex via a local JSONL copy,
    *  opencode via its serve sidecar (`forkApi`). Absent for clients with no fork
    *  mechanism (cursor, gemini, pi) — there the server-side message copy would
@@ -255,13 +255,13 @@ export interface AgentClientCapabilities {
    *  server the client simply can't fork here (honest degradation), NOT a fallback
    *  to claude-style transcript-file copying. */
   forkApi?: boolean;
-  /** codecast can WRITE this client's transcript from the server's message copy
+  /** swarm can WRITE this client's transcript from the server's message copy
    *  and resume it (claude/codex/pi JSONL writers, grok's session bundle; gemini
    *  rides claude's). This is
    *  what lets the daemon rebuild history it does not hold locally: a fork from
    *  any earlier message, a switch INTO this client mid-session, and a resume on
    *  a device that never ran the session. Absent for clients whose session state
-   *  codecast cannot fabricate (cursor's SQLite store) — there a mid-history
+   *  swarm cannot fabricate (cursor's SQLite store) — there a mid-history
    *  fork or a switch into the client is refused up front, never stamped on the
    *  row and left for the daemon to fail. */
   reconstitute?: boolean;
@@ -490,7 +490,7 @@ export interface AgentClientCommon {
   agentFileTargets?: AgentFileTargets;
 }
 
-/** A client that runs in codecast's backend: no binary, no pane, no
+/** A client that runs in swarm's backend: no binary, no pane, no
  *  transcript on disk, nothing a daemon resumes. Only the common facts. */
 export interface HostedAgentClientDescriptor extends AgentClientCommon {
   id: "swarm";
@@ -683,7 +683,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // Why: Claude Code 2.1.277+ (remote flag tengu_virtual_pancake) wraps a
     // paste long enough to collapse into a "[Pasted text]" chip in
     // <pasted_content> and tells the model to act on it only where the user's
-    // own words outside the block ask, so a long message sent from codecast
+    // own words outside the block ask, so a long message sent from swarm
     // reached the agent as third party text it would not act on. Typed input
     // is never wrapped (2.1.289: an 81-line typed message arrived whole). A
     // typed lone key answers a permission dialog where a paste is refused
@@ -767,7 +767,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // Codex's documented user skills path IS the cross-client dir (`$HOME/.agents/
     // skills` in its lookup order), so `user` and `shared` are the same string —
     // `~/.codex/skills` exists on real machines but is undocumented legacy, treated
-    // read-only. Hooks: codecast already writes ~/.codex/hooks.json (schema mirrors
+    // read-only. Hooks: swarm already writes ~/.codex/hooks.json (schema mirrors
     // claude's settings.json matcher groups — installStableHookCodex,
     // stableContext.ts:350). No agentsDir (subagent format unverified) and no
     // pluginSettings (marketplaces are OpenAI-operated; no third-party registration
@@ -896,7 +896,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // an OPTIONAL richer transport (opencodeServer.ts):
     //  - forkApi: `POST /session/:id/fork` mints a real forkable `ses_*` id from the
     //    shared SQLite DB — works for any session regardless of which process created
-    //    it (verified live). This is the branch codecast uses for opencode forks; a
+    //    it (verified live). This is the branch swarm uses for opencode forks; a
     //    synthetic copy id would not resume, so without a reachable server opencode
     //    fork is simply unavailable rather than falling back to file copying.
     //  - liveEvents: `GET /event` streams live state/permission events, but the bus
@@ -946,7 +946,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // Launch-time model choice via `--model <provider/model>` plus `--thinking`
     // riding the effort slot; the picker offers the device's live inventory
     // (dynamic). Mid-session switching stays pi's own Ctrl+P / `/model` UI, which
-    // codecast cannot drive without pi's RPC channel — the active model is TRACKED
+    // swarm cannot drive without pi's RPC channel — the active model is TRACKED
     // from the transcript (model_change entries + each assistant message's `model`).
     modelConfig: PI_MODEL,
     // reconstitute: the daemon writes pi's session JSONL (header + parentId chain)
@@ -1396,7 +1396,7 @@ export function modelAgentKey(agentType: string | undefined): AgentClientId {
   return fromConvexAgentType(agentType);
 }
 
-/** Whether codecast can fork a conversation for this client into a live session
+/** Whether swarm can fork a conversation for this client into a live session
  *  that carries the copied history (claude/codex/opencode). Gates the fork UI so a
  *  client with no fork mechanism (cursor/gemini/pi) never shows a control that
  *  fabricates a context-less session. Accepts a convex agent_type (claude_code)
@@ -1407,7 +1407,7 @@ export function agentSupportsFork(agentType: string | undefined): boolean {
   );
 }
 
-/** Whether codecast can rebuild this client's transcript from the server copy
+/** Whether swarm can rebuild this client's transcript from the server copy
  *  (`capabilities.reconstitute`). A switch INTO the client on a session that
  *  already has history, a cross-agent fork into it, and a resume on a device
  *  that never ran it all need this; refusing early keeps the row's agent_type
@@ -1454,14 +1454,14 @@ export function agentForksNatively(agentType: string | undefined): boolean {
 }
 
 /**
- * How codecast can express one capability kind for one client:
+ * How swarm can express one capability kind for one client:
  *
  *   native       the client's own CLI manages the kind end to end; the driver
  *                invokes it (`claude mcp add`, `codex mcp add`) instead of
  *                hand-editing the client-owned config file.
- *   write        codecast writes the bytes itself into a declared target
+ *   write        swarm writes the bytes itself into a declared target
  *                (skills dir, instruction file, agents dir, hooks file).
- *   render       codecast renders a small declarative manifest and the client
+ *   render       swarm renders a small declarative manifest and the client
  *                fetches/installs the bytes on its own (claude plugins:
  *                `enabledPlugins` + `extraKnownMarketplaces` in settings.json).
  *   unsupported  no verified way in — the UI must hide the control, exactly

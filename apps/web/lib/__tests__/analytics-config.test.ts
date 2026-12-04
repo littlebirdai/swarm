@@ -8,7 +8,7 @@ import {
   test,
 } from "bun:test";
 
-// lib/analytics.ts is now codecast's configuration of @platform/analytics/web-runtime:
+// lib/analytics.ts is now swarm's configuration of @platform/analytics/web-runtime:
 // the wiring moved to the package, the Vite env values and the "codecast" app
 // name stayed here. This locks that mapping, and the error reading the package
 // takes from us — the toast, the dedupe key and the Sentry event all name the
@@ -80,7 +80,7 @@ describe("codecast's analytics configuration reaches the package", () => {
     ];
     expect(key).toBe("phc_test_key");
     expect(options.api_host).toBe("https://ph.test");
-    // Behavior the package owns, asserted here because codecast depends on it:
+    // Behavior the package owns, asserted here because swarm depends on it:
     // a sample of sessions recorded, no dead clicks, pageviews on SPA navigations.
     expect(options.disable_session_recording).toBe(false);
     expect(options.session_recording).toEqual({
@@ -93,9 +93,9 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect("capture_heatmaps" in options).toBe(false);
 
     // Dev and prod share one PostHog project, so every event carries the
-    // environment; "app" keeps codecast filterable from other platform apps.
+    // environment; "app" keeps swarm filterable from other platform apps.
     expect(last(phCalls, "register")).toEqual([
-      { platform: "web", environment: "production", app: "codecast" },
+      { platform: "web", environment: "production", app: "swarm" },
     ]);
 
     const [sentryOptions] = last(sentryCalls, "init") as [Record<string, any>];
@@ -104,7 +104,7 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect(sentryOptions.enabled).toBe(true);
     expect(sentryOptions.initialScope.tags).toEqual({
       platform: "web",
-      app: "codecast",
+      app: "swarm",
     });
   });
 
@@ -353,12 +353,12 @@ test.each([false, true])(
   },
 );
 
-// With VITE_SWARM_INGEST_KEY set, codecast reports its own errors to
-// codecast through @platform/analytics, alongside Sentry, through the same
+// With VITE_SWARM_INGEST_KEY set, swarm reports its own errors to
+// swarm through @platform/analytics, alongside Sentry, through the same
 // window listeners and dedupe (docs/architecture/external-data.md X2). Last in
 // the file: it resets the runtime and loads a fresh copy of lib/analytics so
 // that copy's memoized init reads the key.
-describe("codecast reports its own errors to codecast when the key is set", () => {
+describe("codecast reports its own errors to swarm when the key is set", () => {
   const KEY = "cc_ing_testtesttesttesttesttesttesttest";
   let keyed: typeof analytics;
   let runtime: typeof import("@platform/analytics/web-runtime");
@@ -390,7 +390,7 @@ describe("codecast reports its own errors to codecast when the key is set", () =
     expect(runtime.getSwarmSink()?.ingestKey).toBe(KEY);
   });
 
-  test("an uncaught error reports once to Sentry and once to codecast, by its cause", () => {
+  test("an uncaught error reports once to Sentry and once to swarm, by its cause", () => {
     const heard: string[] = [];
     runtime.getSwarmSink()!.onError((item) => heard.push(item.message));
     const handlers: Record<string, (e: unknown) => void> = {};
@@ -417,7 +417,7 @@ describe("codecast reports its own errors to codecast when the key is set", () =
     expect(toasts.length).toBe(1);
   });
 
-  test("known-benign errors stay out of codecast too", () => {
+  test("known-benign errors stay out of swarm too", () => {
     const heard: unknown[] = [];
     runtime.getSwarmSink()!.onError((item) => heard.push(item));
     keyed.captureError(

@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { buildBreadcrumbs, SECTION_LABELS } from "../breadcrumbs";
 
 const lookups = {
-  project: (id) => ({ p1: { title: "Codecast: Product", color: "cyan" } })[id],
+  project: (id) => ({ p1: { title: "Swarm: Product", color: "cyan" } })[id],
   task: (id) =>
     ({ t1: { short_id: "ct-4102", title: "Fix the auth race" } })[id],
   doc: (id) => ({ d1: { title: "Sync design notes" } })[id],
@@ -36,13 +36,13 @@ describe("buildBreadcrumbs", () => {
 
   it("puts a task opened inside a project under THAT project, not under Tasks", () => {
     expect(labels("/projects/p1/t1")).toEqual([
-      "Codecast: Product",
+      "Swarm: Product",
       "Fix the auth race",
     ]);
   });
 
   it("gives a project's board one crumb, so the bar stays hidden under its own header", () => {
-    expect(labels("/projects/p1")).toEqual(["Codecast: Product"]);
+    expect(labels("/projects/p1")).toEqual(["Swarm: Product"]);
   });
 
   it("links every crumb but the last, which is where you already are", () => {

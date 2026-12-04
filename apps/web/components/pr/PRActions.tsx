@@ -58,7 +58,7 @@ import {
 import { prPageHref, toStandaloneHref } from "../../lib/repoView";
 import { useRepoFamily, useRepoLocation } from "../repo/useRepoFamily";
 
-// The verbs of a pull request, in codecast, reaching GitHub. Every one calls
+// The verbs of a pull request, in swarm, reaching GitHub. Every one calls
 // the same server function `swarm pr` calls (prCli), so the page and the CLI
 // cannot drift. A refusal comes back in GitHub's own words and is shown as is.
 

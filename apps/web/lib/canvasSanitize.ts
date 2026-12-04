@@ -87,7 +87,7 @@ function getPurify() {
     const el = node as Element;
     const tag = el.tagName?.toLowerCase();
     // Force links to open in a new tab without an opener, rather than hijacking
-    // the codecast SPA.
+    // the swarm SPA.
     if (tag === "a") {
       const href = takeHref(el);
       if (href && isSafeCanvasLink(href)) {

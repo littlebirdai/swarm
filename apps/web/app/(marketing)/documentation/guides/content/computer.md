@@ -6,18 +6,18 @@ They do it in the background. The agent works in a window behind the one you are
 
 ## Turn it on
 
-Computer use runs on a Mac with codecast connected ([Getting started](/documentation#getting-started) covers connecting a computer).
+Computer use runs on a Mac with swarm connected ([Getting started](/documentation#getting-started) covers connecting a computer).
 
 1. Open **Settings** and choose **Agent Features** under _Machines_, then pick the Mac your agents run on.
 2. Find **Computer** under _Hands on the machine_, switch it on, and confirm with **Turn on Computer**.
-3. The card asks for two macOS permissions. Click **Open System Settings** and turn on **codecast computer** under **Accessibility**, then under **Screen Recording**.
+3. The card asks for two macOS permissions. Click **Open System Settings** and turn on **swarm computer** under **Accessibility**, then under **Screen Recording**.
 4. The card's footer turns green and reads _Permissions granted_.
 
-![The Computer card's setup steps: Accessibility and Screen Recording, each with Open System Settings](/documentation/computer/permissions-card.webp "Two macOS permissions, granted once to the codecast computer helper.")
+![The Computer card's setup steps: Accessibility and Screen Recording, each with Open System Settings](/documentation/computer/permissions-card.webp "Two macOS permissions, granted once to the swarm computer helper.")
 
 Accessibility lets the agent read a window and click, type and scroll in it. Screen Recording lets it take a picture of the window it is reading. Without Screen Recording it can still work, it just can't show you or itself what the window looks like.
 
-The permissions go to a small codecast helper app, not to your terminal, so granting them doesn't hand the same access to everything else you run there. You grant them once; they survive codecast updates. If an agent needs the permissions before you've granted them, the same steps appear as a card under its step in the conversation, with a **Tell the agent to continue** button once they're on.
+The permissions go to a small swarm helper app, not to your terminal, so granting them doesn't hand the same access to everything else you run there. You grant them once; they survive swarm updates. If an agent needs the permissions before you've granted them, the same steps appear as a card under its step in the conversation, with a **Tell the agent to continue** button once they're on.
 
 Click **How it works** on the card for what the feature adds and a request to try.
 
@@ -46,7 +46,7 @@ Your pointer stays in the window you are using. The agent's orange pointer works
 - **Windows stay where they are.** The agent doesn't bring apps to the front. Typing and most clicks reach a window in the background.
 - **It asks before taking your screen.** A few controls only respond to a real mouse click on a window in front. The agent first looks for another way (a keyboard shortcut, a menu item), and if there is none, it asks you before bringing the window forward.
 
-## What you see in codecast
+## What you see in swarm
 
 Each step the agent takes lands in the conversation above its reply, with a thumbnail of the window it read. Click a thumbnail to see it full size. The reply tells you what the agent did and what changed.
 
@@ -68,15 +68,15 @@ Two refusals that hold no matter what the agent is asked: 1Password, Bitwarden, 
 
 ## When something is off
 
-| What you notice                                   | What to do                                                                                                 |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The card asks for permissions you already granted | Click **Open System Settings**, switch **codecast computer** off and on again in that list, then come back |
-| The agent says it can't take pictures of windows  | Turn on **Screen Recording** for **codecast computer**. Everything else keeps working meanwhile            |
-| The agent asks to bring a window forward          | Say yes if you can spare the screen for a moment, or tell it to find another way                           |
-| The agent can't find a window                     | Open the app, or the document, and ask again                                                               |
+| What you notice                                   | What to do                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The card asks for permissions you already granted | Click **Open System Settings**, switch **swarm computer** off and on again in that list, then come back |
+| The agent says it can't take pictures of windows  | Turn on **Screen Recording** for **swarm computer**. Everything else keeps working meanwhile            |
+| The agent asks to bring a window forward          | Say yes if you can spare the screen for a moment, or tell it to find another way                        |
+| The agent can't find a window                     | Open the app, or the document, and ask again                                                            |
 
 Computer use is built for macOS. On a Linux machine running a desktop, the same feature drives apps through Linux's accessibility layer.
 
 ## For agents and scripts
 
-Agents work through `cast computer` (read a window, click an element by name, type, check what changed). `cast guide computer` prints the reference they read.
+Agents work through `swarm computer` (read a window, click an element by name, type, check what changed). `swarm guide computer` prints the reference they read.

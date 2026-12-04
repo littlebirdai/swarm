@@ -157,7 +157,7 @@ final class AgentSessionOwnershipTests: XCTestCase {
         XCTAssertFalse(ownership.disconnect(second))
     }
 
-    /// Codecast's CLI is short lived, so a drained session must be reclaimable:
+    /// Swarm's CLI is short lived, so a drained session must be reclaimable:
     /// the next command reconnects and finds its element indexes still valid.
     func testAReconnectClaimsTheDrainedSessionAgain() {
         var ownership = AgentSessionOwnership()

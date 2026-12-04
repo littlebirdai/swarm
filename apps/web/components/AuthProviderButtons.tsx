@@ -104,7 +104,7 @@ export function AuthProviderButtons({
       desktop: openExternal
         ? {
             openExternal,
-            deviceName: "Codecast Desktop",
+            deviceName: "Swarm Desktop",
             origin: window.location.origin,
           }
         : null,

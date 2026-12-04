@@ -160,7 +160,7 @@ const NEVER_DO = [
 const FAQ = [
   {
     q: "Do you see my code?",
-    a: "Your sessions sync to your own workspace, so codecast stores the transcript, including any code the agent read or wrote, after secrets are redacted on your machine. Sessions stay private to you unless you share their folder with a team, and sessions under a folder you exclude never sync.",
+    a: "Your sessions sync to your own workspace, so swarm stores the transcript, including any code the agent read or wrote, after secrets are redacted on your machine. Sessions stay private to you unless you share their folder with a team, and sessions under a folder you exclude never sync.",
   },
   {
     q: "Will you train AI on my data?",
@@ -551,13 +551,13 @@ export default function SecurityPage() {
             Complete control
           </h2>
           <p className="text-lg text-stone-600 leading-relaxed mb-8 max-w-2xl mx-auto">
-            Deploy the entire Codecast stack on your own infrastructure. Your
-            data never leaves your network. We provide deployment guides and
+            Deploy the entire Swarm stack on your own infrastructure. Your data
+            never leaves your network. We provide deployment guides and
             enterprise support for self-hosted installations.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
-              href="https://github.com/codecast-sh/codecast"
+              href="https://github.com/littlebirdai/swarm"
               target="_blank"
               rel="noopener noreferrer"
             >

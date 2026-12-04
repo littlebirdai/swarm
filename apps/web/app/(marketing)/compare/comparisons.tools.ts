@@ -8,10 +8,10 @@ export const TOOL_COMPARISONS: Comparison[] = [
     slug: "codecast-vs-resumecontext",
     competitor: "ResumeContext",
     competitorUrl: "https://resumecontext.com",
-    title: "Codecast vs ResumeContext",
-    dek: "Both sync the agent sessions your team already runs into one shared record. ResumeContext is that record for agents to read; Codecast is also where the team watches and steers the sessions while they run.",
+    title: "Swarm vs ResumeContext",
+    dek: "Both sync the agent sessions your team already runs into one shared record. ResumeContext is that record for agents to read; Swarm is also where the team watches and steers the sessions while they run.",
     codecastIs:
-      "Codecast is a workspace for a team and its coding agents. A daemon syncs every session your team runs into one searchable record, and the team watches, steers and answers those sessions live from web, desktop and phone, alongside the chat, tasks, docs and pull requests built on that record.",
+      "Swarm is a workspace for a team and its coding agents. A daemon syncs every session your team runs into one searchable record, and the team watches, steers and answers those sessions live from web, desktop and phone, alongside the chat, tasks, docs and pull requests built on that record.",
     competitorIs:
       "ResumeContext is a shared memory layer for coding agents: a background daemon reads the session history agents write to disk and syncs it, about every twenty seconds, into one archive per project, which agents read back through a plain MCP server. Its site shows Claude Code, Cursor and Codex.",
     rows: [
@@ -63,15 +63,15 @@ export const TOOL_COMPARISONS: Comparison[] = [
     slug: "codecast-vs-claude-squad",
     competitor: "Claude Squad",
     competitorUrl: "https://github.com/smtg-ai/claude-squad",
-    title: "Codecast vs Claude Squad",
-    dek: "Claude Squad runs several terminal agents side by side in one terminal window, each in its own git worktree. Codecast records every agent session you run, wherever you start it, and lets you read, search and steer them from web, desktop or phone.",
+    title: "Swarm vs Claude Squad",
+    dek: "Claude Squad runs several terminal agents side by side in one terminal window, each in its own git worktree. Swarm records every agent session you run, wherever you start it, and lets you read, search and steer them from web, desktop or phone.",
     verifiedOn: "2026-11-03",
     codecastIs:
-      "Codecast is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use. You read, search, message and steer those sessions from web, desktop or phone. It works for one person; a team layer is there when you share a project.",
+      "Swarm is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use. You read, search, message and steer those sessions from web, desktop or phone. It works for one person; a team layer is there when you share a project.",
     competitorIs:
       "Claude Squad is an open source (AGPL-3.0) terminal app, run as cs, that manages several agents in separate workspaces: it starts each one in its own tmux session and git worktree, lets you attach to reprompt it, shows a preview and a diff tab, and can commit and push a session's branch to GitHub. Claude Code is the default program; its README names Codex, Gemini and Aider, and any command can be set as the program.",
     bottomLine:
-      "If you want to run several agents at once from one terminal, each on its own branch, with nothing to sign up for, Claude Squad does exactly that. If you want every session you run, in Claude Squad or anywhere else, kept as a record you can search later and steer from another device, that is Codecast. The two compose: Claude Squad starts real agent sessions, and Codecast records them.",
+      "If you want to run several agents at once from one terminal, each on its own branch, with nothing to sign up for, Claude Squad does exactly that. If you want every session you run, in Claude Squad or anywhere else, kept as a record you can search later and steer from another device, that is Swarm. The two compose: Claude Squad starts real agent sessions, and Swarm records them.",
     rows: [
       {
         ...SHARED_ROWS.model,
@@ -129,21 +129,21 @@ export const TOOL_COMPARISONS: Comparison[] = [
       "You run agents on more than one machine, or start them from more than one tool, and want one record of all of it.",
     ],
     together:
-      "They compose: Claude Squad's instances are ordinary Claude Code, Codex or Gemini sessions running in tmux, so a Codecast daemon on the same machine records them like any other session. Claude Squad runs the parallel tasks; Codecast keeps the record and the remote steering.",
+      "They compose: Claude Squad's instances are ordinary Claude Code, Codex or Gemini sessions running in tmux, so a Swarm daemon on the same machine records them like any other session. Claude Squad runs the parallel tasks; Swarm keeps the record and the remote steering.",
   },
   {
     slug: "codecast-vs-paradev",
     competitor: "Paradev (formerly Superset)",
     competitorUrl: "https://paradev.com",
-    title: "Codecast vs Paradev (formerly Superset)",
-    dek: "Paradev, the desktop app formerly called Superset, runs CLI coding agents in parallel, one git worktree per task, with terminals, diffs, pull requests and a browser in the same window. Codecast records every agent session you run, wherever you start it, and lets you read, search and steer them from web, desktop or phone.",
+    title: "Swarm vs Paradev (formerly Superset)",
+    dek: "Paradev, the desktop app formerly called Superset, runs CLI coding agents in parallel, one git worktree per task, with terminals, diffs, pull requests and a browser in the same window. Swarm records every agent session you run, wherever you start it, and lets you read, search and steer them from web, desktop or phone.",
     verifiedOn: "2026-11-03",
     codecastIs:
-      "Codecast is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use, whichever terminal, IDE or app started it. You read, search, message and steer those sessions from web, desktop or phone, and cast blame names the session behind each line of code. It works for one person; a team layer is there when you share a project.",
+      "Swarm is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use, whichever terminal, IDE or app started it. You read, search, message and steer those sessions from web, desktop or phone, and cast blame names the session behind each line of code. It works for one person; a team layer is there when you share a project.",
     competitorIs:
       "Paradev (formerly Superset) is a source available desktop app, under the Elastic License 2.0, for running CLI coding agents in parallel. Each task gets a workspace: its own git worktree, branch and persistent terminals. Around the agents it adds a Changes pane, pull requests with checks and review threads, an in-app browser, a file editor, automations that start agents on a schedule or an event, and Pages for sharing agent reports with a team. It runs on macOS, with an experimental Linux build, and has an iPhone and iPad app on its Pro plan.",
     bottomLine:
-      "If you want one app to launch many agents at once, keep each on its own branch, and review, preview and merge their work in the same window, Paradev is built for that. If you want every session recorded no matter which tool or machine started it, kept and searchable afterward, traced from a line of code back to its conversation, and steerable from a browser or a phone, that is Codecast. They compose: sessions Paradev starts are real Claude Code or Codex sessions, and Codecast records them.",
+      "If you want one app to launch many agents at once, keep each on its own branch, and review, preview and merge their work in the same window, Paradev is built for that. If you want every session recorded no matter which tool or machine started it, kept and searchable afterward, traced from a line of code back to its conversation, and steerable from a browser or a phone, that is Swarm. They compose: sessions Paradev starts are real Claude Code or Codex sessions, and Swarm records them.",
     rows: [
       {
         ...SHARED_ROWS.model,
@@ -207,21 +207,21 @@ export const TOOL_COMPARISONS: Comparison[] = [
       "You want to steer sessions from a browser or a phone without a paid plan, including answering their permission prompts.",
     ],
     together:
-      "They compose: Paradev runs agents like Claude Code and Codex in ordinary terminals inside its worktrees, so a Codecast daemon on the same machine records those sessions like any other. Paradev runs the parallel work; Codecast keeps the record across every tool you use.",
+      "They compose: Paradev runs agents like Claude Code and Codex in ordinary terminals inside its worktrees, so a Swarm daemon on the same machine records those sessions like any other. Paradev runs the parallel work; Swarm keeps the record across every tool you use.",
   },
   {
     slug: "codecast-vs-omnara",
     competitor: "Omnara",
     competitorUrl: "https://www.omnara.com",
-    title: "Codecast vs Omnara",
-    dek: "Omnara is an open source platform for running AI agents you define, on any model and any machine, through an API. Codecast records and steers the coding agent sessions you already run, like Claude Code and Codex. They do different jobs.",
+    title: "Swarm vs Omnara",
+    dek: "Omnara is an open source platform for running AI agents you define, on any model and any machine, through an API. Swarm records and steers the coding agent sessions you already run, like Claude Code and Codex. They do different jobs.",
     verifiedOn: "2026-11-03",
     codecastIs:
-      "Codecast is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use. You read, search, message and steer those sessions from web, desktop or phone. It works for one person; a team layer is there when you share a project.",
+      "Swarm is a workspace for your coding agents. A daemon reads the history files your agents already write, so every session on Claude Code, Codex, Cursor, Gemini, OpenCode, pi, Grok or Muse Spark syncs live from every machine you use. You read, search, message and steer those sessions from web, desktop or phone. It works for one person; a team layer is there when you share a project.",
     competitorIs:
       "Omnara is an open source (Apache-2.0) managed agent platform, which its site calls a self-hostable alternative to Claude Managed Agents and OpenAI's Agents API. You describe an agent in a config (instruction, model, machines, tools) and launch, steer and watch it through a REST API, a TypeScript SDK, a CLI or a dashboard. Agents run on any model provider, on sandboxes from providers such as Daytona, E2B or Modal, or on your own machine through its omnarad daemon, with approvals for risky tool calls, scoped secrets and an audit history. Its changelog says it relaunched in this form on September 2, 2026.",
     bottomLine:
-      "If you are building agents for your users or your team and want an open source runtime with an API, sandboxes, permissions and an audit trail, Omnara is built for that, and Codecast is not. If you use coding agents like Claude Code and Codex yourself and want every session recorded, searchable and steerable from your phone, that is Codecast. Most people looking at both need only one of them.",
+      "If you are building agents for your users or your team and want an open source runtime with an API, sandboxes, permissions and an audit trail, Omnara is built for that, and Swarm is not. If you use coding agents like Claude Code and Codex yourself and want every session recorded, searchable and steerable from your phone, that is Swarm. Most people looking at both need only one of them.",
     rows: [
       {
         ...SHARED_ROWS.model,
@@ -288,10 +288,10 @@ export const TOOL_COMPARISONS: Comparison[] = [
     slug: "codecast-vs-happy",
     competitor: "Happy",
     competitorUrl: "https://github.com/slopus/happy",
-    title: "Codecast vs Happy",
-    dek: "Happy is a polished remote control for your own Claude Code sessions. Codecast is a workspace for a whole team and its agents: steering, memory, chat, tasks, docs and pull requests in one place.",
+    title: "Swarm vs Happy",
+    dek: "Happy is a polished remote control for your own Claude Code sessions. Swarm is a workspace for a whole team and its agents: steering, memory, chat, tasks, docs and pull requests in one place.",
     codecastIs:
-      "Codecast is a workspace for a team and its coding agents. It syncs every session your team runs (Claude Code, Codex, Cursor, Gemini, OpenCode and pi) with live steering, full-text search, agent-usable memory and line-level attribution, and adds the chat, tasks, docs, pull requests and decisions the team works in.",
+      "Swarm is a workspace for a team and its coding agents. It syncs every session your team runs (Claude Code, Codex, Cursor, Gemini, OpenCode and pi) with live steering, full-text search, agent-usable memory and line-level attribution, and adds the chat, tasks, docs, pull requests and decisions the team works in.",
     competitorIs:
       "Happy is an open-source (MIT) client for Claude Code and Codex, on iOS, Android, the web and macOS: it mirrors your sessions to your devices with end-to-end encryption, push notifications, and voice input, so you can watch and answer your own agents from anywhere.",
     rows: [
@@ -333,10 +333,10 @@ export const TOOL_COMPARISONS: Comparison[] = [
     slug: "codecast-vs-claudia",
     competitor: "opcode (formerly Claudia)",
     competitorUrl: "https://opcode.sh",
-    title: "Codecast vs opcode (formerly Claudia)",
-    dek: "opcode, the app formerly called Claudia, is a desktop GUI that wraps Claude Code on your machine. Codecast leaves your terminal alone and brings every session into a workspace your team shares.",
+    title: "Swarm vs opcode (formerly Claudia)",
+    dek: "opcode, the app formerly called Claudia, is a desktop GUI that wraps Claude Code on your machine. Swarm leaves your terminal alone and brings every session into a workspace your team shares.",
     codecastIs:
-      "Codecast doesn't replace how you run agents: a daemon watches the sessions you already run in your own terminal and syncs them, across agents and machines, into a workspace your team shares, with a searchable, steerable record and the chat, tasks, docs and pull requests built on it.",
+      "Swarm doesn't replace how you run agents: a daemon watches the sessions you already run in your own terminal and syncs them, across agents and machines, into a workspace your team shares, with a searchable, steerable record and the chat, tasks, docs and pull requests built on it.",
     competitorIs:
       "opcode (formerly Claudia) is an open-source (AGPL) desktop app for Windows, macOS and Linux that wraps Claude Code in a GUI: manage projects and sessions, build custom agents, track usage and costs, manage MCP servers, and checkpoint session timelines, with all data kept on your machine.",
     rows: [
@@ -348,7 +348,7 @@ export const TOOL_COMPARISONS: Comparison[] = [
       {
         dimension: "Your terminal workflow",
         codecast:
-          "Unchanged — keep tmux, IDE terminals, SSH; codecast records alongside",
+          "Unchanged — keep tmux, IDE terminals, SSH; swarm records alongside",
         competitor: "Moves into opcode's interface",
       },
       { ...SHARED_ROWS.team, competitor: "Single-user, local data" },
@@ -370,6 +370,6 @@ export const TOOL_COMPARISONS: Comparison[] = [
       "Sessions happen on more than one machine, by more than one person, or in more than one agent.",
     ],
     together:
-      "They compose: opcode launches real Claude Code sessions, which a codecast daemon on the same machine records like any other — GUI locally, team record everywhere.",
+      "They compose: opcode launches real Claude Code sessions, which a swarm daemon on the same machine records like any other — GUI locally, team record everywhere.",
   },
 ];

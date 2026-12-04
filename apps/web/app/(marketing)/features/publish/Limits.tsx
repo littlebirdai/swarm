@@ -54,9 +54,9 @@ const LIMITS: { q: string; a: ReactNode }[] = [
     a: (
       <>
         Scripts run, forms submit and popups open, but the page runs sandboxed
-        in its own opaque origin. It has no access to codecast sign-in, and
-        browser storage tied to an origin, like cookies and localStorage, is
-        unavailable to it.
+        in its own opaque origin. It has no access to swarm sign-in, and browser
+        storage tied to an origin, like cookies and localStorage, is unavailable
+        to it.
       </>
     ),
   },
@@ -64,10 +64,10 @@ const LIMITS: { q: string; a: ReactNode }[] = [
     q: "Do comments always reach the agent?",
     a: (
       <>
-        Only when the page was published from a codecast session, and only when
-        the owner sends them. Comments on a page published outside a session
-        stay on the page. If the session can&apos;t be reached, comments are
-        kept as unsent and <strong>Send all</strong> retries later.
+        Only when the page was published from a swarm session, and only when the
+        owner sends them. Comments on a page published outside a session stay on
+        the page. If the session can&apos;t be reached, comments are kept as
+        unsent and <strong>Send all</strong> retries later.
       </>
     ),
   },
@@ -156,9 +156,9 @@ export function Closing() {
               className="mt-5 text-[17px] leading-8 max-w-lg"
               style={{ color: SOL.base1 }}
             >
-              Install codecast, then ask your agent to publish what it made.
-              Agents running under codecast already know the command, so the
-              next report one writes can be a link you send.
+              Install swarm, then ask your agent to publish what it made. Agents
+              running under swarm already know the command, so the next report
+              one writes can be a link you send.
             </p>
           </div>
           <div className="min-w-0">

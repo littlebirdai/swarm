@@ -125,8 +125,8 @@ describe("lineTimeline", () => {
     expect(timelineSources(all, null).map((s) => s.label)).toEqual([
       "Acme moments",
       "Acme web",
-      "Codecast comms judge",
       "Flow",
+      "Swarm comms judge",
     ]);
   });
 

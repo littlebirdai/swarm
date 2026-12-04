@@ -7,7 +7,7 @@
 //   1. WHERE ARE THE BYTES? On this machine, on another machine, or both.
 //      Files on disk are files on disk — nobody else can read them, ever.
 //   2. WHO SEES WHAT YOU SYNC? A directory resolves to a team, so anything
-//      that reaches codecast from here (a doc, a session) lands in that team.
+//      that reaches swarm from here (a doc, a session) lands in that team.
 //
 // Docs are scoped by team and files are scoped by directory not because they
 // are rival axes, but because they are the two ends of one pipe. A directory
@@ -168,7 +168,7 @@ export function vaultPresence(opts: {
 
 const PRESENCE_WORDS: Record<VaultPresence, string> = {
   "this-machine": "on this machine",
-  both: "on this machine, synced to codecast",
+  both: "on this machine, synced to swarm",
   "other-machine": "on another machine, read only",
 };
 
@@ -211,7 +211,7 @@ export function describeVaultScope(opts: {
 }
 
 /**
- * The codecast doc mirroring a file on disk, if there is one.
+ * The swarm doc mirroring a file on disk, if there is one.
  *
  * `docs.source_file` holds the absolute path of the file a doc was synced from,
  * while the Files surface addresses everything vault-relative — so the join is

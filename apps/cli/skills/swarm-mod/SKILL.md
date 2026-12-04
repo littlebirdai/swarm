@@ -1,13 +1,13 @@
 ---
 name: swarm-mod
-description: Make a codecast mod, a small sandboxed module that adds panes, commands and new kinds of blocks agents can draw to the codecast app, and that reads the person's sessions, tasks, plans, PRs and more. Use when asked to customize, extend, retheme or add something to codecast's interface, to build a dashboard or view over the fleet inside codecast, or when a fenced block type should render richly everywhere.
+description: Make a swarm mod, a small sandboxed module that adds panes, commands and new kinds of blocks agents can draw to the swarm app, and that reads the person's sessions, tasks, plans, PRs and more. Use when asked to customize, extend, retheme or add something to swarm's interface, to build a dashboard or view over the fleet inside swarm, or when a fenced block type should render richly everywhere.
 argument-hint: "<what the mod should do>"
 ---
 
 A mod is a folder: `swarm-mod.json` (what it adds and what it may touch) and
 `ui.tsx` exporting `register(on)`. It runs in a sandboxed frame inside the
-person's codecast app on every device, reads codecast's data from their local
-store, and returns element trees that codecast draws with its own components.
+person's swarm app on every device, reads swarm's data from their local
+store, and returns element trees that swarm draws with its own components.
 The whole API, every event and every element is typed in `swarm-mod.d.ts`,
 which `swarm mod new` writes beside the code: read it before writing, it is the
 reference.
@@ -15,7 +15,7 @@ reference.
 ## When someone asks what mods can do
 
 They want to know what they could have, not how the SDK works. Answer with
-what codecast could look like and do for them: their own color theme for the
+what swarm could look like and do for them: their own color theme for the
 whole app, even a live animated scene behind it, the things they track
 (customers, bugs, deals) as objects with ids that turn into live references,
 a pane or sidebar section over their work, richer blocks in agents' replies,
@@ -56,23 +56,23 @@ it is right.
   the grant.
 - See the rows a mod would get before writing against them:
   `swarm browser eval "__modHost.query('sessions', { limit: 3 })"` on any open
-  codecast page answers exactly what `$.data.list` answers.
+  swarm page answers exactly what `$.data.list` answers.
 - Read with `$.data.list(collection, { where, sort, limit, fields })`. It answers
   from the local store instantly, and the surface redraws by itself when those
   answers change, so a pane is live with no polling. Session rows carry a
   derived `state` (working, needs_input, done, dormant, idle) and `project`.
 - Draw with the elements, not raw HTML: they follow the person's theme, draw on
-  every device and keep codecast's look. `Ref` turns any codecast id into the
+  every device and keep swarm's look. `Ref` turns any swarm id into the
   live pill messages use; `Table`, `Stat`, `Chart`, `Markdown` and `Card` carry
   most views.
-- To read a product the team has connected to codecast (`swarm connector ls`),
+- To read a product the team has connected to swarm (`swarm connector ls`),
   grant it under `permissions.connectors` and call `$.connector.read(source,
-  reader, args)`. Codecast signs those requests, so the mod holds no key, and
+  reader, args)`. Swarm signs those requests, so the mod holds no key, and
   each viewer reads as themselves. When the product lacks a reader the mod
   needs, add the reader to the product rather than reaching around it.
 - A service with no connector that needs a key: declare the key under
   `secrets` with the origins it may go to, and call `$.http.fetch(url, {
-  secret: "NAME" })`; codecast's server attaches it. Never write a key into the
+  secret: "NAME" })`; swarm's server attaches it. Never write a key into the
   mod's code or a fetch header. The person sets the value on the Mods page;
   `swarm mod push` names any key still unset, so ask them for it there.
 - Keep a mod's own values in `$.state` (they survive reloads and redraw the
@@ -81,7 +81,7 @@ it is right.
   follows (contacts, bugs, incidents, experiments, customers), make them an
   object kind under `objects`: a prefix, statuses and typed fields, before any
   view. Every object gets a `<prefix>-<n>` short id that reads as a live
-  reference wherever codecast renders text, the same way a task does: its
+  reference wherever swarm renders text, the same way a task does: its
   title inline, a hover card built from its status and fields, and a caret that
   opens its page right under the line. It also gets a list at
   `/objects/<prefix>`, a page at `/o/<id>` and `swarm obj` verbs, with no code
@@ -93,7 +93,7 @@ it is right.
 - When the things live in another system (a CRM's contacts, a product's
   emails, calls or orders), declare the kind `external: true` and answer
   `object.resolve` live from that system: its own id becomes the reference and
-  nothing is copied into codecast.
+  nothing is copied into swarm.
 - An object's page is where a person opens the thing itself, so show it
   whole: an email's headers and body, a call's summary and transcript, a
   ticket's description and thread. That holds for every kind the mod
@@ -113,7 +113,7 @@ it is right.
 - A fence is for a view that is not one object: a comparison, a live query, a
   chart of many. Declare it, draw it in `on("ui.render", { fence })`, and any
   agent's ```<lang> block renders that way for everyone who has the mod.
-- The elements already look like codecast, and a fence already sits in the
+- The elements already look like swarm, and a fence already sits in the
   frame every rich block in a message wears (a title strip, copy, fullscreen,
   a fold for tall blocks). Compose plainly and leave out colors, sizes and
   spacing unless the view needs them. A fence that returns one `Card` is the

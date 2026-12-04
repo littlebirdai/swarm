@@ -24,7 +24,7 @@ const PURIFY_CONFIG = JSON.stringify({
 });
 
 // --sol-* tokens bridged from the app theme so canvases authored against
-// codecast's palette render native-looking, same as web.
+// swarm's palette render native-looking, same as web.
 // The document shell: tokens + base styles, vendored DOMPurify, then our
 // injector script. Raw agent HTML rides in as a JSON string literal — it is
 // never parsed as markup until DOMPurify has cleaned it.

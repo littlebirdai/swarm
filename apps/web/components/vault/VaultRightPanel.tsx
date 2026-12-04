@@ -54,7 +54,7 @@ function findUnlinkedMentions(
   return out.sort((a, b) => a.source.localeCompare(b.source));
 }
 
-/** The distinct codecast objects a note references, in document order. Read off
+/** The distinct swarm objects a note references, in document order. Read off
  *  the vault index, which recorded them when the file was parsed — no server
  *  call, and none per note. */
 function distinctEntityRefs(path: string): VaultEntityRef[] {
@@ -97,7 +97,7 @@ const BacklinksPane = memo(function BacklinksPane({
     [showUnlinked, path, version],
   );
 
-  // Notes reached through a shared codecast object: this note links task ct-X,
+  // Notes reached through a shared swarm object: this note links task ct-X,
   // and so do these others. The vault's own index answers it, so it costs
   // nothing. The other direction — a task whose description links THIS note —
   // is server data the vault does not hold, and is deliberately not guessed at.
@@ -494,7 +494,7 @@ const OutgoingPane = memo(function OutgoingPane({
       {objects.length > 0 && (
         <>
           <div className="px-3 py-1 mt-1 text-mark uppercase tracking-wide text-sol-text-dim border-t border-sol-border/20">
-            {objects.length} codecast object{objects.length === 1 ? "" : "s"}
+            {objects.length} swarm object{objects.length === 1 ? "" : "s"}
           </div>
           <div className="px-3 py-1 flex flex-wrap gap-1.5">
             {objects.map((ref) => (

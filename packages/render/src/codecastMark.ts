@@ -1,4 +1,4 @@
-// The codecast mark (a C and a play arrow, drawn on the original 1024x1024
+// The swarm mark (a C and a play arrow, drawn on the original 1024x1024
 // canvas), shared by the web's Logo and the phone's agent logos, where it
 // marks the hosted Cast agent. Pure data, so any surface can draw it.
 

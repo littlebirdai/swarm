@@ -287,9 +287,7 @@ test("giving up cancels the continue still queued and says why on the session", 
   }
   await w.recovery.request();
   expect(w.calls).toContain("cancel:msg-old");
-  expect(w.calls.some((c) => c.startsWith("error:Codecast restarted"))).toBe(
-    true,
-  );
+  expect(w.calls.some((c) => c.startsWith("error:Swarm restarted"))).toBe(true);
   expect(w.calls).toContain("status:stopped");
   expect(w.ledger.get("sess")).toBeUndefined();
 });

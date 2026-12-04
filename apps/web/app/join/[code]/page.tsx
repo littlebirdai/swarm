@@ -177,7 +177,7 @@ export default function JoinTeamPage() {
         </p>
         <div className="mt-6">
           <PrimaryButton onClick={() => goTo("/inbox")}>
-            Open codecast
+            Open swarm
           </PrimaryButton>
         </div>
       </JoinShell>
@@ -201,7 +201,7 @@ export default function JoinTeamPage() {
         </p>
         <div className="mt-6">
           <PrimaryButton onClick={() => goTo("/inbox")}>
-            Open codecast
+            Open swarm
           </PrimaryButton>
         </div>
       </JoinShell>

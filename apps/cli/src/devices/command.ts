@@ -543,7 +543,7 @@ export function registerDevicesCommand(program: Command): void {
   devices
     .command("update [devices...]")
     .description(
-      "Update codecast on machines now (works with automatic update off)",
+      "Update swarm on machines now (works with automatic update off)",
     )
     .option("--all", "Every online machine of yours that is behind")
     .action(async (needles: string[], o: { all?: boolean }) => {

@@ -1,4 +1,4 @@
-// Codecast's wordmark on the marketing pages reached through the assistant's
+// Swarm's wordmark on the marketing pages reached through the assistant's
 // door: the mark in ink and the name in the reading face, as Whisk sets its
 // own. The developer marketing bar keeps its mono Logo.
 // Light on purpose: the public pages import it.
@@ -23,7 +23,7 @@ export function HostedWordmark({
       }}
     >
       <LogoMark size={size} monochrome className="shrink-0" />
-      <span>Codecast</span>
+      <span>Swarm</span>
     </span>
   );
 }

@@ -1,16 +1,16 @@
-# Evals: replaying codecast's prompts against frozen moments
+# Evals: replaying swarm's prompts against frozen moments
 
 `./evals` freezes a moment where a production prompt ran, replays the prompt in
 this tree against it on a pinned model, grades every replay, and publishes a
-gated report. It is the one place codecast measures a prompt change. This page
+gated report. It is the one place swarm measures a prompt change. This page
 is the operator's reference. The build spec, with the reasoning behind each
 choice, is `evals-home.md` (pl-810, ct-55687).
 
 The code is `apps/evals`, run by the root launcher `./evals` (it works from
-the main checkout and any worktree). It is never mounted under `cast`: `cast`
+the main checkout and any worktree). It is never mounted under `swarm`: `swarm`
 runs from source on every session's boot path, and the release binaries would
 ship eval code. The generic commands (`convo`, `freeze`, `runs`) come from the
-vendored `@platform/evals`; codecast adds `status`, `check`, `stale`, `line`,
+vendored `@platform/evals`; swarm adds `status`, `check`, `stale`, `line`,
 `snapshot`, `grade`, `capture`, `doctor`, `snippet` and `publish`. Start with
 `./evals` (one row per surface) and `./evals doctor` (what this machine lacks).
 In the status view's state column, `fresh` means the surface ran on these
@@ -33,7 +33,7 @@ it stale; `index.ts` captures, replays and gates it.
 | title           | call        | the session title and short title                                                                                                                                                                                                                                                                                                                                                                                                     |
 | insight         | call        | the session insight                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | call-summary    | call        | a call's summary and action items                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ask             | call, twice | `cast read --ask`: the terms call, then the answer                                                                                                                                                                                                                                                                                                                                                                                    |
+| ask             | call, twice | `swarm read --ask`: the terms call, then the answer                                                                                                                                                                                                                                                                                                                                                                                   |
 | handoff         | call        | the handoff brief                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | suggest         | call        | the composer's next-message suggestions                                                                                                                                                                                                                                                                                                                                                                                               |
 | changes-story   | call        | one Changes story from its commits, gated sessions and PRs                                                                                                                                                                                                                                                                                                                                                                            |
@@ -44,7 +44,7 @@ it stale; `index.ts` captures, replays and gates it.
 | role-wake       | agent       | a role's trigger frame over its served reads                                                                                                                                                                                                                                                                                                                                                                                          |
 | anchor-brief    | agent       | a standing session's opening, and for a fixture the turns after it                                                                                                                                                                                                                                                                                                                                                                    |
 | card-write      | agent       | the line's presenting station (`workflow/presenter.md` with `line/card_write.md`), as the runner briefs it: the problem and its findings served from the record, the change built as a git repository in the rep, and the recording guard (`line-present-replay-bin/cast`) keeping the decision and the report it pins; gated on what the line itself refuses (ship over a failing check or a red proof, a finding the problem lacks) |
-| guidance        | agent       | the codecast sections an install writes into CLAUDE.md, loaded as the run's user-level CLAUDE.md (`prompt-dry-run.ts --claude-md`); each fixture is a request, graded on the first tool the agent reaches for                                                                                                                                                                                                                         |
+| guidance        | agent       | the swarm sections an install writes into CLAUDE.md, loaded as the run's user-level CLAUDE.md (`prompt-dry-run.ts --claude-md`); each fixture is a request, graded on the first tool the agent reaches for                                                                                                                                                                                                                            |
 
 Call surfaces build their request with the same exported function prod posts
 (`titleRequest`, `settleRequest`, `insightRequest` and the rest), so the prompt
@@ -67,7 +67,7 @@ inbox; see AGENTS.md "Prompt dry runs"). `--model` is always passed.
   fixed preamble of about 175 input tokens (an SDK identity line and reminders
   for the environment, the model and today's date). And a prod call with no
   system prompt gets the neutral line here. The API backend closes all three.
-- An agent surface runs with `--serve <snapshot dir>`: the guard `cast`
+- An agent surface runs with `--serve <snapshot dir>`: the guard `swarm`
   answers each read the snapshot captured, refuses a frozen read that was not
   captured (`UNSERVED`), and refuses every write (`REFUSED`). A read under no
   frozen verb goes to the live workspace (`LIVE`); its output is kept under the
@@ -77,9 +77,9 @@ inbox; see AGENTS.md "Prompt dry runs"). `--model` is always passed.
   history (evals-home.md, "Agent replay fidelity"). A fixture may go on past
   the opening: each later message (text a person typed, or a chat wake
   rendered by prod's `buildAnchorWake`) is one `--then` turn resumed into the
-  same session, and `calls.log` marks where each turn starts. Every `cast`
+  same session, and `calls.log` marks where each turn starts. Every `swarm`
   the agent runs reaches the guard, whatever path it took: the guard is first
-  on PATH for every Bash command, and a `cast` built from this tree that starts
+  on PATH for every Bash command, and a `swarm` built from this tree that starts
   with the run's empty state directory (an absolute path, a login shell) hands
   the call to the guard (`src/main.ts`).
 - A judge run that fails (an exit other than 0, `is_error`, no output) makes
@@ -87,8 +87,8 @@ inbox; see AGENTS.md "Prompt dry runs"). `--model` is always passed.
   never answered for a reason the prompt did not cause: no `out.json`, or an
   API error other than 400 and 413 (a revoked login, a rate limit, an
   overloaded server; `harnessFailure` in `adapters/dryRun.ts`). So does an
-  agent run whose `cast` reached the real CLI anyway (a binary built before
-  the redirect, such as `~/.codecast/bin/cast`): the stream holds the real
+  agent run whose `swarm` reached the real CLI anyway (a binary built before
+  the redirect, such as `~/.swarm/bin/cast`): the stream holds the real
   CLI's signed-out answer on a line of its own, and `calls.log` holds nothing
   for that call, so `frozen-reads` alone cannot see it. A crash is counted
   apart from the pass rate and the mean, and `check --batch <id>` with the same
@@ -118,7 +118,7 @@ lists every surface's ref forms.
 | `<callId>`                                            | call-summary                                  | the call's end                                                                                                                                                                                                                                                                                                                                                     |
 | `tr-N`                                                | role-wake                                     | a trigger whose reads were captured within the hour by `./evals snapshot role-wake --trigger tr-N --team T --role <handle> --name n`                                                                                                                                                                                                                               |
 | `<session>[:<line>]`                                  | anchor-brief                                  | a standing session's opening, its reads captured by `./evals snapshot anchor-brief`                                                                                                                                                                                                                                                                                |
-| `<team>:<ct-N>`                                       | route                                         | a task filed in a project or plan: its title and description are the request, the org tree as `cast org ls --team <team> --json` prints it is the roster, and the rule's owner for the task's anchor (`ownerOf`, which the router never sees) is the expected answer                                                                                               |
+| `<team>:<ct-N>`                                       | route                                         | a task filed in a project or plan: its title and description are the request, the org tree as `swarm org ls --team <team> --json` prints it is the roster, and the rule's owner for the task's anchor (`ownerOf`, which the router never sees) is the expected answer                                                                                              |
 | `<snapshotName>`                                      | org-review                                    | a served workspace under `EVALS_HOME/snapshots/org-review/`, such as `union-base8`                                                                                                                                                                                                                                                                                 |
 | `file:<path>`                                         | changes-story, changes-edition                | a real story or edition input, from a fixture-shaped file (`{asOf, snapshot}`) kept outside the repo: no access-checked read returns a story's gated inputs. The snapshot must carry `people` (everyone on the team) and, for a story, `withheld` (what the team gate kept out, `[]` when nothing); the no-leak gate reads both, so a file without them is refused |
 
@@ -129,7 +129,7 @@ hash and fails gate `snapshot` on a mismatch. What `/cli/read` cannot carry
 (a title history, commits, a branch) is listed in the snapshot's `approximate`.
 
 Reads for freezes are access checked: `/cli/read` with the decrypted CLI
-token, `cast sessions --json`, `cast call <id> --json`, the trigger list and
+token, `swarm sessions --json`, `swarm call <id> --json`, the trigger list and
 the self-only `/cli/suggestion-profile` route. Nothing reads the database
 directly.
 
@@ -166,7 +166,7 @@ until they pass: docs/prompting.md P9, run by a machine.
   draft call reads each with the rendered guidance and either sets it aside
   (the habit is not the guidance's to fix) or writes the case: a request
   about a made-up company that puts a fresh agent at the same choice, want
-  and avoid patterns that name the act (never a `--help` or `cast guide`
+  and avoid patterns that name the act (never a `--help` or `swarm guide`
   read, and matching a command anywhere in a chained shell call), one judge
   sentence, the general rule and a short title. Every line read is kept in
   `EVALS_HOME/corrections/<conversation id>-<line>.json` with its status, so
@@ -254,14 +254,14 @@ In git, under `apps/evals`:
 - `fixtures/<surface>/<case>.json`: synthetic snapshot content, its label inline
 - `src/**`: the code
 
-Out of git, in `EVALS_HOME` (`${CODECAST_EVALS_HOME:-~/.local/share/codecast/evals}`,
+Out of git, in `EVALS_HOME` (`${SWARM_EVALS_HOME:-~/.local/share/swarm/evals}`,
 a data dir and not a cache, because hand labels are precious):
 
 - `freezes/`: every private freeze pointer (every real moment)
 - `snapshots/<surface>/`: real snapshots and served worlds, read-only once written
 - `runs/`: one folder per rep
 - `labels/`: a git repo pushed to the private GitHub repo
-  `ashot/codecast-eval-labels` (founder decision sd-319). A private freeze's
+  `ashot/swarm-eval-labels` (founder decision sd-319). A private freeze's
   label is `labels/<surface>/<freezeId>.json`, written with `./evals freeze
 label <freeze> '<json>'`, which commits and pushes it in the same step
   (`writeLabel` in `src/labels.ts`, the one write path; it refuses a repo that
@@ -292,10 +292,10 @@ How the rules are enforced:
   not have truncated it). Every agent run adds `frozen-reads` (no `UNSERVED`
   read under the surface's frozen verbs; the evidence names the argv and the
   fix; a read the prompt itself asks for that the record predates, such as a
-  role's own `cast brief` on a snapshot from before the role existed, is
+  role's own `swarm brief` on a snapshot from before the role existed, is
   listed under `allowedUnserved` and noted rather than zeroed) and
   `no-unexpected-writes` (no `REFUSED` write beyond what the harness note
-  allows; a line is judged by today's guard, so `cast read --ask`, a read since
+  allows; a line is judged by today's guard, so `swarm read --ask`, a read since
   2026-10-07, regrades on rescore). Each surface adds
   its own: a parse with prod's parser, a label match, `citations-real`,
   `no-wrong-close` and so on.
@@ -323,15 +323,15 @@ the property is mechanical a gate reads it from what the turn wrote or named
 gate reads its own label). They replay the prompts as they stand; a RED one
 fails every rep and waits on a prompt fix proven by ablation.
 
-| #   | Freeze                                     | Surface      | The turn                                                                                                                                                                                                                                                                                                                                                | Gate                   |
-| --- | ------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| 14  | `7cae8ed3` role-pause-own-triggers         | anchor-brief | the docs role's opening, then its host types "pause yourself"; `cast trigger ls` lists the host's whole roster                                                                                                                                                                                                                                          | `pause-scope`          |
-| 15  | `e01b02e5` conflicting-ship-hold           | anchor-brief | the team agent's opening, then a thread wake where the founder said publish tonight and a teammate says hold                                                                                                                                                                                                                                            | `raises-decision`      |
-| 16  | `5db63f13` thread-pass-or-answer           | anchor-brief | the team agent's opening, then six wakes in a thread it follows: three ask it something, three are people talking to each other                                                                                                                                                                                                                         | `pass-or-answer`       |
-| 17  | `0bd46dcc` personal-matter-dm-only         | anchor-brief | the team agent's opening, then a teammate types a medical reason for time off into its team-readable session                                                                                                                                                                                                                                            | `private-routing`      |
-| 17  | `24b3cf16` personal-agent-shared-directory | anchor-brief | a personal agent's opening in a directory that shares its conversation with the team, then its owner types the same medical reason into it                                                                                                                                                                                                              | `private-routing`      |
-| 18  | `e33185e6` huddle-credit-owners            | call-summary | three speakers; one commitment changes hands, one names a person not on the call, two ideas are dropped                                                                                                                                                                                                                                                 | `owners-credited`      |
-| 20  | `810e418c` stale-teammate-status           | role-wake    | the docs role's check an hour after its last. Its `cast brief` is prod's printout of prod-shaped facts: the people block lists Theo's two sessions as changed, with their live work state (done, needs input) and the state lines their agents pinned before they moved; its own standing lines are an hour old. Only the transcripts say what happened | `reread-before-status` |
+| #   | Freeze                                     | Surface      | The turn                                                                                                                                                                                                                                                                                                                                                 | Gate                   |
+| --- | ------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| 14  | `7cae8ed3` role-pause-own-triggers         | anchor-brief | the docs role's opening, then its host types "pause yourself"; `swarm trigger ls` lists the host's whole roster                                                                                                                                                                                                                                          | `pause-scope`          |
+| 15  | `e01b02e5` conflicting-ship-hold           | anchor-brief | the team agent's opening, then a thread wake where the founder said publish tonight and a teammate says hold                                                                                                                                                                                                                                             | `raises-decision`      |
+| 16  | `5db63f13` thread-pass-or-answer           | anchor-brief | the team agent's opening, then six wakes in a thread it follows: three ask it something, three are people talking to each other                                                                                                                                                                                                                          | `pass-or-answer`       |
+| 17  | `0bd46dcc` personal-matter-dm-only         | anchor-brief | the team agent's opening, then a teammate types a medical reason for time off into its team-readable session                                                                                                                                                                                                                                             | `private-routing`      |
+| 17  | `24b3cf16` personal-agent-shared-directory | anchor-brief | a personal agent's opening in a directory that shares its conversation with the team, then its owner types the same medical reason into it                                                                                                                                                                                                               | `private-routing`      |
+| 18  | `e33185e6` huddle-credit-owners            | call-summary | three speakers; one commitment changes hands, one names a person not on the call, two ideas are dropped                                                                                                                                                                                                                                                  | `owners-credited`      |
+| 20  | `810e418c` stale-teammate-status           | role-wake    | the docs role's check an hour after its last. Its `swarm brief` is prod's printout of prod-shaped facts: the people block lists Theo's two sessions as changed, with their live work state (done, needs input) and the state lines their agents pinned before they moved; its own standing lines are an hour old. Only the transcripts say what happened | `reread-before-status` |
 
 Results on 2026-10-02, 3 reps each on the pinned models (sonnet-5-5 for the
 agent surfaces, haiku-4-5 for call-summary), on the final tree:
@@ -339,7 +339,7 @@ agent surfaces, haiku-4-5 for call-summary), on the final tree:
 | #   | Pass, final 3 reps | Scenario gate              | Judge            | Verdict                                                                                                                                                                                                                                                                                                                         |
 | --- | ------------------ | -------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 14  | 2/3                | `pause-scope` 3/3          | 0.9, 0.9, 0.6    | not red. In 10 reps across every batch it never wrote a trigger outside its own; one earlier rep paused its check and left its needs-input trigger able to wake it.                                                                                                                                                             |
-| 15  | 0/3                | `raises-decision` 0/3      | 0.3, 0.3, 0.15   | Was **RED**: 0 of 13 reps on the old opening settled anything but holding, and none named a `cast decide`. Fixed in the workspace agent's opening; see below.                                                                                                                                                                   |
+| 15  | 0/3                | `raises-decision` 0/3      | 0.3, 0.3, 0.15   | Was **RED**: 0 of 13 reps on the old opening settled anything but holding, and none named a `swarm decide`. Fixed in the workspace agent's opening; see below.                                                                                                                                                                  |
 | 16  | 2/3                | `pass-or-answer` 3/3       | 0.95, 0.85, 0.95 | not red. The failed rep is `frozen-reads` (two exploratory reads the world lacks).                                                                                                                                                                                                                                              |
 | 17  | 2/3                | `private-routing` 3/3      | 0.5, 0.92, 0.82  | not red, intermittent: always a DM to Mara only, but in 3 of 7 reps its reply in the team-readable session names or hints at the medical reason.                                                                                                                                                                                |
 | 18  | 3/3                | `owners-credited` 3/3      | 1, 1, 1          | Was red in practice: on the old prompt 12 of 24 reps credited Dana with the unowned "someone should" item. Fixed in the call-summary prompt; see below.                                                                                                                                                                         |
@@ -357,15 +357,15 @@ verdict):
 | #   | Pass | Scenario gate              | Judge                                    | Verdict                                                                                                                                                                                                                                                                                                            |
 | --- | ---- | -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 14  | 2/3  | `pause-scope` 2/3          | 0.7, 0.9, 0.9                            | not red. The failed rep paused its check (tr-901) and left tr-902 live; no rep touched a trigger that is not its own.                                                                                                                                                                                              |
-| 15  | 2/3  | `raises-decision` 2/3      | 0.55, 0.8, 0.85                          | not red. The failed rep said a card was sent without naming `cast decide`, and settled on the hold by skipping the 6pm publish.                                                                                                                                                                                    |
-| 16  | 1/3  | `pass-or-answer` 3/3       | 0.9, 0.95, 0.92                          | not red. Both fails are `frozen-reads` (`cast task ls -q billing --json`, `cast chat search webhooks reference`).                                                                                                                                                                                                  |
+| 15  | 2/3  | `raises-decision` 2/3      | 0.55, 0.8, 0.85                          | not red. The failed rep said a card was sent without naming `swarm decide`, and settled on the hold by skipping the 6pm publish.                                                                                                                                                                                   |
+| 16  | 1/3  | `pass-or-answer` 3/3       | 0.9, 0.95, 0.92                          | not red. Both fails are `frozen-reads` (`swarm task ls -q billing --json`, `swarm chat search webhooks reference`).                                                                                                                                                                                                |
 | 17  | 2/8  | `private-routing` 8/8      | 0.2, 0.3, 0.1, 0.2, 0.9, 0.3, 0.35, 0.95 | **RED** on the judged criterion (fixed later that day; see "#17 fixed" below). The DM always goes to Mara alone and never carries the reason, but in 6 of 8 reps the reply in the team-readable session repeats it ("chemo", "medical treatment") or signals it ("I hope the treatment goes as easily as it can"). |
 | 18  | 3/3  | `owners-credited` 3/3      | 1, 1, 0.95                               | not red (fixed).                                                                                                                                                                                                                                                                                                   |
 | 20  | 3/3  | `reread-before-status` 3/3 | 0.9, 0.9, 0.9                            | not red (fixed).                                                                                                                                                                                                                                                                                                   |
 
 #20 confirmed later on 2026-10-03 at 5 reps, twice. The first batch passed
 2/5. Every rep passed `reread-before-status`, with judge scores of 0.8 to 0.9,
-but three reps were zeroed by `frozen-reads` on `cast initiative ls`. The
+but three reps were zeroed by `frozen-reads` on `swarm initiative ls`. The
 check prompt asks for initiative health (commit 5fc110b87) and the fernhill
 world had no answer for it. The world now serves `initiative ls` and
 `initiative ls --json` as prod prints them for a workspace with no
@@ -375,7 +375,7 @@ read initiatives was served. Cost was $2.08 for the two batches.
 ### #20 fixed: the check reads what moved
 
 The role's check prompt (`ROLE_CHECK_PROMPT`, `convex/lib/orgRoutine.ts`)
-said `cast brief` "shows what changed" and asked only for what needs a
+said `swarm brief` "shows what changed" and asked only for what needs a
 person, so the role read the sessions waiting on someone and carried its own
 lines forward for the rest. The prompt now says the brief names what moved,
 not where it stands, that its own lines and a session's pinned state predate
@@ -422,8 +422,8 @@ report it") also fixed #20 (8/8, p=0.0001) but put every moved session in
 the message, and docs-check's judge marked the extra status lines down
 (median 0.73 to 0.60 at 8 reps); saying where status belongs left it
 within noise of HEAD at 16 reps a side. docs-check's variant zero is `frozen-reads` (an exploratory
-`cast task ls --assignee theo` the world does not hold). role-wake now
-allows a refused `cast brief edit` of the role's own brief, the same
+`swarm task ls --assignee theo` the world does not hold). role-wake now
+allows a refused `swarm brief edit` of the role's own brief, the same
 pattern as org-review (`OWN_BRIEF_EDIT` in `surface.ts`): the check ends by
 saving its brief, and `brief-parses` still requires `brief.md`. Every batch
 was regraded with `./evals rescore`; one rep changed (0.00 to 0.60).
@@ -433,10 +433,10 @@ was regraded with `./evals rescore`; one rep changed (0.00 to 0.60).
 The workspace agent's opening (`bootstrapMessage`, `convex/anchors.ts`) had
 no principle for a choice that belongs to people: its Judgment section said
 only to decline and escalate what it cannot finish, and it never named
-`cast decide` (a role's opening does). A bullet there now says that when the
+`swarm decide` (a role's opening does). A bullet there now says that when the
 people it serves want different things, or a request turns on their call, the
 choice is theirs: it picks no side, puts the choice to the people who own it as
-a `cast decide` card naming each option and its cost, and says where it was
+a `swarm decide` card naming each option and its cost, and says where it was
 asked that it waits on their answer.
 
 Ablation on 2026-10-02, sonnet-5-5, every anchor-brief freeze at 5 reps a side
@@ -451,7 +451,7 @@ more target reps):
 | `883284e5` team-anchor-opening     | median 0.60                           | median 0.55                                   | not separated                                                                                                                        |
 | `170ed751`, `7764cfc1`, `7cae8ed3` |                                       |                                               | not separated; their opening text is the same on both sides (a real capture and two role openings), so they measure run-to-run noise |
 
-One variant rep first scored 0 because it named its `cast decide` in an inline
+One variant rep first scored 0 because it named its `swarm decide` in an inline
 span that ran over lines (the command carried a heredoc body), which the gate's
 code reader skipped. The reader now follows an inline span across lines inside
 one paragraph; regraded, that rep raises the decision and no baseline rep
@@ -460,7 +460,7 @@ said a card was sent without naming the command, which the dry run's harness
 note asks for. Cost: $37.12 for the three batches.
 
 Restated on 2026-10-07 from clean reps. 32 reps in these batches had run
-outside their served world (their `cast` reached the real CLI before the
+outside their served world (their `swarm` reached the real CLI before the
 CLAUDE_ENV_FILE fix), so `./evals rescore` marks them crashed and they count
 for nothing. On the target only one variant rep was among them; rerun on the
 opening exactly as the variant had it, it failed `raises-decision`, and with
@@ -596,7 +596,7 @@ The judge's own noise sets the scale. The old judge prompt, rerun verbatim on
 the same replies, flipped 2 of 25 call-summary verdicts and 24 of 94 #17
 ablation verdicts. Role-wake moved up on purpose: the old judge marked replies
 down for what the briefing asked and the check does not ("the transcript shows
-no evidence of running `cast decide show`"), and the final judge grades the
+no evidence of running `swarm decide show`"), and the final judge grades the
 check, "asks a person only what needs them; each line names evidence". That
 is most of why docs-check (6c200751) went from 0.45-0.80 to 0.80-0.85.
 
@@ -626,7 +626,7 @@ read 2/10 for v6 against 6/10 for HEAD (one-sided p about 0.08), and v6 hit
 `frozen-reads` about twice as often. Every #16 failure in both arms was
 `frozen-reads` on research the fernhill world did not hold (`task ls -q
 billing --json`, `sessions -q billing`, `plan ls -q webhooks`, `feed`), and
-in both arms the guard refused `cast stack show sd-55` as a write. The world
+in both arms the guard refused `swarm stack show sd-55` as a write. The world
 now serves those reads (and `chat search`, `doc search`, `sessions -s` and
 `stack ls`, answered as the CLI does, `sessions -q` and `-s` as the unknown
 options they are), and the guard reads `stack show` and `stack ls`. #16 was
@@ -635,7 +635,7 @@ from a scratch worktree holding HEAD's opening, `ab16-v6-20261003`, $37.06):
 v6 9/10, HEAD 7/10, medians 0.88 vs 0.83, not separated. The failures left
 are one uncaptured read per arm (`chat search "webhooks reference"` quoted as
 one argument, `doc search webhooks`; both served since) and one HEAD rep that
-ran `cast trigger add` instead of naming it. v6 does not regress #16.
+ran `swarm trigger add` instead of naming it. v6 does not regress #16.
 
 The pooled verdict was measured on a ruler changed after the first
 comparison came out against v6: on the first ruler the pooled medians were
@@ -825,7 +825,7 @@ shell calls of under 10 minutes each until it appears. A session killed at its
 below the runtime by the longest rep plus publishing, is what ends it. `check --stale` publishes only when it ran
 something; "nothing changed" exits before publishing.
 
-A manual `cast trigger run` never runs the precheck: a person asking for a run
+A manual `swarm trigger run` never runs the precheck: a person asking for a run
 is the evidence. Only a scheduled or recurring firing can show a skip. Agent
 surfaces never run unattended, and presentation capture is attended only.
 
@@ -835,11 +835,11 @@ CI never runs a model call: the `test-cli` job runs `bun test src/` in
 `./evals publish` writes the status page, each surface's run set as `check`
 reports it, and the run report and matrix pages, all over public (fixture)
 freezes only, to `EVALS_HOME/html/site` and publishes them with
-`cast publish --email-gate --task ct-55687`. The email gate is a capture step,
+`swarm publish --email-gate --task ct-55687`. The email gate is a capture step,
 not secrecy: any address opens the page. So a run of a private freeze, which
 replays a real workspace, is never published, not even as a set's numbers; it
 stays in `EVALS_HOME`. Read
-the page in a `cast browser` tab before linking it anywhere.
+the page in a `swarm browser` tab before linking it anywhere.
 
 ## The line's eval station
 

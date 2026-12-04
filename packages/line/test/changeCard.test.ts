@@ -511,7 +511,7 @@ describe("headline and context", () => {
         ...base,
         headline: "Work summaries stop calling unfinished steps done",
         context:
-          "Codecast writes a short summary of each agent session so a person can catch up fast.",
+          "Swarm writes a short summary of each agent session so a person can catch up fast.",
       }).ok,
     ).toBe(true);
     const long = validateChangeCard({ ...base, headline: "x".repeat(81) });

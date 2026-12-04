@@ -1,10 +1,10 @@
-Claude Code keeps each conversation on the computer that ran it. Yesterday's session on your laptop isn't on your desktop, and a session on a cloud machine or a teammate's computer isn't on either. Codecast puts them in one place: every computer you connect sends its sessions to your account as they happen, and you search all of them from the web at codecast.sh, the Mac app or your iPhone.
+Claude Code keeps each conversation on the computer that ran it. Yesterday's session on your laptop isn't on your desktop, and a session on a cloud machine or a teammate's computer isn't on either. Swarm puts them in one place: every computer you connect sends its sessions to your account as they happen, and you search all of them from the web at swarm.littlebird.ai, the Mac app or your iPhone.
 
 ![The search page with the query "webhook retry", its Everyone, Any message, Any time and Recent filters, and sessions with the matching messages highlighted](/documentation/search-sessions-across-machines/search.webp "One search over every machine. Each result is a session, with the messages that matched.")
 
 ## Set it up
 
-Install codecast and sign in on each computer your agents run on ([Getting started](/documentation#getting-started) walks through it). There is nothing else to turn on. From then on, every session on that computer is recorded and searchable, whether it ran in Claude Code, Codex, Cursor, Gemini, pi or Grok.
+Install swarm and sign in on each computer your agents run on ([Getting started](/documentation#getting-started) walks through it). There is nothing else to turn on. From then on, every session on that computer is recorded and searchable, whether it ran in Claude Code, Codex, Cursor, Gemini, pi or Grok.
 
 ## Search from anywhere
 
@@ -57,12 +57,12 @@ With [Memory](/documentation/memory) on, your agents search this same history th
 
 - **Your sessions, and your team's shared ones.** A teammate's session appears only if it is shared with the team. Which folders are shared, and which stay private to you, is set per folder; see [Team sessions](/documentation/team-sessions).
 - **Every message for the last 30 days, titles and summaries before that.** Older sessions match by their title and summary, and the search page says so above the results.
-- **Only computers running codecast.** A computer that has never had codecast installed and signed in adds nothing.
+- **Only computers running swarm.** A computer that has never had swarm installed and signed in adds nothing.
 
 ## If you only use one computer
 
-Claude Code's own `claude --resume` lists recent sessions for the folder you are in, on that computer. Open source tools such as [search-sessions](https://github.com/sinzin91/search-sessions) and [LLMnesia](https://www.llmnesia.com/blog/search-claude-code-conversation-history) search the full text of the session files on one computer and keep everything on it. If your work lives on one machine and only you need it, those are less to set up. Codecast is for history spread across several computers, agents or people.
+Claude Code's own `claude --resume` lists recent sessions for the folder you are in, on that computer. Open source tools such as [search-sessions](https://github.com/sinzin91/search-sessions) and [LLMnesia](https://www.llmnesia.com/blog/search-claude-code-conversation-history) search the full text of the session files on one computer and keep everything on it. If your work lives on one machine and only you need it, those are less to set up. Swarm is for history spread across several computers, agents or people.
 
 ## For agents and scripts
 
-`cast search` takes the same query, filters included, from a terminal. It is what agents run when Memory is on.
+`swarm search` takes the same query, filters included, from a terminal. It is what agents run when Memory is on.

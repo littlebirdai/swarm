@@ -229,7 +229,7 @@ function UnheldTaskBlockerLine({ line, task, onRemove }: TaskLineProps) {
   );
 }
 
-/** A pill for what has no entity of its own (a time, a PR codecast cannot
+/** A pill for what has no entity of its own (a time, a PR swarm cannot
  *  place yet), in EntityIdPill's chrome so the column stays even. */
 function PlainPill({
   title,

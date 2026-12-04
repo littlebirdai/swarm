@@ -107,9 +107,9 @@ stop/restart behavior; moving the walk to a child does not remove that cost.
 
 The listener starts after config, before update checks and startup scans. Hook
 status returns 503 until its bindings exist. The daemon reuses
-`~/.codecast/loopback-identity.json` with mode 0600 for its port and terminal token,
+`~/.swarm/loopback-identity.json` with mode 0600 for its port and terminal token,
 falling back to an available port if necessary. Treat that token as a credential.
-`cast daemon rotate-token` replaces it and restarts the daemon; coordinate that
+`swarm daemon rotate-token` replaces it and restarts the daemon; coordinate that
 operation because existing terminal connections must rediscover the token.
 
 A known equal daemon build ID can veto an otherwise-required version/update
@@ -151,7 +151,7 @@ when the status is over 12 hours old, or after three revives in six hours.
 Each pass revives at most three sessions, so a mass death drains over a few
 passes instead of resuming the whole fleet at once. Every decision is logged
 as a `Watchdog:` line in `daemon.log`, and the budget lives in
-`~/.codecast/revives.json` so daemon restarts do not reset it.
+`~/.swarm/revives.json` so daemon restarts do not reset it.
 
 ### Release candidate parking fallback
 
@@ -197,7 +197,7 @@ to device health. Older clients that omit a field do not zero it. The backend
 alerts at 120 seconds per hour by default: worsening incidents use a 30-minute
 cooldown, changed but chronic breaches a six-hour interval. An unchanged stale
 number does not repeatedly notify. The web shows current symptoms before the
-historical hour tier; `cast health` also exposes the freeze summary.
+historical hour tier; `swarm health` also exposes the freeze summary.
 
 Zero freeze log entries cannot prove the one-second budget: the logging threshold
 is five seconds. `/health` request round-trip time includes the client, network
@@ -213,17 +213,17 @@ modes with synthetic transcripts and checks the default rollout criteria.
 A read-only observation of the running daemon:
 
 ```sh
-cast bench daemon --duration 120 --log-since 1 --json
+swarm bench daemon --duration 120 --log-since 1 --json
 ```
 
-The command writes JSON and Markdown under `~/.codecast/bench/`. It does not boot
+The command writes JSON and Markdown under `~/.swarm/bench/`. It does not boot
 a second daemon. Do not run a second daemon as a load-test shortcut: ordinary
 boot shares configuration and includes split-brain cleanup.
 
 The existing load command shape is:
 
 ```sh
-cast bench daemon --load 200 --sample 10 --duration 120 --churn-interval 2000 --json
+swarm bench daemon --load 200 --sample 10 --duration 120 --churn-interval 2000 --json
 ```
 
 The repaired source records one monotonic measurement window. Churn and all
@@ -306,7 +306,7 @@ bun test ./apps/cli/src/bench/load.test.ts ./apps/cli/src/bench/probes.test.ts .
 bun test ./apps/cli/src/bench/integration.test.ts
 ```
 
-`cast bench daemon` exits 1 only when `acceptance.status` is `FAIL`; a NOT
+`swarm bench daemon` exits 1 only when `acceptance.status` is `FAIL`; a NOT
 ESTABLISHED report exits 0, so read JSON acceptance and its reasons. The CLI
 package's test script is `bun test ./src/`.
 

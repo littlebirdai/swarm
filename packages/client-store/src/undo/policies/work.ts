@@ -1434,7 +1434,7 @@ export const WORK_UNDO_POLICY: UndoPolicy = {
   activateOrgTemplateRoutine: org(() => "Turned on a template role's routine"),
   setOrgTemplateLearning: org(
     (ctx) =>
-      `${ctx.args[1] ? "Let" : "Stopped"} Codecast learn${ctx.args[1] ? "" : "ing"} from template roles`,
+      `${ctx.args[1] ? "Let" : "Stopped"} Swarm learn${ctx.args[1] ? "" : "ing"} from template roles`,
   ),
   // Not in the record: a reset wipes the chart the record describes, and
   // bringing a seat online or running the host step acts on a machine.

@@ -135,9 +135,9 @@ export default function ComputerPage() {
         lede={
           <>
             macOS asks a person to grant Accessibility and Screen Recording by
-            hand. Until then the agent cannot read a window, and says so.
-            Codecast signs a small helper app and asks for both on its behalf,
-            so neither Codecast nor your terminal holds them.
+            hand. Until then the agent cannot read a window, and says so. Swarm
+            signs a small helper app and asks for both on its behalf, so neither
+            Swarm nor your terminal holds them.
           </>
         }
       >
@@ -524,7 +524,7 @@ function Closing() {
               className="mt-4 text-[16px] leading-[1.7] max-w-lg"
               style={{ color: SOL.base00 }}
             >
-              Every agent you run through codecast already knows how. Switch on
+              Every agent you run through swarm already knows how. Switch on
               Computer in Agent features, grant the two permissions it asks for,
               then ask for the thing you would otherwise click through yourself.
             </p>

@@ -86,13 +86,13 @@ function terminalLine(host: string, name: string, team: Team): string {
 /** The command's outcome in words a person can act on. */
 function captureFailure(error: string, laptop: string): string {
   if (error === "expired_ttl")
-    return `${laptop} never picked it up: is it asleep, or its codecast daemon stopped?`;
+    return `${laptop} never picked it up: is it asleep, or its swarm daemon stopped?`;
   if (/Unknown command/i.test(error))
     return `codecast on ${laptop} is too old for this: run swarm update there`;
   return error;
 }
 
-/** `profile` is the Chrome profile a 0 count was read from (a laptop on an older codecast leaves it out). */
+/** `profile` is the Chrome profile a 0 count was read from (a laptop on an older swarm leaves it out). */
 type Checked = {
   host: string;
   cookies: number;
@@ -187,7 +187,7 @@ function useLaptopCommand<T>(check: boolean) {
       result = JSON.parse(data.result);
     } catch {
       failed =
-        "The laptop answered in a form this page does not read: update codecast there";
+        "The laptop answered in a form this page does not read: update swarm there";
     }
   }
   const waiting = !!sent && !result && !failed ? sent.laptop : null;

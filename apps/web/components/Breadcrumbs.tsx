@@ -1,6 +1,6 @@
 "use client";
 /**
- * The trail that says where you are and what contains it: Projects › Codecast ›
+ * The trail that says where you are and what contains it: Projects › Swarm ›
  * ct-4102. It exists because surfaces now nest — a task opened inside a project
  * is still inside that project — and the trail is what makes that legible and
  * what tells you where "back" goes.

@@ -129,7 +129,7 @@ type TargetName = "backend" | "web" | "cli" | "mobile" | "desktop";
 /** `policy` (press or auto) and `runs` (here or push) are separate settings; a target that runs on push deploys itself when main moves. */
 type Policy = "press" | "auto";
 
-/** codecast's own targets and their `when` paths (.codecast/deploy.toml; backend takes the convex ship step's). */
+/** swarm's own targets and their `when` paths (.codecast/deploy.toml; backend takes the convex ship step's). */
 const TARGETS: {
   name: TargetName;
   when: string[];
@@ -1301,11 +1301,11 @@ export function TraceSection() {
       lede={
         <>
           <p>
-            Every night at 03:30 UTC codecast reads what landed on main and
-            blames the lines each fix removed or changed at the commit before
-            it. The commit that gave the fix the most lines is the top
-            introducer. It counts as regretted when the fix lands inside that
-            change&apos;s window.
+            Every night at 03:30 UTC swarm reads what landed on main and blames
+            the lines each fix removed or changed at the commit before it. The
+            commit that gave the fix the most lines is the top introducer. It
+            counts as regretted when the fix lands inside that change&apos;s
+            window.
           </p>
           <p>
             A weekly routine files confirmed causes as signals. The Loop&apos;s

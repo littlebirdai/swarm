@@ -32,15 +32,15 @@ export function sourceName(source: string): string {
   const s = bare.toLowerCase();
   if (s === "person") return "Person";
   if (s === "lesson") return "Lessons";
-  // Codecast's own judges file as `judge:<name>`: named with their product, as a product's judges are.
+  // Swarm's own judges file as `judge:<name>`: named with their product, as a product's judges are.
   if (s.startsWith("judge:"))
-    return judgeName("Codecast", bare.slice("judge:".length));
+    return judgeName("Swarm", bare.slice("judge:".length));
   const prefixed = bare.match(/^([\w-]+):(.+)$/);
   if (prefixed) return `${humanize(prefixed[2])} ${prefixed[1].toLowerCase()}`;
   return humanize(bare.split(".").pop() || bare);
 }
 
-/** A judge's one name on every surface: its product, then what it judges ("Codecast comms judge", "AgentWatch comms
+/** A judge's one name on every surface: its product, then what it judges ("Swarm comms judge", "AgentWatch comms
  *  judge", "AgentWatch call eval"), so two products' judges of one thing never read as one name, nor one judge as two. */
 export function judgeName(product: string, judge: string): string {
   const words = judge

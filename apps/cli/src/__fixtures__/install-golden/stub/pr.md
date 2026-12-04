@@ -1,7 +1,7 @@
 
 ## Pull requests (swarm pr)
 
-Review and steer pull requests from the shell (swarm pr). Adds `swarm pr`: list and inspect pull requests, hold notes on lines of the diff and send them as one review with a verdict, answer and resolve review threads, and bind a session as a pull request's owner. A review submitted through codecast also reaches the owning session as one message.
+Review and steer pull requests from the shell (swarm pr). Adds `swarm pr`: list and inspect pull requests, hold notes on lines of the diff and send them as one review with a verdict, answer and resolve review threads, and bind a session as a pull request's owner. A review submitted through swarm also reaches the owning session as one message.
 
 Run `swarm guide pr` for the commands and flags. The guide ships inside the binary you run, so it always matches the `swarm` that will execute them.
 <!-- cast @VERSION@ -->
@@ -9,7 +9,7 @@ Run `swarm guide pr` for the commands and flags. The guide ships inside the bina
 
 ## Referencing objects
 
-Every codecast object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
+Every swarm object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
 
 | Object  | Short ID  | Where to find it |
 |---------|-----------|------------------|

@@ -7,7 +7,7 @@ import {
 } from "../desktopFloor";
 
 const SHELL_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Codecast/1.1.100 Chrome/130.0.6723.191 Electron/33.4.11 Safari/537.36";
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Swarm/1.1.100 Chrome/130.0.6723.191 Electron/33.4.11 Safari/537.36";
 const CHROME_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 

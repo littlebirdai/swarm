@@ -351,10 +351,10 @@ export function TemplateSections({
             </span>
             {autonomyOn(instance.trust)
               ? ""
-              : "; it reads and recommends inside codecast"}
+              : "; it reads and recommends inside swarm"}
           </li>
           <li data-template-authority={authority.length}>
-            Allowed outside codecast:{" "}
+            Allowed outside swarm:{" "}
             {authority.length
               ? authority
                   .map(
@@ -496,7 +496,7 @@ export function TemplateSections({
           {instance.template?.workspace && (
             <li data-template-publisher={instance.template.workspace}>
               {instance.template.workspace === "swarm"
-                ? "From Codecast's library"
+                ? "From Swarm's library"
                 : "This workspace's own copy"}
             </li>
           )}
@@ -839,7 +839,7 @@ function HostStep({
     try {
       if (typed.length && !device.pubkey)
         throw new Error(
-          `${device.label} runs a codecast too old to receive a secret from here; update it there, or bind the secret from its terminal.`,
+          `${device.label} runs a swarm too old to receive a secret from here; update it there, or bind the secret from its terminal.`,
         );
       const sealed = await Promise.all(
         typed.map((s) => sealSecret(device.pubkey!, s.key, values[s.key]!)),
@@ -947,9 +947,8 @@ function HostStep({
               ))}
               {typed.length > 0 && !device.can_receive_secrets && (
                 <p className="text-meta text-sol-yellow">
-                  {device.label} runs a codecast too old to receive a secret
-                  from here. Update it there, or bind the secret from its
-                  terminal.
+                  {device.label} runs a swarm too old to receive a secret from
+                  here. Update it there, or bind the secret from its terminal.
                 </p>
               )}
             </div>

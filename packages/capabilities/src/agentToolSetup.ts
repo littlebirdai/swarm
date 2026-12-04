@@ -67,7 +67,7 @@ export function agentSetupMarker(tool: AgentSetupTool): string {
 
 /** What a command tells the agent beside the marker. */
 export const AGENT_SETUP_AGENT_LINE =
-  "In a codecast session the human now sees a setup card under this command: ask them to finish it there, then retry.";
+  "In a swarm session the human now sees a setup card under this command: ask them to finish it there, then retry.";
 
 /** What a command prints after its own failure text: the agent's next step, then the marker line. */
 export function agentSetupLines(tool: AgentSetupTool): string[] {

@@ -16,7 +16,7 @@ The operator configures these server-only environment variables:
 ```json
 [
   {
-    "ownerUserId": "<registered Codecast user id>",
+    "ownerUserId": "<registered Swarm user id>",
     "deviceId": "<registered remote device id>",
     "instanceId": "i-084309c56a91e15ff",
     "region": "us-west-2"

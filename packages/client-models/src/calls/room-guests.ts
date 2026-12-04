@@ -141,8 +141,6 @@ export function meetingTitle(
 ): string {
   return (
     title?.trim() ||
-    (inviter?.name
-      ? `A call with ${firstName(inviter.name)}`
-      : "A codecast call")
+    (inviter?.name ? `A call with ${firstName(inviter.name)}` : "A swarm call")
   );
 }

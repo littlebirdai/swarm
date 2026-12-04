@@ -1,6 +1,6 @@
-# Codecast voice
+# Swarm voice
 
-How anything written for Codecast should sound: site copy, docs, blog posts, social posts and replies, ads, outreach. What you may claim is in [facts.md](facts.md). Platform-specific operating rules (posting times, pacing, the account lock) stay with their runners, for example `~/social-codecast/x-replies/voice.md` for @codecastsh on X.
+How anything written for Swarm should sound: site copy, docs, blog posts, social posts and replies, ads, outreach. What you may claim is in [facts.md](facts.md). Platform-specific operating rules (posting times, pacing, the account lock) stay with their runners, for example the social runner's own `x-replies/voice.md`.
 
 ## Who is talking
 
@@ -8,7 +8,7 @@ One developer who runs a lot of agent sessions every day and built a tool for it
 
 ## Rules
 
-- Say the thing directly, with names, numbers and mechanisms. "`cast blame src/auth.ts` shows the conversation that wrote the line" beats "full traceability for AI-generated code".
+- Say the thing directly, with names, numbers and mechanisms. "`swarm blame src/auth.ts` shows the conversation that wrote the line" beats "full traceability for AI-generated code".
 - Every claim is something a reader could check in the product today.
 - One thought, said once. Stop when it is done: no closing quip, moral or summary line.
 - A heading names what the section covers, in plain words. It is not a slogan.
@@ -47,7 +47,7 @@ Retired headlines: "The operating system for AI coding agents", "Your AI coding 
 
 Ashot's own, from X. Numbers are views when read.
 
-- 143,004 views, 47 bookmarks (Aug 7, 2026), quoting a lab announcing a feature Codecast already had: "If you want this and other features ~6 months before the labs implement them check out codecast.sh". The reach came from the quoted post: quote a big launch within the hour, with the page that shows ours.
+- 143,004 views, 47 bookmarks (Aug 7, 2026), quoting a lab announcing a feature Swarm already had: "If you want this and other features ~6 months before the labs implement them check out codecast.sh" (posted before the rename to Swarm). The reach came from the quoted post: quote a big launch within the hour, with the page that shows ours.
 - 383 views (Nov 14): "the piece id add is each agent saying who acts next when it stops. me, nobody, or some event its sleeping on. otherwise the inbox fills with agents that just went quiet"
 - 141 views (Nov 13): "when flickr went down the page said "flickr is having a massage" and people loved it. outlook was down most of a day and microsoft went with "sustained traffic management imbalances""
 - "we went the other way, everything in one repo. backend, web, cli, mobile app. last 7 days 588 commits, 209 of them touched more than one package. agent just changes the backend and its callers in the same commit"

@@ -7,7 +7,7 @@ import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
 // The counts in "One bit per session" are from the author's inbox on
-// 2026-08-08, filtered to the codecast repository. Both screenshots were taken
+// 2026-08-08, filtered to the swarm repository. Both screenshots were taken
 // the same morning by the agent session visible in them.
 
 export default function AnInboxForYourAgentsPost() {
@@ -62,7 +62,7 @@ export default function AnInboxForYourAgentsPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "August 2026"}
@@ -93,9 +93,9 @@ export default function AnInboxForYourAgentsPost() {
         <H2>One bit per session</H2>
         <P>
           To triage a fleet you need exactly one bit per session: is the ball in
-          your court? Codecast computes that bit continuously, for every
-          session, and calls it <Code>needs you</Code>. A session needs you when
-          its agent finished the turn and stopped, asked you a question, hit a
+          your court? Swarm computes that bit continuously, for every session,
+          and calls it <Code>needs you</Code>. A session needs you when its
+          agent finished the turn and stopped, asked you a question, hit a
           permission prompt, or died with output you haven&apos;t seen.
           Everything else is <Code>working</Code> — which means: leave it alone.
         </P>
@@ -109,7 +109,7 @@ export default function AnInboxForYourAgentsPost() {
           them, each with a line saying what it is waiting for.
         </P>
         <P>
-          On the morning this post was written, the codecast repository&apos;s
+          On the morning this post was written, the swarm repository&apos;s
           share of that inbox read fifteen needing input and five working. One
           of the five, titled <em>Weekly CodeCast blog posts</em>, was the
           session writing this post. It filed itself under a task, showed up in
@@ -120,7 +120,7 @@ export default function AnInboxForYourAgentsPost() {
         <H2>Every machine, one surface</H2>
         <P>
           The inbox is the same on the web, on the desktop app and on your
-          phone. The codecast daemon watches sessions where they run, in your
+          phone. The swarm daemon watches sessions where they run, in your
           terminals, on each of your machines, so everything lands in one place
           as it happens: Claude Code, Codex, Cursor, Gemini, laptop and desktop
           alike. Each card carries a title and a running summary the agent keeps
@@ -130,8 +130,8 @@ export default function AnInboxForYourAgentsPost() {
 
         <Screenshot
           src="/blog/an-inbox-for-your-agents/workspace-feed.png"
-          alt="The codecast web app showing a workspace feed of agent sessions with titles, summaries, and message counts"
-          caption="The codecast workspace, one morning of real sessions — 29 sessions, 7.3k messages."
+          alt="The swarm web app showing a workspace feed of agent sessions with titles, summaries, and message counts"
+          caption="The swarm workspace, one morning of real sessions — 29 sessions, 7.3k messages."
         />
 
         <P>
@@ -155,7 +155,7 @@ export default function AnInboxForYourAgentsPost() {
 
         <Screenshot
           src="/blog/an-inbox-for-your-agents/conversation.png"
-          alt="A codecast conversation view showing an agent's report with a session reference chip and a reply box"
+          alt="A swarm conversation view showing an agent's report with a session reference chip and a reply box"
           caption="Inside a session: the agent reports, links the follow-up session it spawned, and waits."
         />
 
@@ -199,7 +199,7 @@ export default function AnInboxForYourAgentsPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast is where your team sees, steers, and remembers every coding
+          Swarm is where your team sees, steers, and remembers every coding
           agent session — any agent, any machine.
         </blockquote>
 
@@ -235,7 +235,7 @@ export default function AnInboxForYourAgentsPost() {
         >
           Both screenshots and the inbox counts are genuine, from the
           author&apos;s account on 2026-08-08, taken by the agent session
-          visible in them. The counts are filtered to sessions from the codecast
+          visible in them. The counts are filtered to sessions from the swarm
           repository; the screenshots are cropped to the app&apos;s content
           area.
         </p>

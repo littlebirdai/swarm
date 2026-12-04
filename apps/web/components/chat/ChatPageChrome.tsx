@@ -53,7 +53,7 @@ export function CommunityBar({ isGuest }: { isGuest: boolean }) {
       : window.location.pathname + window.location.search;
   return (
     <header className="ch-community-bar">
-      <a href="/" className="ch-community-brand" aria-label="Codecast home">
+      <a href="/" className="ch-community-brand" aria-label="Swarm home">
         <Logo size="sm" className="[--logo-c:currentColor]" />
       </a>
       <span className="ch-community-where">

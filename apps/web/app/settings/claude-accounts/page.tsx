@@ -258,9 +258,9 @@ function SessionAccountsStatus({ device }: { device: DeviceAccounts }) {
           <p className="mt-0.5 text-meta leading-relaxed text-sol-text-dim">
             Every saved login gets its own credential store on this machine, so
             a session can run on any saved account while the current login stays
-            put. When a blocked session switches accounts, codecast restarts
-            only its Claude Code process on the new account; the conversation
-            stays intact and other sessions keep running. Stores are filled and
+            put. When a blocked session switches accounts, swarm restarts only
+            its Claude Code process on the new account; the conversation stays
+            intact and other sessions keep running. Stores are filled and
             renewed automatically; nothing here opens a browser on its own.
             Prefer a fixed one-year token for an account? &quot;mint token&quot;
             on its row walks you through the browser sign-in and explains the
@@ -309,9 +309,8 @@ function AutoSwitchToggle({ device }: { device: DeviceAccounts }) {
           </div>
           <p className="mt-0.5 text-meta leading-relaxed text-sol-text-dim">
             A usage limit, an API error or a crash can stop a session mid-turn.
-            Choose whether codecast continues it for you. Changing accounts
-            moves every session on this machine; subagent workers are never
-            continued.
+            Choose whether swarm continues it for you. Changing accounts moves
+            every session on this machine; subagent workers are never continued.
           </p>
           <div className="mt-2">
             <RecoveryModeSelect control={recovery} />
@@ -558,7 +557,7 @@ function DeviceAccountsSection({ device }: { device: DeviceAccounts }) {
               {viaToken && (
                 <SettingsBadge
                   tone="green"
-                  title="Sessions codecast starts or resumes run on this account's minted token. The machine's own login is another account until you sign in again here."
+                  title="Sessions swarm starts or resumes run on this account's minted token. The machine's own login is another account until you sign in again here."
                 >
                   sessions run here · token
                 </SettingsBadge>
@@ -566,7 +565,7 @@ function DeviceAccountsSection({ device }: { device: DeviceAccounts }) {
               {onFleetStore && (
                 <SettingsBadge
                   tone="green"
-                  title="Every session codecast runs reads this account from one shared store. A switch moves running sessions within about 30 seconds, without restarting them."
+                  title="Every session swarm runs reads this account from one shared store. A switch moves running sessions within about 30 seconds, without restarting them."
                 >
                   sessions run here
                 </SettingsBadge>
@@ -574,7 +573,7 @@ function DeviceAccountsSection({ device }: { device: DeviceAccounts }) {
               {keychainLoginAside && (
                 <SettingsBadge
                   tone="neutral"
-                  title="This is the machine's keychain login: what a `claude` typed in a terminal runs on. Codecast sessions run on the account marked above."
+                  title="This is the machine's keychain login: what a `claude` typed in a terminal runs on. Swarm sessions run on the account marked above."
                 >
                   machine login
                 </SettingsBadge>
@@ -678,8 +677,8 @@ export default function ClaudeAccountsSettings() {
             No daemon is reporting accounts yet
           </div>
           <p className="mt-1 text-xs text-sol-text-muted leading-relaxed">
-            Account profiles are reported by the codecast daemon on each
-            machine. Make sure the daemon is running and up to date (
+            Account profiles are reported by the swarm daemon on each machine.
+            Make sure the daemon is running and up to date (
             <CopyableCommand cmd="swarm restart" />
             ), then save your current login:
           </p>

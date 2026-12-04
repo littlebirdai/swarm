@@ -54,7 +54,7 @@ describe("the goals lens without a proposal", () => {
 
   test("the company roots the outline; goals that ended are not drawn", () => {
     expect(node(nodes, COMPANY_NODE_ID, "company")).toMatchObject({
-      name: "Codecast",
+      name: "Swarm",
       goals: 4,
       projects: 3,
     });

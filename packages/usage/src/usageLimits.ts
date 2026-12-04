@@ -509,14 +509,14 @@ export function describeDecision(
  * usage limit, an API or connection error, an agent process that died
  * mid-turn). "ask" recommends an account switch and waits for approval; "auto"
  * switches without asking; "resume" never changes accounts; in all three
- * codecast sends the session a "continue" once it can run again. "off" sends
+ * swarm sends the session a "continue" once it can run again. "off" sends
  * nothing: the session waits for its person. */
 export type RecoveryMode = "ask" | "auto" | "resume" | "off";
 
 /** The one recovery mode a machine is in, derived from the stored flags so the
  * web selector, the CLI and the decision all read it the same way.
  *
- * "off" is the DEFAULT: codecast types into someone's session only after they
+ * "off" is the DEFAULT: swarm types into someone's session only after they
  * chose a mode that does. Every other mode is an explicit choice: ask-first
  * and auto-switch are their own flags, and "resume" is an explicit
  * cc_auto_continue. Ask-first wins over a stray auto-switch flag

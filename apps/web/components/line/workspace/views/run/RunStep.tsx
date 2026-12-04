@@ -58,7 +58,7 @@ export type RunLanding = {
   } | null;
   /** When production got it; null when it has not, or when that is not known. */
   liveAt: number | null;
-  /** What codecast knows of the project's deploys: recorded and none carried it, none recorded at all, or not read yet. */
+  /** What swarm knows of the project's deploys: recorded and none carried it, none recorded at all, or not read yet. */
   coverage: "known" | "none" | "unread";
   /** The newest production deploy on record, for a fix it did not carry. */
   lastDeploy: { at: number; href: string | null } | null;

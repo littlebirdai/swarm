@@ -227,7 +227,7 @@ describe("extCollectionForObjectKind", () => {
     });
   });
 
-  test("refuses a kind whose prefix codecast reserves", () => {
+  test("refuses a kind whose prefix swarm reserves", () => {
     const result = extCollectionForObjectKind({ prefix: "pr" });
     expect(result.ok).toBe(false);
   });

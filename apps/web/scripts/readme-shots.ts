@@ -43,7 +43,7 @@ const SETTLE_MS = 9000;
 // Lift the film out of the page's column so it lays out at its native 1280x760
 // stage with no scale, then report where it sits in document coordinates.
 const WIDEN = `(async () => {
-  const fig = document.querySelector('figure[aria-label="Codecast product tour"]');
+  const fig = document.querySelector('figure[aria-label="Swarm product tour"]');
   for (let n = fig; n && n !== document.body; n = n.parentElement) n.style.maxWidth = "none";
   fig.style.width = "1280px";
   fig.style.margin = "0 auto";

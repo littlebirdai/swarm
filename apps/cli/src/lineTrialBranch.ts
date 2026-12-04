@@ -118,7 +118,7 @@ export function ownersOf(
   return owners;
 }
 
-/** Codecast's view of the sessions found working in a worktree, and the way to stop one. */
+/** Swarm's view of the sessions found working in a worktree, and the way to stop one. */
 export type RunHands = {
   /** The named sessions that are live, and whether each is working now. */
   live(sessionIds: string[]): Promise<Array<{ id: string; working: boolean }>>;

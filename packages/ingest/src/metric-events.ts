@@ -145,7 +145,7 @@ export type ShipDeploy = {
   url?: string;
   source?: string;
 };
-/** A task whose change landed on a branch: what codecast's own sessions shipped. */
+/** A task whose change landed on a branch: what swarm's own sessions shipped. */
 export type ShipTask = {
   _id: string;
   short_id?: string;
@@ -228,7 +228,7 @@ function nameStem(name: string | undefined): string | null {
 /**
  * The ships that can move a watch, the way a Datadog overlay is scoped by
  * service rather than drawn for the whole org: deploys recorded by the
- * watch's own source and by the sources tied to it (the same codecast
+ * watch's own source and by the sources tied to it (the same swarm
  * project, or the same name, as union-errors is to union-posthog), and
  * changes landed by tasks of that project or on a repository of that name.
  * A landed task with no tie (an outreach task beside a web-exceptions

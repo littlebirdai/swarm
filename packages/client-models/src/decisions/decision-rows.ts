@@ -399,7 +399,7 @@ export type DecisionGroup<T> = {
 
 /**
  * The rows as the list draws them: the tab, then the filters, ordered, then
- * grouped on one or two axes (a pair is one header, "Ashot · Codecast"). Groups
+ * grouped on one or two axes (a pair is one header, "Ashot · Swarm"). Groups
  * run in the order of their first row, so the group holding the most urgent
  * decision leads; the Team view by owner always draws the Unassigned group,
  * even empty, so nobody reads its absence as a hole.

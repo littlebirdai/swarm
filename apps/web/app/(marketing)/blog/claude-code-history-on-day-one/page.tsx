@@ -6,11 +6,11 @@ import { BlogNav, Screenshot, SOL, H2, P, Code } from "../blogChrome";
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Three genuine screenshots of the Codecast web app at codecast.sh, in Chrome on
+// Three genuine screenshots of the Swarm web app at swarm.littlebird.ai, in Chrome on
 // 2026-11-08, signed in to the founder's account. The sessions pictured were
 // synced as they ran over the past months, not by the history import; search and
 // the transcript look the same either way. The search is narrowed to the
-// account's own sessions and every result in frame is from the codecast project.
+// account's own sessions and every result in frame is from the swarm project.
 // The search image is two crops of the same results page (its top, and further
 // down the list). The transcript image starts at Claude's first reply, below a
 // prompt whose attached screenshot showed other people's photos. Nothing was
@@ -59,23 +59,23 @@ export default function ClaudeCodeHistoryOnDayOnePost() {
             className="text-4xl md:text-5xl font-bold leading-[1.12] tracking-tight font-mono"
             style={{ color: SOL.base03 }}
           >
-            Your old Claude Code sessions, on the day you install Codecast
+            Your old Claude Code sessions, on the day you install Swarm
           </h1>
           <p
             className="mt-5 text-xl leading-relaxed"
             style={{ color: SOL.base00 }}
           >
-            By the time most people try Codecast, they have months of Claude
-            Code sessions sitting in files on their laptop. When you sign in on
-            a machine, Codecast now uploads all of them in the background. The
-            ones from the past week go in your inbox. The rest are in search and
-            open in full, from the first day.
+            By the time most people try Swarm, they have months of Claude Code
+            sessions sitting in files on their laptop. When you sign in on a
+            machine, Swarm now uploads all of them in the background. The ones
+            from the past week go in your inbox. The rest are in search and open
+            in full, from the first day.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "November 2026"}
@@ -89,16 +89,16 @@ export default function ClaudeCodeHistoryOnDayOnePost() {
         <P>
           Claude Code writes every session to a file under{" "}
           <Code>~/.claude/projects</Code>, one folder per project. Until this
-          month, a new Codecast install uploaded only the files touched in the
-          last week, so an account started out holding a week of history and
-          grew from there. Anything older stayed on the laptop.
+          month, a new Swarm install uploaded only the files touched in the last
+          week, so an account started out holding a week of history and grew
+          from there. Anything older stayed on the laptop.
         </P>
         <P>
-          Now, after you install the Codecast app on a machine and sign in, it
-          does two passes. The first uploads the last week, as before, so your
-          inbox fills in first. The second goes through every Claude Code
-          session file on the machine, however old, and uploads the ones
-          Codecast doesn&apos;t have yet.
+          Now, after you install the Swarm app on a machine and sign in, it does
+          two passes. The first uploads the last week, as before, so your inbox
+          fills in first. The second goes through every Claude Code session file
+          on the machine, however old, and uploads the ones Swarm doesn&apos;t
+          have yet.
         </P>
         <P>
           The second pass is slow on purpose. It sends one file at a time and
@@ -111,8 +111,8 @@ export default function ClaudeCodeHistoryOnDayOnePost() {
         </P>
         <P>
           This pass reads Claude Code&apos;s session files. Sessions from Codex,
-          Cursor and the other agents Codecast supports are picked up as they
-          run, the same as before. Version 1.1.213 of the Codecast app, released
+          Cursor and the other agents Swarm supports are picked up as they run,
+          the same as before. Version 1.1.213 of the Swarm app, released
           November 5, is the first with the history pass; machines that were
           already signed in don&apos;t run it on upgrade, only when they sign in
           again.
@@ -147,7 +147,7 @@ export default function ClaudeCodeHistoryOnDayOnePost() {
 
         <Screenshot
           src={`${DIR}/search-query.png`}
-          alt="Codecast search for hibernate, narrowed to my sessions: 22 sessions, with the note Messages from the last 30 days. Older sessions match by title and summary."
+          alt="Swarm search for hibernate, narrowed to my sessions: 22 sessions, with the note Messages from the last 30 days. Older sessions match by title and summary."
           caption="A search for hibernate across one account's own sessions."
         />
 
@@ -160,7 +160,7 @@ export default function ClaudeCodeHistoryOnDayOnePost() {
 
         <Screenshot
           src={`${DIR}/search-older.png`}
-          alt="Older search results, all in the codecast project: LiveKit state sync issues (Oct 2), Hibernated badge placement (Sep 23) with hibernate highlighted in the title, Session parking verification (Sep 22), and Idle clock hibernation fix verification (Sep 20) with its summary quoted"
+          alt="Older search results, all in the swarm project: LiveKit state sync issues (Oct 2), Hibernated badge placement (Sep 23) with hibernate highlighted in the title, Session parking verification (Sep 22), and Idle clock hibernation fix verification (Sep 20) with its summary quoted"
           caption="Sessions from late September, found by title and by summary."
         />
 
@@ -173,33 +173,32 @@ export default function ClaudeCodeHistoryOnDayOnePost() {
 
         <Screenshot
           src={`${DIR}/old-session.png`}
-          alt="A Claude Code session from September 23 opened in Codecast: Claude's reply about where the hibernated badge renders, with folded rows for read 1 file, ran 5 commands, ran 6 commands and ran cat, python3"
+          alt="A Claude Code session from September 23 opened in Swarm: Claude's reply about where the hibernated badge renders, with folded rows for read 1 file, ran 5 commands, ran 6 commands and ran cat, python3"
           caption="The September 23 session, opened from search."
         />
 
         <H2>What you need</H2>
         <P>
-          A Codecast account and the Codecast app on the machine where you run
-          Claude Code. Your empty inbox shows the one-line install command; it
-          opens the browser so you can sign in, and the history pass starts on
-          its own after that. There is nothing to turn on. You don&apos;t need a
-          team for any of this. The history is yours, in your own workspace, and
-          works the same whether you use Codecast alone or with other people.
+          A Swarm account and the Swarm app on the machine where you run Claude
+          Code. Your empty inbox shows the one-line install command; it opens
+          the browser so you can sign in, and the history pass starts on its own
+          after that. There is nothing to turn on. You don&apos;t need a team
+          for any of this. The history is yours, in your own workspace, and
+          works the same whether you use Swarm alone or with other people.
         </P>
         <P>
           For people who script their setup: signing in from a terminal with{" "}
-          <Code>cast login</Code> starts the same pass, and the Codecast
-          app&apos;s log shows <Code>History import: done</Code> when it
-          finishes.
+          <Code>cast login</Code> starts the same pass, and the Swarm app&apos;s
+          log shows <Code>History import: done</Code> when it finishes.
         </P>
 
         <blockquote
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them, on
-          your own or with your team.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them, on your
+          own or with your team.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -228,12 +227,12 @@ export default function ClaudeCodeHistoryOnDayOnePost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All three screenshots are the Codecast web app at codecast.sh in
+          All three screenshots are the Swarm web app at swarm.littlebird.ai in
           Chrome on 2026-11-08, signed in to the founder&apos;s account. The
           sessions in them were synced as they ran over the past months rather
           than by the history pass; search and the transcript look the same
           either way. The search is narrowed to the account&apos;s own sessions,
-          and every result in frame is from the Codecast project. The first two
+          and every result in frame is from the Swarm project. The first two
           images are the top of one results page and a part further down it. The
           transcript starts at Claude&apos;s first reply, below a prompt whose
           attached screenshot showed other people&apos;s photos. Nothing was

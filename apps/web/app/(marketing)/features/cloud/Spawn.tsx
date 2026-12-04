@@ -48,7 +48,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
       <>
         The session row is created pointing at that worktree and routed to the
         host. Prep runs over SSH from your laptop, which needs to be online;
-        none of it passes through codecast&apos;s servers.
+        none of it passes through swarm&apos;s servers.
       </>
     ),
   },

@@ -524,7 +524,7 @@ export function resumeBudgetSpentMessage(
   revives: number,
   windowHours: number,
 ): string {
-  return `Codecast restarted this session's agent ${revives} times in the last ${windowHours} hours after it died, so it did not restart it again. The conversation is intact; send a message to continue.`;
+  return `Swarm restarted this session's agent ${revives} times in the last ${windowHours} hours after it died, so it did not restart it again. The conversation is intact; send a message to continue.`;
 }
 
 /** The session error a turn left too long to continue shows. */
@@ -534,7 +534,7 @@ export function resumeTooOldMessage(): string {
 
 /** The session error a turn that could not be continued shows. */
 export function resumeExhaustedMessage(attempts: number): string {
-  return `Codecast restarted this session ${attempts} ${attempts === 1 ? "time" : "times"} after its agent process died, and it did not come back to finish, so it stopped trying. The conversation is intact; send a message to continue.`;
+  return `Swarm restarted this session ${attempts} ${attempts === 1 ? "time" : "times"} after its agent process died, and it did not come back to finish, so it stopped trying. The conversation is intact; send a message to continue.`;
 }
 
 export interface TurnClaimRecoveryDeps {

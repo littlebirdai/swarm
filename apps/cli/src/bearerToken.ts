@@ -79,7 +79,7 @@ export function bearerFromStored(
   if (record?.from === fingerprint(secret)) {
     if (record.refused) {
       throw new TokenDecryptError(
-        "This machine's Codecast sign-in is bound to another machine and could not be moved here. Run `swarm auth` to sign this machine in.",
+        "This machine's Swarm sign-in is bound to another machine and could not be moved here. Run `swarm auth` to sign this machine in.",
       );
     }
     if (record.to && secretFromStored(record.to) !== secret)

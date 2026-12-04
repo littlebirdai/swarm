@@ -25,7 +25,7 @@ export function projectColorClass(color?: string): string {
  * The swatch for a project marker. An explicit colour wins; otherwise the title
  * is hashed to a stable one — the same rule the workspace rows follow, and what
  * keeps a rail of projects distinguishable when nobody has picked colours. A
- * shared prefix ("Codecast: …") truncates to the same few characters, so the
+ * shared prefix ("Swarm: …") truncates to the same few characters, so the
  * swatch is doing the telling-apart, not the text.
  */
 export function projectDotClass(

@@ -4,7 +4,7 @@
 // same bridge, token and endpoint discovery as Files and Memory.
 //
 // Requests, calls and the error they throw are @platform/evals/client's, typed
-// by codecast's route table (store/evalsStore.ts); this file adds only how a
+// by swarm's route table (store/evalsStore.ts); this file adds only how a
 // request reaches this machine.
 
 import {

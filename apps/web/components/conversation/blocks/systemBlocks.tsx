@@ -1079,7 +1079,7 @@ export function ReviveDivider({
           ? "turn cut by the machine move · continued"
           : "restarted after the agent process exited"
       }
-      content="Codecast sent the agent:"
+      content="Swarm sent the agent:"
       extra={content}
       timestamp={timestamp}
       lead={<RefreshCw className="w-3 h-3" strokeWidth={2.2} />}
@@ -1088,7 +1088,7 @@ export function ReviveDivider({
 }
 
 // A session whose context filled and could not be compacted, restarted by
-// codecast in a fresh context (convex handoff.recoverContext). Same session:
+// swarm in a fresh context (convex handoff.recoverContext). Same session:
 // one line in its thread, opening to the brief the fresh agent started from.
 export function ContextRecoveryDivider({
   recovery,
@@ -2339,7 +2339,7 @@ function SystemBlockImpl({
     );
   }
 
-  // A cloud agent action's result (Create PR, Apply, Archive): codecast says it, not the agent.
+  // A cloud agent action's result (Create PR, Apply, Archive): swarm says it, not the agent.
   if (subtype === CLOUD_AGENT_ACTION_SUBTYPE && content) {
     return (
       <div

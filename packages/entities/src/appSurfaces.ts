@@ -1,5 +1,5 @@
 /**
- * The surfaces of the codecast app that a driver can reach by URL alone: every
+ * The surfaces of the swarm app that a driver can reach by URL alone: every
  * signed-in page with no path parameter. `swarm app goto <name>` resolves a
  * name here and `swarm app sweep` walks the list, so this is the regression
  * order for "did we break the app broadly". The web's routes.manifest test
@@ -123,7 +123,7 @@ export const APP_SURFACES: AppSurface[] = [
   dash("capabilities", "capability registry"),
   dash(
     "agent-features",
-    "what codecast teaches your agents: features by category, switched per machine",
+    "what swarm teaches your agents: features by category, switched per machine",
   ),
   dash(
     "week",

@@ -122,7 +122,7 @@ function Pill({ children }: { children: ReactNode }) {
   );
 }
 
-/** An assistant turn in a codecast conversation, showing all three ways a page link renders. */
+/** An assistant turn in a swarm conversation, showing all three ways a page link renders. */
 export function ConversationMock() {
   return (
     <div
@@ -237,7 +237,7 @@ export function Places() {
       title="Published pages in the conversation"
       lede={
         <>
-          In a codecast conversation, the agent puts a published link on its own
+          In a swarm conversation, the agent puts a published link on its own
           line and the live page renders in the thread, so you review the
           deliverable without leaving the session that made it.
         </>

@@ -26,7 +26,7 @@ const meNode = `person:${ME}`;
 const parent = { kind: "user", user_id: ME } as const;
 const org: OrgTree = {
   ...ORG_FIXTURE,
-  workspace: { kind: "team", id: teamId, name: "Codecast" },
+  workspace: { kind: "team", id: teamId, name: "Swarm" },
 };
 
 let graph: ReturnType<typeof standInForOrgGraph> | undefined;

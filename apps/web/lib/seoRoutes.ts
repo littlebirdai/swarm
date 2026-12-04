@@ -53,8 +53,7 @@ export type SeoEntry = {
 
 export const SITE_URL = "https://swarm.littlebird.ai";
 
-export const DEFAULT_TITLE =
-  "Codecast: all your coding agents in one workspace";
+export const DEFAULT_TITLE = "Swarm: all your coding agents in one workspace";
 export const DEFAULT_DESCRIPTION =
   "Every session you run with Claude Code, Codex, Cursor, OpenCode and pi, on any machine, in one place: searchable, steerable from your phone, and linked to the code it wrote. Bring your team in when you want, with chat, calls, tasks and docs your agents work in too.";
 
@@ -67,70 +66,70 @@ const STATIC_ENTRIES: SeoEntry[] = [
   },
   {
     path: "/about",
-    title: "About — Codecast",
+    title: "About — Swarm",
     description:
-      "Why we built Codecast: it began as the record of every coding agent session and grew into the workspace where a team and its agents work together.",
+      "Why we built Swarm: it began as the record of every coding agent session and grew into the workspace where a team and its agents work together.",
   },
   {
     path: "/features",
-    title: "Features — Codecast",
+    title: "Features — Swarm",
     description:
       "Inbox, chat, calls, tasks, docs, pull requests and decisions on the web, the Mac app and the phone, with your coding agents working in every one. One page per capability: what you see and what your agents do.",
   },
   {
     path: "/documentation",
-    title: "Documentation — Codecast",
+    title: "Documentation — Swarm",
     description:
       "Install the cast CLI, sync every agent session to one searchable place, and give your agents shared memory. Setup, commands, and deep guides.",
   },
   {
     path: "/pricing",
-    title: "Pricing — Codecast",
+    title: "Pricing — Swarm",
     description:
-      "Free forever for individuals. Team at $20/seat/month (early access). Enterprise on request. Bring your own agent subscriptions — codecast never resells or marks up model usage.",
+      "Free forever for individuals. Team at $20/seat/month (early access). Enterprise on request. Bring your own agent subscriptions — swarm never resells or marks up model usage.",
   },
   {
     path: "/download",
-    title: "Download — Codecast",
+    title: "Download — Swarm",
     description:
-      "Download the Codecast desktop app for macOS. Watch, steer, and search every agent session.",
+      "Download the Swarm desktop app for macOS. Watch, steer, and search every agent session.",
     card: { art: cardArt("/blog/field-manual/inbox-hero.webp") },
   },
   {
     path: "/blog",
-    title: "Blog — Codecast",
+    title: "Blog — Swarm",
     description:
       "Notes on agent memory, attribution, and steering coding agents at team scale.",
   },
   {
     path: "/changelog",
-    title: "Changelog — Codecast",
+    title: "Changelog — Swarm",
     description:
-      "What's new in Codecast: releases across the CLI, web, desktop, and mobile apps.",
+      "What's new in Swarm: releases across the CLI, web, desktop, and mobile apps.",
   },
   {
     path: "/security",
-    title: "Security — Codecast",
+    title: "Security — Swarm",
     description:
-      "How Codecast protects your data: code stays on your machine, sessions sync over TLS, sharing is opt-in, and you can self-host the backend.",
+      "How Swarm protects your data: code stays on your machine, sessions sync over TLS, sharing is opt-in, and you can self-host the backend.",
   },
   {
     path: "/support",
-    title: "Support — Codecast",
+    title: "Support — Swarm",
     description:
-      "Get help with Codecast: setup, syncing, teams, and troubleshooting.",
+      "Get help with Swarm: setup, syncing, teams, and troubleshooting.",
   },
   {
     path: "/privacy",
-    title: "Privacy Policy — Codecast",
+    title: "Privacy Policy — Swarm",
     description:
-      "The Codecast privacy policy: what we store, what we never look at, and your rights.",
+      "The Swarm privacy policy: what we store, what we never look at, and your rights.",
   },
   {
     path: "/terms",
-    title: "Terms of Service — Codecast",
+    title: "Terms of Service — Swarm",
     description:
-      "The Codecast terms of service: accounts, acceptable use, your content and its ownership, subscriptions and payments, service availability, and liability.",
+      "The Swarm terms of service: accounts, acceptable use, your content and its ownership, subscriptions and payments, service availability, and liability.",
   },
 ];
 
@@ -138,9 +137,9 @@ export const SEO_ROUTES: SeoEntry[] = [
   ...STATIC_ENTRIES,
   {
     path: "/compare",
-    title: "Codecast vs the alternatives",
+    title: "Swarm vs the alternatives",
     description:
-      "Side by side comparisons of Codecast with other coding agent tools, including T3 Code, Entire, Delta, Conductor, Paradev, Claude Squad, Omnara, Vibe Kanban, ResumeContext, Happy and opcode, and when each is the better choice.",
+      "Side by side comparisons of Swarm with other coding agent tools, including T3 Code, Entire, Delta, Conductor, Paradev, Claude Squad, Omnara, Vibe Kanban, ResumeContext, Happy and opcode, and when each is the better choice.",
   },
   ...COMPARISONS.map((c) => ({
     path: compareHref(c.slug),
@@ -150,28 +149,28 @@ export const SEO_ROUTES: SeoEntry[] = [
   })),
   ...FEATURE_DEEP_DIVES.map((f) => ({
     path: featureHref(f.slug),
-    title: `${f.title} — Codecast`,
+    title: `${f.title} — Swarm`,
     heading: f.title,
     description: f.dek,
     card: featureCard(f.slug),
   })),
   {
     path: "/setup/browser",
-    title: "Set up agents in your Chrome — Codecast",
+    title: "Set up agents in your Chrome — Swarm",
     heading: "Let your agents use your Chrome",
     description:
-      "Add the Codecast extension and pair it with your computer, so every agent session gets its own background tab in the Chrome you already use.",
+      "Add the Swarm extension and pair it with your computer, so every agent session gets its own background tab in the Chrome you already use.",
   },
   {
     path: "/setup/computer",
-    title: "Set up agents on your Mac — Codecast",
+    title: "Set up agents on your Mac — Swarm",
     heading: "Let your agents use your Mac's apps",
     description:
-      "Grant two macOS permissions to the Codecast helper, so agents can read and act in any app's window behind yours.",
+      "Grant two macOS permissions to the Swarm helper, so agents can read and act in any app's window behind yours.",
   },
   ...GUIDES.map((g) => ({
     path: guideHref(g.slug),
-    title: `${g.title} — Codecast docs`,
+    title: `${g.title} — Swarm docs`,
     heading: g.title,
     description: g.dek,
     published: g.published,
@@ -181,7 +180,7 @@ export const SEO_ROUTES: SeoEntry[] = [
   })),
   ...POSTS.map((p) => ({
     path: `/blog/${p.slug}`,
-    title: `${p.title} — Codecast`,
+    title: `${p.title} — Swarm`,
     heading: p.title,
     description: p.dek,
     published: p.date,
@@ -189,7 +188,7 @@ export const SEO_ROUTES: SeoEntry[] = [
   })),
   ...CHAPTERS.map((c) => ({
     path: chapterHref(c.slug),
-    title: `${c.title} — Codecast field manual`,
+    title: `${c.title} — Swarm field manual`,
     heading: c.title,
     description: c.dek,
     card: { art: cardArt(`/blog/field-manual/${c.cover}`), color: c.color },
@@ -223,7 +222,7 @@ export function seoFor(path: string): SeoEntry | undefined {
 
 /** Big headline on a route's social card: its own name, without the site suffix. */
 export function cardHeading(entry: SeoEntry): string {
-  return entry.heading ?? entry.title.replace(/ — Codecast$/, "");
+  return entry.heading ?? entry.title.replace(/ — Swarm$/, "");
 }
 
 /**

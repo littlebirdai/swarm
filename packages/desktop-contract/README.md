@@ -35,7 +35,7 @@ not transpile TypeScript. Thus, every runtime file is a plain ES module
 | `os-permissions`     | The permission kinds and the readiness vocabulary (`granted`, `ask`, `off`, `unknown`, `n/a`).                                                                         |
 | `banner-gate`        | The rules that decide if an OS banner goes up: the focused view, the duplicate check, the cooldown per conversation and the completion grace.                          |
 | `channels`           | The names of the app-defined IPC channels that go through the generic `call` and `subscribe` bridge methods.                                                           |
-| `bridge`             | The `CodecastDesktopBridge` interface: the `window.__SWARM_ELECTRON__` object that the preload exposes. Types only.                                                    |
+| `bridge`             | The `SwarmDesktopBridge` interface: the `window.__SWARM_ELECTRON__` object that the preload exposes. Types only.                                                       |
 
 ## Older desktop builds
 

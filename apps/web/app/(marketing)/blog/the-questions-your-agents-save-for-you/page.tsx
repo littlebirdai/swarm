@@ -15,8 +15,8 @@ import {
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Five genuine screenshots of the codecast web app on 2026-10-15, of two real
-// answered decisions about codecast's own work: sd-25 (the ads check cadence,
+// Five genuine screenshots of the swarm web app on 2026-10-15, of two real
+// answered decisions about swarm's own work: sd-25 (the ads check cadence,
 // asked and answered on Sep 13) and sd-177 (how to fix messages arriving as
 // pasted text). Each is cropped to the content column. The sidebar, top bar
 // and right rail are outside every crop. The open queue itself is not
@@ -70,15 +70,15 @@ export default function QuestionsYourAgentsSaveForYouPost() {
             style={{ color: SOL.base00 }}
           >
             Run several agents and each one will, sooner or later, need you to
-            choose. Codecast lets an agent write that choice up as a card, put
-            it in one queue with every other agent&apos;s, and wait. You answer
-            the lot in one sitting, and each agent picks up from your answer.
+            choose. Swarm lets an agent write that choice up as a card, put it
+            in one queue with every other agent&apos;s, and wait. You answer the
+            lot in one sitting, and each agent picks up from your answer.
           </p>
           <div
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -98,7 +98,7 @@ export default function QuestionsYourAgentsSaveForYouPost() {
           short supply.
         </P>
         <P>
-          Codecast gives the agent a third option. It writes the choice up as a
+          Swarm gives the agent a third option. It writes the choice up as a
           decision: one question, the options with what each one costs, and the
           reasoning you need to pick without opening its session. The decision
           goes into your queue, the agent ends its turn, and by default nothing
@@ -116,7 +116,7 @@ export default function QuestionsYourAgentsSaveForYouPost() {
 
         <Screenshot
           src="/blog/the-questions-your-agents-save-for-you/decision-page.png"
-          alt="A decision page in codecast: marked answered, asked Sep 13, resolved Sep 13, sd-25. The question reads: The ads channel has nothing to do until it serves again. Should the daily check keep running every day? Below it: asked of Ashot Petrosian, asked by the session Codecast Google Ads campaign, in codecast; Thread and Discuss buttons; and four paragraphs of context explaining why the campaign is dark, what the earlier checks found, what a daily check still buys, and that the agent will restore the daily rhythm itself"
+          alt="A decision page in codecast: marked answered, asked Sep 13, resolved Sep 13, sd-25. The question reads: The ads channel has nothing to do until it serves again. Should the daily check keep running every day? Below it: asked of Ashot Petrosian, asked by the session Swarm Google Ads campaign, in swarm; Thread and Discuss buttons; and four paragraphs of context explaining why the campaign is dark, what the earlier checks found, what a daily check still buys, and that the agent will restore the daily rhythm itself"
           caption="The decision's own page: the question, who asked it and of whom, and the agent's reasoning. The context's last paragraph is outside the crop."
         />
 
@@ -152,14 +152,14 @@ export default function QuestionsYourAgentsSaveForYouPost() {
         </P>
         <P>
           When the agent has a preference, it says so. Here is another decision
-          from the same month, about how to fix a delivery problem in codecast
+          from the same month, about how to fix a delivery problem in swarm
           itself. The agent marked its pick, and the card shows the mark as{" "}
           <em>Suggested</em> at the end of that row:
         </P>
 
         <Screenshot
           src="/blog/the-questions-your-agents-save-for-you/recommended-option.png"
-          alt="The options block of a second decision, sd-177. Option 1, Instruction line, proven by ablation, is ticked and tagged Suggested: add one line to the codecast section of the installed CLAUDE.md, then measure with and without it; cheap, reversible. Option 2, Also move machine messages to Claude's socket channel: a medium change in the daemon delivery path"
+          alt="The options block of a second decision, sd-177. Option 1, Instruction line, proven by ablation, is ticked and tagged Suggested: add one line to the swarm section of the installed CLAUDE.md, then measure with and without it; cheap, reversible. Option 2, Also move machine messages to Claude's socket channel: a medium change in the daemon delivery path"
           caption="The agent's recommendation shows as a Suggested tag on its row. A third option, to leave things as they are, is below the crop because it names another project."
         />
 
@@ -189,8 +189,8 @@ export default function QuestionsYourAgentsSaveForYouPost() {
         <P>
           The queue is not pictured here. On the day we wrote this it held five
           open questions, all from other projects, and this blog only shows
-          codecast&apos;s own work. The decisions in this post were answered
-          weeks ago, so they have left it.
+          swarm&apos;s own work. The decisions in this post were answered weeks
+          ago, so they have left it.
         </P>
 
         <H2>What happens after you answer</H2>
@@ -256,8 +256,8 @@ export default function QuestionsYourAgentsSaveForYouPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -286,17 +286,16 @@ export default function QuestionsYourAgentsSaveForYouPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All five screenshots are the codecast web app on 2026-10-15, of two
-          real decisions about codecast&apos;s own work, both asked and answered
-          in September. Each is cropped to the content column: the sidebar, the
-          top bar and the right rail are outside every crop. On the ads
-          decision, the context&apos;s last paragraph and the agent&apos;s
-          status line under the card are cropped out because they carry the
-          campaign&apos;s dollar figures. On the second decision, the third
-          option is cropped because it names another project. The open queue is
-          described from the app, not pictured, because it held only other
-          projects&apos; questions that day. No decision was posted, answered or
-          edited for this post.
+          All five screenshots are the swarm web app on 2026-10-15, of two real
+          decisions about swarm&apos;s own work, both asked and answered in
+          September. Each is cropped to the content column: the sidebar, the top
+          bar and the right rail are outside every crop. On the ads decision,
+          the context&apos;s last paragraph and the agent&apos;s status line
+          under the card are cropped out because they carry the campaign&apos;s
+          dollar figures. On the second decision, the third option is cropped
+          because it names another project. The open queue is described from the
+          app, not pictured, because it held only other projects&apos; questions
+          that day. No decision was posted, answered or edited for this post.
         </p>
       </article>
     </main>

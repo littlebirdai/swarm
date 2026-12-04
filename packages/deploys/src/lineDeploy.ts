@@ -17,7 +17,7 @@ export type LineDeployTrigger = (typeof LINE_DEPLOY_TRIGGERS)[number];
  * `line-deploy` graph and a command of `[line.deploy]`. `send` is the team's
  * deploy path (`command`); a step whose command is left out passes with a
  * note. `finish` runs once the deploy is live (a target's `finish`, deploys.md
- * DP15). `watch` is codecast's own: the deploy goes live and its fixes are
+ * DP15). `watch` is swarm's own: the deploy goes live and its fixes are
  * watched from then.
  */
 export const LINE_DEPLOY_STEPS = [

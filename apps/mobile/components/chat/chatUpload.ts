@@ -118,7 +118,7 @@ export async function pickImages(
       if (!granted) {
         appAlert(
           "Camera access is off",
-          "Turn on camera access for Codecast in Settings to take a photo.",
+          "Turn on camera access for Swarm in Settings to take a photo.",
           [
             { text: "Cancel", style: "cancel" },
             {

@@ -1542,7 +1542,7 @@ export type PublishOptions = {
   reviewProject?: string;
   dryRun?: boolean;
 };
-/** Who publishes: Codecast, else the workspace the options name. Publish, yank and retire send the same. */
+/** Who publishes: Swarm, else the workspace the options name. Publish, yank and retire send the same. */
 async function publisherArgs(
   deps: OrgInitDeps,
   options: { team?: string; personal?: boolean; codecast?: boolean },
@@ -1574,7 +1574,7 @@ async function uploadSnapshot(
 /**
  * Publish a release folder as a template (H1): the validated manifest, the
  * folder's digest and its snapshot, under the caller's workspace or as
- * Codecast. The changelog is the option, else the folder's CHANGELOG.md.
+ * Swarm. The changelog is the option, else the folder's CHANGELOG.md.
  */
 export async function publishTemplate(
   deps: OrgInitDeps,

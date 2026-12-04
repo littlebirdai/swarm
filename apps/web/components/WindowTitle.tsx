@@ -27,7 +27,7 @@ export function WindowTitle() {
 }
 
 // The window's OS title: the surface, then the specific thing it shows,
-// "Codecast Chat | design", "Codecast Inbox | Fix the auth race". Window
+// "Swarm Chat | design", "Swarm Inbox | Fix the auth race". Window
 // switchers (Mission Control, the Window menu, AltTab) list windows by this
 // title, so the main window and every popped out one name what they show.
 // One writer for the whole title: a second writer re-asserting its own part
@@ -58,7 +58,7 @@ function useWindowTitle(path: string) {
       s,
     );
     // An object on the Org screen sits on the Org surface once its name is
-    // known ("Codecast Org | Win the private network"); its kind and handle
+    // known ("Swarm Org | Win the private network"); its kind and handle
     // ("Goal in-1") stand in only until the store holds the row.
     const surface = path.startsWith("/org/") && rest !== label ? "Org" : label;
     return appDocumentTitle(surface, rest, PANE_EMBED);

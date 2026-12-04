@@ -42,7 +42,7 @@ export function useDiscoveryNudge(
 export function coworkersLine(nudge: DiscoveryNudge, teamName: string): string {
   const n = nudge.coworkers_outside;
   return n > 0
-    ? `${n} ${n === 1 ? "person" : "people"} with @${nudge.domain} addresses ${n === 1 ? "uses" : "use"} codecast but ${n === 1 ? "isn't" : "aren't"} on ${teamName}.`
+    ? `${n} ${n === 1 ? "person" : "people"} with @${nudge.domain} addresses ${n === 1 ? "uses" : "use"} swarm but ${n === 1 ? "isn't" : "aren't"} on ${teamName}.`
     : `Coworkers who sign up with an @${nudge.domain} address can find ${teamName} and ask to join.`;
 }
 

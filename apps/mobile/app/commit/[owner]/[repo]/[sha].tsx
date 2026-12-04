@@ -1,5 +1,5 @@
 // One commit on the phone, the twin of the web's /commit/<owner>/<repo>/<sha>:
-// what changed (message, counts, every file's diff) and who inside codecast
+// what changed (message, counts, every file's diff) and who inside swarm
 // made it happen (the session that wrote it, the pull request it belongs to,
 // the tasks it names), each one tap away. Reads the store; commits.webGet
 // feeds it and resolves an abbreviated sha.

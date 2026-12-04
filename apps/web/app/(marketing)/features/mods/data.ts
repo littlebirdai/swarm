@@ -272,7 +272,7 @@ export const PROPOSAL: Obj = {
   state: { label: "awaiting approval", color: SOL.yellow },
 };
 
-/** Every kind codecast draws without a mod, in the order the page lists them. */
+/** Every kind swarm draws without a mod, in the order the page lists them. */
 export const BUILT_IN: Obj[] = [
   SESSION,
   TASK,

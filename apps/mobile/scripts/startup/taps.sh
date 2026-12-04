@@ -12,7 +12,7 @@ UDID=$1; LABEL=$2; PORT=$3; SEQ=$4
 HERE="$(cd "$(dirname "$0")" && pwd)"; O="${OUT:-/tmp/swarm-taps}/$LABEL"
 /bin/mkdir -p "$O"; /bin/rm -f "$O"/*
 xcrun simctl terminate "$UDID" ai.littlebird.swarm 2>/dev/null; sleep 2
-xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "Codecast" AND (eventMessage CONTAINS "[tap]" OR eventMessage CONTAINS "[boot]")' > "$O/log" 2>&1 &
+xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "Swarm" AND (eventMessage CONTAINS "[tap]" OR eventMessage CONTAINS "[boot]")' > "$O/log" 2>&1 &
 LOGPID=$!; sleep 2
 python3 "$HERE/sample.py" "$UDID" "${SAMPLE:-180}" "$O/cpu.log" &
 SAMPLER=$!

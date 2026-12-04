@@ -1,4 +1,4 @@
-Some jobs are the same every time: pick up where yesterday's work stopped, hand a piece of work to a teammate, get a second opinion before shipping, see a pull request through to merge. An agent asked to do one of these from scratch does it a little differently each time, and skips steps. Skills are the codecast versions of those jobs, written down once: slash commands your agent runs the same careful way every time.
+Some jobs are the same every time: pick up where yesterday's work stopped, hand a piece of work to a teammate, get a second opinion before shipping, see a pull request through to merge. An agent asked to do one of these from scratch does it a little differently each time, and skips steps. Skills are the swarm versions of those jobs, written down once: slash commands your agent runs the same careful way every time.
 
 What makes them worth having is that they reach past one session. A skill can read your task board, your team's earlier sessions, other sessions working right now, pull requests, calls and team chat, which a single agent on its own can't see.
 
@@ -75,7 +75,7 @@ Learn and keep records true:
 | `/cast-from-call` | Turns a call's action items into tasks, each linked to the moment in the transcript where it was agreed                  |
 | `/cast-org`       | Talks through who works on what, for agents and people, and posts each agreed change for you to approve                  |
 
-Build things in codecast:
+Build things in swarm:
 
 | Command           | What it does                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -91,8 +91,8 @@ The skill shows as a pill on your message, so you can tell at a glance which con
 
 - **They follow the same rules as the agent.** A skill adds no new powers. It is the same agent with the same permissions, following a fixed sequence of steps.
 - **Leaving a mark still waits for you.** `/cast-ship` opens a pull request but doesn't merge it. `/cast-loop` never merges either. `/cast-org` posts proposals for you to accept rather than changing the org itself.
-- **Your own skills are safe.** Turning Skills off removes the codecast skills and nothing else; any skills you wrote yourself stay.
-- **They stay current.** When codecast updates, improved skills reach your machine without you doing anything.
+- **Your own skills are safe.** Turning Skills off removes the swarm skills and nothing else; any skills you wrote yourself stay.
+- **They stay current.** When swarm updates, improved skills reach your machine without you doing anything.
 
 ## When something is off
 

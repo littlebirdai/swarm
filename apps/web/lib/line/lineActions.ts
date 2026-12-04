@@ -149,7 +149,7 @@ export function triesOf(
         stalled: err
           ? pickupWords(err)
           : waiting
-            ? "The machine that pushed this graph has not picked the try up yet. It runs when that machine is on and codecast is running there."
+            ? "The machine that pushed this graph has not picked the try up yet. It runs when that machine is on and swarm is running there."
             : null,
       };
     })
@@ -369,7 +369,7 @@ export function saveState(
   if (pub && pub.ok === false)
     return {
       kind: "refused",
-      reason: `Saved to the file, but codecast's copy did not update: ${pub.detail ?? "the push failed"}`,
+      reason: `Saved to the file, but swarm's copy did not update: ${pub.detail ?? "the push failed"}`,
     };
   return {
     kind: "saved",

@@ -213,7 +213,7 @@ export default function NotificationsSettingsPage() {
           <SettingsRow
             icon={Laptop}
             label="Wait until I'm away from my computer"
-            description="Hold phone pushes while your computer sees any keyboard or mouse activity, not just activity in Codecast (machine-wide detection currently works on macOS only). Pushes arrive a few minutes after you step away, and always within an hour."
+            description="Hold phone pushes while your computer sees any keyboard or mouse activity, not just activity in Swarm (machine-wide detection currently works on macOS only). Pushes arrive a few minutes after you step away, and always within an hour."
             alignTop
           >
             <Switch

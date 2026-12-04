@@ -94,7 +94,7 @@ async function latestDesktopVersion(): Promise<string> {
   return desktopLatest.version;
 }
 const macDmgUrl = (version: string) =>
-  `https://dl.swarm.littlebird.ai/desktop/Codecast-${version}-arm64.dmg`;
+  `https://dl.swarm.littlebird.ai/desktop/Swarm-${version}-arm64.dmg`;
 
 app.get("/api/health", async (c) =>
   c.json({
@@ -188,7 +188,7 @@ app.get("/.well-known/apple-app-site-association", async (c) => {
 });
 
 // Published HTML artifacts: /a/<slug> is just the pretty alias — the document
-// itself (artifact HTML with the codecast bar injected) is served from the
+// itself (artifact HTML with the swarm bar injected) is served from the
 // Cloudflare edge (infra/artifact-edge worker at a.swarm.littlebird.ai, which caches
 // the Convex origin per-PoP). No wrapper, no SPA.
 const ARTIFACT_EDGE =
@@ -203,7 +203,7 @@ app.get("/a/:slug", (c) => {
   return c.redirect(`${ARTIFACT_EDGE}/${slug}${search}`, 302);
 });
 
-// Codecast for outside agents (docs/architecture/agent-mcp.md): the MCP server
+// Swarm for outside agents (docs/architecture/agent-mcp.md): the MCP server
 // and its OAuth endpoints answer on swarm.littlebird.ai so the issuer and the resource
 // agents see are one origin. The Convex site serves them; this forwards the
 // request whole (method, auth, body) and hands the reply back unchanged. The

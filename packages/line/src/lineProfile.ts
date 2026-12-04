@@ -135,13 +135,13 @@ export type PublishedLineProfile = {
 
 /** Where a repo's profile lives, from its root. */
 export const LINE_PROFILE_REL_PATH = ".swarm/line.toml";
-/** codecast's prompting standard, for a repo that names none (LP2). The repo is public. */
+/** swarm's prompting standard, for a repo that names none (LP2). The repo is public. */
 export const SWARM_PROMPTING =
   "https://github.com/codecast-sh/codecast/blob/main/docs/prompting.md";
 /**
  * The shared principles every project's line reads in addition to the
  * profile's own files (LP5). A link, because the review node runs in the
- * project's worktree, where codecast's docs/ is not on disk.
+ * project's worktree, where swarm's docs/ is not on disk.
  */
 export const SWARM_PRINCIPLES =
   "https://github.com/codecast-sh/codecast/blob/main/docs/principles.md";

@@ -1,5 +1,5 @@
 // Declarative interactive widgets for cast-canvas. The agent emits plain
-// sanitized markup; codecast attaches the behavior — no agent JS ever runs
+// sanitized markup; swarm attaches the behavior — no agent JS ever runs
 // (same contract as castChart). Hydration happens inside the shadow root after
 // the sanitized HTML mounts, so listeners are ours and content stays inert.
 //

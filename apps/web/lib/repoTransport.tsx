@@ -2,7 +2,7 @@
 //
 // The same pages serve two audiences. Signed in, a reader goes through Convex:
 // the ensure action fills the cache, the get query paints from it, and the
-// answer is enriched with what codecast knows — the session that wrote a
+// answer is enriched with what swarm knows — the session that wrote a
 // commit, the tasks it names, the pull request being shepherded. Signed out on
 // a public repository, there is no viewer to check and no enrichment to show,
 // so the same data comes over one plain HTTP GET.

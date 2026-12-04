@@ -66,7 +66,7 @@ export interface InstanceState {
   /** Launched with Chrome's fake camera/mic (a test pattern and a tone), so
    *  getUserMedia works on machines with no devices. Launch-time only. */
   fakeMedia?: boolean;
-  /** A cloud host's Chrome: true once the Codecast extension is loaded into
+  /** A cloud host's Chrome: true once the Swarm extension is loaded into
    *  it, else why it is not (hostExtension.ts). Absent everywhere else. */
   hostExtension?: true | string;
   /**
@@ -340,7 +340,7 @@ export interface LaunchOptions {
    *  permission is separate: `swarm browser grant camera microphone`. */
   fakeMedia?: boolean;
   /** Let a CDP client load an unpacked extension (Extensions.loadUnpacked):
-   *  how a cloud host puts the Codecast extension into its own Chrome
+   *  how a cloud host puts the Swarm extension into its own Chrome
    *  (hostExtension.ts). Only loopback reaches the debugging port. */
   extensionDebugging?: boolean;
 }

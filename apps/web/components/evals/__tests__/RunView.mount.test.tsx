@@ -4,7 +4,7 @@
 // a call surface and an agent surface, a crashed rep, an unscored rep and
 // org-review's extra grade, the compare view, and the connected pages reading
 // it all through the fixture transport with the address landing on a gate.
-// The view reaches the app only through its host: codecast's anatomy tabs
+// The view reaches the app only through its host: swarm's anatomy tabs
 // come from the host's useRunPanels, and another host's panels replace them.
 
 import { afterAll, describe, expect, it, setDefaultTimeout } from "bun:test";
@@ -474,7 +474,7 @@ describe("RunView", () => {
     await unmount();
   });
 
-  it("draws another host's panels in place of codecast's anatomy, with their counts and flags, and none for a host without", async () => {
+  it("draws another host's panels in place of swarm's anatomy, with their counts and flags, and none for a host without", async () => {
     let seen: { run: string; previous: string | null } | null = null;
     const host = {
       ...codecastEvalsHost,

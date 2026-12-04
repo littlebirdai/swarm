@@ -317,7 +317,7 @@ function SlackWorkspaces({
   );
 }
 
-// The person's own Slack connection predates a scope codecast now asks for.
+// The person's own Slack connection predates a scope swarm now asks for.
 function SelfReconnect({
   teamId,
   reactions,
@@ -335,7 +335,7 @@ function SelfReconnect({
       <SlackLogo className="w-3 h-3 shrink-0" muted />
       <span className="flex-1 min-w-0">
         {reactions
-          ? "Your reactions show in Slack as Codecast"
+          ? "Your reactions show in Slack as Swarm"
           : "Your Slack account needs a newer permission"}
         {conn.error && (
           <span className="ch-roster-err-inline"> {conn.error}</span>

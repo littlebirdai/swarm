@@ -64,7 +64,7 @@ export function useQueryRun(source: OpsSource | undefined) {
     };
     if (!source) return out;
     if (kind === "volume") {
-      // Codecast's own counters, already on this device: the answer the poll will read.
+      // Swarm's own counters, already on this device: the answer the poll will read.
       const v = volumePreview(
         query,
         source,

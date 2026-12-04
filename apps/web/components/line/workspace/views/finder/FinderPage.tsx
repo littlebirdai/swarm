@@ -1,5 +1,5 @@
 "use client";
-// A finder's page (line-journeys.md LJ8.6): Line › Codecast comms judge. Its job is to
+// A finder's page (line-journeys.md LJ8.6): Line › Swarm comms judge. Its job is to
 // tell whether this finder can be trusted and to correct it. The head says
 // what it looks for, its findings this week and how often people marked it
 // wrong. Below, this week's findings in three groups (filed to a problem,

@@ -4,7 +4,7 @@
  * the whole chat look reviews as one file, and it can't collide with unrelated
  * edits to the global sheet.
  *
- * The visual language is the rest of codecast, not Slack: JetBrains Mono,
+ * The visual language is the rest of swarm, not Slack: JetBrains Mono,
  * solarized tokens, hairline rules, square-ish corners, high density. Every
  * colour here is a --sol-* token so light and dark both work with no second
  * palette. */

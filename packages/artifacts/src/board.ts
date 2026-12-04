@@ -287,7 +287,7 @@ export const boardSpec: ArtifactSpec = {
     "Colors: yellow orange red pink violet blue cyan green gray. Shapes: rect ellipse diamond pill triangle hexagon cylinder (a database) star.",
     "Stickers: `stamp 🎉` is a small emoji reaction; `stamp rocket` (any illustration name) places the painted illustration as a 120px sticker.",
     "Fields for `apply`: every element x y w h z rot group; sticky text color icon; text text size weight(bold) color align(left|center|right); shape shape text color solid icon; frame title color; connector from to (keys) or x1 y1 x2 y2, curve(curved|elbow) arrow(end|both|none) label label_at(0..1) color dash width; pen points [x,y,...] color width opacity; stamp emoji size; card ref; page slug caption; image src alt. Text takes **bold**, *italic*, - lists and links.",
-    "Live codecast objects go on as cards: `swarm board card <doc> ct-123`. Stickies into tasks: `swarm task create` each, then `swarm board card <doc> <ct-id> --replace <sticky key>` (same key, arrows stay attached).",
+    "Live swarm objects go on as cards: `swarm board card <doc> ct-123`. Stickies into tasks: `swarm task create` each, then `swarm board card <doc> <ct-id> --replace <sticky key>` (same key, arrows stay attached).",
     "A page you published (`swarm publish`) goes on live with `swarm board page <doc> <url> --near <key>`: put it beside the stickies or frame it supports, so the room sees it next to the idea. Republishing the same file updates it in place.",
     "Anything else: `swarm board apply <doc>` with raw ops; give each put a z (`read` shows the top), or it lands behind what is there.",
   ].join("\n"),

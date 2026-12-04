@@ -73,7 +73,7 @@ export function SuspectCommit({
 }) {
   const feed = useSyncShaCommit(sha);
   const commit = useShaCommit(sha);
-  // Until the lookup answers, the commit is unknown, not unseen: a skeleton, never "not a commit codecast has seen".
+  // Until the lookup answers, the commit is unknown, not unseen: a skeleton, never "not a commit swarm has seen".
   const looking = !commit && !feed.ready;
   const href =
     commit?.repository && commit?.sha
@@ -150,7 +150,7 @@ export function SuspectCommit({
       ) : looking ? (
         <div className="iss-skel" style={{ width: "60%" }} aria-busy="true" />
       ) : (
-        <div className="ops-dim text-meta">not a commit codecast has seen</div>
+        <div className="ops-dim text-meta">not a commit swarm has seen</div>
       )}
     </div>
   );

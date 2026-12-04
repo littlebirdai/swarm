@@ -79,11 +79,11 @@ export function shouldHideCallWindow({ ended, quitting, host }) {
 }
 
 export const VOICE_WINDOW_TITLES = {
-  panel: "Codecast Call",
-  float: "Codecast Faces",
-  wall: "Codecast People",
+  panel: "Swarm Call",
+  float: "Swarm Faces",
+  wall: "Swarm People",
 };
 
 export function callWindowTitle(size) {
-  return VOICE_WINDOW_TITLES[normalizeCallWindowSize(size)] || "Codecast Voice";
+  return VOICE_WINDOW_TITLES[normalizeCallWindowSize(size)] || "Swarm Voice";
 }

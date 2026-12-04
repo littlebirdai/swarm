@@ -975,7 +975,7 @@ export function overlayBins(
 
 /**
  * Where a source's vendor lists every event in a window, when the stream can
- * only hold the samples codecast kept: PostHog's events explorer or Sentry's
+ * only hold the samples swarm kept: PostHog's events explorer or Sentry's
  * issue stream, over the same time range (and, for Sentry, the same level).
  * Null for a source whose vendor has no such page here.
  */

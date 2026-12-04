@@ -1,9 +1,9 @@
 # Hiring a role from a template (W8)
 
-> Current rules for how a role wakes, what it owns and how a request reaches a person are org-staffing.md S25 to S28. Where this record describes escalation (`cast escalate`, escalation lines, handing a session back) or a scopeless role owning the whole workspace, it is history: escalation was removed and scope made opt in on 2026-09-29.
+> Current rules for how a role wakes, what it owns and how a request reaches a person are org-staffing.md S25 to S28. Where this record describes escalation (`swarm escalate`, escalation lines, handing a session back) or a scopeless role owning the whole workspace, it is history: escalation was removed and scope made opt in on 2026-09-29.
 
 Written 2026-09-18 from the founder's ask after the growth pack reached its
-second release on Codecast: the CMO built there must become a role anyone can
+second release on Swarm: the CMO built there must become a role anyone can
 hire on any project, and everything the pilot learned must have a place in the
 product so the next lesson lands there too. Revised the same day from the org
 program's review (ten findings, folded in below). Builds on org-templates.md
@@ -61,27 +61,27 @@ creates the row first (`awaiting_host`) and a rerun of bind meet on one row.
 
 **Access.** Per the repo's access rule (`lib/access.ts`), every row carries
 `workspace`, the stored key a viewer's own key is compared against in one
-equality: `team:<id>` or `user:<id>`. A template published by Codecast
-carries the positive value `"codecast"`, and the catalog reads rows whose key
+equality: `team:<id>` or `user:<id>`. A template published by Swarm
+carries the positive value `"swarm"`, and the catalog reads rows whose key
 equals the viewer's or equals that value; an absent or unknown key grants
-nothing. Publishing as Codecast is an act of the Codecast team's admins; the
-deployment names that team in `CODECAST_TEMPLATES_TEAM_ID`. Instances carry
+nothing. Publishing as Swarm is an act of the Swarm team's admins; the
+deployment names that team in `SWARM_TEMPLATES_TEAM_ID`. Instances carry
 the hiring workspace's key, read from the project. Lessons carry the
 publisher's key.
 
-**Publishing.** `cast org template publish <folder> [--team|--personal|
---codecast] [--status draft|canary|stable] [--changelog -]` inspects the folder
+**Publishing.** `swarm org template publish <folder> [--team|--personal|
+--swarm] [--status draft|canary|stable] [--changelog -]` inspects the folder
 (org-templates.md rules) and writes or advances the `org_templates` row with
 the validated manifest and the folder's digest. Same version with a different
 digest is refused; the same version and digest again only moves its status or
 changelog. The release snapshot as a storage blob (`storage_id`) lands with
 install from the record, below. The
-growth pack is published by Codecast and is the first entry of the catalog.
+growth pack is published by Swarm and is the first entry of the catalog.
 `INSTANCES.toml` in the pack retires: the instances table is the registry.
 
-**Install from the record.** `cast org template install <template>[@version]`
+**Install from the record.** `swarm org template install <template>[@version]`
 resolves the template from the server, fetches the release blob, freezes it
-under `.codecast/org-templates/releases/` exactly as a folder install does,
+under `<repo>/.swarm/org-templates/releases/` exactly as a folder install does,
 and continues with the existing flow. The folder form stays for authors
 (`install <folder>`).
 
@@ -197,8 +197,8 @@ tested in `orgTemplateArtifact.v2.test.ts`.
       "requires": { "authority": ["ads-spend"], "evidence": ["ads_billing"] }
     }
   ],
-  "learn": { "review": "codecast" },
-  "instance_file": ".codecast/packs/growth.toml"
+  "learn": { "review": "swarm" },
+  "instance_file": "./.swarm/packs/growth.toml"
 }
 ```
 
@@ -213,21 +213,21 @@ authority ids this answer makes possible). A `secret` input is never a value
 and never has a default: it is a reference to a credential the host holds
 (H4). Answers live on the instance row as `config` and are written to the
 checkout as the instance file the template names (`instance_file`, default
-`.codecast/org-templates/<instance>.config.json`; the growth pack keeps
-`.codecast/packs/growth.toml` through this field). Prompts, the charter and
+`.swarm/org-templates/<instance>.config.json`; the growth pack keeps
+`<repo>/.swarm/packs/growth.toml` through this field). Prompts, the charter and
 setup files may use `{{input.<key>}}` beside the six v1 tokens; a token for
 an undeclared input fails inspect. An unanswered optional input substitutes to
 the empty string; a required one blocks the hire.
 
 **Authority** (`authority[]`): what the role asks a person for outside
-codecast, beyond trust and beyond decision grants (H4). `kind` is `spend |
+swarm, beyond trust and beyond decision grants (H4). `kind` is `spend |
 publish | write | connect`; `limit` carries the numbers a person sees and the
 role reads (`usd_per_month`, `usd_per_day`, `per_day`), each a number or
 exactly one input token; `scope` names the account, campaign or destinations
 when the template knows them; `requires` lists the inputs that must be
 answered before the authority can be given; `expires` is a review boundary
 (`90d` default). Authority is not enforcement. The platforms enforce
-(Google's caps, the plan tier); codecast records, reports and refuses to
+(Google's caps, the plan tier); swarm records, reports and refuses to
 activate what was not granted.
 
 **Setup** (`setup[]`): the ordered list of things done once, each with `who`
@@ -244,7 +244,7 @@ per id, reused when a task with the marker already exists. **Scoreboard**
 
 **Routines** gain `mode` (`propose | apply`, default `propose`) and `requires`
 (authority and evidence that must hold before activation is offered). **Learn**
-names who reviews lessons: `publisher` (the publishing workspace) or `codecast`.
+names who reviews lessons: `publisher` (the publishing workspace) or `swarm`.
 
 ## H3. The hire: catalog, answers, proposal, seat, host step
 
@@ -278,7 +278,7 @@ writes the instance row in phase `awaiting_host` and provisions the seat.
 **The seat** (S16, R2). A hire from a template on a project seats a fresh
 standing session by default, and the preview says so in one line. The form
 offers naming an existing session instead, the R2 gesture, for the case where
-a long running session already is this role; Codecast's own re-hire uses it
+a long running session already is this role; Swarm's own re-hire uses it
 (H10, `or-9` is the seat). Either way the hire row carries `seat: { kind:
 "fresh" } | { kind: "existing", conversation }` and the apply core seats
 exactly as S16 does for any role.
@@ -293,7 +293,7 @@ person and the lead stays the lead. The hire row carries `reports_to: "me" |
 "@<handle>"`; a template never hires a second role that watches the same project
 beside its lead.
 
-**The host step** is one line the role page shows until it is done: `cast org
+**The host step** is one line the role page shows until it is done: `swarm org
 template bind <instance>` run in a Cast session on the machine with the
 checkout. It pins the release, writes the receipt and the instance file from
 the server's answers, creates the routines paused (H8), binds secret inputs
@@ -310,12 +310,12 @@ queues the host step on its machine. Bind and upgrade read the server's
 answers into the receipt first (`pullSetupMarks`) and render the instance file
 from the receipt, so the receipt is the authority and every upgrade renders
 from the person's current answers. A value edited by hand in the instance file
-does not survive the next bind. The upgrade preview (`cast org template
+does not survive the next bind. The upgrade preview (`swarm org template
 upgrade` without `--apply`) lists each instance file value that differs from
 what the receipt would write (`drift`), so the overwrite is seen before it
 happens. The fix for such a value is to change the answer on the page.
 
-`cast org template install <folder|template> …` remains the shell form of the
+`swarm org template install <folder|template> …` remains the shell form of the
 same flow: it posts the same proposal from the terminal and prints the
 decision to answer.
 
@@ -323,9 +323,9 @@ decision to answer.
 
 **Three things a role may do, one section.** A role's page and its wake
 frame's `You` section list, in this order: its trust (what it may do inside
-codecast on its own: understand, decide, direct), its decision grants (W2 D4:
+swarm on its own: understand, decide, direct), its decision grants (W2 D4:
 which decisions it may answer), and its authority (this contract: what it may
-do outside codecast, with limits and expiry). The role page shows them under
+do outside swarm, with limits and expiry). The role page shows them under
 one heading, "What it may do"; the frame prints the three lines together. The
 word grant is W2's and stays there; this contract's field is `authority`
 everywhere: on the manifest, the change kind, the role row and the CLI.
@@ -333,12 +333,12 @@ everywhere: on the manifest, the change kind, the role row and the CLI.
 **Authority on the role.** `org_roles.authority?: [{ id,
 template_instance_id?, kind, label, scope?, limit?, granted_by, granted_at,
 expires_at, decision_id }]`. Written only by the apply core for an
-`authority` change a person accepted, or by `cast role authority <handle>`
+`authority` change a person accepted, or by `swarm role authority <handle>`
 from a browser identity (`refuseUnlessHuman`); revoked the same way. A change
-is an immediate wake with the authority as cause. `cast role show` prints it.
+is an immediate wake with the authority as cause. `swarm role show` prints it.
 
 **Trust and authority are independent, and the coupling is stated.** Trust is
-authority over codecast; authority is over something outside it. A hire
+authority over swarm; authority is over something outside it. A hire
 starts work on its own by default (only the Head of People does not), so a
 CMO holding a spend authority acts on it. A role whose Starts work on its own
 switch a person turned off may still hold a spend authority and not start
@@ -348,7 +348,7 @@ page's routine row says so ("only recommends: Starts work on its own is
 off").
 
 **Credentials.** A `secret` input binds to a credential the host machine
-holds. `cast org template bind <instance> --secret <key>=<path>` records on
+holds. `swarm org template bind <instance> --secret <key>=<path>` records on
 the instance row `{ key, host: machine, path_hash, bound_at }` and writes the
 path into the local instance file; the value never leaves the machine and
 never enters the server. Where a capability binding exists for the service
@@ -369,7 +369,7 @@ frame says which. Binding them again on the new host is the whole repair.
 at hire. The role page shows it as a section (H11) with each item: who does
 it, what it unlocks (the routines and authority named in `unlocks`, rendered
 as pills with their current state), the `how` file rendered, and for `human`
-items a Done control. A `role` item is done by the role with `cast org
+items a Done control. A `role` item is done by the role with `swarm org
 template setup <instance> <id> --done --evidence <href>`.
 
 **The one ask reaches the person.** The role's weekly report resurfaces
@@ -377,7 +377,7 @@ exactly one open item, the highest value per minute (the pilot's escalation
 law). The role page header shows the same item while any are open: "Waiting
 on you: verify the domain in Search Console (unlocks SEO weekly)". And the
 role puts that one item in front of the person the way R1 escalation does:
-`cast org template ask <instance> <setup-id>` escalates the standing session
+`swarm org template ask <instance> <setup-id>` escalates the standing session
 with that line, so the item sits in the inbox as a first class card with the
 role's face and reason, not only on the role page; clearing the item clears
 the escalation. R1's rule lets a role escalate the sessions that report to it
@@ -390,7 +390,7 @@ could do.
 
 ## H6. Evidence and readiness
 
-**Records.** `cast org template evidence <instance> <check> --status pass|fail
+**Records.** `swarm org template evidence <instance> <check> --status pass|fail
 --source <href> [--detail k=v]...` writes `{ check, status, observed_at,
 source, detail }` on the instance row, replacing the previous record for that
 check. The growth pack's `readiness.mjs` becomes the local reader of these
@@ -427,12 +427,12 @@ not retry). A hire on a project that already has such tasks adopts them by
 marker, so a re-hire never duplicates memory.
 
 Ledger tasks are memory, not work. They carry `type: "ledger"`, and the task
-board, `cast task ready`, `cast task ls`, the Chain axis (W7 R5) and the
+board, `swarm task ready`, `swarm task ls`, the Chain axis (W7 R5) and the
 role's open work counts exclude that type by default; `--type ledger` or the
 board's type filter shows them. They are never assigned and never count as
 the role's open work under the person above it.
 
-**Scoreboard.** `cast org template report <instance> <key>=<value>
+**Scoreboard.** `swarm org template report <instance> <key>=<value>
 [--observed-at] [--source <href>]` writes `scoreboard[key] = { value,
 observed_at, source }`. The role page shows the keys the manifest declares
 with their last value and age; the brief's fact block leads with them for a
@@ -454,13 +454,13 @@ and waiting, meaning created paused and never on, or paused by an upgrade
 for its new cadence. One that is not ready stays paused and turns on at the
 next of those once it is. A routine a person paused after it was on, or one
 behind a precheck a person set, stays paused. The role page's Activate and
-`cast org template activate <instance> <routine>` turn one on now; a person
+`swarm org template activate <instance> <routine>` turn one on now; a person
 or the role may use either. A routine whose live cadence a person changed
 keeps that cadence through upgrades (org-templates.md, cadence overrides).
 
 **Adoption** keeps its meaning: `--adopt <routine>=tr-N` records an external
 trigger; the role page shows it as external with its own session.
-`cast org template cutover <instance> [routine...] --dir <checkout>` moves
+`swarm org template cutover <instance> [routine...] --dir <checkout>` moves
 adopted routines (default: every one) onto the template's own: it creates the
 managed routine exactly as reconcile creates a missing one, at the adopted
 trigger's live cadence; pauses the adopted trigger and keeps it, recorded on
@@ -477,9 +477,9 @@ finishes the same cutover without creating a second routine.
 **A lesson is a row on the template, not a task in someone else's workspace.**
 An instance lives in the hiring workspace and the template in the publisher's;
 a session in one cannot create a task in the other (the access boundary refuses
-it, as it should). So `cast org template lesson <instance> - <<'EOF' … EOF`
+it, as it should). So `swarm org template lesson <instance> - <<'EOF' … EOF`
 writes `org_template_lessons: { template_id, workspace (the publisher's key,
-or "codecast"), from_workspace, instance_key, release: { version, digest },
+or "swarm"), from_workspace, instance_key, release: { version, digest },
 body, evidence: [{ label, href }], status: "open" | "accepted" | "declined"
 | "released", released_in?, task_id?, created_by, created_at, updated_at }`. The body is the role's own
 words with customer data stripped; evidence links stay readable only to those
@@ -488,8 +488,8 @@ boundary, files one task per lesson on the publisher's review project, labelled
 `template-lesson`, and links it on the row; that needs a server side task
 create (`tasks.create` is an inline handler today, and W7 R5 is in that file),
 so until it lands the lesson row itself is the landing place and the publisher
-reads it with `cast org template lessons` or on the template page. For `learn.review: codecast` that
-project is **Codecast: Templates** in the Codecast workspace, created with this
+reads it with `swarm org template lessons` or on the template page. For `learn.review: swarm` that
+project is **Swarm: Templates** in the Swarm workspace, created with this
 slice so the first lesson has somewhere to land on day one; for `publisher` it
 is the project the template row names (`review_project_id`). The instance sees
 its lesson's status on the role page and nothing else of the publisher's
@@ -499,7 +499,7 @@ checkout was the founder's own machine and stays a publisher privilege.
 
 **Review and release** are the publisher's: fold the lesson into the folder,
 run its tests, publish a new version as `canary`, bind it on the canary
-instance, and promote it to `stable` when the canary has run. `cast org
+instance, and promote it to `stable` when the canary has run. `swarm org
 template publish` records the changelog per version; the hire dialog and the
 role page show it.
 
@@ -508,7 +508,7 @@ role page show it.
 with the preview the CLI produces today (changed files, routine changes,
 cadence overrides), and an Update control that posts a proposal `{ kind:
 "upgrade", instance, to: version }`; accepting it queues the host step
-(`cast org template bind <instance> --to <version>`) which performs the
+(`swarm org template bind <instance> --to <version>`) which performs the
 upgrade with the journal and rollback org-templates.md already has. `canary`
 instances are updated by their publisher; `manual` ones only by hand. A
 lesson that widens an authority, a cap or a tool never ships as an update; it
@@ -522,16 +522,16 @@ the contract fully rather than keeping a second runtime beside it:
 - `pack.toml [config]` becomes `inputs`; `RUNBOOK.md`'s HUMAN items become
   `setup` with their `how` files; `org/READINESS.md`'s checks become
   `evidence`; the five ledgers become `ledgers`; the instance file stays
-  `.codecast/packs/growth.toml` through `instance_file`; the budget guard and
+  `<repo>/.swarm/packs/growth.toml` through `instance_file`; the budget guard and
   channel skills read authority from the instance file the bind step writes.
-- `runtime.mjs` stops being the loader: routines load through `cast org
+- `runtime.mjs` stops being the loader: routines load through `swarm org
 template instructions`, which substitutes inputs and prepends the authority
   and readiness the role holds. The skills lose their `${CLAUDE_PLUGIN_ROOT}`
   branch and read `{{template.root}}`.
 - `INSTANCES.toml` and the pack maintainer trigger retire in favour of the
   instances table and the publisher's release flow; `CHANGELOG.md` is what
   `publish --changelog` uploads.
-- Codecast's instance is re-hired through the new flow with `--adopt` for its
+- Swarm's instance is re-hired through the new flow with `--adopt` for its
   five triggers, its ledgers adopted by marker, the Growth lead `or-9` named
   as the seat (H3), and its authority (the $300 envelope, the ads campaign,
   the paused social) proposed for the founder to accept.
@@ -558,7 +558,7 @@ files the project under one.
   human-only writer, evidence, scoreboard and setup writers, readiness with
   the trust and lapse rules, ledger task type and its default exclusion,
   `createTask` paused and `activateRoutine`, the standing session case in
-  `performEscalateSession`, the Codecast: Templates project.
+  `performEscalateSession`, the Swarm: Templates project.
 - **W8.2 CLI.** `publish`, `install <template>`, `bind`, `evidence`, `report`,
   `setup`, `ask`, `lesson`, `activate`, `--to` upgrades; `instructions` with
   inputs, authority and readiness in its header.
@@ -566,7 +566,7 @@ files the project under one.
   proposal preview and seat choice; the RoleScopeView sections and the
   Template tab; the header line; secrets as bound or missing.
 - **W8.4 The template.** The growth pack on manifest v2, published as canary,
-  Codecast re-hired through the flow with adoption and the existing seat, the
+  Swarm re-hired through the flow with adoption and the existing seat, the
   legacy loader retired.
 - **W8.5 Proof.** A second project hired from the catalog end to end by a
   person who did not build it, with the setup list cleared one item at a
@@ -578,7 +578,7 @@ H9 moves a lesson when a role chooses to write one. H12 adds the loop that
 finds lessons nobody wrote, on a schedule, and carries them through H9's own
 pipeline (lesson rows, publisher review, release, update policies) to every
 instance. Decided by the founder on 2026-10-02: opt in per workspace, offline
-as Codecast's own work, lessons generalized before they leave the workspace.
+as Swarm's own work, lessons generalized before they leave the workspace.
 
 **The opt-in** is one row per workspace, `org_template_learning: { workspace
 (the access key), enabled, changed_by, changed_at }`; no row means off. It is
@@ -588,17 +588,17 @@ CLI or an agent session. One switch with one sentence
 shows where a person meets a template: the hire form and the role page's
 Template section. The sentence says what leaves (generalized lessons only:
 never transcripts, quotes, names, customer data or code) and what comes back
-(improvements to the templates the workspace uses). `cast org template
+(improvements to the templates the workspace uses). `swarm org template
 learning [on|off]` is the same switch from a person's terminal. The role page
 lists the lessons learned from that role, so the workspace reads exactly what
 left it.
 
 **Extraction runs on the server, inside the workspace's boundary.** The
 publisher's scheduled run never reads a session: a transcript that reached the
-run would sit in the Codecast team's session history, which is the thing the
-opt-in promises cannot happen. `cast org template learn pass <template>`
-calls the action `orgTemplateLearning.learnPass` (Codecast's publishers only,
-Codecast's templates only). For each instance of the template whose workspace
+run would sit in the Swarm team's session history, which is the thing the
+opt-in promises cannot happen. `swarm org template learn pass <template>`
+calls the action `orgTemplateLearning.learnPass` (Swarm's publishers only,
+Swarm's templates only). For each instance of the template whose workspace
 is opted in, the server:
 
 1. builds a digest of what happened since the instance's last pass
@@ -614,7 +614,7 @@ is opted in, the server:
 2. asks a model for lessons about the template, with the instruction to
    generalize: say what the template should do differently, and carry nothing
    that identifies the workspace.
-3. refuses any lesson that carries an email, a URL or domain, an id (codecast
+3. refuses any lesson that carries an email, a URL or domain, an id (swarm
    short ids, session ids, long hex, issue numbers), a quoted passage, a code
    block, or a name from the workspace (its people, team, projects, instance,
    handle, answers and host), by `lessonLeaks` in
@@ -628,10 +628,10 @@ is opted in, the server:
 **From lessons to a release** is the publisher's run, on the machine with the
 template folders (`~/src/platform/packs/<id>`): a recurring `--spawn` trigger
 whose prompt is `docs/prompts/template-learning.md`, gated by
-`cast org template learn due`. Per template it runs the pass, reads `cast org
+`swarm org template learn due`. Per template it runs the pass, reads `swarm org
 template learn status`, and when a draft is due (three open lessons, or one
 older than two weeks) folds the open lessons into the folder, bumps the
-version, writes the changelog, validates (`cast org template inspect`, the
+version, writes the changelog, validates (`swarm org template inspect`, the
 pack's tests), publishes as canary, marks the lessons accepted and moves the
 canary instances (`learn rollout`). When the canary is clean `learn promote`
 marks that published release stable (its own manifest and digest, so a newer
@@ -647,19 +647,19 @@ learned on the canary goes into the next draft, which waits until this
 release promotes; a failed run makes the fixing draft due at once. With no canary instance, nothing promotes
 without a person.
 
-The commands, left for a Codecast admin to run (none of them has run in prod):
+The commands, left for a Swarm admin to run (none of them has run in prod):
 
 ```bash
 # Ashot's teams opt in:
-cast org template learning on --team <team>
-# The loop, armed once from ~/src/platform by a Codecast team admin:
-cast trigger add - --every 1d --spawn --title "Template learning" \
-  --precheck "cast org template learn due" --max-runtime 45m < ~/src/codecast/docs/prompts/template-learning.md
+swarm org template learning on --team <team>
+# The loop, armed once from ~/src/platform by a Swarm team admin:
+swarm trigger add - --every 1d --spawn --title "Template learning" \
+  --precheck "cast org template learn due" --max-runtime 45m < ~/src/swarm/docs/prompts/template-learning.md
 ```
 
 **Instances follow their policy** (H9), through one mechanism: an upgrade
 waits on the instance row as `pending_upgrade` and the host step performs it.
-`cast org template bind` now upgrades from the record first when the row
+`swarm org template bind` now upgrades from the record first when the row
 carries an accepted upgrade or `--to <version>` is given (download, verify
 against the release's digest, the existing journalled upgrade). Canary:
 `learn rollout` sets the pending upgrade and queues the host step on each
@@ -684,7 +684,7 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
 - **The host step**: `bind <instance> [--secret key=path]`, after reconcile.
   `orgTemplateInstance.ts` writes the instance file: JSON by default, and a
   `.toml` path is merged line by line so other tables and trailing comments
-  survive (checked on Codecast's real growth.toml: zero changed lines). A secret
+  survive (checked on Swarm's real growth.toml: zero changed lines). A secret
   is recorded as `{ host, path_hash, bound_at }`; the file must not be readable
   by other users; the path goes only into the local instance file. Ledgers are
   found by the marker label `org-template:<key>:ledger:<id>` or created with that
@@ -705,7 +705,7 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
   (draft): 23 inputs, authority `ads-spend`, `social-publish`, `site-write`,
   nine setup guides, twelve evidence checks, five ledgers, nine scoreboard
   keys. Routine prompts carry only what is specific to each; the run rules live
-  once in `org/STATE.md`. A dry run of hiring it on Codecast's real project with
+  once in `org/STATE.md`. A dry run of hiring it on Swarm's real project with
   its real answers and `--adopt` for tr-460 to tr-464 passed against the live
   server and read the ads trigger's live 3 day cadence as an override.
 - **The server half that changes no existing behaviour** (2026-09-19, with the
@@ -735,8 +735,8 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
     `refuseUnlessHuman`; replaces the list; revoke by id; expiry from the
     grant's cadence; a note on the charter doc; a change log row; an
     immediate wake naming what the role may now do). The wake frame's `You`
-    section carries "Authority outside codecast: …"; `cast role show` prints
-    it; `cast role authority <handle> --grant <json> | --revoke <id>` writes
+    section carries "Authority outside swarm: …"; `swarm role show` prints
+    it; `swarm role authority <handle> --grant <json> | --revoke <id>` writes
     it. Readiness reads the role's authority on the server and in the CLI.
   - `agentTasks.insertTask` accepts `status: "paused"` (no `run_at`, never for
     an event trigger) and `applyActivate` sets the first run one interval out
@@ -791,7 +791,7 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
   hired under it by default (the form's seat choice starts at "under"), and a
   project with no lead nudges toward hiring the Engineering Lead first
   (`DEFAULT_LEAD_TEMPLATE_ID` in `orgTemplateSpec.ts`).
-- **The release travels with its record.** `cast org template publish` uploads
+- **The release travels with its record.** `swarm org template publish` uploads
   the release as one snapshot (every file with its mode, `snapshotArtifact`) and
   the row keeps its `storage_id`; `orgTemplates.release` answers with the
   manifest and the snapshot's URL, and the catalog carries `installable` per
@@ -831,17 +831,17 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
   carries them as `setup_text`; `setupRows` lays them over the manifest's own
   words. The role page shows the guide under the step, open for the one ask
   and folded for the rest, with Done, Skip and Reopen on a person's step. Skip
-  is the same mark as `cast org template setup <instance> <id> --skip`, and the
+  is the same mark as `swarm org template setup <instance> <id> --skip`, and the
   ask (`nextHumanAsk`) moves to the next open step. An instance bound before
   this carries no text until its machine binds again; the page then says where
-  the guide is. `cast org template instructions <instance> setup:<id>` returns
+  the guide is. `swarm org template instructions <instance> setup:<id>` returns
   the same filled guide, so the role can hand it to the person. A mark made on
   the page lands on the server row only, so `setup` and `status` read the
   row's marks back into the receipt first (`pullSetupMarks`): a step skipped
   on the page stops being asked for from the terminal.
 - **A bind tells the role.** Both doors end in `orgTemplates.upsertInstance`
   (the daemon runs the CLI's bind), so that is where the role's standing
-  session is told, as a plain message from codecast (`tellRole`): the host
+  session is told, as a plain message from swarm (`tellRole`): the host
   step finished, which secret is now bound and what needed it, what is still
   missing, and each routine with its trigger id and state (`bindNote`). Once
   per bind that changed something: a rerun that binds nothing new says
@@ -873,10 +873,10 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
   (the opt-in row per workspace; `performSetLearning` is a team admin's or a
   personal owner's, and the mutation refuses `from_session`); the pass as an
   action over three internal functions (`passPlan` lists the due opted-in
-  instances for Codecast's publishers; `passDigest` is the one read of an
+  instances for Swarm's publishers; `passDigest` is the one read of an
   instance's sessions, refused when the opt-in is off at that moment;
   `fileLearned` runs the leak check and writes through `fileLessonRow`, the
-  same writer `cast org template lesson` uses, with `source: "learning"`,
+  same writer `swarm org template lesson` uses, with `source: "learning"`,
   `kind` and `about`, then moves the cursor); `learnStatusOf`, `learnDue` and
   `rollout` (pending upgrade plus the host step through `enqueueBind`, the
   queue the role page's button uses). The publisher's list of lessons drops
@@ -884,8 +884,8 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
   `upsertInstance` stamps `version_at` on a release change and clears a
   `pending_upgrade` that arrived. Routes under `/cli/org/template/learning`
   and `/cli/org/template/learn/*`.
-- **The CLI**: `cast org template learning [on|off]`, `lessons <template>
-[--codecast] [--status]` and `lessons <instance> --instance`, `lesson-status
+- **The CLI**: `swarm org template learning [on|off]`, `lessons <template>
+[--swarm] [--status]` and `lessons <instance> --instance`, `lesson-status
 <ids> --accept|--decline|--released-in`, `learn pass|status|due|rollout`.
   `bind` runs `upgradeFromRecord` first: `--to <version>` or the row's accepted
   upgrade, downloaded from the record, verified and applied through the same
@@ -897,7 +897,7 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
   the update line posts the `upgrade` proposal (`buildUpgradeSpec`), and an
   accepted one is run by the host step button (`purpose: "update"`).
 - **The run**: `docs/prompts/template-learning.md`, armed as a daily `--spawn`
-  trigger with `cast org template learn due` as its precheck (the commands in
+  trigger with `swarm org template learn due` as its precheck (the commands in
   H12). Not armed in prod; nothing deployed; no template published.
 - **Tests**: `@swarm/org-templates/orgTemplateLearning.test.ts`,
   `convex/orgTemplateLearning.test.ts` (the opt-in gate at the plan, the
@@ -908,7 +908,7 @@ proposal) and, once accepted, the button that runs it on the machine. Manual:
 
 ## As built (2026-10-06): release classes, the release note, yank and retire
 
-Design: "How a hired role changes after it is hired" (codecast.sh/a/zpzDVh1idtlC).
+Design: "How a hired role changes after it is hired" (swarm.littlebird.ai/a/zpzDVh1idtlC).
 Every change on a stable instance waits for a person's click (sd-424); nothing
 here applies an update by itself.
 
@@ -929,7 +929,7 @@ here applies an update by itself.
 - **Publish** (`performPublish`) stores `class` and `changes` on each release
   against the release just below it by version (the first release is
   structure) and refuses an undersized bump. `dry_run` answers the same and
-  writes nothing (`cast org template publish --dry-run`, no snapshot upload).
+  writes nothing (`swarm org template publish --dry-run`, no snapshot upload).
   The CLI prints each folder's class. Releases stored before this get their
   class computed on read (`withClasses`), in the catalog and in instance status.
 - **The role hears a release move.** A bind that moves an instance to another
@@ -939,8 +939,8 @@ here applies an update by itself.
   paused routine, resume a re-cadenced one, a new human setup step, a new input
   or secret, an authority change) or that nothing is needed.
 - **Yank and retire**, the publisher's acts (the check publish makes):
-  `cast org template yank <template> <version> --reason ...` and `cast org
-template retire <template> [--reason] [--undo]`, each with `--codecast`,
+  `swarm org template yank <template> <version> --reason ...` and `swarm org
+template retire <template> [--reason] [--undo]`, each with `--swarm`,
   `--team` or `--personal`. A yanked release (`releases[].yanked: {reason, at,
 by}`) leaves the catalog, cannot be hired, accepted as an upgrade or
   republished, and `latest` falls back to the newest release left; an instance
@@ -949,7 +949,7 @@ by}`) leaves the catalog, cannot be hired, accepted as an upgrade or
   (`org_templates.retired`) is in no catalog and cannot be newly hired or
   published to; its instances keep reading their pinned release
   (`visibleTemplate` prefers the row that holds an instance's pin, else skips a
-  retired row, so a workspace that retires its own copy hires Codecast's again).
+  retired row, so a workspace that retires its own copy hires Swarm's again).
 - **`instanceForRole`** adds `releases_behind` (newer non-yanked, non-draft
   releases), `update_class`, `update_changes`, `update_changelogs: [{version,
 text}]` (newest first), `update_rollback`, `update_names` (routine id to

@@ -1,6 +1,6 @@
 // The imported containers inside the GitHub and Linear cards
 // (docs/architecture/issue-sync.md S1.3, S9): a Linear team or project, or a
-// GitHub repo, each mapped to one codecast project whose tasks are that
+// GitHub repo, each mapped to one swarm project whose tasks are that
 // container's issues.
 //
 // Local-first is the law: every row here comes from the store collection
@@ -448,7 +448,7 @@ export function IssueSyncSources({
           <p className="mt-1.5 text-xs leading-relaxed text-sol-text-muted">
             Nothing imported yet. Import a{" "}
             {provider === "github" ? "repository" : "team or project"} and its
-            issues become tasks in a codecast project, both ways.
+            issues become tasks in a swarm project, both ways.
           </p>
         )
       ) : (

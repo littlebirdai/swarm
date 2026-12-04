@@ -1,4 +1,4 @@
-// Codecast's keyboard actions and their default bindings, with the reasoning
+// Swarm's keyboard actions and their default bindings, with the reasoning
 // behind each one. The web app builds its live catalog from this list
 // (web/shortcuts/registry.ts, through @platform/keys), and the CLI and the
 // server read it to name, validate and rebind actions (keyBindings.ts, `swarm

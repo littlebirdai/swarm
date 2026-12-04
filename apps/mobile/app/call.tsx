@@ -104,7 +104,7 @@ import { appAlert } from "@/lib/popups";
 
 // The call stage, phone-shaped. The same design intents as the web stage,
 // re-derived for a hand-held portrait screen:
-//   1. A teammate's screen share owns the stage (that is the codecast
+//   1. A teammate's screen share owns the stage (that is the swarm
 //      gesture); faces shrink to a bottom filmstrip.
 //   2. No share → cameras fill an adaptive grid; nobody on camera → large
 //      avatars with speaking rings.

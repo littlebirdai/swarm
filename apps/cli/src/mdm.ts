@@ -33,7 +33,7 @@ export interface MdmStatus {
   enrollment: NonNullable<Config["managed_enrollment"]> | null;
   signed_in: boolean;
   policy: Array<{ key: string; name: string; value: unknown; source: string }>;
-  /** The binary is the organization's (Codecast.pkg): updates come from the MDM. */
+  /** The binary is the organization's (Swarm.pkg): updates come from the MDM. */
   managed_install: boolean;
 }
 

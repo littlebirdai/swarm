@@ -32,7 +32,7 @@ export const LINE_SYNC_COLLECTIONS = {
   },
   // A project's causes' occurrences over the history window, one row per
   // cause (the Timeline's series; `signals` keeps two weeks with their
-  // words), and the deploys codecast knows of for the project. Both are fed
+  // words), and the deploys swarm knows of for the project. Both are fed
   // per project, so delta: one project's feed never prunes another's rows.
   lineOccurrences: {
     persistence: {

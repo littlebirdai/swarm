@@ -359,7 +359,7 @@ const SAFETY: { k: string; v: ReactNode }[] = [
     v: (
       <>
         Every page and bundle file is served under a sandbox policy. A script on
-        a published page runs, but can&apos;t act with your codecast sign-in.
+        a published page runs, but can&apos;t act with your swarm sign-in.
       </>
     ),
   },

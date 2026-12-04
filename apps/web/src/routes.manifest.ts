@@ -810,7 +810,7 @@ export const ROUTES: RouteEntry[] = [
     tab: "/prompts",
     fullWidth: true,
   },
-  // Codecast mods: the list, and one mod's pane (components/mods).
+  // Swarm mods: the list, and one mod's pane (components/mods).
   {
     path: "mods",
     component: cast(Mods),

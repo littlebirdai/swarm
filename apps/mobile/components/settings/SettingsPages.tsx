@@ -387,7 +387,7 @@ function NotificationsPage() {
           <SettingsGroup title="Delivery">
             <ToggleRow
               label="Wait Until I'm Away From My Mac"
-              description="Hold phone notifications while you're using your Mac at all, not just Codecast. They arrive a few minutes after you step away, or after an hour regardless. Needs an up-to-date Codecast daemon running on a Mac."
+              description="Hold phone notifications while you're using your Mac at all, not just Swarm. They arrive a few minutes after you step away, or after an hour regardless. Needs an up-to-date Swarm daemon running on a Mac."
               value={currentUser?.machine_wide_presence ?? true}
               onValueChange={() =>
                 updatePrefs({
@@ -581,7 +581,7 @@ function TeamPage() {
   const handleShareInvite = useCallback(async () => {
     if (!inviteUrl) return;
     await Share.share({
-      message: `Join my team on Codecast: ${inviteUrl}`,
+      message: `Join my team on Swarm: ${inviteUrl}`,
       url: inviteUrl,
     });
   }, [inviteUrl]);

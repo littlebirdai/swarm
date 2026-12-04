@@ -1,7 +1,7 @@
 // What a product's agents asked its team to do by a date (line-journeys.md
 // LJ8.6 Team asks): Union's escalations, each an open task in Union's own worker
 // queue. They are the team's, never one viewer's: no finding names who does it,
-// and codecast cannot read the task's assignee or whether it was closed in
+// and swarm cannot read the task's assignee or whether it was closed in
 // Union, so they are listed on the Escalation finder as they were asked, each
 // opening its task in Union, and never claim to be late. Pure.
 import { escalationFinding } from "./problemPage";

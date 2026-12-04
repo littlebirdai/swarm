@@ -4278,7 +4278,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
   const askHostedRow = !standalone && (
     <CommandPrimitive.Item
       data-palette-ask=""
-      value="__compose__ ask the codecast assistant hosted"
+      value="__compose__ ask the swarm assistant hosted"
       disabled={!!askHold}
       onSelect={() => {
         if (!askHold)

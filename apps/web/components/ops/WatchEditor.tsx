@@ -457,7 +457,7 @@ export function QueryEditor({
       : watch.query_kind === "insight"
         ? "PostHog insight"
         : watch.query_kind === "volume"
-          ? "Codecast's count"
+          ? "Swarm's count"
           : "App reader";
   return (
     <div

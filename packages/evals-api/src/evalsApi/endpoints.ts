@@ -1,11 +1,11 @@
 // Part of the Evals UI's wire contract (docs/architecture/evals-ui.md). Every
 // party imports it through ../evalsApi.ts. What each endpoint takes and
 // answers (section 3.4). The neutral answers live in @platform/evals/contract,
-// generic over the row; codecast's are those on its own RunRow, extended
-// where codecast says more (the run folder, the sim). Extension rather than an
+// generic over the row; swarm's are those on its own RunRow, extended
+// where swarm says more (the run folder, the sim). Extension rather than an
 // intersection, so a widened field (an overview's surfaces) reads as
-// codecast's type alone and its array methods keep codecast's row. The run
-// anatomy, file, patch, search and sim shapes are codecast's own. PURE
+// swarm's type alone and its array methods keep swarm's row. The run
+// anatomy, file, patch, search and sim shapes are swarm's own. PURE
 // isomorphic data: no Node or DOM APIs.
 
 import type {
@@ -75,7 +75,7 @@ export interface SurfaceOverview extends CoreSurfaceOverview {
   staleness: StalenessWord;
 }
 
-/** A "What moved" line for a multiplayer sim run that failed: codecast's own kind. */
+/** A "What moved" line for a multiplayer sim run that failed: swarm's own kind. */
 export type SimFailureMoved = { at: string; surface: string | null } & {
   kind: "sim-failure";
   session: string;

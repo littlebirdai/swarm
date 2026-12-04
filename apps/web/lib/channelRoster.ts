@@ -1,4 +1,4 @@
-// Who is in a chat room, on both of its sides. A room's codecast audience is
+// Who is in a chat room, on both of its sides. A room's swarm audience is
 // its member rows (private, DM) or the whole team (public, agents); a Slack
 // mirror adds the Slack channel's own roster. The member panel renders one
 // list from both, joined through the Slack people mapping, so a teammate who is
@@ -9,7 +9,7 @@ import type { ChatSlackLinkRow, ChatSlackPersonRow } from "../store/chatSlice";
 
 /** One side of one person. "team": in by being on the team (a public room),
  *  so there is nothing to toggle. "none": they have no identity on that side
- *  (no codecast account, or not matched to a Slack person). */
+ *  (no swarm account, or not matched to a Slack person). */
 export type RosterSide = "in" | "out" | "team" | "none";
 
 export type RosterRow = {

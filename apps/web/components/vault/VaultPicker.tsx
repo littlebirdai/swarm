@@ -1,7 +1,7 @@
 "use client";
 // The vault picker. Replaces a bare <select> because the list is no longer one
 // flat set of folders somebody registered: it is the user's projects, which
-// codecast already knew about, alongside any vault they added by hand and
+// swarm already knew about, alongside any vault they added by hand and
 // anything mirrored from another machine. Those read differently and have to
 // LOOK different, or a project full of source directories is indistinguishable
 // from a notes folder until you open it.
@@ -59,7 +59,7 @@ const PRESENCE_ICON: Record<
 };
 
 // Where the bytes are, as a chip. The plain case stays dim and the two that
-// involve codecast take the accent: the point of the badge is that you can tell
+// involve swarm take the accent: the point of the badge is that you can tell
 // them apart without opening anything, not that every row shouts.
 const PRESENCE_TONE: Record<VaultPresence, string> = {
   "this-machine": "text-sol-text-dim",

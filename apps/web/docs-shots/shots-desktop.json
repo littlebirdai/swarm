@@ -435,8 +435,8 @@
     "surface": "/inbox with the OpenCode session open",
     "state": "The same OpenCode webhook-retries session in codecast: OpenCode badge and model in header, files-changed count, reads, an edit drawn as a diff, two commands, final answer",
     "crop": "element: conversation pane",
-    "alt": "The same session in Codecast: the request, OpenCode's reads, edit and commands, the diff and the answer",
-    "caption": "The same session in Codecast. Edits show as diffs, and each command opens to its output.",
+    "alt": "The same session in Swarm: the request, OpenCode's reads, edit and commands, the diff and the answer",
+    "caption": "The same session in Swarm. Edits show as diffs, and each command opens to its output.",
     "batch": "working-together-b"
   },
   {
@@ -445,8 +445,8 @@
     "surface": "/inbox with the OpenCode session open, scrolled to the end",
     "state": "A second user message typed in codecast ('Also cap the backoff at 5 minutes') and OpenCode's edit and reply below it",
     "crop": "element: conversation pane",
-    "alt": "An OpenCode conversation in Codecast with a second message sent from the app and OpenCode's edit in reply",
-    "caption": "The second message was typed in Codecast. OpenCode ran it on the laptop and answered within a minute.",
+    "alt": "An OpenCode conversation in Swarm with a second message sent from the app and OpenCode's edit in reply",
+    "caption": "The second message was typed in Swarm. OpenCode ran it on the laptop and answered within a minute.",
     "batch": "working-together-b"
   },
   {
@@ -505,8 +505,8 @@
     "surface": "/inbox with that session open",
     "state": "The same thread in codecast with request, Claude's steps and a '2 files changed' chip in the header",
     "crop": "element: conversation pane",
-    "alt": "The same session in Codecast, with the request, Claude's steps and a 2 files changed chip",
-    "caption": "The same thread in Codecast a minute later. Nothing was installed into T3 Code to get it there.",
+    "alt": "The same session in Swarm, with the request, Claude's steps and a 2 files changed chip",
+    "caption": "The same thread in Swarm a minute later. Nothing was installed into T3 Code to get it there.",
     "batch": "working-together-b"
   },
   {
@@ -1063,7 +1063,7 @@
     "file": "/documentation/browser/setup-card.webp",
     "device": "desktop",
     "surface": "/inbox with a session open",
-    "state": "Maya Ortiz's webhook retries session where the agent's swarm browser step is blocked; the setup card under it lists Add Codecast to Chrome (Add to Chrome button) and Pair it with this machine (Pair button), neither done",
+    "state": "Maya Ortiz's webhook retries session where the agent's swarm browser step is blocked; the setup card under it lists Add Swarm to Chrome (Add to Chrome button) and Pair it with this machine (Pair button), neither done",
     "crop": "element: the setup card under the tool step",
     "alt": "The browser setup card under an agent's step, with Add to Chrome and Pair",
     "caption": "Setup can finish right in the conversation.",

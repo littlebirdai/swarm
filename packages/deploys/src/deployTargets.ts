@@ -1,6 +1,6 @@
 // A repository's deploy targets (docs/architecture/deploys.md DP10): the one
 // declared list of the places its code goes live, each with how it is sent,
-// where that runs, how codecast reads what is live there, how it rolls back,
+// where that runs, how swarm reads what is live there, how it rolls back,
 // and who starts it.
 //
 // The list is the checkout's own config: the `[[target]]` tables of
@@ -29,7 +29,7 @@ export const DEPLOY_TARGET_POLICIES = ["press", "release", "auto"] as const;
 export type DeployTargetPolicy = (typeof DEPLOY_TARGET_POLICIES)[number];
 
 /**
- * How codecast learns what runs on a target, as a config string:
+ * How swarm learns what runs on a target, as a config string:
  *
  * - `marker`: the last deploy recorded live (the deploy path reports it: deploy.sh, a run's watch station).
  * - `github-status:<context>`: the commit status GitHub shows for a deploy on the default branch (Railway posts
@@ -56,7 +56,7 @@ export type DeployTarget = {
   paths: string[];
   /**
    * When `swarm ship checkout` runs the command itself: before or after its push (a backend the pushed client calls
-   * deploys before), or `press`, never at a ship: only a deploy from codecast or a release script sends it.
+   * deploys before), or `press`, never at a ship: only a deploy from swarm or a release script sends it.
    */
   ship_stage?: "before_push" | "after_push" | "press";
   /** Targets that must be live with the same commit before this one is sent (a mobile update after the backend it calls). */

@@ -2,7 +2,7 @@
 //
 // GitHub's list endpoint knows three states: open, closed and all. The filters
 // people actually want are finer than that — merged is a closed pull request
-// that landed, "mine" is one they opened, "shepherded" is one codecast is
+// that landed, "mine" is one they opened, "shepherded" is one swarm is
 // driving — so each filter names the widest state GitHub can answer and then
 // narrows the page in hand. That distinction matters in the empty state: this
 // says nothing matched ON THIS PAGE rather than claiming none exist, because a
@@ -126,7 +126,7 @@ export function RepoPullsContent({
   // A tab that is currently selected always stays visible. Shepherded is
   // offered on the evidence of the page in hand, and that page changes as
   // somebody filters: without this, choosing it and landing on a page with no
-  // codecast rows would remove the very tab that is selected, leaving a filter
+  // swarm rows would remove the very tab that is selected, leaving a filter
   // in force with nothing on screen naming it.
   const tabs: { key: Filter; label: string }[] = [
     { key: "open", label: "Open" },

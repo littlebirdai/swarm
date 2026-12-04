@@ -32,8 +32,8 @@ function rangeTitle(range: SessionBlameRange): string {
   if (!session) {
     return [
       git?.author_name
-        ? `${git.author_name} committed this outside a codecast session`
-        : "No codecast session recorded",
+        ? `${git.author_name} committed this outside a swarm session`
+        : "No swarm session recorded",
       commit,
     ]
       .filter(Boolean)
@@ -188,10 +188,10 @@ export function SessionBlameStrip({
     <div className="flex items-center gap-2 px-4 py-1.5 border-b border-sol-border/30 shrink-0 min-w-0 overflow-x-auto">
       <span
         className="text-meta text-sol-text-dim tabular-nums shrink-0"
-        title={`${summary.attributed} of ${summary.total} lines trace to a codecast session`}
+        title={`${summary.attributed} of ${summary.total} lines trace to a swarm session`}
       >
         {summary.entries.length === 0
-          ? "No lines trace to a codecast session"
+          ? "No lines trace to a swarm session"
           : `${pct}% by ${summary.entries.length} ${summary.entries.length === 1 ? "session" : "sessions"}`}
       </span>
       {summary.entries.map((entry) => {

@@ -140,7 +140,7 @@ test("token connect form", async () => {
   );
   assert.equal(cancelled, 1);
 
-  // An app connector's secret is optional: codecast signs every request, so
+  // An app connector's secret is optional: swarm signs every request, so
   // the base url alone connects, and the form says so.
   submits.length = 0;
   await act(async () =>

@@ -75,7 +75,7 @@ export function FrameBackend({
 }: BackendProps) {
   const url = source.kind === "url" ? source.url : "";
   const frameRef = useRef<HTMLIFrameElement>(null);
-  // A published page in a pane follows the codecast light or dark setting.
+  // A published page in a pane follows the swarm light or dark setting.
   const { onLoad: postFrameTheme } = useFrameTheme(frameRef);
   const nothingAnswered = useRef(false);
   const titleWatch = useRef<MutationObserver | null>(null);
@@ -156,7 +156,7 @@ export function FrameBackend({
 
   useMountEffect(() => () => titleWatch.current?.disconnect());
 
-  // A codecast page in this frame has no stage, so its pane gestures arrive
+  // A swarm page in this frame has no stage, so its pane gestures arrive
   // here and land on this window's stage (postToPaneHost in lib/browserPane).
   useEventListener("message", (event) => {
     const message = readPaneMessage(event, frameRef.current?.contentWindow);
@@ -223,7 +223,7 @@ export function FrameBackend({
       // The key is what makes a reload a reload: same src, new element.
       key={`${url}#${reloadToken}#${revival}`}
       ref={frameRef}
-      // Not `url`: a codecast route is asked to render as a pane's page
+      // Not `url`: a swarm route is asked to render as a pane's page
       // rather than as the whole app (paneSrc in lib/browserPane).
       src={paneSrc(url)}
       onLoad={() => {

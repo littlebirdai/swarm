@@ -367,7 +367,7 @@ export const ERRORS: { code: string; recovery: string[] }[] = [
     code: "provider_incompatible",
     recovery: [
       "Run `cast computer capabilities`.",
-      "Update codecast; the CLI and the helper it materializes must come from the same release.",
+      "Update swarm; the CLI and the helper it materializes must come from the same release.",
     ],
   },
   {

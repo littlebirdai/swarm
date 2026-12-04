@@ -1,4 +1,4 @@
-// Codecast's self update: one `Updater` from @platform/cli-kit/update plus the
+// Swarm's self update: one `Updater` from @platform/cli-kit/update plus the
 // policy that is ours — where state lives, how a binary is downloaded, which
 // keys may vouch for the manifest, what the darwin code signature must say,
 // and the command a human types to update. The machine (version comparison,
@@ -208,13 +208,13 @@ export function recordUpdateFailure(version: string): void {
 }
 
 /** Printed where an update was asked for on a managed install. */
-export const MANAGED_UPDATE_NOTE = `swarm was installed by your organization (${process.execPath}); it updates when your MDM installs a newer Codecast.pkg.`;
+export const MANAGED_UPDATE_NOTE = `swarm was installed by your organization (${process.execPath}); it updates when your MDM installs a newer Swarm.pkg.`;
 
 export async function performUpdate(): Promise<{
   success: boolean;
   error?: string;
 }> {
-  // A root-owned binary (Codecast.pkg from an MDM) is not this user's to
+  // A root-owned binary (Swarm.pkg from an MDM) is not this user's to
   // replace; the organization ships the next version (managedInstall.ts).
   if (!isDevMode() && isManagedInstall()) {
     console.error(MANAGED_UPDATE_NOTE);

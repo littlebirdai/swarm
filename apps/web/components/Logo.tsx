@@ -109,7 +109,7 @@ export function Logo({
         <span
           className={`font-semibold tracking-tight ${text} ${mono ? "" : "text-sol-text"}`}
         >
-          codecast
+          swarm
         </span>
       )}
     </div>

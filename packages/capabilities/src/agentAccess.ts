@@ -1,4 +1,4 @@
-// Codecast for outside agents: the MCP address, its read tools and what a
+// Swarm for outside agents: the MCP address, its read tools and what a
 // connected agent can and cannot do. One home for the catalog, read by the
 // Convex MCP route (tools/list) and the settings page (the "can" list), so the
 // page never promises a tool the server does not serve.
@@ -79,7 +79,7 @@ export const MCP_TOOLS: readonly McpToolSpec[] = [
     name: "whoami",
     title: "Who this is",
     description:
-      "The codecast account this connection reads as, the workspaces it can read (personal and each team), and what the connection may do.",
+      "The swarm account this connection reads as, the workspaces it can read (personal and each team), and what the connection may do.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -269,7 +269,7 @@ export const MCP_CLIENT_SETUPS: readonly McpClientSetup[] = [
     name: "Claude Code",
     command: (url) =>
       `claude mcp add --transport http ${MCP_SERVER_NAME} ${url}`,
-    then: "Run /mcp, pick codecast, sign in",
+    then: "Run /mcp, pick swarm, sign in",
   },
   {
     id: "cursor",

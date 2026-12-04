@@ -9,15 +9,15 @@ and how they are recorded. Sections are R1 onward so code can cite them.
 One row per commit that reached a repository's default branch, written only
 by `landedChanges.record` (convex):
 
-| Field                                         | What it holds                                                                                                                                                                                                                                                                  |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `repository`, `sha`, `subject`                | the commit                                                                                                                                                                                                                                                                     |
-| `landed_at`                                   | its place on main: `commits.main_at` when the webhook saw the push, else its commit time                                                                                                                                                                                       |
-| `conversation_id`, `run_id`, `role_id`, `via` | the session that wrote it, the run that session worked under and the role it worked for, as the blame resolver finds them (`blame.resolveCommitSessions`: the Codecast-Session trailer, a commits row, a stored hash, subject and time), resolved once when the row is written |
-| `fix_reason`                                  | set when the commit is itself a fix: a bug task, a fix story, or a subject starting `fix:` / `fix(` (`lineFixloop.selectFixCommits`)                                                                                                                                           |
-| `fixed_by`                                    | every traced fix that changed this commit's lines: the fix's sha, its `landed_at`, how many of this commit's lines it changed                                                                                                                                                  |
+| Field                                         | What it holds                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repository`, `sha`, `subject`                | the commit                                                                                                                                                                                                                                                                  |
+| `landed_at`                                   | its place on main: `commits.main_at` when the webhook saw the push, else its commit time                                                                                                                                                                                    |
+| `conversation_id`, `run_id`, `role_id`, `via` | the session that wrote it, the run that session worked under and the role it worked for, as the blame resolver finds them (`blame.resolveCommitSessions`: the Swarm-Session trailer, a commits row, a stored hash, subject and time), resolved once when the row is written |
+| `fix_reason`                                  | set when the commit is itself a fix: a bug task, a fix story, or a subject starting `fix:` / `fix(` (`lineFixloop.selectFixCommits`)                                                                                                                                        |
+| `fixed_by`                                    | every traced fix that changed this commit's lines: the fix's sha, its `landed_at`, how many of this commit's lines it changed                                                                                                                                               |
 
-A fix's trace is the SZZ trace `cast line fixloop` already runs: the lines the
+A fix's trace is the SZZ trace `swarm line fixloop` already runs: the lines the
 fix removed or rewrote, blamed at the fix's parent revision. Each introducing
 commit's row gains the fix in `fixed_by`. An introducing commit older than any
 recorded row gets a row of its own, so a link is never dropped.
@@ -27,11 +27,11 @@ recorded row gets a row of its own, so a link is never dropped.
 At 03:30 UTC `landedChanges.nightly` (crons.ts) queues `line_fixloop` at every
 machine that publishes a team's line profile, one command per team and
 machine naming the checkouts its profiles publish from. That daemon runs
-`cast line fixloop --record --team <id> --from <checkouts>`, which:
+`swarm line fixloop --record --team <id> --from <checkouts>`, which:
 
 1. reads each checkout's origin only, to name the repository;
 2. fetches the default branch into this machine's own bare mirror,
-   `~/.codecast/mirrors/<owner>__<name>.git`, and reads history there and
+   `~/.swarm/mirrors/<owner>__<name>.git`, and reads history there and
    nowhere else, so a checkout that is behind main or holds other sessions'
    edits changes nothing;
 3. sends every commit on main since three days before the newest recorded one

@@ -136,7 +136,7 @@ team scope can differ from its fold in personal scope without any field ping pon
 
 **Ask state is derived, not stored.** No conversation row field records an open ask.
 The server derives it per overlay execution with zero writes: own open question or
-permission prompt (from the message probe), pending `cast decide` rows (one
+permission prompt (from the message probe), pending `swarm decide` rows (one
 session_decisions read), and the child rollup (bounded child probes). The replica
 derives the same thing from replicated inputs: its own `awaiting_input` fact, the
 synced session_decisions collection, its replica children's facts, and the parent's
@@ -232,7 +232,7 @@ row's facts as they stand; a source guard bans the deleted names.
 parent a child's ask lifts: a subagent or orphan rolls up to its `parent_conversation_id`;
 a plan handoff (parent pointer plus parent message) is its own member and speaks for
 itself; an agent team teammate rolls up to its lead. The server pool grouping and the
-replica's asking derivation both group by it, and a child's pending `cast decide` lifts
+replica's asking derivation both group by it, and a child's pending `swarm decide` lifts
 its parent on both sides, as does its permission prompt whatever its message count (the
 child's own ask, `ownAsk`, never reads the count; only the AskUserQuestion probe needs
 content to read). Which pending decide lifts at all is one shared rule too,

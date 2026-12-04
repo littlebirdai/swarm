@@ -56,7 +56,7 @@ export default function AccountsScreen() {
         )}
         {loaded && devices.length === 0 && (
           <RNText style={styles.empty}>
-            No machine is reporting accounts. Start codecast on your computer
+            No machine is reporting accounts. Start swarm on your computer
             (`swarm start`) and they appear here.
           </RNText>
         )}

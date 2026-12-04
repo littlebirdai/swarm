@@ -1,4 +1,4 @@
-// Codecast object references in vault notes.
+// Swarm object references in vault notes.
 //
 // The binding constraint on this feature is that notes are REAL FILES the user
 // may open in Obsidian, read on GitHub, or edit in vim, so the reference form
@@ -506,7 +506,7 @@ const AGREEMENT_DOCS = [
 ];
 
 describe("rendering", () => {
-  test("a codecast URL becomes a reference; anything else stays a link", () => {
+  test("a swarm URL becomes a reference; anything else stays a link", () => {
     const links = readingViewLinks(AGREEMENT_DOCS[4]);
     expect(links.map((l) => l.ref)).toEqual([null, "task:ct-3"]);
     // The impostor keeps its href and its words — a readable plain link.

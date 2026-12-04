@@ -112,7 +112,7 @@ export function shareMeta(
         d.note ||
         cleanNotificationBody(d.message?.content || "", 200) ||
         `Shared ${d.message?.role === "user" ? "prompt" : "response"}${d.user?.name ? ` from ${d.user.name}` : ""}`;
-      return { title: `Codecast: ${title}`, description, url, type: "article" };
+      return { title: `Swarm: ${title}`, description, url, type: "article" };
     }
     case "doc": {
       const title = d.title || "Shared Document";
@@ -121,7 +121,7 @@ export function shareMeta(
         (d.user?.name
           ? `A ${d.doc_type || "document"} shared by ${d.user.name}`
           : "A shared document");
-      return { title: `Codecast: ${title}`, description, url, type: "article" };
+      return { title: `Swarm: ${title}`, description, url, type: "article" };
     }
     case "plan": {
       const title = d.title || "Shared Plan";
@@ -132,14 +132,14 @@ export function shareMeta(
       const description =
         cleanNotificationBody(d.goal || "", 200) ||
         (tasks.length ? `${done}/${tasks.length} tasks done` : "A shared plan");
-      return { title: `Codecast: ${title}`, description, url, type: "article" };
+      return { title: `Swarm: ${title}`, description, url, type: "article" };
     }
     case "task": {
       const title = d.title || "Shared Task";
       const description =
         cleanNotificationBody(d.description || "", 200) ||
         `${d.short_id ? `${d.short_id}, ` : ""}${String(d.status || "open").replace("_", " ")}`;
-      return { title: `Codecast: ${title}`, description, url, type: "article" };
+      return { title: `Swarm: ${title}`, description, url, type: "article" };
     }
     case "call": {
       const title =
@@ -150,15 +150,15 @@ export function shareMeta(
       const description =
         cleanNotificationBody(d.summary || "", 200) ||
         (names.length ? `A call with ${names.join(", ")}` : "A shared call");
-      return { title: `Codecast: ${title}`, description, url, type: "article" };
+      return { title: `Swarm: ${title}`, description, url, type: "article" };
     }
     case "project":
     case "initiative": {
       const title = d.title || `Shared ${kind}`;
       const description =
         cleanNotificationBody(d.goal || d.description || "", 200) ||
-        `A ${kind} on Codecast`;
-      return { title: `Codecast: ${title}`, description, url, type: "article" };
+        `A ${kind} on Swarm`;
+      return { title: `Swarm: ${title}`, description, url, type: "article" };
     }
     case "decision": {
       const options: string[] = Array.isArray(d.options)
@@ -172,9 +172,9 @@ export function shareMeta(
         ? `Decided: ${chosen}`
         : options.length
           ? `Options: ${options.join(", ")}`
-          : "A decision on Codecast";
+          : "A decision on Swarm";
       return {
-        title: `Codecast: ${d.question || "Shared decision"}`,
+        title: `Swarm: ${d.question || "Shared decision"}`,
         description: cleanNotificationBody(description, 200),
         url,
         type: "article",
@@ -184,7 +184,7 @@ export function shareMeta(
       const ds: any[] = Array.isArray(d.decisions) ? d.decisions : [];
       const decided = ds.filter((x) => x.status === "answered").length;
       return {
-        title: `Codecast: ${d.title || "Shared decisions"}`,
+        title: `Swarm: ${d.title || "Shared decisions"}`,
         description: `${decided} of ${ds.length} decisions made`,
         url,
         type: "article",
@@ -195,7 +195,7 @@ export function shareMeta(
         cleanNotificationBody(d.summary || d.prompt || "", 200) ||
         "A standing instruction to an agent";
       return {
-        title: `Codecast: ${d.title || "Shared trigger"}`,
+        title: `Swarm: ${d.title || "Shared trigger"}`,
         description,
         url,
         type: "article",
@@ -224,7 +224,7 @@ export function shareMeta(
         cleanNotificationBody(d.goal || "", 200) ||
         `${done} of ${nodes.length} steps done`;
       return {
-        title: `Codecast: ${d.name || "Workflow run"}`,
+        title: `Swarm: ${d.name || "Workflow run"}`,
         description,
         url,
         type: "article",
@@ -261,7 +261,7 @@ export function guestMeetMeta(
   if (!d.ok) {
     const reason = (d.reason ?? "not_found") as GuestLinkRefusal;
     return {
-      title: "codecast: this meeting link is closed",
+      title: "Swarm: this meeting link is closed",
       description:
         GUEST_LINK_REFUSAL_TEXT[reason] ?? GUEST_LINK_REFUSAL_TEXT.not_found,
       url,

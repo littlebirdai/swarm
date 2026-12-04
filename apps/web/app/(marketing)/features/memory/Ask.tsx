@@ -158,10 +158,10 @@ export function AskLayer() {
       <Shot
         className="mb-6 max-w-md"
         src="/features/memory/ask-session.webp"
-        alt="The Ask this session panel beside a codecast session: the question What factual errors did it find on the cloud page?, a direct answer, and bullets citing msg 1, msg 6, msg 8 and msg 28-38"
+        alt="The Ask this session panel beside a swarm session: the question What factual errors did it find on the cloud page?, a direct answer, and bullets citing msg 1, msg 6, msg 8 and msg 28-38"
         width={880}
         height={1130}
-        caption="Asked of one of codecast's own sessions. Each msg pill opens the conversation at that message."
+        caption="Asked of one of swarm's own sessions. Each msg pill opens the conversation at that message."
       />
       <Core />
       <ForScripts note="The same question from a script or an agent, with the cost of the answer printed under it.">

@@ -203,7 +203,7 @@ export function ProjectPathPicker({
 
   // Preserve typed-but-unpicked intent on blur — but only when the text NAMED a
   // folder: an explicit path, or a bare name the dropdown was offering as its
-  // "use this folder" row. Abandoned filter text ("co" narrowing to codecast)
+  // "use this folder" row. Abandoned filter text ("co" narrowing to swarm)
   // must not be committed as a phantom sibling folder. An empty box keeps the
   // value — focusing clears the text for browsing, and that alone can't unpick.
   const commitQuery = () => {

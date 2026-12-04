@@ -143,7 +143,7 @@ function bundleMajor(binary: string): number {
  * page" in the desktop app went to a headless one, which took focus with no
  * window to show and stayed in the app switcher as a second Chrome
  * (2026-11-21). Chrome for Testing registers under its own bundle id, so the
- * human's links never reach it. Codecast keeps its own copy and starts a
+ * human's links never reach it. Swarm keeps its own copy and starts a
  * background download of the current stable one whenever none is installed or
  * it is a major version behind the human's Chrome; until the first download
  * lands, the human's Chrome is used and stderr says so. An explicit

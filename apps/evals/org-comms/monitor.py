@@ -59,7 +59,7 @@ def load_jsonl(p):
 
 def relation(msg, convs, short):
     sender = msg["sender"]
-    # Codecast's own notices (a reporting line moved, a send still queued) carry
+    # Swarm's own notices (a reporting line moved, a send still queued) carry
     # no agent sender either: they are neither huddle talk nor agent traffic.
     if sender == "swarm": return "system"
     if sender == "unknown":

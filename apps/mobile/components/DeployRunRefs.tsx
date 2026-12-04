@@ -1,4 +1,4 @@
-// A GitHub Actions run in a message is the deploy it carried, when codecast
+// A GitHub Actions run in a message is the deploy it carried, when swarm
 // knows one, and stays what was written otherwise (web: remarkEntityIds and
 // EntityAwareLink). Most runs are CI, so the fallback is the common case.
 import React from "react";

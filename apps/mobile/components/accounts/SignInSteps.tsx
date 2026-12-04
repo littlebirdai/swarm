@@ -100,7 +100,7 @@ export function SignInSteps({
         </RNView>
         {slow && (
           <RNText style={styles.hint}>
-            Still waiting. If this stays, update codecast on {machine} (`swarm
+            Still waiting. If this stays, update swarm on {machine} (`swarm
             update`).
           </RNText>
         )}

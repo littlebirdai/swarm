@@ -77,7 +77,7 @@ test("signed in shows open app", async () => {
   expect(html).toContain("Open app");
   expect(html).not.toContain("Sign in");
 });
-test("the GitHub chip links into codecast's own repository page, never out to github.com", () => {
+test("the GitHub chip links into swarm's own repository page, never out to github.com", () => {
   const html = renderToStaticMarkup(<MarketingNav active="/" />);
   expect(html).toContain('href="/r/codecast-sh/codecast/sessions"');
   expect(html).not.toContain("github.com");

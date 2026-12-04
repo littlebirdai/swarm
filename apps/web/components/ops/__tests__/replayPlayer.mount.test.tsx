@@ -1,4 +1,4 @@
-// The isolated replay player as codecast hosts it (ReplayPlayerFrame): the
+// The isolated replay player as swarm hosts it (ReplayPlayerFrame): the
 // /ops replay page drives it from its scrubber and event list and follows its
 // time posts, and an `rp-N@m:ss` alone on its line embeds it at that moment.
 // Mounted in jsdom with the capability mint stubbed; the player's messages are

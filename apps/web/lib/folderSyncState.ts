@@ -5,10 +5,10 @@ import {
 } from "@swarm/team/syncPlan";
 
 /** Where a folder stands in the person's sync, read off their lists. "off": not
- *  one of their chosen folders, so only sessions started from codecast sync
+ *  one of their chosen folders, so only sessions started from swarm sync
  *  there. "excluded": they excluded it, so nothing there syncs and a start is
  *  refused. Null when the folder syncs, and for a home folder: syncing one
- *  would sync every session on every machine, and a codecast launch there
+ *  would sync every session on every machine, and a swarm launch there
  *  syncs anyway. */
 export function folderSyncState(
   settings: SyncSettings | null,

@@ -1,4 +1,4 @@
-# HumanLayer and codecast: two ways to run a team's coding agents
+# HumanLayer and swarm: two ways to run a team's coding agents
 
 > **Status (2026-10-24):** Research note, mostly acted on. Read at HumanLayer commit `2f66a45b`, one day after the code was open-sourced. The eleven adopted items below were built in plan pl-946 and their backend deployed on 2026-10-24; seat billing waits on a price and Stripe setup.
 
@@ -6,7 +6,7 @@
 
 HumanLayer started in 2024 as an SDK for human approval of agent tool calls, then became CodeLayer, a Go daemon with a Tauri app. On 2026-10-22 it open-sourced its current product, codename Riptide, as one squashed commit of 6,665 files under Apache 2.0. The README describes it in one line: it "runs coding agents (Claude Code, Codex, OpenCode, Pi) on your machines and lets your team steer them from one place: tasks, sessions, plans, and reviews, synced between a desktop app, a web app, and a daemon on each host."
 
-That is codecast's product description too. The overlap is close enough that most features have a direct counterpart, which makes the differences easy to see.
+That is swarm's product description too. The overlap is close enough that most features have a direct counterpart, which makes the differences easy to see.
 
 The codebase is about 650k lines of TypeScript in a Bun and Turborepo monorepo:
 
@@ -25,20 +25,20 @@ The codebase is about 650k lines of TypeScript in a Bun and Turborepo monorepo:
 
 HumanLayer **owns the agent process**. The daemon runs Claude Code through the Claude Agent SDK in-process, and its two other agents (`codelayer`, `fold`) are its own agent loops calling model APIs directly. Every tool call, permission request and token arrives as a typed callback.
 
-Codecast **drives the real CLI the user would run**, in tmux, and learns what the agent is doing from transcripts, hooks and the terminal pane. A codecast session is the user's own Claude Code or Codex, visible in a terminal and resumable by hand.
+Swarm **drives the real CLI the user would run**, in tmux, and learns what the agent is doing from transcripts, hooks and the terminal pane. A swarm session is the user's own Claude Code or Codex, visible in a terminal and resumable by hand.
 
 From that one choice:
 
-- HumanLayer answers a permission request by returning `{behavior: "deny", message}` from `canUseTool`. Codecast presses Escape in a pane.
-- HumanLayer streams tokens to the UI because the SDK hands them over. Codecast shows output when transcript lines land.
-- Codecast launches eight agent CLIs (Claude, Codex, Cursor, OpenCode, Pi, Grok, Muse, Gemini) with the user's own config, plugins and login. HumanLayer launches Claude plus its own loops, and only mirrors OpenCode and Pi through plugins.
-- Codecast mirrors every transcript on a machine with nothing installed in the agent. HumanLayer needs a plugin per harness.
+- HumanLayer answers a permission request by returning `{behavior: "deny", message}` from `canUseTool`. Swarm presses Escape in a pane.
+- HumanLayer streams tokens to the UI because the SDK hands them over. Swarm shows output when transcript lines land.
+- Swarm launches eight agent CLIs (Claude, Codex, Cursor, OpenCode, Pi, Grok, Muse, Gemini) with the user's own config, plugins and login. HumanLayer launches Claude plus its own loops, and only mirrors OpenCode and Pi through plugins.
+- Swarm mirrors every transcript on a machine with nothing installed in the agent. HumanLayer needs a plugin per harness.
 
-Neither is wrong. The useful question is which of HumanLayer's typed control points codecast can get without giving up the real CLI, and most of them turn out to be reachable through Claude Code's hooks.
+Neither is wrong. The useful question is which of HumanLayer's typed control points swarm can get without giving up the real CLI, and most of them turn out to be reachable through Claude Code's hooks.
 
 ## Side by side
 
-|                    | HumanLayer                                                                                       | codecast                                                                                                     |
+|                    | HumanLayer                                                                                       | swarm                                                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | Source of truth    | Postgres                                                                                         | Convex                                                                                                       |
 | Client sync        | Electric SQL shapes into in-memory TanStack DB                                                   | Convex queries feeding a local-first store persisted in IndexedDB, plus a per-scope sync log                 |
@@ -57,7 +57,7 @@ Neither is wrong. The useful question is which of HumanLayer's typed control poi
 
 ### Steering a running agent
 
-**Approvals are decisions, not keystrokes.** The daemon's `canUseTool` callback checks a whitelist, then the rules this session already granted, then creates an `approvals` row and waits for it to move to `approved` or `denied`. Deny carries the reviewer's comment as the message the model reads. "Approve and don't ask again" applies Claude's own permission suggestions (for example `Bash(bun test:*)`) as `updatedPermissions`, so the rule lives in Claude Code itself. The UI refuses Deny until a reason is typed, and offers bypass mode after five manual approvals in a row. Codecast presses Enter or Escape in the pane, carries no reason, and has only a broad Allow All.
+**Approvals are decisions, not keystrokes.** The daemon's `canUseTool` callback checks a whitelist, then the rules this session already granted, then creates an `approvals` row and waits for it to move to `approved` or `denied`. Deny carries the reviewer's comment as the message the model reads. "Approve and don't ask again" applies Claude's own permission suggestions (for example `Bash(bun test:*)`) as `updatedPermissions`, so the rule lives in Claude Code itself. The UI refuses Deny until a reason is typed, and offers bypass mode after five manual approvals in a row. Swarm presses Enter or Escape in the pane, carries no reason, and has only a broad Allow All.
 
 **The send button states what it will do.** It reads Interrupt, Interrupt & Send, Queue or Send depending on whether a turn is running and whether there is text. "Interrupt and send" is one server intent: the message row is marked `deliver_on_interrupt` and the session moves to `interrupt_requested` in the same write. If subagents are running, interrupting lists them first.
 
@@ -73,11 +73,11 @@ This is HumanLayer's most finished piece. An agent writes a document (research, 
 - **Diffs since your last review.** Marking a file reviewed stores the version you saw; the next look diffs from it, with "X of Y changed lines reviewed" and an All / To review switch.
 - **Failing checks go to the agent with one press**, per check or all at once, with a prompt that says how to fetch the logs.
 
-Codecast has most of these pieces, often with more reach (a shared queue across people, a shepherd session that owns a PR until it merges, decisions as a queue), but spread over five comment stores and three send paths. A reviewer cannot tell which of their comments the agent has seen.
+Swarm has most of these pieces, often with more reach (a shared queue across people, a shepherd session that owns a PR until it merges, decisions as a queue), but spread over five comment stores and three send paths. A reviewer cannot tell which of their comments the agent has seen.
 
 ### Knowing who wrote the code
 
-**Commit trailers through git's own config.** The session environment carries `GIT_CONFIG_COUNT` entries that register an additive commit hook (git 2.54 and later) or a `core.hooksPath` trampoline that chains to the repo's hooks. Every commit from the agent's process tree gets a trailer, whatever the command shape, and the stamp expires after 7 days so a leaked environment cannot stamp forever. Codecast rewrites literal `git commit` in a Bash command, so `make commit` or a script escapes it.
+**Commit trailers through git's own config.** The session environment carries `GIT_CONFIG_COUNT` entries that register an additive commit hook (git 2.54 and later) or a `core.hooksPath` trampoline that chains to the repo's hooks. Every commit from the agent's process tree gets a trailer, whatever the command shape, and the stamp expires after 7 days so a leaked environment cannot stamp forever. Swarm rewrites literal `git commit` in a Bash command, so `make commit` or a script escapes it.
 
 **Line overlap for commits nobody stamped.** An authorship journal holds hashes of every line an agent wrote. A commit without a trailer is attributed by overlap. They measured the naive rule (any matching line) at a 61% false positive rate on 784 real commits, because `}` and common imports collide everywhere, and replaced it with: at least 10 matching lines, or at least 3 that make up 25% of the commit. The algorithm version is stored on every row. Human commits are redacted to counts before upload.
 
@@ -110,15 +110,15 @@ The Research-Plan-Implement plugin has one idea worth more than the rest of it. 
 
 Two smaller rules from the same plugin: design questions are written open and only a person may close one, with the rejected options kept; and implementation outlines are vertical slices ("User can create the simplest version of the thing end-to-end"), each with its own automated and manual verification, never "add all types, then all endpoints, then the UI".
 
-## Where codecast is ahead
+## Where swarm is ahead
 
 - **The agent is the user's own CLI.** Eight agents, the user's config and plugins, a real terminal that shows the agent's own tmux pane, local or relayed from another machine.
-- **Privacy inside a team.** HumanLayer moved its browser sync from per-user ACL shapes to org-wide shapes, so a private session's rows reach every org member's browser and the UI filters them. Codecast evaluates an access stamp per row per caller and prunes on revocation.
-- **Local-first.** Codecast paints from IndexedDB on boot, keeps working on a flaky network with a durable outbox, and runs one set of subscriptions per origin across all windows. HumanLayer holds everything in memory and re-syncs on reload; a failed write is rolled back, not retried.
+- **Privacy inside a team.** HumanLayer moved its browser sync from per-user ACL shapes to org-wide shapes, so a private session's rows reach every org member's browser and the UI filters them. Swarm evaluates an access stamp per row per caller and prunes on revocation.
+- **Local-first.** Swarm paints from IndexedDB on boot, keeps working on a flaky network with a durable outbox, and runs one set of subscriptions per origin across all windows. HumanLayer holds everything in memory and re-syncs on reload; a failed write is rolled back, not retried.
 - **Daemon command delivery.** Leased, device-targeted command rows with TTLs, against an unconditional status write that two daemons with the same host id could both act on.
 - **Usage limits.** Multiple accounts and automatic switching, against waiting for the reset.
 - **Agents keep working without the app.** launchd/systemd supervision with a watchdog that recovers after sleep. HumanLayer's desktop daemon exits when the app quits and retries once after a crash.
-- **Shared-checkout landing.** `cast ship checkout` commits each session's files separately from a tree where several agents are still working. HumanLayer assumes one worktree per task.
+- **Shared-checkout landing.** `swarm ship checkout` commits each session's files separately from a tree where several agents are still working. HumanLayer assumes one worktree per task.
 - **Turn history.** Every turn is a restorable commit on `refs/codecast/wip/<conv>`; HumanLayer keeps only the current diff.
 - **Cloud hosts and live migration** of running sessions between machines.
 - **Handoff.** A brief with goal, decisions, verification and next steps, against pasting up to 200,000 characters of transcript into the next agent.
@@ -127,18 +127,18 @@ Two smaller rules from the same plugin: design questions are written open and on
 - **Shared typecheck.** One `tsc --watch` per tree serves every session. HumanLayer's Stop hook runs a full turbo typecheck per stop.
 - **Breadth.** Decisions queue, PR shepherd, team chat, calls with transcripts, published pages, mods, two-way Linear and GitHub issue sync, a native phone app, desktop notifications that read back what macOS actually drew (HumanLayer's Electron shell has none yet), and an updater that works on macOS 26, where HumanLayer's `electron-updater` path (Squirrel.Mac) does not.
 
-## What codecast is not copying, and why
+## What swarm is not copying, and why
 
 - **Running Claude through the SDK.** It would turn the user's interactive Claude into a hidden subprocess. The typed control points come through hooks instead.
 - **In-house agent loops.** Thousands of lines re-implementing Codex and others against provider APIs, chasing upstream features forever. `codex app-server` gives Codex's own behaviour.
 - **Electric, Postgres, or org-wide shapes.** A second sync system for one path, and the org-wide shapes break private-inside-a-team.
 - **The session status column as the command bus.** No lease, TTL, claim or result field.
-- **Phase labels as task status, and the RPI pipeline in the schema.** It works when every task runs one fixed pipeline. Codecast tasks come from people, roles, triggers and meetings, and flows already express pipelines without naming skills in the server.
+- **Phase labels as task status, and the RPI pipeline in the schema.** It works when every task runs one fixed pipeline. Swarm tasks come from people, roles, triggers and meetings, and flows already express pipelines without naming skills in the server.
 - **A second, forked "minimalist" UI.** Two interfaces to maintain, with features in only one. The ideas worth taking (one side panel, "what needs you") fit the existing zen and lane modes.
 - **An app-owned daemon, one daemon per org, a packaged renderer.** Each contradicts agents that run at 3 am with no window open, one login across teams, and web deploys many times a day.
 - **Final-answer templates the agent must reproduce verbatim**, and a typewriter buffer that delays streamed text on purpose.
 
-## What codecast is adopting
+## What swarm is adopting
 
 Built in plan pl-946:
 
@@ -146,7 +146,7 @@ Built in plan pl-946:
 2. A send button that states its action, and "Stop & send" as one gesture, with a confirm when subagents are running.
 3. PR page: send failing checks to the agent, observed vs committed PR links, auto-merge and update branch, and a head-sha guard on merge.
 4. Diffs since your last review with reviewed-lines progress. (Mid-turn snapshots after Bash were left out: web diffs come from tool calls, and Bash edit capture was removed on purpose after it produced 26 MB of false diffs.)
-5. Host health: per-host update state, an auth-failed state, `cast doctor --agents`, login shell PATH for the daemon, heartbeat timeouts.
+5. Host health: per-host update state, an auth-failed state, `swarm doctor --agents`, login shell PATH for the daemon, heartbeat timeouts.
 6. Commit attribution by line overlap with HumanLayer's measured gate and a versioned method.
 7. A tracked stop: a stop no machine acted on within 30 seconds shows "Stop not delivered" with a retry, and Escape now goes only to the machine running the session. (Launch, resume and silent-session deadlines already existed.)
 8. Verdict keys on review blocks, worked-for durations on turn cards, hover that cannot steal keyboard focus.

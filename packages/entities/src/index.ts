@@ -1,5 +1,5 @@
 /**
- * Shared mapping between codecast object types, their identifiers, their
+ * Shared mapping between swarm object types, their identifiers, their
  * in-app routes, and the public URLs that address them. The single source of
  * truth for "how do I name and address this object" — used by the web entity
  * pills (to turn a bare id, an `@[Title id]` mention, or a pasted link into a
@@ -52,10 +52,10 @@ export type EntityType =
   | "secret"
   | "flow";
 
-/** The public web origin that serves codecast object pages. */
+/** The public web origin that serves swarm object pages. */
 export const SWARM_BASE_URL = "https://swarm.littlebird.ai";
 
-/** The public address of a codecast path (an absolute URL passes through),
+/** The public address of a swarm path (an absolute URL passes through),
  *  whichever window or device made it: a desktop pane, localhost, a phone. */
 export function publicUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
@@ -473,7 +473,7 @@ export function repoObjectId(ref: RepoObjectRef): string {
     : `${repository}@${ref.sha.toLowerCase()}`;
 }
 
-/** The GitHub page for a repository object, where codecast holds no row of its own. */
+/** The GitHub page for a repository object, where swarm holds no row of its own. */
 export function repoObjectGitHubUrl(ref: RepoObjectRef): string {
   return ref.type === "pr"
     ? `https://github.com/${ref.repository}/pull/${ref.number}`
@@ -602,7 +602,7 @@ export function parseContextualPrRef(
 // Agents name a deploy by the run that carries it: "Deploy 44822506482",
 // "deploy run 44840113651", "(run 44825521157)". A run id is GitHub-wide and
 // at least nine digits, so a number that long right after "run" or "deploy"
-// is a run. Only codecast knows whether the run carried a deploy, so the
+// is a run. Only swarm knows whether the run carried a deploy, so the
 // payload (`deployrun:<id>|<as written>`) renders as the deploy's pill when
 // it did and as the words written when it did not. Group 1 is the words in
 // front (kept as prose), group 2 the id.
@@ -671,7 +671,7 @@ function stripGitSuffix(name: string): string {
 
 /**
  * A repository object named by a URL: a GitHub pull request or commit page, or
- * the codecast page for one in either family (app `/pr/o/r/482`,
+ * the swarm page for one in either family (app `/pr/o/r/482`,
  * `/commit/o/r/<sha>`; standalone `/r/o/r/pull/482`, `/r/o/r/commit/<sha>`).
  * Anything after the object (`/files`, `/checks`, a fragment) is dropped: it
  * addresses a view of the object, and the object is what the reference names.
@@ -1231,7 +1231,7 @@ export function isAppHost(host: string): boolean {
 }
 
 /**
- * If `href` points at a codecast object, return its `{ type, id }`; otherwise
+ * If `href` points at a swarm object, return its `{ type, id }`; otherwise
  * null. Accepts absolute app URLs (https://swarm.littlebird.ai/tasks/<id>), dev/local
  * origins, and path-only hrefs (/tasks/<id>). The id may be a short id
  * (ct-…/pl-…/jx…) or a full Convex document id — downstream resolution handles
@@ -1253,7 +1253,7 @@ export function parseEntityUrl(
       return null;
     }
     if (isGitHubHost(u.host)) {
-      // A GitHub pull request or commit page names the same object codecast
+      // A GitHub pull request or commit page names the same object swarm
       // has a page for, so it becomes that reference; every other GitHub URL
       // is a place (see parseGitHubLocationUrl) or foreign.
       const ref = parseRepoObjectPath(
@@ -1345,7 +1345,7 @@ export function parseEntityUrl(
 }
 
 /**
- * A codecast object link that carries its share token
+ * A swarm object link that carries its share token
  * (`/conversation/<id>?share=…`): the object it names, plus the in-app path
  * with the token kept, so a pill for it still opens through the grant.
  * parseEntityUrl refuses these because a bare reference would drop the token.
@@ -1399,7 +1399,7 @@ export function parsePublishedPageUrl(
 }
 
 /**
- * A codecast mod's pane: `/m/<mod>` or `/m/<mod>/<pane>` on the app. Alone on
+ * A swarm mod's pane: `/m/<mod>` or `/m/<mod>/<pane>` on the app. Alone on
  * a line in a message, it renders the mod's live pane in place, so an agent
  * building a mod shows the person the running thing in the thread itself.
  */
@@ -1421,10 +1421,10 @@ export function parseModPaneUrl(
 // A Claude artifact shared publicly circulates as
 // https://claude.ai/public/artifacts/<uuid> (claude.site/artifacts/<uuid> is
 // the older host and redirects there). It is a page someone made, like a
-// published codecast page, so prose treats it the same way: a titled pill in a
+// published swarm page, so prose treats it the same way: a titled pill in a
 // sentence, a card when the link stands alone. claude.ai refuses to be framed
 // by other sites (frame-ancestors 'self'), so the card cannot show the live
-// page the way a codecast page card does.
+// page the way a swarm page card does.
 // ---------------------------------------------------------------------------
 
 const CLAUDE_ARTIFACT_HOSTS = new Set([
@@ -1470,7 +1470,7 @@ export function claudeArtifactUrl(id: string): string {
 
 /**
  * The URL a web link previews as, or null when it is not a public page: our
- * own hosts, codecast objects (GitHub pull requests and commits included),
+ * own hosts, swarm objects (GitHub pull requests and commits included),
  * published pages and Claude artifacts (each has its own card), private or
  * bare hosts, IP literals, and every scheme but http(s). Message markdown,
  * the server that reads the meta tags, and Slack mirroring all ask this one

@@ -57,7 +57,7 @@ reads the row as the rules above say.
 
 **The row stands at the version its runs would read.** A push from a file, a
 push from no file (a CLI's shipped template), a library save, a restore and
-`cast flow pin` move `workflows.version_id`: a pin to the library stands at its
+`swarm flow pin` move `workflows.version_id`: a pin to the library stands at its
 current version, a pin to the repo at its file's newest push (recorded from the
 file the row names when the flow never pushed one). A web settings edit records
 a version but leaves a row that stands at a file's version where it is, so a
@@ -103,7 +103,7 @@ chokepoints, not at each surface:
   attempts, a run's or a decision's own page) asks for `{ all: true }`.
 - **Session lists** already hide station sessions and run logs
   (`is_workflow_sub`, `isRunLog`).
-- **The CLI** hides superseded cards in `cast line trial`; `--all` shows them.
+- **The CLI** hides superseded cards in `swarm line trial`; `--all` shows them.
 
 `web/lib/__tests__/supersededReaders.guard.test.ts` fails a web file that
 reads the trial store keys around the hooks, a hook that stops filtering, a
@@ -139,6 +139,6 @@ The rule reads facts, so those facts must be true:
   held is superseded and leaves by itself.
 - `/tmp/trialfix-refresh.py` and `rerun --reask` for stale shared text are
   `refresh=true`.
-- `cast line trial sweep` (ending runs on closed problems) becomes the run
+- `swarm line trial sweep` (ending runs on closed problems) becomes the run
   predicate once the dispatcher reads it; until then the dispatcher is
   unchanged, so no hidden run starts new work by itself.

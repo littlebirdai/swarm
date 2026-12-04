@@ -6,7 +6,7 @@ import { BlogNav, SOL, H2, P, Code, CardShot } from "../blogChrome";
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Five genuine screenshots of the codecast web app (codecast.sh) in Chrome on
+// Five genuine screenshots of the swarm web app (swarm.littlebird.ai) in Chrome on
 // 2026-10-21. The three changes in them were made for this post, from the
 // command palette, on the session that wrote it (jx7d5m0, then titled "CMO
 // content pipeline run"), and all three were taken back in the same window;
@@ -62,7 +62,7 @@ export default function UndoWithAHistoryPost() {
             style={{ color: SOL.base00 }}
           >
             Running several agents means a lot of small moves: pin this one,
-            file that one as done, rename a third, stash a fourth. In Codecast
+            file that one as done, rename a third, stash a fourth. In Swarm
             every one of them can be taken back with ⌘Z, and ⌘⌥Z opens the list
             of what you did in this window, with a button to go back to any
             point in it.
@@ -71,7 +71,7 @@ export default function UndoWithAHistoryPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -84,7 +84,7 @@ export default function UndoWithAHistoryPost() {
         <H2>Three changes</H2>
         <P>
           The session that wrote this post made three changes to itself before
-          writing a word, in a Codecast window in Chrome, all from the command
+          writing a word, in a Swarm window in Chrome, all from the command
           palette (⌘K). It pinned itself, renamed itself from{" "}
           <em>CMO content pipeline run</em> to <em>Blog post on undo</em>, and
           added itself to favorites. Each change happened at once, and the pin
@@ -234,9 +234,9 @@ export default function UndoWithAHistoryPost() {
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them, on
-          your own or with your team.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them, on your
+          own or with your team.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -265,11 +265,11 @@ export default function UndoWithAHistoryPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All five screenshots are the Codecast web app at codecast.sh in Chrome
-          on 2026-10-21, shown at their own size. The three changes were made
-          for this post, on the session that wrote it, and all three were taken
-          back in the same window, so nothing changed for good. Each image is
-          cropped to the undo card or to a single toast; the sessions list
+          All five screenshots are the Swarm web app at swarm.littlebird.ai in
+          Chrome on 2026-10-21, shown at their own size. The three changes were
+          made for this post, on the session that wrote it, and all three were
+          taken back in the same window, so nothing changed for good. Each image
+          is cropped to the undo card or to a single toast; the sessions list
           behind them, which belongs to another workspace, is outside every
           crop. Nothing was composited or retouched. The held peek, the desktop
           app and the conflict message are described, not pictured.

@@ -370,7 +370,7 @@ describe("the fence and the command", () => {
     expect(
       flowCommandTarget(
         "show",
-        "change --team Codecast",
+        "change --team Swarm",
         "Change  flow · shipped",
         false,
       ).flow,
@@ -378,7 +378,7 @@ describe("the fence and the command", () => {
     expect(
       flowCommandTarget(
         "show",
-        "--team Codecast change",
+        "--team Swarm change",
         "Change  flow · shipped",
         false,
       ).flow,

@@ -2,7 +2,7 @@
 
 // The other email addresses this person uses. One person often has several: a
 // work address in the Slack workspace, a personal one here, an old one on past
-// commits. Everywhere codecast resolves a person BY address — a Slack line, a
+// commits. Everywhere swarm resolves a person BY address — a Slack line, a
 // task assignee, who belongs on a thread — it reads these beside the primary,
 // so adding one here is how you say "that is also me" once instead of matching
 // the same person by hand in each place.

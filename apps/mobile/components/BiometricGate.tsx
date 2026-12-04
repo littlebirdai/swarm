@@ -155,7 +155,7 @@ export function BiometricGate() {
       {state === "locked" ? (
         <>
           <Feather name="lock" size={28} color={Theme.textMuted} />
-          <Text style={styles.title}>Codecast is locked</Text>
+          <Text style={styles.title}>Swarm is locked</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => void prompt()}

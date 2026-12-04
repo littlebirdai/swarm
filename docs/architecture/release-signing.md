@@ -5,7 +5,7 @@ which that decision becomes enforceable without stranding any client.
 
 ## What is verified today
 
-Every client, whatever its version, reads `https://dl.codecast.sh/latest.json`,
+Every client, whatever its version, reads `https://dl.swarm.littlebird.ai/latest.json`,
 downloads the binary the manifest names for its platform, checks the SHA-256
 the manifest gives, and swaps the executable. The hash proves the bytes match
 what the manifest says. It does not prove the manifest is ours: the hash comes
@@ -29,7 +29,7 @@ ships this code:
   if the rename fails part way.
 
 The installer (`apps/web/public/install.sh`) reads the manifest, takes the
-binary URL only from `dl.codecast.sh`, and verifies the SHA-256 before the file
+binary URL only from `dl.swarm.littlebird.ai`, and verifies the SHA-256 before the file
 lands in PATH.
 
 ## The signature
@@ -122,10 +122,10 @@ the pattern the Apple signing certificate follows.
   key id is `RELEASE_MANIFEST_KEY_ID`. Step 2 is live: every finalize run signs
   `latest.json`.
 - The escrow copy is in the founder's login Keychain, generic password,
-  account `codecast-release`, service
-  `codecast release manifest signing key cli-release-2026`. `security -w`
+  account `swarm-release`, service
+  `swarm release manifest signing key cli-release-2026`. `security -w`
   returns it hex encoded, so read it with
-  `security find-generic-password -a codecast-release -s '<service>' -w | xxd -r -p`.
+  `security find-generic-password -a swarm-release -s '<service>' -w | xxd -r -p`.
 - Step 3 (pinning) waited until a real finalize run had published a
   `latest.json.sig` that `sign-manifest.ts --verify` accepted with this key, so
   a pipeline fault could never meet a pinned client. It shipped 2026-09-24.

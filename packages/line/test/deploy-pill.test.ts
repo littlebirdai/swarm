@@ -164,7 +164,7 @@ describe("deploy pill words", () => {
     });
   });
 
-  test("a reach reads as the word codecast already uses for it", () => {
+  test("a reach reads as the word swarm already uses for it", () => {
     expect(
       Object.fromEntries(
         Object.entries(REACH_LOOK).map(([k, v]) => [k, `${v.word}/${v.tone}`]),

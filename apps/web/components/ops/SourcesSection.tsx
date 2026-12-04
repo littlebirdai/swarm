@@ -9,7 +9,7 @@
 // through its app. A connected vendor with no source gets its own step here.
 //
 // An app source is added with its base url, which makes the workspace's app
-// connection in the same step with no secret: codecast signs every call, and
+// connection in the same step with no secret: swarm signs every call, and
 // the app commits the swarm.json shown once it exists.
 //
 // A link can land on one source's row (`#source-<short id>`, the overview's

@@ -1329,7 +1329,7 @@ function readTaskPulse(): { task?: string; plan?: string } | null {
   return readTaskPulseFor(detectCurrentSessionId());
 }
 
-// Codecast's Claude Code hooks follow one switch, `hooks_enabled`: installed
+// Swarm's Claude Code hooks follow one switch, `hooks_enabled`: installed
 // when it is on (the default), removed when it is off. The list, the scripts
 // and the removal live in harnessHooksInstall.ts, loaded here on demand so an
 // ordinary command never parses them (bench/bootGraph.guard.test.ts).
@@ -2668,7 +2668,7 @@ async function promptProjectSelection(config: Config): Promise<void> {
   );
   console.log(
     fmt.muted(
-      "Syncing uploads these sessions to your private Codecast workspace. Only you can",
+      "Syncing uploads these sessions to your private Swarm workspace. Only you can",
     ),
   );
   console.log(
@@ -12861,7 +12861,7 @@ function setupLinux(disable: boolean): void {
   const execStart = [executablePath, ...args].join(" ");
 
   const serviceContent = `[Unit]
-Description=Codecast Sync Daemon
+Description=Swarm Sync Daemon
 After=network-online.target
 Wants=network-online.target
 
@@ -13092,7 +13092,7 @@ function ensureAutostart(): boolean {
       const { executablePath, args } = getExecutableInfo();
       const execStart = [executablePath, ...args].join(" ");
       const serviceContent = `[Unit]
-Description=Codecast Daemon
+Description=Swarm Daemon
 After=network.target
 
 [Service]
@@ -15123,7 +15123,7 @@ program
       "Snippets:\n" +
       SNIPPET_CATALOG.map((s) => `  ${s.slug.padEnd(14)}${s.desc}`).join("\n") +
       "\n  stable        Inject recent session history into every new conversation\n" +
-      "  hooks         Codecast's Claude Code hooks (session status, delivery, live usage)\n\n" +
+      "  hooks         Swarm's Claude Code hooks (session status, delivery, live usage)\n\n" +
       "Examples:\n" +
       "  swarm install                      Interactive wizard (all snippets)\n" +
       "  swarm install --all                Install everything, no prompts\n" +
@@ -15277,7 +15277,7 @@ program
         return;
       }
 
-      // Codecast's Claude Code hooks: one switch for all of them. Off removes
+      // Swarm's Claude Code hooks: one switch for all of them. Off removes
       // them and keeps every later refresh and update from putting them back.
       if (key === "hooks") {
         (config as any).hooks_enabled = !options.disable;
@@ -15359,7 +15359,7 @@ program
       return;
     }
 
-    console.log(`\n${c.bold}Codecast Agent Snippets${c.reset}`);
+    console.log(`\n${c.bold}Swarm Agent Snippets${c.reset}`);
     console.log(fmt.muted(`Installs instructions into ${targetList}\n`));
 
     let anyInstalled = false;
@@ -17921,7 +17921,7 @@ program
 program
   .command("desktop-update")
   .description(
-    "Install or update the Codecast desktop app out-of-band (bypasses the wedged macOS auto-updater)",
+    "Install or update the Swarm desktop app out-of-band (bypasses the wedged macOS auto-updater)",
   )
   .option(
     "-f, --force",
@@ -19198,10 +19198,7 @@ anchor
   .description(
     "Speak as the workspace's agent: post in codecast chat (--chat / --dm) or in Slack (--channel). Used by the agent itself",
   )
-  .option(
-    "--chat <channel>",
-    "Codecast channel: id or #name. Posts as the agent",
-  )
+  .option("--chat <channel>", "Swarm channel: id or #name. Posts as the agent")
   .option(
     "--dm <handles>",
     "Message people directly, as the agent: comma-separated @handles",
@@ -22087,7 +22084,7 @@ chatSlack
 chatSlack
   .command("link")
   .description("Mirror a chat channel with a Slack channel")
-  .argument("<chat-channel>", "Codecast channel: #name or id")
+  .argument("<chat-channel>", "Swarm channel: #name or id")
   .argument("<slack-channel>", "Slack channel: #name or id (C…)")
   .option(
     "--team <name|id>",
@@ -22264,7 +22261,7 @@ chatSlack
   .description(
     "Change a mirror's controls (which lines cross, direction) or run its history import again",
   )
-  .argument("<chat-channel>", "Codecast channel: #name or id")
+  .argument("<chat-channel>", "Swarm channel: #name or id")
   .option(
     "--team <name|id>",
     "Team the chat channel belongs to (default: your active team)",
@@ -22541,7 +22538,7 @@ async function slackPauseAction(
 chatSlack
   .command("pause")
   .description("Stop mirroring a channel pair without removing the link")
-  .argument("<chat-channel>", "Codecast channel: #name or id")
+  .argument("<chat-channel>", "Swarm channel: #name or id")
   .option(
     "--team <name|id>",
     "Team the chat channel belongs to (default: your active team)",
@@ -22554,7 +22551,7 @@ chatSlack
 chatSlack
   .command("resume")
   .description("Resume a paused channel pair (also clears its last error)")
-  .argument("<chat-channel>", "Codecast channel: #name or id")
+  .argument("<chat-channel>", "Swarm channel: #name or id")
   .option(
     "--team <name|id>",
     "Team the chat channel belongs to (default: your active team)",
@@ -22567,7 +22564,7 @@ chatSlack
 chatSlack
   .command("unlink")
   .description("Remove a channel's Slack mirror")
-  .argument("<chat-channel>", "Codecast channel: #name or id")
+  .argument("<chat-channel>", "Swarm channel: #name or id")
   .option(
     "--team <name|id>",
     "Team the chat channel belongs to (default: your active team)",
@@ -33754,7 +33751,7 @@ if (
 
     // Source checkouts can't self-update (performUpdate refuses in dev mode);
     // updating happens via git there, so don't bounce the daemon or nag. A
-    // managed install (Codecast.pkg, root-owned) is updated by the MDM.
+    // managed install (Swarm.pkg, root-owned) is updated by the MDM.
     if (isDevMode() || isManagedInstall()) return;
 
     const config = readConfig();

@@ -391,7 +391,7 @@ describe("capabilitySupport", () => {
       plugin: "unsupported",
       hook: "unsupported",
     },
-    // The hosted assistant runs in codecast's backend and reads no file on
+    // The hosted assistant runs in swarm's backend and reads no file on
     // any machine: every kind is honestly unsupported.
     swarm: {
       snippet: "unsupported",
@@ -617,7 +617,7 @@ describe("fork and switch capability helpers", () => {
     expect(agentReconstitutes("pi")).toBe(true);
     // opencode rebuilds through its serve API (one noReply import message).
     expect(agentReconstitutes("opencode")).toBe(true);
-    // cursor's SQLite store: nothing codecast can write.
+    // cursor's SQLite store: nothing swarm can write.
     expect(agentReconstitutes("cursor")).toBe(false);
     // muse: transcript sync reads session.jsonl, but no writer exists yet
     // that muse will load — a switch into muse with history refuses up front.

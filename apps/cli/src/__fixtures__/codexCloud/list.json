@@ -68,7 +68,7 @@
             "mergeable": false,
             "draft": true,
             "title": "docs: add codecast spike marker",
-            "body": "### Motivation\n- Add a simple Codecast spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
+            "body": "### Motivation\n- Add a simple Swarm spike marker to the repository README so the presence of the spike is recorded in the project documentation.\n\n### Description\n- Appended the HTML comment `<!-- codecast spike -->` to the end of `README\u2026",
             "base": "main",
             "head": "codex/add-codecast-spike-comment-to-readme.md",
             "base_sha": "665c3aa023f2217806d0261adbaa14031c69bf79",

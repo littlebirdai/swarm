@@ -34,6 +34,6 @@ export function nativePasskeyDeps(calls: {
         response,
         name,
       }),
-    name: `Codecast on ${Device.modelName ?? (Platform.OS === "ios" ? "iPhone" : "Android")}`,
+    name: `Swarm on ${Device.modelName ?? (Platform.OS === "ios" ? "iPhone" : "Android")}`,
   };
 }

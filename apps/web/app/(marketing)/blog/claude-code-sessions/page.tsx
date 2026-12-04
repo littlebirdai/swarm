@@ -6,7 +6,7 @@ import { BlogNav, Screenshot, SOL, H2, P, Code, CardShot } from "../blogChrome";
 import { useRouteMeta } from "../../pageMeta";
 import { getPost } from "../posts";
 
-// Six genuine screenshots of the codecast web app on a local build of this
+// Six genuine screenshots of the swarm web app on a local build of this
 // checkout, in Chrome on 2026-10-27. The two sessions in them were run for this
 // post in a throwaway repository (/tmp/wordcount): one Claude Code session and
 // one Codex session, each started by hand in a terminal. The Claude Code
@@ -62,7 +62,7 @@ export default function ClaudeCodeSessionsPost() {
             style={{ color: SOL.base00 }}
           >
             Claude Code keeps every session as a file on the machine that ran
-            it, named by a random id. Codecast collects those sessions, and the
+            it, named by a random id. Swarm collects those sessions, and the
             ones from Codex, Cursor and Gemini, from every computer you use into
             one list. You can search what was said in them, give them names,
             read the whole transcript with the code it changed, and send the
@@ -72,7 +72,7 @@ export default function ClaudeCodeSessionsPost() {
             className="mt-6 flex items-center gap-3 font-mono text-sm"
             style={{ color: SOL.base1 }}
           >
-            <span>{post?.author ?? "the codecast team"}</span>
+            <span>{post?.author ?? "the swarm team"}</span>
             <span aria-hidden>&middot;</span>
             <time dateTime={post?.date}>
               {post?.dateLabel ?? "October 2026"}
@@ -99,8 +99,8 @@ export default function ClaudeCodeSessionsPost() {
         </blockquote>
         <P>
           In another, Codex was asked to write unit tests for the same script.
-          Neither was started from Codecast. Both were plain terminal sessions,
-          and both showed up in the inbox while they ran, because the Codecast
+          Neither was started from Swarm. Both were plain terminal sessions, and
+          both showed up in the inbox while they ran, because the Swarm
           background app on the laptop picks up every session as it happens.
           Clicking the <em>wordcount</em> project chip at the top of the list
           narrows it to that repository:
@@ -116,8 +116,8 @@ export default function ClaudeCodeSessionsPost() {
         <P>
           Each card shows which agent ran it, its title, its last message and
           its project. The same list holds sessions from every computer where
-          you have installed Codecast, so a session you ran on a desktop last
-          week sits next to the one you started on a laptop this morning.
+          you have installed Swarm, so a session you ran on a desktop last week
+          sits next to the one you started on a laptop this morning.
         </P>
 
         <H2>Naming a session</H2>
@@ -196,8 +196,8 @@ export default function ClaudeCodeSessionsPost() {
         <H2>Picking it back up</H2>
         <P>
           By the time we came back to the Claude Code session, its terminal was
-          closed and the process was gone. In Codecast the conversation still
-          ends in a message box. We typed the next request there:
+          closed and the process was gone. In Swarm the conversation still ends
+          in a message box. We typed the next request there:
         </P>
 
         <Screenshot
@@ -207,7 +207,7 @@ export default function ClaudeCodeSessionsPost() {
         />
 
         <P>
-          Codecast started Claude Code again on the laptop with{" "}
+          Swarm started Claude Code again on the laptop with{" "}
           <Code>--resume</Code> and that session&apos;s id, so it carried on
           with its full history, and the answer was back in about twenty
           seconds. You do not need to find the id, the folder it ran in or the
@@ -217,21 +217,21 @@ export default function ClaudeCodeSessionsPost() {
 
         <H2>What you need</H2>
         <P>
-          An account and the Codecast app on each computer you code on; your
-          empty inbox shows the one-line install command. Sessions start
-          arriving from then on, from Claude Code, Codex, Cursor and Gemini CLI.
-          You do not need a team for any of this. If you have one, the same
-          inbox can show their sessions too, and the <em>Only mine</em> filter
-          takes them back out.
+          An account and the Swarm app on each computer you code on; your empty
+          inbox shows the one-line install command. Sessions start arriving from
+          then on, from Claude Code, Codex, Cursor and Gemini CLI. You do not
+          need a team for any of this. If you have one, the same inbox can show
+          their sessions too, and the <em>Only mine</em> filter takes them back
+          out.
         </P>
 
         <blockquote
           className="my-8 border-l-2 pl-5 text-xl leading-relaxed font-mono"
           style={{ borderColor: SOL.yellow, color: SOL.base03 }}
         >
-          Codecast records every coding agent session you run, on any machine,
-          and gives you one place to see them, steer them and answer them, on
-          your own or with your team.
+          Swarm records every coding agent session you run, on any machine, and
+          gives you one place to see them, steer them and answer them, on your
+          own or with your team.
         </blockquote>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -260,13 +260,13 @@ export default function ClaudeCodeSessionsPost() {
           className="mt-10 text-sm leading-relaxed"
           style={{ color: SOL.base1 }}
         >
-          All six screenshots are the Codecast web app on a local build in
-          Chrome on 2026-10-27. The two sessions were run for this post in a
-          throwaway repository, each started by hand in a terminal. The
-          account&apos;s other sessions, people and projects are outside every
-          crop. The transcript image starts below the first prompt, which is
-          quoted in the text instead, and the diff is cut off below the lines
-          shown. Nothing was composited or retouched.
+          All six screenshots are the Swarm web app on a local build in Chrome
+          on 2026-10-27. The two sessions were run for this post in a throwaway
+          repository, each started by hand in a terminal. The account&apos;s
+          other sessions, people and projects are outside every crop. The
+          transcript image starts below the first prompt, which is quoted in the
+          text instead, and the diff is cut off below the lines shown. Nothing
+          was composited or retouched.
         </p>
       </article>
     </main>

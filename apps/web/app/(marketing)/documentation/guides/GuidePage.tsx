@@ -348,10 +348,8 @@ export default function GuidePage() {
   const guide = getGuide(params.slug ?? "");
 
   usePageMeta(
-    guide
-      ? `${guide.title} — Codecast docs`
-      : "Guide not found — Codecast docs",
-    guide?.dek ?? "Guides to codecast's features.",
+    guide ? `${guide.title} — Swarm docs` : "Guide not found — Swarm docs",
+    guide?.dek ?? "Guides to swarm's features.",
   );
 
   if (!guide) {

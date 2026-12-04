@@ -31,12 +31,12 @@ export const RECOVERY_MODE_COPY: Record<
   off: {
     label: "Never continue for me",
     detail:
-      "Codecast never types into your sessions. A session that stopped waits until you continue it.",
+      "Swarm never types into your sessions. A session that stopped waits until you continue it.",
   },
   resume: {
     label: "Continue on this account",
     detail:
-      'Never change accounts. Codecast sends "continue" once a usage limit resets, after an API or connection error, and when the agent crashed mid-turn.',
+      'Never change accounts. Swarm sends "continue" once a usage limit resets, after an API or connection error, and when the agent crashed mid-turn.',
   },
   ask: {
     label: "Continue, and ask before switching accounts",

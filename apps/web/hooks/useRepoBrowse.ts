@@ -847,7 +847,7 @@ export type RepoPull = {
   base_ref?: string;
   labels: { name: string; color: string }[];
   html_url: string;
-  // Present only on the signed-in transport: what codecast knows about the
+  // Present only on the signed-in transport: what swarm knows about the
   // pull request. The public route joins nothing.
   conversation_id?: string | null;
   shepherd_enabled?: boolean | null;

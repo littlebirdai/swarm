@@ -30,7 +30,7 @@ Multi-line prompts go through `-` and a heredoc, never `"$(cat file)"`, which ma
 
 ## Referencing objects
 
-Every codecast object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
+Every swarm object has a short ID. Written anywhere (a message, comment, doc or prompt), it renders as a live reference: title, state and a link.
 
 | Object  | Short ID  | Where to find it |
 |---------|-----------|------------------|

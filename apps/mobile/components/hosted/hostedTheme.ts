@@ -1,6 +1,6 @@
 // The hosted assistant's parts on the phone (docs/architecture/
 // hosted-assistant.md): its conversation, its approvals, the plan and the
-// mail connection, drawn in codecast's own palette and face so they read as the same app as the inbox around them.
+// mail connection, drawn in swarm's own palette and face so they read as the same app as the inbox around them.
 // Each colour here is named for what it means, once, over the app palette
 // (constants/Theme): the hosted parts never name a palette colour directly.
 import { StyleSheet, type ViewStyle } from "react-native";

@@ -1,4 +1,4 @@
-A lot of engineering decisions are made on a call, and coding agents never hear them. Codecast huddles are built into the workspace (channels, DMs and each session's own room) and transcribe while they run, with the speaker's name on every line. When a huddle ends it gets a title, a summary and action items, and any agent can read it, quote the exact words, and turn what was agreed into tasks.
+A lot of engineering decisions are made on a call, and coding agents never hear them. Swarm huddles are built into the workspace (channels, DMs and each session's own room) and transcribe while they run, with the speaker's name on every line. When a huddle ends it gets a title, a summary and action items, and any agent can read it, quote the exact words, and turn what was agreed into tasks.
 
 ![A huddle in #payments, transcribing, with one audio lane each for Maya, Theo and Priya and a fourth lane for a session fed live. Below, the transcript with each line labelled cl-42:1 to cl-42:6 and the speaker's name, a huddle-chat reply from the Webhook retries session, and on the right the digest: Webhook retry rollout, 6 min huddle, with two action items linked to tasks ct-812 and ct-813.](/blog/field-manual/calls-hero.webp "The first minute of a six-minute huddle (fixture): one lane per voice, the session that heard it live, and the digest it left behind with each action item traced to its line.")
 
@@ -8,7 +8,7 @@ The headphones button in a channel's header starts a huddle and buzzes everyone 
 
 ## Every line knows who said it
 
-Most meeting tools record one mixed stream and guess speakers afterwards. Codecast never mixes: one app in the room acts as scribe and sends each participant's own audio track to speech recognition separately, so attribution is structural rather than guessed. If the scribe's laptop closes, another participant's app takes over without writing a word twice.
+Most meeting tools record one mixed stream and guess speakers afterwards. Swarm never mixes: one app in the room acts as scribe and sends each participant's own audio track to speech recognition separately, so attribution is structural rather than guessed. If the scribe's laptop closes, another participant's app takes over without writing a word twice.
 
 ## The digest lands where the huddle was held
 
@@ -31,7 +31,7 @@ The generated action items are a draft, so nothing files them blindly. Ask an ag
 ![Timeline of the room's speech blocks and the session's delivery markers: batches arrive whenever the room goes quiet; inside a dashed box labelled hold 10m, only a line that names the agent comes through, and the rest arrives together when the hold ends.](/blog/field-manual/calls-hold.webp "An agent on hold: the room keeps talking, the agent keeps working, and only a line that names it interrupts.")
 ![Huddle chat: Maya asks to split the 41 by customer, relayed to the session; the Webhook retries agent replies with a breakdown and an open session link; below, the agent's video tile labelled agent.](/blog/field-manual/calls-agents.webp "A session in the room answers in the huddle chat and appears with an agent label.")
 
-![The codecast team chat from the product film: channels on the left, a #eng thread where a session titled Retry failed webhooks answers a teammate's question with a task card, and on the right an #eng huddle panel showing transcribing on, three participants, a note that Alex added the session so it hears the room and answers there, and Sarah's transcribed line.](/blog/field-manual/film-team.webp "From the homepage film's Team chapter: a channel, a session answering in it, and a transcribed huddle the session was added to.")
+![The swarm team chat from the product film: channels on the left, a #eng thread where a session titled Retry failed webhooks answers a teammate's question with a task card, and on the right an #eng huddle panel showing transcribing on, three participants, a note that Alex added the session so it hears the room and answers there, and Sarah's transcribed line.](/blog/field-manual/film-team.webp "From the homepage film's Team chapter: a channel, a session answering in it, and a transcribed huddle the session was added to.")
 
 ## Recording and screens
 

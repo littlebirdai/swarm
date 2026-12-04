@@ -658,7 +658,7 @@ a.otl-pop-row:hover {
 .otl-rows[data-span="long"] {
   --otl-t: 118px;
 }
-/* With the side panel open the title keeps its room: What and Codecast step aside first. */
+/* With the side panel open the title keeps its room: What and Swarm step aside first. */
 .otl[data-open="true"] .otl-row {
   grid-template-columns: var(--otl-t, 86px) minmax(80px, 120px) minmax(
       200px,
@@ -1675,7 +1675,7 @@ button.sov-fact:hover {
   white-space: nowrap;
 }
 
-/* The Codecast column: the task chip (id, state, owner), a live dot while a session fixes it, Fix while nobody is on it. */
+/* The Swarm column: the task chip (id, state, owner), a live dot while a session fixes it, Fix while nobody is on it. */
 .otl-outcome .ops-home-task {
   flex-shrink: 1;
   min-width: 0;
@@ -1749,7 +1749,7 @@ button.sov-fact:hover {
     display: inline-block;
   }
 }
-/* With the panel open the Codecast column steps aside; the Issue cell's dot carries its state. */
+/* With the panel open the Swarm column steps aside; the Issue cell's dot carries its state. */
 .otl[data-open="true"] .otl-id-dot {
   display: inline-block;
 }

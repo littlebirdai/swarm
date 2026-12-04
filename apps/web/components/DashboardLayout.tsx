@@ -682,7 +682,7 @@ function HostFeeders() {
   // integrations panel and any project surface that shows where its tasks
   // came from — one subscription rather than one per opened card.
   useSyncIssueSyncSources();
-  // Codecast mods: every mod the viewer can see; ModRuntimes runs the enabled ones.
+  // Swarm mods: every mod the viewer can see; ModRuntimes runs the enabled ones.
   useSyncMods();
   // The workspace's metric series: the live numbers goals and projects read
   // wherever they are drawn (hooks/useMetricSeries), one subscription for all.

@@ -1,10 +1,10 @@
-Your coding agents don't know codecast exists until something tells them. Agent features is where you decide what they learn: to look up what earlier sessions decided, hand work to another session, track work on your board, show results as charts and pages, or use your browser and your Mac. Each feature is a short set of instructions added to the agent's own setup on one computer. Switch it on and every new session there knows how to use it.
+Your coding agents don't know swarm exists until something tells them. Agent features is where you decide what they learn: to look up what earlier sessions decided, hand work to another session, track work on your board, show results as charts and pages, or use your browser and your Mac. Each feature is a short set of instructions added to the agent's own setup on one computer. Switch it on and every new session there knows how to use it.
 
 Nothing runs because a feature is on. A feature teaches an agent what it can do; the agent reaches for it when the work calls for it, or when you ask.
 
 ## Find it
 
-In the sidebar, open **More** and choose **Agent features**. In the Classic style it is in your account menu instead. You need at least one computer connected to codecast; [Getting started](/documentation#getting-started) covers that.
+In the sidebar, open **More** and choose **Agent features**. In the Classic style it is in your account menu instead. You need at least one computer connected to swarm; [Getting started](/documentation#getting-started) covers that.
 
 ![The top of Agent features: the machine picker set to this computer, Find a feature, All, On and Off, and the count of features on](/documentation/agent-snippets/agent-features-intro.webp "Agent features shows one computer at a time, with a count of what is on there.")
 
@@ -41,17 +41,17 @@ Features that need a one-time step on the machine, like [Browser](/documentation
 
 ## New features
 
-When codecast ships a feature after you joined, a slim banner naming it appears above your tabs. Click **See what's new** to open **New agent features**, which describes each one and what it writes, and click **Turn on…** to review and switch it on for every machine that is online. Turning one on or dismissing it hides the banner for that feature for good; Agent features stays the place to change your mind. New features also carry a **New** pill on their card for a while.
+When swarm ships a feature after you joined, a slim banner naming it appears above your tabs. Click **See what's new** to open **New agent features**, which describes each one and what it writes, and click **Turn on…** to review and switch it on for every machine that is online. Turning one on or dismissing it hides the banner for that feature for good; Agent features stays the place to change your mind. New features also carry a **New** pill on their card for a while.
 
 ![The New agent features window, listing one new feature with Turn on… beside it](/documentation/agent-snippets/new-features-banner.webp "New agent features, opened from the banner.")
 
 ## What changes on your machine
 
-- **Your agents' own instruction files, and nothing else.** Claude Code reads its instructions from a file in your home folder, and so do Codex and Grok. A feature adds one clearly marked section to each of those files that exists on the machine. Agents with no such file get nothing, so codecast never writes files no agent reads.
-- **Never your repositories.** Codecast doesn't touch the instruction files inside your projects. Every project gets the features, and your repos stay clean.
-- **Your own text is safe.** Codecast only ever replaces the sections it wrote. Anything you wrote yourself, above, below or between them, is left alone.
+- **Your agents' own instruction files, and nothing else.** Claude Code reads its instructions from a file in your home folder, and so do Codex and Grok. A feature adds one clearly marked section to each of those files that exists on the machine. Agents with no such file get nothing, so swarm never writes files no agent reads.
+- **Never your repositories.** Swarm doesn't touch the instruction files inside your projects. Every project gets the features, and your repos stay clean.
+- **Your own text is safe.** Swarm only ever replaces the sections it wrote. Anything you wrote yourself, above, below or between them, is left alone.
 - **A few features add more than text.** Skills adds slash commands, Orchestration adds an /orchestrate command and three helper agents, and Stable context adds a step that runs when a session starts. The detail for each says exactly what it adds, and switching it off removes it.
-- **Updates arrive on their own.** When codecast updates, any feature whose wording improved is refreshed in place. Features you switched off stay off.
+- **Updates arrive on their own.** When swarm updates, any feature whose wording improved is refreshed in place. Features you switched off stay off.
 - **New sessions pick it up.** A session that is already running keeps the instructions it started with. Start a new one to use a feature you just switched on.
 
 ## Where to go next
@@ -60,12 +60,12 @@ Each feature has its own guide: [memory](/documentation/memory), [messaging](/do
 
 ## When something is off
 
-| What you notice                                                      | What to do                                                                     |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| The switches are greyed out                                          | The machine is offline. Start codecast on it, or pick a machine that is online |
-| An agent doesn't use a feature you just turned on                    | Start a new session. Running sessions keep the instructions they started with  |
-| A feature is on for one computer but agents on another don't know it | Pick the other machine at the top of the page and switch it on there too       |
+| What you notice                                                      | What to do                                                                    |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| The switches are greyed out                                          | The machine is offline. Start swarm on it, or pick a machine that is online   |
+| An agent doesn't use a feature you just turned on                    | Start a new session. Running sessions keep the instructions they started with |
+| A feature is on for one computer but agents on another don't know it | Pick the other machine at the top of the page and switch it on there too      |
 
 ## For agents and scripts
 
-The same switches exist on the command line: `cast install <feature>` turns one on for the machine it runs on, and `--disable` turns it off. The [CLI reference](/documentation#cli) lists them.
+The same switches exist on the command line: `swarm install <feature>` turns one on for the machine it runs on, and `--disable` turns it off. The [CLI reference](/documentation#cli) lists them.

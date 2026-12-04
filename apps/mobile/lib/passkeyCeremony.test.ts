@@ -24,19 +24,19 @@ function deps(over: Partial<NativePasskeyDeps> = {}) {
     create: async () => ({ id: "n", rawId: "n", response: {} }),
     finishPresence: async () => ({ granted: true }),
     finishRegistration: async () => ({ id: "pk" }),
-    name: "Codecast on iPhone",
+    name: "Swarm on iPhone",
     ...over,
   };
   return { value, begins };
 }
 
-describe("Codecast passkey ceremony", () => {
-  test("a failed ceremony throws Codecast's words", async () => {
+describe("Swarm passkey ceremony", () => {
+  test("a failed ceremony throws Swarm's words", async () => {
     const { value } = deps({
       get: () => Promise.reject({ error: "NoCredentials" }),
     });
     await expect(confirmPresenceNative("approve", "d1", value)).rejects.toThrow(
-      "No Codecast passkey on this phone",
+      "No Swarm passkey on this phone",
     );
     const silent = deps({ get: () => Promise.reject(undefined) });
     await expect(

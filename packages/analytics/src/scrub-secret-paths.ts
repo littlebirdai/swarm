@@ -1,4 +1,4 @@
-// Codecast's addresses that ARE credentials: a share link (/share/<token> and
+// Swarm's addresses that ARE credentials: a share link (/share/<token> and
 // /share/<kind>/<token>), a guest's meeting link (/meet/<token>), a team
 // invite (/join/<code>) and an unlisted published page (/a/<slug>). Whoever
 // holds one can open the shared call, knock on the meeting or join the team,

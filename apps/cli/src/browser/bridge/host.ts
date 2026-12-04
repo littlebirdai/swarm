@@ -1164,7 +1164,7 @@ export async function startBridgeHost(opts: {
     links.default(opts.pinnedProfile?.());
   const notConnected = (): Error =>
     new Error(
-      `the swarm bridge extension is not connected (Codecast, ${BRIDGE_STORE_URL}): \`swarm browser extension status\` puts the pairing card in front of the person when it is missing`,
+      `the swarm bridge extension is not connected (Swarm, ${BRIDGE_STORE_URL}): \`swarm browser extension status\` puts the pairing card in front of the person when it is missing`,
     );
 
   const sendJson = (ws: BridgeSocket, msg: unknown): void => {

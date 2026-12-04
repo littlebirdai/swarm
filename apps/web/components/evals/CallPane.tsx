@@ -1,7 +1,7 @@
 // One model call of a rep (`callN/`): the request it made, the system and user
 // prompt the model saw, the reply, why it stopped, the tokens and the cost.
 // Each prompt can be diffed against the same freeze in the previous prompt
-// epoch, which is exactly what changed in what the model was shown. Codecast's
+// epoch, which is exactly what changed in what the model was shown. Swarm's
 // own: the host renders it through useRunPanels (runPanels.tsx).
 
 import type { CallDetail, TokenUsage } from "@swarm/evals-api/evalsApi";

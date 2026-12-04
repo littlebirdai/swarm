@@ -18,7 +18,7 @@ export function MarketingFooter() {
           <div>
             <Link
               href="/"
-              aria-label="Codecast home"
+              aria-label="Swarm home"
               className="inline-block mb-4"
             >
               <Logo size="md" mono className="text-[#002b36]" />
@@ -195,7 +195,7 @@ export function MarketingFooter() {
           </div>
         </div>
         <div className="border-t border-[#eee8d5] mt-8 pt-8 text-center text-sm text-[#839496]">
-          &copy; {new Date().getFullYear()} Codecast
+          &copy; {new Date().getFullYear()} Swarm
         </div>
       </div>
     </footer>

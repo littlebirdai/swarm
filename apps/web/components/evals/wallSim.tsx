@@ -1,4 +1,4 @@
-// Codecast's own parts of the surface wall: the Multiplayer sim. The host
+// Swarm's own parts of the surface wall: the Multiplayer sim. The host
 // hands them to the shared wall (@platform/evals/react) through its `wall`
 // slot (host.tsx), so the wall and What moved name no sim file, while the sim
 // views stay here.

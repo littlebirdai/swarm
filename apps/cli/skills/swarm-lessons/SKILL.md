@@ -61,10 +61,10 @@ For each cluster, one of:
 
 ## Make agent habits a test
 
-A cluster about how agents work with codecast or with the person (asking
+A cluster about how agents work with swarm or with the person (asking
 for what they could do, waiting when they could proceed, the wrong tool or
-channel) is the codecast guidance's to fix, and a principle line alone does
-not prove the fix took. From the codecast repository,
+channel) is the swarm guidance's to fix, and a principle line alone does
+not prove the fix took. From the swarm repository,
 `./evals corrections find --since <window>` drafts a test from each such
 correction (the request that recreates the choice and the check a right
 answer passes), `./evals corrections freeze` keeps the ones you accept,

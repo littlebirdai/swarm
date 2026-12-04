@@ -25,7 +25,7 @@ Hand-run harnesses that check what no unit test can reach: a real Claude Code pa
 - `judge-fidelity.ts`: does a judge on a Claude Code subscription answer as it does on the API.
 - `line-present-replay.ts`, `judge-review-replay.ts`: replay a line's (or the judge route's) presenting station on a problem with a built fix, posting nothing; `lib/linePresent.ts` is shared and `line-present-replay.test.ts` covers it.
 - `moments-shadow.ts`: a judge's shadow run on this machine, extractor and judge over a list of events, nothing sent to the server.
-- `agentwatch-replay.ts`: replays Union's AgentWatch history into codecast as moments.
+- `agentwatch-replay.ts`: replays Union's AgentWatch history into swarm as moments.
 - `e2b-e2e.ts`: live round trip through `E2bBackend` (acquire, exec, files, validate, release) under a five minute wall cap; needs `E2B_API_KEY` and bills E2B by the second.
 
 `lib/claudeScratch.ts` is the throwaway, isolated interactive Claude Code pane that `typed-delivery-soak.ts` and `paste-authority-ablation.ts` share.

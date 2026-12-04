@@ -1476,7 +1476,7 @@ export function isSessionIdle(input: SessionIdleInput): boolean {
 
 /** A session waiting on something nothing serves: active, no live daemon,
  *  and a trailing user turn or queued input gone quiet. A hosted conversation
- *  (agent_type "swarm") runs in codecast's backend, so a missing daemon is
+ *  (agent_type "swarm") runs in swarm's backend, so a missing daemon is
  *  never why it waits. One rule for the server's enrichment and this
  *  overlay. */
 export function isUnservedSession(input: {

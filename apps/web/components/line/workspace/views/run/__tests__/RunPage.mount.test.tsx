@@ -1,5 +1,5 @@
 // Mounts a run's page (line-journeys.md LJ8.4) in jsdom on runs shaped like the
-// real ones on Codecast's line: a run that failed first at Ground opens there,
+// real ones on Swarm's line: a run that failed first at Ground opens there,
 // says so once, and its one act opens a review that starts nothing until
 // confirmed; a run that waits on a person opens on that step with the thing
 // that waits (WaitingItem) and no inert answer chips; a step in the trace opens

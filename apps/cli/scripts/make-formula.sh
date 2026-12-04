@@ -12,7 +12,7 @@ sha() { jq -r --arg k "$1" '.[$k]' "$CHECKSUMS"; }
 BASE="https://github.com/codecast-sh/codecast/releases/download/v${VERSION}"
 
 cat <<EOF
-class Codecast < Formula
+class Swarm < Formula
   desc "See, steer, and remember every coding agent session"
   homepage "https://swarm.littlebird.ai"
   version "${VERSION}"

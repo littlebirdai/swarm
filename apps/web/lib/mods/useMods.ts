@@ -1,4 +1,4 @@
-// React side of codecast mods: the feeder for the `mods` collection, the set of
+// React side of swarm mods: the feeder for the `mods` collection, the set of
 // rows, the host's running set as a subscription, and useModSurface, which
 // asks a mod to draw one surface and redraws it when the mod says so or when
 // the data it read changes.

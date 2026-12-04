@@ -451,7 +451,7 @@ export function registerJudgingCommands(
   const judges = line
     .command("judges")
     .description(
-      "Codecast judges in this repository's .swarm/judges (learning-loop.md LL8)",
+      "Swarm judges in this repository's .swarm/judges (learning-loop.md LL8)",
     );
   registerJudgeFixCommands(judges, deps);
   judges
@@ -504,7 +504,7 @@ A judge file is a header between two --- lines, then its prompt:
   ---
   What good looks like for this kind of moment, and what a person would feel as a miss.
 
-Codecast adds the clock, each project's active expectations with their ids, the moment
+Swarm adds the clock, each project's active expectations with their ids, the moment
 fenced as data, and the answer format; the prompt does not repeat them.
 
 An extractor (.swarm/moments/<kind>.ts) reads the event on stdin and prints one moment:

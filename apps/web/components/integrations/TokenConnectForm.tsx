@@ -64,7 +64,7 @@ export function TokenConnectForm({
   const missing = fields.some(
     (f) => !f.default && !f.optional && !(values[f.key] ?? "").trim(),
   );
-  // An app connector needs no secret: codecast signs every request it makes.
+  // An app connector needs no secret: swarm signs every request it makes.
   const ready = (!!token.trim() || !!descriptor.tokenOptional) && !missing;
 
   const submit = async (e: FormEvent) => {
@@ -142,7 +142,7 @@ export function TokenConnectForm({
             data-token-note
             title={
               descriptor.tokenOptional && !token.trim()
-                ? `With no secret, codecast signs every request it makes to ${descriptor.name}, and the app checks the signature against codecast's published keys.`
+                ? `With no secret, swarm signs every request it makes to ${descriptor.name}, and the app checks the signature against swarm's published keys.`
                 : `Checked with one call to ${descriptor.name} before it is saved, then stored encrypted. Agents act through the backend and never see it.`
             }
           >

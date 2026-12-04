@@ -18,7 +18,7 @@ export type ChangePullRequest = {
   merge_commit_sha?: string;
   merged_at?: number;
   closed_at?: number;
-  /** Codecast's row time: every sync bumps it, so it says nothing about anyone's work. */
+  /** Swarm's row time: every sync bumps it, so it says nothing about anyone's work. */
   updated_at: number;
   created_at?: number;
   /** When its files were last read: on open and on every push to its head. */
