@@ -7,24 +7,24 @@ import {
   type CloudWakeHost,
 } from "../cloudWakeAws";
 
-export const CAST_MACHINE_REGION = "us-west-2";
-export const CAST_MACHINE_LAUNCH_TEMPLATE = "cast-user-machine";
-export const CAST_MACHINE_TAG = {
+export const SWARM_MACHINE_REGION = "us-west-2";
+export const SWARM_MACHINE_LAUNCH_TEMPLATE = "cast-user-machine";
+export const SWARM_MACHINE_TAG = {
   Key: "codecast-role",
   Value: "cast-user-machine",
 } as const;
 /** Machines running at once, across everyone: 20 t3.small = 40 vCPU. */
-export const CAST_MACHINE_MAX_RUNNING = 20;
+export const SWARM_MACHINE_MAX_RUNNING = 20;
 
 export function castCredentials(): AwsWakeCredentials | null {
-  const accessKeyId = process.env.CAST_MACHINES_AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.CAST_MACHINES_AWS_SECRET_ACCESS_KEY;
+  const accessKeyId = process.env.SWARM_MACHINES_AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.SWARM_MACHINES_AWS_SECRET_ACCESS_KEY;
   return accessKeyId && secretAccessKey
     ? { accessKeyId, secretAccessKey }
     : null;
 }
 
-/** The wake target for a device, when it is a cast machine (cloudWake.ts). */
+/** The wake target for a device, when it is a swarm machine (cloudWake.ts). */
 export async function castMachineWakeHost(
   ctx: { db: any },
   ownerUserId: string,
@@ -58,7 +58,7 @@ export async function ec2(
   const creds = castCredentials();
   if (!creds) throw new Ec2Error("MissingCredentials");
   const req = await signEc2Request(
-    CAST_MACHINE_REGION,
+    SWARM_MACHINE_REGION,
     creds,
     new URLSearchParams({ Version: "2016-11-15", ...params }),
     new Date(),
@@ -84,8 +84,8 @@ export async function runningCastMachines(
   const xml = await ec2(
     {
       Action: "DescribeInstances",
-      "Filter.1.Name": `tag:${CAST_MACHINE_TAG.Key}`,
-      "Filter.1.Value.1": CAST_MACHINE_TAG.Value,
+      "Filter.1.Name": `tag:${SWARM_MACHINE_TAG.Key}`,
+      "Filter.1.Value.1": SWARM_MACHINE_TAG.Value,
       "Filter.2.Name": "instance-state-name",
       "Filter.2.Value.1": "pending",
       "Filter.2.Value.2": "running",
@@ -100,5 +100,5 @@ export async function runningCastMachines(
 export async function castMachineCapacityLeft(
   fetchImpl?: typeof fetch,
 ): Promise<boolean> {
-  return (await runningCastMachines(fetchImpl)) < CAST_MACHINE_MAX_RUNNING;
+  return (await runningCastMachines(fetchImpl)) < SWARM_MACHINE_MAX_RUNNING;
 }

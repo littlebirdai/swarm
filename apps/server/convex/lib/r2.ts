@@ -4,7 +4,7 @@
 // which and how a URL into it is minted.
 //
 // Two buckets, kept apart on purpose:
-//   media            codecast-media, behind the public media.codecast.sh
+//   media            codecast-media, behind the public media.swarm.littlebird.ai
 //                    domain: published pages' video, addressed by content hash
 //                    so a URL is only known to someone who has the page.
 //   call recordings  codecast-call-recordings, with no public domain at all.
@@ -22,7 +22,7 @@
 // a person deletes its run (the presser or a team admin), or when its team is
 // deleted (callRecordings.purgeTeamRecordings, TEAM_RECORDINGS_PURGE_GRACE_MS
 // after the delete, so an operator's restoreTeam inside it stays whole).
-// Either way the frames shared from its files (`cast call snap --share`,
+// Either way the frames shared from its files (`swarm call snap --share`,
 // public images in Convex storage) go with it; a deleted team's go at the
 // delete itself, since a public URL cannot wait behind a check, so shared
 // frames do not survive a restore. Account deletion leaves recordings
@@ -54,7 +54,7 @@ export function mediaBucketFromEnv():
     secretAccessKey,
     bucket: process.env.R2_BUCKET || "codecast-media",
     publicBase: (
-      process.env.MEDIA_PUBLIC_BASE || "https://media.codecast.sh"
+      process.env.MEDIA_PUBLIC_BASE || "https://media.swarm.littlebird.ai"
     ).replace(/\/$/, ""),
   };
 }

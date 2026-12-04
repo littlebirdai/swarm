@@ -7,9 +7,9 @@
 import * as os from "os";
 import * as path from "path";
 
-if (!process.env.CODECAST_HARNESS_LEDGER) {
-  process.env.CODECAST_HARNESS_LEDGER = path.join(
+if (!process.env.SWARM_HARNESS_LEDGER) {
+  process.env.SWARM_HARNESS_LEDGER = path.join(
     os.tmpdir(),
-    `codecast-test-harness-${process.pid}.jsonl`,
+    `swarm-test-harness-${process.pid}.jsonl`,
   );
 }

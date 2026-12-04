@@ -17,7 +17,7 @@
 // Each adapter supplies only the read: PostHog's snapshots (sources/posthog.ts)
 // or Sentry's recording segments (sources/sentry.ts). `importLinked` is the
 // door for a replay row that already exists (a Sentry replay linked to an
-// issue, a PostHog recording listed before), used by `cast replay show` and
+// issue, a PostHog recording listed before), used by `swarm replay show` and
 // the web replay page alike.
 import { v } from "convex/values";
 import { action } from "../functions";

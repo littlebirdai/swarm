@@ -122,7 +122,7 @@ describe("tryReloadForStaleChunk", () => {
 // offline fallback, and the worker before 2026-11-12 answered every navigation
 // from it. Either way the reload boots the same stale build, whose lazy chunk
 // is still gone, and the one-reload budget is spent on nothing. That left
-// codecast.sh on "Couldn't load App" for a tab a day behind (MarketingLayout
+// swarm.littlebird.ai on "Couldn't load App" for a tab a day behind (MarketingLayout
 // 404). When the server is reachable and serves another build, the guard drops
 // the worker first, so the reload reaches the network.
 describe("tryReloadForStaleChunk with a service worker", () => {
@@ -151,7 +151,7 @@ describe("tryReloadForStaleChunk with a service worker", () => {
       json: async () => ({ sha: "new-build" }),
     });
     (globalThis as any).window = {
-      __CODECAST_BUILD: { sha: "old-build" },
+      __SWARM_BUILD: { sha: "old-build" },
       location: {
         reload: () => {
           events.push("reload");

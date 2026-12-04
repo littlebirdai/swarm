@@ -87,7 +87,7 @@ export function mergeAllowance(
       ...base,
       allowed: false,
       reason:
-        "merge is off for this flow; a person turns it on with cast role line --merge on",
+        "merge is off for this flow; a person turns it on with swarm role line --merge on",
     };
   if (role.status && role.status !== "active")
     return { ...base, allowed: false, reason: `the role is ${role.status}` };

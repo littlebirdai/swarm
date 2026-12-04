@@ -123,7 +123,7 @@ const mainWith = (jobs: any[]) => ({
   jobs: { 60: jobs },
 });
 
-describe("cast flow ci: green is GitHub's", () => {
+describe("swarm flow ci: green is GitHub's", () => {
   test("green: every run concluded success, looked at twice; the tested main sha comes from a job that ran", async () => {
     const gh = fakeGh({
       polls: [
@@ -597,7 +597,7 @@ describe("cast flow ci: green is GitHub's", () => {
   });
 });
 
-describe("cast flow ci: reruns", () => {
+describe("swarm flow ci: reruns", () => {
   test("flaky: red, rerun, green", async () => {
     const gh = fakeGh({
       polls: [
@@ -652,7 +652,7 @@ describe("cast flow ci: reruns", () => {
   });
 });
 
-describe("cast flow ci: splitting a red head (routing only, never green)", () => {
+describe("swarm flow ci: splitting a red head (routing only, never green)", () => {
   test("red caused by the change: main passed that job", async () => {
     const gh = redAfterRerun(
       [check("lint", "SUCCESS", 2, 1), check("test-cli", "FAILURE", 4)],
@@ -793,7 +793,7 @@ describe("cast flow ci: splitting a red head (routing only, never green)", () =>
 
   test("a step the log cannot name, broken differently from main's red one (a typecheck on other errors), is the change's", async () => {
     const typecheck = (errors: string) =>
-      `2026-11-20T16:40:00.0Z ##[group]Run cast check\n2026-11-20T16:40:00.1Z ##[endgroup]\n2026-11-20T16:40:01.0Z ${errors}\n${STEP_END()}`;
+      `2026-11-20T16:40:00.0Z ##[group]Run swarm check\n2026-11-20T16:40:00.1Z ##[endgroup]\n2026-11-20T16:40:01.0Z ${errors}\n${STEP_END()}`;
     const differ = await station(
       redAfterRerun([check("typecheck", "FAILURE", 4)], {
         logs: {
@@ -898,7 +898,7 @@ describe("cast flow ci: splitting a red head (routing only, never green)", () =>
   });
 });
 
-describe("cast flow ci: a change to CI is a person's to judge", () => {
+describe("swarm flow ci: a change to CI is a person's to judge", () => {
   // Green stays GitHub's verdict; ci_changed sends the change to a person's Ship, and Merge needs both.
   test("a change that drops its own pull_request trigger is flagged as a CI edit (P4)", async () => {
     const gh = fakeGh({
@@ -959,7 +959,7 @@ describe("cast flow ci: a change to CI is a person's to judge", () => {
       logs: { 1: mergeLog(HEAD, MAIN) },
     };
     const profile = {
-      ".codecast/line.toml": '[line]\nci_paths = ["scripts/ci/**"]\n',
+      ".swarm/line.toml": '[line]\nci_paths = ["scripts/ci/**"]\n',
     };
     const listed = fakeGh({
       ...pass,
@@ -972,7 +972,7 @@ describe("cast flow ci: a change to CI is a person's to judge", () => {
     });
     // The list is the base's, read at the tested main sha, never the change's own checkout.
     expect(listed.calls).toContain(
-      `api repos/${REPO}/contents/.codecast/line.toml?ref=${MAIN} --jq .content`,
+      `api repos/${REPO}/contents/.swarm/line.toml?ref=${MAIN} --jq .content`,
     );
     expect(
       (
@@ -990,7 +990,7 @@ describe("cast flow ci: a change to CI is a person's to judge", () => {
   });
 });
 
-describe("cast flow ci: the verifier's wrong greens stay red", () => {
+describe("swarm flow ci: the verifier's wrong greens stay red", () => {
   const redWithMainFailing = (prLog: string, mainLog = BUN_LOG) =>
     station(
       redAfterRerun([check("test-cli", "FAILURE", 4)], {
@@ -1077,7 +1077,7 @@ describe("cast flow ci: the verifier's wrong greens stay red", () => {
   });
 });
 
-describe("cast flow ci: the verdict on the server", () => {
+describe("swarm flow ci: the verdict on the server", () => {
   /** A fake codecast server: it records what it is sent, and answers 500 while `down`. */
   function fakeServer() {
     const got: Array<{ path: string; body: any }> = [];
@@ -1307,7 +1307,7 @@ describe("cast flow ci: the verdict on the server", () => {
   });
 });
 
-describe("cast flow ci: the head it waits for", () => {
+describe("swarm flow ci: the head it waits for", () => {
   const done901 = [
     {
       databaseId: 901,
@@ -1420,7 +1420,7 @@ describe("cast flow ci: the head it waits for", () => {
   });
 });
 
-describe("cast flow ci: the second verifier's probes", () => {
+describe("swarm flow ci: the second verifier's probes", () => {
   test("V1 a workflow renamed out of .github is a CI edit: the files query names the old path too", async () => {
     const gh = fakeGh({
       polls: [{ rollup: [check("test", "SUCCESS", 11)] }],
@@ -1621,11 +1621,11 @@ describe("cast flow ci: the second verifier's probes", () => {
     ]);
   });
 
-  test(".codecast/** is always CI, even when the base's profile lists nothing", async () => {
+  test(".swarm/** is always CI, even when the base's profile lists nothing", async () => {
     const gh = fakeGh({
       polls: [{ rollup: [check("lint", "SUCCESS", 1, 1)] }],
       logs: { 1: mergeLog(HEAD, MAIN) },
-      files: [".codecast/line.toml"],
+      files: [".swarm/line.toml"],
     });
     expect((await station(gh)).result).toMatchObject({
       green: true,

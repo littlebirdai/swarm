@@ -1,13 +1,13 @@
 /**
  * Viewport arguments and multi-viewport capture.
  *
- * `cast browser viewport <size>` and `cast browser shot --viewports a,b` accept
+ * `swarm browser viewport <size>` and `swarm browser shot --viewports a,b` accept
  * the same vocabulary — a preset name from DEVICES or an explicit WxH — so the
  * parsing lives here once, next to the capture loop that guarantees the tab is
  * put back the way it was found.
  *
  * The capture loop is written against `ViewportCapture`, a five-method
- * capability, not against a CDP connection: `cast browser` runs on more than
+ * capability, not against a CDP connection: `swarm browser` runs on more than
  * one engine (the built-in CDP driver, agent-browser), and the comparison row
  * has to come out identical on each. Every engine supplies one adapter —
  * `pageViewportCapture` is the built-in driver's — and the shot command never

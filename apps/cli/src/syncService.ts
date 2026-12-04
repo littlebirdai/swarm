@@ -378,7 +378,7 @@ export class SyncService {
   private client: ConvexHttpClient;
   // Lazy: ConvexClient opens its websocket at construction and reconnects
   // forever. The daemon opens it twice in spirit — once at the start of boot
-  // so `cast status` can track the socket during the tmux warm restart, and
+  // so `swarm status` can track the socket during the tmux warm restart, and
   // once for the live query subscriptions — both go through this getter.
   // Creating it in the constructor leaked an immortal ws://…:0 reconnect
   // loop from every SyncService a TEST constructs.
@@ -1283,7 +1283,7 @@ export class SyncService {
    * Assistant messages only: user-message text carries the tmux-injected
    * `/codecast/images/<id>.png` paths that echo reconciliation parses
    * (messages.ts injectedImageStorageIds) — rewriting those would break it.
-   * Uploads dedup through the persistent image cache (~/.codecast), and a
+   * Uploads dedup through the persistent image cache (~/.swarm), and a
    * since-deleted temp file falls back to the last URL uploaded for its path,
    * so re-syncs are stable across daemon restarts.
    */
@@ -2112,7 +2112,7 @@ export class SyncService {
   // Throws on failure — callers must handle it. This is the one write that
   // keeps a conversation answering to its live session uuid; a bare catch here
   // silently stranded conversations on their spawn-time stub id, so every
-  // session-bound `cast` write from the agent failed "Conversation not found"
+  // session-bound `swarm` write from the agent failed "Conversation not found"
   // while message sync (keyed by conversation _id) looked perfectly healthy.
   async updateSessionId(
     conversationId: string,
@@ -2620,7 +2620,7 @@ export class SyncService {
   }
 
   // `origin: "scheduler"` marks a machine-initiated injection (task scheduler):
-  // the server then leaves a HIDDEN stash (`cast stash --hide`) in place so a
+  // the server then leaves a HIDDEN stash (`swarm stash --hide`) in place so a
   // looping session keeps working out of the user's active queue; a plain
   // stash pops back into the inbox on the wake. Human/agent sends omit it.
   // A `clientId` makes a retried send land once.
@@ -2734,7 +2734,7 @@ export class SyncService {
   }
 
   /**
-   * A `cast cloud start` child for a cloud park failed. Reported through the
+   * A `swarm cloud start` child for a cloud park failed. Reported through the
    * park's own token so a failure from a park that is already over cannot show
    * on the card, and stamped on the row so the heartbeat re-issue leaves it
    * alone until a human picks the host again (convex cloud.reportPlacementFailure).
@@ -3143,7 +3143,7 @@ export class SyncService {
     });
   }
 
-  /** `cast trigger add --as`: the definition a spawned run launches as. */
+  /** `swarm trigger add --as`: the definition a spawned run launches as. */
   async resolveAgentDefinition(name: string): Promise<any | null> {
     if (!this.apiToken) return null;
     try {

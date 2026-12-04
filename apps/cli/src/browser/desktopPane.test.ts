@@ -2,7 +2,7 @@
  * The desktop pane as a browser target: the registry the app writes, which
  * pane a session may drive, what happens when the human closes it, and the
  * engine binding that follows it. File-backed, so each test runs against its
- * own CODECAST_DIR (like bridge/real.test.ts).
+ * own SWARM_DIR (like bridge/real.test.ts).
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -54,12 +54,12 @@ let dir: string;
 let prevEnv: string | undefined;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-pane-test-"));
-  prevEnv = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  prevEnv = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
 });
 afterEach(() => {
-  if (prevEnv === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prevEnv;
+  if (prevEnv === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prevEnv;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -145,7 +145,7 @@ describe("the registry the app writes", () => {
     expect(
       paneOwnerIds(null, {
         CLAUDE_CODE_SESSION_ID: "abc",
-        CAST_SESSION_ID: "abc",
+        SWARM_SESSION_ID: "abc",
       }),
     ).toEqual(["abc"]);
     expect(paneOwnerIds(OWNER, { CODEX_SESSION_ID: "xyz" })).toEqual([
@@ -260,7 +260,7 @@ describe("resolveDesktopPane", () => {
     );
     expect(err).toBeInstanceOf(DesktopPaneUnavailable);
     expect(err.reason).toBe("no-pane");
-    expect(err.message).toContain("cast browser pane <url>");
+    expect(err.message).toContain("swarm browser pane <url>");
     expect(err.message).toContain("never opens a pane itself");
     expect(rememberedDesktopPane(OWNER)).toBeNull();
   });

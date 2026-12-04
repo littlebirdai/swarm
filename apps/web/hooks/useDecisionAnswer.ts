@@ -147,7 +147,7 @@ export function useDecisionAnswer(item: QueueItem | null) {
     [item, canAnswerFreeText, field, card, answerDecision],
   );
 
-  // "I am not going to answer this." A `cast decide` row resolves as dismissed
+  // "I am not going to answer this." A `swarm decide` row resolves as dismissed
   // (the agent is not told); a poll/permission card is marked resolved in the
   // store — it leaves the queue AND the rail's QUESTIONS section together, and
   // returns only if the agent speaks again (the session itself keeps waiting).

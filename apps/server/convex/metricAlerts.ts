@@ -127,7 +127,7 @@ export async function deliverWatchAlert(
       text,
       `Watch: ${link}${group ? ` · issue ${group.short_id}` : ""}`,
       e.kind === "crossed"
-        ? `Read it with \`cast metrics show ${watch.short_id}\`${group ? ` and \`cast events show ${group.short_id}\`` : ""}.`
+        ? `Read it with \`swarm metrics show ${watch.short_id}\`${group ? ` and \`swarm events show ${group.short_id}\`` : ""}.`
         : null,
     ]
       .filter(Boolean)
@@ -267,7 +267,7 @@ async function startFix(
   const prompt = [
     `Investigate and fix metric watch ${watch.short_id} (${watch.name}), which crossed its line: ${watch.direction} ${watch.threshold}${watch.unit ? ` ${watch.unit}` : ""}.`,
     "",
-    `Read it with \`cast metrics show ${watch.short_id}\` and the issue with \`cast events show ${group.short_id}\`${task?.short_id ? `; the problem task is ${task.short_id}` : ""}.`,
+    `Read it with \`swarm metrics show ${watch.short_id}\` and the issue with \`swarm events show ${group.short_id}\`${task?.short_id ? `; the problem task is ${task.short_id}` : ""}.`,
     "Find what moved it (recent deploys and changes in this project), reproduce the cause with a failing test where it is code, fix it, and show the test passing.",
   ].join("\n");
   const { conversationId, shortId } = await spawnSessionCore(ctx, by, {

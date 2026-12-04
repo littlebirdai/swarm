@@ -268,7 +268,7 @@ describe("orgProposals.decide", () => {
         kind: "routine",
         handle: "growth",
         title: "Weekly review",
-        prompt: "Run cast org review",
+        prompt: "Run swarm org review",
         every: "7d",
       }),
       change({
@@ -343,7 +343,7 @@ describe("orgProposals.decide", () => {
       originating_conversation_id: S_GROWTH,
       schedule_type: "recurring",
       interval_ms: 7 * 86_400_000,
-      prompt: "Run cast org review",
+      prompt: "Run swarm org review",
       status: "scheduled",
       user_id: ME,
     });
@@ -1460,7 +1460,7 @@ describe("orgProposals.acceptAll seats a role through its adopt, never beside it
       kind: "routine",
       handle: "head-of-people",
       title: "Company review",
-      prompt: "Run cast org review",
+      prompt: "Run swarm org review",
       every: "7d",
     }),
     change({
@@ -2603,7 +2603,7 @@ describe("orgProposals.say", () => {
       "",
       "growth is dead, drop it",
       "",
-      "(Reply here; the org page shows this thread beside op-1. To change the proposal run `cast org revise op-1 --remove <n>`, `--amend <n> --edits '{...}'` or `--add change.json`; to answer a question on a change so its card shows it, `--answer <n> --text \"...\"`. Applying stays the person's.)",
+      "(Reply here; the org page shows this thread beside op-1. To change the proposal run `swarm org revise op-1 --remove <n>`, `--amend <n> --edits '{...}'` or `--add change.json`; to answer a question on a change so its card shows it, `--answer <n> --text \"...\"`. Applying stays the person's.)",
       "</proposal-message>",
     ]);
     // No change named: the header names the proposal.

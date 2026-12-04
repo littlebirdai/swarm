@@ -28,7 +28,7 @@ function checkout() {
   // A published flow as this machine keeps it: outside the checkout, its station file beside it.
   const lib = path.join(top, "..", `${path.basename(top)}-lib`);
   fs.mkdirSync(path.join(lib, "spine"), { recursive: true });
-  fs.writeFileSync(path.join(lib, "spine.cast"), BACKBONE);
+  fs.writeFileSync(path.join(lib, "spine.swarm"), BACKBONE);
   fs.writeFileSync(
     path.join(lib, "spine", "investigate.md"),
     "Find the cause.",
@@ -36,7 +36,7 @@ function checkout() {
   return {
     top,
     pool: [
-      { slug: "spine", file: path.join(lib, "spine.cast") },
+      { slug: "spine", file: path.join(lib, "spine.swarm") },
       { slug: "check", file: null },
     ],
   };
@@ -49,7 +49,7 @@ describe("a flow a session defines", () => {
     expect(graphSlug(`{ a -> b }`)).toBeNull();
     expect(
       namedFlows(
-        `digraph x { graph [extends="spine"] a [flow=check] b [flow="./local.cast"] }`,
+        `digraph x { graph [extends="spine"] a [flow=check] b [flow="./local.swarm"] }`,
       ),
     ).toEqual(["spine", "check"]);
   });
@@ -63,7 +63,7 @@ describe("a flow a session defines", () => {
       pool,
     );
     expect(kept.file).toBe(
-      path.join(top, SESSION_FLOWS_DIR, "flaky", "flaky.cast"),
+      path.join(top, SESSION_FLOWS_DIR, "flaky", "flaky.swarm"),
     );
     expect(kept.source).toContain(`draft="jx7abcd"`);
     expect(

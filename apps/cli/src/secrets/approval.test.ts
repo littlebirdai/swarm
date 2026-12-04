@@ -19,7 +19,7 @@ describe("approvalLines", () => {
     );
     expect(hint).toContain('Add --why "…"');
     expect(next).toContain(
-      `cast state --status dormant "Waiting on sd-1, sd-2 to use a, b"`,
+      `swarm state --status dormant "Waiting on sd-1, sd-2 to use a, b"`,
     );
   });
 

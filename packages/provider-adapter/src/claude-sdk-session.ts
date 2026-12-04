@@ -100,8 +100,8 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   delete env.CLAUDE_CODE_SESSION_ID;
   env.CLAUDE_CODE_ENTRYPOINT = "sdk-ts";
   env.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE = "1";
-  env.CODECAST_CONVERSATION_ID = spec.session;
-  env.CODECAST_RUN_ID = options.approvalRunId ?? `fenced:${spec.run}`;
+  env.SWARM_CONVERSATION_ID = spec.session;
+  env.SWARM_RUN_ID = options.approvalRunId ?? `fenced:${spec.run}`;
   const appendSystemPrompt = [
     options.claudeProjectInstructions,
     settings.appendSystemPrompt,

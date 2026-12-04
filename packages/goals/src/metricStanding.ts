@@ -165,7 +165,7 @@ type Pt = { at: number; value: number };
 
 /**
  * The definition a watch's values are read under: a version (a reader's, or
- * one a person declared with `cast metrics redefine`) and the time it began.
+ * one a person declared with `swarm metrics redefine`) and the time it began.
  */
 export type MetricDefinition = { version?: string; since?: number };
 /**
@@ -186,7 +186,7 @@ export const definitionOf = (w: {
   version_since?: number;
 }): MetricDefinition => ({ version: w.version, since: w.version_since });
 
-/** A value a person removed (cast metrics points rm) stays removed: a reader re-sending it or a backfill re-reading it does not bring it back. */
+/** A value a person removed (swarm metrics points rm) stays removed: a reader re-sending it or a backfill re-reading it does not bring it back. */
 export const notRemoved =
   (removals: ReadonlyArray<{ at: number; to?: number }> | undefined) =>
   (p: { at: number }): boolean =>

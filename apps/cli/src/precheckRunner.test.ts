@@ -37,7 +37,7 @@ describe("runTriggerPrecheck", () => {
     "a gate finds the CLIs an agent would, even under launchd's bare PATH",
     withCwd(async (cwd) => {
       // The daemon under launchd has PATH=/usr/bin:/bin:/usr/sbin:/sbin. A gate
-      // that names bun, rg or cast must still resolve them from the user's
+      // that names bun, rg or swarm must still resolve them from the user's
       // install directories, or it exits 127 on every firing and the trigger
       // is dead without saying so.
       const home = join(cwd, "home");

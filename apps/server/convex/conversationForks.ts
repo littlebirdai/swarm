@@ -170,7 +170,7 @@ export const forkFromMessage = mutation({
     message_uuid: v.optional(v.string()),
     api_token: v.optional(v.string()),
     session_id: v.optional(v.string()),
-    // The branch's seed prompt (cast fork "<direction>"). It titles the new
+    // The branch's seed prompt (swarm fork "<direction>"). It titles the new
     // row (sibling branches otherwise all read "Fork: <parent title>") and is
     // queued to the branch as the human's own next turn: raw text, no sender,
     // stamped with a fork-seed client_id so the web can mark it (see
@@ -190,7 +190,7 @@ export const forkFromMessage = mutation({
         v.literal("antigravity"),
       ),
     ),
-    // `cast fork --cloud`: the branch runs on the cloud host, in a worktree the
+    // `swarm fork --cloud`: the branch runs on the cloud host, in a worktree the
     // CLI already acquired there. Routing goes to that device, the row and the
     // daemon args carry the worktree as project path, and the JSONL-copy fast
     // path is off (the parent's transcript is not on that machine — the

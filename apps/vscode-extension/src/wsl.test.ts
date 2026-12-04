@@ -19,7 +19,7 @@ test("a \\\\wsl.localhost path maps to the distro's own path and names the distr
   });
 });
 
-test("cast runs in the file's distro and folder, with path arguments translated and line suffixes kept", () => {
+test("swarm runs in the file's distro and folder, with path arguments translated and line suffixes kept", () => {
   expect(
     wslCastArgs(
       ["blame", "\\\\wsl.localhost\\Ubuntu\\home\\me\\proj\\a.ts:12", "--open"],
@@ -34,7 +34,7 @@ test("cast runs in the file's distro and folder, with path arguments translated 
     "sh",
     "-lc",
     'exec cast "$@"',
-    "cast",
+    "swarm",
     "blame",
     "/home/me/proj/a.ts:12",
     "--open",
@@ -48,7 +48,7 @@ test("cast runs in the file's distro and folder, with path arguments translated 
     "sh",
     "-lc",
     'exec cast "$@"',
-    "cast",
+    "swarm",
     "blame",
     "--line-porcelain",
     "--",

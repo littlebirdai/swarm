@@ -1,7 +1,7 @@
 /**
  * Pairing Chrome profiles with the bridge host, one key per profile.
  *
- * `cast browser extension setup` mints a short one-time code (8 Crockford
+ * `swarm browser extension setup` mints a short one-time code (8 Crockford
  * base32 characters, 40 bits): it works once, expires in 10 minutes, and five
  * wrong attempts in a row throw every pending code away. Only a slow hash of
  * each code is kept (PBKDF2, `codes` below). The extension exchanges the code

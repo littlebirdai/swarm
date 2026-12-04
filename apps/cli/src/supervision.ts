@@ -32,12 +32,12 @@ export const WATCHDOG_LOG_FILENAME = "watchdog-shell.log";
 
 // sysexits' EX_CONFIG. The daemon exits with it when the thing that stopped it
 // is a configuration fact no restart can change (no HOME, an unusable
-// ~/.codecast) — as opposed to a crash, where restarting is exactly right.
+// ~/.swarm) — as opposed to a crash, where restarting is exactly right.
 // A supervisor only sees "the process is gone", so the daemon also leaves the
 // reason in daemonMarkers' exit stamp; both watchdog forms read that file and
 // stop reviving instead of relaunching into the same failure every minute.
 // launchd's KeepAlive cannot express "restart unless it exited 78", so the
-// watchdog is the layer that honours it; a `cast start` after the user fixes
+// watchdog is the layer that honours it; a `swarm start` after the user fixes
 // the config clears the stamp and supervision resumes.
 export const EXIT_DO_NOT_RESTART = 78;
 
@@ -53,7 +53,7 @@ export const DAEMON_EXIT_STAMP_FILE = "daemon-exit.json";
 // detects "the machine just slept" (see daemonTickStale).
 export const WATCHDOG_PASS_STAMP_FILENAME = "watchdog.pass";
 
-// Both LaunchAgents must run through /bin/sh + a script in ~/.codecast, never point
+// Both LaunchAgents must run through /bin/sh + a script in ~/.swarm, never point
 // at the codecast binary directly. macOS Background Task Management identifies a
 // login item by its executable's code-signing identity; our binary is ad-hoc signed
 // (bun --compile), so its identity is its content hash — and every self-update that
@@ -84,7 +84,7 @@ export function buildDaemonLauncherScript(opts: {
   loginPathFile?: string;
 }): string {
   const loginPath = opts.loginPathFile
-    ? `# The login shell's PATH from \`cast start\` (loginShellPath.ts), ahead of
+    ? `# The login shell's PATH from \`swarm start\` (loginShellPath.ts), ahead of
 # launchd's bare one, so agents find Homebrew, nvm and mise binaries.
 LOGIN_PATH_FILE=${shellEscapeForSh(opts.loginPathFile)}
 if [ -r "$LOGIN_PATH_FILE" ]; then
@@ -134,7 +134,7 @@ rotate_log() {
 }
 rotate_logs() {
   for f in launchd.err.log launchd.out.log daemon.log; do
-    rotate_log "\${HOME}/.codecast/\$f"
+    rotate_log "\${HOME}/.swarm/\$f"
   done
 }`;
 
@@ -317,7 +317,7 @@ export function buildDaemonPlistXml(opts: {
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>sh.codecast.daemon</string>
+  <string>ai.littlebird.swarm.daemon</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
@@ -351,7 +351,7 @@ export function buildWatchdogPlistXml(opts: {
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>sh.codecast.watchdog</string>
+  <string>ai.littlebird.swarm.watchdog</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
@@ -467,8 +467,8 @@ export function buildWatchdogShellScript(opts: {
 # A watchdog bootstrapped from inside a Claude Code session would hand that
 # session's markers to every daemon it revives (agentEnv.ts).
 ${AGENT_ENV_UNSET_SH}
-LOGFILE="\${HOME}/.codecast/${WATCHDOG_LOG_FILENAME}"
-HEARTBEAT="\${HOME}/.codecast/${WATCHDOG_HEARTBEAT_FILENAME}"
+LOGFILE="\${HOME}/.swarm/${WATCHDOG_LOG_FILENAME}"
+HEARTBEAT="\${HOME}/.swarm/${WATCHDOG_HEARTBEAT_FILENAME}"
 log() { printf '[%s] %s\\n' "\$(date '+%Y-%m-%d %H:%M:%S')" "\$1" >> "\$LOGFILE"; }
 
 # Resident KeepAlive supervisor loop (see supervision.ts header for why this is not
@@ -492,8 +492,8 @@ check_once() {
   rotate_logs
 
   LAUNCHD_UID="gui/\$(id -u)"
-  DAEMON_LABEL="sh.codecast.daemon"
-  DAEMON_PLIST="\${HOME}/Library/LaunchAgents/sh.codecast.daemon.plist"
+  DAEMON_LABEL="ai.littlebird.swarm.daemon"
+  DAEMON_PLIST="\${HOME}/Library/LaunchAgents/ai.littlebird.swarm.daemon.plist"
   PRINT="\$(launchctl print "\$LAUNCHD_UID/\$DAEMON_LABEL" 2>/dev/null)"
   LOADED=0
   RUNNING=0
@@ -507,9 +507,9 @@ check_once() {
   # daemon rewrites every ~30s, and force a restart when it goes stale.
   STALE=0
   ARMED=0
-  WEDGED_FILE="\${HOME}/.codecast/${WATCHDOG_WEDGED_STAMP_FILENAME}"
-  MARKER_FILE="\${HOME}/.codecast/daemon-hang.json"
-  STATE_FILE="\${HOME}/.codecast/daemon.state"
+  WEDGED_FILE="\${HOME}/.swarm/${WATCHDOG_WEDGED_STAMP_FILENAME}"
+  MARKER_FILE="\${HOME}/.swarm/daemon-hang.json"
+  STATE_FILE="\${HOME}/.swarm/daemon.state"
   if [ "\$RUNNING" -eq 1 ] && [ -f "\$STATE_FILE" ]; then
     TICK=\$(sed -n 's/.*"lastHeartbeatTick"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p' "\$STATE_FILE")
     [ -z "\$TICK" ] && TICK=\$(sed -n 's/.*"lastWatchdogCheck"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p' "\$STATE_FILE")
@@ -522,7 +522,7 @@ check_once() {
         if [ "\$LOOP_GAP" -ge 0 ] && [ "\$LOOP_GAP" -lt ${WATCHDOG_AWAKE_GAP_MS} ]; then
           # GNU stat takes -c, BSD stat takes -f; -f on GNU is file system mode and
           # prints several lines, so accept digits only or the age arithmetic aborts the shell.
-          LOG_MTIME=\$(stat -c %Y "\${HOME}/.codecast/daemon.log" 2>/dev/null || stat -f %m "\${HOME}/.codecast/daemon.log" 2>/dev/null || echo 0)
+          LOG_MTIME=\$(stat -c %Y "\${HOME}/.swarm/daemon.log" 2>/dev/null || stat -f %m "\${HOME}/.swarm/daemon.log" 2>/dev/null || echo 0)
           case "\$LOG_MTIME" in ''|*[!0-9]*) LOG_MTIME=0;; esac
           LOG_AGE=\$(( NOW_MS - LOG_MTIME * 1000 ))
           if [ "\$AGE" -le ${DAEMON_HEARTBEAT_BUSY_GRACE_MS} ] && [ "\$LOG_MTIME" -gt 0 ] && [ "\$LOG_AGE" -le ${DAEMON_HEARTBEAT_STALE_MS} ]; then
@@ -531,7 +531,7 @@ check_once() {
             # Wedged on this pass. The kill needs the PREVIOUS pass to have seen
             # the same daemon with the same unmoved tick, and the hang marker to
             # show no self recovery since (watchdogKillVerdict in supervision.ts).
-            DAEMON_PID=\$(tr -cd '0-9' < "\${HOME}/.codecast/daemon.pid" 2>/dev/null)
+            DAEMON_PID=\$(tr -cd '0-9' < "\${HOME}/.swarm/daemon.pid" 2>/dev/null)
             DAEMON_PID=\${DAEMON_PID:-0}
             ARMED_PID=\$(sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p' "\$WEDGED_FILE" 2>/dev/null)
             ARMED_TICK=\$(sed -n 's/.*"tick"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p' "\$WEDGED_FILE" 2>/dev/null)
@@ -577,18 +577,18 @@ check_once() {
   [ "\$RUNNING" -eq 1 ] && [ "\$STALE" -eq 0 ] && return 0
 
   # The daemon can declare its own exit terminal (EXIT_DO_NOT_RESTART): no HOME,
-  # an unusable ~/.codecast — facts a restart cannot change. Reviving it every
+  # an unusable ~/.swarm — facts a restart cannot change. Reviving it every
   # minute just reruns the same failure and buries the reason in the log. The
   # stamp is cleared by the next daemon that boots past the config gate, so
-  # \`cast start\` after the fix re-arms this loop.
-  EXIT_STAMP="\${HOME}/.codecast/${DAEMON_EXIT_STAMP_FILE}"
+  # \`swarm start\` after the fix re-arms this loop.
+  EXIT_STAMP="\${HOME}/.swarm/${DAEMON_EXIT_STAMP_FILE}"
   if [ -f "\$EXIT_STAMP" ] && grep -q '"code"[[:space:]]*:[[:space:]]*${EXIT_DO_NOT_RESTART}' "\$EXIT_STAMP" 2>/dev/null; then
     REASON=\$(sed -n 's/.*"reason"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' "\$EXIT_STAMP")
-    log "Daemon exited ${EXIT_DO_NOT_RESTART} (do not restart): \${REASON:-config error} - fix it and run 'cast start'"
+    log "Daemon exited ${EXIT_DO_NOT_RESTART} (do not restart): \${REASON:-config error} - fix it and run 'swarm start'"
     return 0
   fi
 
-  # Not healthy. A cast stop / upgrade / login race can leave the job booted-out
+  # Not healthy. A swarm stop / upgrade / login race can leave the job booted-out
   # (removed from launchd entirely), in which case kickstart alone fails forever
   # because there is no target. Re-register it from the plist first, then force a
   # fresh start.
@@ -597,7 +597,7 @@ check_once() {
       log "daemon launchd job not loaded - bootstrapping from plist"
       launchctl bootstrap "\$LAUNCHD_UID" "\$DAEMON_PLIST" >>"\$LOGFILE" 2>&1 || log "bootstrap failed"
     else
-      log "daemon plist missing at \$DAEMON_PLIST - run 'cast setup' to restore supervision"
+      log "daemon plist missing at \$DAEMON_PLIST - run 'swarm setup' to restore supervision"
     fi
   fi
   [ "\$RUNNING" -eq 0 ] && log "watchdog reviving daemon (loaded=\$LOADED stale=\$STALE)"
@@ -619,8 +619,8 @@ done
 # A watchdog bootstrapped from inside a Claude Code session would hand that
 # session's markers to every daemon it revives (agentEnv.ts).
 ${AGENT_ENV_UNSET_SH}
-LOGFILE="\${HOME}/.codecast/${WATCHDOG_LOG_FILENAME}"
-HEARTBEAT="\${HOME}/.codecast/${WATCHDOG_HEARTBEAT_FILENAME}"
+LOGFILE="\${HOME}/.swarm/${WATCHDOG_LOG_FILENAME}"
+HEARTBEAT="\${HOME}/.swarm/${WATCHDOG_HEARTBEAT_FILENAME}"
 log() { printf '[%s] %s\\n' "\$(date '+%Y-%m-%d %H:%M:%S')" "\$1" >> "\$LOGFILE"; }
 WATCHDOG_INTERVAL=${WATCHDOG_INTERVAL_SECONDS}
 PASS_TIMEOUT=${WATCHDOG_PASS_TIMEOUT_SECONDS}
@@ -718,7 +718,7 @@ run_check() {
   # Never roll back: a replayed older manifest is refused before any download.
   not_older_than "\$VERSION" "\$FLOOR_VERSION" || { rm -rf "\$WORK"; log "Refusing v\$VERSION: older than the installed v\$FLOOR_VERSION"; return 1; }
 
-  LAST_DL_FILE="\${HOME}/.codecast/last_download_version"
+  LAST_DL_FILE="\${HOME}/.swarm/last_download_version"
   LAST_DL="\$(cat "\$LAST_DL_FILE" 2>/dev/null || true)"
   if [ "\$VERSION" = "\$LAST_DL" ]; then
     rm -rf "\$WORK"

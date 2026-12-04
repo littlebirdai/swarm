@@ -5,7 +5,7 @@
 // A Codex "account" is ONE artifact: ~/.codex/auth.json (auth mode + OAuth
 // access/refresh/id tokens + account_id). Codex itself stores it as a plain
 // 0600 file, so profiles live where the client's own secret lives: a snapshot
-// dir per profile (~/.codecast/codex-accounts/<name>/auth.json). That dir
+// dir per profile (~/.swarm/codex-accounts/<name>/auth.json). That dir
 // doubles as a probe target — `codex app-server` honors CODEX_HOME, so
 // `account/rateLimits/read` against a snapshot dir returns THAT account's
 // limits without touching the live login (verified empirically, jx77vhq).

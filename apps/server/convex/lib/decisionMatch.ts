@@ -1,4 +1,4 @@
-// Which recorded decisions bear on a change (`cast decisions --touching`).
+// Which recorded decisions bear on a change (`swarm decisions --touching`).
 // A decision touches a diff when it governs a path the diff changes, or when
 // it came from a session that wrote the lines the diff changes. Pure, so the
 // matching is tested without a database.

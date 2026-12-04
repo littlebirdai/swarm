@@ -20,7 +20,7 @@ const WS_PATH = "/term/ws";
 // CORS, so this server-side check is the only thing standing between an
 // arbitrary web page and a shell on the user's machine. Keep it tight.
 const ALLOWED_ORIGIN =
-  /^https:\/\/(local\.(\d+\.)?)?codecast\.sh$|^https?:\/\/localhost:\d+$|^https?:\/\/127\.0\.0\.1:\d+$/;
+  /^https:\/\/(local\.(\d+\.)?)?swarm\.littlebird\.ai$|^https?:\/\/localhost:\d+$|^https?:\/\/127\.0\.0\.1:\d+$/;
 
 export interface TerminalServerOptions {
   token: string;
@@ -29,7 +29,7 @@ export interface TerminalServerOptions {
   allowOrigin?: (origin: string) => boolean;
   /**
    * Raw input bytes on their way into an ATTACHED agent pane, before tmux gets
-   * them. This is one of the few places cast sees what the human typed, which
+   * them. This is one of the few places swarm sees what the human typed, which
    * is what lets the daemon know about a Ctrl+C or an answered question without
    * waiting for the transcript (see keystrokeInference.ts). Attach only, and
    * never for a read-only attach, which delivers nothing. The target may still
@@ -213,7 +213,7 @@ export function tokenMatches(
 
 /** The whole auth envelope for one loopback HTTP request: an allowed origin AND
  *  the bearer token the daemon keeps on disk (loopbackIdentity.ts, rotated with
- *  `cast daemon rotate-token`). Every feature mounted on this server (terminal,
+ *  `swarm daemon rotate-token`). Every feature mounted on this server (terminal,
  *  vault) goes through this one check — a route that authenticated differently
  *  would be the hole in a server that can read the user's disk. */
 export function authorizeLocalRequest(

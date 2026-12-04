@@ -11,8 +11,8 @@ import {
 const root = path.join(import.meta.dir, "..");
 const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
 const profile = parseLineProfileText(
-  read(".codecast/line.toml"),
-  ".codecast/line.toml",
+  read(".swarm/line.toml"),
+  ".swarm/line.toml",
 ).values;
 
 type Filed = { source: string; kind: string; fingerprint: string };
@@ -36,7 +36,7 @@ const producers: Record<string, () => Filed[]> = {
     });
   },
   lessons: () => {
-    const skill = read("apps/cli/skills/cast-lessons/SKILL.md");
+    const skill = read("apps/cli/skills/swarm-lessons/SKILL.md");
     const source = skill.match(/--source (\S+)/)?.[1] ?? "";
     const kind = skill.match(/--kind (\S+)/)?.[1] ?? "";
     expect(skill).toMatch(/--fingerprint lesson:<rule-slug>/);
@@ -101,7 +101,7 @@ describe("codecast's declared finders", () => {
     expect("evals:title:lengths").toMatch(p);
     expect("evals:title").not.toMatch(p);
     const lessons = fingerprintPattern(
-      "lesson:<task>:<note hash> (a card's note), lesson:<rule slug> (cast-lessons)",
+      "lesson:<task>:<note hash> (a card's note), lesson:<rule slug> (swarm-lessons)",
     );
     expect("lesson:ct-7:0a1b2c3d").toMatch(lessons);
     expect("lesson:PR-code-4").toMatch(lessons);

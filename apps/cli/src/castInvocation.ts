@@ -4,8 +4,8 @@
  * Three ways the running process can have been started, and each needs a
  * different argv:
  *   - from source  (`bun .../daemon.ts`, `bun .../main.ts`) -> bun + main.<ext>
- *   - compiled bin (`cast _daemon`, `cast computer …`)      -> the cast binary
- *   - off PATH     (anything else)                          -> `cast`
+ *   - compiled bin (`swarm _daemon`, `swarm computer …`)      -> the swarm binary
+ *   - off PATH     (anything else)                          -> `swarm`
  *
  * Returned as argv parts so callers spawn without shell-quoting hazards; the
  * disclaim prefix joins them itself.
@@ -14,7 +14,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-export const COPY_GROUP_LEADER_ENV = "CAST_COPY_GROUP_LEADER";
+export const COPY_GROUP_LEADER_ENV = "SWARM_COPY_GROUP_LEADER";
 
 /**
  * The entry that sits beside THIS module, which is where it actually is:
@@ -46,5 +46,5 @@ export function resolveCastInvocation(): { cmd: string; prefixArgs: string[] } {
     return { cmd: process.argv[0], prefixArgs: [entry] };
   }
   if (!argv1.includes("/")) return { cmd: process.execPath, prefixArgs: [] };
-  return { cmd: "cast", prefixArgs: [] };
+  return { cmd: "swarm", prefixArgs: [] };
 }

@@ -5,7 +5,7 @@
 // as current — and a state that has gone STALE reads as absent everywhere: a
 // pinned line the thread has long run past is worse than no line, so it is
 // hidden rather than shown dimmed. It comes back the moment the agent rewrites
-// it (`cast state` resets the counters); the CLI still prints it to the agent.
+// it (`swarm state` resets the counters); the CLI still prints it to the agent.
 
 import {
   threadStateFreshness,

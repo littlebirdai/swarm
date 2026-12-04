@@ -1,7 +1,7 @@
 /**
  * The human's own Chrome as a process: is it running, start it when it is
  * not, and hand it a URL. Everything here addresses the instance on the
- * default profile, the one the cast extension lives in.
+ * default profile, the one the swarm extension lives in.
  *
  * A launch opens Chrome's normal window. A windowless launch
  * (`--no-startup-window`) was tried first and looked right on a throwaway
@@ -110,7 +110,7 @@ function spawnChrome(args: string[]): boolean {
 }
 
 /**
- * When any cast process on this machine last launched Chrome or woke the
+ * When any swarm process on this machine last launched Chrome or woke the
  * extension. Every session's verbs walk the same ladder, so without this a
  * dead worker meant one launch or one wake per session per command. A claim
  * is read, checked and written under the CLI's cross-process file lock
@@ -128,7 +128,7 @@ async function claim(
   // holder that died is reclaimed by its dead pid, so a live one on a loaded
   // machine is never stolen from.
   const release = await acquireFileLock(stampPath() + ".lock", {
-    describe: "cast browser real chrome stamp",
+    describe: "swarm browser real chrome stamp",
   });
   try {
     let current: Record<string, unknown> = {};
@@ -137,7 +137,7 @@ async function claim(
     } catch {}
     // Test seam: widens the read-to-write window so the concurrent regression
     // (realChrome.test.ts) fails for certain without the lock.
-    const widen = Number(process.env.CAST_REAL_CHROME_CLAIM_DELAY_MS) || 0;
+    const widen = Number(process.env.SWARM_REAL_CHROME_CLAIM_DELAY_MS) || 0;
     if (widen) await sleep(widen);
     const next = decide(current);
     if (!next) return false;
@@ -373,7 +373,7 @@ export function installChromeLauncher(
 # Opens Google Chrome with the switches that keep background tabs and the
 # Codecast extension's worker at normal priority and drop the debugging
 # bar (see codecast: apps/browser-extension/README.md). Made by
-# \`cast browser chrome launcher\`.
+# \`swarm browser chrome launcher\`.
 # The human's Chrome, when it runs, is brought forward rather than given a new
 # window; a managed Chrome (it passes --user-data-dir) is never it.
 for pid in $(pgrep -x "Google Chrome"); do
@@ -393,7 +393,7 @@ exec /usr/bin/open -n -a "Google Chrome" --args ${REAL_CHROME_LAUNCH_ARGS.join("
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>${CHROME_LAUNCHER_NAME}</string>
   <key>CFBundleDisplayName</key><string>${CHROME_LAUNCHER_NAME}</string>
-  <key>CFBundleIdentifier</key><string>sh.codecast.chrome-launcher</string>
+  <key>CFBundleIdentifier</key><string>ai.littlebird.swarm.chrome-launcher</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>

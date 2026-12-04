@@ -14,15 +14,15 @@ export const COMPANY_REVIEW_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 
 // The routine's prompt (org-staffing.md S26): reviewing the structure is one
 // of the Head of People's jobs, run in its own thread
-// whose brief is `cast org review` (it prints the review prompt with what it
+// whose brief is `swarm org review` (it prints the review prompt with what it
 // needs to act), and the Head of People brings the answer to the person.
 export const COMPANY_REVIEW_PROMPT =
-  "Company review. Run `cast org review` and do the review it describes, here in your own thread: open the conversation with the person you report to, each proposal's short id alone on its line, and carry it on from there.";
+  "Company review. Run `swarm org review` and do the review it describes, here in your own thread: open the conversation with the person you report to, each proposal's short id alone on its line, and carry it on from there.";
 
 // A role wakes on a schedule through one ordinary recurring trigger on its
 // standing session: daily for a role, the weekly company review for the Head
 // of People. The prompt is short and stays at principle level: the role knows
-// who it is from its first turn, and `cast brief` is its memory. The brief
+// who it is from its first turn, and `swarm brief` is its memory. The brief
 // only names what moved, so the check reads the moved work before it writes
 // a line about it (red list #20, ct-55713).
 
@@ -30,15 +30,15 @@ export const ROLE_CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 
 // The playbook and the wake (org-staffing.md S38), at principle level: the
 // shapes of the playbook's entries and the command that tunes the check are
-// printed by `cast brief`, so the prompt says only what the role is for here.
+// printed by `swarm brief`, so the prompt says only what the role is for here.
 export const ROLE_PLAYBOOK_LINES = [
   `Your brief is what your next run starts from. End the run by revising it: what this run taught you goes into your playbook, what is no longer true comes out, and it stays short enough to be worth reading every time.`,
   `A check costs a whole run, so yours should come as often as your area moves. When checks keep finding nothing, or find work that waited for one, change how yours runs, with the reason. A rhythm that still fits needs no mention.`,
 ];
 
 export const ROLE_CHECK_PROMPT = [
-  `Check your area. Run \`cast brief\`. It names what moved since you last looked, not where it stands: your own lines and a session's pinned state were written before the move. Read each session that moved (\`cast read <id>\`) and write your lines from what it says now.`,
-  `The brief lists the initiatives you own with their health as last said, and when. When what you read differs from that health, or it is older than a week, post the read (\`cast initiative update <in-N> --health on_track|at_risk|off_track "<what changed>"\`), so nobody plans against a stale word.`,
+  `Check your area. Run \`swarm brief\`. It names what moved since you last looked, not where it stands: your own lines and a session's pinned state were written before the move. Read each session that moved (\`swarm read <id>\`) and write your lines from what it says now.`,
+  `The brief lists the initiatives you own with their health as last said, and when. When what you read differs from that health, or it is older than a week, post the read (\`swarm initiative update <in-N> --health on_track|at_risk|off_track "<what changed>"\`), so nobody plans against a stale word.`,
   `Connect what you read. The sessions under you write what they find for you rather than to each other, so when one session's finding changes another's next step, send it to that session yourself, and only to the sessions it changes.`,
   `Act on what is yours to act on. Put in front of the person what needs them, with your recommendation; the rest belongs in your brief. When nothing needs doing, say so in one line.`,
   ...ROLE_PLAYBOOK_LINES,
@@ -69,8 +69,8 @@ export function roleRoutineFor(role: { handle: string; name: string }): {
 // about it, and it still reads whole on a run a person starts by hand.
 export const ROLE_NEEDS_INPUT_TITLE = "A session under you needs input";
 export const ROLE_NEEDS_INPUT_PROMPT = [
-  `A session that reports to you is waiting and cannot continue on its own. Read what it needs with \`cast read <its id>\`, and answer it with \`cast send\` when the answer is yours to give. When it posted a decision, read it with \`cast decide show <its id>\` and answer it if you hold the grant or it is the change card of a line run in your area, whose Ship, Revise or Drop is yours to give once the card's page and evidence show the fix is right. Otherwise hand it up to its people on the same card: \`cast decide recommend\` with the option you favour, or \`cast decide pass\` when you favour none, each with a \`--note\` of one or two plain sentences giving the person what you know that the card does not say. The card already carries the question and its context: never retell them, and name nothing by an id, a file or a rule number. A decision you leave alone reaches them after five minutes without your word.`,
-  `When something else needs a person, raise it with \`cast decide\` from your own thread. Your thread stays out of their inbox until it asks, so a question written there in prose reaches no one. \`cast brief\` lists every session waiting under you.`,
+  `A session that reports to you is waiting and cannot continue on its own. Read what it needs with \`swarm read <its id>\`, and answer it with \`swarm send\` when the answer is yours to give. When it posted a decision, read it with \`swarm decide show <its id>\` and answer it if you hold the grant or it is the change card of a line run in your area, whose Ship, Revise or Drop is yours to give once the card's page and evidence show the fix is right. Otherwise hand it up to its people on the same card: \`swarm decide recommend\` with the option you favour, or \`swarm decide pass\` when you favour none, each with a \`--note\` of one or two plain sentences giving the person what you know that the card does not say. The card already carries the question and its context: never retell them, and name nothing by an id, a file or a rule number. A decision you leave alone reaches them after five minutes without your word.`,
+  `When something else needs a person, raise it with \`swarm decide\` from your own thread. Your thread stays out of their inbox until it asks, so a question written there in prose reaches no one. \`swarm brief\` lists every session waiting under you.`,
 ].join("\n");
 
 // A role hears on the machine its standing session runs on. A machine that
@@ -109,8 +109,8 @@ export const ROLE_NEEDS_INPUT_SPEC: RoleEventSpec = {
 // about it; the person edits, pauses or cancels the trigger like any other.
 export const HEAD_AREA_CHANGE_TITLE = "An area needs your review";
 export const HEAD_AREA_CHANGE_PROMPT = [
-  `Something in the company changed and it lasted: the run names it. Read that area as it stands now (\`cast org health\`, the role's brief, its sessions) and decide whether the structure or the owner should change, or whether the role only needs telling.`,
-  `When a change is warranted, open it with the person you report to here in your thread as a small proposal, its short id alone on its line, with the evidence beside it. When the role can settle it itself, write to it (\`cast role wake @handle "<what changed and what you expect>"\`). When nothing is warranted, say so in one line and end the turn.`,
+  `Something in the company changed and it lasted: the run names it. Read that area as it stands now (\`swarm org health\`, the role's brief, its sessions) and decide whether the structure or the owner should change, or whether the role only needs telling.`,
+  `When a change is warranted, open it with the person you report to here in your thread as a small proposal, its short id alone on its line, with the evidence beside it. When the role can settle it itself, write to it (\`swarm role wake @handle "<what changed and what you expect>"\`). When nothing is warranted, say so in one line and end the turn.`,
 ].join("\n");
 export const HEAD_AREA_CHANGE_SPEC: RoleEventSpec = {
   event: ORG_AREA_CHANGE_EVENT,
@@ -126,9 +126,9 @@ export const HEAD_AREA_CHANGE_SPEC: RoleEventSpec = {
 export const HEAD_INBOX_TITLE = "Look at the inbox";
 export const HEAD_INBOX_EVERY_MS = 24 * 60 * 60 * 1000;
 export const headInboxPrecheck = (role: { team_id?: unknown }): string =>
-  `cast org loose --new --team ${role.team_id ? String(role.team_id) : "personal"}`;
+  `swarm org loose --new --team ${role.team_id ? String(role.team_id) : "personal"}`;
 export const HEAD_INBOX_PROMPT = [
-  `New sessions are loose in the inbox of the person you report to since you last looked. \`cast org loose\` lists the sessions nothing places yet, and how a filing is written.`,
+  `New sessions are loose in the inbox of the person you report to since you last looked. \`swarm org loose\` lists the sessions nothing places yet, and how a filing is written.`,
   `Keep that inbox the way your job asks: work an area's owner carries sits with that owner, and the person's own work stays with them. What you already have open for them is part of the same answer and yours to keep current: every filing still waiting is one you would make today, none is asked twice, and new filings join it rather than starting another. The person reads your reply at a glance, and a proposal's card already shows each filing and its reason, so when you post or revise one, the reply is that proposal's short id alone on its line, and when nothing should move it is one line saying so. The why is theirs to ask for.`,
 ].join("\n");
 
@@ -240,14 +240,14 @@ export async function findRoleRoutineInAnyStatus(
 // A role with people reporting to it sets the day's agenda with each of them:
 // one recurring trigger on its standing session, daily at the person's
 // morning, controllable on the role's page like its check. The run reads the
-// people's goals and sessions through `cast brief` and sends each person ONE
-// card they answer in a line (`cast decide --to`, a form with one text field).
+// people's goals and sessions through `swarm brief` and sends each person ONE
+// card they answer in a line (`swarm decide --to`, a form with one text field).
 export const ROLE_AGENDA_TITLE = "Morning agenda";
 export const ROLE_AGENDA_EVERY_MS = 24 * 60 * 60 * 1000;
 export const ROLE_AGENDA_HOUR_LOCAL = 9;
 export const ROLE_AGENDA_PROMPT = [
-  `Set the day's agenda with each person who reports to you. Run \`cast brief\`: for each of them it lists their goals and what moved in their sessions since yesterday.`,
-  `Send each person ONE card and nothing else: \`cast decide --to <their name or email> "Agenda for today" --form plan=text:"Your plan for today" --context -\`, where the context says, in plain words, how they progressed against each goal since yesterday and names up to three things for today, each one line, most important first. Their answer is a line; read it when it arrives and keep their goals in your brief current from it.`,
+  `Set the day's agenda with each person who reports to you. Run \`swarm brief\`: for each of them it lists their goals and what moved in their sessions since yesterday.`,
+  `Send each person ONE card and nothing else: \`swarm decide --to <their name or email> "Agenda for today" --form plan=text:"Your plan for today" --context -\`, where the context says, in plain words, how they progressed against each goal since yesterday and names up to three things for today, each one line, most important first. Their answer is a line; read it when it arrives and keep their goals in your brief current from it.`,
   `A person with no goals in your brief gets a card that asks for one goal instead of a plan. Nothing here goes to the person you report to.`,
 ].join("\n");
 
@@ -335,8 +335,8 @@ export function roleHandoffPrompt(
   return [
     `${why}. Your "Where it stands" lines for the moved areas were already copied into each receiver's brief, marked as yours.`,
     ...lines,
-    `Hand each receiver what the lines do not say: decisions made and why, the direction you were taking, what is verified and what is not, open questions, people and threads to know, the next steps in order. Write it for a role reading it cold, the way \`cast handoff\` writes a brief, one section per area.`,
-    `Deliver it with \`cast role handoff @<receiver> -\` and the text on stdin, once per receiver; it lands in their brief and wakes them. Then end the turn. The deadline is ${new Date(deadline).toISOString().slice(0, 16).replace("T", " ")} UTC; after it the handoff closes with whatever was written.`,
+    `Hand each receiver what the lines do not say: decisions made and why, the direction you were taking, what is verified and what is not, open questions, people and threads to know, the next steps in order. Write it for a role reading it cold, the way \`swarm handoff\` writes a brief, one section per area.`,
+    `Deliver it with \`swarm role handoff @<receiver> -\` and the text on stdin, once per receiver; it lands in their brief and wakes them. Then end the turn. The deadline is ${new Date(deadline).toISOString().slice(0, 16).replace("T", " ")} UTC; after it the handoff closes with whatever was written.`,
   ].join("\n");
 }
 

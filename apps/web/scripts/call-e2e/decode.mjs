@@ -6,7 +6,7 @@
 //   node decode.mjs <image | video | https url> [--at <seconds>] [--expect <iso | epoch ms>] [--json]
 //   node decode.mjs <video | https url> --scan [--file-start <iso | epoch ms>] [--limit 600] [--json]
 //
-//   <image>         a PNG or JPEG, e.g. what `cast call snap` wrote
+//   <image>         a PNG or JPEG, e.g. what `swarm call snap` wrote
 //   <video> --at S  seeks S seconds in first, with ffmpeg's -ss semantics:
 //                   S counts from the container's start_time, which a
 //                   LiveKit egress file does not always put at 0 (see --scan)

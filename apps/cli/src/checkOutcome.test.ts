@@ -175,7 +175,7 @@ describe("a run's exit code and hint", () => {
     ]);
     expect(r.exit).toBe(1);
     expect(r.hint).toBe(
-      "run `cast check web` again to start a new watcher; if it dies again, read /l/watch.log",
+      "run `swarm check web` again to start a new watcher; if it dies again, read /l/watch.log",
     );
   });
 
@@ -183,60 +183,60 @@ describe("a run's exit code and hint", () => {
     expect(summarize([fail("a", "wait-elapsed"), fail("b", "oom")])).toEqual({
       exit: EXIT_INFRA,
       hint: expect.stringContaining(
-        "free memory, then run `cast check b` again",
+        "free memory, then run `swarm check b` again",
       ),
     });
     expect(summarize([fail("a", "busy"), fail("b", "wait-elapsed")])).toEqual({
       exit: EXIT_WAIT_ELAPSED,
       hint: expect.stringContaining(
-        "`cast check b` again: the pass keeps running",
+        "`swarm check b` again: the pass keeps running",
       ),
     });
     expect(summarize([fail("a", "busy"), fail("b", "busy")])).toEqual({
       exit: EXIT_BUSY,
       hint: expect.stringContaining(
-        "`cast check a b` again; `cast queue` shows which watchers hold the room",
+        "`swarm check a b` again; `swarm queue` shows which watchers hold the room",
       ),
     });
     expect(
       summarize([
         fail("web", "heap", {
           command:
-            "NODE_OPTIONS=--max-old-space-size=16384 cast check --fresh web",
+            "NODE_OPTIONS=--max-old-space-size=16384 swarm check --fresh web",
         }),
       ]).hint,
     ).toBe(
-      "raise tsc's heap and restart the watcher: `NODE_OPTIONS=--max-old-space-size=16384 cast check --fresh web`",
+      "raise tsc's heap and restart the watcher: `NODE_OPTIONS=--max-old-space-size=16384 swarm check --fresh web`",
     );
     // One project's command or log never stands for several.
     expect(
       summarize([
         fail("web", "heap", {
           command:
-            "NODE_OPTIONS=--max-old-space-size=16384 cast check --fresh web",
+            "NODE_OPTIONS=--max-old-space-size=16384 swarm check --fresh web",
         }),
         fail("cli", "heap"),
       ]).hint,
     ).toBe(
-      "raise tsc's heap and restart the watchers: `NODE_OPTIONS=--max-old-space-size=16384 cast check --fresh web cli`",
+      "raise tsc's heap and restart the watchers: `NODE_OPTIONS=--max-old-space-size=16384 swarm check --fresh web cli`",
     );
     expect(
       summarize([
         fail("web", "died", { log: "/w.log" }),
         fail("cli", "died", { log: "/c.log" }),
       ]).hint,
-    ).toBe("run `cast check web cli` again to start a new watcher");
+    ).toBe("run `swarm check web cli` again to start a new watcher");
     // Never a smaller heap than one of them already had, and never a stop for every watcher on the machine.
     expect(
       summarize([
         fail("web", "heap", {
           command:
-            "NODE_OPTIONS=--max-old-space-size=20480 cast check --fresh web",
+            "NODE_OPTIONS=--max-old-space-size=20480 swarm check --fresh web",
         }),
         fail("cli", "heap"),
       ]).hint,
     ).toBe(
-      "raise tsc's heap and restart the watchers: `NODE_OPTIONS=--max-old-space-size=20480 cast check --fresh web cli`",
+      "raise tsc's heap and restart the watchers: `NODE_OPTIONS=--max-old-space-size=20480 swarm check --fresh web cli`",
     );
     expect(
       summarize([
@@ -244,25 +244,25 @@ describe("a run's exit code and hint", () => {
         fail("cli", "stuck", { pid: 12 }),
       ]).hint,
     ).toBe(
-      "stop the old watchers (`kill -9 -- 11 12`), then run `cast check --fresh web cli`",
+      "stop the old watchers (`kill -9 -- 11 12`), then run `swarm check --fresh web cli`",
     );
   });
 
   test("a watcher that will not stop, and a lock another ask holds, each name their own way out", () => {
     expect(summarize([fail("web", "stuck", { pid: 4242 })])).toEqual({
       exit: EXIT_INFRA,
-      hint: "stop the old watcher (`kill -9 -- 4242`), then run `cast check --fresh web`",
+      hint: "stop the old watcher (`kill -9 -- 4242`), then run `swarm check --fresh web`",
     });
     expect(
       summarize([fail("web", "stuck", { pid: 4242, pgid: 4242 })]).hint,
     ).toBe(
-      "stop the old watcher (`kill -9 -- -4242`), then run `cast check --fresh web`",
+      "stop the old watcher (`kill -9 -- -4242`), then run `swarm check --fresh web`",
     );
     expect(
       summarize([fail("web", "locked", { lock: "/s/web/start.lock" })]),
     ).toEqual({
       exit: EXIT_BUSY,
-      hint: "wait, then run `cast check web` again; if no other `cast check` is running, remove /s/web/start.lock",
+      hint: "wait, then run `swarm check web` again; if no other `swarm check` is running, remove /s/web/start.lock",
     });
   });
 
@@ -274,7 +274,7 @@ describe("a run's exit code and hint", () => {
       ),
     ).toEqual({
       exit: EXIT_BUSY,
-      hint: "run `cast check --fresh mobile`: errors name what exists on disk (helper in lib/x.ts), left from a pass over a half-written tree",
+      hint: "run `swarm check --fresh mobile`: errors name what exists on disk (helper in lib/x.ts), left from a pass over a half-written tree",
     });
     expect(
       summarize([{ project: "mobile", errors: 26, phantom: 25 }]).exit,
@@ -287,7 +287,7 @@ describe("a run's exit code and hint", () => {
     ).toEqual({
       exit: 1,
       hint: expect.stringContaining(
-        "install this tree's dependencies, then run `cast check --fresh app`",
+        "install this tree's dependencies, then run `swarm check --fresh app`",
       ),
     });
   });

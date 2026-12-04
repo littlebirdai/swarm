@@ -54,7 +54,7 @@ export function isRecognizedAgentComm(comm: string): boolean {
 
 /** Flags whose value is free prose (a system prompt, grok's rules). A ps line
  *  joins argv with spaces, so the value's end is unknowable: every token after
- *  one of these may be its text, which quotes commands like `cast feed -p 2`. */
+ *  one of these may be its text, which quotes commands like `swarm feed -p 2`. */
 const PROSE_VALUE_FLAGS = new Set([
   "--rules",
   "--append-system-prompt",
@@ -89,7 +89,7 @@ const AGENT_BINARY_ALIASES = new Set(["gemini-cli"]);
  *
  * `args` is the primary witness, `comm` only the fallback. When comm shares the
  * row with other columns, macOS ps clips it to 16 characters, so a long install
- * path ("/Users/x/.codecast/bin/claude") arrives as "/Users/x/.co" and its
+ * path ("/Users/x/.swarm/bin/claude") arrives as "/Users/x/.co" and its
  * basename ".co" matches nothing. That silently unlinked every trigger created
  * from the fixed-path claude copy (304 of 796 rows had no parent on 2026-08-27).
  * argv[0] is never clipped. Script clients run under an interpreter
@@ -464,7 +464,7 @@ export interface ProcessSessionClaim {
   ts: number;
   /**
    * The launch the claiming process belongs to (session-register.sh forwards
-   * CODECAST_LAUNCH_TOKEN). Absent for a process codecast did not launch, and
+   * SWARM_LAUNCH_TOKEN). Absent for a process codecast did not launch, and
    * for hook scripts installed before launch tokens shipped.
    */
   launchToken?: string;
@@ -681,7 +681,7 @@ export function registeredTerminalFor(
 
 /**
  * The agent processes running on this machine right now (Claude Code and
- * Codex), each matched to its session id, for `cast resume`'s live picker.
+ * Codex), each matched to its session id, for `swarm resume`'s live picker.
  */
 
 export interface LiveProcess {
@@ -788,7 +788,7 @@ export function discoverLiveProcesses(): LiveProcess[] {
 
     let label = "iTerm";
     if (tmuxSession) {
-      if (tmuxSession.startsWith("codecast-")) label = "managed";
+      if (/^(swarm|codecast)-/.test(tmuxSession)) label = "managed";
       else if (
         tmuxSession.startsWith("cc-resume") ||
         tmuxSession.startsWith("cx-resume")

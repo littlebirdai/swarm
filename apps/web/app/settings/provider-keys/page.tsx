@@ -49,7 +49,7 @@ export default function ProviderKeysPage() {
         <SettingsSection title="Provider keys" icon={KeyRound} padded>
           <p className="text-center text-sm text-sol-text-muted">
             No online machine to manage keys on. Start the daemon with{" "}
-            <code className="font-mono text-sol-text">cast daemon</code> on a
+            <code className="font-mono text-sol-text">swarm daemon</code> on a
             machine, then manage its provider keys here.
           </p>
         </SettingsSection>
@@ -105,7 +105,7 @@ function ProviderKeyList({ device }: { device: Device }) {
         {!pubkey && (
           <div className="px-4 py-3.5 text-[13px] text-sol-text-muted sm:px-5">
             This machine&apos;s daemon predates managed keys. Update it with{" "}
-            <code className="font-mono text-sol-text">cast update</code> to set
+            <code className="font-mono text-sol-text">swarm update</code> to set
             keys from here.
           </div>
         )}

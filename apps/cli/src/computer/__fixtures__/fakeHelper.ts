@@ -95,7 +95,7 @@ const errors = JSON.parse(process.env.FAKE_ERROR_METHODS ?? "{}") as Record<
 
 const capabilities = {
   platform: "darwin",
-  provider: "codecast-computer-macos-fake",
+  provider: "swarm-computer-macos-fake",
   providerVersion,
   protocolVersion,
   supports: FAKE_SUPPORTS,

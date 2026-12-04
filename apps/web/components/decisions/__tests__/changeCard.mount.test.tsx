@@ -27,7 +27,7 @@ mock.module("../../tools/MarkdownRenderer", () => ({
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/questions",
+  url: "https://swarm.littlebird.ai/questions",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

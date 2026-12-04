@@ -5,7 +5,7 @@ import {
   type UnplacedView,
 } from "./orgUnplacedLines";
 
-// coverage.unplaced as `cast org inputs`, `cast org health` and `cast brief` print it.
+// coverage.unplaced as `swarm org inputs`, `swarm org health` and `swarm brief` print it.
 const NOW = 1_800_000_000_000;
 const D = 86_400_000;
 const strip = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");

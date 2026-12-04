@@ -1,4 +1,4 @@
-// `cast task ready --claim` (docs/architecture/task-graph.md TG7): take the
+// `swarm task ready --claim` (docs/architecture/task-graph.md TG7): take the
 // first task of the ready frontier the caller may take and start it, so two
 // agents pulling from the same queue never take the same task.
 //
@@ -53,7 +53,7 @@ export type ClaimResult = {
   /** Ready rows passed over as untouched 30+ days, which `--stale` would take. */
   stale_passed?: number;
   /** Ready rows passed over as a teammate's or held by a decision, which
-   *  `cast task ready` still lists. */
+   *  `swarm task ready` still lists. */
   others_passed?: number;
 };
 
@@ -71,9 +71,9 @@ const frontierFilterArgs = {
   team_id: v.optional(v.id("teams")),
 };
 
-// Who claims, as `cast task start` sends it: the caller's own session, else
+// Who claims, as `swarm task start` sends it: the caller's own session, else
 // the person at a terminal. `stale` lets a claim take a task nobody touched
-// in 30 days, which `cast task ready` folds away.
+// in 30 days, which `swarm task ready` folds away.
 const claimantArgs = {
   api_token: v.string(),
   conversation_id: v.optional(v.string()),

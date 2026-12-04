@@ -31,7 +31,7 @@ describe("parsePrRef canonical spelling", () => {
     ["Codecast-SH/Codecast#12", 12],
     ["Codecast-SH/Codecast/12", 12],
     ["https://github.com/Codecast-SH/Codecast/pull/12/files", 12],
-    ["https://codecast.sh/pr/Codecast-SH/Codecast/12", 12],
+    ["https://swarm.littlebird.ai/pr/Codecast-SH/Codecast/12", 12],
   ])("%s names codecast-sh/codecast", (raw, number) => {
     expect(parsePrRef(raw)).toEqual({
       repository: "codecast-sh/codecast",

@@ -1,7 +1,7 @@
 /**
  * A Convex client, its api_token and the generated api, from the local config.
  *
- * A leaf on purpose. `cast git-credential` runs on every fetch and every push
+ * A leaf on purpose. `swarm git-credential` runs on every fetch and every push
  * on a cloud host, and it reaches Convex through here: the fast path in
  * fastPath.ts loads this module and nothing else of remote/cli.ts, whose own
  * graph is the whole remote move flow. remote/cli.ts re-exports it, so every

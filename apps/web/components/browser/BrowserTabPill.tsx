@@ -1,6 +1,6 @@
 "use client";
 
-// The "open tab" affordance on a `cast browser` row, and the same actions
+// The "open tab" affordance on a `swarm browser` row, and the same actions
 // for the live watch pane: raise the driven tab in the human's Chrome, and
 // when it is gone, offer to bring the page back.
 //
@@ -8,7 +8,7 @@
 // reports what it heard — a click that does nothing is the failure mode
 // this exists to end. Everything that used to be a silent no-op is now a
 // state on the pill: focusing, a reopen offer for a closed tab, a note for
-// a daemon that is not here or not answering. A `cast browser` tab is only
+// a daemon that is not here or not answering. A `swarm browser` tab is only
 // ever RAISED, never copied: the pill does not open the URL in the viewer's
 // own browser (modified clicks keep their native open-the-URL behaviour).
 
@@ -84,7 +84,7 @@ function toneClass(state: BrowserTabActionState): string {
 
 /**
  * "open tab" for the driven browser tab behind a tool call (browserTabOf). A
- * Claude-in-Chrome tab opens through its clau.de link. A `cast browser` tab
+ * Claude-in-Chrome tab opens through its clau.de link. A `swarm browser` tab
  * is raised in the driven Chrome; when the daemon reports it gone, the pill
  * becomes the reopen offer, in the same quiet style. Discovery of the
  * daemon's loopback endpoint starts as soon as the pill renders, so by the
@@ -127,7 +127,7 @@ export function BrowserTabPill({ tab }: { tab: BrowserTabRef }) {
   const { state } = actions;
   const title =
     state.kind === "offer"
-      ? `${state.reason === "tab-gone" ? "The agent's tab is gone" : "The agent's browser is stopped"}. Reopen ${tab.url} in the cast browser, as this session, and raise it.`
+      ? `${state.reason === "tab-gone" ? "The agent's tab is gone" : "The agent's browser is stopped"}. Reopen ${tab.url} in the swarm browser, as this session, and raise it.`
       : state.kind === "note"
         ? state.text
         : `focus ${actions.tabId ? `tab ${actions.tabId}` : "the tab this agent is driving"} in the agent's browser${tab.url ? `\n${tab.url}` : ""}`;

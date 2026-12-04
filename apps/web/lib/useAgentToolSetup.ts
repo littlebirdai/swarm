@@ -3,7 +3,7 @@
  * where the Chrome extension or the macOS grants stand there, and the step
  * that moves them forward, both through the `agent_tool_setup` daemon command.
  *
- * A conversation can hold several failed `cast browser` rows, and every one
+ * A conversation can hold several failed `swarm browser` rows, and every one
  * renders the card; the Agent features page asks about the same machine too.
  * They share one answer: the last check per target and tool lives here, and a
  * surface that mounts while it is fresh reads it instead of asking again. This is a probe of

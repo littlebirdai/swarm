@@ -461,7 +461,7 @@ describe("existing readers ignore quote rows", () => {
     expect(thread.filter((r: any) => r.client_id === "item-1")).toEqual([]);
   });
 
-  test("the pending review, cast review notes and the promise sweep", async () => {
+  test("the pending review, swarm review notes and the promise sweep", async () => {
     const ctx = await seeded();
     expect(await pendingRowsFor(ctx, USER, PR)).toEqual([]);
     expect(

@@ -18,14 +18,14 @@ const legacy: CloudHost = {
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-host-logins-"));
-  prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   writeHosts([legacy]);
 });
 
 afterEach(() => {
-  if (prev === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prev;
+  if (prev === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prev;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -44,7 +44,7 @@ async function cast(...args: string[]): Promise<string[]> {
   return out;
 }
 
-describe("cast hosts logins (#99)", () => {
+describe("swarm hosts logins (#99)", () => {
   test("shows, narrows, widens and resets one host's setting in the registry", async () => {
     expect((await cast("i-old"))[0]).toBe("logins to i-old: all");
     expect(readHosts()[0].logins).toBeUndefined();

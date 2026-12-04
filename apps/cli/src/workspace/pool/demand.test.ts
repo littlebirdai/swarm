@@ -5,7 +5,7 @@ import * as path from "node:path";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../../test-helpers/codecastDir.js";
+} from "../../test-helpers/swarmDir.js";
 import {
   POOL_BURST_WINDOW_MS,
   POOL_MAX_SLOTS,

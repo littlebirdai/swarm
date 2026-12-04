@@ -1,5 +1,5 @@
 // How every unattended session opens: a workflow station's hand
-// (apps/cli/src/workflow/nodePrompt.ts stationBrief) and a `cast spawn
+// (apps/cli/src/workflow/nodePrompt.ts stationBrief) and a `swarm spawn
 // --unattended` run. A role's hand is a worker of the session that started it
 // and opens on that session's brief alone.
 // It says only what is true of all of them. What one kind of run may do (its
@@ -9,8 +9,8 @@ export function unattendedOpening(
 ): string {
   return [
     `You are running unattended: ${startedBy} started this session, and no person is watching it.`,
-    "It reads only how your turn ends, so end with the command your brief names. If it names none, pin the outcome with `cast state --status done`, or `--status blocked` if you could not finish.",
-    "Nobody answers a question asked here. A decision that is genuinely a person's (what they intend where nothing written settles it, a fact only they hold, money beyond what this run was given, or an irreversible change whose mistake would reach many people) goes through `cast decide`, and you wait for the answer. Decide the rest yourself and say what you chose.",
+    "It reads only how your turn ends, so end with the command your brief names. If it names none, pin the outcome with `swarm state --status done`, or `--status blocked` if you could not finish.",
+    "Nobody answers a question asked here. A decision that is genuinely a person's (what they intend where nothing written settles it, a fact only they hold, money beyond what this run was given, or an irreversible change whose mistake would reach many people) goes through `swarm decide`, and you wait for the answer. Decide the rest yourself and say what you chose.",
   ].join("\n");
 }
 

@@ -42,10 +42,10 @@ export const create = mutation({
   args: {
     api_token: v.string(),
     title: v.string(),
-    // `cast task create --from-call cl-42`: the call this task came out of.
+    // `swarm task create --from-call cl-42`: the call this task came out of.
     from_call: v.optional(v.string()),
     client_key: v.optional(v.string()),
-    // `cast task create --team <name>|personal`: an explicit workspace wins
+    // `swarm task create --team <name>|personal`: an explicit workspace wins
     // over the session's team and the directory rule (writes are explicit).
     workspace: v.optional(v.union(v.literal("personal"), v.literal("team"))),
     team_id: v.optional(v.id("teams")),
@@ -95,12 +95,12 @@ export const create = mutation({
     ),
     acceptance_criteria: v.optional(v.array(v.string())),
     estimated_minutes: v.optional(v.number()),
-    // A line the assignee's notice carries after the task (`cast route` says
+    // A line the assignee's notice carries after the task (`swarm route` says
     // how to answer), and the session the notice comes from when that is not
     // the task's origin, so the one notice is the whole hand-off.
     assignment_note: v.optional(v.string()),
     assignment_from: v.optional(v.string()),
-    // `cast task create --goal-ref in-9:key --predict "<line>"` (predictions.ts).
+    // `swarm task create --goal-ref in-9:key --predict "<line>"` (predictions.ts).
     goal_ref: v.optional(v.string()),
     predict: v.optional(v.string()),
   },

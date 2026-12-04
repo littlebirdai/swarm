@@ -1,4 +1,4 @@
-// The auth-aware write of ~/.codecast/config.json, shared by the CLI
+// The auth-aware write of ~/.swarm/config.json, shared by the CLI
 // (index.ts writeConfig) and the daemon (patchConfig): the managed policy
 // overlay stripped, the bearer stored encrypted, and the file published by
 // rename. Readers on every hot path (the bridge host reads the site policy on

@@ -79,7 +79,7 @@ function world(memoryTotal = 16 * 1024 ** 3) {
   // What the daemon stamps once it has made the worktree and started the worker.
   const started = (id: string, n: number) =>
     db.patch(id, {
-      worktree_path: `/repo/.codecast/worktrees/w${n}`,
+      worktree_path: `/repo/.swarm/worktrees/w${n}`,
       owner_device_id: "mac",
     });
   return { db, ctx, spawn, commands, pendingFor, started };
@@ -153,7 +153,7 @@ describe("the fleet cap", () => {
     expect(merge.target_device_id).toBe("mac");
     expect(JSON.parse(merge.args)).toEqual({
       conversation_id: a.conversation_id,
-      worktree_path: "/repo/.codecast/worktrees/w1",
+      worktree_path: "/repo/.swarm/worktrees/w1",
       target_path: "/repo",
       attempt: 1,
     });
@@ -174,7 +174,7 @@ describe("the fleet cap", () => {
       notes.some(
         (n: string) =>
           n.includes("ended blocked") &&
-          n.includes("/repo/.codecast/worktrees/w2"),
+          n.includes("/repo/.swarm/worktrees/w2"),
       ),
     ).toBe(true);
 

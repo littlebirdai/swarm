@@ -267,7 +267,7 @@ describe("date mention pills (@[label date:iso])", () => {
 describe("authored conversation message deep links", () => {
   const CONV = "jx84qtvpbmmrmwcjqmhzawejsx8bq9gm";
   const MSG = "kx82qtvpbmmrmwcjqmhzawejsx8bq9gm";
-  const href = `https://codecast.sh/conversation/${CONV}#msg-${MSG}`;
+  const href = `https://swarm.littlebird.ai/conversation/${CONV}#msg-${MSG}`;
 
   test("custom link text stays the words and keeps the message hash", () => {
     const html = render(`[See the conversation](${href})`);

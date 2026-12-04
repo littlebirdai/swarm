@@ -28,7 +28,7 @@ const PASSING: HandoffContext = {
   preferBrowser: false,
   isTopWindow: true,
   foreground: true,
-  host: "codecast.sh",
+  host: "swarm.littlebird.ai",
   freshNavigation: true,
   path: "/conversation/jx7c89",
   search: "",
@@ -39,20 +39,18 @@ const PASSING: HandoffContext = {
 describe("buildDesktopDeepLink", () => {
   test("nests the route under the 'open' host", () => {
     expect(buildDesktopDeepLink("/conversation/jx7c89")).toBe(
-      "codecast://open/conversation/jx7c89",
+      "swarm://open/conversation/jx7c89",
     );
   });
 
   test("preserves the query string", () => {
     expect(buildDesktopDeepLink("/tasks/ct-1?tab=files")).toBe(
-      "codecast://open/tasks/ct-1?tab=files",
+      "swarm://open/tasks/ct-1?tab=files",
     );
   });
 
   test("tolerates a path missing its leading slash", () => {
-    expect(buildDesktopDeepLink("plans/pl-9")).toBe(
-      "codecast://open/plans/pl-9",
-    );
+    expect(buildDesktopDeepLink("plans/pl-9")).toBe("swarm://open/plans/pl-9");
   });
 });
 
@@ -70,20 +68,20 @@ describe("parseDesktopDeepLinkPath", () => {
   // The bug the 'open' host guards against: a bare scheme parses the first
   // segment as the host. We still recover it rather than dropping it.
   test("recovers the legacy host-as-segment shape", () => {
-    expect(parseDesktopDeepLinkPath("codecast://conversation/jx7c89")).toBe(
+    expect(parseDesktopDeepLinkPath("swarm://conversation/jx7c89")).toBe(
       "/conversation/jx7c89",
     );
   });
 
   test("handles a triple-slash (empty host) link", () => {
-    expect(parseDesktopDeepLinkPath("codecast:///conversation/jx7c89")).toBe(
+    expect(parseDesktopDeepLinkPath("swarm:///conversation/jx7c89")).toBe(
       "/conversation/jx7c89",
     );
   });
 
   test("returns null when there's no navigable path", () => {
-    expect(parseDesktopDeepLinkPath("codecast://open")).toBeNull();
-    expect(parseDesktopDeepLinkPath("codecast://open/")).toBeNull();
+    expect(parseDesktopDeepLinkPath("swarm://open")).toBeNull();
+    expect(parseDesktopDeepLinkPath("swarm://open/")).toBeNull();
   });
 
   test("returns null for an unparseable url", () => {
@@ -191,14 +189,14 @@ describe("shouldAttemptHandoff", () => {
   });
 
   test("fires only on the production host — never local dev (agent tabs live there) or foreign hosts", () => {
-    expect(shouldAttemptHandoff({ ...PASSING, host: "codecast.sh" })).toBe(
-      true,
-    );
-    expect(shouldAttemptHandoff({ ...PASSING, host: "www.codecast.sh" })).toBe(
-      true,
-    );
     expect(
-      shouldAttemptHandoff({ ...PASSING, host: "local.codecast.sh" }),
+      shouldAttemptHandoff({ ...PASSING, host: "swarm.littlebird.ai" }),
+    ).toBe(true);
+    expect(
+      shouldAttemptHandoff({ ...PASSING, host: "www.swarm.littlebird.ai" }),
+    ).toBe(true);
+    expect(
+      shouldAttemptHandoff({ ...PASSING, host: "local.swarm.littlebird.ai" }),
     ).toBe(false);
     expect(shouldAttemptHandoff({ ...PASSING, host: "localhost:5173" })).toBe(
       false,
@@ -224,7 +222,7 @@ describe("shouldAttemptHandoff", () => {
     expect(shouldAttemptHandoff({ ...PASSING, path: "/login" })).toBe(false);
   });
 
-  test("skips the marketing root — visiting codecast.sh must not yank the desktop app", () => {
+  test("skips the marketing root — visiting swarm.littlebird.ai must not yank the desktop app", () => {
     expect(shouldAttemptHandoff({ ...PASSING, path: "/" })).toBe(false);
     expect(shouldAttemptHandoff({ ...PASSING, path: "/pricing" })).toBe(false);
   });
@@ -260,7 +258,7 @@ describe("shouldAttemptPreBootHandoff", () => {
     isDesktopShell: false,
     isTopWindow: true,
     foreground: true,
-    host: "codecast.sh",
+    host: "swarm.littlebird.ai",
     freshNavigation: true,
     path: "/conversation/jx7c89",
     search: "",
@@ -285,12 +283,15 @@ describe("shouldAttemptPreBootHandoff", () => {
 
   test("the 'dev' mirror value opts a local host in, for verification only", () => {
     expect(
-      shouldAttemptPreBootHandoff({ ...PRE, host: "local.codecast.sh" }),
+      shouldAttemptPreBootHandoff({
+        ...PRE,
+        host: "local.swarm.littlebird.ai",
+      }),
     ).toBe(false);
     expect(
       shouldAttemptPreBootHandoff({
         ...PRE,
-        host: "local.codecast.sh",
+        host: "local.swarm.littlebird.ai",
         mirror: HANDOFF_MIRROR_DEV,
       }),
     ).toBe(true);
@@ -341,7 +342,7 @@ describe("shouldAttemptPreBootHandoff", () => {
 describe("auto-handoff deep-link intent", () => {
   test("manual links carry no marker and parse as not-auto", () => {
     const url = buildDesktopDeepLink("/conversation/x");
-    expect(url).toBe("codecast://open/conversation/x");
+    expect(url).toBe("swarm://open/conversation/x");
     expect(extractDeepLinkIntent("/conversation/x")).toEqual({
       path: "/conversation/x",
       auto: false,
@@ -419,7 +420,7 @@ describe("planDeepLinkArrival", () => {
   });
 
   test("a link with nothing navigable is ignored", () => {
-    expect(planDeepLinkArrival("codecast://open/", null, now, idle)).toEqual({
+    expect(planDeepLinkArrival("swarm://open/", null, now, idle)).toEqual({
       kind: "ignore",
     });
     expect(planDeepLinkArrival("not a url", null, now, idle)).toEqual({
@@ -527,7 +528,7 @@ describe("desktop window role", () => {
     const prevWindow = g.window;
     const prevDocument = g.document;
     g.window = {
-      __CODECAST_ELECTRON__: {
+      __SWARM_ELECTRON__: {
         onWindowRole: (cb: any) => {
           roleCb = cb;
         },
@@ -745,7 +746,7 @@ describe("navigateMainWindow", () => {
     const sent: string[] = [];
     const prev = g.window;
     g.window = {
-      __CODECAST_ELECTRON__: { paletteNavigate: (p: string) => sent.push(p) },
+      __SWARM_ELECTRON__: { paletteNavigate: (p: string) => sent.push(p) },
     };
     try {
       expect(navigateMainWindow("/chat/c1")).toBe(true);
@@ -910,7 +911,7 @@ describe("the call panel's route", () => {
   test("the panel itself is not offered its own popout", () => {
     const g = globalThis as any;
     const prev = g.window;
-    g.window = { __CODECAST_ELECTRON__: { isCallPanelWindow: true } };
+    g.window = { __SWARM_ELECTRON__: { isCallPanelWindow: true } };
     try {
       expect(isCallPanelWindow()).toBe(true);
       // It already IS the window, so there is no gesture to make.
@@ -925,7 +926,7 @@ describe("the call panel's route", () => {
   test("a desktop window that is not the panel is offered it", () => {
     const g = globalThis as any;
     const prev = g.window;
-    g.window = { __CODECAST_ELECTRON__: { platform: "darwin" } };
+    g.window = { __SWARM_ELECTRON__: { platform: "darwin" } };
     try {
       expect(canPopOutCall()).toBe(true);
     } finally {
@@ -957,7 +958,7 @@ describe("isDesktopShell", () => {
       "Mozilla/5.0 (Macintosh) Codecast/1.1.100 Chrome/140 Electron/38.0.0 Safari/537.36",
     );
     try {
-      expect((globalThis as any).window?.__CODECAST_ELECTRON__).toBeUndefined();
+      expect((globalThis as any).window?.__SWARM_ELECTRON__).toBeUndefined();
       expect(isDesktopShell()).toBe(true);
     } finally {
       restore();
@@ -999,7 +1000,7 @@ import {
 import { afterDocumentParsed } from "./desktopHandoff";
 
 import { closeDomWindow } from "../test-helpers/domGlobals";
-// Starting the codecast:// navigation stops the parser. The pre-boot gate runs
+// Starting the swarm:// navigation stops the parser. The pre-boot gate runs
 // from the top of <head>, so a launch while the document was still loading
 // left the handoff screen at the end of <body> unparsed: a blank tab.
 describe("afterDocumentParsed", () => {
@@ -1061,7 +1062,7 @@ describe("preBootVerdict", () => {
     isDesktopShell: false,
     isTopWindow: true,
     foreground: true,
-    host: "codecast.sh",
+    host: "swarm.littlebird.ai",
     freshNavigation: true,
     path: "/conversation/jx7c89",
     search: "",
@@ -1140,8 +1141,8 @@ describe("runPreBootHandoff + bootAfterHandoffGate (jsdom)", () => {
     dom = new JSDOM(
       `<!doctype html><html><head></head><body>${shellBody()}</body></html>`,
       {
-        url: "https://codecast.sh/conversation/jx7c89?m=5",
-        // Swallow jsdom's "not implemented: navigation" for the codecast:// link.
+        url: "https://swarm.littlebird.ai/conversation/jx7c89?m=5",
+        // Swallow jsdom's "not implemented: navigation" for the swarm:// link.
         virtualConsole: new VirtualConsole(),
         // Otherwise document.visibilityState is "prerender" and no tab is ever foreground.
         pretendToBeVisual: true,
@@ -1203,7 +1204,7 @@ describe("runPreBootHandoff + bootAfterHandoffGate (jsdom)", () => {
   });
 
   test("share pages preload the share graph instead of the app", () => {
-    dom.reconfigure({ url: "https://codecast.sh/share/message/tok" });
+    dom.reconfigure({ url: "https://swarm.littlebird.ai/share/message/tok" });
     runPreBootHandoff(["/assets/boot.js"], ["/assets/share.js"]);
     const hrefs = Array.from(
       dom.window.document.querySelectorAll('link[rel="modulepreload"]'),

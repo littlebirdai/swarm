@@ -205,10 +205,10 @@ describe("placeConversation — fenced by the park's token", () => {
     (placeConversation as any)._handler(ctx(db), {
       conversation_id: "conv_1",
       device_id: "box",
-      project_path: "/home/ubuntu/work/app/.codecast/worktrees/cloud-1",
+      project_path: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1",
       worktree_name: "cloud-1",
       worktree_branch: "codecast/cloud-1",
-      worktree_path: "/home/ubuntu/work/app/.codecast/worktrees/cloud-1",
+      worktree_path: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1",
       start: false,
       ...extra,
     });
@@ -514,7 +514,7 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
       shared({ status: "completed" }),
       shared({
         cloud_placement: "pending",
-        session_error: "cast cloud start failed",
+        session_error: "swarm cloud start failed",
       }),
     ]) {
       const db = fixture([
@@ -593,7 +593,7 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
     expect(own._tables.daemon_commands.map((c: any) => c.command)).toEqual([]);
 
     const iso = fixture([shared(), claimant()]);
-    const wt = `${ROOT}/.codecast/worktrees/cloud-1`;
+    const wt = `${ROOT}/.swarm/worktrees/cloud-1`;
     const placed = await (placeConversation as any)._handler(ctx(iso), {
       conversation_id: "conv_new",
       device_id: "box",
@@ -865,7 +865,7 @@ describe("where a cloud session starts: cloud_start_from, cloud_seed, the prepar
     cloud_start_from: "checkout",
     ...over,
   });
-  const wt = "/home/ubuntu/work/app/.codecast/worktrees/cloud-1";
+  const wt = "/home/ubuntu/work/app/.swarm/worktrees/cloud-1";
   const seed = {
     source: "checkout" as const,
     base,

@@ -5,7 +5,7 @@
 // this panel holds every value. Each paints from the store copy of the line's
 // file (projects.line_profile); an edit paints at once and goes to the daemon
 // on the machine holding the checkout (useLineProfileEdits), which writes
-// `.codecast/line.toml` in place and republishes. The Stations section is
+// `.swarm/line.toml` in place and republishes. The Stations section is
 // LineStations.
 import {
   useMemo,

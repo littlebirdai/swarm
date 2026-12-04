@@ -17,7 +17,7 @@ import { shellQuote } from "../shellQuote.js";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../test-helpers/codecastDir.js";
+} from "../test-helpers/swarmDir.js";
 import { executeCommand, silentBoundMs } from "./commandStation";
 import { parseWorkflowSource } from "./parser";
 import {
@@ -484,7 +484,7 @@ describe("a station that ends on its own", () => {
   test("a climb station that streams its runs keeps the default bound", () => {
     const climb = parseWorkflowSource(
       fs.readFileSync(
-        path.join(import.meta.dir, "templates", "climb.cast"),
+        path.join(import.meta.dir, "templates", "climb.swarm"),
         "utf-8",
       ),
     );
@@ -502,12 +502,12 @@ describe("a station that ends on its own", () => {
         fs.readFileSync(path.join(templates, file), "utf-8"),
       ).nodes.get(id)!;
     for (const [file, id] of [
-      ["deploy.cast", "wait"],
-      ["climb.cast", "hold"],
-      ["climb.cast", "guard"],
-      ["climb.cast", "confirm"],
-      ["line.cast", "ship"],
-      ["ship.cast", "ship"],
+      ["deploy.swarm", "wait"],
+      ["climb.swarm", "hold"],
+      ["climb.swarm", "guard"],
+      ["climb.swarm", "confirm"],
+      ["line.swarm", "ship"],
+      ["ship.swarm", "ship"],
     ]) {
       expect([file, id, silentBoundMs(station(file, id))]).toEqual([
         file,

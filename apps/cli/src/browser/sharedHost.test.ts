@@ -94,12 +94,12 @@ describe("per-user daemon units", () => {
   const { service, path: pathUnit } = userDaemonUnits();
 
   test("a peer daemon: never a remote device, its own Claude token, its own cast", () => {
-    expect(service).not.toContain("CODECAST_REMOTE_DEVICE");
+    expect(service).not.toContain("SWARM_REMOTE_DEVICE");
     expect(service).toContain("User=%i");
-    expect(service).toContain("EnvironmentFile=-/home/%i/.codecast/claude.env");
-    expect(service).toContain("ExecStart=/home/%i/.local/bin/cast _daemon");
+    expect(service).toContain("EnvironmentFile=-/home/%i/.swarm/claude.env");
+    expect(service).toContain("ExecStart=/home/%i/.local/bin/swarm _daemon");
     expect(service).toContain("KillMode=process");
-    expect(service).toContain("Environment=CODECAST_CLOUD=1");
+    expect(service).toContain("Environment=SWARM_CLOUD=1");
   });
 
   test("its own tools come before anything shared on PATH", () => {
@@ -114,17 +114,17 @@ describe("per-user daemon units", () => {
   });
 
   test("the person starts and stops their own daemon with a file they own: the path unit starts on it, the service will not run without it", () => {
-    expect(pathUnit).toContain("PathExists=/home/%i/.codecast/daemon.wanted");
-    expect(pathUnit).toContain("Unit=codecast-daemon-user@%i.service");
-    // ExecCondition, not Condition=: systemd skips a Condition= on a Restart= start, and the daemon came back after `cast stop` (e2e 2026-10-23).
+    expect(pathUnit).toContain("PathExists=/home/%i/.swarm/daemon.wanted");
+    expect(pathUnit).toContain("Unit=swarm-daemon-user@%i.service");
+    // ExecCondition, not Condition=: systemd skips a Condition= on a Restart= start, and the daemon came back after `swarm stop` (e2e 2026-10-23).
     expect(userDaemonUnits().service).toContain(
-      "ExecCondition=/usr/bin/test -e /home/%i/.codecast/daemon.wanted",
+      "ExecCondition=/usr/bin/test -e /home/%i/.swarm/daemon.wanted",
     );
   });
 
   test("setup gives everyone already signed in the wanted file, so the new units keep their daemons", () => {
     expect(sharedHostSetupScript()).toContain(
-      "for cfg in /home/*/.codecast/config.json",
+      "for cfg in /home/*/.swarm/config.json",
     );
   });
 
@@ -132,13 +132,13 @@ describe("per-user daemon units", () => {
     const s = sharedHostSetupScript();
     expect(s).toContain(`sudo touch ${SHARED_HOST_MARKER}`);
     expect(s).toContain('echo "admin=$(id -un)"');
-    expect(s).toContain("/etc/systemd/system/codecast-daemon-user@.service");
-    expect(s).toContain("/etc/systemd/system/codecast-daemon-user@.path");
+    expect(s).toContain("/etc/systemd/system/swarm-daemon-user@.service");
+    expect(s).toContain("/etc/systemd/system/swarm-daemon-user@.path");
   });
 
   test("enabling arms the path unit, not the service, so a user who has not signed in is not crash-looped", () => {
     expect(enableUserDaemonScript("cam")).toContain(
-      "systemctl enable --now codecast-daemon-user@cam.path",
+      "systemctl enable --now swarm-daemon-user@cam.path",
     );
   });
 });
@@ -146,20 +146,20 @@ describe("per-user daemon units", () => {
 describe("the owner's daemon unit", () => {
   test("shared: a peer with its own token and tools, and the remote-device marker removed", () => {
     const s = daemonUnitScript({ shared: true });
-    expect(s).not.toContain("CODECAST_REMOTE_DEVICE");
-    expect(s).toContain("rm -f /home/ubuntu/.codecast/remote-device");
-    expect(s).toContain("EnvironmentFile=-/home/ubuntu/.codecast/claude.env");
-    expect(s).toContain("ExecStart=/home/ubuntu/.local/bin/cast _daemon");
+    expect(s).not.toContain("SWARM_REMOTE_DEVICE");
+    expect(s).toContain("rm -f /home/ubuntu/.swarm/remote-device");
+    expect(s).toContain("EnvironmentFile=-/home/ubuntu/.swarm/claude.env");
+    expect(s).toContain("ExecStart=/home/ubuntu/.local/bin/swarm _daemon");
     expect(s).toContain(
-      "systemctl disable --now codecast-daemon-user@ubuntu.path codecast-daemon-user@ubuntu.service",
+      "systemctl disable --now swarm-daemon-user@ubuntu.path swarm-daemon-user@ubuntu.service",
     );
   });
 
   test("not shared: unchanged, a remote device", () => {
     const s = daemonUnitScript();
-    expect(s).toContain("Environment=CODECAST_REMOTE_DEVICE=1");
-    expect(s).toContain(": > /home/ubuntu/.codecast/remote-device");
-    expect(s).toContain("ExecStart=/usr/local/bin/cast _daemon");
+    expect(s).toContain("Environment=SWARM_REMOTE_DEVICE=1");
+    expect(s).toContain(": > /home/ubuntu/.swarm/remote-device");
+    expect(s).toContain("ExecStart=/usr/local/bin/swarm _daemon");
     expect(s).not.toContain("claude.env");
   });
 });
@@ -173,12 +173,12 @@ describe("binaries outside private homes", () => {
     fs.symlinkSync("/home/ubuntu/.local/bin/claude", path.join(bin, "claude"));
     fs.symlinkSync("/home/ubuntu/.bun/bin/bun", path.join(bin, "bun"));
     fs.symlinkSync("/opt/node-22/bin/node", path.join(bin, "node"));
-    fs.writeFileSync(path.join(bin, "cast"), "#!/bin/sh\n");
+    fs.writeFileSync(path.join(bin, "swarm"), "#!/bin/sh\n");
     const r = bash(
       loop.replaceAll("/usr/local/bin", bin).replaceAll("sudo ", ""),
     );
     expect(r.status).toBe(0);
-    expect(fs.readdirSync(bin).sort()).toEqual(["cast", "node"]);
+    expect(fs.readdirSync(bin).sort()).toEqual(["node", "swarm"]);
   });
 
   test("every step that links a tool into /usr/local/bin first checks the host is not shared", () => {
@@ -204,7 +204,7 @@ describe("binaries outside private homes", () => {
     expect(sharedHostSetupScript()).not.toContain(".credentials.json");
   });
 
-  test("a member runs the box's own cast bundle when it has one, on their own bun", () => {
+  test("a member runs the box's own swarm bundle when it has one, on their own bun", () => {
     const s = addUserSelfScript({});
     expect(s).toContain("if [ -f /usr/local/lib/codecast/index.js ]");
     expect(s).toContain(
@@ -222,9 +222,9 @@ describe("binaries outside private homes", () => {
     expect(s).toContain('[ -x "$HOME/.bun/bin/bun" ]');
   });
 
-  test("the user's cast comes from the published release, without system links", () => {
+  test("the user's swarm comes from the published release, without system links", () => {
     const s = addUserSelfScript({});
-    expect(s).toContain("https://dl.codecast.sh/latest.json");
+    expect(s).toContain("https://dl.swarm.littlebird.ai/latest.json");
     expect(s).not.toContain("sudo ln -sf");
   });
 });
@@ -367,19 +367,19 @@ describe("the steps a person runs", () => {
     const steps = teammateSteps("cam", "1.2.3.4");
     expect(steps[0]).toBe("ssh cam@1.2.3.4");
     expect(steps.join("\n")).toContain("claude setup-token");
-    expect(steps.join("\n")).toContain("~/.codecast/claude.env");
-    expect(steps.at(-1)).toMatch(/^cast login /);
+    expect(steps.join("\n")).toContain("~/.swarm/claude.env");
+    expect(steps.at(-1)).toMatch(/^swarm login /);
   });
 
   test("the token step writes a 0600 env file the unit can read", () => {
     const home = tempHome();
-    fs.mkdirSync(path.join(home, ".codecast"));
+    fs.mkdirSync(path.join(home, ".swarm"));
     const write = teammateSteps("cam", "h")[2].replace(
       /^read -rsp 'Claude token: ' t && /,
       "t=$(cat) && ",
     );
     expect(bash(write, { HOME: home }, "sk-ant-oat01-abc").status).toBe(0);
-    const file = path.join(home, ".codecast", "claude.env");
+    const file = path.join(home, ".swarm", "claude.env");
     expect(fs.readFileSync(file, "utf-8")).toBe(
       "CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-abc\n",
     );
@@ -416,14 +416,14 @@ describe("joining and leaving", () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "join-owner-"));
       const members = path.join(dir, "members");
       const home = path.join(dir, "home");
-      fs.mkdirSync(path.join(home, "cam", ".codecast"), { recursive: true });
+      fs.mkdirSync(path.join(home, "cam", ".swarm"), { recursive: true });
       if (opts.record) {
         fs.mkdirSync(members, { recursive: true });
         fs.writeFileSync(path.join(members, "cam"), opts.record + "\n");
       }
       if (opts.config)
         fs.writeFileSync(
-          path.join(home, "cam", ".codecast", "config.json"),
+          path.join(home, "cam", ".swarm", "config.json"),
           opts.config,
         );
       const marker = path.join(dir, "shared");
@@ -497,10 +497,8 @@ getent() { echo "cam:x:1001:1001::${home}/cam:/bin/bash"; }
 
   test("a removal stops and disables their daemon and locks the login, and keeps their home", () => {
     const s = removeUserRootScript("ashot");
-    expect(s).toContain("rm -f /home/ashot/.codecast/daemon.wanted");
-    expect(s).toContain(
-      "systemctl disable --now codecast-daemon-user@ashot.path",
-    );
+    expect(s).toContain("rm -f /home/ashot/.swarm/daemon.wanted");
+    expect(s).toContain("systemctl disable --now swarm-daemon-user@ashot.path");
     expect(s).toContain("usermod -L -e 1 ashot");
     expect(s).not.toMatch(/userdel|rm -rf \/home/);
     expect(parses(s)).toBe("");

@@ -68,7 +68,7 @@ export function useGraphVersions(
 }
 
 /** Where a graph lives, for a viewer who may read it: the .cast and step files it was pushed from and the machine that
- *  pushed it, else (pushed from no file, as cast ships its own lines) the machine its newest run ran on. */
+ *  pushed it, else (pushed from no file, as swarm ships its own lines) the machine its newest run ran on. */
 export type GraphHome = {
   slug: string;
   file: string | null;

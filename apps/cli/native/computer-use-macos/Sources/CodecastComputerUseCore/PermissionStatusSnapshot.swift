@@ -15,7 +15,7 @@ public enum PermissionStatusSnapshotProbe {
     public typealias Probe = @Sendable () -> Bool
 
     private static let probeQueue = DispatchQueue(
-        label: "sh.codecast.computer.permission-status",
+        label: "ai.littlebird.swarm.computer.permission-status",
         attributes: .concurrent
     )
 
@@ -54,7 +54,7 @@ public final class PermissionStatusRefreshCoordinator: @unchecked Sendable {
 
     public init(
         workerQueue: DispatchQueue = DispatchQueue(
-            label: "sh.codecast.computer.permission-refresh",
+            label: "ai.littlebird.swarm.computer.permission-refresh",
             qos: .userInitiated
         ),
         callbackQueue: DispatchQueue = .main,

@@ -129,7 +129,7 @@ export function useConversationSessionActions({
       }
       const resumeId = shortId || managedSessionId || sessionId;
       if (!resumeId) return null;
-      return `${cdPrefix}cast resume ${resumeId}${targetAgent !== sourceAgent ? ` --as ${targetAgent}` : ""}`;
+      return `${cdPrefix}swarm resume ${resumeId}${targetAgent !== sourceAgent ? ` --as ${targetAgent}` : ""}`;
     },
     [
       conversationId,

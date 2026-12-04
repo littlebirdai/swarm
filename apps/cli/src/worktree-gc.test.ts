@@ -29,16 +29,14 @@ import { readState, recordWorkspaceSession } from "./workspace/contract";
 
 let savedCodecastDir: string | undefined;
 beforeEach(() => {
-  savedCodecastDir = process.env.CODECAST_DIR;
+  savedCodecastDir = process.env.SWARM_DIR;
   // The git capability cache is a host file; keep the suite out of the user's.
-  process.env.CODECAST_DIR = fs.mkdtempSync(
-    path.join(os.tmpdir(), "wtgc-home-"),
-  );
+  process.env.SWARM_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "wtgc-home-"));
 });
 afterEach(() => {
-  fs.rmSync(process.env.CODECAST_DIR!, { recursive: true, force: true });
-  if (savedCodecastDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = savedCodecastDir;
+  fs.rmSync(process.env.SWARM_DIR!, { recursive: true, force: true });
+  if (savedCodecastDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = savedCodecastDir;
 });
 
 const teardownSrc = fs.readFileSync(
@@ -183,9 +181,9 @@ function commit(
   ]);
 }
 
-/** A worktree of `repo` at `.codecast/worktrees/<name>`, on its own branch. */
+/** A worktree of `repo` at `.swarm/worktrees/<name>`, on its own branch. */
 function addWorktree(repo: string, name: string): string {
-  const wt = path.join(repo, ".codecast", "worktrees", name);
+  const wt = path.join(repo, ".swarm", "worktrees", name);
   fs.mkdirSync(path.dirname(wt), { recursive: true });
   sh(repo, "git", ["worktree", "add", "-q", "-b", `codecast/${name}`, wt]);
   return wt;
@@ -194,7 +192,7 @@ function addWorktree(repo: string, name: string): string {
 describe("releaseSessionWorktree", () => {
   test("keeps shared worktrees and fails closed when the session roster is unavailable", async () => {
     const { repo } = makeRepo();
-    const wt = path.join(repo, ".codecast", "worktrees", "shared");
+    const wt = path.join(repo, ".swarm", "worktrees", "shared");
     fs.mkdirSync(path.dirname(wt), { recursive: true });
     sh(repo, "git", ["worktree", "add", "-q", "-b", "codecast/shared", wt]);
     expect(
@@ -238,7 +236,7 @@ describe("releaseSessionWorktree", () => {
 
   test("releases a clean worktree whose branch is on origin, keeps a dirty one", async () => {
     const { repo } = makeRepo();
-    const wtDir = path.join(repo, ".codecast", "worktrees");
+    const wtDir = path.join(repo, ".swarm", "worktrees");
     fs.mkdirSync(wtDir, { recursive: true });
     const clean = path.join(wtDir, "clean-one");
     const dirty = path.join(wtDir, "dirty-one");
@@ -448,7 +446,7 @@ exec ${JSON.stringify(realGit)} "$@"
     const env = {
       PATH: `${shimOldGit(repo, log)}:${process.env.PATH}`,
       // This host's capability cache belongs to this host's git, shim included.
-      CODECAST_DIR: path.join(repo, "old-host-home"),
+      SWARM_DIR: path.join(repo, "old-host-home"),
     };
     const first = await probeOnHost(wt, env);
     expect(first).toMatchObject({ aheadOfOrigin: 1, contentInBase: false });
@@ -464,7 +462,7 @@ exec ${JSON.stringify(realGit)} "$@"
 
     // The same cache file, seen by an upgraded git: a different version is a
     // different key, so the capability is probed again and the merge is visible.
-    const cachePath = path.join(env.CODECAST_DIR, "git-capabilities.json");
+    const cachePath = path.join(env.SWARM_DIR, "git-capabilities.json");
     expect(JSON.parse(fs.readFileSync(cachePath, "utf8")).capabilities).toEqual(
       { "merge-tree-write-tree": false },
     );
@@ -491,17 +489,17 @@ describe("seeded worktrees (ct-49433): released when the laptop still holds all 
   };
   let savedDir: string | undefined;
   beforeEach(() => {
-    savedDir = process.env.CODECAST_DIR;
+    savedDir = process.env.SWARM_DIR;
   });
   afterEach(() => {
-    if (savedDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = savedDir;
+    if (savedDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = savedDir;
   });
 
   /** A repo whose "laptop seed" is a feature commit ahead of origin/main plus a snapshot with an untracked file. */
   async function seeded(name: string) {
     const { repo } = makeRepo();
-    process.env.CODECAST_DIR = path.join(repo, "host-state");
+    process.env.SWARM_DIR = path.join(repo, "host-state");
     sh(repo, "git", ["checkout", "-qb", "feat/x"]);
     fs.writeFileSync(path.join(repo, "feature.txt"), "feature\n");
     sh(repo, "git", ["add", "feature.txt"]);
@@ -720,7 +718,7 @@ describe("line run worktrees: released once no live run or session works in them
   }, 30_000);
 });
 
-// A session that runs `cast ws acquire` from the main checkout, or spawns Claude Code subagents
+// A session that runs `swarm ws acquire` from the main checkout, or spawns Claude Code subagents
 // with worktree isolation, makes trees its own cwd never shows; they go when it ends.
 describe("releaseSessionMadeWorktrees", () => {
   const SID = "11111111-2222-3333-4444-555555555555";

@@ -46,9 +46,9 @@ is unknown, never a gain.
 
 ## What you make
 
-One decision, posted with `cast decide` as your own (changed with `cast
+One decision, posted with `swarm decide` as your own (changed with `swarm
 decide edit`): a page (`--report`) and the card above it. Build the page with
-the decision kit, whose guide `cast decide kit` prints. Build the page first,
+the decision kit, whose guide `swarm decide kit` prints. Build the page first,
 where you learn what the decision is, and the card last, from it.
 
 **The page** is pictures of the problem and the fix, carried by real cases. It

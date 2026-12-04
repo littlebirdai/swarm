@@ -3281,7 +3281,7 @@ describe("computeNewDividerIndex — unread band is (seenUpToAt, enteredAt]", ()
 });
 
 describe("orchestration grouping", () => {
-  const WT = "/Users/x/src/codecast/.codecast/worktrees/arch-hardening-top-six";
+  const WT = "/Users/x/src/codecast/.swarm/worktrees/arch-hardening-top-six";
   const PLAN = {
     _id: "pl1",
     short_id: "pl-85",
@@ -3392,7 +3392,7 @@ describe("orchestration grouping", () => {
 describe("isConvexId — the guard for message-id-keyed queries", () => {
   // The client timeline carries synthetic message ids the server never stored:
   //   optimistic_*    — the sender's own local echo (addOptimisticMessage)
-  //   serverpending_* — a queued row (e.g. CLI `cast send`) surfaced to every viewer
+  //   serverpending_* — a queued row (e.g. CLI `swarm send`) surfaced to every viewer
   // Comment/bookmark/comment-panel guards feed message ids straight into queries
   // validated as v.id("messages"). isConvexId is the whitelist that must reject
   // BOTH prefixes — a serverpending_ id slipping through is what threw
@@ -4040,7 +4040,7 @@ describe("inboxStore.beginOptimisticSession", () => {
         sessions: {
           stub1: stubOn(
             "cloud-linux",
-            "/home/ubuntu/work/repo/.codecast/worktrees/x",
+            "/home/ubuntu/work/repo/.swarm/worktrees/x",
           ),
         },
         isolatedWorktreeMode: true,

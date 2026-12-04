@@ -34,7 +34,7 @@ def main(argv):
     xsock = "/tmp/.X11-unix/X" + display.lstrip(":")
     while not (os.path.exists(bus) and os.path.exists(xsock)):
         if time.time() > deadline:
-            print("no session bus or display yet; cast computer announces the bus on first use")
+            print("no session bus or display yet; swarm computer announces the bus on first use")
             return 0
         time.sleep(0.2)
     os.environ["DISPLAY"] = display
@@ -45,7 +45,7 @@ def main(argv):
         from gi.repository import Gio, GLib
         from Xlib import Xatom, display as xdisplay
     except (ImportError, ValueError) as err:
-        print("accessibility packages missing (%s); cast computer announces the bus on first use" % err)
+        print("accessibility packages missing (%s); swarm computer announces the bus on first use" % err)
         return 0
     conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     address = conn.call_sync("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress", None,
@@ -60,7 +60,7 @@ def main(argv):
             d = xdisplay.Display(display)
         except Exception:
             if time.time() > deadline:
-                print("display %s did not accept a connection; cast computer announces the bus on first use" % display)
+                print("display %s did not accept a connection; swarm computer announces the bus on first use" % display)
                 return 0
             time.sleep(0.2)
     d.screen().root.change_property(d.intern_atom("AT_SPI_BUS"), Xatom.STRING, 8, address.encode())

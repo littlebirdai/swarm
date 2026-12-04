@@ -679,7 +679,7 @@ export async function cliCaller(
   return { userId: auth.userId as Id<"users">, writer, by: by as TaskChangeBy };
 }
 
-/** `cast task create --blocked-by #42,2h`: the new task's waits, added inside
+/** `swarm task create --blocked-by #42,2h`: the new task's waits, added inside
  *  its create, so a refused wait files nothing and the task is never ready
  *  before its waits hold it. */
 export async function addWaitsAtCreate(

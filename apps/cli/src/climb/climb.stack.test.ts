@@ -21,7 +21,7 @@ import { admit, gauge, screen, type ClimbIo } from "./engine";
 import { baseWords, stackBase } from "./base";
 import { hypothesisLine } from "./report";
 import { CARD, ENVS, RUNNER } from "./dryrunFixture";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 isolateCodecastDirEachTest("climb-stack-state-");
 setDefaultTimeout(120_000);
 
@@ -57,7 +57,7 @@ beforeEach(() => {
   g("config", "user.email", "t@t");
   g("config", "user.name", "t");
   write({
-    ".codecast/envs.toml": ENVS,
+    ".swarm/envs.toml": ENVS,
     "evals/run.mjs": RUNNER,
     "evals/grader.txt": "grade strictly\n",
     "prompt.txt": "pitch\n",

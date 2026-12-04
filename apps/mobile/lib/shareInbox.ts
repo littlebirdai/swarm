@@ -7,7 +7,7 @@
 
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import { shareInboxNative } from "@/modules/codecast-share-inbox";
+import { shareInboxNative } from "@/modules/swarm-share-inbox";
 import { openCompose } from "@/lib/compose";
 
 function takeShared() {

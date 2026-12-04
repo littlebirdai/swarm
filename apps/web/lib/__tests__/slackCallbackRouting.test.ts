@@ -12,7 +12,7 @@ const context = {
   preferBrowser: false,
   isTopWindow: true,
   foreground: true,
-  host: "codecast.sh",
+  host: "swarm.littlebird.ai",
   freshNavigation: true,
   path: "/slack/connect",
   search: "",

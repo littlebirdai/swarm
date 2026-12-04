@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { syncProbeAnalytics } from "./sync-probe-metrics";
 
 const optedIn = {
-  CODECAST_SYNC_PROBE_METRICS: "1",
+  SWARM_SYNC_PROBE_METRICS: "1",
   POSTHOG_KEY: "fixture",
   POSTHOG_HOST: "https://metrics.invalid",
 };
@@ -43,9 +43,9 @@ test("publishes both percentiles as a personless probe metric", async () => {
 
 test("requires an opt-in and honors telemetry opt-out", () => {
   expect(() => syncProbeAnalytics({ POSTHOG_KEY: "fixture" })).toThrow(
-    "CODECAST_SYNC_PROBE_METRICS=1",
+    "SWARM_SYNC_PROBE_METRICS=1",
   );
   expect(() =>
-    syncProbeAnalytics({ ...optedIn, CODECAST_TELEMETRY_DISABLED: "1" }),
+    syncProbeAnalytics({ ...optedIn, SWARM_TELEMETRY_DISABLED: "1" }),
   ).toThrow("telemetry is disabled");
 });

@@ -1,4 +1,4 @@
-// Removing a dependency edge (`cast task dep --remove`, the web's Blocked by
+// Removing a dependency edge (`swarm task dep --remove`, the web's Blocked by
 // row; both reach removeDepCore) clears both sides of the mirror, and removing
 // a task's last open blocker unblocks it the way a closing blocker does
 // (docs/architecture/task-graph.md TG2): the task says so, once.
@@ -115,12 +115,12 @@ describe("removeDep", () => {
     await expect(
       remove(t, { short_id: "ct-1", blocked_by: "ct-2" }),
     ).rejects.toThrow(
-      "ct-1 has no blocked-by dependency on ct-2; ct-2 waits on ct-1 instead (cast task dep ct-2 --remove-blocked-by ct-1)",
+      "ct-1 has no blocked-by dependency on ct-2; ct-2 waits on ct-1 instead (swarm task dep ct-2 --remove-blocked-by ct-1)",
     );
     await expect(
       remove(t, { short_id: "ct-2", blocks: "ct-1" }),
     ).rejects.toThrow(
-      "ct-2 has no blocks dependency on ct-1; ct-2 waits on ct-1 instead (cast task dep ct-2 --remove-blocked-by ct-1)",
+      "ct-2 has no blocks dependency on ct-1; ct-2 waits on ct-1 instead (swarm task dep ct-2 --remove-blocked-by ct-1)",
     );
   });
 

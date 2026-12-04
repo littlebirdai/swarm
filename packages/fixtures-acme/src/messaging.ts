@@ -1,4 +1,4 @@
-// Two Acme sessions on different agents trading messages with `cast send`:
+// Two Acme sessions on different agents trading messages with `swarm send`:
 // the Retry queue worker (Claude Code) asks the Webhook retries API session
 // (Codex) to review its schedule, the API session answers, and the worker
 // revises. Each side shows the Message to card it sent and the Message from
@@ -43,7 +43,7 @@ export const QUEUE_TRANSCRIPT = (now: number) => [
       "The worker drains the queue and backs off with jitter. Asking the API session whether the schedule matches what its endpoint promises.",
     tool_calls: [
       call("hero-q-tc1", "Bash", {
-        command: `cast send ${API.short_id} "${ASK_REVIEW}"`,
+        command: `swarm send ${API.short_id} "${ASK_REVIEW}"`,
       }),
     ],
     tool_results: [result("hero-q-tc1", `sent to ${API.short_id}`)],
@@ -88,7 +88,7 @@ export const QUEUE_TRANSCRIPT = (now: number) => [
     content: "18 tests green. Telling the API session it's fixed.",
     tool_calls: [
       call("hero-q-tc4", "Bash", {
-        command: `cast send ${API.short_id} "${THANKS}"`,
+        command: `swarm send ${API.short_id} "${THANKS}"`,
       }),
     ],
     tool_results: [result("hero-q-tc4", `sent to ${API.short_id}`)],
@@ -134,7 +134,7 @@ export const API_REVIEW_TRANSCRIPT = (now: number) => [
     content: "The schedule matches, but the key does not.",
     tool_calls: [
       call("hero-wa-tc2", "Bash", {
-        command: `cast send ${QUEUE.short_id} "${REVIEW}"`,
+        command: `swarm send ${QUEUE.short_id} "${REVIEW}"`,
       }),
     ],
     tool_results: [result("hero-wa-tc2", `sent to ${QUEUE.short_id}`)],

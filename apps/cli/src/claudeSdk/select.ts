@@ -15,7 +15,7 @@ export function chooseClaudeBackend(
 ): ClaudeBackend {
   return (
     asClaudeBackend(requested) ??
-    asClaudeBackend(env.CODECAST_CLAUDE_BACKEND) ??
+    asClaudeBackend(env.SWARM_CLAUDE_BACKEND) ??
     DEFAULT_CLAUDE_BACKEND
   );
 }

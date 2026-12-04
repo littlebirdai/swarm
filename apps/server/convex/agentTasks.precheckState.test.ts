@@ -20,7 +20,7 @@ const USER = await serverTest().run(({ db }) =>
   fixtureRows(db, "precheck owner").user(),
 );
 
-// `cast trigger add --precheck ... --precheck-mode changes|state`: the daemon
+// `swarm trigger add --precheck ... --precheck-mode changes|state`: the daemon
 // keeps what the gate compares against on the trigger row and hands a waking
 // gate's message to the run through it.
 async function fixture(mode: "changes" | "state") {

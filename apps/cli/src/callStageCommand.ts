@@ -1,4 +1,4 @@
-// `cast call board|pin|unpin|pins`: the stage of the huddle this session is
+// `swarm call board|pin|unpin|pins`: the stage of the huddle this session is
 // fed. Everyone in the call sees what is pinned beside the faces, live, and
 // edits it together (convex/callStage.ts).
 
@@ -22,11 +22,11 @@ export async function runCallStage(
     const r = await post("/cli/calls/board", { session });
     if (json) return void console.log(JSON.stringify(r, null, 2));
     console.log(
-      `doc:${r.doc_id}  ${r.title ?? "the call's board"}  ${r.pinned ? "on the stage" : "not on the stage (cast call pin doc:" + r.doc_id + ")"}`,
+      `doc:${r.doc_id}  ${r.title ?? "the call's board"}  ${r.pinned ? "on the stage" : "not on the stage (swarm call pin doc:" + r.doc_id + ")"}`,
     );
     console.log(docUrl(webUrl, r.doc_id));
     console.log(
-      `Read it with \`cast board read ${r.doc_id}\`, write with the \`cast board\` verbs.`,
+      `Read it with \`swarm board read ${r.doc_id}\`, write with the \`swarm board\` verbs.`,
     );
     return;
   }
@@ -35,7 +35,7 @@ export async function runCallStage(
     if (json) return void console.log(JSON.stringify(r, null, 2));
     if (!r.pins.length)
       return void console.log(
-        "The stage holds no pins. `cast call board` gives the call its board.",
+        "The stage holds no pins. `swarm call board` gives the call its board.",
       );
     for (const p of r.pins) {
       const what = p.board ? "the call's board" : (p.doc_type ?? p.kind);
@@ -45,7 +45,7 @@ export async function runCallStage(
   }
   if (!arg)
     throw new Error(
-      `Name what to ${verb}: doc:<id>, a /docs link, a page link (https://codecast.sh/a/<slug>) or a short id`,
+      `Name what to ${verb}: doc:<id>, a /docs link, a page link (https://swarm.littlebird.ai/a/<slug>) or a short id`,
     );
   if (verb === "pin") {
     const r = await post("/cli/calls/pin", { session, ref: arg });
@@ -60,6 +60,6 @@ export async function runCallStage(
   console.log(
     r.removed
       ? `ok ${arg} is off the stage`
-      : `${arg} was not on the stage (\`cast call pins\` lists what is)`,
+      : `${arg} was not on the stage (\`swarm call pins\` lists what is)`,
   );
 }

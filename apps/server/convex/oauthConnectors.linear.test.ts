@@ -74,7 +74,7 @@ describe("Linear profile", () => {
       const resp = await callbackHandler(
         { runMutation },
         new Request(
-          `https://convex.codecast.sh/cb?code=c&state=${encodeURIComponent(state)}`,
+          `https://convex.swarm.littlebird.ai/cb?code=c&state=${encodeURIComponent(state)}`,
         ),
       );
       expect(resp.status).toBe(302);

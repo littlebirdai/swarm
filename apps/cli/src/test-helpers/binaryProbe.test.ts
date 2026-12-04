@@ -34,7 +34,7 @@ describe("hasBinary", () => {
   });
 
   test("a real absent binary is absent, and a real present one is present", () => {
-    expect(hasBinary("codecast-no-such-binary-ab12cd")).toBe(false);
+    expect(hasBinary("swarm-no-such-binary-ab12cd")).toBe(false);
     expect(hasBinary("sh")).toBe(true);
   });
 

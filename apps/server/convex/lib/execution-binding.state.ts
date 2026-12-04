@@ -516,7 +516,7 @@ export async function requestOwnedRunStop(
     )
       continue;
     const name = binding.isolation.worktree_name ?? `cc-${conversationId}`;
-    const target = `${binding.project_path.replace(/[\\/]+$/u, "")}/.codecast/worktrees/${name}`;
+    const target = `${binding.project_path.replace(/[\\/]+$/u, "")}/.swarm/worktrees/${name}`;
     const worktreePath =
       epoch === head.current_epoch
         ? (conversation?.worktree_path ?? target)

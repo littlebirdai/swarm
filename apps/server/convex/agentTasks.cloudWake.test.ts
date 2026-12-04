@@ -29,15 +29,15 @@ let time: ReturnType<typeof spyOn>;
 let log: ReturnType<typeof spyOn>;
 
 beforeEach(() => {
-  previousHosts = process.env.CAST_CLOUD_WAKE_HOSTS;
-  process.env.CAST_CLOUD_WAKE_HOSTS = JSON.stringify([HOST]);
+  previousHosts = process.env.SWARM_CLOUD_WAKE_HOSTS;
+  process.env.SWARM_CLOUD_WAKE_HOSTS = JSON.stringify([HOST]);
   time = spyOn(Date, "now").mockReturnValue(NOW);
   log = spyOn(console, "info").mockImplementation(() => {});
 });
 
 afterEach(() => {
-  if (previousHosts === undefined) delete process.env.CAST_CLOUD_WAKE_HOSTS;
-  else process.env.CAST_CLOUD_WAKE_HOSTS = previousHosts;
+  if (previousHosts === undefined) delete process.env.SWARM_CLOUD_WAKE_HOSTS;
+  else process.env.SWARM_CLOUD_WAKE_HOSTS = previousHosts;
   time.mockRestore();
   log.mockRestore();
 });
@@ -230,8 +230,8 @@ describe("dispatchCloudTriggers", () => {
         expect(delivered).toStartWith("<scheduled-task ");
         expect(delivered).toContain(`${prompt}\n\n${lifecycle}`);
         expect(delivered).toContain(sentinel);
-        expect(delivered).toContain("cast trigger complete tr-42 --summary");
-        expect(delivered).toContain("cast trigger cancel tr-42");
+        expect(delivered).toContain("swarm trigger complete tr-42 --summary");
+        expect(delivered).toContain("swarm trigger cancel tr-42");
         expect(delivered).toContain(
           "if cancellation is outside this run's authority",
         );
@@ -453,7 +453,7 @@ describe("dispatchCloudTriggers", () => {
       });
       await dispatch(ctx);
       expect(tables.pending_messages[0].content).toEndWith(
-        "\n\nThis session is STASHED: the user will not see this run or its output. End your turn with cast state --status done|dormant to stay quietly out of their inbox; declare --status blocked ONLY if a human must act — that returns the session to their inbox.</scheduled-task>",
+        "\n\nThis session is STASHED: the user will not see this run or its output. End your turn with swarm state --status done|dormant to stay quietly out of their inbox; declare --status blocked ONLY if a human must act — that returns the session to their inbox.</scheduled-task>",
       );
       expect(tables.conversations[0].inbox_stashed_at).toBe(
         hidden ? 100 : undefined,
@@ -563,8 +563,8 @@ describe("cloud trigger authorization and daemon exclusion", () => {
   test.each([undefined, "", "[]", "malformed-json"])(
     "missing, empty or invalid server configuration (%s) dispatches nothing to a daemon conversation and keeps legacy scheduling",
     async (config) => {
-      if (config === undefined) delete process.env.CAST_CLOUD_WAKE_HOSTS;
-      else process.env.CAST_CLOUD_WAKE_HOSTS = config;
+      if (config === undefined) delete process.env.SWARM_CLOUD_WAKE_HOSTS;
+      else process.env.SWARM_CLOUD_WAKE_HOSTS = config;
       const { ctx, tables } = await world();
       expect(await dispatch(ctx)).toEqual({
         scanned: 0,
@@ -592,17 +592,17 @@ describe("cloud trigger authorization and daemon exclusion", () => {
     async (reason) => {
       const { ctx, tables } = await world();
       if (reason === "unapproved-device")
-        process.env.CAST_CLOUD_WAKE_HOSTS = JSON.stringify([
+        process.env.SWARM_CLOUD_WAKE_HOSTS = JSON.stringify([
           { ...HOST, deviceId: "other-cloud" },
         ]);
       if (reason === "unapproved-user")
-        process.env.CAST_CLOUD_WAKE_HOSTS = JSON.stringify([
+        process.env.SWARM_CLOUD_WAKE_HOSTS = JSON.stringify([
           { ...HOST, ownerUserId: "users_other" },
         ]);
       if (reason === "cross-owner") {
         tables.conversations[0].user_id = "users_other";
         tables.devices[0].user_id = "users_other";
-        process.env.CAST_CLOUD_WAKE_HOSTS = JSON.stringify([
+        process.env.SWARM_CLOUD_WAKE_HOSTS = JSON.stringify([
           { ...HOST, ownerUserId: "users_other" },
         ]);
       }

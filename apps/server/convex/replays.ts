@@ -927,7 +927,7 @@ export const deferVendorRefresh = internalMutation({
 
 // ── Reads (web and CLI) ──
 
-/** The workspace's newest recordings: the Ops page's replay list and `cast replay ls` (/cli/replays/list). */
+/** The workspace's newest recordings: the Ops page's replay list and `swarm replay ls` (/cli/replays/list). */
 export const list = query({
   args: {
     ...scopeArgs,
@@ -1037,7 +1037,7 @@ export const webGetReplay = query({
 });
 
 /**
- * `cast replay show|repro`: the detail plus the chunk keys, which the
+ * `swarm replay show|repro`: the detail plus the chunk keys, which the
  * /cli/replays/get route swaps for URLs signed at request time
  * (signReplayChunks). Internal so the keys never reach a client unsigned.
  */

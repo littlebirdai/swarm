@@ -12,7 +12,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
-  CODECAST_STATUSLINE_HOOK,
+  SWARM_STATUSLINE_HOOK,
   STATUSLINE_MIN_POST_INTERVAL_S,
 } from "./statuslineHook.js";
 
@@ -70,7 +70,7 @@ function run(
 }
 
 const SID = "f03e4098-8b2b-44e0-9370-de3b4fc2edd0";
-const stampDir = () => path.join(home, ".codecast", "statusline");
+const stampDir = () => path.join(home, ".swarm", "statusline");
 const stampFile = (sid = SID) => path.join(stampDir(), sid);
 
 function calls(name: string): string[] {
@@ -87,12 +87,12 @@ function calls(name: string): string[] {
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-statusline-"));
   home = path.join(dir, "home");
-  hook = path.join(dir, "codecast-statusline.sh");
+  hook = path.join(dir, "swarm-statusline.sh");
   bin = path.join(dir, "bin");
-  fs.writeFileSync(hook, CODECAST_STATUSLINE_HOOK, { mode: 0o755 });
+  fs.writeFileSync(hook, SWARM_STATUSLINE_HOOK, { mode: 0o755 });
   fs.mkdirSync(bin);
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
-  fs.writeFileSync(path.join(home, ".codecast", "hook-port"), "45999\n");
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".swarm", "hook-port"), "45999\n");
   fs.writeFileSync(
     path.join(bin, "curl"),
     `#!/bin/sh\ncat >/dev/null 2>&1\nprintf '%s\\n' "$*" >>"${dir}/curl.log"\nexit 0\n`,
@@ -131,7 +131,7 @@ for (const shellBin of SHELLS)
     // user's own theme — so the line carries no escape sequence and no glyph the
     // font may not have.
     test("the line is plain text: no colour, no emoji, one line", () => {
-      const out = run(payload(), { CODECAST_CC_ACCOUNT: "union" }).stdout;
+      const out = run(payload(), { SWARM_CC_ACCOUNT: "union" }).stdout;
       expect(out).toBe(
         "union \u00b7 session 0%, resets in 1h \u00b7 week 32%, resets in 3d\n",
       );
@@ -185,9 +185,7 @@ for (const shellBin of SHELLS)
       const noLimits = JSON.parse(payload());
       delete noLimits.rate_limits;
       const body = JSON.stringify(noLimits);
-      expect(run(body, { CODECAST_CC_ACCOUNT: "union" }).stdout).toBe(
-        "union\n",
-      );
+      expect(run(body, { SWARM_CC_ACCOUNT: "union" }).stdout).toBe("union\n");
       expect(run(body).stdout).toBe("");
       expect(calls("curl")).toEqual([]);
     });
@@ -219,14 +217,14 @@ for (const shellBin of SHELLS)
     // would have to reject when reading it back would make every tick re-render.
     test("an account name longer than 32 characters is dropped", () => {
       const long = "a".repeat(33);
-      const r = run(payload(), { CODECAST_CC_ACCOUNT: long });
+      const r = run(payload(), { SWARM_CC_ACCOUNT: long });
       expect(r.stdout).not.toContain(long);
       expect(r.stdout.startsWith("session ")).toBe(true);
       expect(calls("curl")[0]).not.toContain(long);
 
       const fits = "a".repeat(32);
       const ok = run(payload({ session_id: "second" }), {
-        CODECAST_CC_ACCOUNT: fits,
+        SWARM_CC_ACCOUNT: fits,
       });
       expect(ok.stdout.startsWith(`${fits} \u00b7 `)).toBe(true);
     });
@@ -305,22 +303,22 @@ for (const shellBin of SHELLS)
     // A tick the daemon could not receive must not push the next allowed post out
     // — otherwise a daemon restart costs a whole interval of silence.
     test("no daemon port means no post and no stamp", () => {
-      fs.rmSync(path.join(home, ".codecast", "hook-port"));
+      fs.rmSync(path.join(home, ".swarm", "hook-port"));
       run(payload());
       expect(calls("curl")).toEqual([]);
-      fs.writeFileSync(path.join(home, ".codecast", "hook-port"), "45999");
+      fs.writeFileSync(path.join(home, ".swarm", "hook-port"), "45999");
       run(payload());
       expect(calls("curl")).toHaveLength(1);
     });
 
     test("carries the session's account when one was pinned", () => {
-      const r = run(payload(), { CODECAST_CC_ACCOUNT: "union" });
+      const r = run(payload(), { SWARM_CC_ACCOUNT: "union" });
       expect(calls("curl")[0]).toContain("?account=union");
       expect(r.stdout.startsWith("union \u00b7 ")).toBe(true);
     });
 
     test("drops an account name that could not be a profile", () => {
-      const r = run(payload(), { CODECAST_CC_ACCOUNT: "a&b; rm -rf /" });
+      const r = run(payload(), { SWARM_CC_ACCOUNT: "a&b; rm -rf /" });
       expect(calls("curl")[0]).toContain("?account=");
       expect(calls("curl")[0]).not.toContain("rm -rf");
       expect(r.stdout).not.toContain("rm -rf");

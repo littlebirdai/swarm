@@ -257,7 +257,7 @@ describe("teammate broadcasts", () => {
     ).toBe(false);
   });
 
-  test("isMachineDeliveredMessage covers both cast send and teammate broadcasts", () => {
+  test("isMachineDeliveredMessage covers both swarm send and teammate broadcasts", () => {
     expect(isMachineDeliveredMessage(TEAMMATE_BROADCAST)).toBe(true);
     expect(
       isMachineDeliveredMessage(formatSessionMessage("jx7c6zk", "hi")),
@@ -347,7 +347,7 @@ describe("parseInboundSessionMessage", () => {
 });
 
 describe("parseMachineDeliveredMessage", () => {
-  test("classifies a cast send message with sender and body", () => {
+  test("classifies a swarm send message with sender and body", () => {
     const r = parseMachineDeliveredMessage(
       formatSessionMessage("jx7c6zk", "take the auth half"),
     );
@@ -449,9 +449,9 @@ Failed: Exceeded max runtime (10min)
 
 ---
 Instructions:
-- When done, run: cast schedule complete rx78nadpm3d4kgpps3qknvy22n8a40mn --summary "brief description of what was done"
+- When done, run: swarm schedule complete rx78nadpm3d4kgpps3qknvy22n8a40mn --summary "brief description of what was done"
 - A clean completion folds this run out of the user's inbox (the summary carries the outcome). If you found something the user must read or act on, add --needs-attention to keep this run in their inbox.
-- To schedule follow-up: cast schedule add "..." --in <time>`;
+- To schedule follow-up: swarm schedule add "..." --in <time>`;
 
 describe("parseSpawnedTaskPrompt", () => {
   test("parses the full buildPrompt format", () => {
@@ -467,18 +467,18 @@ describe("parseSpawnedTaskPrompt", () => {
       ago: "3h ago",
       summary: "Failed: Exceeded max runtime (10min)",
     });
-    expect(r?.instructions).toContain("cast schedule complete");
+    expect(r?.instructions).toContain("swarm schedule complete");
     expect(r?.instructions?.startsWith("- When done")).toBe(true);
   });
 
   test("parses a first-run prompt (no context, no previous run)", () => {
-    const raw = `[Codecast Task: Check CI]\nTask ID: rx7abc\nMode: apply\n\nCheck if CI is green on main.\n\n---\nInstructions:\n- When done, run: cast schedule complete rx7abc --summary "..."`;
+    const raw = `[Codecast Task: Check CI]\nTask ID: rx7abc\nMode: apply\n\nCheck if CI is green on main.\n\n---\nInstructions:\n- When done, run: swarm schedule complete rx7abc --summary "..."`;
     const r = parseSpawnedTaskPrompt(raw);
     expect(r?.mode).toBe("apply");
     expect(r?.prompt).toBe("Check if CI is green on main.");
     expect(r?.contextSummary).toBeUndefined();
     expect(r?.previousRun).toBeUndefined();
-    expect(r?.instructions).toContain("cast schedule complete");
+    expect(r?.instructions).toContain("swarm schedule complete");
   });
 
   test("previous run without context section (real format: blank line after ---)", () => {
@@ -545,14 +545,14 @@ const CHAT_WAKE = [
   "--- end thread e4659016ec08 ---",
   "",
   "A placeholder reply is already showing in that thread. Fill it by running:",
-  '  cast chat reply j17zg9kjy1sk58qwqgnzcecme58cdmsp "<your reply>"',
+  '  swarm chat reply j17zg9kjy1sk58qwqgnzcecme58cdmsp "<your reply>"',
   "You have about 10 minutes before the thread is told the answer",
   "is not coming. If you cannot answer, say why instead of staying silent:",
-  '  cast chat reply j17zg9kjy1sk58qwqgnzcecme58cdmsp "<why not>" --status error',
+  '  swarm chat reply j17zg9kjy1sk58qwqgnzcecme58cdmsp "<why not>" --status error',
   "",
   "To read more of the thread than the excerpt above, or to reply elsewhere:",
-  "  cast chat thread j17kq8t6dggafnwyxm65ksv7fx8cdr31",
-  "  cast chat read --channel hx7p8j5b7wsnv3yqyx1kvcb9nh8cdfar",
+  "  swarm chat thread j17kq8t6dggafnwyxm65ksv7fx8cdr31",
+  "  swarm chat read --channel hx7p8j5b7wsnv3yqyx1kvcb9nh8cdfar",
   "Answer once, concisely — a short comment a colleague would send in chat, not a report.",
 ].join("\n");
 
@@ -568,7 +568,7 @@ describe("parseChatWakePrompt", () => {
       "Alice: @growth can you check the deploy?",
       "--- end thread abcdef012345 ---",
       "Reply in the thread with:",
-      '  cast chat send --channel hx7chan --thread j17root "<your reply>"',
+      '  swarm chat send --channel hx7chan --thread j17root "<your reply>"',
       "</chat-mention>",
     ].join("\n");
     expect(isMachineDeliveredMessage(wire)).toBe(true);
@@ -654,9 +654,9 @@ describe("parseChatWakePrompt", () => {
     "--- end thread 0123456789ab ---",
     "",
     "A placeholder reply is already showing in the conversation. Fill it by running:",
-    '  cast chat reply j17placeholder "<your reply>"',
+    '  swarm chat reply j17placeholder "<your reply>"',
     "To read more of the thread or the room than the excerpt above, or to reply elsewhere:",
-    "  cast chat read --channel hx7dmchannel",
+    "  swarm chat read --channel hx7dmchannel",
   ].join("\n");
 
   test("parses a direct message wake with room context", () => {
@@ -758,7 +758,7 @@ describe("agent-message (subagent report)", () => {
     });
   });
 
-  test("a cast send still parses as a session message, not a report", () => {
+  test("a swarm send still parses as a session message, not a report", () => {
     expect(
       parseAgentAuthoredMessage(formatSessionMessage("jx7c6zk", "hi")),
     ).toEqual({
@@ -784,7 +784,7 @@ describe("agent-message (subagent report)", () => {
   });
 
   test("a stray keystroke in front of the tag does not turn it into a human prompt", () => {
-    // Observed on a tmux-injected `cast send`: the input-clearing keys leaked an
+    // Observed on a tmux-injected `swarm send`: the input-clearing keys leaked an
     // "h" ahead of the wire tag.
     const leaked =
       'h<session-message from="jx77cgn">\nNo conflicting work from me.\n</session-message>';

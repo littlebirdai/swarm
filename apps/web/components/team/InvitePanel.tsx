@@ -69,7 +69,7 @@ export function InvitePanel({ teamId, variant = "modal" }: InvitePanelProps) {
   const [sendState, setSendState] = useState<SendState>({ kind: "idle" });
 
   const inviteUrl = team?.invite_code
-    ? `https://codecast.sh/join/${team.invite_code}`
+    ? `https://swarm.littlebird.ai/join/${team.invite_code}`
     : "";
   const isExpired = !!(
     team?.invite_code_expires_at && Date.now() > team.invite_code_expires_at

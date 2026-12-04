@@ -46,7 +46,7 @@ export function orgDecisions(
   return out;
 }
 
-/** A single-choice `cast decide` with a few options answers in place;
+/** A single-choice `swarm decide` with a few options answers in place;
  *  anything else opens its conversation. */
 export function canAnswerInPlace(item: QueueItem): boolean {
   const single = !item.kind || item.kind === "single";

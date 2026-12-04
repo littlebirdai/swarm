@@ -92,7 +92,7 @@ describe("importing it", () => {
     });
     expect(
       fs.readFileSync(
-        path.join(root, ".codecast/flows/ship-widget/_shared.md"),
+        path.join(root, ".swarm/flows/ship-widget/_shared.md"),
         "utf-8",
       ),
     ).toContain("Shared context line.");
@@ -137,7 +137,7 @@ describe("a session's script as the graph it ran (convex flowLibrary)", () => {
     const a = await traceScriptGraph(SCRIPT);
     const b = await traceScriptGraph(SCRIPT);
     expect(a.hash).toBe(b.hash);
-    expect(a.file).toBe(".codecast/flows/ship-widget.cast");
+    expect(a.file).toBe(".swarm/flows/ship-widget.swarm");
     const agents = a.nodes.filter((n: any) => n.prompt);
     expect(agents.length).toBeGreaterThan(0);
     expect(agents.every((n: any) => !n.prompt.startsWith("@"))).toBe(true);

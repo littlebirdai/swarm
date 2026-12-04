@@ -1,6 +1,6 @@
 /**
  * Shut down pool simulators nobody is using. The daemon runs this on its reap
- * cadence on every Mac, laptop and cloud host alike (`cast sim reap` runs one
+ * cadence on every Mac, laptop and cloud host alike (`swarm sim reap` runs one
  * pass by hand).
  *
  * A pool simulator is an orphan when it is Booted and nothing owns it: its lock

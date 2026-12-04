@@ -1,7 +1,7 @@
 /**
  * The surfaces of the codecast app that a driver can reach by URL alone: every
- * signed-in page with no path parameter. `cast app goto <name>` resolves a
- * name here and `cast app sweep` walks the list, so this is the regression
+ * signed-in page with no path parameter. `swarm app goto <name>` resolves a
+ * name here and `swarm app sweep` walks the list, so this is the regression
  * order for "did we break the app broadly". The web's routes.manifest test
  * keeps it honest: a param-free dashboard or standalone route missing here
  * fails that test, and a surface here that the router no longer serves fails
@@ -13,7 +13,7 @@
 export type AppSurfaceKind = "dashboard" | "standalone" | "settings";
 
 export interface AppSurface {
-  /** The name `cast app goto` accepts; also the path without the leading slash. */
+  /** The name `swarm app goto` accepts; also the path without the leading slash. */
   name: string;
   /** Absolute path on the app origin. */
   path: string;

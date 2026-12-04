@@ -1,6 +1,6 @@
 // End to end (flows.md FL4): the shipped `change` flow, PR → CI ‖ Review →
 // Verdicts → Merge → Deploy, run by the real runner on a real git branch. Its
-// stations' commands are a fake `cast` on PATH: CI and Merge answer from a
+// stations' commands are a fake `swarm` on PATH: CI and Merge answer from a
 // script of answers, PR does what the real station does to the run's files,
 // and Verdicts is the real one. The server is a fake that plays the reviewer,
 // which pins its verdict with the round's nonce as the real prompt asks, and
@@ -124,7 +124,7 @@ beforeAll(() => {
   const bin = path.join(sandbox, "bin");
   fs.mkdirSync(bin);
   fs.writeFileSync(
-    path.join(bin, "cast"),
+    path.join(bin, "swarm"),
     FAKE_CAST(
       path.join(import.meta.dir, "changeVerdicts.ts"),
       path.join(import.meta.dir, "prStation.ts"),
@@ -135,7 +135,7 @@ beforeAll(() => {
   restoreSuiteEnv = patchEnv({
     ...ENV,
     HOME: sandbox,
-    CODECAST_DIR: path.join(sandbox, ".codecast"),
+    SWARM_DIR: path.join(sandbox, ".swarm"),
     PATH: `${bin}:${process.env.PATH}`,
   });
   origFetch = globalThis.fetch;
@@ -225,7 +225,7 @@ const REJECTED = {
 type Review = object | "none" | "garbage" | "stale" | "forged" | "dead";
 
 let worlds = 0;
-/** The session committed its change on branch `feat` and ran `cast flow run change --branch feat` from inside itself. */
+/** The session committed its change on branch `feat` and ran `swarm flow run change --branch feat` from inside itself. */
 function world(answers: {
   ci: Array<object | "pushed">;
   review: Review[];
@@ -425,7 +425,7 @@ async function run(w: ReturnType<typeof world>, subject = true) {
     held: [],
   });
   const restoreEnv = patchEnv({
-    CODECAST_DIR: w.codecastDir,
+    SWARM_DIR: w.codecastDir,
     FAKE_ROOT: w.root,
     FAKE_STATE: w.state,
   });
@@ -452,7 +452,7 @@ const count = (calls: string[], c: string) =>
 describe("the shipped change flow", () => {
   test("the builtin reads the same as the template run from disk", () => {
     const onDisk = parseWorkflowFile(
-      path.join(import.meta.dir, "templates", "change.cast"),
+      path.join(import.meta.dir, "templates", "change.swarm"),
     );
     expect(graphHash(onDisk)).toBe(
       graphHash(parseWorkflowSource(BUILTIN_WORKFLOW_TEMPLATES.change)),
@@ -481,12 +481,12 @@ describe("the shipped change flow", () => {
       fs.readFileSync(path.join(w.runDir, "pr.json"), "utf-8"),
     ).round;
     expect(s.spawned[0].prompt).toContain(`"round": "${round}"`);
-    // And to record its verdict with `cast flow review-verdict` (flowStations.ts), naming that head and round.
+    // And to record its verdict with `swarm flow review-verdict` (flowStations.ts), naming that head and round.
     const head = JSON.parse(
       fs.readFileSync(path.join(w.runDir, "pr.json"), "utf-8"),
     ).head_sha;
     expect(s.spawned[0].prompt).toContain(
-      `cast flow review-verdict --verdict changes --head "${head}" --round "${round}"`,
+      `swarm flow review-verdict --verdict changes --head "${head}" --round "${round}"`,
     );
     // CI posts its verdict to the run's own CI station, and waits for the head PR pushed.
     const ciCall = fs

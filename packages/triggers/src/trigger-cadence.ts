@@ -1,4 +1,4 @@
-// Human-readable cadence for `cast trigger add` commands, rendered inline in the
+// Human-readable cadence for `swarm trigger add` commands, rendered inline in the
 // conversation view. Parses the three mutually-exclusive timing flags the CLI accepts
 // (`--every`, `--on`, `--in`) directly from the command args.
 
@@ -71,7 +71,7 @@ export function humanizeDurationToken(token: string): string {
 // Cadence label straight from an agent_tasks record (the authoritative fields,
 // not command-line args): "every 8h", "on PR comment", "one-time". Used by the
 // schedule strip above the conversation; parseTriggerCadence below stays for
-// rendering `cast trigger add` command cards, where only args are available.
+// rendering `swarm trigger add` command cards, where only args are available.
 export function describeTaskCadence(task: {
   schedule_type: "once" | "recurring" | "event";
   interval_ms?: number;
@@ -127,7 +127,7 @@ export function isTaskOverdue(
   );
 }
 
-// Extract the human-readable cadence from `cast trigger add` args. The three timing flags are
+// Extract the human-readable cadence from `swarm trigger add` args. The three timing flags are
 // mutually exclusive; absent all of them the task runs immediately ("now").
 export function parseTriggerCadence(args: string): string | null {
   // The first positional is the prompt (usually quoted). Strip it so flag-like words inside the

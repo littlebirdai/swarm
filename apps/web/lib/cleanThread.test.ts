@@ -40,13 +40,13 @@ describe("buildCleanThread", () => {
         _id: "a1",
         role: "assistant",
         content: "Let me check the funnel.",
-        tool_calls: [bash("cast brief")],
+        tool_calls: [bash("swarm brief")],
       }),
       row({
         _id: "a2",
         role: "assistant",
         content: "",
-        tool_calls: [bash(`cast say "One funnel: introductions per week."`)],
+        tool_calls: [bash(`swarm say "One funnel: introductions per week."`)],
       }),
       row({ _id: "a3", role: "assistant", content: "Said it." }),
     ]);
@@ -65,7 +65,7 @@ describe("buildCleanThread", () => {
         _id: "a1",
         role: "assistant",
         content: "Checking.",
-        tool_calls: [bash("cast brief")],
+        tool_calls: [bash("swarm brief")],
       }),
       row({ _id: "a2", role: "assistant", content: "Everything is green." }),
     ]);
@@ -81,7 +81,7 @@ describe("buildCleanThread", () => {
           _id: "a1",
           role: "assistant",
           content: "Nothing new.",
-          tool_calls: [bash("cast brief")],
+          tool_calls: [bash("swarm brief")],
         }),
       ],
       { u1: "scheduled_task" },
@@ -96,13 +96,13 @@ describe("buildCleanThread", () => {
         _id: "a1",
         role: "assistant",
         content: "",
-        tool_calls: [bash(`cast say "Two options."`)],
+        tool_calls: [bash(`swarm say "Two options."`)],
       }),
       row({
         _id: "a2",
         role: "assistant",
         content: "",
-        tool_calls: [bash(`cast decide "Which?" -o "A :: a" -o "B :: b"`)],
+        tool_calls: [bash(`swarm decide "Which?" -o "A :: a" -o "B :: b"`)],
       }),
     ]);
     expect(rows.get("a1")!.header).toBe(true);
@@ -127,7 +127,7 @@ describe("buildCleanThread", () => {
         _id: "a2",
         role: "assistant",
         content: "The backend already has the setting.",
-        tool_calls: [bash("cast spawn --subagent -- x")],
+        tool_calls: [bash("swarm spawn --subagent -- x")],
       }),
       row({
         _id: "a3",
@@ -168,7 +168,7 @@ describe("buildCleanThread", () => {
         _id: "a1",
         role: "assistant",
         content: "",
-        tool_calls: [bash("cast brief")],
+        tool_calls: [bash("swarm brief")],
       }),
     ];
     expect(
@@ -184,7 +184,7 @@ describe("buildCleanThread", () => {
         _id: "a2",
         role: "assistant",
         content: "On it: briefing two workers.",
-        tool_calls: [bash("cast spawn --subagent -- x")],
+        tool_calls: [bash("swarm spawn --subagent -- x")],
       }),
     ];
     const t = buildCleanThread({

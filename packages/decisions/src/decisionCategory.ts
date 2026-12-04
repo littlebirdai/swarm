@@ -1,6 +1,6 @@
 /** Who may answer a decision (docs/architecture/decisions-as-documents.md D1): a role under a grant may answer the
  *  open categories; a person alone answers the protected ones and `limit`. An asker names one of these with
- *  `cast decide --category`; the server's own `unknown` is not offered. */
+ *  `swarm decide --category`; the server's own `unknown` is not offered. */
 export const OPEN_CATEGORIES = [
   "approach",
   "scope",

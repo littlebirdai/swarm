@@ -551,7 +551,7 @@ export default function SyncPage() {
     }
   };
 
-  // One write for a sync change, planned the way `cast sharing` plans it:
+  // One write for a sync change, planned the way `swarm sharing` plans it:
   // with every folder syncing, stopping a folder excludes it; with chosen
   // folders, it leaves the list. A folder above that still decides is said.
   const writeSyncChange = async (change: SyncChange) => {
@@ -1192,14 +1192,14 @@ export default function SyncPage() {
       >
         <div className="space-y-1 px-4 py-3 font-mono text-sm sm:px-5">
           <p>
-            <span className="text-sol-cyan">cast sharing</span>{" "}
+            <span className="text-sol-cyan">swarm sharing</span>{" "}
             <span className="text-sol-text-muted">
               - Everything on this page, in the terminal
             </span>
           </p>
           <p>
             <span className="text-sol-cyan">
-              cast sharing sync | unsync &lt;folder&gt;
+              swarm sharing sync | unsync &lt;folder&gt;
             </span>{" "}
             <span className="text-sol-text-muted">
               - Start or stop uploading a folder
@@ -1209,7 +1209,7 @@ export default function SyncPage() {
             <>
               <p>
                 <span className="text-sol-cyan">
-                  cast sharing share &lt;folder&gt; --team &lt;name&gt;
+                  swarm sharing share &lt;folder&gt; --team &lt;name&gt;
                 </span>{" "}
                 <span className="text-sol-text-muted">
                   - Share a folder with a team
@@ -1217,7 +1217,7 @@ export default function SyncPage() {
               </p>
               <p>
                 <span className="text-sol-cyan">
-                  cast sharing lock &lt;folder&gt;
+                  swarm sharing lock &lt;folder&gt;
                 </span>{" "}
                 <span className="text-sol-text-muted">
                   - Never share a folder

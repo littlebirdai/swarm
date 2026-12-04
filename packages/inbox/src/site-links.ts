@@ -19,9 +19,9 @@ export const SITE_LINKS = {
   x: "https://x.com/codecastsh",
   appStore: "https://apps.apple.com/app/id6757820850",
   chromeExtension: BROWSER_EXTENSION_STORE_URL,
-  supportEmail: "support@codecast.sh",
-  securityEmail: "security@codecast.sh",
-  enterpriseEmail: "enterprise@codecast.sh",
+  supportEmail: "support@swarm.littlebird.ai",
+  securityEmail: "security@swarm.littlebird.ai",
+  enterpriseEmail: "enterprise@swarm.littlebird.ai",
 } as const;
 
 /** A mail to support with the subject already filled in. */

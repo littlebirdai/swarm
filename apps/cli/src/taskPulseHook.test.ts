@@ -14,7 +14,7 @@ let home: string;
 let hookFile: string;
 let bin: string;
 
-// The job has no script of its own (it runs inside codecast-prompt.sh), so the
+// The job has no script of its own (it runs inside swarm-prompt.sh), so the
 // test gives it the three things that script provides: the state directory,
 // feature_on and SESSION_ID. HOOK_task stands for the envelope fields the jobs
 // after this one read; the last line prints it when asked.
@@ -37,7 +37,7 @@ function run(sessionId: string, env: Record<string, string> = {}): string {
     env: {
       ...process.env,
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
       PATH: `${bin}:${process.env.PATH}`,
       ...env,
     },
@@ -45,11 +45,11 @@ function run(sessionId: string, env: Record<string, string> = {}): string {
 }
 
 beforeAll(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-task-pulse-"));
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-task-pulse-"));
   // The reminder jobs run only while their Agent Features entry is on.
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "config.json"),
+    path.join(home, ".swarm", "config.json"),
     JSON.stringify({ state_enabled: true, work_enabled: true }, null, 2),
   );
   hookFile = path.join(home, "task-pulse.sh");
@@ -74,11 +74,11 @@ describe("task pulse job", () => {
 
   test("emits every 8 turns with the bound task and plan", () => {
     const id = "pulse-1";
-    fs.mkdirSync(path.join(home, ".codecast", "task-pulse"), {
+    fs.mkdirSync(path.join(home, ".swarm", "task-pulse"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, ".codecast", "task-pulse", `${id}.json`),
+      path.join(home, ".swarm", "task-pulse", `${id}.json`),
       JSON.stringify({ task: "ct-1", plan: "pl-2" }),
     );
     for (let i = 0; i < 7; i++) expect(run(id)).toBe("");
@@ -89,26 +89,26 @@ describe("task pulse job", () => {
 
   test("silent while Tasks & Plans is off in Agent Features", () => {
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({ work_enabled: false }),
     );
     const id = "pulse-off";
-    fs.mkdirSync(path.join(home, ".codecast", "task-pulse"), {
+    fs.mkdirSync(path.join(home, ".swarm", "task-pulse"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, ".codecast", "task-pulse", `${id}.json`),
+      path.join(home, ".swarm", "task-pulse", `${id}.json`),
       JSON.stringify({ task: "ct-1" }),
     );
     for (let i = 0; i < 16; i++) expect(run(id)).toBe("");
     fs.writeFileSync(
-      path.join(home, ".codecast", "config.json"),
+      path.join(home, ".swarm", "config.json"),
       JSON.stringify({ state_enabled: true, work_enabled: true }),
     );
   });
 
   test("reads a plan alone, a pretty-printed pulse, and takes no id from a non-string", () => {
-    const dir = path.join(home, ".codecast", "task-pulse");
+    const dir = path.join(home, ".swarm", "task-pulse");
     fs.mkdirSync(path.join(dir, "counters"), { recursive: true });
     const at8 = (id: string, pulse: string) => {
       fs.writeFileSync(path.join(dir, `${id}.json`), pulse);
@@ -136,7 +136,7 @@ describe("task pulse job", () => {
 
   test("leaves the envelope fields and the other jobs' names alone on the turn it emits", () => {
     const id = "pulse-globals";
-    const dir = path.join(home, ".codecast", "task-pulse");
+    const dir = path.join(home, ".swarm", "task-pulse");
     fs.mkdirSync(path.join(dir, "counters"), { recursive: true });
     fs.writeFileSync(
       path.join(dir, `${id}.json`),
@@ -154,7 +154,7 @@ describe("task pulse job", () => {
     expect(TASK_PULSE_JOB).not.toContain("$(cat");
   });
 
-  test("follows CODECAST_DIR away from ~/.codecast", () => {
+  test("follows SWARM_DIR away from ~/.swarm", () => {
     const other = path.join(home, "other-state");
     fs.mkdirSync(path.join(other, "task-pulse", "counters"), {
       recursive: true,
@@ -171,12 +171,12 @@ describe("task pulse job", () => {
       path.join(other, "task-pulse", "counters", "elsewhere"),
       "7\n",
     );
-    expect(run("elsewhere", { CODECAST_DIR: other })).toContain(
+    expect(run("elsewhere", { SWARM_DIR: other })).toContain(
       "working on task ct-5.",
     );
     expect(
       fs.existsSync(
-        path.join(home, ".codecast", "task-pulse", "counters", "elsewhere"),
+        path.join(home, ".swarm", "task-pulse", "counters", "elsewhere"),
       ),
     ).toBe(false);
   });

@@ -267,17 +267,17 @@ describe("the wedged pass stamp and the kill marker on disk", () => {
   let dir: string;
   let priorDir: string | undefined;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-watchdog-kill-"));
-    priorDir = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = dir;
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-watchdog-kill-"));
+    priorDir = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = dir;
   });
   afterEach(() => {
-    if (priorDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = priorDir;
+    if (priorDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = priorDir;
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  test("the stamp round-trips inside CODECAST_DIR and clears", () => {
+  test("the stamp round-trips inside SWARM_DIR and clears", () => {
     expect(wedgedPassStampPath()).toBe(
       path.join(dir, WATCHDOG_WEDGED_STAMP_FILENAME),
     );
@@ -367,13 +367,18 @@ describe("dev shell watchdog: the two pass rule in sh", () => {
   let clock = T0;
 
   beforeEach(() => {
-    home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-watchdog-sh-"));
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-watchdog-sh-"));
+    fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
     fs.mkdirSync(path.join(home, "Library", "LaunchAgents"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(home, "Library", "LaunchAgents", "sh.codecast.daemon.plist"),
+      path.join(
+        home,
+        "Library",
+        "LaunchAgents",
+        "ai.littlebird.swarm.daemon.plist",
+      ),
       "<plist/>",
     );
     bin = path.join(home, "bin");
@@ -403,7 +408,7 @@ case "$1" in +%s) printf '%s\\n' "$FAKE_NOW_S";; *) printf '2026-01-01 00:00:00\
     if (loopAt < 0) throw new Error("script has no resident loop");
     script = path.join(home, "watchdog.sh");
     fs.writeFileSync(script, full.slice(0, loopAt) + "\ncheck_once\n");
-    fs.writeFileSync(path.join(home, ".codecast", "daemon.pid"), String(PID));
+    fs.writeFileSync(path.join(home, ".swarm", "daemon.pid"), String(PID));
     clock = T0;
   });
 
@@ -411,7 +416,7 @@ case "$1" in +%s) printf '%s\\n' "$FAKE_NOW_S";; *) printf '2026-01-01 00:00:00\
     fs.rmSync(home, { recursive: true, force: true });
   });
 
-  const cdir = () => path.join(home, ".codecast");
+  const cdir = () => path.join(home, ".swarm");
 
   /** Seed the daemon's own files: a heartbeat tick, a daemon.log whose mtime is
    * as old as the tick (so the busy grace cannot excuse it), and the watchdog's

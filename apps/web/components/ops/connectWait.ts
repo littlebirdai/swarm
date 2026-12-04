@@ -91,7 +91,7 @@ export function connectWait(
 /** The test event a keyed source's key sends from the browser, the same item the overview's check command sends. */
 export function testEventBody(at: number): string {
   return JSON.stringify({
-    sdk: { name: "codecast-web", version: "1" },
+    sdk: { name: "swarm-web", version: "1" },
     items: [{ type: "event", name: "codecast.test", at }],
   });
 }

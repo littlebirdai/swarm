@@ -1,7 +1,7 @@
 // A person's own keyboard bindings, layered over the defaults in
 // shortcutCatalog.ts. One home: client_state.ui.key_bindings, a list of
 // { action, keys } overrides, stamped last-writer-wins like every per-user
-// preference, so a rebinding made in the app, or by an agent through `cast
+// preference, so a rebinding made in the app, or by an agent through `swarm
 // shortcuts`, follows the person to every device. An override replaces ALL of an
 // action's default chords; `keys: []` is a deliberate "no binding". An action
 // with no override keeps its defaults, so a default changed later reaches

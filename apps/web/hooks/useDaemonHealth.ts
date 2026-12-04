@@ -216,7 +216,7 @@ export interface DaemonDeviceRow extends WorkerHealthFields {
   pending_sync_messages?: number | null;
   pending_sync_conversations?: number | null;
   sync_no_progress_ms?: number | null;
-  // A cloud host (`cast browser --remote`, a remote Mac) rather than a machine
+  // A cloud host (`swarm browser --remote`, a remote Mac) rather than a machine
   // the user sits at.
   is_remote?: boolean | null;
 }

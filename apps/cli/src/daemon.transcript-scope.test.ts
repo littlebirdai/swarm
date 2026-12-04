@@ -25,7 +25,7 @@ import { setPosition } from "./positionTracker.js";
 import type { Config } from "./config/types.js";
 import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import type { SyncService } from "./syncService.js";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 import { strictStub } from "./test-helpers/strictStub.js";
 
 const SELECTED = "/work/app";

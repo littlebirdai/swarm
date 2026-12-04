@@ -1,6 +1,6 @@
 // The render gallery's flows (lib/renderGallery.ts): a flow a session defined on a backbone with its live run, a
 // finished run of a library flow, the session's change runs at each place a person meets one, and the run that
-// carried a pipeline edit out (pipeline.md PL5). Ids are lowercase so a run id reads as one in `cast flow run` output.
+// carried a pipeline edit out (pipeline.md PL5). Ids are lowercase so a run id reads as one in `swarm flow run` output.
 // Pure and free of the `@/` alias: the phone's bundle and tests import it through the gallery.
 import { readEdit } from "@swarm/line/flow-edit-fence";
 import { EDIT_SKIP } from "./render-gallery-pipeline.generated";
@@ -39,7 +39,7 @@ export const GALLERY_FLOW = {
   pipeline: "gallerypipeline000000001",
 } as const;
 
-/** The skip edit's fence body, as `cast flow edit` printed it: an agent quoting it in prose draws the same card. */
+/** The skip edit's fence body, as `swarm flow edit` printed it: an agent quoting it in prose draws the same card. */
 export const EDIT_SKIP_FENCE = EDIT_SKIP.output.match(/```flow\n(.*)\n```/)![1];
 
 export const FLOW_SOURCE = `digraph gallery_flaky_fix {

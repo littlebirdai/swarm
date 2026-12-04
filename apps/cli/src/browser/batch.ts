@@ -3,12 +3,12 @@
  *
  * Measured on this machine: the CDP work behind a command is about 85ms, while
  * the command itself takes one to three seconds. Nearly all of that is process
- * startup — loading the whole `cast` CLI — paid again for every click in a six
+ * startup — loading the whole `swarm` CLI — paid again for every click in a six
  * step flow. Batching amortises it across the steps, which is the same reason
  * the Chrome extension offers a batch tool.
  *
  * The steps reuse the ordinary action functions rather than re-implementing
- * them, so a batched click and a `cast browser click` are the same code with
+ * them, so a batched click and a `swarm browser click` are the same code with
  * the same occlusion checks and the same errors.
  *
  * A batch stops at the first failing step by default. Later steps almost always

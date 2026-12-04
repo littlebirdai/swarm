@@ -9,7 +9,7 @@ import { readFoldChanges } from "../fileChangeBodies";
 
 /**
  * The changes a fold of the whole conversation reads, with their text, under
- * a byte budget (fileChangeBodies.readFoldChanges). `cast diff` draws its tree
+ * a byte budget (fileChangeBodies.readFoldChanges). `swarm diff` draws its tree
  * from this; the web reads the index and bodies separately (messages.ts).
  */
 export async function listConversationFileChanges(
@@ -22,7 +22,7 @@ export async function listConversationFileChanges(
 // Newest displayable image in a message batch → the conversation's inbox
 // thumbnail (conversations.image_preview_url). Storage-backed images (pasted
 // attachments, tool screenshots) resolve via ctx.storage.getUrl; markdown
-// images embedded in prose (`cast image` output) count only when they point at
+// images embedded in prose (`swarm image` output) count only when they point at
 // our own storage origin — mirroring the web's trusted-origin gate, so a
 // third-party URL an agent emits can never become a team-visible thumbnail.
 // Scans newest-first and returns the first hit; undefined when the batch

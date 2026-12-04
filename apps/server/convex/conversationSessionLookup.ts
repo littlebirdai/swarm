@@ -64,7 +64,7 @@ export const findConversationBySessionReference = async (
 // short_id collides across users (it's only a 7-char prefix) and a session_id can
 // resolve to someone else's row, so the traversal probes every shape and returns the
 // first conversation `accept` approves. This is the single ref→conversation resolver;
-// callers supply the access rule (own-only, or own-or-team for `cast send`).
+// callers supply the access rule (own-only, or own-or-team for `swarm send`).
 // short_id is exactly the first 7 chars of the conversation id; accept a longer
 // paste by truncating, so a full id pasted as a "short id" still matches. The
 // index scan ascends by creation time; return newest first — short ids
@@ -179,7 +179,7 @@ export const findConversationByAnyRefWhere = async (
 };
 
 // Own-only resolver: the conversation must belong to the authenticated user. This is the
-// default for every caller except `cast send`'s target lookup (which is team-aware).
+// default for every caller except `swarm send`'s target lookup (which is team-aware).
 export const findConversationByAnyRef = async (
   ctx: LookupCtx,
   ref: string,
@@ -189,7 +189,7 @@ export const findConversationByAnyRef = async (
     hasMatchingUser(conversation, authUserId),
   );
 
-// Access-ranked resolver for the read paths (`cast read`/summary/export, webGet,
+// Access-ranked resolver for the read paths (`swarm read`/summary/export, webGet,
 // fork), where "found but not accessible" must stay distinguishable from "not
 // found": instead of an accept predicate that hides inaccessible rows, this
 // always returns SOME candidate when the ref matches, ranked own > accessible >
@@ -213,7 +213,7 @@ export const resolveConversationRefRanked = async (
     // Not a full Convex id — fall through to the short-id index.
   }
 
-  // A session's own uuid (what `cast state` sends from inside it) is a ref
+  // A session's own uuid (what `swarm state` sends from inside it) is a ref
   // too, ranked with the short-id matches.
   const candidates = [
     ...(await shortIdCandidatesNewestFirst(ctx, trimmed)),

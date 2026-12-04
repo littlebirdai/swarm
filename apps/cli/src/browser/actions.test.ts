@@ -499,7 +499,7 @@ describe("scroll", () => {
 
   test("a background tab is drawn while it scrolls, or Chrome holds the wheel forever", async () => {
     // A hidden tab answers a wheel event only when it draws, and applies the
-    // scroll only then: `cast browser scroll` hung 30s and timed out.
+    // scroll only then: `swarm browser scroll` hung 30s and timed out.
     const page = scrollable(300, 2000);
     const send = page.conn.send.bind(page.conn);
     const sent: string[] = [];

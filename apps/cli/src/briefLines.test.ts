@@ -156,8 +156,8 @@ describe("wakeLine", () => {
     expect(line).toContain(
       "its check runs every 12 hours · only when `git diff --quiet` passes · focus: the launch queue · changed 2026-10-01: launch week",
     );
-    expect(line).toContain("cast role tune --every <1h to 7d>");
-    expect(line).not.toMatch(/tr-\d|cast trigger/);
+    expect(line).toContain("swarm role tune --every <1h to 7d>");
+    expect(line).not.toMatch(/tr-\d|swarm trigger/);
   });
   test("a routine read from an older server still prints its cadence; a role with no trigger prints nothing", () => {
     expect(stripAnsi(wakeLine({ interval_ms: 86_400_000 })[0])).toContain(
@@ -234,7 +234,7 @@ describe("patchBriefNarrative", () => {
   });
   test("refuses text that is absent, or repeated without --all", () => {
     expect(patchBriefNarrative(brief, "Rule three", "x")).toMatchObject({
-      error: expect.stringContaining("cast brief --narrative"),
+      error: expect.stringContaining("swarm brief --narrative"),
     });
     expect(patchBriefNarrative(brief, "- Rule", "- Law")).toMatchObject({
       error: expect.stringContaining("2 times"),

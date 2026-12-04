@@ -1,5 +1,5 @@
 // Which folders this machine's repos declare for data sync ([host] data in
-// .codecast/workspace.toml). A declaration reaches the server once, from any
+// .swarm/workspace.toml). A declaration reaches the server once, from any
 // machine that has the repo, and from then on every machine of the person
 // syncs the folder, with the checkout or without it.
 
@@ -33,8 +33,8 @@ export function repoRootOf(dir: string): string | null {
 export function declaredIn(repoRoot: string): Declaration[] {
   let data: string[] | undefined;
   try {
-    data = parseManifest(path.join(repoRoot, ".codecast", "workspace.toml"))
-      ?.host?.data;
+    data = parseManifest(path.join(repoRoot, ".swarm", "workspace.toml"))?.host
+      ?.data;
   } catch {
     return [];
   }

@@ -2,8 +2,8 @@
 //
 // The CLI used to carry about thirty copies of "where does codecast keep its
 // state", under three names and two different answers. config/readAuthConfig
-// built `$HOME + "/.codecast"`; browser/autoShot read CODECAST_DIR first. Under
-// the CODECAST_DIR isolation the tests use, those are different directories, so
+// built `$HOME + "/.swarm"`; browser/autoShot read SWARM_DIR first. Under
+// the SWARM_DIR isolation the tests use, those are different directories, so
 // the browser wrote a setting into the sandbox and the auth reader looked for it
 // in the developer's real home and found nothing (ct-49869).
 //
@@ -16,8 +16,8 @@
 //
 // Deliberately NOT guarded: the shell scripts this CLI generates (supervision.ts
 // writes the watchdog LaunchAgents, stableContext.ts the hook wrappers) spell
-// the path as `$HOME/.codecast` inside a template literal. Those run later under
-// launchd, in a shell that never sees CODECAST_DIR, so a TypeScript resolver
+// the path as `$HOME/.swarm` inside a template literal. Those run later under
+// launchd, in a shell that never sees SWARM_DIR, so a TypeScript resolver
 // cannot reach them and an allowlist entry for them could never be retired.
 
 import { walkSources } from "@swarm/test-helpers/walkSources";
@@ -38,40 +38,38 @@ const HOME_ROOT = String.raw`(?:process\.env\.HOME|os\.homedir\(\)|homedir\(\)|h
 /** ...and the fallback chains they hung off it. The first version of this
  *  pattern assumed the path followed the home expression directly, so anything
  *  that interposed a fallback walked straight past it: `process.env.HOME || ""`
- *  hid the CODECAST_DIR-blind bug in agentPrompt.ts (on the fast path) and
+ *  hid the SWARM_DIR-blind bug in agentPrompt.ts (on the fast path) and
  *  desktopUpdate.ts, and the guard called itself complete while both stood. */
 const HOME = String.raw`${HOME_ROOT}(?:\s*(?:\|\||\?\?)\s*(?:${HOME_ROOT}|""|''))*`;
 
 const FORBIDDEN: Array<{ rx: RegExp; what: string }> = [
   {
-    // ".codecast" ends the argument or opens a subpath inside the config dir.
-    // Demanding the closing quote is how `".codecast/scaleway"` escaped.
-    rx: new RegExp(
-      String.raw`${HOME}\s*(?:\+\s*"/?\.codecast|,\s*"\.codecast["/])`,
-    ),
+    // ".swarm" ends the argument or opens a subpath inside the config dir.
+    // Demanding the closing quote is how `".swarm/scaleway"` escaped.
+    rx: new RegExp(String.raw`${HOME}\s*(?:\+\s*"/?\.swarm|,\s*"\.swarm["/])`),
     what: "builds the config dir from the home directory",
   },
   {
-    rx: /process\.env\.CODECAST_DIR/,
-    what: "reads CODECAST_DIR",
+    rx: /process\.env\.SWARM_DIR/,
+    what: "reads SWARM_DIR",
   },
 ];
 
 /** Each entry needs a reason the copy cannot be the shared resolver. Empty is
  *  the correct state; a stale entry fails the guard too. */
 const ALLOWED: Record<string, string> = {
-  // The isolation helper itself: it WRITES CODECAST_DIR and has to know the
+  // The isolation helper itself: it WRITES SWARM_DIR and has to know the
   // real directory to tell "already redirected" from "pointed at the human's
   // state" (ct-49576). Calling the resolver here would only hide that.
-  "test-helpers/codecastDir.ts":
-    "sets and restores CODECAST_DIR; naming the real directory is its whole job",
-  // The process entry compares CODECAST_DIR with a dry run's empty directory to
+  "test-helpers/swarmDir.ts":
+    "sets and restores SWARM_DIR; naming the real directory is its whole job",
+  // The process entry compares SWARM_DIR with a dry run's empty directory to
   // send a call back to the dry run's guard; it never resolves the config dir,
   // and the resolver would grow the boot graph main.ts must keep to fastPath.
   "main.ts":
-    "compares CODECAST_DIR with DRY_RUN_EMPTY_CODECAST_DIR before anything loads",
-  // The host side of `cast run` ships to the host as its own source and can
-  // import nothing, so it names the host's ~/.codecast once, in its body.
+    "compares SWARM_DIR with DRY_RUN_EMPTY_SWARM_DIR before anything loads",
+  // The host side of `swarm run` ships to the host as its own source and can
+  // import nothing, so it names the host's ~/.swarm once, in its body.
   [path.join("run", "hostRunner.ts")]:
     "ships as source to the host and cannot import the resolver",
 };
@@ -122,7 +120,7 @@ describe("the config dir has exactly one resolver", () => {
 describe("defaultConfigDir", () => {
   const saved = {
     HOME: process.env.HOME,
-    CODECAST_DIR: process.env.CODECAST_DIR,
+    SWARM_DIR: process.env.SWARM_DIR,
   };
   const scratch: string[] = [];
   const tmp = () => {
@@ -132,7 +130,7 @@ describe("defaultConfigDir", () => {
   };
 
   afterEach(() => {
-    for (const key of ["HOME", "CODECAST_DIR"] as const) {
+    for (const key of ["HOME", "SWARM_DIR"] as const) {
       if (saved[key] === undefined) delete process.env[key];
       else process.env[key] = saved[key];
     }
@@ -140,36 +138,36 @@ describe("defaultConfigDir", () => {
       fs.rmSync(d, { recursive: true, force: true });
   });
 
-  test("CODECAST_DIR wins over HOME", () => {
+  test("SWARM_DIR wins over HOME", () => {
     const dir = tmp();
     process.env.HOME = tmp();
-    process.env.CODECAST_DIR = dir;
+    process.env.SWARM_DIR = dir;
     expect(defaultConfigDir()).toBe(dir);
   });
 
-  test("falls back to $HOME/.codecast", () => {
+  test("falls back to $HOME/.swarm", () => {
     const home = tmp();
-    delete process.env.CODECAST_DIR;
+    delete process.env.SWARM_DIR;
     process.env.HOME = home;
-    expect(defaultConfigDir()).toBe(path.join(home, ".codecast"));
+    expect(defaultConfigDir()).toBe(path.join(home, ".swarm"));
   });
 
   test("$HOME beats os.homedir(), which bun caches at startup", () => {
     const home = tmp();
-    delete process.env.CODECAST_DIR;
+    delete process.env.SWARM_DIR;
     process.env.HOME = home;
     // A resolver on os.homedir() would answer the developer's real home here
     // and escape every $HOME-sandboxed test on the way past.
-    expect(defaultConfigDir()).not.toBe(path.join(os.homedir(), ".codecast"));
+    expect(defaultConfigDir()).not.toBe(path.join(os.homedir(), ".swarm"));
   });
 
   // The regression itself: before ct-49869 the browser wrote through its own
-  // CODECAST_DIR-aware copy while the auth reader looked under $HOME, so this
+  // SWARM_DIR-aware copy while the auth reader looked under $HOME, so this
   // round trip lost the write.
   test("the browser settings and the auth reader agree on the directory", () => {
     const dir = tmp();
     process.env.HOME = tmp();
-    process.env.CODECAST_DIR = dir;
+    process.env.SWARM_DIR = dir;
 
     setAutoShots(true);
 

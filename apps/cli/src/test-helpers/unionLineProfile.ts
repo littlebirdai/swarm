@@ -1,5 +1,5 @@
 // Union's line profile as it is committed in its repo (line-profile.md LP2),
-// shared by the line.cast template tests.
+// shared by the line.swarm template tests.
 export const UNION_PROFILE = `
 [line]
 team = "Union"

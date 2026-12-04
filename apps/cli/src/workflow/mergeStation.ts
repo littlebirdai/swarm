@@ -1,4 +1,4 @@
-// The change flow's Merge station, `cast flow merge` (flows.md FL4). The run
+// The change flow's Merge station, `swarm flow merge` (flows.md FL4). The run
 // reaches it only after green CI and a review that said ship, which it reads
 // from $run_dir's ci.json and review.json, and it merges only the head CI
 // tested, and only when the reviewer read that head (or the station's own
@@ -146,11 +146,11 @@ export async function runMergeStation(
 function mainSteps(exec: Exec, at: string, onto: string): ShipDeployStep[] {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merge-profile-"));
   try {
-    fs.mkdirSync(path.join(dir, ".codecast"));
+    fs.mkdirSync(path.join(dir, ".swarm"));
     for (const file of ["workspace.toml", "deploy.toml"]) {
-      const r = exec("git", ["show", `${onto}:.codecast/${file}`], at);
+      const r = exec("git", ["show", `${onto}:.swarm/${file}`], at);
       if (r.status === 0)
-        fs.writeFileSync(path.join(dir, ".codecast", file), r.stdout);
+        fs.writeFileSync(path.join(dir, ".swarm", file), r.stdout);
     }
     return shipSpec(dir).deploy.filter((s) => s.stage === "before_push");
   } finally {
@@ -384,7 +384,7 @@ async function mergeStation(
           step.run,
           at,
           log,
-          { CAST_SHIP_BASE: from, CAST_SHIP_TIP: fresh },
+          { SWARM_SHIP_BASE: from, SWARM_SHIP_TIP: fresh },
           trackStep,
         );
         await work.stopping;
@@ -608,7 +608,7 @@ async function mergeStation(
           step.run,
           at,
           log,
-          { CAST_SHIP_BASE: onto, CAST_SHIP_TIP: tip },
+          { SWARM_SHIP_BASE: onto, SWARM_SHIP_TIP: tip },
           trackStep,
         );
         await work.stopping;
@@ -738,7 +738,7 @@ function writeMergeJson(
   noteLanded(sha);
 }
 
-/** Each step's target recorded as deployed at the sha it went out from (deploys.md DP11, as `cast ship checkout`
+/** Each step's target recorded as deployed at the sha it went out from (deploys.md DP11, as `swarm ship checkout`
  *  records its pass), one record per sha, so Deploy sees what production runs. */
 async function recordDeploys(
   args: MergeStationArgs,
@@ -776,7 +776,7 @@ async function recordDeploys(
   }
 }
 
-/** Record the merge as `cast line merge` does, and the deploys that went with it. */
+/** Record the merge as `swarm line merge` does, and the deploys that went with it. */
 async function recordLanded(
   args: MergeStationArgs,
   url: string,
@@ -845,7 +845,7 @@ Answer with JSON only:
   }
 }
 
-/** `cast flow merge`: the station run from a flow's script, its run named by the run's environment. */
+/** `swarm flow merge`: the station run from a flow's script, its run named by the run's environment. */
 export async function mergeCommand(opts: {
   pr: string;
   branch: string;
@@ -863,7 +863,7 @@ export async function mergeCommand(opts: {
   if (!runId)
     return say({
       code: 2,
-      line: "no run: cast flow merge is a station of a flow run (it reads $run_id), or pass --run",
+      line: "no run: swarm flow merge is a station of a flow run (it reads $run_id), or pass --run",
     });
   if (!Number.isInteger(pr) || pr <= 0)
     return say({

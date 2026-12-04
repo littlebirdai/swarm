@@ -46,7 +46,7 @@ export const ownedSecretTarget = internalQuery({
     if (!mod || String(mod.user_id) !== String(args.user_id))
       return {
         error: args.name
-          ? `no mod named "${args.name}" of yours (cast mod ls lists them)`
+          ? `no mod named "${args.name}" of yours (swarm mod ls lists them)`
           : "only the mod's author sets its secrets",
       };
     const declared = ((mod.manifest as ModManifest)?.secrets ?? []).map(
@@ -198,7 +198,7 @@ export const tokenUserOf = internalQuery({
   handler: async (ctx, args) => await tokenUser(ctx, args.api_token),
 });
 
-/** `cast mod secret ls`: each declared secret, whether it is set and when. Never a value. */
+/** `swarm mod secret ls`: each declared secret, whether it is set and when. Never a value. */
 export const cliList = query({
   args: { api_token: v.string(), name: v.string() },
   handler: async (ctx, args) => {
@@ -212,7 +212,7 @@ export const cliList = query({
       .first();
     if (!mod)
       return {
-        error: `no mod named "${args.name}" of yours (cast mod ls lists them)`,
+        error: `no mod named "${args.name}" of yours (swarm mod ls lists them)`,
       };
     const set = new Map(
       ((mod.secrets_set ?? []) as { name: string; at: number }[]).map((s) => [

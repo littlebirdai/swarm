@@ -67,7 +67,7 @@ export function LinkText({
 /**
  * Plain text with its URLs made tappable — for the surfaces that are NOT
  * markdown (bash output, raw tool results, the verbatim prompt view). Those
- * used to render a `cast publish` link or a PR URL as dead text.
+ * used to render a `swarm publish` link or a PR URL as dead text.
  */
 export function linkifyPlainText(
   text: string,
@@ -183,7 +183,7 @@ export function HighlightedCodeText({
     <RNText style={[codeFont, style]} selectable={!inMessage}>
       {parts.map((p, i) => {
         if (p.link) {
-          // A URL printed by a command — `cast publish`, a PR link, a dev
+          // A URL printed by a command — `swarm publish`, a PR link, a dev
           // server — is the one thing in a code block a reader wants to follow.
           const url = trimUrlTail(p.text);
           return (

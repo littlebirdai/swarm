@@ -122,7 +122,7 @@ describe("what waits on the viewer (lineNeeds)", () => {
     ]),
   ];
   const needs = lineNeeds(groups, {
-    row: (r) => (r.caseId === "1" ? "agentwatch" : "codecast-line"),
+    row: (r) => (r.caseId === "1" ? "agentwatch" : "swarm-line"),
   });
 
   test("counts only the decision a session presents at the end: what a station asked before it never waits on a person", () => {

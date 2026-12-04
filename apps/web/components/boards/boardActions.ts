@@ -229,7 +229,7 @@ function imageSize(file: File): Promise<{ w: number; h: number }> {
 
 // ── Clipboard ─────────────────────────────────────────────────────────────
 
-const MARK = "codecast-board/v1";
+const MARK = "swarm-board/v1";
 
 export function serializeSelection(els: BoardEl[]): string {
   return JSON.stringify({

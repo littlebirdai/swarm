@@ -8,9 +8,9 @@ import {
   MUSE_MARK_PATH,
 } from "@swarm/render/mobileSessionStyle";
 import {
-  CODECAST_MARK_ARROW_PATH,
-  CODECAST_MARK_C_PATH,
-  CODECAST_MARK_VIEWBOX,
+  SWARM_MARK_ARROW_PATH,
+  SWARM_MARK_C_PATH,
+  SWARM_MARK_VIEWBOX,
 } from "@swarm/render/codecastMark";
 import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 
@@ -170,10 +170,10 @@ export function AgentLogoSvg({
         <Svg
           width={size * 0.72}
           height={size * 0.72}
-          viewBox={CODECAST_MARK_VIEWBOX}
+          viewBox={SWARM_MARK_VIEWBOX}
         >
-          <Path d={CODECAST_MARK_C_PATH} fill="white" />
-          <Path d={CODECAST_MARK_ARROW_PATH} fill="white" />
+          <Path d={SWARM_MARK_C_PATH} fill="white" />
+          <Path d={SWARM_MARK_ARROW_PATH} fill="white" />
         </Svg>
       </RNView>
     );
@@ -392,10 +392,10 @@ export function AgentGlyph({
         <Svg
           width={size * 0.64}
           height={size * 0.64}
-          viewBox={CODECAST_MARK_VIEWBOX}
+          viewBox={SWARM_MARK_VIEWBOX}
         >
-          <Path d={CODECAST_MARK_C_PATH} fill={Theme.bg} />
-          <Path d={CODECAST_MARK_ARROW_PATH} fill={Theme.bg} />
+          <Path d={SWARM_MARK_C_PATH} fill={Theme.bg} />
+          <Path d={SWARM_MARK_ARROW_PATH} fill={Theme.bg} />
         </Svg>
       </RNView>
     );

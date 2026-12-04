@@ -18,7 +18,7 @@
 // code that computes it in production. A story holds because the records tell
 // it, never because an answer was written by hand.
 //
-// The world is split by what it holds: world/model.ts (the cast and the
+// The world is split by what it holds: world/model.ts (the swarm and the
 // state), world/sources.ts (the state as the handler's sources),
 // world/runText.ts, world/git.ts, world/bisects.ts and world/multiplayer.ts;
 // this file builds the state and answers codecast's own routes.

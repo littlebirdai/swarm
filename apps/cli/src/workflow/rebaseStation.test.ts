@@ -9,7 +9,7 @@ import { extractJsonOutput } from "./condition.js";
 
 // The line's rebase station (templates/line/rebase.sh) against real
 // repositories: an origin, the run's worktree on its branch, and a fake
-// `cast` that answers `ws path` and records task comments.
+// `swarm` that answers `ws path` and records task comments.
 
 const SCRIPT = fs.readFileSync(
   path.join(import.meta.dir, "templates/line/rebase.sh"),
@@ -111,7 +111,7 @@ describe("line rebase station", () => {
     git(work, "push", "-q", "origin", "codecast/line-ct-1");
     fs.mkdirSync(bin);
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/bash
 if [ "$1 $2" = "ws path" ]; then echo "${work}"; exit 0; fi
 if [ "$1 $2" = "task comment" ]; then printf '%s\\n' "$4" >> "${comments}"; echo "ok Comment added to $3"; exit 0; fi
@@ -124,7 +124,7 @@ exit 1
 
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  // The real `cast flow landed` check, without the server: the fake cast runs it when REAL_LANDED is set.
+  // The real `swarm flow landed` check, without the server: the fake swarm runs it when REAL_LANDED is set.
   const shim = () =>
     fs.writeFileSync(
       path.join(root, "landed-shim.ts"),

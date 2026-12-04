@@ -10,7 +10,7 @@
  * still writing.
  *
  * The fence: every spawn and every resume mints a token, stamps it into the
- * pane env as CODECAST_LAUNCH_TOKEN, and records it here. The hook scripts read
+ * pane env as SWARM_LAUNCH_TOKEN, and records it here. The hook scripts read
  * it out of their own environment and forward it with every post, so a post
  * proves which launch produced it. The rules (Orca server-status-disposition.ts
  * and retired-pane-surfaces.ts, revalidated against tmux panes):
@@ -66,7 +66,7 @@ export type LaunchVerdict = {
 
 /**
  * When a session was last started by hand, from its SessionStart claim in
- * ~/.codecast/session-registry/<id>.json (sessionRegisterHook.ts): epoch ms
+ * ~/.swarm/session-registry/<id>.json (sessionRegisterHook.ts): epoch ms
  * when the claim carries an EMPTY launch token, which the hook writes for a
  * claude codecast did not launch. Undefined for a codecast launch, for a claim
  * from a hook too old to write the field, and for anything unreadable.
@@ -96,7 +96,7 @@ export type LaunchTokenLedgerOptions = {
 
 // One ledger per process, so every writer (the spawn paths, the hook fence, the
 // task scheduler) fences against the same file instead of keeping its own view.
-// Keyed by directory: a test that points CODECAST_DIR at a scratch dir gets its
+// Keyed by directory: a test that points SWARM_DIR at a scratch dir gets its
 // own ledger without a reset hook.
 let sharedLedger: { dir: string; ledger: LaunchTokenLedger } | null = null;
 

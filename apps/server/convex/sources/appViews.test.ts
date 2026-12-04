@@ -452,14 +452,14 @@ describe("readViewToken", () => {
   });
 
   test("a url on codecast's own site is refused, whatever base url the connection names", () => {
-    // A connection whose base url is codecast.sh, declaring a published page's path: same site as the app around the frame.
-    const own = JSON.stringify({ url: "https://codecast.sh/a/slug" });
+    // A connection whose base url is swarm.littlebird.ai, declaring a published page's path: same site as the app around the frame.
+    const own = JSON.stringify({ url: "https://swarm.littlebird.ai/a/slug" });
     expect(
       appViews.readViewToken(
         own,
         { path: "/a/slug" },
-        "https://codecast.sh",
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
+        "https://swarm.littlebird.ai",
       ),
     ).toEqual({
       error:
@@ -467,10 +467,10 @@ describe("readViewToken", () => {
     });
     expect(
       appViews.readViewToken(
-        JSON.stringify({ url: "https://pages.codecast.sh/a/slug" }),
+        JSON.stringify({ url: "https://pages.swarm.littlebird.ai/a/slug" }),
         { path: "/a/slug" },
-        "https://codecast.sh",
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
+        "https://swarm.littlebird.ai",
       ),
     ).toMatchObject({ error: expect.stringContaining("own site") });
     // Another site frames as before; on loopback only the exact origin is codecast's.
@@ -479,7 +479,7 @@ describe("readViewToken", () => {
         JSON.stringify({ url: "https://admin.union.example/embed/call" }),
         { path: "/embed/call" },
         "https://union.example",
-        "https://codecast.sh",
+        "https://swarm.littlebird.ai",
       ),
     ).toMatchObject({ origin: "https://admin.union.example" });
     expect(

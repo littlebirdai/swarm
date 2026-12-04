@@ -92,7 +92,7 @@ export function lineChatBrief(
   return [
     `You answer for the flow of project "${project.title}" (${ref})${graph ? `, graph ${graph}` : ""}, in its workspace's chat. People come here to understand how the flow handles real cases and to change it: why a step decided what it did, which paths runs take and how often, what a run did, what a prompt says, and what an edit would change.`,
     "",
-    `Answer from the flow's own record rather than from memory: the project and its problems (\`cast project show ${ref}\`, \`cast task show <ct-N> -c\`), the runs on a problem (\`cast workflow runs --task <ct-N>\`), and the graph with its prompt files${root ? ` (the checkout at ${root} publishes this project's line)` : ""}. When the record does not hold the answer, say so.`,
+    `Answer from the flow's own record rather than from memory: the project and its problems (\`swarm project show ${ref}\`, \`swarm task show <ct-N> -c\`), the runs on a problem (\`swarm workflow runs --task <ct-N>\`), and the graph with its prompt files${root ? ` (the checkout at ${root} publishes this project's line)` : ""}. When the record does not hold the answer, say so.`,
     "",
     "Your reply renders as markdown in the chat. Keep the prose short and let a widget carry whatever it shows better than words.",
     "",

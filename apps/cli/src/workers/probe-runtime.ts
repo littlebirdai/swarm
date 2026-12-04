@@ -8,7 +8,7 @@ import {
 import { killWindowsTree } from "../proc.js";
 
 const PROBE_SCRUBBED_ENV_RE =
-  /^(?:CLAUDECODE|CLAUDE_CODE_ENTRYPOINT|CLAUDE_CODE_CHILD_SESSION|CLAUDE_CODE_SESSION_ID|CODECAST_SDK_SESSION|CODEX_THREAD_ID|CODEX_SESSION_ID|CODECAST_SESSION_ID|CLAUDE_SESSION_ID|XPC_SERVICE_NAME|NODE_OPTIONS|BUN_OPTIONS|CONVEX_DEPLOY_KEY|CODECAST_AUTH_TOKEN)$/;
+  /^(?:CLAUDECODE|CLAUDE_CODE_ENTRYPOINT|CLAUDE_CODE_CHILD_SESSION|CLAUDE_CODE_SESSION_ID|SWARM_SDK_SESSION|CODEX_THREAD_ID|CODEX_SESSION_ID|SWARM_SESSION_ID|CLAUDE_SESSION_ID|XPC_SERVICE_NAME|NODE_OPTIONS|BUN_OPTIONS|CONVEX_DEPLOY_KEY|SWARM_AUTH_TOKEN)$/;
 
 function probeWorkerEnv(
   env: NodeJS.ProcessEnv,
@@ -18,8 +18,8 @@ function probeWorkerEnv(
   for (const k of Object.keys(out)) {
     if (PROBE_SCRUBBED_ENV_RE.test(k)) delete out[k];
   }
-  out.CODECAST_WORKER = "1";
-  out.CODECAST_WORKER_PARENT_PID = String(parentPid);
+  out.SWARM_WORKER = "1";
+  out.SWARM_WORKER_PARENT_PID = String(parentPid);
   return out;
 }
 
@@ -130,7 +130,7 @@ async function runBunProbe(
 }
 
 export function runProbeWorker(): void {
-  process.env.CODECAST_WORKER = "1";
+  process.env.SWARM_WORKER = "1";
   const decoder = new FrameDecoder();
   const inflight = new Map<string, AbortController>();
   const send = (frame: WorkerFrame) => {

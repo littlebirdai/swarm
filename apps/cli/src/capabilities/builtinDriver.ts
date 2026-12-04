@@ -2,7 +2,7 @@
 //
 // This is the first kind the reconciler materializes, and it does it with the
 // writers that already exist — installSectionToTargets and cutOwnedSections in
-// snippets.ts, the same code `cast install` and `cast uninstall` run. No new
+// snippets.ts, the same code `swarm install` and `swarm uninstall` run. No new
 // writer, no new ownership model: a binding is a wish, and this turns the wish
 // into the exact bytes the CLI would have written by hand.
 //

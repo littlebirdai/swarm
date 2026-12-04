@@ -4,9 +4,9 @@
  * macOS keys a TCC grant to the resolved path AND the code-signing designated
  * requirement, together — the lesson `stableClaudeBinary.ts` and
  * `scripts/build-binaries.sh` were both written for. So the bundle this module
- * writes lives at `~/.codecast/computer/codecast computer.app` forever: no
+ * writes lives at `~/.swarm/computer/swarm computer.app` forever: no
  * version, no content hash, no channel in the path. The human grants
- * Accessibility and Screen Recording once, to `sh.codecast.computer`, and the
+ * Accessibility and Screen Recording once, to `ai.littlebird.swarm.computer`, and the
  * grant survives every codecast release.
  *
  * That is why this is NOT `browser/appIdentity.ts`'s content-hashed directory,
@@ -36,13 +36,13 @@ import { defaultConfigDir } from "../config/configDir.js";
 /** The one path, forever. A test asserts this string; a future refactor that
  *  templates a version or a hash into it fails there rather than silently
  *  costing every user a regrant. */
-export const HELPER_APP_BASENAME = "codecast computer.app";
-export const HELPER_EXECUTABLE_NAME = "codecast-computer";
-export const HELPER_BUNDLE_ID = "sh.codecast.computer";
+export const HELPER_APP_BASENAME = "swarm computer.app";
+export const HELPER_EXECUTABLE_NAME = "swarm-computer";
+export const HELPER_BUNDLE_ID = "ai.littlebird.swarm.computer";
 
 /** codecast's Apple Developer team, the other half of the TCC key.
  *
- *  This is the team in `CODECAST_SIGN_IDENTITY`, which
+ *  This is the team in `SWARM_SIGN_IDENTITY`, which
  *  `scripts/build-binaries.sh` defaults to and the release workflow sets:
  *  `Developer ID Application: Ashot Petrosian (WRG9THCK9Q)`. Every check that
  *  decides whether a bundle is ours reads this constant, so the CLI trusts the
@@ -178,7 +178,7 @@ export async function withPrepareLock<T>(fn: () => Promise<T> | T): Promise<T> {
     path.join(computerHome(), "prepare.lock"),
     {
       waitMs: 120_000,
-      describe: "cast computer",
+      describe: "swarm computer",
     },
   );
   try {
@@ -296,7 +296,7 @@ export type HelperSignature = "developer-id" | "adhoc" | "invalid";
  * a real failure.
  *
  * "Ours" means codecast's team, not merely some Developer ID. Any paying Apple
- * developer can sign a bundle, name it `codecast computer.app` and leave it at
+ * developer can sign a bundle, name it `swarm computer.app` and leave it at
  * the fixed path; before the team check this graded that as acceptable, so the
  * CLI would hand it the Accessibility and Screen Recording grant the human
  * meant for codecast. The team identifier is the half of the TCC key that
@@ -318,7 +318,7 @@ export function gradeAssessment(
 }
 
 /** codesign's own verdict on a bundle. `adhoc` is a from-source build: it
- *  works, and its TCC grant resets on every rebuild, which is what `cast
+ *  works, and its TCC grant resets on every rebuild, which is what `swarm
  *  doctor` warns about rather than treating as fine. */
 export function inspectSignature(appPath: string): {
   signature: HelperSignature;
@@ -347,7 +347,7 @@ export function inspectSignature(appPath: string): {
   });
   const text = `${info.stderr ?? ""}${info.stdout ?? ""}`;
   // The leaf certificate, which is the half of the TCC key that a signing
-  // identity change resets. `cast doctor` names it so a human can tell a
+  // identity change resets. `swarm doctor` names it so a human can tell a
   // release helper from a from-source one at a glance (ct-49524).
   const authority =
     text
@@ -494,7 +494,7 @@ export function materializeHelperApp(
   if (process.platform !== "darwin") {
     throw new ComputerError(
       "unsupported_capability",
-      `cast computer runs on macOS and on Linux (X11); this is ${process.platform}`,
+      `swarm computer runs on macOS and on Linux (X11); this is ${process.platform}`,
     );
   }
   const payload = opts.payload ?? computerHelperTar();
@@ -509,7 +509,7 @@ export function materializeHelperApp(
     if (adopted) return adopted;
     throw new ComputerError(
       "accessibility_error",
-      "the codecast computer helper is not built into this CLI, and none is installed — install a macOS release build of codecast",
+      "the swarm computer helper is not built into this CLI, and none is installed — install a macOS release build of codecast",
     );
   }
   const root = computerHome();
@@ -673,15 +673,15 @@ export interface HelperAvailability {
    *  `Developer ID Application: …` or `ad-hoc`. Empty when unreadable. */
   authority: string;
   /** CLI version recorded by the install stamp — which helper is on disk. It
-   *  lags this CLI between an update and the next `cast computer` run, and
-   *  `cast doctor` says so rather than looking wrong. */
+   *  lags this CLI between an update and the next `swarm computer` run, and
+   *  `swarm doctor` says so rather than looking wrong. */
   installedVersion: string | null;
   /** A bundle swap was interrupted and has not been repaired yet. Reported
    *  rather than fixed here: reading the state must not move files. */
   pendingSwap: boolean;
 }
 
-/** What `cast doctor` needs, without materializing anything. */
+/** What `swarm doctor` needs, without materializing anything. */
 export function helperAvailability(): HelperAvailability {
   const appPath = helperAppPath();
   if (process.platform === "linux") {
@@ -698,7 +698,7 @@ export function helperAvailability(): HelperAvailability {
     };
   }
   const materialized = looksLikeBundle(appPath);
-  // Resolve the parent separately: `~/.codecast` itself is often a symlink
+  // Resolve the parent separately: `~/.swarm` itself is often a symlink
   // into a dotfiles repo, and that is fine — what must not happen is the
   // BUNDLE resolving somewhere else.
   let atFixedPath = true;

@@ -1,5 +1,5 @@
 /**
- * `cast computer` against the REAL built helper, with nothing granted (A7,
+ * `swarm computer` against the REAL built helper, with nothing granted (A7,
  * ct-49523).
  *
  * This is the half that needs a Mac and a compiled bundle but no TCC grant, so
@@ -10,12 +10,12 @@
  * every verb that needs Accessibility says exactly what to do about not having
  * it.
  *
- * It self-skips unless `CODECAST_COMPUTER_HELPER_TAR` names a built payload:
+ * It self-skips unless `SWARM_COMPUTER_HELPER_TAR` names a built payload:
  *
  *   bun scripts/computer-verify.ts build --out /tmp/helper.tar
- *   CODECAST_COMPUTER_HELPER_TAR=/tmp/helper.tar bun test src/computer/ungranted.e2e.test.ts
+ *   SWARM_COMPUTER_HELPER_TAR=/tmp/helper.tar bun test src/computer/ungranted.e2e.test.ts
  *
- * Every test runs in a CODECAST_DIR of its own, rooted at /tmp. Not for tidiness:
+ * Every test runs in a SWARM_DIR of its own, rooted at /tmp. Not for tidiness:
  * macOS gives each user a temp directory six levels deep, and a helper socket
  * under one exceeds the 104-byte `sun_path` limit. A bundle at a temp path is
  * also a different app to TCC, which is what keeps "ungranted" true here even on
@@ -48,7 +48,7 @@ import {
   probeHelperPermissions,
 } from "../test-helpers/computerPermissionProbe.js";
 
-const TAR = process.env.CODECAST_COMPUTER_HELPER_TAR;
+const TAR = process.env.SWARM_COMPUTER_HELPER_TAR;
 const enabled = process.platform === "darwin" && !!TAR && fs.existsSync(TAR);
 const e2e = enabled ? test : test.skip;
 const LAUNCH_TIMEOUT_MS = 120_000;
@@ -61,19 +61,19 @@ afterEach(() => {
 beforeAll(() => {
   if (!enabled) {
     console.log(
-      "computer ungranted e2e skipped: set CODECAST_COMPUTER_HELPER_TAR to a payload from `bun scripts/computer-verify.ts build`",
+      "computer ungranted e2e skipped: set SWARM_COMPUTER_HELPER_TAR to a payload from `bun scripts/computer-verify.ts build`",
     );
   }
 });
 
-/** A CODECAST_DIR of this test's own, restored afterwards. */
+/** A SWARM_DIR of this test's own, restored afterwards. */
 function isolatedHome(): string {
   const dir = fs.mkdtempSync(path.join("/tmp", "cast-computer-ungranted-"));
-  const previous = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const previous = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   cleanups.push(() => {
-    if (previous === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = previous;
+    if (previous === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = previous;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   return dir;
@@ -136,7 +136,7 @@ function installAtFixedPath(root: string, version?: string): void {
 
 describe("the bundle the build produces", () => {
   e2e(
-    "is universal, identifies as sh.codecast.computer, and verifies strictly",
+    "is universal, identifies as ai.littlebird.swarm.computer, and verifies strictly",
     () => {
       const root = isolatedHome();
       const { stagedApp } = stageBundle(root);
@@ -146,7 +146,7 @@ describe("the bundle the build produces", () => {
         { encoding: "utf8" },
       );
       expect(`${info.stderr ?? ""}${info.stdout ?? ""}`).toContain(
-        "Identifier=sh.codecast.computer",
+        "Identifier=ai.littlebird.swarm.computer",
       );
       expect(
         spawnSync(
@@ -168,7 +168,7 @@ describe("the bundle the build produces", () => {
     // bundle that was never notarized, and codecast notarizes nothing, so the
     // gate used to grade every release build `invalid` while the ad-hoc
     // from-source build passed on an earlier return. Only a Developer ID build
-    // exercises it: run this lane's build with CODECAST_SIGN_IDENTITY set.
+    // exercises it: run this lane's build with SWARM_SIGN_IDENTITY set.
     const root = isolatedHome();
     const { stagedApp } = stageBundle(root);
     const verdict = inspectSignature(stagedApp);
@@ -208,7 +208,7 @@ describe("the swap, on a real bundle", () => {
       // right shape. This is what a unit test with a fake bundle cannot say.
       const caps = await clientForFixedPath().capabilities();
       expect(caps.protocolVersion).toBe(COMPUTER_PROTOCOL_VERSION);
-      expect(caps.provider).toBe("codecast-computer-macos");
+      expect(caps.provider).toBe("swarm-computer-macos");
     },
     LAUNCH_TIMEOUT_MS,
   );
@@ -390,7 +390,7 @@ describe("the helper, with nothing granted", () => {
         // The message has to carry the fix, not just the diagnosis. An agent
         // reading "permission_denied" with no next step retries unchanged.
         expect(failure!.message, name).toContain("Accessibility");
-        expect(failure!.message, name).toContain("cast computer permissions");
+        expect(failure!.message, name).toContain("swarm computer permissions");
       }
     },
     LAUNCH_TIMEOUT_MS,

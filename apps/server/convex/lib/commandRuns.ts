@@ -1,5 +1,5 @@
-// `cast decide --run` (decisions/src/commandRun.ts): a decision whose card
-// shows a cast command. A signed-in person's Run sends it to the asking
+// `swarm decide --run` (decisions/src/commandRun.ts): a decision whose card
+// shows a swarm command. A signed-in person's Run sends it to the asking
 // session's machine (daemon run_cast), which runs it outside the session and
 // reports back; the result is delivered to the session as the answer. A leaf:
 // sessionDecisions calls in and hands over its delivery, so this file never

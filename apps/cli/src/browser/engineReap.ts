@@ -2,7 +2,7 @@
  * Reap engine browsers nobody is driving any more.
  *
  * The engine keeps one daemon and one Chrome per session and never closes
- * either on its own; a session that ends without `cast browser stop` leaves
+ * either on its own; a session that ends without `swarm browser stop` leaves
  * both running for good. One night of agents and their tests left 217 Chrome
  * processes and a load average of 400 on the development machine. Nothing in
  * the engine will ever know that a codecast session has ended, so this has to
@@ -58,7 +58,7 @@ export const ENGINE_IDLE_MS = 2 * 60 * 60 * 1000;
  * app tab left in the background holds its sync feeders open and costs a
  * sixth of a core or more for as long as it stays, and agents leave tabs
  * behind for hours while they work on other things (2026-10-09). Reopening
- * costs the agent one `cast browser open`.
+ * costs the agent one `swarm browser open`.
  */
 export const TAB_IDLE_MS = 30 * 60 * 1000;
 /** Startup-path reaps are throttled to this; `stop --all` and tests force. */
@@ -135,7 +135,7 @@ function isAlive(pid: number): boolean {
  * this machine could not answer.
  *
  * Two independent signals, either of which proves life: the daemon's session
- * registry (`~/.codecast/session-registry/<id>.json`, written by the
+ * registry (`~/.swarm/session-registry/<id>.json`, written by the
  * SessionStart hook with the agent's pid) names a pid that is alive, or the
  * agent's transcript (`~/.claude/projects/<slug>/<id>.jsonl`) was written
  * recently — an agent doing anything at all appends to it. Neither signal is

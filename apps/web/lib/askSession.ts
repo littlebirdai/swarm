@@ -1,7 +1,7 @@
 // "Ask this session": the pure half of the web panel. The answer arrives as
-// plain text citing `cast read` numbers (msg 12, msg 40–42); the action also
+// plain text citing `swarm read` numbers (msg 12, msg 40–42); the action also
 // returns which message row each cited number is, so the client never guesses
-// how the web timeline lines up with `cast read` numbering.
+// how the web timeline lines up with `swarm read` numbering.
 
 import {
   citationSpans,

@@ -1,4 +1,4 @@
-// The Claude SDK host process: `cast _claude-sdk-host <spec.json>`.
+// The Claude SDK host process: `swarm _claude-sdk-host <spec.json>`.
 //
 // One per Claude session, started by the daemon as its own launchd job (or a
 // detached child where launchd cannot take it), so the conversation outlives
@@ -126,8 +126,8 @@ export async function runClaudeSdkHost(
     lastError: session.lastError,
     activity: session.activity,
     startedAt,
-    ...(process.env.CAST_LAUNCHD_LABEL
-      ? { launchdLabel: process.env.CAST_LAUNCHD_LABEL }
+    ...(process.env.SWARM_LAUNCHD_LABEL
+      ? { launchdLabel: process.env.SWARM_LAUNCHD_LABEL }
       : {}),
   });
   const persist = () => {
@@ -318,11 +318,11 @@ export async function runClaudeSdkHost(
   return { stop, session };
 }
 
-/** The `cast _claude-sdk-host <spec>` entry. */
+/** The `swarm _claude-sdk-host <spec>` entry. */
 export async function claudeSdkHostMain(argv: string[]): Promise<void> {
   const specPath = argv[0];
   if (!specPath) {
-    console.error("usage: cast _claude-sdk-host <spec.json>");
+    console.error("usage: swarm _claude-sdk-host <spec.json>");
     process.exit(2);
   }
   const { unloadOwnLaunchdJob } = await import("../launchdJob.js");

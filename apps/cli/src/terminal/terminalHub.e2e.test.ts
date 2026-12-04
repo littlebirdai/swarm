@@ -41,7 +41,7 @@ beforeAll(async () => {
   if (!hasTmux()) return;
   restoreEnv = patchEnv({
     TMUX_TMPDIR: scratch,
-    CODECAST_TMUX_PER_SESSION: "0",
+    SWARM_TMUX_PER_SESSION: "0",
   });
   // The server has to exist before a control client can attach to anything.
   tmux("new-session", "-d", "-s", "keepalive", "sleep 600");

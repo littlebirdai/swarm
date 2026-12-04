@@ -39,7 +39,7 @@ export type EnvEntry = { key: string; value: string };
 export type EnvSkip = { line: number; key?: string; why: string };
 
 /**
- * Pasted .env text read for import, the way `cast vault run --env-file` reads
+ * Pasted .env text read for import, the way `swarm vault run --env-file` reads
  * a file (dotenvVars): the non-empty env vars, a later line winning, and every
  * other line that holds something (not blank, not a comment), with its 1-based
  * line number and why it is left out.

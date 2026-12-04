@@ -13,7 +13,7 @@
 //
 // A project whose line profile a machine has published (it names the root
 // and the device) keeps its line in its repo instead (line-map.md LX5): the
-// stations come from `.codecast/line/` as published, a station edit travels
+// stations come from `.swarm/line/` as published, a station edit travels
 // the profile's edit path to that machine (useLineStationEdits), and the
 // first one writes the shipped line out into the repo. The workflow copy
 // above is only for a project no machine has published.

@@ -9,14 +9,14 @@
 
 import { HOOK_STATE_DIR } from "./hookJson.js";
 import { describe, expect, test } from "bun:test";
-import { CODECAST_STATUS_HOOK } from "./statusHook.js";
+import { SWARM_STATUS_HOOK } from "./statusHook.js";
 import { USER_PROMPT_HOOK } from "./userPromptHook.js";
-import { CODECAST_STATUSLINE_HOOK } from "./statuslineHook.js";
+import { SWARM_STATUSLINE_HOOK } from "./statuslineHook.js";
 
 const POSTING_SCRIPTS: Array<[string, string]> = [
-  ["codecast-status.sh", CODECAST_STATUS_HOOK],
-  ["codecast-prompt.sh", USER_PROMPT_HOOK],
-  ["codecast-statusline.sh", CODECAST_STATUSLINE_HOOK],
+  ["swarm-status.sh", SWARM_STATUS_HOOK],
+  ["swarm-prompt.sh", USER_PROMPT_HOOK],
+  ["swarm-statusline.sh", SWARM_STATUSLINE_HOOK],
 ];
 
 describe("installed hook scripts", () => {
@@ -40,7 +40,7 @@ describe("installed hook scripts", () => {
     "%s never puts the secret in a query parameter",
     (_name, script) => {
       expect(script).not.toMatch(
-        /(hook_token|token)=\$?\{?(CODECAST_HOOK_TOKEN|cc_token)/,
+        /(hook_token|token)=\$?\{?(SWARM_HOOK_TOKEN|cc_token)/,
       );
     },
   );
@@ -48,8 +48,8 @@ describe("installed hook scripts", () => {
   test("the status script reads the secret with builtins, not another process", () => {
     // A hook runs on every tool call; one extra process per event is what blew
     // Claude Code's hook timeout before.
-    const read = CODECAST_STATUS_HOOK.slice(
-      CODECAST_STATUS_HOOK.indexOf("CODECAST_HOOK_TOKEN="),
+    const read = SWARM_STATUS_HOOK.slice(
+      SWARM_STATUS_HOOK.indexOf("SWARM_HOOK_TOKEN="),
     );
     const line = read.split("\n").find((l) => l.includes("hook-token"))!;
     expect(line).toContain("read -r");

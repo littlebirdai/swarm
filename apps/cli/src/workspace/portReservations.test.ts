@@ -20,9 +20,9 @@ let previousCodecastDir: string | undefined;
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "ws-reservation-lock-"));
-  previousCodecastDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(root, "host-state");
-  directory = path.join(process.env.CODECAST_DIR, "workspace-ports");
+  previousCodecastDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(root, "host-state");
+  directory = path.join(process.env.SWARM_DIR, "workspace-ports");
   fs.mkdirSync(directory, { recursive: true });
   lock = path.join(directory, ".codecast-capability.lock");
 });
@@ -30,8 +30,8 @@ beforeEach(() => {
 afterEach(() => {
   mock.restore();
   fs.rmSync(root, { recursive: true, force: true });
-  if (previousCodecastDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = previousCodecastDir;
+  if (previousCodecastDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = previousCodecastDir;
 });
 
 function expireWait() {

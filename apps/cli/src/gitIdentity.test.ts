@@ -88,18 +88,18 @@ describe("per-repo identity memory", () => {
 
 describe("device key path and comment", () => {
   test("the key lives at the same HOME-relative path on every machine", () => {
-    expect(DEVICE_GIT_KEY_REL).toBe(".codecast/git/id_ed25519");
+    expect(DEVICE_GIT_KEY_REL).toBe(".swarm/git/id_ed25519");
     expect(deviceGitKeyPath().endsWith(`/${DEVICE_GIT_KEY_REL}`)).toBe(true);
   });
 
   test("deviceKeyComment sanitizes to [A-Za-z0-9._-] and caps at 60 chars, exactly as ensureDeviceGitKey did", () => {
     expect(deviceKeyComment("MacBook Pro (work)")).toBe(
-      "codecast-MacBook-Pro-work-",
+      "swarm-MacBook-Pro-work-",
     );
     expect(deviceKeyComment("i-084309c56a91e15ff")).toBe(
-      "codecast-i-084309c56a91e15ff",
+      "swarm-i-084309c56a91e15ff",
     );
-    expect(deviceKeyComment("x".repeat(80))).toBe(`codecast-${"x".repeat(60)}`);
-    expect(deviceKeyComment("a  b\tc")).toBe("codecast-a-b-c");
+    expect(deviceKeyComment("x".repeat(80))).toBe(`swarm-${"x".repeat(60)}`);
+    expect(deviceKeyComment("a  b\tc")).toBe("swarm-a-b-c");
   });
 });

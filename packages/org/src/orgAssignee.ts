@@ -2,7 +2,7 @@
 // `tasks.assignee` holds a user's id or a role's id. This file is the ONE
 // place that says what an assignee looks like once resolved and who sits at
 // the top of a role's reporting chain, read by the server (tasks.ts
-// enrichment and the chain filter), the CLI (`cast task ls --chain me`) and
+// enrichment and the chain filter), the CLI (`swarm task ls --chain me`) and
 // the web (lib/liveEntities resolveAssigneeInfo, the board's Chain axis).
 //
 // The resolved shape is flat on purpose. The store compares an assignee field

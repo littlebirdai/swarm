@@ -167,7 +167,7 @@ export interface SimProbeEnv {
 const withoutSimEnv = (env: NodeJS.ProcessEnv) =>
   Object.fromEntries(
     Object.entries(env).filter(
-      ([k]) => !k.startsWith("SIM_") && k !== "CODECAST_SIM_HOME",
+      ([k]) => !k.startsWith("SIM_") && k !== "SWARM_SIM_HOME",
     ),
   );
 
@@ -239,7 +239,7 @@ export function simTreeEnv(
           cwd: join(wt, "apps/web"),
           env: {
             ...withoutSimEnv(process.env),
-            CODECAST_SIM_HOME: join(work, "home"),
+            SWARM_SIM_HOME: join(work, "home"),
           },
           stdout: "pipe",
           stderr: "pipe",

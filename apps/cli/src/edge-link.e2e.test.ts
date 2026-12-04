@@ -14,7 +14,7 @@ const machine = "edge-test-machine";
 const secret = "edge-test-secret";
 const bearer = `${secret}.${machine}`;
 const serverEnv = {
-  CODECAST_EDGE_MEMORY_PARKING_BYTES: "536870912",
+  SWARM_EDGE_MEMORY_PARKING_BYTES: "536870912",
 };
 
 test("the supervisor negotiates through the real hello route and reports the parking budget", async () => {

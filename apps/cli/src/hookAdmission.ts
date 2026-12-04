@@ -2,14 +2,14 @@
 // written before those routes needed a token gets upgraded.
 //
 // /hook/status and /hook/statusline take a secret now (hookIdentity.ts). Every
-// hook script this CLI installs reads it from ~/.codecast/hook-token and sends
+// hook script this CLI installs reads it from ~/.swarm/hook-token and sends
 // it as a bearer header. The scripts already on a user's disk do not, and they
 // keep running until something rewrites them: a session started this morning
-// executes ~/.claude/hooks/codecast-status.sh on every tool call, whatever
-// version of cast is installed now.
+// executes ~/.claude/hooks/swarm-status.sh on every tool call, whatever
+// version of swarm is installed now.
 //
 // So the compatibility window is defined by the scripts on disk, not by a date.
-// While a codecast-owned hook script that predates the token is installed, a
+// While a swarm-owned hook script that predates the token is installed, a
 // tokenless post is still accepted — refusing it would lose real status, since
 // the old script reads any HTTP answer as delivery and never falls back to the
 // spool. The first such post also rewrites those scripts from the constants
@@ -25,22 +25,22 @@ import {
   hookTokenMatches,
 } from "./hookIdentity.js";
 import { withHarnessCause, writeHarnessFile } from "./harness.js";
-import { CODECAST_STATUS_HOOK } from "./statusHook.js";
+import { SWARM_STATUS_HOOK } from "./statusHook.js";
 import { USER_PROMPT_HOOK } from "./userPromptHook.js";
 import {
-  CODECAST_STATUSLINE_HOOK,
+  SWARM_STATUSLINE_HOOK,
   STATUSLINE_HOOK_FILE,
 } from "./statuslineHook.js";
 
-/** The codecast-owned scripts that post to a hook route. Keys are file names
+/** The swarm-owned scripts that post to a hook route. Keys are file names
  *  under ~/.claude/hooks; values are what this build would install. */
 export function tokenCarryingHookScripts(): Record<string, string> {
   return {
-    "codecast-status.sh": CODECAST_STATUS_HOOK,
-    "codecast-prompt.sh": USER_PROMPT_HOOK,
+    "swarm-status.sh": SWARM_STATUS_HOOK,
+    "swarm-prompt.sh": USER_PROMPT_HOOK,
     // Not a hook but the same deal: Claude Code runs it per turn and it posts
     // the account's live usage to /hook/statusline.
-    [STATUSLINE_HOOK_FILE]: CODECAST_STATUSLINE_HOOK,
+    [STATUSLINE_HOOK_FILE]: SWARM_STATUSLINE_HOOK,
   };
 }
 
@@ -147,7 +147,7 @@ export function createLegacyHookGrace(opts: {
         opts.log(
           names.length
             ? `[HOOK] upgraded installed hook scripts to the authenticated route: ${names.join(", ")}`
-            : `[HOOK] a hook script from before the authenticated route posted and could not be upgraded in place; run \`cast install\``,
+            : `[HOOK] a hook script from before the authenticated route posted and could not be upgraded in place; run \`swarm install\``,
         );
         if (names.length) cached = !installedHooksCarryToken(opts.home);
       }

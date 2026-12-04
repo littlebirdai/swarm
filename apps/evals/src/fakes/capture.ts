@@ -17,7 +17,7 @@ import type { Role } from "./cast/world";
 // made to a service's CLI, with the answer the real service gave, in the
 // order the session made them. Transcripts already hold all of it (a Claude
 // Code session's jsonl on this machine, any team session through
-// `cast read <id> --full --json`), so nothing new records anything. Real
+// `swarm read <id> --full --json`), so nothing new records anything. Real
 // captures live in EVALS_HOME/fakes/captures, never in git.
 
 /** One real call and the real answer. */
@@ -27,7 +27,7 @@ export interface Capture {
   seq: number;
   at?: string;
   argv: string[];
-  /** A heredoc's body, fed on stdin (`cast task comment ct-1 -t progress - <<'EOF'`). */
+  /** A heredoc's body, fed on stdin (`swarm task comment ct-1 -t progress - <<'EOF'`). */
   stdin?: string;
   /** `| tail -N` / `| head -N` after the call: the agent saw only those lines, so a fake's answer is cut the same way before comparing. */
   pipe?: { cut: "head" | "tail"; lines: number };
@@ -86,7 +86,7 @@ function cutOf(words: string[]): Capture["pipe"] | null {
  */
 export function callOf(
   command: string,
-  program = "cast",
+  program = "swarm",
 ): Pick<Capture, "argv" | "stdin" | "pipe"> | null {
   let line = command.trim();
   let stdin: string | undefined;
@@ -132,7 +132,7 @@ export function answerOf(
 export function capturesFrom(
   session: string,
   pairs: ToolPair[],
-  program = "cast",
+  program = "swarm",
   seen = new Set<string>(),
 ): Capture[] {
   const out: Capture[] = [];
@@ -198,7 +198,7 @@ export function pairsFromJsonl(text: string): ToolPair[] {
   return pairs;
 }
 
-/** `cast read <id> --full --json` messages paired the same way. */
+/** `swarm read <id> --full --json` messages paired the same way. */
 export function pairsFromRead(messages: any[]): ToolPair[] {
   const uses = new Map<string, { command: string; at?: string }>();
   const pairs: ToolPair[] = [];
@@ -250,7 +250,7 @@ async function readRange(
   id: string,
   range: string,
 ): Promise<{ code: number; out: string; err: string }> {
-  const proc = Bun.spawn(["cast", "read", id, range, "--full", "--json"], {
+  const proc = Bun.spawn(["swarm", "read", id, range, "--full", "--json"], {
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -263,7 +263,7 @@ async function readRange(
 }
 
 /**
- * A session's calls through `cast read`, its newest `limit` messages. A read
+ * A session's calls through `swarm read`, its newest `limit` messages. A read
  * from the end reaches back 500 lines; older pages go by line number, and a
  * session's line count is only exact in the answer to a read past its end.
  */
@@ -273,7 +273,7 @@ export async function remotePairs(
 ): Promise<ToolPair[]> {
   const fail = (r: { out: string; err: string }) =>
     new Error(
-      `cast read ${id} failed: ${(r.err || r.out).trim().slice(0, 300)}`,
+      `swarm read ${id} failed: ${(r.err || r.out).trim().slice(0, 300)}`,
     );
   if (limit <= 500) {
     const r = await readRange(id, `-${limit}:`);
@@ -321,18 +321,21 @@ export function readCaptures(dir = capturesDir()): Capture[][] {
 }
 
 async function castJson(args: string[]): Promise<any> {
-  const proc = Bun.spawn(["cast", ...args], { stdout: "pipe", stderr: "pipe" });
+  const proc = Bun.spawn(["swarm", ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
   const [out, code] = await Promise.all([
     new Response(proc.stdout).text(),
     proc.exited,
   ]);
-  if (code !== 0) throw new Error(`cast ${args.join(" ")} exited ${code}`);
+  if (code !== 0) throw new Error(`swarm ${args.join(" ")} exited ${code}`);
   return JSON.parse(out);
 }
 
 /**
  * Every role in the caller's teams by handle: its standing session and its
- * title, as `cast org ls` holds them. It is the world a replay's snapshot
+ * title, as `swarm org ls` holds them. It is the world a replay's snapshot
  * reads (`org ls` is a frozen read), so seeding the fake with it uses nothing
  * from the answers being graded.
  */

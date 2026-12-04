@@ -4,7 +4,7 @@
  * `scanClient.ts` used to hold them, which meant that a plain filesystem walk
  * — no worker anywhere near it — pulled the worker client in, and through it
  * the host, the frame protocol and every payload validator. That is thirteen
- * modules on `cast --help` for two lines of code.
+ * modules on `swarm --help` for two lines of code.
  *
  * They are named "scan" because a scan is what they interrupt, not because a
  * scan worker is involved: `fsWalk.ts` throws `ScanCancelled` on its own

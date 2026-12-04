@@ -44,7 +44,7 @@ import { previewHibernation } from "./hibernation-target.js";
 /**
  * Every live session with a pane, described the way the policy reads it.
  *
- * Shared by the pass and by `cast hibernate`, so the two can never disagree
+ * Shared by the pass and by `swarm hibernate`, so the two can never disagree
  * about what a session is doing. Returns null when tmux itself is unreachable:
  * no facts, so nothing may be killed.
  */
@@ -103,7 +103,7 @@ async function collectHibernationCandidates(
  * rules first (hibernationBlockReason, free), then the gates that cost a stat,
  * a transcript tail, an index lookup or a Convex round trip.
  *
- * One function for both callers on purpose. `cast hibernate` is an explicit
+ * One function for both callers on purpose. `swarm hibernate` is an explicit
  * human gesture, which excuses the SIZE of the fleet as a reason to park — it
  * never excuses parking a session that is mid-turn, watched by a human, holding
  * a live subagent, or borrowing a parent's process, because those kill work the
@@ -157,7 +157,7 @@ export async function hibernationRefusalReason(
 }
 
 /**
- * `cast hibernate <session>`: park one named session now.
+ * `swarm hibernate <session>`: park one named session now.
  *
  * The cap and the idle bar do not apply — a person named this session — but
  * every safety rule does, through the same function the pass uses.

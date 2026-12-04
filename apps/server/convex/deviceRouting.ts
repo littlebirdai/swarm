@@ -3,7 +3,7 @@
  * directly (see deviceRouting.test.ts). devices.ts wraps these with DB access.
  *
  * THE INVARIANT this module enforces: a REMOTE box (a Mac mini you explicitly
- * `cast remote move` sessions to) is NEVER auto-selected to own a session while
+ * `swarm remote move` sessions to) is NEVER auto-selected to own a session while
  * a LOCAL device could serve it. Being online does not make the remote eligible —
  * a remote with no checkout for the project is a dead end (it refuses to resume),
  * so auto-routing to it strands the message. The remote owns a session through an

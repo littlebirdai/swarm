@@ -330,7 +330,7 @@ export function writeSigninMemory(
 //
 // Every session on this machine drives the one agent browser, so an Ask first
 // sign-in one session was approved for sits in a jar every other session can
-// read. `cast browser` refuses those reads to a session this machine never saw
+// read. `swarm browser` refuses those reads to a session this machine never saw
 // approved (browser/siteGuard.ts vaultJarRefusal).
 
 const approvalLive = (at: number | undefined, now: number) =>
@@ -418,7 +418,7 @@ export function parseCaptureSigninArgs(
   };
 }
 
-/** The `cast vault save-signin` argv the daemon runs for these args; `check` only counts the cookies (vault_check_signin). */
+/** The `swarm vault save-signin` argv the daemon runs for these args; `check` only counts the cookies (vault_check_signin). */
 export function captureSigninArgv(
   a: CaptureSigninArgs,
   check = false,

@@ -6,7 +6,7 @@
 // microphone is streamed to the recognizer exactly as a huddle's tracks are.
 // Everything after capture is the pipeline that already exists: segments,
 // silence-gap flushes, the summary and action items when it ends, the calls
-// page, `cast calls`. Nothing downstream knows a recording from a huddle,
+// page, `swarm calls`. Nothing downstream knows a recording from a huddle,
 // which is the whole design.
 //
 // IT RECORDS FROM THE MICROPHONE, and the surfaces say so in those words. A

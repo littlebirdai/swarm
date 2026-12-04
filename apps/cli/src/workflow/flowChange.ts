@@ -1,7 +1,7 @@
 // How a session's change enters a flow (docs/architecture/flows.md FL4). A
 // session in a shared checkout leaves its edits uncommitted beside everyone
 // else's; the flow runs on a commit of exactly that session's files, made from
-// the frozen tree the way `cast ship checkout` makes its commits, on a branch
+// the frozen tree the way `swarm ship checkout` makes its commits, on a branch
 // of its own, so nothing in the shared tree moves. The commit is built on HEAD,
 // the base its frozen content grew from, then replayed onto the freshly
 // fetched upstream, so every stage tests the change on what it would land on.
@@ -14,8 +14,8 @@
 // on part of its change, which is worse than carrying a neighbour's edit the
 // change names.
 //
-// A checkout's change (`cast flow run --checkout`) is the whole shared tree's
-// uncommitted pass, cut the way `cast ship checkout` plans one: a commit per
+// A checkout's change (`swarm flow run --checkout`) is the whole shared tree's
+// uncommitted pass, cut the way `swarm ship checkout` plans one: a commit per
 // session that wrote files, one for files no session's edit names, credentials
 // and stale copies held out. It records which session wrote each file, so a
 // stage's finding goes to the writers of the files it names.
@@ -449,7 +449,7 @@ export class NoCheckoutChange extends Error {
 }
 
 /**
- * What the whole checkout's change would hold, planned as `cast ship checkout`
+ * What the whole checkout's change would hold, planned as `swarm ship checkout`
  * plans a pass (makePlan): the shipping groups, one per session that wrote
  * files and one for files no session's edit names, each with its message, and
  * the files held out with why. `keep` narrows it to the files of a change

@@ -363,12 +363,12 @@ describe("client sync registry", () => {
       useInboxStore
         .getState()
         .syncTable("projects", [
-          { _id: "p", title: "P", line_profile: profile("cast ws check") },
+          { _id: "p", title: "P", line_profile: profile("swarm ws check") },
         ]);
       expect(
         (useInboxStore.getState() as any).projects.p.line_profile.commands
           .check,
-      ).toBe("cast ws check");
+      ).toBe("swarm ws check");
     });
 
     it("saved views persist as a snapshot, so a pinned view resolves on an offline boot", () => {

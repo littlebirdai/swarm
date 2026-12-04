@@ -744,7 +744,7 @@ export default function SearchPage() {
                   <KeyCap size="xs">↵</KeyCap>
                 </span>
               </p>
-              {/* The operators `cast search` reads too; the URL keeps the
+              {/* The operators `swarm search` reads too; the URL keeps the
                   whole query, so a narrowed view is a link. */}
               <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-1.5 pt-2">
                 {SESSION_QUERY_OPERATORS.map((o) => (

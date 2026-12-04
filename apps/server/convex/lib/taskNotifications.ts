@@ -193,7 +193,7 @@ export async function schedulePushNewTask(
   }
 }
 
-/** `cast task keep` turns bookkeeping into real work: it gets the provider
+/** `swarm task keep` turns bookkeeping into real work: it gets the provider
  *  twin its ephemeral birth skipped (task-graph.md TG9). */
 export async function schedulePushKeptTask(
   ctx: any,

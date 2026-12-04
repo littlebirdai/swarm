@@ -6,7 +6,7 @@ import { projectCountsFor } from "./projectTaskCounts";
 // A project's progress as the board states it (@swarm/tasks
 // projectTaskCounts): the tasks that name the project and that the project's
 // board would show, done over the rest. The rule lives in shared so the
-// initiative page, the role page and `cast initiative show` print one number;
+// initiative page, the role page and `swarm initiative show` print one number;
 // this only adds what a server read must add, the caller's access.
 
 type Ctx = { db: any };

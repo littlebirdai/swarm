@@ -1,6 +1,6 @@
 // One writer at a time per target root.
 //
-// No lock existed, so two daemons — or a daemon and a `cast` invocation — could
+// No lock existed, so two daemons — or a daemon and a `swarm` invocation — could
 // interleave read-merge-write on the same settings.json and clobber each other.
 // One lock per TARGET ROOT (not per file): a capability apply touches several
 // files under one root as a unit, and per-file locks would deadlock two

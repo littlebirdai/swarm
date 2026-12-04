@@ -55,7 +55,7 @@ function git(cwd: string, args: string[]): string {
 
 /** Lines tools and agents sign work with: they name the author, so they never reach the judge. */
 const SIGNATURE_LINE =
-  /^[+\- ].*\b(Co-Authored-By|Signed-off-by|Codecast-Session|Generated with|Reviewed-by|Authored-by):/i;
+  /^[+\- ].*\b(Co-Authored-By|Signed-off-by|Swarm-Session|Generated with|Reviewed-by|Authored-by):/i;
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 
 function escapeRe(s: string): string {

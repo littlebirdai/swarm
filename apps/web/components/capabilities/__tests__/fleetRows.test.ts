@@ -428,7 +428,7 @@ describe("two builds nobody is running is not agreement", () => {
   const row = rowFor(rows, "plugin:x@official");
 
   test("the shared verdict stays what it is: nobody is living with the difference", () => {
-    // Deliberately unchanged. `cast cap status` and the stored summary read the
+    // Deliberately unchanged. `swarm cap status` and the stored summary read the
     // same field, and a UI opinion must not move a number three runtimes share.
     expect(row.status).toBe("in_sync");
     expect(row.pinDrift).toBe(false);

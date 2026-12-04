@@ -83,7 +83,10 @@
       property="og:description"
       content="A page published by Alex Rivera with codecast"
     />
-    <meta property="og:url" content="https://codecast.sh/a/webhook-retries" />
+    <meta
+      property="og:url"
+      content="https://swarm.littlebird.ai/a/webhook-retries"
+    />
     <meta property="og:site_name" content="codecast" />
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
@@ -1451,7 +1454,7 @@
     <div id="__cc_bar">
       <a
         class="__cc_brand"
-        href="https://codecast.sh"
+        href="https://swarm.littlebird.ai"
         target="_blank"
         rel="noopener noreferrer"
         title="Published with codecast"
@@ -1484,7 +1487,7 @@
       <span class="__cc_title">Webhook retry report</span>
       <a
         class="__cc_sess"
-        href="https://codecast.sh/conversation/hero-s-lead"
+        href="https://swarm.littlebird.ai/conversation/hero-s-lead"
         target="_blank"
         rel="noopener noreferrer"
         title="Open the session that published this (jx7c4mq)"
@@ -1634,7 +1637,7 @@
           metaUrl:
             "data:application/json,%7B%22version%22%3A2%2C%22updated_at%22%3A1790780400000%2C%22kind%22%3A%22html%22%2C%22views%22%3A14%2C%22comment_count%22%3A2%2C%22comments%22%3A%5B%7B%22id%22%3A%22hero-cm1%22%2C%22author_name%22%3A%22Sarah%20Chen%22%2C%22author_avatar%22%3Anull%2C%22verified%22%3Atrue%2C%22parent_id%22%3Anull%2C%22text%22%3A%22Can%20we%20page%20someone%20when%20an%20event%20reaches%20attempt%205%3F%22%2C%22anchor%22%3A%22%7B%5C%22x%5C%22%3A0.418%2C%5C%22y%5C%22%3A0.725%7D%22%2C%22version%22%3A2%2C%22created_at%22%3A1790780420000%2C%22delivered%22%3Afalse%7D%2C%7B%22id%22%3A%22hero-cm2%22%2C%22author_name%22%3A%22Maya%20Ortiz%22%2C%22author_avatar%22%3Anull%2C%22verified%22%3Atrue%2C%22parent_id%22%3Anull%2C%22text%22%3A%22Putting%20this%20chart%20on%20the%20billing%20dashboard.%22%2C%22anchor%22%3A%22%7B%5C%22x%5C%22%3A0.31%2C%5C%22y%5C%22%3A0.535%7D%22%2C%22version%22%3A2%2C%22created_at%22%3A1790780445000%2C%22delivered%22%3Afalse%7D%5D%2C%22session%22%3A%7B%22short_id%22%3A%22jx7c4mq%22%2C%22title%22%3A%22Retry%20failed%20webhooks%22%7D%2C%22gated%22%3A%7B%22password%22%3Afalse%2C%22email%22%3Afalse%7D%2C%22versions%22%3A%5B%7B%22version%22%3A2%2C%22title%22%3A%22Webhook%20retry%20report%22%2C%22size%22%3A4672%2C%22published_at%22%3A1790780400000%7D%2C%7B%22version%22%3A1%2C%22title%22%3A%22Webhook%20retry%20report%22%2C%22size%22%3A4672%2C%22published_at%22%3A1790778840000%7D%5D%7D",
           apiBase: "https://hero.invalid",
-          shareUrl: "https://codecast.sh/a/webhook-retries",
+          shareUrl: "https://swarm.littlebird.ai/a/webhook-retries",
           slug: "webhook-retries",
           version: 2,
           currentVersion: 2,
@@ -1649,7 +1652,7 @@
         var ownerKey = frag.get("o") || "";
         var editKey = frag.get("ed") || "";
         var gateEmail = frag.get("em") || "";
-        // Signed-in commenter identity, minted by codecast.sh/pages/auth and carried
+        // Signed-in commenter identity, minted by swarm.littlebird.ai/pages/auth and carried
         // back here in the fragment (the sandbox's opaque origin has no storage that
         // survives navigation, so the fragment IS the session).
         var idTok = frag.get("i") || "";
@@ -1867,7 +1870,7 @@
           );
         }
         var signinUrl = function () {
-          var origin = "https://codecast.sh";
+          var origin = "https://swarm.littlebird.ai";
           try {
             origin = new URL(CC.shareUrl).origin;
           } catch (e) {}
@@ -2620,7 +2623,7 @@
             sa.href = signinUrl();
             sa.textContent = "Sign in";
             sa.title =
-              "Comment with your codecast profile \u2014 hops to codecast.sh and comes right back";
+              "Comment with your codecast profile \u2014 hops to swarm.littlebird.ai and comes right back";
             head.appendChild(sa);
           }
           cpanel.appendChild(head);

@@ -7,7 +7,7 @@
 //
 //   bun apps/evals/scripts/stated-goals-measure.ts [--ws union] [--runs 5] [--model <id>] [--out <file>]
 //
-// Calls go out on the evals' API key (CODECAST_EVALS_ANTHROPIC_KEY or the keychain), as prod posts them.
+// Calls go out on the evals' API key (SWARM_EVALS_ANTHROPIC_KEY or the keychain), as prod posts them.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,7 +32,7 @@ const runs = Number(arg("runs", "5"));
 const key = evalsApiKey();
 if (!key)
   throw new Error(
-    "no evals API key: set CODECAST_EVALS_ANTHROPIC_KEY or the keychain item (./evals doctor)",
+    "no evals API key: set SWARM_EVALS_ANTHROPIC_KEY or the keychain item (./evals doctor)",
   );
 
 type Item = GoalCandidate & { direction: boolean };

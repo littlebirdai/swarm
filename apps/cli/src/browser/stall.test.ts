@@ -28,7 +28,7 @@ describe("isStallFailure", () => {
       "the script did not settle within 15000ms",
       "Runtime.evaluate did not answer within 240s; the tab was detached (page hung or renderer frozen)",
       "no tab 1E21E9B9 in the real Chrome",
-      "the cast bridge extension is not connected",
+      "the swarm bridge extension is not connected",
       "tab_gone",
       "",
     ]) {

@@ -27,7 +27,7 @@ import { EARLY_ROUTES } from "../src/earlyRoutePaths";
  * starting them after the entry has run.
  */
 
-const PLUGIN_NAME = "codecast-handoff-boot";
+const PLUGIN_NAME = "swarm-handoff-boot";
 const GATE_SOURCE = "lib/desktopHandoff.ts";
 const GLOBAL_NAME = "__ccHandoffBoot";
 

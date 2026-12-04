@@ -143,7 +143,7 @@ describe("replaceSecrets", () => {
 
   test("vaultReference names the command and the vars", () => {
     expect(vaultReference("stripe-test", ["STRIPE_SECRET_KEY"])).toBe(
-      "[vault secret stripe-test: `cast vault run stripe-test -- <command>` sets STRIPE_SECRET_KEY]",
+      "[vault secret stripe-test: `swarm vault run stripe-test -- <command>` sets STRIPE_SECRET_KEY]",
     );
   });
 

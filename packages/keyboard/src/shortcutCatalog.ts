@@ -1,7 +1,7 @@
 // Codecast's keyboard actions and their default bindings, with the reasoning
 // behind each one. The web app builds its live catalog from this list
 // (web/shortcuts/registry.ts, through @platform/keys), and the CLI and the
-// server read it to name, validate and rebind actions (keyBindings.ts, `cast
+// server read it to name, validate and rebind actions (keyBindings.ts, `swarm
 // shortcuts`), so an action id means the same thing everywhere.
 
 export type ShortcutAction =

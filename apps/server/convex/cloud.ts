@@ -7,7 +7,7 @@ import { commandClaimOf } from "./lib/daemon-claims.state";
  * A cloud session is an ordinary session whose owner device is the remote
  * Linux box and whose project path is an isolated worktree on that box. The
  * laptop prepares the host over SSH (wake, refresh the checkout, copy the
- * manifest's secret files, `cast ws acquire` there) and then places the row
+ * manifest's secret files, `swarm ws acquire` there) and then places the row
  * here; from that point every existing rail — start_session routing, pending
  * message delivery, resume on wake — treats it like any other device.
  */
@@ -250,7 +250,7 @@ export const placeConversation = mutation({
 
 /**
  * Claim the host's main checkout for a parked row BEFORE the laptop touches
- * it. `cast cloud start --workspace shared` runs this right after the wake and
+ * it. `swarm cloud start --workspace shared` runs this right after the wake and
  * before any ssh mutation: two racing shared placements cannot both move the
  * root's HEAD, because the loser is refused here with the winner's short id.
  * Fenced like placeConversation (expect_token): a superseded child never gets
@@ -328,7 +328,7 @@ export function placementFence(
 }
 
 /**
- * The laptop's `cast cloud start` for a park failed: record it on the row.
+ * The laptop's `swarm cloud start` for a park failed: record it on the row.
  *
  * Fenced by the park's token, exactly like placeConversation. A child that
  * lost the race — the row was re-parked, re-pointed at a laptop, or another
@@ -384,7 +384,7 @@ export const reportPlacementFailure = mutation({
 });
 
 /**
- * The laptop's `cast cloud start` child reports where the placement stands:
+ * The laptop's `swarm cloud start` child reports where the placement stands:
  * the host, the step, its last lines. Fenced like every placement write: a
  * child whose park was superseded writes nothing, and the record must carry
  * the park's own token.
@@ -418,7 +418,7 @@ export const reportPlacementProgress = mutation({
 });
 
 /**
- * What `cast cloud start <conversation>` (the daemon's child for a web
+ * What `swarm cloud start <conversation>` (the daemon's child for a web
  * "run in the cloud") needs to know about the row it is placing.
  */
 export const placementTarget = query({
@@ -451,7 +451,7 @@ export const placementTarget = query({
 });
 
 /**
- * The sessions a device runs right now, for `cast hosts ls` and the laptop's
+ * The sessions a device runs right now, for `swarm hosts ls` and the laptop's
  * shared-checkout pre-flight (cloud/prepare.ts fetchRootOccupant): every
  * conversation the device owns that the user has not killed. Worktree names
  * and the workspace mode ride along so the host list can show what each
@@ -464,7 +464,7 @@ export const hostSessions = query({
     if (!userId) return [];
     // Only the device's active rows: reading every row it ever owned and
     // dropping the completed ones in JS hit the 64 MB read cap on hosts with a
-    // long history (`cast land scan --hosts`, `cast hosts ls`).
+    // long history (`swarm land scan --hosts`, `swarm hosts ls`).
     const owned = await ctx.db
       .query("conversations")
       .withIndex("by_owner_device_status", (q: any) =>
@@ -508,7 +508,7 @@ export const hostSessions = query({
 });
 
 // ---------------------------------------------------------------------------
-// Browser logins on the host: `cast browser sync <site>` from a cloud session
+// Browser logins on the host: `swarm browser sync <site>` from a cloud session
 // ---------------------------------------------------------------------------
 type CarrierDevice = {
   device_id: string;
@@ -697,7 +697,7 @@ export const commandOutcome = query({
  * repositories these sessions work in, and an installation token pushes over
  * https, so the host can ask for one per fetch and per push instead. The
  * token is short lived (GitHub expires it within the hour), is scoped to the
- * installation's repositories, and is never stored on the host: `cast
+ * installation's repositories, and is never stored on the host: `swarm
  * git-credential` prints it to git on stdout and exits.
  */
 export type HostGitCredential = {
@@ -845,7 +845,7 @@ export async function viewerCanPush(
 }
 
 /**
- * The credential `cast git-credential` prints on the host: the username and
+ * The credential `swarm git-credential` prints on the host: the username and
  * password of a GitHub App installation token for one repository.
  *
  * The token is minted through githubApp.getInstallationToken, which is the one
@@ -1114,7 +1114,7 @@ export async function performSetLocalMirror(
 export const SYNC_REQUEST_OPS = ["status", "pull", "push", "diff"] as const;
 
 /**
- * `cast sync status|pull|push|diff` from an agent, on the host or a laptop:
+ * `swarm sync status|pull|push|diff` from an agent, on the host or a laptop:
  * the laptop that holds the session's copy (or, with none running, the best
  * laptop with its repo) does the work and answers on the command row. The
  * laptop checkout's state when the session started (its seed tree) is the
@@ -1443,7 +1443,7 @@ export async function performSetCloudAutoscale(
   });
 }
 
-/** Set a host's autoscale policy: the CLI's `cast hosts autoscale`. The web
+/** Set a host's autoscale policy: the CLI's `swarm hosts autoscale`. The web
  *  writes it through the store's setCloudAutoscale dispatch. */
 export const setCloudAutoscale = mutation({
   args: {
@@ -1469,7 +1469,7 @@ export const setCloudAutoscale = mutation({
   },
 });
 
-/** The caller's autoscale policies that are on, by template device: what `cast cloud start` reads before choosing a host. */
+/** The caller's autoscale policies that are on, by template device: what `swarm cloud start` reads before choosing a host. */
 export const autoscalePolicies = query({
   args: { api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {

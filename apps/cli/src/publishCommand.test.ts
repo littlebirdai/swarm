@@ -318,7 +318,7 @@ const lsRow = (over: Partial<ArtifactLsRow> = {}): ArtifactLsRow => ({
   edit_mode: "owner",
   session_short_id: "jx7c6zk",
   updated_at: Date.now() - 3 * 3_600_000,
-  url: "https://codecast.sh/a/abc123",
+  url: "https://swarm.littlebird.ai/a/abc123",
   ...over,
 });
 
@@ -352,7 +352,7 @@ describe("formatAgeShort", () => {
 
 describe("formatArtifactTable", () => {
   it("prints a hint when empty", () => {
-    expect(formatArtifactTable([], 0)[0]).toContain("cast publish");
+    expect(formatArtifactTable([], 0)[0]).toContain("swarm publish");
   });
 
   it("renders aligned rows with all columns", () => {
@@ -381,7 +381,7 @@ describe("formatArtifactTable", () => {
     expect(lines[1]).toContain("v3");
     expect(lines[1]).toContain("jx7c6zk");
     expect(lines[1]).toContain("3h");
-    expect(lines[1]).toContain("https://codecast.sh/a/abc123");
+    expect(lines[1]).toContain("https://swarm.littlebird.ai/a/abc123");
     expect(lines[2]).toContain("bundle");
     expect(lines[2]).toContain("⚿");
     // columns align: URL column starts at the same offset in every line
@@ -399,26 +399,30 @@ describe("formatArtifactTable", () => {
   });
 });
 
-// `cast task handoff --page <slug|url>` (docs/architecture/the-line.md L6).
+// `swarm task handoff --page <slug|url>` (docs/architecture/the-line.md L6).
 describe("pageSlugFromRef", () => {
   it("accepts a bare slug, an /a/ path and a full page url with a query, fragment or version suffix", () => {
     expect(pageSlugFromRef("Ab12cD34eF56")).toBe("Ab12cD34eF56");
     expect(pageSlugFromRef("/a/Ab12cD34eF56")).toBe("Ab12cD34eF56");
-    expect(pageSlugFromRef("https://codecast.sh/a/Ab12cD34eF56")).toBe(
+    expect(pageSlugFromRef("https://swarm.littlebird.ai/a/Ab12cD34eF56")).toBe(
       "Ab12cD34eF56",
     );
     expect(
-      pageSlugFromRef("https://codecast.sh/a/Ab12cD34eF56?v=2#o=secret"),
+      pageSlugFromRef(
+        "https://swarm.littlebird.ai/a/Ab12cD34eF56?v=2#o=secret",
+      ),
     ).toBe("Ab12cD34eF56");
-    expect(pageSlugFromRef("https://codecast.sh/a/Ab12cD34eF56/_v/2/")).toBe(
-      "Ab12cD34eF56",
-    );
+    expect(
+      pageSlugFromRef("https://swarm.littlebird.ai/a/Ab12cD34eF56/_v/2/"),
+    ).toBe("Ab12cD34eF56");
     expect(pageSlugFromRef("  Ab12cD34eF56  ")).toBe("Ab12cD34eF56");
   });
 
   it("rejects anything else", () => {
     expect(pageSlugFromRef("")).toBeNull();
-    expect(pageSlugFromRef("https://codecast.sh/tasks/ct-1")).toBeNull();
+    expect(
+      pageSlugFromRef("https://swarm.littlebird.ai/tasks/ct-1"),
+    ).toBeNull();
     expect(pageSlugFromRef("not a slug")).toBeNull();
     expect(pageSlugFromRef("report.html")).toBeNull();
   });

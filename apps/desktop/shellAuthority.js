@@ -10,13 +10,13 @@ function originOf(value) {
     : null;
 }
 
-const PROD_URL = "https://codecast.sh";
+const PROD_URL = "https://swarm.littlebird.ai";
 // The local dev site: a from-source run's own. main.js decides whether this
 // run may use it (never a packaged build) and marks the environment with
 // LOCAL_DEV_FLAG, which is how the preload, a renderer with no `app`, learns
 // the same answer.
-const LOCAL_DEV_URL = "https://local.codecast.sh";
-const LOCAL_DEV_FLAG = "CODECAST_LOCAL_DEV";
+const LOCAL_DEV_URL = "https://local.swarm.littlebird.ai";
+const LOCAL_DEV_FLAG = "SWARM_LOCAL_DEV";
 
 // The origins whose documents are the app: production, the local dev site
 // when this run may use it, and the site the run was pointed at.

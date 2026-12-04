@@ -7,7 +7,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { parseWorkflowSource } from "./parser.js";
 import { runWorkflow } from "./runner.js";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 
 isolateCodecastDirEachTest();
 

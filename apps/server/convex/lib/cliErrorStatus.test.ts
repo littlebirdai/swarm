@@ -62,7 +62,7 @@ test("only a field mismatch blames the version; a wrong value is the call's own"
     "/cli/review/add",
   );
   warn.mockRestore();
-  expect(String(extra.body.error)).toContain("cast update");
+  expect(String(extra.body.error)).toContain("swarm update");
   expect(String(value.body.error)).toContain("Path: .conversation_id");
-  expect(String(value.body.error)).not.toContain("cast update");
+  expect(String(value.body.error)).not.toContain("swarm update");
 });

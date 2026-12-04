@@ -1,11 +1,11 @@
 // Captures every figure on a documentation guide (or blog post) at its final
-// animation frame, for checking figures by eye. `cast browser shot` reads the
+// animation frame, for checking figures by eye. `swarm browser shot` reads the
 // compositor's last frame, which a background tab stops producing, so it
 // returns stale or blank frames there; a clipped Page.captureScreenshot
 // renders fresh. Animations are forced to their end state with the same rules
 // reduced motion uses, so a figure is judged as a reader sees it once it plays.
 //
-//   cast browser open http://localhost:3200/documentation/visual-canvas
+//   swarm browser open http://localhost:3200/documentation/visual-canvas
 //   bun apps/web/scripts/guide-figure-shots.ts                    # every figure
 //   bun apps/web/scripts/guide-figure-shots.ts 2                  # just the 2nd
 //   bun apps/web/scripts/guide-figure-shots.ts visual-canvas 2    # the tab on this slug
@@ -65,12 +65,12 @@ const session = Object.keys(tabs).find((k) =>
 );
 if (!session)
   throw new Error(
-    "no cast browser tab on a guide or post: cast browser open <url> first",
+    "no swarm browser tab on a guide or post: swarm browser open <url> first",
   );
 const ep = await bridgeEndpointIfConfigured(session);
 if (!ep)
   throw new Error(
-    "the cast browser bridge is not running: check cast browser extension status",
+    "the swarm browser bridge is not running: check swarm browser extension status",
   );
 
 const conn = await CdpConnection.fromPort(ep);

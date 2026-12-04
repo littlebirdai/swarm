@@ -1,11 +1,11 @@
-// `cast events` (docs/architecture/external-data.md X3, X10): what a running
+// `swarm events` (docs/architecture/external-data.md X3, X10): what a running
 // product reported. `ls` is the timeline of transitions (a new error, a
 // regression, a red check), `groups` the grouped facts behind them with their
 // counts, `show` one group with its recent samples.
 //
-//   cast events ls [--source s] [--since 2h] [-w]
-//   cast events groups [--source s] [--status open] [--kind error]
-//   cast events show eg-N | resolve eg-N [--in <release>] | ignore eg-N
+//   swarm events ls [--source s] [--since 2h] [-w]
+//   swarm events groups [--source s] [--status open] [--kind error]
+//   swarm events show eg-N | resolve eg-N [--in <release>] | ignore eg-N
 //
 // An eg-N is global, so show, resolve and ignore find it wherever the caller
 // may read it. --team on those verbs only narrows that: a group from another
@@ -128,7 +128,7 @@ export function formatEventList(
   rows: EventRow[],
   now: number = Date.now(),
 ): string {
-  if (rows.length === 0) return "No events. Sources: cast sources ls";
+  if (rows.length === 0) return "No events. Sources: swarm sources ls";
   return rows.map((e) => formatEventLine(e, now)).join("\n");
 }
 
@@ -228,7 +228,7 @@ export function formatGroupDetail(
   if (event && res.issue.replay_id)
     lines.push(
       fmt.muted(
-        `  recorded in replay ${res.issue.replay_id}: cast replay ls --source ${res.source?.name ?? "<source>"}`,
+        `  recorded in replay ${res.issue.replay_id}: swarm replay ls --source ${res.source?.name ?? "<source>"}`,
       ),
     );
   else if (!event && res.issue?.error)

@@ -182,7 +182,7 @@ const FAKE_REPLAY = {
   _id: "rx72qtvpbmmrmwcjqmhzawejsx8bq9gm",
   short_id: "rp-7",
   provider: "posthog",
-  source_name: "codecast-web",
+  source_name: "swarm-web",
   external_id: "0199abc",
   url: "https://shop.example.com/checkout",
   user: { email: "ada@example.com" },
@@ -380,7 +380,7 @@ describe("shared-object detection", () => {
 
   test("object URLs get the same cards as short references", () => {
     const html = render(
-      "Review https://codecast.sh/tasks/ct-46943 and [the plan](/plans/pl-476).",
+      "Review https://swarm.littlebird.ai/tasks/ct-46943 and [the plan](/plans/pl-476).",
     );
     expect(html).toContain('data-card-count="2"');
     expect(html).toContain("Rich object preview cards in chat");
@@ -389,10 +389,10 @@ describe("shared-object detection", () => {
 
   test("code and date references remain inline", () => {
     const html = render(
-      "Run `cast task show ct-46943` @[tomorrow date:2026-08-30].",
+      "Run `swarm task show ct-46943` @[tomorrow date:2026-08-30].",
     );
     expect(html).not.toContain("entity-card-row");
-    expect(html).toContain("cast task show ct-46943");
+    expect(html).toContain("swarm task show ct-46943");
   });
 
   test("several ids on adjacent lines share one card row", () => {
@@ -504,18 +504,18 @@ describe("card previews per type", () => {
 
 describe("published pages shared from Slack", () => {
   const slug = "FFbZwRRWhePH";
-  const url = `https://a.codecast.sh/${slug}`;
+  const url = `https://a.swarm.littlebird.ai/${slug}`;
 
   test("the imported page link renders one live embed beside its Slack unfurl", () => {
     const html = render(
-      `[a.codecast.sh/${slug}](${url})\n\n> *codecast* · **[Union — The Needs-Finding Machine (North Star demo)](${url})**\n>\n> A page published by Aivery with codecast`,
+      `[a.swarm.littlebird.ai/${slug}](${url})\n\n> *codecast* · **[Union — The Needs-Finding Machine (North Star demo)](${url})**\n>\n> A page published by Aivery with codecast`,
     );
     expect(html.match(/<iframe\b/g)).toHaveLength(1);
     expect(html).toContain(`/cli/a/${slug}?theme=`);
     expect(html).toContain(
       'sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"',
     );
-    expect(html).not.toContain(`>a.codecast.sh/${slug}<`);
+    expect(html).not.toContain(`>a.swarm.littlebird.ai/${slug}<`);
   });
 
   test("an authored caption survives and a page in prose stays a pill", () => {
@@ -527,15 +527,15 @@ describe("published pages shared from Slack", () => {
 });
 
 describe("shared conversation messages", () => {
-  const shareUrl = `https://codecast.sh/share/message/${SHARE_TOKEN}`;
-  const inPlaceUrl = `https://codecast.sh/conversation/${SESSION_CONVEX_ID}#msg-${MSG_CONVEX_ID}`;
+  const shareUrl = `https://swarm.littlebird.ai/share/message/${SHARE_TOKEN}`;
+  const inPlaceUrl = `https://swarm.littlebird.ai/conversation/${SESSION_CONVEX_ID}#msg-${MSG_CONVEX_ID}`;
 
   test("Slack URL labels render the same rich message card", () => {
     for (const label of [
-      `codecast.sh/share/message/${SHARE_TOKEN}`,
-      "codecast.sh/share/message/…",
-      "codecast.sh/share/message/...",
-      "https://codecast.sh/share/message/…",
+      `swarm.littlebird.ai/share/message/${SHARE_TOKEN}`,
+      "swarm.littlebird.ai/share/message/…",
+      "swarm.littlebird.ai/share/message/...",
+      "https://swarm.littlebird.ai/share/message/…",
     ]) {
       const html = render(`[${label}](${shareUrl})`);
       expect(html).toContain("entity-card-row");
@@ -545,9 +545,11 @@ describe("shared conversation messages", () => {
   });
 
   test("a different URL label is not mistaken for the destination", () => {
-    const html = render(`[codecast.sh/share/message/other…](${shareUrl})`);
+    const html = render(
+      `[swarm.littlebird.ai/share/message/other…](${shareUrl})`,
+    );
     expect(html).not.toContain("entity-card-row");
-    expect(html).toContain("codecast.sh/share/message/other…");
+    expect(html).toContain("swarm.littlebird.ai/share/message/other…");
   });
 
   test("a share link alone on its line is a card that renders the message rich", () => {
@@ -593,7 +595,9 @@ describe("shared conversation messages", () => {
   });
 
   test("an unknown token is not available, not a broken card", () => {
-    const html = render("https://codecast.sh/share/message/no-such-token-here");
+    const html = render(
+      "https://swarm.littlebird.ai/share/message/no-such-token-here",
+    );
     expect(html).toContain("Not available to you.");
   });
 });
@@ -722,7 +726,7 @@ describe("web link previews", () => {
     expect(render(`- ${url}\n- https://example.com`)).not.toContain(
       FAKE_PREVIEW.title,
     );
-    expect(render("https://codecast.sh/tasks/ct-46943")).not.toContain(
+    expect(render("https://swarm.littlebird.ai/tasks/ct-46943")).not.toContain(
       "not-prose my-2",
     );
   });

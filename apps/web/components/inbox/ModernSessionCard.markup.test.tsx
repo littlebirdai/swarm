@@ -257,7 +257,7 @@ describe("the Modern session card", () => {
     expect(
       word(render({ _id: "c-own-ask", settle_verdict: "needs_input" })),
     ).toBe("Needs you");
-    // A pending `cast decide` (the Decisions section) is an ask.
+    // A pending `swarm decide` (the Decisions section) is an ask.
     expect(
       word(
         render({ _id: "c-decide", is_idle: false, agent_status: "working" }),

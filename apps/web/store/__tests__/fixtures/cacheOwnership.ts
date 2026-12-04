@@ -21,7 +21,7 @@ if (!signedOut.includes(scenario ?? ""))
 if (scenario === "durable-read-fails") {
   const open = indexedDB.open.bind(indexedDB);
   indexedDB.open = (name, version) => {
-    if (name === "codecast-auth") throw new Error("IndexedDB open failed");
+    if (name === "swarm-auth") throw new Error("IndexedDB open failed");
     return open(name, version);
   };
 }
@@ -58,7 +58,7 @@ if (scenario !== "fresh") {
   await db.dispatchOutbox.put(entry);
 }
 if (scenario === "durable-token") {
-  const open = indexedDB.open("codecast-auth", 1);
+  const open = indexedDB.open("swarm-auth", 1);
   await new Promise<void>((resolve, reject) => {
     open.onupgradeneeded = () => open.result.createObjectStore("tokens");
     open.onerror = () => reject(open.error);

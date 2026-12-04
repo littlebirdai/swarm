@@ -957,7 +957,7 @@ describe("a run, start to finish", () => {
       ),
     ).toBe(false);
     expect(during.live_watch).toBe(true);
-    // `cast calls` marks the call as being filmed.
+    // `swarm calls` marks the call as being filmed.
     const listed = (
       await t.query(api.transcripts.cliListCalls, { api_token: TOKEN })
     ).find((r: any) => r._id === transcript_id);

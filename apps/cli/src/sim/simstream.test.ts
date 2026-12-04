@@ -150,7 +150,7 @@ describe("building the helper", () => {
       helperPath("/b/Frameworks", "/h"),
     );
     expect(helperPath("/a/Frameworks", "/h")).toMatch(
-      /^\/h\/\.codecast\/sim\/bin\/simstream-[0-9a-f]{12}$/,
+      /^\/h\/\.swarm\/sim\/bin\/simstream-[0-9a-f]{12}$/,
     );
   });
 });

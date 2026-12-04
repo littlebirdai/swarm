@@ -151,7 +151,7 @@ describe("card-write prompt", () => {
   test("is the runner's briefing for the presenting station, the base presenter and the line's addendum, every place filled", () => {
     const prompt = cardWritePrompt(snap, places);
     expect(prompt).toContain(presenterBase.trim().split("\n")[0]!);
-    expect(prompt).toContain(`cast task context ${snap.task.short_id}`);
+    expect(prompt).toContain(`swarm task context ${snap.task.short_id}`);
     expect(prompt).toContain(`git diff main...${branchOf(snap.task.short_id)}`);
     expect(prompt).toMatch(
       new RegExp(`path\\s+${worktreeOf(snap.task.short_id)}`),

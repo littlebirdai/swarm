@@ -389,7 +389,7 @@ describe("extension tab lifecycle", () => {
 
   test("a tab Chrome refuses to group is still returned, owned, and attachable", async () => {
     // The create used to throw after the tab existed: the caller never learned its id,
-    // and every retry of `cast browser open` left one more tab behind.
+    // and every retry of `swarm browser open` left one more tab behind.
     const w = worker({ groupFails: true });
     expect(
       await w.context.handle({

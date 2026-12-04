@@ -10,7 +10,7 @@ import {
 } from "./sessionTrailer";
 import type { CachedSessionLink } from "./localConversationMap";
 
-const T = "Codecast-Session: https://codecast.sh/conversation/abc";
+const T = "Swarm-Session: https://swarm.littlebird.ai/conversation/abc";
 const F = ` --trailer '${T}'`;
 const add = (c: string) => addCommitTrailer(c, T);
 
@@ -77,38 +77,38 @@ describe("addCommitTrailer", () => {
   test("idempotent: a command that already names the trailer is left alone", () => {
     const once = add(`git commit -m a`)!;
     expect(add(once)).toBeNull();
-    expect(add(`git commit -m "a" --trailer "Codecast-Session: x"`)).toBeNull();
+    expect(add(`git commit -m "a" --trailer "Swarm-Session: x"`)).toBeNull();
     expect(add(`git commit -m a --trailer='codecast-session=x'`)).toBeNull();
-    expect(add(`git commit --trailer "Codecast-Session:x" -m a`)).toBeNull();
+    expect(add(`git commit --trailer "Swarm-Session:x" -m a`)).toBeNull();
   });
 
   test("a message that mentions the key still gets the trailer", () => {
-    expect(add(`git commit -m "feat: add the Codecast-Session trailer"`)).toBe(
-      `git commit${F} -m "feat: add the Codecast-Session trailer"`,
+    expect(add(`git commit -m "feat: add the Swarm-Session trailer"`)).toBe(
+      `git commit${F} -m "feat: add the Swarm-Session trailer"`,
     );
-    expect(add(`git commit -m "Codecast-Session: quoted in the subject"`)).toBe(
-      `git commit${F} -m "Codecast-Session: quoted in the subject"`,
+    expect(add(`git commit -m "Swarm-Session: quoted in the subject"`)).toBe(
+      `git commit${F} -m "Swarm-Session: quoted in the subject"`,
     );
-    const heredoc = `git commit -F - <<'EOF'\nfeat: Codecast-Session trailer\n\nCodecast-Session: x\nEOF\n`;
+    const heredoc = `git commit -F - <<'EOF'\nfeat: Swarm-Session trailer\n\nSwarm-Session: x\nEOF\n`;
     expect(add(heredoc)).toBe(
-      `git commit${F} -F - <<'EOF'\nfeat: Codecast-Session trailer\n\nCodecast-Session: x\nEOF\n`,
+      `git commit${F} -F - <<'EOF'\nfeat: Swarm-Session trailer\n\nSwarm-Session: x\nEOF\n`,
     );
     // Another trailer, or our key passed to a different command, does not count.
     expect(add(`git commit -m a --trailer "Co-authored-by: x"`)).toBe(
       `git commit${F} -m a --trailer "Co-authored-by: x"`,
     );
-    expect(add(`echo --trailer "Codecast-Session: x"; git commit -m a`)).toBe(
-      `echo --trailer "Codecast-Session: x"; git commit${F} -m a`,
+    expect(add(`echo --trailer "Swarm-Session: x"; git commit -m a`)).toBe(
+      `echo --trailer "Swarm-Session: x"; git commit${F} -m a`,
     );
   });
 
   test("only the commit that already names the trailer is skipped", () => {
     expect(
       add(
-        `git commit -m a --trailer "Codecast-Session: x" && git commit --amend -m b`,
+        `git commit -m a --trailer "Swarm-Session: x" && git commit --amend -m b`,
       ),
     ).toBe(
-      `git commit -m a --trailer "Codecast-Session: x" && git commit${F} --amend -m b`,
+      `git commit -m a --trailer "Swarm-Session: x" && git commit${F} --amend -m b`,
     );
   });
 
@@ -158,7 +158,7 @@ function deps(
     gitTakesTrailer: () => true,
     conversationFor: async (sid) => (sid === "sess-1" ? ID : null),
     teamVisible: async () => true,
-    webUrl: "https://codecast.sh",
+    webUrl: "https://swarm.littlebird.ai",
     log: (l) => logs.push(l),
     logs,
     ...over,
@@ -183,7 +183,7 @@ describe("sessionTrailerHookOutput", () => {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
         updatedInput: {
-          command: `git commit --trailer 'Codecast-Session: https://codecast.sh/conversation/${ID}' -m "fix"`,
+          command: `git commit --trailer 'Swarm-Session: https://swarm.littlebird.ai/conversation/${ID}' -m "fix"`,
           description: "Commit",
         },
       },
@@ -212,7 +212,7 @@ describe("sessionTrailerHookOutput", () => {
     expect(
       await sessionTrailerHookOutput(
         cmd,
-        deps({ env: { CODECAST_SESSION_TRAILER: "0" } }),
+        deps({ env: { SWARM_SESSION_TRAILER: "0" } }),
       ),
     ).toBe("");
     expect(
@@ -318,7 +318,7 @@ describe("the team-visible policy", () => {
     expect(
       await sessionTrailerHookOutput(
         cmd,
-        priv({ env: { CODECAST_SESSION_TRAILER: "always" } }),
+        priv({ env: { SWARM_SESSION_TRAILER: "always" } }),
       ),
     ).toContain("--trailer");
     expect(

@@ -1,6 +1,6 @@
 // Where and how a person's new sessions start, when they say so. The values
 // live in client_state.ui (stamped keys, so they follow the person to every
-// device) and every starter reads them: the web and phone composers, `cast
+// device) and every starter reads them: the web and phone composers, `swarm
 // spawn` and spawning triggers.
 //
 //   default_device   absent = the last hand pick · THIS_DEVICE · a device_id

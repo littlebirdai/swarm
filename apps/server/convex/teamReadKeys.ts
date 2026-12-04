@@ -1,7 +1,7 @@
 // Team read keys: a team admin mints a named, expiring key in Team settings
 // for a server, and the server reads the team's shared session metadata with
 // it (lib/teamReadKeyHttp.ts). Minting, revoking and use are authority events,
-// so they show in `cast audit` for every member of the team.
+// so they show in `swarm audit` for every member of the team.
 //
 // A key reads the TEAM FLOOR (privacy.ts teamFloorScope), the rule the member
 // feed reads through: what every member sees, before anything granted to one
@@ -280,7 +280,7 @@ export const sessionsForKey = internalQuery({
     const key = await liveKey(ctx, await ctx.db.get(args.key_id), now);
     if (!key) return null;
     const floor = await teamFloorScope(ctx, key.team_id);
-    // The members who can list a session, as cast feed reads them: sharing above
+    // The members who can list a session, as swarm feed reads them: sharing above
     // activity with the team, and not hidden for the whole account (the legacy setting).
     const sharing = floor.members.filter(
       (u) =>

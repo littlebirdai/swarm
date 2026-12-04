@@ -1,5 +1,5 @@
-// `cast ship checkout`: the terminal face of land/shipCheckout.ts. Loaded
-// lazily by shipCommand.ts so `cast ship run` stays as light as it was.
+// `swarm ship checkout`: the terminal face of land/shipCheckout.ts. Loaded
+// lazily by shipCommand.ts so `swarm ship run` stays as light as it was.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -40,7 +40,7 @@ async function checkoutLease(
     return (
       await holdRepoLease(post, {
         repository,
-        holder: leaseHolder("cast ship checkout"),
+        holder: leaseHolder("swarm ship checkout"),
         log,
       })
     ).release;
@@ -192,7 +192,7 @@ export function formatPlan(plan: ShipPlan, file: string): string {
   out.push("");
   out.push(
     fmt.muted(
-      `Plan written to ${file}. Steer it with --hold <group>, --only <group>, --commits-only or --message <group>=<text> (on --plan too); move paths between groups in the file; then: cast ship checkout --plan`,
+      `Plan written to ${file}. Steer it with --hold <group>, --only <group>, --commits-only or --message <group>=<text> (on --plan too); move paths between groups in the file; then: swarm ship checkout --plan`,
     ),
   );
   return out.join("\n");
@@ -300,7 +300,7 @@ export function shipPassBody(
 }
 
 /**
- * The `cast flow run` a pass goes through when `[ship] flow` names a flow, or null when it names none (and on a dry
+ * The `swarm flow run` a pass goes through when `[ship] flow` names a flow, or null when it names none (and on a dry
  * run, which only plans). The flow freezes the checkout as its change and checks, lands and deploys it, so this
  * command pushes nothing. Flags that steer a pass this command pushes itself would be dropped silently, so they are
  * refused, `--no-fetch` among them: the flow always cuts the pass onto freshly fetched upstream.
@@ -324,12 +324,12 @@ export function checkoutFlowArgs(
   ].filter((f): f is string => !!f);
   if (steered.length)
     throw new Error(
-      `[ship] flow = "${flow}" runs the pass through that flow, which plans, checks and lands it; ${steered.join(", ")} only steer${steered.length === 1 ? "s" : ""} a pass cast ship checkout pushes itself`,
+      `[ship] flow = "${flow}" runs the pass through that flow, which plans, checks and lands it; ${steered.join(", ")} only steer${steered.length === 1 ? "s" : ""} a pass swarm ship checkout pushes itself`,
     );
   return ["flow", "run", flow, "--checkout", ...(opts.json ? ["--json"] : [])];
 }
 
-/** Run a `cast` command in `cwd` with this terminal, returning its exit code. */
+/** Run a `swarm` command in `cwd` with this terminal, returning its exit code. */
 async function runCast(args: string[], cwd: string): Promise<number> {
   const { resolveCastInvocation } = await import("../castInvocation.js");
   const { cmd, prefixArgs } = resolveCastInvocation();
@@ -354,7 +354,7 @@ export async function runCheckoutCommand(
   const flowArgs = checkoutFlowArgs(flow, opts);
   if (flowArgs) {
     log(
-      `[ship] flow = "${flow}": running the pass through it (cast ${flowArgs.join(" ")})`,
+      `[ship] flow = "${flow}": running the pass through it (swarm ${flowArgs.join(" ")})`,
     );
     const code = await runFlow(flowArgs, root);
     if (code !== 0) process.exitCode = code;
@@ -369,7 +369,7 @@ export async function runCheckoutCommand(
   if (opts.plan !== undefined) {
     if (!fs.existsSync(file))
       throw new Error(
-        `No plan at ${file}: run cast ship checkout --dry-run first`,
+        `No plan at ${file}: run swarm ship checkout --dry-run first`,
       );
     plan = JSON.parse(fs.readFileSync(file, "utf-8"));
     write = steerPlan(plan, opts);
@@ -402,7 +402,7 @@ export async function runCheckoutCommand(
     if (flow && !opts.json)
       console.log(
         fmt.muted(
-          `[ship] flow = "${flow}": cast ship checkout runs the pass through that flow, which freezes the checkout again when it starts.`,
+          `[ship] flow = "${flow}": swarm ship checkout runs the pass through that flow, which freezes the checkout again when it starts.`,
         ),
       );
     return;

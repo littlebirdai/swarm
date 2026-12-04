@@ -27,7 +27,7 @@ export function daemonBuildUnchanged(
  *  take it from here, so widening it is one edit. */
 export const BUILD_ID_CHARS = 12;
 
-/** The id on its own, as `cast _build-id` prints it. */
+/** The id on its own, as `swarm _build-id` prints it. */
 export const BUILD_ID_VALUE_RE = new RegExp(`^[0-9a-f]{${BUILD_ID_CHARS}}$`);
 
 /** The stamp line inside the generated daemonBuildId.ts, as the stamp script

@@ -1,8 +1,8 @@
 // Editing a published graph's step in the repo that holds it
 // (docs/architecture/line-workspace.md LW4, "Edit a prompt"). The line's own
 // edit path (lineProfileEdit.ts set_station, repoLine.ts) writes a project's
-// `.codecast/line/`; this is the same edit for any graph a machine published
-// from a file: Union's AgentWatch line is `outreach/line/agentwatch.cast`, its
+// `.swarm/line/`; this is the same edit for any graph a machine published
+// from a file: Union's AgentWatch line is `outreach/line/agentwatch.swarm`, its
 // stations' prompts `outreach/line/agentwatch/<node>.md` beside it.
 //
 // Three pieces:
@@ -250,7 +250,7 @@ export function planGraphEdit(
       `${node}'s ${field} is written in no graph file this one reads`,
     );
   const ref = inherited
-    ? `${path.basename(castAbs, ".cast")}/${node}.${field === "script" ? "sh" : "md"}`
+    ? `${path.basename(castAbs, ".swarm")}/${node}.${field === "script" ? "sh" : "md"}`
     : refOf(nodeAttrRaw(at.source, node, field));
   const overrides = new Map<string, string>();
   let target = at.file;
@@ -289,7 +289,7 @@ export function planGraphEdit(
     throw new LineGraphError(`the graph would not run: ${errors.join("; ")}`);
   if (after.nodes.get(node)?.[field] !== args.text) {
     throw new LineGraphError(
-      `${node}'s ${field} is its base's with this project's guidance added (guide=), so the text you edited is not what it reads; edit the guidance file, or replace the whole ${field} with cast flow edit <flow> ${field === "script" ? "run" : "prompt"} ${node}`,
+      `${node}'s ${field} is its base's with this project's guidance added (guide=), so the text you edited is not what it reads; edit the guidance file, or replace the whole ${field} with swarm flow edit <flow> ${field === "script" ? "run" : "prompt"} ${node}`,
     );
   }
   const graph_hash = graphHash(after);
@@ -339,8 +339,8 @@ export async function runLineGraphEdit(
 ): Promise<LineGraphEditReply> {
   if (!args || typeof args.root !== "string" || !args.root.trim())
     throw new LineGraphError("line_graph_edit needs the checkout's root");
-  if (typeof args.file !== "string" || !args.file.endsWith(".cast"))
-    throw new LineGraphError("line_graph_edit names a .cast file");
+  if (typeof args.file !== "string" || !args.file.endsWith(".swarm"))
+    throw new LineGraphError("line_graph_edit names a .swarm file");
   const root = path.resolve(args.root);
   const castAbs = await deps.admit(path.join(root, args.file));
   if (!castAbs)

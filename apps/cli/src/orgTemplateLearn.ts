@@ -1,4 +1,4 @@
-// The learning pass and canary verbs of `cast org template learn` (org-hire.md H12).
+// The learning pass and canary verbs of `swarm org template learn` (org-hire.md H12).
 import type { OrgInitDeps } from "./orgInit.js";
 import { request } from "./orgTemplateRun.js";
 

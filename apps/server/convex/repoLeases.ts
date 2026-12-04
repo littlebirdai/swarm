@@ -3,7 +3,7 @@
 // whole-tree deploy (convex) from one machine between another's deploy and
 // its merge takes the other's backend back out of production; a local lock
 // orders one checkout only. The Merge station holds this lease from its first
-// before-merge step to the landed sha, and `cast ship checkout` from its
+// before-merge step to the landed sha, and `swarm ship checkout` from its
 // first before-push deploy to its push.
 //
 // DP13's "one deploy of a target going out at a time" is a deploys row with
@@ -97,7 +97,7 @@ export async function leaseCore(
 /**
  * Who may take the repository's lease, recorded on the row (and deleted with that workspace). A station names its run
  * and needs access to the run's workspace, so the answer never depends on how many teams connected the repository;
- * `cast ship checkout` has no run and needs the repository's team. Either way the caller must work on the repository:
+ * `swarm ship checkout` has no run and needs the repository's team. Either way the caller must work on the repository:
  * a run of one's own names no repository it can lease for, and a refusal (which names the holder) goes only to those
  * who may wait for it. The lease itself is keyed on the repository alone.
  */
@@ -127,7 +127,7 @@ async function leaseWorkspace(
 
 /**
  * Whether a run's lease on the repository is the caller's to take: one of the caller's teams works on it (the GitHub
- * App or a published checkout, as `cast ship checkout` asks), the team of the run's workspace connected it, or the
+ * App or a published checkout, as `swarm ship checkout` asks), the team of the run's workspace connected it, or the
  * run's workspace published deploy targets for it.
  */
 async function worksOn(

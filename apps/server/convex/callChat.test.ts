@@ -437,7 +437,8 @@ describe("mirrorAgentTurn", () => {
           _id: "m5",
           conversation_id: "conv1",
           role: "assistant",
-          content: "Here's the page:\n\nhttps://codecast.sh/a/abcdefgh12",
+          content:
+            "Here's the page:\n\nhttps://swarm.littlebird.ai/a/abcdefgh12",
           timestamp: 5,
         },
         {

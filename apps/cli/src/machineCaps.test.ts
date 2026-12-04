@@ -7,6 +7,6 @@ describe("typecheck watcher cap", () => {
   });
 
   test("the environment still wins over the default", () => {
-    expect(machineCap("check", { CAST_CHECK_MAX_WATCHERS: "3" })).toBe(3);
+    expect(machineCap("check", { SWARM_CHECK_MAX_WATCHERS: "3" })).toBe(3);
   });
 });

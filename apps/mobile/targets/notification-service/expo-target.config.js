@@ -10,9 +10,9 @@ module.exports = {
   bundleIdentifier: ".notification-service",
   deploymentTarget: "16.0",
   entitlements: {
-    "com.apple.security.application-groups": ["group.com.ashotp.codecast"],
+    "com.apple.security.application-groups": ["group.ai.littlebird.swarm"],
     "keychain-access-groups": [
-      "$(AppIdentifierPrefix)com.ashotp.codecast.shared",
+      "$(AppIdentifierPrefix)ai.littlebird.swarm.shared",
     ],
   },
 };

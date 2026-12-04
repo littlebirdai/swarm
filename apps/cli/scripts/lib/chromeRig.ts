@@ -3,7 +3,7 @@
  * (apps/browser-extension/smoke.mjs) and the isolated e2e rig
  * (scripts/browser-rig.ts): find a Chrome that still honours
  * --load-extension, talk raw CDP to it, reach the extension's own pages, and
- * pair the extension with a bridge the way `cast browser extension setup`
+ * pair the extension with a bridge the way `swarm browser extension setup`
  * does. Nothing here touches the human's Chrome: every function takes the
  * scratch Chrome's own CDP port.
  */
@@ -45,7 +45,7 @@ export function freePort(): Promise<number> {
  * is the human's browser besides, so it is never picked.
  */
 export function findTestChrome(): string {
-  if (process.env.CAST_RIG_CHROME) return process.env.CAST_RIG_CHROME;
+  if (process.env.SWARM_RIG_CHROME) return process.env.SWARM_RIG_CHROME;
   const home = os.homedir();
   const candidates: string[] = [];
   const glob = (dir: string, suffix: string) => {
@@ -82,7 +82,7 @@ export function findTestChrome(): string {
     .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
   if (!found.length) {
     throw new Error(
-      "no Chrome for Testing or Chromium found; install one with `npx playwright install chromium` (or set CAST_RIG_CHROME)",
+      "no Chrome for Testing or Chromium found; install one with `npx playwright install chromium` (or set SWARM_RIG_CHROME)",
     );
   }
   return found[0];
@@ -168,9 +168,9 @@ export async function waitForCdp(
 }
 
 /**
- * The cast extension's id, from its service worker target. Chrome runs other
+ * The swarm extension's id, from its service worker target. Chrome runs other
  * extensions' workers too (component extensions, a second unpacked load), so
- * the cast id is preferred; any other id is returned only once the wait is
+ * the swarm id is preferred; any other id is returned only once the wait is
  * over, for the caller to report.
  */
 export async function extensionId(

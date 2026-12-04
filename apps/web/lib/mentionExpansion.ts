@@ -48,7 +48,8 @@ export const MENTION_EXPAND_TIMEOUT_MS = 4000;
 
 export function parseEntityMentions(text: string): ParsedMention[] {
   const mentionRegex = entityMentionRegex({ requireId: true });
-  const docMentionLegacyRegex = /@\[([^\]]*?)\](?:\s*\(cast doc read (\w+)\))/g;
+  const docMentionLegacyRegex =
+    /@\[([^\]]*?)\](?:\s*\(swarm doc read (\w+)\))/g;
   const mentions: ParsedMention[] = [];
   let match: RegExpExecArray | null;
 

@@ -1,4 +1,4 @@
-// The change flow's Wait for main station (flows.md FL4): `cast flow
+// The change flow's Wait for main station (flows.md FL4): `swarm flow
 // wait-main` holds a change whose every CI failure also fails on the default
 // branch until that branch's own CI is green again, then the run rebases the
 // change onto it and runs CI once more. It reads the default branch's CI with

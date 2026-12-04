@@ -686,4 +686,4 @@ const DEFINE_CAST_PLAYER = String.raw`function (opts) {
 export function castPlayerScript(opts: { upgradeVideos: boolean }): string {
   return "(" + DEFINE_CAST_PLAYER + ")(" + JSON.stringify(opts) + ");\n";
 }
-export const CAST_PLAYER_JS = castPlayerScript({ upgradeVideos: true });
+export const SWARM_PLAYER_JS = castPlayerScript({ upgradeVideos: true });

@@ -14,7 +14,7 @@ import {
   SettingsScroll,
 } from "@/components/settings/SettingsUI";
 import { openWebPage } from "@/lib/links";
-import { CODECAST_BASE_URL } from "@swarm/entities";
+import { SWARM_BASE_URL } from "@swarm/entities";
 import type { WhiskReturnPath } from "@swarm/convex/convex/whisk";
 import {
   LANE_COPY,
@@ -100,7 +100,7 @@ export function MailPage() {
 
   const openConnect = () => {
     setOpened(true);
-    void openWebPage(`${CODECAST_BASE_URL}${CONNECT_PAGE}`);
+    void openWebPage(`${SWARM_BASE_URL}${CONNECT_PAGE}`);
   };
 
   return (

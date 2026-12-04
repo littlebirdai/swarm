@@ -271,7 +271,7 @@ export function packFolderStream(plan: PlannedFolder): {
   stream: NodeJS.ReadableStream;
   kill: () => void;
 } {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-folder-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-folder-"));
   const list = path.join(tmp, "files");
   fs.writeFileSync(list, plan.entries.join("\0") + "\0");
   const out = new PassThrough();

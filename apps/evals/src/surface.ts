@@ -41,7 +41,7 @@ export interface SurfaceMeta {
   frozenVerbs?: string[];
   /**
    * Agent route: an argv the agent types, answered with what `snapshot` captured
-   * for another of frozenReads. A role's own `cast brief` is read as
+   * for another of frozenReads. A role's own `swarm brief` is read as
    * `brief @{role}` from the capturing shell, because a bare read from the
    * role's own session would move the role's brief clock in prod.
    */
@@ -52,7 +52,7 @@ export interface SurfaceMeta {
   fakes?: boolean;
   /**
    * Agent route: UNSERVED lines matching one of these do not fail
-   * frozen-reads. A read the prompt itself asks for (a role's own `cast
+   * frozen-reads. A read the prompt itself asks for (a role's own `swarm
    * brief`) that a snapshot captured before the role existed cannot hold is
    * refused, so nothing leaks, and the rep is not zeroed for a record that
    * could not have it. A new capture serves it (frozenReads, servedAliases).
@@ -79,7 +79,7 @@ export interface SnapshotCut {
 }
 
 /**
- * A REFUSED pattern for an agent writing its own brief (`cast brief edit -`):
+ * A REFUSED pattern for an agent writing its own brief (`swarm brief edit -`):
  * a role's turn ends by saving what it learned, and the harness note sends
  * that save to `brief.md`, so a turn that also types the command did what its
  * frame asked. Only its own: `--for` names another role's brief, and
@@ -89,8 +89,8 @@ export const OWN_BRIEF_EDIT =
   "^(?!.*(?:^| )--for(?:[ =]|$))brief(?: --team[ =]\\S+)? edit(?: |$)";
 
 /**
- * An UNSERVED pattern for an agent reading its own brief: bare `cast brief`,
- * with `--json` or `--team`, and `cast brief show`, which is no command
+ * An UNSERVED pattern for an agent reading its own brief: bare `swarm brief`,
+ * with `--json` or `--team`, and `swarm brief show`, which is no command
  * (commander reads `show` as a handle and prod answers that no role matches),
  * so an agent that guesses it learns nothing either way. A brief named by
  * handle is another role's, or the agent reaching for its own under a name
@@ -195,7 +195,7 @@ export interface AgentResult {
   /** The agent's own loop: top-level assistant messages per model, read from the stream (dryRun.ts loopTurnsOf). Empty for a dry run. */
   loopTurns?: Record<string, number>;
   isError: boolean;
-  /** Why the run says nothing about the prompt: the model never answered, or the agent's cast reached the real CLI outside its world (dryRun.ts readAgentRun). */
+  /** Why the run says nothing about the prompt: the model never answered, or the agent's swarm reached the real CLI outside its world (dryRun.ts readAgentRun). */
   harnessFailure?: string;
   exitCode: number;
   model: string;
@@ -212,7 +212,7 @@ export interface ReplayCtx {
   agent(opts: AgentOptions): Promise<AgentResult>;
   /** Canned output, no spawn: proves the wiring, spends nothing. */
   dry: boolean;
-  /** `check --fakes`: the agent's cast writes are answered by the fake (apps/evals/src/fakes) rather than refused, so the harness note says so. */
+  /** `check --fakes`: the agent's swarm writes are answered by the fake (apps/evals/src/fakes) rather than refused, so the harness note says so. */
   fakes?: boolean;
   /** The model under test: the surface's pin, or the --model override. */
   model: string;
@@ -251,7 +251,7 @@ export interface SurfaceImpl {
    * are graded against one moment and a prompt never becomes its own ruler.
    */
   judgeMoment?(snap: any): ConvoMessage[];
-  /** Agent route: REFUSED patterns this snapshot's own turns ask for, on top of meta.allowedRefusals (a wake's `cast chat reply <its placeholder>`). */
+  /** Agent route: REFUSED patterns this snapshot's own turns ask for, on top of meta.allowedRefusals (a wake's `swarm chat reply <its placeholder>`). */
   allowedRefusals?(snap: any): string[];
   productionReply?(snap: any): ProductionReply | null;
   /** Org only in Phase 1. `freeze` is the one `grade --freeze` names, or the one the dir's run.json records. */

@@ -254,7 +254,7 @@ const EXEC_FLAGS_OF: Record<string, RegExp> = {
 /** Paths an edit rule never covers: the repository's own machinery and the
  *  agents' settings, where one write runs code or widens what agents may do. */
 const PROTECTED_SEGMENT =
-  /(^|\/)(\.git|\.claude|\.codex|\.codecast|\.husky)(\/|$)/i;
+  /(^|\/)(\.git|\.claude|\.codex|\.(?:swarm|codecast)|\.husky)(\/|$)/i;
 const INLINE_CODE_FLAGS = /^(-c|-e|-p|-r|--eval|--print|-[a-zA-Z]*[ce])$/;
 const FIND_ACTIONS = new Set(["-exec", "-execdir", "-ok", "-okdir", "-delete"]);
 

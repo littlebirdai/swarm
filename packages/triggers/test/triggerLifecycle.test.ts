@@ -140,7 +140,7 @@ describe("triggerLifecycleInstructions", () => {
   test("every trigger gets the defaults except a role's routine", () => {
     expect(
       triggerLifecycleInstructions({ _id: "t1", short_id: "tr-1" }),
-    ).toContain("cast trigger complete tr-1");
+    ).toContain("swarm trigger complete tr-1");
     expect(
       triggerLifecycleInstructions({
         _id: "t1",
@@ -244,7 +244,7 @@ describe("triggerRunFrame", () => {
     });
   });
 
-  // A hosted routine wakes the hosted assistant, which has no cast to follow:
+  // A hosted routine wakes the hosted assistant, which has no swarm to follow:
   // its frame is the instruction alone, stashed or not.
   test("a hosted routine's frame is its instruction alone", () => {
     const hosted = {

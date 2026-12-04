@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { chatLinesJson, chatReadJson } from "./chatJson";
 
-describe("cast chat read --json", () => {
+describe("swarm chat read --json", () => {
   const keys = ["id", "text", "author_name", "is_agent", "created_at"];
 
   test("the paged read and the --since read give rows with the same keys under one envelope", () => {

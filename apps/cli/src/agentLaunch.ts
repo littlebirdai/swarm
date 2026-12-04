@@ -1,5 +1,5 @@
 // The launch side of agent definitions (@swarm/agents/agentDefinitions): the per-client flags a resolved definition's tool
-// policy and mode become, shared by `cast exec --as`, the trigger scheduler's
+// policy and mode become, shared by `swarm exec --as`, the trigger scheduler's
 // spawned runs and the daemon's session launch. Pure: no I/O, so every
 // mapping is testable without a real agent.
 //
@@ -18,7 +18,7 @@ import {
 import { type AgentClientId } from "@swarm/agent-clients/agentClients";
 
 // Schedules run permissive by default (`mode: "apply"`); safe mode
-// (`cast trigger add --safe`, stored as mode: "propose", or a definition with
+// (`swarm trigger add --safe`, stored as mode: "propose", or a definition with
 // mode: propose) is the exception, so its fence has to be real rather than
 // advisory. ONE mandate string, used both as the agent's system prompt and as
 // a line in the run prompt.
@@ -30,7 +30,7 @@ export const SAFE_MODE_MANDATE =
 // that headless runs require (verified) — so unlike the mandate above these are a
 // wall, not a request. Scoped to the subcommand, so reads through the same
 // binaries still work (`git log`, `gh pr view`), as does the run's own
-// `cast trigger complete` self-report.
+// `swarm trigger complete` self-report.
 // Accepted residual gap: a write smuggled through shell redirection
 // (`echo x > f`) or an interpreter (`node -e`) is not prefix-matchable, so the
 // mandate — not this list — is what covers those.

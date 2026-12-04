@@ -1,6 +1,6 @@
 // Resilient HTTP for the CLI's calls to the codecast backend.
 //
-// History: every `cast` subcommand POSTed to the backend with a bare `fetch` —
+// History: every `swarm` subcommand POSTed to the backend with a bare `fetch` —
 // no timeout, no retry. When the self-hosted Convex backend is slow or contended
 // (e.g. while the sync daemon is draining a large retry queue), commands would
 // hang indefinitely with no feedback. The daemon already bounds its own calls
@@ -11,7 +11,7 @@ export interface CliFetchOptions {
    * Abort a single attempt after this many ms. Default 45s — deliberately
    * generous so a legitimately slow-but-working query is never aborted (the
    * slowest healthy reads observed were ~20s). Override per-call or via the
-   * CAST_HTTP_TIMEOUT_MS env var.
+   * SWARM_HTTP_TIMEOUT_MS env var.
    */
   timeoutMs?: number;
   /**
@@ -58,7 +58,7 @@ export async function cliFetch(
   init: RequestInit,
   opts: CliFetchOptions = {},
 ): Promise<Response> {
-  const envTimeout = Number(process.env.CAST_HTTP_TIMEOUT_MS);
+  const envTimeout = Number(process.env.SWARM_HTTP_TIMEOUT_MS);
   const timeoutMs =
     opts.timeoutMs ??
     (Number.isFinite(envTimeout) && envTimeout > 0
@@ -66,7 +66,7 @@ export async function cliFetch(
       : DEFAULT_CLI_TIMEOUT_MS);
   const retries = opts.retries ?? 0;
   const notifyRetry = (attempt: number, reason: string) => {
-    if (process.env.CAST_DEBUG)
+    if (process.env.SWARM_DEBUG)
       console.error(
         `[cast] ${url} ${reason}; retrying (${attempt + 1}/${retries})`,
       );

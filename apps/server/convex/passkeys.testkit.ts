@@ -171,7 +171,7 @@ export async function seedPresence(
       action,
       target,
       challenge: "seeded",
-      rp_id: "codecast.sh",
+      rp_id: "swarm.littlebird.ai",
       status: "granted",
       grant_hash: grantHash,
       created_at: now,

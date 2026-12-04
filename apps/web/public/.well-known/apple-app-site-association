@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["WRG9THCK9Q.com.ashotp.codecast", "KHZ74QAPB7.com.ashotp.codecast"],
+        "appIDs": ["WRG9THCK9Q.ai.littlebird.swarm", "KHZ74QAPB7.ai.littlebird.swarm"],
         "components": [
           { "/": "/session/*" },
           { "/": "/sessions/*" },
@@ -21,6 +21,6 @@
     ]
   },
   "webcredentials": {
-    "apps": ["WRG9THCK9Q.com.ashotp.codecast"]
+    "apps": ["WRG9THCK9Q.ai.littlebird.swarm"]
   }
 }

@@ -1,4 +1,4 @@
-// Raw read-modify-write of the shared ~/.codecast/config.json.
+// Raw read-modify-write of the shared ~/.swarm/config.json.
 //
 // This is the primitive for writers that own ONE field of the file and must
 // leave every other field — including the encrypted auth_token — byte-for-byte

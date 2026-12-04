@@ -203,7 +203,7 @@ describe("orgProposals hires", () => {
     const [msg] = await messagesTo(db, S_GROWTH);
     // The op-N line on its own draws the card in the lead's thread.
     expect(msg.content).toMatch(/\n\nop-1\n\n/);
-    expect(msg.content).toContain("cast org hire op-1 --approve");
+    expect(msg.content).toContain("swarm org hire op-1 --approve");
     expect(await roleNamed(db, "docs-api")).toBeUndefined();
   });
 

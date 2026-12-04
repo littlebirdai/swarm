@@ -625,7 +625,7 @@ describe("session identity on the row (session-characters.md S1, S6)", () => {
     ).toBe(false);
   });
 
-  // A lead that delegates with `cast spawn --subagent` has no hand beside it:
+  // A lead that delegates with `swarm spawn --subagent` has no hand beside it:
   // its only live work is a nested child, which is never a member, so the
   // child_live fact is what files it by its own state.
   test("a standing session whose only live work is a nested subagent files by its own state", async () => {
@@ -709,7 +709,7 @@ describe("session identity on the row (session-characters.md S1, S6)", () => {
     expect((liveness as any).conversations_finished.child_live).toBe(false);
     expect((liveness as any).conversations_finished.bucket).toBe("hidden");
 
-    // `cast sessions` files it the same way, with the child listed under it.
+    // `swarm sessions` files it the same way, with the child listed under it.
     const { sessions } = await computeInboxSessions(
       { db: db(tables) },
       ME as any,

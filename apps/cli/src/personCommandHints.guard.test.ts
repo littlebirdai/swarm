@@ -5,7 +5,7 @@ import * as path from "node:path";
 // Agents repeat what the CLI and its guides tell them. Text that sends a
 // person to a terminal ("run this in a terminal there", "their own
 // terminal") reaches the person as a command to type, where the app should
-// show a Yes card (`cast decide --run`, askToRun) or a setup card. This scan
+// show a Yes card (`swarm decide --run`, askToRun) or a setup card. This scan
 // fails on that wording in agent-facing source.
 
 const ROOT = path.resolve(import.meta.dir, "../../..");
@@ -108,14 +108,14 @@ describe("agent-facing text never sends a person to a terminal", () => {
     }
     expect(
       hits,
-      "Give the agent a Yes card (askToRun / cast decide --run) or a setup card instead of a command for the person to type",
+      "Give the agent a Yes card (askToRun / swarm decide --run) or a setup card instead of a command for the person to type",
     ).toEqual([]);
   });
 
   test("catches the wording that reached a person before", () => {
     for (const shipped of [
       "and only they start it (the Vault page's Save sign-in, or their own terminal): an agent session is refused",
-      "Chrome's cookies are locked behind the login Keychain on this Mac: run cast vault save-signin x --from-chrome once in a terminal there",
+      "Chrome's cookies are locked behind the login Keychain on this Mac: run swarm vault save-signin x --from-chrome once in a terminal there",
       "press Save sign-in on the Vault page and pick this laptop, or run it in your own terminal.",
     ])
       expect(TERMINAL_HANDOFF.test(shipped)).toBe(true);

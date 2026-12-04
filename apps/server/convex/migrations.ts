@@ -469,7 +469,7 @@ export const stampMappingRepositories = internalMutation({
   },
 });
 
-// One-time cleanup (org-staffing.md S28): `cast escalate` is gone, and with it
+// One-time cleanup (org-staffing.md S28): `swarm escalate` is gone, and with it
 // the `escalated_by_role` stamp it wrote on a role's session. Nothing reads
 // the field any more; this clears it from every row that still carries it, so
 // the schema can drop the field afterwards (Convex refuses a schema the rows
@@ -598,7 +598,7 @@ export const stampStandingSeats = internalMutation({
 // or filed there by a person or role. Before S35 a lead also took every
 // session in its projects' folders; those are released here, to whoever
 // started them, through the one reparent core, one org change batch per role
-// so History and `cast org undo <batch>` take it back. Everything the role
+// so History and `swarm org undo <batch>` take it back. Everything the role
 // keeps is stamped with why (`org_role_hold`), so health and the binding rule
 // read it from now on.
 //

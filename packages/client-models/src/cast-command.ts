@@ -1,7 +1,7 @@
 // Pure parsing of `cast ...` shell commands surfaced in the conversation view.
 // Kept standalone (no React deps) so it can be unit-tested directly, mirroring
 // sessionMessage.ts. ConversationView imports these for its cast-command cards
-// (the "Message to" / "read" blocks and the cast task/plan/doc renderers).
+// (the "Message to" / "read" blocks and the swarm task/plan/doc renderers).
 
 import { extractBrowserTabId } from "./browser-tab-id";
 import {
@@ -11,7 +11,7 @@ import {
 } from "./shell-words";
 
 // Agents routinely prefix a command with `cd <dir>;` or `cd <dir> &&` to run it
-// from the repo root (e.g. `cd /repo; cast send jx7abcd "hi"`). Strip that leading
+// from the repo root (e.g. `cd /repo; swarm send jx7abcd "hi"`). Strip that leading
 // prefix so command detection sees the bare command — otherwise a start-anchored
 // `^cast` match misses and the command falls back to a raw shell render.
 export function stripCdPrefix(cmd: string): string {
@@ -31,7 +31,7 @@ export interface ParsedCastCommand {
   category: string;
   subcommand: string;
   args: string;
-  /** The cast command alone, with the shell furniture around it removed. */
+  /** The swarm command alone, with the shell furniture around it removed. */
   fullCmd: string;
   /** The whole line the agent ran, exactly as the transcript recorded it. */
   raw: string;
@@ -42,7 +42,7 @@ export interface SendBody {
   kind: "literal" | "heredoc" | "dynamic";
 }
 
-// The value of a flag (`-m "…"`, `--goal '…'`) in a cast command's args. Reads
+// The value of a flag (`-m "…"`, `--goal '…'`) in a swarm command's args. Reads
 // the tokenized argv rather than the raw string, so a flag spelled inside a
 // quoted body or a heredoc can't be mistaken for one. An expanded value ($VAR,
 // $(…)) is a recipe, not the delivered text, so it yields null.
@@ -52,14 +52,14 @@ export function extractFlagValue(args: string, flags: string[]): string | null {
     if (tokens[i].dynamic || !flags.includes(tokens[i].value)) continue;
     const value = tokens[i + 1];
     // A bare `-x` after the flag is the NEXT flag, not this one's value: several
-    // cast flags are booleans (`cast plan comment pl-88 "…" -d -r "why"`).
+    // swarm flags are booleans (`swarm plan comment pl-88 "…" -d -r "why"`).
     if (!value.quoted && /^-{1,2}[A-Za-z]/.test(value.value)) return null;
     return !value.dynamic && value.value ? value.value : null;
   }
   return null;
 }
 
-// Pull the message body out of a `cast send <id> …` arg string. The transcript
+// Pull the message body out of a `swarm send <id> …` arg string. The transcript
 // records the command AS TYPED, so what the args contain falls into three shapes:
 //   literal — a quoted string with no shell expansion: the recorded text IS the
 //             delivered message.
@@ -112,7 +112,7 @@ export function extractSendBody(args: string): SendBody {
   return { body: body || t, kind: dynamic ? "dynamic" : "literal" };
 }
 
-// The body argument of `cast task comment <id> "…"` / `cast plan comment <id> -`:
+// The body argument of `swarm task comment <id> "…"` / `swarm plan comment <id> -`:
 // everything after the leading entity id (short id, or a bare Convex id for
 // docs), decoded like a send body (quoted word or heredoc). Returns null when
 // the id is missing or the body was shell-expanded.
@@ -123,8 +123,8 @@ export function extractCommentBody(args: string): string | null {
   return kind === "dynamic" ? null : body || null;
 }
 
-// `cast chat reply <message_id> "<text>" [--status error]` and
-// `cast chat send "<text>" --channel <id> [--thread <root_id>]` — the two chat
+// `swarm chat reply <message_id> "<text>" [--status error]` and
+// `swarm chat send "<text>" --channel <id> [--thread <root_id>]` — the two chat
 // writes. The transcript renders them as chat bubbles, so this pulls the pieces
 // a bubble needs: which placeholder/channel/thread it went to, the text as the
 // shell delivered it (or a recipe, flagged `dynamic`), and whether the reply
@@ -190,7 +190,7 @@ export function extractChatSendArgs(
   };
 }
 
-// `cast state --status done "…"` / `cast state --status blocked - <<'EOF'…` pin
+// `swarm state --status done "…"` / `swarm state --status blocked - <<'EOF'…` pin
 // the thread state the UI already renders expanded above the composer, so the
 // row needs only two things: the declared status and the state's first line.
 // Rendering the whole body here would show the same text twice.
@@ -238,10 +238,10 @@ export function extractStateArgs(args: string): StateArgs {
   return { status, headline: headline || null };
 }
 
-// ── cast decide ─────────────────────────────────────────────────────────────
-// `cast decide "<question>" -o … -o … --context - <<'EOF' …` posts a decision;
-// `cast decide edit [id] …` changes it; `cast decide cancel [id]` withdraws it;
-// `cast decide ls` lists them; `show`, `answer` and `recommend` name one
+// ── swarm decide ─────────────────────────────────────────────────────────────
+// `swarm decide "<question>" -o … -o … --context - <<'EOF' …` posts a decision;
+// `swarm decide edit [id] …` changes it; `swarm decide cancel [id]` withdraws it;
+// `swarm decide ls` lists them; `show`, `answer` and `recommend` name one
 // decision by `sd-N`. The transcript renders the first three as a
 // decision card — the same card the queue shows — so the agent never has to
 // restate the question in prose. What is parsed here is the recorded argv; the
@@ -393,9 +393,9 @@ export function extractDecideArgs(
 }
 
 // "t"/"p"/"d" are the short spellings, "sched"/"schedule" the pre-rename name of
-// `cast trigger` — old transcripts replay them forever, so every reader resolves
+// `swarm trigger` — old transcripts replay them forever, so every reader resolves
 // a category through here and sees one name per object kind.
-const CAST_CATEGORY_ALIASES: Record<string, string> = {
+const SWARM_CATEGORY_ALIASES: Record<string, string> = {
   t: "task",
   p: "plan",
   d: "doc",
@@ -405,15 +405,15 @@ const CAST_CATEGORY_ALIASES: Record<string, string> = {
 };
 
 export function normalizeCastCategory(category: string): string {
-  return CAST_CATEGORY_ALIASES[category] || category;
+  return SWARM_CATEGORY_ALIASES[category] || category;
 }
 
-// `cast decide` (not a read: `ls`, `show`) is the authored twin of
+// `swarm decide` (not a read: `ls`, `show`) is the authored twin of
 // AskUserQuestion: the human needs to see the card in a condensed feed, not a
 // "ran 1 command" receipt they have to open.
-/** `cast flow run` that started a run (not a dry run): a change on its way through a flow, which the reader follows (flows.md FL6). */
+/** `swarm flow run` that started a run (not a dry run): a change on its way through a flow, which the reader follows (flows.md FL6). */
 /**
- * A `cast flow` command whose card is a flow object: a run (live), a dry run (what it would run), or a flow the
+ * A `swarm flow` command whose card is a flow object: a run (live), a dry run (what it would run), or a flow the
  * session wrote on stdin and read back (`validate -`, `show -`), an edit to a project's flow, or a repo's pipeline.
  * Reading a library flow by name stays a receipt.
  */
@@ -431,7 +431,7 @@ export function isFlowObjectCastCommand(
   );
 }
 
-/** `cast vault request`: the card is a field the person fills, so it stays out of a folded receipt like a decision. */
+/** `swarm vault request`: the card is a field the person fills, so it stays out of a folded receipt like a decision. */
 export function isVaultRequestCastCommand(
   cast: ParsedCastCommand | null | undefined,
 ): boolean {
@@ -451,13 +451,13 @@ export function isDecideCastCommand(
   return verb !== "ls" && verb !== "show";
 }
 
-// ── cast vault ──────────────────────────────────────────────────────────────
+// ── swarm vault ──────────────────────────────────────────────────────────────
 
-// `cast vault` verbs whose output IS a secret's value: the card names the
+// `swarm vault` verbs whose output IS a secret's value: the card names the
 // secrets and never renders what the command printed.
 const VAULT_VALUE_VERBS = new Set(["get", "env", "otp"]);
 
-// `cast vault` flags that take the word after them (cli secrets/command.ts).
+// `swarm vault` flags that take the word after them (cli secrets/command.ts).
 const VAULT_VALUE_FLAGS = new Set([
   "--field",
   "--kind",
@@ -511,7 +511,7 @@ export function extractVaultArgs(subcommand: string, args: string): VaultArgs {
   };
 }
 
-/** The sec-N a `cast vault` command printed, if any. */
+/** The sec-N a `swarm vault` command printed, if any. */
 export function vaultShortIdIn(output: string): string | null {
   return output.match(/\bsec-\d+\b/)?.[0] ?? null;
 }
@@ -523,7 +523,7 @@ export interface CastBodyPart {
 
 // Flags whose value is prose the person wrote, not a switch. Order is the order
 // they read in: a plan's goal before its body.
-const CAST_BODY_FLAGS: Array<{ flags: string[]; label?: string }> = [
+const SWARM_BODY_FLAGS: Array<{ flags: string[]; label?: string }> = [
   { flags: ["-g", "--goal"], label: "goal" },
   { flags: ["-b", "--body"] },
   { flags: ["-c", "--content"] },
@@ -534,8 +534,8 @@ const CAST_BODY_FLAGS: Array<{ flags: string[]; label?: string }> = [
 ];
 
 // Only mutations carry prose. Reading flags off queries would quote a filter
-// back as content (`cast feed -m samvit` names a teammate, not a message).
-const CAST_BODY_SUBCOMMANDS = new Set([
+// back as content (`swarm feed -m samvit` names a teammate, not a message).
+const SWARM_BODY_SUBCOMMANDS = new Set([
   "comment",
   "create",
   "add",
@@ -549,7 +549,7 @@ const CAST_BODY_SUBCOMMANDS = new Set([
   "note",
 ]);
 
-// `cast spawn` and `cast fork` flags that take a value (the optional ones,
+// `swarm spawn` and `swarm fork` flags that take a value (the optional ones,
 // `--subagent [parent]` and `--cloud [host]`, take the word after them too).
 const SPAWN_VALUE_FLAGS = new Set([
   "-C",
@@ -573,10 +573,10 @@ const SPAWN_VALUE_FLAGS = new Set([
   "--claude-tail",
 ]);
 
-// The prose a cast mutation carried: a comment body, a done note, a plan's goal,
+// The prose a swarm mutation carried: a comment body, a done note, a plan's goal,
 // a trigger's prompt, a pinned thread state. This is the content of the action —
 // the conversation renders it as a message body, so one function decides what
-// that content is for every cast command instead of each card guessing.
+// that content is for every swarm command instead of each card guessing.
 export function extractCastBodyParts(
   category: string,
   subcommand: string,
@@ -600,13 +600,13 @@ export function extractCastBodyParts(
   else if (cat === "trigger" && subcommand === "add")
     push(positional(), "prompt");
 
-  if (CAST_BODY_SUBCOMMANDS.has(subcommand)) {
-    for (const { flags, label } of CAST_BODY_FLAGS)
+  if (SWARM_BODY_SUBCOMMANDS.has(subcommand)) {
+    for (const { flags, label } of SWARM_BODY_FLAGS)
       push(extractFlagValue(args, flags), label);
   }
 
   // What a spawn or fork was asked to do: each quoted prompt on the line
-  // (`cast spawn --subagent -- "…"`, `cast fork --tip "…" "…"`). A quoted word
+  // (`swarm spawn --subagent -- "…"`, `swarm fork --tip "…" "…"`). A quoted word
   // after a flag that takes a value is that value (`--subagent "jx7…"` names a
   // parent, `--label "…"` a label), and a heredoc prompt is not on the line.
   if (cat === "spawn" || cat === "fork") {
@@ -622,9 +622,9 @@ export function extractCastBodyParts(
   return parts;
 }
 
-// `FOO=1 cast …` and `env -u NAME cast …` run cast with a modified environment —
+// `FOO=1 cast …` and `env -u NAME cast …` run swarm with a modified environment —
 // the command the row describes is still cast (agents lean on this constantly,
-// e.g. `CAST_BROWSER_LEGACY=1 cast browser …`). Strip the environment words so
+// e.g. `SWARM_BROWSER_LEGACY=1 swarm browser …`). Strip the environment words so
 // the start-anchored `^cast` match below still sees the real command.
 //
 // The value alternatives must be mutually exclusive on their first character:
@@ -714,8 +714,8 @@ function scanHeredoc(
 
 /**
  * Split a shell command line into the commands it actually runs. Agents wrap
- * cast in ordinary shell furniture — `2>&1 | tail -1`, `; sleep 2`, one
- * command per line — and the row is still about the cast command inside. The
+ * swarm in ordinary shell furniture — `2>&1 | tail -1`, `; sleep 2`, one
+ * command per line — and the row is still about the swarm command inside. The
  * scan respects quotes, command substitution and heredocs, so an operator
  * written inside a message body never splits the command carrying it, and it
  * drops redirects (`2>&1`, `> /tmp/out`) because they are plumbing rather than
@@ -806,7 +806,7 @@ export function splitShellSegments(source: string): string[] {
 // words (`FOO=1 …`, `env -u NAME …`), a `timeout <n>` guard, and the pipes,
 // redirects and extra commands an agent runs alongside it. The first cast
 // command in the line wins — it is the action the row led with. Returns null
-// when the line runs no cast command at all.
+// when the line runs no swarm command at all.
 export function parseCastCommandString(
   rawCommand: string,
 ): ParsedCastCommand | null {
@@ -815,11 +815,11 @@ export function parseCastCommandString(
   for (const segment of splitShellSegments(line)) {
     const cmd = stripCommandPrefixes(segment);
     // A browser target flag can sit between the category and the verb
-    // (`cast browser --clone do …`); it belongs to the args, not the verb.
-    // Only those two, so a flag that IS the command (`cast state --status …`)
+    // (`swarm browser --clone do …`); it belongs to the args, not the verb.
+    // Only those two, so a flag that IS the command (`swarm state --status …`)
     // still reads as one.
     const match = cmd.match(
-      /^cast\s+(\w[\w-]*)((?:\s+--(?:real|clone))*)(?:\s+(\w[\w-]*))?(?:\s+([\s\S]*))?$/,
+      /^(?:swarm|cast)\s+(\w[\w-]*)((?:\s+--(?:real|clone))*)(?:\s+(\w[\w-]*))?(?:\s+([\s\S]*))?$/,
     );
     if (!match) continue;
     const leadingFlags = match[2].trim();
@@ -836,14 +836,14 @@ export function parseCastCommandString(
 }
 
 /**
- * What a `cast say` told the person (apps/cli/src/sayCommand.ts): the
+ * What a `swarm say` told the person (apps/cli/src/sayCommand.ts): the
  * heredoc body, or the words of its argument with the shell quoting undone.
  * The command keeps no copy of its own, so the transcript's tool call is the
  * message. Null for any other command and for a say with nothing in it.
  */
 export function sayTextOf(cmd: ParsedCastCommand | null): string | null {
   if (!cmd || cmd.category !== "say") return null;
-  const rest = cmd.fullCmd.replace(/^cast\s+say\b\s*/, "");
+  const rest = cmd.fullCmd.replace(/^(?:swarm|cast)\s+say\b\s*/, "");
   const text = /^-(?:\s|$)/.test(rest)
     ? extractSendBody(rest).body
     : tokenizeShellArgs(rest)
@@ -852,8 +852,8 @@ export function sayTextOf(cmd: ParsedCastCommand | null): string | null {
   return text.trim() && text.trim() !== "-" ? text.trim() : null;
 }
 
-// ── cast browser page URLs ──────────────────────────────────────────────────
-// `cast browser` drives one stateful page per agent, but only some verbs print
+// ── swarm browser page URLs ──────────────────────────────────────────────────
+// `swarm browser` drives one stateful page per agent, but only some verbs print
 // where it is: open/snapshot/reload/back/forward emit the page URL line, and a
 // click that navigates reports the destination. Everything else (find, type,
 // shot, press, scroll) prints no URL at all. The row's "open tab" link
@@ -929,18 +929,18 @@ export interface BrowserRowInput {
   output: string;
 }
 
-/** What a `cast browser` row was acting on: the page, and the driven tab. */
+/** What a `swarm browser` row was acting on: the page, and the driven tab. */
 export interface BrowserRowState {
   url?: string;
   tabId?: string;
-  /** A later `cast browser stop` closed this row's tab, so there is nothing
+  /** A later `swarm browser stop` closed this row's tab, so there is nothing
    *  left to raise: the pill offers the reopen from the start. */
   gone?: true;
 }
 
-// What `cast browser stop` prints (cli cliEngine.ts, engineStop.ts). Read off
+// What `swarm browser stop` prints (cli cliEngine.ts, engineStop.ts). Read off
 // the output, not the verb, because a stop often rides at the end of a
-// compound command whose first cast verb is something else.
+// compound command whose first swarm verb is something else.
 const SESSION_TAB_CLOSED_RE = /closed this session's (?:tab|browser)/;
 
 /**
@@ -986,12 +986,12 @@ export type BrowserTabRef =
   | { kind: "extension"; tabId: string };
 
 /**
- * A `cast browser` row names an 8-char tab in its output, or inherits one from
+ * A `swarm browser` row names an 8-char tab in its output, or inherits one from
  * an earlier row through the carry-forward map (buildBrowserRowMap), or names
  * none (tabId null: the session's current tab); a
  * Claude-in-Chrome call names a numeric tabId in its input or its result. Null
  * for every other tool, so callers can ask without checking the tool first.
- * `cast` is the row's parsed command (null when it is not a cast command).
+ * `swarm` is the row's parsed command (null when it is not a swarm command).
  */
 export function browserTabOf(
   tool: { id: string; name: string; input: string },
@@ -1044,8 +1044,8 @@ export function sameBrowserRowMap(
   );
 }
 
-// ── cast browser do — the CLI's batch ───────────────────────────────────────
-// `cast browser do "open x" "find Sign in" click` (or `do -` with one step per
+// ── swarm browser do — the CLI's batch ───────────────────────────────────────
+// `swarm browser do "open x" "find Sign in" click` (or `do -` with one step per
 // heredoc line) is the CLI's answer to the extension's browser_batch, so the
 // row renders the same way: one line per step with what that step reported.
 // Steps come from the recorded argv; outcomes come from the CLI's own output.
@@ -1087,7 +1087,7 @@ export function extractBrowserDoSteps(args: string): BrowserDoStep[] {
 }
 
 /**
- * Per-step outcomes from a `cast browser do` output, aligned by index with
+ * Per-step outcomes from a `swarm browser do` output, aligned by index with
  * extractBrowserDoSteps. Two CLI generations print a flow:
  *
  *   engine (current)            legacy

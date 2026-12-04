@@ -1,12 +1,12 @@
-// The cast player on published pages: which pages get it (the server injects
+// The swarm player on published pages: which pages get it (the server injects
 // its script, the CLI points the publisher at the guide) and the guide itself,
-// printed by `cast publish video` so agents read it when they publish a video
+// printed by `swarm publish video` so agents read it when they publish a video
 // rather than carrying it in every session's instructions.
 
-/** Where uploaded video and audio is served from (R2, the codecast-media bucket). */
-export const MEDIA_ORIGIN = "https://media.codecast.sh";
+/** Where uploaded video and audio is served from (R2, the swarm-media bucket). */
+export const MEDIA_ORIGIN = "https://media.swarm.littlebird.ai";
 
-/** File extensions the cast player plays as video. */
+/** File extensions the swarm player plays as video. */
 export const VIDEO_EXTENSIONS = ["mp4", "webm", "mov", "m4v"] as const;
 
 /** A URL or path naming a video file, by its extension (query and hash ignored).
@@ -22,7 +22,7 @@ export function pageUsesPlayer(html: string): boolean {
   return /<(cast-player|video)[\s>]/i.test(html);
 }
 
-export const CAST_PLAYER_GUIDE = `Videos on a published page play in the cast player.
+export const SWARM_PLAYER_GUIDE = `Videos on a published page play in the swarm player.
 
 A <video controls src="clip.mp4"> becomes the player by itself; its poster, title, id, class, style, width and height carry over. Add data-native to keep the browser's own player. Videos with autoplay or loop, or without controls, stay native, since they are ambient clips or driven by the page's script.
 

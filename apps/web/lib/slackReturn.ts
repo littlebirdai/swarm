@@ -5,7 +5,7 @@ import {
   type StashedReturn,
 } from "./returnStash";
 
-export const SLACK_RETURN_KEY = "codecast-slack-return";
+export const SLACK_RETURN_KEY = "swarm-slack-return";
 export const SLACK_RETURN_PATH = "/slack/connect";
 export const SLACK_SIGN_IN_URL = `/login?reason=slack&return_to=${encodeURIComponent(SLACK_RETURN_PATH)}`;
 

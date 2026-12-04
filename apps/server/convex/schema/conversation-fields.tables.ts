@@ -168,13 +168,13 @@ export const conversationFields = {
   last_comment_author_id: v.optional(v.string()),
   last_comment_excerpt: v.optional(v.string()),
   // Visible-child pointer: the session that spawned this one (agent-team
-  // teammate → its lead, `cast spawn` → its caller). Unlike
+  // teammate → its lead, `swarm spawn` → its caller). Unlike
   // parent_conversation_id — whose mere presence marks a row as a subagent
   // and nests/hides it from the inbox — this field only labels and links:
   // the child stays a first-class inbox card with a click-through to its
   // parent. Set by conversations.linkSpawnedBy (daemon-resolved).
   spawned_by_conversation_id: v.optional(v.id("conversations")),
-  // Handoff link (`cast handoff --to <agent>`, handoff.start): the session
+  // Handoff link (`swarm handoff --to <agent>`, handoff.start): the session
   // this one continues, and the session that continues this one. Both are
   // labels and click-throughs only: the child stays a first-class inbox
   // card and usually also carries spawned_by. Written together in one
@@ -219,7 +219,7 @@ export const conversationFields = {
   idle_summary: v.optional(v.string()),
   // The pinned thread state: a short standing answer to "where does this
   // thread stand right now?", written and kept current by the agent itself
-  // (`cast state "…"`, cleared with `cast state clear`). Unlike idle_summary —
+  // (`swarm state "…"`, cleared with `swarm state clear`). Unlike idle_summary —
   // an AI-generated blurb about what the session was about — this is a live
   // status the agent owns and revises as the work moves, so the human can open
   // a noisy thread and know the situation without reading the backscroll.
@@ -235,12 +235,12 @@ export const conversationFields = {
   // the inbox card; absent on rows written before it existed.
   thread_state_status: v.optional(v.string()),
   // The pin's json block, whole: what a workflow station reports for its
-  // edges to route on (cast state; the text above is capped for display).
+  // edges to route on (swarm state; the text above is capped for display).
   // It is the run's input, not a claim on anyone's attention, so a person's
   // message takes the pin down and leaves the report and its time standing.
   thread_state_result: v.optional(v.string()),
   thread_state_result_at: v.optional(v.number()),
-  // The page an agent offered as a pane (`cast browser pane <url>`). One
+  // The page an agent offered as a pane (`swarm browser pane <url>`). One
   // latest offer, never a list: an agent that started three dev servers is
   // telling the reader about the newest, and a queue of dead addresses reads
   // worse than the freshest answer. `opened_at` is set the moment the reader
@@ -284,7 +284,7 @@ export const conversationFields = {
   // hand's role (org-roles-standing.md T3), or a spawned worker's parent
   // (workerSettle.ts), so one settle tells once, not once per check.
   hand_wake_notified_key: v.optional(v.string()),
-  // When a spawned worker last `cast send`-ed its parent, cleared by any new
+  // When a spawned worker last `swarm send`-ed its parent, cleared by any new
   // input to the worker. A worker that reported its own result does not also
   // get a settle wake sent on its behalf (workerSettle.ts).
   reported_to_parent_at: v.optional(v.number()),
@@ -369,7 +369,7 @@ export const conversationFields = {
   // while working on it is theirs (actingPersonOf), not its runner's.
   last_turn_by: v.optional(v.id("users")),
   is_subagent: v.optional(v.boolean()),
-  // Started with nobody watching (`cast spawn --unattended`, a role's hand).
+  // Started with nobody watching (`swarm spawn --unattended`, a role's hand).
   unattended: v.optional(v.boolean()),
   cli_flags: v.optional(v.string()),
   // LEGACY: now written to conversation_context.stable_context (off the hot

@@ -1,9 +1,9 @@
 /**
- * The guidance tells agents to delegate with `cast spawn --subagent`, so these
+ * The guidance tells agents to delegate with `swarm spawn --subagent`, so these
  * pin the two facts that advice rests on.
  *
  * `--subagent` takes an OPTIONAL value (the parent session), so commander reads
- * the next bare word as that value: `cast spawn --subagent "audit the auth flow"`
+ * the next bare word as that value: `swarm spawn --subagent "audit the auth flow"`
  * spends the prompt on the parent. The action hands a value that cannot be a
  * session id back to the prompts (spawnArgs.ts), and every example in the
  * snippet still puts a flag after `--subagent` or separates the prompt with
@@ -69,12 +69,12 @@ function parseSpawn(argv: string[]): { prompts: string[]; subagent: unknown } {
   for (const flag of spawnFlags()) spawn.option(flag, "");
   spawn.exitOverride();
   spawn.configureOutput({ writeErr: () => {}, writeOut: () => {} });
-  program.parse(["node", "cast", ...argv]);
+  program.parse(["node", "swarm", ...argv]);
   if (!seen) throw new Error(`no action ran for: ${argv.join(" ")}`);
   return seen;
 }
 
-/** A documented command line as argv (the leading `cast` dropped): comments,
+/** A documented command line as argv (the leading `swarm` dropped): comments,
  *  heredocs and quotes removed. The first token is the subcommand itself. */
 function argvOf(line: string): string[] {
   const bare = line
@@ -85,13 +85,13 @@ function argvOf(line: string): string[] {
   return tokens.slice(1).map((t) => t.replace(/^"|"$/g, ""));
 }
 
-/** Every `cast spawn …` line in the guide's fenced examples: the installed body and its reference. */
+/** Every `swarm spawn …` line in the guide's fenced examples: the installed body and its reference. */
 const spawnExamples = guideText(snippetBySlug("forks")!)
   .split("\n")
   .map((l) => l.trim())
-  .filter((l) => l.startsWith("cast spawn "));
+  .filter((l) => l.startsWith("swarm spawn "));
 
-describe("cast spawn --subagent: the option shape the guidance is written for", () => {
+describe("swarm spawn --subagent: the option shape the guidance is written for", () => {
   test("--subagent takes an optional parent, and a task it swallowed is handed back", () => {
     expect(spawnFlags()).toContain("--subagent [parent]");
     expect(parseSpawn(["spawn", "--subagent", "audit the auth flow"])).toEqual({
@@ -137,7 +137,7 @@ describe("cast spawn --subagent: the option shape the guidance is written for", 
   });
 });
 
-describe("every cast spawn example in the snippet parses as written", () => {
+describe("every swarm spawn example in the snippet parses as written", () => {
   test("the snippet shows both a nested worker and an independent thread", () => {
     expect(spawnExamples.length).toBeGreaterThanOrEqual(3);
     expect(

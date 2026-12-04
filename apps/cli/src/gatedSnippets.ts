@@ -1,7 +1,7 @@
 // The decision half of the daemon's team-gated snippet reconcile (chat, calls):
 // given what the machine last applied and what the heartbeat now says, which
 // snippets to install or disable, and what to record afterwards. Pure, so it
-// is testable without a daemon; daemon.ts runs the `cast install` calls.
+// is testable without a daemon; daemon.ts runs the `swarm install` calls.
 //
 // The rule lives in @platform/snippets; what codecast supplies is the predicate
 // that reads a slug's enabled flag out of the local config through the catalog.

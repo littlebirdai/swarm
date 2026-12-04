@@ -150,7 +150,7 @@ export function rememberedSnapshotUrl(session: string): string | null {
 }
 
 export const SNAPSHOT_AGAIN =
-  "take a fresh `cast browser snapshot` and act on the new ref";
+  "take a fresh `swarm browser snapshot` and act on the new ref";
 
 /** The answer to "may a stale ref be retried, and as what". */
 export type RecoveryPlan = { ref: string } | { refused: string };

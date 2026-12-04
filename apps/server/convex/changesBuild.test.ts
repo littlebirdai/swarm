@@ -170,7 +170,7 @@ async function setup() {
   );
   await commit(
     "b1",
-    "fix(cli): retry the upload\n\nWhy it broke.\n\nCodecast-Session: jx7bbbb",
+    "fix(cli): retry the upload\n\nWhy it broke.\n\nSwarm-Session: jx7bbbb",
     "10:00",
     ["apps/cli/upload.ts"],
     {

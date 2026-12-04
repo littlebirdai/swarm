@@ -184,7 +184,7 @@ export function describeRoomLive(
  *  the voices first (the list row has only those), then from the call's
  *  guest record (its page), so both agree whenever the guest spoke. */
 /** The place names the server read for a call this client could not name
- *  (transcripts.webCallPlaces, the same callPlaceNames `cast calls` prints
+ *  (transcripts.webCallPlaces, the same callPlaceNames `swarm calls` prints
  *  from), access checked there. */
 export type CallPlace = {
   session_title?: string | null;
@@ -235,7 +235,7 @@ export function callTitle(
     null;
   // The store's name first (it renames live), the server's when the store
   // found nothing, and only then the guest: the precedence callDisplayTitle
-  // applies, so the web and `cast calls` call the same call the same thing.
+  // applies, so the web and `swarm calls` call the same call the same thing.
   const place = call.place ?? null;
   return callDisplayTitle(call, {
     peerName: d.otherIds.length ? d.label : (place?.peer_name ?? null),

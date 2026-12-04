@@ -10,7 +10,7 @@ Pin a short state on this session saying where the work stands. The human sees i
 - `dormant`: a machine wakes you (a trigger you armed, a background task, another session's reply, a blocker on the task you hold: a PR, a decision, a time). Only when you can **name the wake** in the text; if you can't say what resumes you, you are `blocked`.
 - `working` (the default): still moving.
 
-`done` and `dormant` cover only the turn that declares them, and a message from the human takes the pin down, so declare again at the end of each turn. Never park an ask in prose and go dormant: queue it with `cast decide`, then declare dormant.
+`done` and `dormant` cover only the turn that declares them, and a message from the human takes the pin down, so declare again at the end of each turn. Never park an ask in prose and go dormant: queue it with `swarm decide`, then declare dormant.
 
 The first line says where the work stands **now**, for a reader with no context: one thought, about 60 characters, plain words; if it waits on someone, name them. Then up to three lines, one line each, only when they carry something:
 
@@ -21,22 +21,22 @@ The first line says where the work stands **now**, for a reader with no context:
 Leave IDs, hashes, branches, paths and UTC stamps in the transcript unless the human needs one, and never repeat the first line or write a line that says "nothing".
 
 ```bash
-cast state --status done "Shipped: all four fixes verified in the browser"
-cast state --status dormant - <<'EOF'   # multi-line, exact newlines preserved
+swarm state --status done "Shipped: all four fixes verified in the browser"
+swarm state --status dormant - <<'EOF'   # multi-line, exact newlines preserved
 Waiting on CI for the sync fix
 Done: fix pushed · unit tests green
 Next: 3 PM re-check, then merge if green
 EOF
-cast state --status blocked - <<'EOF'
+swarm state --status blocked - <<'EOF'
 Release is waiting on a signing key
 You: add it to the repo secrets: `gh secret set SIGN_KEY < key.p12`
 Next: re-run the release, then verify the download
 EOF
 ```
 
-`cast guide state` has the rest.
+`swarm guide state` has the rest.
 <!-- cast @VERSION@ -->
-<!-- /codecast-state -->
+<!-- /swarm-state -->
 
 ## Referencing objects
 
@@ -44,15 +44,15 @@ Every codecast object has a short ID. Written anywhere (a message, comment, doc 
 
 | Object  | Short ID  | Where to find it |
 |---------|-----------|------------------|
-| Session | `jx7c6zk` | `cast feed`, `cast search`, `cast context` |
-| Task    | `ct-4102` | `cast task ls`, `cast task ready` |
-| Plan    | `pl-88`   | `cast plan ls` |
-| Trigger | `tr-42`   | `cast trigger ls` |
-| Doc     | `doc:<id>` | `cast doc ls`, `cast doc search` |
-| Call    | `cl-42`   | `cast calls` |
-| Flow    | `flow:change` | `cast flow ls` |
-| Deploy  | `dp-1972` | `cast line deploy targets` |
+| Session | `jx7c6zk` | `swarm feed`, `swarm search`, `swarm context` |
+| Task    | `ct-4102` | `swarm task ls`, `swarm task ready` |
+| Plan    | `pl-88`   | `swarm plan ls` |
+| Trigger | `tr-42`   | `swarm trigger ls` |
+| Doc     | `doc:<id>` | `swarm doc ls`, `swarm doc search` |
+| Call    | `cl-42`   | `swarm calls` |
+| Flow    | `flow:change` | `swarm flow ls` |
+| Deploy  | `dp-1972` | `swarm line deploy targets` |
 
 Write the bare ID by default (`Filed under ct-4102.`); it reads as a sentence and renders in full. A flow ID alone on a line draws the flow, each step open to its prompt. Write `@[Title id]` (`@[Fix the auth race ct-4102]`) when the sentence needs the name. Never paste a 32-character internal ID: it renders as a blob, and every command takes the short one.
 <!-- cast @VERSION@ -->
-<!-- /codecast-references -->
+<!-- /swarm-references -->

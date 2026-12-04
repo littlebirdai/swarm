@@ -4,7 +4,7 @@
 // team and short id as any session a person starts, but no device ever
 // claims it and no daemon command is enqueued. Its turns run in this backend.
 //
-// Every producer of input (the composer, `cast send`, a routine firing, an
+// Every producer of input (the composer, `swarm send`, a routine firing, an
 // approval answered) goes through enqueuePendingMessage, which schedules
 // `wake` for a hosted conversation. `wake` is the one door into the turn
 // engine. It is scheduled, so it is also only as fast as the scheduler: the

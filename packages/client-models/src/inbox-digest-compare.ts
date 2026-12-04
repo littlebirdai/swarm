@@ -38,7 +38,7 @@ import {
   monotonicNow,
   syncInflightCount,
 } from "@swarm/client-store/sync-activity";
-import type { CodecastEventName, CodecastEventProps } from "@swarm/analytics";
+import type { SwarmEventName, SwarmEventProps } from "@swarm/analytics";
 
 // Simulation tracing is a bun only switch. The browser has no `process`, and
 // a bare read threw inside the compare tick, so the tick that should heal a
@@ -397,14 +397,14 @@ export function emptyHeartbeatCounters(): InboxHeartbeatCounters {
 export type InboxDigestComparerIO = {
   /** The surface label the event catalog accepts, not a free string: every
    *  event below carries it, so a wider type here would fail at each call. */
-  platform: CodecastEventProps<"inbox_drift">["platform"];
+  platform: SwarmEventProps<"inbox_drift">["platform"];
   /** The typed catalog emitter (lib/analytics `track`). Typed as the catalog
    *  itself so an event this file emits must exist in it with matching props
    *  (ct-49565); a looser signature here would silently opt the whole comparer
    *  out of that check. */
-  track: <N extends CodecastEventName>(
+  track: <N extends SwarmEventName>(
     event: N,
-    properties: CodecastEventProps<N>,
+    properties: SwarmEventProps<N>,
   ) => void;
   /** Hydrate exactly these ids into the store (the missing-bodies heal). */
   fetchByIds: (ids: string[]) => Promise<void>;

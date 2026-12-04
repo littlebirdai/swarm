@@ -53,12 +53,12 @@ export function registerSessionSendCommand(program: Command, io: SendIo): void {
         "and --done closes the exchange, so the recipient must not answer it. Use\n" +
         "--done for a final result nobody needs to acknowledge.\n\n" +
         "Examples:\n" +
-        '  cast send jx7c6zk "can you take the auth half?"\n' +
-        '  cast send jx7c6zk --done "auth half merged in 1a2b3c; nothing left for you"\n' +
-        '  cast send jx7c6zk --fyi "main is red from 9f8e7d, not your change"\n' +
-        "  cast send jx7c6zk --status               # your last sends there: typed in, delivered\n" +
-        '  cast send jx7c6zk --raw "/model opus"   # slash command, no wrapper\n' +
-        "  cast send jx7c6zk - <<'EOF'\n" +
+        '  swarm send jx7c6zk "can you take the auth half?"\n' +
+        '  swarm send jx7c6zk --done "auth half merged in 1a2b3c; nothing left for you"\n' +
+        '  swarm send jx7c6zk --fyi "main is red from 9f8e7d, not your change"\n' +
+        "  swarm send jx7c6zk --status               # your last sends there: typed in, delivered\n" +
+        '  swarm send jx7c6zk --raw "/model opus"   # slash command, no wrapper\n' +
+        "  swarm send jx7c6zk - <<'EOF'\n" +
         "  Multi-line briefing with headings and code blocks,\n" +
         "  delivered exactly as written.\n" +
         "  EOF",
@@ -154,7 +154,7 @@ export function registerSessionSendCommand(program: Command, io: SendIo): void {
               ? " --fyi"
               : "";
           throw new Error(
-            `${message}\nYour message is kept. To send it after all: cast send --wake${intentFlag} ${sessionId} - < ${kept}`,
+            `${message}\nYour message is kept. To send it after all: swarm send --wake${intentFlag} ${sessionId} - < ${kept}`,
           );
         }
         printSendResult(result, io.print, {
@@ -165,7 +165,7 @@ export function registerSessionSendCommand(program: Command, io: SendIo): void {
     );
 }
 
-// One report for every send into a session (cast send, cast role wake): what
+// One report for every send into a session (swarm send, swarm role wake): what
 // reached whom, and an honest headline when the target has no live daemon to
 // take it, since the message then waits in the queue instead of arriving.
 export function printSendResult(
@@ -208,7 +208,7 @@ export function printSendResult(
   }
   if (result.auto_owned) {
     print(
-      `${c.dim}you now own this session — it'll sit in your inbox until dismissed (cast disown ${result.to_short_id || opts.target} to release)${c.reset}`,
+      `${c.dim}you now own this session — it'll sit in your inbox until dismissed (swarm disown ${result.to_short_id || opts.target} to release)${c.reset}`,
     );
   }
 }

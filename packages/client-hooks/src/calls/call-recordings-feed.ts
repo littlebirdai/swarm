@@ -69,7 +69,7 @@ export type CallRecordings = {
    *  place and says it is refreshing, rather than that the video is gone. */
   refreshing?: boolean;
   recordings: CallRecordingRow[];
-  /** The pictures of the call on public links (`cast call snap --share`),
+  /** The pictures of the call on public links (`swarm call snap --share`),
    *  newest first; absent from a server older than them. */
   frame_shares?: CallFrameShare[];
 };

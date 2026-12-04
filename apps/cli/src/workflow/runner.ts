@@ -223,7 +223,7 @@ async function executeCallNode(
   );
   if (!options.convexSiteUrl || !options.apiToken) {
     context["last_error"] =
-      "A call node runs on codecast's model budget: sign in (cast auth) to run it.";
+      "A call node runs on codecast's model budget: sign in (swarm auth) to run it.";
     console.log(`  ${c.red}✗ ${context["last_error"]}${c.reset}`);
     return "failure";
   }
@@ -301,7 +301,7 @@ async function executeAgent(
   const { printApprovedClaude } =
     await import("../execution/approval-print-client.js");
   const sessionId = crypto.randomUUID();
-  const parent = process.env.CODECAST_CONVERSATION_ID;
+  const parent = process.env.SWARM_CONVERSATION_ID;
   const flags = definitionLaunchFlags(launch, "claude");
   const chunks: string[] = [];
   try {
@@ -424,7 +424,7 @@ async function executeCliAgent(
 
       const text = output.text.toLowerCase();
       if (
-        text.includes("cast task done") ||
+        text.includes("swarm task done") ||
         text.includes("task done") ||
         text.includes("status: done")
       ) {
@@ -554,8 +554,8 @@ async function cliCall(
 const EMPTY_HAND_GRACE_MS = 120_000;
 
 // A session node (backend=session) is a hand: a real codecast session started
-// through /cli/spawn exactly as `cast spawn --unattended` starts one, so it is
-// reachable with cast send/read and opened with the unattended opening
+// through /cli/spawn exactly as `swarm spawn --unattended` starts one, so it is
+// reachable with swarm send/read and opened with the unattended opening
 // (the-line.md L11). It nests under the run's own session (L10). The runner then waits for it to settle: done or
 // needs_input, killed, or its process gone. A hand that outlives the node
 // timeout fails the node; runWorkflow's failure path returns the task to open
@@ -1075,7 +1075,7 @@ async function waitOnStation(
 ): Promise<NodeOutcome> {
   if (!options.convexSiteUrl || !options.apiToken) {
     console.log(
-      `  ${c.red}✗ session nodes need an authenticated CLI (cast auth)${c.reset}`,
+      `  ${c.red}✗ session nodes need an authenticated CLI (swarm auth)${c.reset}`,
     );
     context["last_error"] = "not authenticated";
     return "failure";
@@ -1639,7 +1639,7 @@ async function waitOnStation(
           to: conversationId,
           ...(options.runSession ? { from: options.runSession } : {}),
           client_id: `${subjectSendKey(options, context, `handoff:${node.id}`)}:${context["station_attempt"]}:${conversationId}`,
-          body: `The run reads this session as finished, but ${options.taskId} has no handoff from it, and this station's next step routes on the handoff. If work you started is still running (a backgrounded check, a replay), pin \`cast state --status dormant\` naming what you wait on and end your turn: the run waits for your wake. When the work is done, or cannot be done, end with \`cast task handoff ${options.taskId} --status done|blocked|needs_context\` as your brief says.`,
+          body: `The run reads this session as finished, but ${options.taskId} has no handoff from it, and this station's next step routes on the handoff. If work you started is still running (a backgrounded check, a replay), pin \`swarm state --status dormant\` naming what you wait on and end your turn: the run waits for your wake. When the work is done, or cannot be done, end with \`swarm task handoff ${options.taskId} --status done|blocked|needs_context\` as your brief says.`,
           wake: true,
         });
         askedOnce = false;
@@ -1829,7 +1829,7 @@ async function retirePresenter(
   }
 }
 
-/** Start a station's hand through /cli/spawn, the way `cast spawn --unattended` starts one. */
+/** Start a station's hand through /cli/spawn, the way `swarm spawn --unattended` starts one. */
 async function spawnHand(
   node: WorkflowNode,
   graph: WorkflowGraph,
@@ -2584,7 +2584,7 @@ async function loadTaskContext(
 // once at start: nothing a run does mid-way is an earlier attempt.
 export { NO_CAUSE_HISTORY };
 const UNREAD_CAUSE_HISTORY =
-  "The problem's earlier attempts could not be read for this run; `cast task history <task>` shows them.";
+  "The problem's earlier attempts could not be read for this run; `swarm task history <task>` shows them.";
 async function loadCauseHistory(
   options: RunOptions,
   context: Record<string, string>,
@@ -3173,7 +3173,7 @@ async function pollGate(options: RunOptions): Promise<string | null> {
       };
       if (data.gate_response)
         return withOptionWords(data.gate_response, data.gate_answer);
-      // The card was taken back (`cast decide cancel`): it asks for a card in its place, not an end.
+      // The card was taken back (`swarm decide cancel`): it asks for a card in its place, not an end.
       if (resp.ok && data.present_again) return PRESENT_AGAIN;
       // Only the run's own status ends the wait. A refused or errored poll (an
       // overloaded backend answers {error} with no status) is a poll that
@@ -3372,7 +3372,7 @@ async function driveRun(
     );
   }
   // A script reads the goal as $goal too, the way a prompt does: a graph run
-  // with no task names its subject there (judge-review.cast, LL11).
+  // with no task names its subject there (judge-review.swarm, LL11).
   if (graph.goal && initialContext["goal"] === undefined)
     initialContext["goal"] = graph.goal;
 

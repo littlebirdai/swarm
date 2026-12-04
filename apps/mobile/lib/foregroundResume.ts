@@ -28,7 +28,7 @@ import {
   useInboxStore,
 } from "@swarm/client-store/inbox-store";
 import { convex, CONVEX_URL } from "@/lib/convex";
-import { pushPrefetchNative } from "@/modules/codecast-push-prefetch";
+import { pushPrefetchNative } from "@/modules/swarm-push-prefetch";
 
 // A live socket answers the return's probe query well inside this.
 const PROOF_WINDOW_MS = 5_000;

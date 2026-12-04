@@ -65,7 +65,7 @@ function wrapDefinition(def: any): any {
   return typeof def === "function" ? wrapped : { ...def, handler: wrapped };
 }
 
-// Same call signatures as the generated builders (cast preserves the rich
+// Same call signatures as the generated builders (swarm preserves the rich
 // validator/typing surface; the runtime wrapper only swaps ctx.db).
 export const mutation = ((def: any) =>
   rawMutation(wrapDefinition(def))) as typeof rawMutation;

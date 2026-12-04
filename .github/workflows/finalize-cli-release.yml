@@ -72,11 +72,11 @@ jobs:
         run: |
           set -euo pipefail
           artifacts=(
-            codecast-darwin-arm64
-            codecast-darwin-x64
-            codecast-linux-arm64
-            codecast-linux-x64
-            codecast-windows-x64.exe
+            swarm-darwin-arm64
+            swarm-darwin-x64
+            swarm-linux-arm64
+            swarm-linux-x64
+            swarm-windows-x64.exe
           )
 
           if [[ ! "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
@@ -141,13 +141,13 @@ jobs:
               '.artifacts[$artifact].size |
                type == "number" and . > 1000000 and floor == .' \
               /tmp/release-expected.json >/dev/null
-            # The cast computer helper is a separately signed app bundle inside
+            # The swarm computer helper is a separately signed app bundle inside
             # the darwin binaries, so it is part of what a darwin artifact IS.
             # A darwin entry without it means the builder shipped a macOS CLI
             # that cannot drive the Mac; a non-darwin entry with it means the
             # helper leaked into a build that can never run it. (ct-49524)
             case "$artifact" in
-              codecast-darwin-*)
+              swarm-darwin-*)
                 jq -e \
                   --arg artifact "$artifact" \
                   '.artifacts[$artifact].computer_helper_sha256 |
@@ -165,10 +165,10 @@ jobs:
           # One helper per release: the builder compiles and signs it once and
           # embeds the same bytes in both darwin binaries. Two hashes here would
           # mean two different helpers went out under one version.
-          if ! jq -e '.artifacts["codecast-darwin-arm64"].computer_helper_sha256 ==
-                      .artifacts["codecast-darwin-x64"].computer_helper_sha256' \
+          if ! jq -e '.artifacts["swarm-darwin-arm64"].computer_helper_sha256 ==
+                      .artifacts["swarm-darwin-x64"].computer_helper_sha256' \
                  /tmp/release-expected.json >/dev/null; then
-            echo "::error::the two darwin artifacts carry different cast computer helpers"
+            echo "::error::the two darwin artifacts carry different swarm computer helpers"
             exit 1
           fi
           expected_keys=$(jq -r '.artifacts | keys[]' /tmp/release-expected.json)
@@ -200,7 +200,7 @@ jobs:
           public_latest=$(curl -fsSL --retry 5 --retry-all-errors \
             --connect-timeout 20 --max-time 120 \
             -H 'Cache-Control: no-cache' \
-            "https://dl.codecast.sh/latest.json")
+            "https://dl.swarm.littlebird.ai/latest.json")
           public_version=$(jq -r '.version' <<<"$public_latest")
           if [[ "$public_version" != "$PREVIOUS_VERSION" &&
             "$public_version" != "$RELEASE_VERSION" ]]; then
@@ -243,9 +243,9 @@ jobs:
 
           : > /tmp/cli-fallback-ready
           for artifact in \
-            codecast-linux-arm64 \
-            codecast-linux-x64 \
-            codecast-windows-x64.exe; do
+            swarm-linux-arm64 \
+            swarm-linux-x64 \
+            swarm-windows-x64.exe; do
             expected_sha=$(jq -r \
               --arg artifact "$artifact" \
               '.artifacts[$artifact].sha256' \
@@ -274,11 +274,11 @@ jobs:
         run: |
           set -euo pipefail
           artifacts=(
-            codecast-darwin-arm64
-            codecast-darwin-x64
-            codecast-linux-arm64
-            codecast-linux-x64
-            codecast-windows-x64.exe
+            swarm-darwin-arm64
+            swarm-darwin-x64
+            swarm-linux-arm64
+            swarm-linux-x64
+            swarm-windows-x64.exe
           )
           aws s3api head-object \
             --bucket "$R2_BUCKET" \
@@ -354,11 +354,11 @@ jobs:
         run: |
           set -euo pipefail
           artifacts=(
-            codecast-darwin-arm64
-            codecast-darwin-x64
-            codecast-linux-arm64
-            codecast-linux-x64
-            codecast-windows-x64.exe
+            swarm-darwin-arm64
+            swarm-darwin-x64
+            swarm-linux-arm64
+            swarm-linux-x64
+            swarm-windows-x64.exe
           )
           mkdir -p /tmp/cli-release
           for artifact in "${artifacts[@]}"; do
@@ -410,13 +410,13 @@ jobs:
             fi
             echo "$artifact: $descriptor"
           }
-          assert_binary_kind codecast-darwin-arm64 'Mach-O 64-bit' arm64
-          assert_binary_kind codecast-darwin-x64 'Mach-O 64-bit' x64
-          assert_binary_kind codecast-linux-arm64 'ELF 64-bit' arm64
-          assert_binary_kind codecast-linux-x64 'ELF 64-bit' x64
-          assert_binary_kind codecast-windows-x64.exe 'PE32+' x64
-          chmod +x /tmp/cli-release/codecast-linux-x64
-          actual_version=$(/tmp/cli-release/codecast-linux-x64 --version | tr -d '[:space:]')
+          assert_binary_kind swarm-darwin-arm64 'Mach-O 64-bit' arm64
+          assert_binary_kind swarm-darwin-x64 'Mach-O 64-bit' x64
+          assert_binary_kind swarm-linux-arm64 'ELF 64-bit' arm64
+          assert_binary_kind swarm-linux-x64 'ELF 64-bit' x64
+          assert_binary_kind swarm-windows-x64.exe 'PE32+' x64
+          chmod +x /tmp/cli-release/swarm-linux-x64
+          actual_version=$(/tmp/cli-release/swarm-linux-x64 --version | tr -d '[:space:]')
           if [[ "$actual_version" != "$RELEASE_VERSION" ]]; then
             echo "::error::linux-x64 reports version $actual_version, expected $RELEASE_VERSION"
             exit 1
@@ -449,11 +449,11 @@ jobs:
         run: |
           set -euo pipefail
           artifacts=(
-            codecast-darwin-arm64
-            codecast-darwin-x64
-            codecast-linux-arm64
-            codecast-linux-x64
-            codecast-windows-x64.exe
+            swarm-darwin-arm64
+            swarm-darwin-x64
+            swarm-linux-arm64
+            swarm-linux-x64
+            swarm-windows-x64.exe
           )
           prefix="cli/releases/v$RELEASE_VERSION/$SOURCE_COMMIT"
           echo "$prefix" > /tmp/cli-release-prefix
@@ -497,11 +497,11 @@ jobs:
         run: |
           set -euo pipefail
           artifacts=(
-            codecast-darwin-arm64
-            codecast-darwin-x64
-            codecast-linux-arm64
-            codecast-linux-x64
-            codecast-windows-x64.exe
+            swarm-darwin-arm64
+            swarm-darwin-x64
+            swarm-linux-arm64
+            swarm-linux-x64
+            swarm-windows-x64.exe
             release.json
           )
           prefix=$(cat /tmp/cli-release-prefix)
@@ -514,7 +514,7 @@ jobs:
                 --retry 3 --retry-all-errors \
                 --connect-timeout 20 --max-time 900 \
                 -H 'Cache-Control: no-cache' \
-                "https://dl.codecast.sh/$prefix/$artifact" \
+                "https://dl.swarm.littlebird.ai/$prefix/$artifact" \
                 -o "/tmp/cli-public/$artifact"; then
                 actual=$(sha256sum "/tmp/cli-public/$artifact" | awk '{print $1}')
                 if [[ "$actual" == "$expected" ]]; then
@@ -619,11 +619,11 @@ jobs:
         run: |
           set -euo pipefail
           artifacts=(
-            codecast-darwin-arm64
-            codecast-darwin-x64
-            codecast-linux-arm64
-            codecast-linux-x64
-            codecast-windows-x64.exe
+            swarm-darwin-arm64
+            swarm-darwin-x64
+            swarm-linux-arm64
+            swarm-linux-x64
+            swarm-windows-x64.exe
           )
           tag="v$RELEASE_VERSION"
           # Why: the release is born a draft so that publishing it is one later
@@ -765,7 +765,7 @@ jobs:
             --retry 5 --retry-all-errors \
             --connect-timeout 20 --max-time 120 \
             -H 'Cache-Control: no-cache' \
-            "https://dl.codecast.sh/latest.json")
+            "https://dl.swarm.littlebird.ai/latest.json")
           current_r2_version=$(jq -r '.version' /tmp/current-r2-latest.json)
           current_public_version=$(jq -r '.version' <<<"$current_public")
           if [[ "$current_public_version" != "$current_r2_version" ]]; then
@@ -786,7 +786,7 @@ jobs:
             --arg version "$RELEASE_VERSION" \
             --arg released "$released" \
             --arg source "$SOURCE_COMMIT" \
-            --arg prefix "https://dl.codecast.sh/$prefix" \
+            --arg prefix "https://dl.swarm.littlebird.ai/$prefix" \
             --slurpfile expected /tmp/release-expected.json \
             '{
               version: $version,
@@ -794,24 +794,24 @@ jobs:
               sourceCommit: $source,
               binaries: {
                 "darwin-arm64": {
-                  url: ($prefix + "/codecast-darwin-arm64"),
-                  sha256: $expected[0].artifacts["codecast-darwin-arm64"].sha256
+                  url: ($prefix + "/swarm-darwin-arm64"),
+                  sha256: $expected[0].artifacts["swarm-darwin-arm64"].sha256
                 },
                 "darwin-x64": {
-                  url: ($prefix + "/codecast-darwin-x64"),
-                  sha256: $expected[0].artifacts["codecast-darwin-x64"].sha256
+                  url: ($prefix + "/swarm-darwin-x64"),
+                  sha256: $expected[0].artifacts["swarm-darwin-x64"].sha256
                 },
                 "linux-arm64": {
-                  url: ($prefix + "/codecast-linux-arm64"),
-                  sha256: $expected[0].artifacts["codecast-linux-arm64"].sha256
+                  url: ($prefix + "/swarm-linux-arm64"),
+                  sha256: $expected[0].artifacts["swarm-linux-arm64"].sha256
                 },
                 "linux-x64": {
-                  url: ($prefix + "/codecast-linux-x64"),
-                  sha256: $expected[0].artifacts["codecast-linux-x64"].sha256
+                  url: ($prefix + "/swarm-linux-x64"),
+                  sha256: $expected[0].artifacts["swarm-linux-x64"].sha256
                 },
                 "windows-x64": {
-                  url: ($prefix + "/codecast-windows-x64.exe"),
-                  sha256: $expected[0].artifacts["codecast-windows-x64.exe"].sha256
+                  url: ($prefix + "/swarm-windows-x64.exe"),
+                  sha256: $expected[0].artifacts["swarm-windows-x64.exe"].sha256
                 }
               }
             }' > /tmp/cli-release/latest.json
@@ -868,7 +868,7 @@ jobs:
               --retry 3 --retry-all-errors \
               --connect-timeout 20 --max-time 120 \
               -H 'Cache-Control: no-cache' \
-              "https://dl.codecast.sh/latest.json" \
+              "https://dl.swarm.littlebird.ai/latest.json" \
               -o /tmp/cli-public/latest.json; then
               actual_manifest_sha=$(sha256sum /tmp/cli-public/latest.json | awk '{print $1}')
               if [[ "$actual_manifest_sha" == "$expected_manifest_sha" ]]; then
@@ -917,11 +917,11 @@ jobs:
         run: |
           set -euo pipefail
           artifacts=(
-            codecast-darwin-arm64
-            codecast-darwin-x64
-            codecast-linux-arm64
-            codecast-linux-x64
-            codecast-windows-x64.exe
+            swarm-darwin-arm64
+            swarm-darwin-x64
+            swarm-linux-arm64
+            swarm-linux-x64
+            swarm-windows-x64.exe
           )
           prefix=$(cat /tmp/cli-release-prefix)
           for artifact in "${artifacts[@]}"; do

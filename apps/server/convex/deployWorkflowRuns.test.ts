@@ -484,7 +484,7 @@ describe("a run of a target's deploy workflow is its deploy", () => {
       team_id: TEAM,
       target: "web",
       repository: REPO,
-      source: "cast ship mark",
+      source: "swarm ship mark",
     };
     await recordDeployMarker(w.ctx, {
       ...marker,

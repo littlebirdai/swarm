@@ -2,12 +2,12 @@
  * Device identity for codecast.
  *
  * Every machine running codecast has a stable device_id. We derive it from
- * the existing ~/.codecast/.machine_key (already created for token
+ * the existing ~/.swarm/.machine_key (already created for token
  * encryption) rather than introducing a new identity file — same lifetime,
  * same 0600 secrecy, survives hostname renames.
  *
  * One failure mode of a file-derived identity: Migration Assistant (or any
- * disk copy of ~/.codecast) duplicates the key, so two machines compute the
+ * disk copy of ~/.swarm) duplicates the key, so two machines compute the
  * SAME device_id and every conversation-ownership guard passes on both —
  * duplicate replies and split-brain transcripts. Two independent guards catch
  * this: machine-key.ts rotates the key itself when its hardware sidecar
@@ -62,7 +62,7 @@ export interface DeviceBinding {
  * - No binding yet → first run on this code: adopt the legacy id as-is and
  *   record the hardware it lives on. Nothing changes for existing machines.
  * - Binding matches this hardware → normal restart, keep the id.
- * - Binding names OTHER hardware → ~/.codecast was disk-copied here
+ * - Binding names OTHER hardware → ~/.swarm was disk-copied here
  *   (Migration Assistant). Mint a fresh id for this machine; the source
  *   machine keeps the original identity and its conversation ownership.
  *
@@ -200,11 +200,11 @@ function writeDeviceBinding(binding: DeviceBinding): void {
  * The marker provisioning leaves on a cloud host, relative to $HOME. The
  * launcher's environment (systemd, launchd) names the box remote for the
  * daemon it starts; the marker names it remote for every other way a daemon
- * comes up there — a `cast` command run in a session's shell that found no
+ * comes up there — a `swarm` command run in a session's shell that found no
  * daemon and started one, a restart from a terminal — so the box never serves
  * as a laptop because of who started its daemon.
  */
-export const REMOTE_DEVICE_MARKER_REL = ".codecast/remote-device";
+export const REMOTE_DEVICE_MARKER_REL = ".swarm/remote-device";
 const REMOTE_DEVICE_MARKER = path.join(defaultConfigDir(), "remote-device");
 let cachedRemoteMarker: boolean | null = null;
 
@@ -232,7 +232,7 @@ export function isRemoteDevice(): boolean {
     }
   }
   return resolveRemoteDevice({
-    env: process.env.CODECAST_REMOTE_DEVICE,
+    env: process.env.SWARM_REMOTE_DEVICE,
     marker: cachedRemoteMarker,
   });
 }
@@ -247,7 +247,7 @@ export function isRemoteDevice(): boolean {
  * scanned all its owner's conversations and ran out of memory (2026-10-15).
  */
 export function recordRemoteLaunch(): void {
-  if (process.env.CODECAST_REMOTE_DEVICE !== "1") return;
+  if (process.env.SWARM_REMOTE_DEVICE !== "1") return;
   try {
     if (fs.existsSync(REMOTE_DEVICE_MARKER)) return;
     fs.mkdirSync(path.dirname(REMOTE_DEVICE_MARKER), {
@@ -340,11 +340,11 @@ function scutilGet(key: "HostName" | "LocalHostName"): string {
  * name a human chose. It is wrong for a provisioned box: a Scaleway Mac's
  * hostname is its UUID, so it shows up everywhere as
  * "macOS - 36563bd2-ab96-4045-8aec-894b84a2f66c" — in the device chip, in
- * `cast remote hosts`, and in the reorientation notice a moved agent reads.
+ * `swarm remote hosts`, and in the reorientation notice a moved agent reads.
  * An explicit label replaces the whole string (not just the hostname half), so
  * a named machine reads as "Cloud Mac" rather than "macOS - Cloud Mac".
  *
- * Precedence: CODECAST_DEVICE_LABEL (one-off runs, launchd plists) then
+ * Precedence: SWARM_DEVICE_LABEL (one-off runs, launchd plists) then
  * config.json `device_label` (durable, survives restarts and reboots).
  * Cached like the hostname, so a change applies on the next daemon start.
  */
@@ -352,7 +352,7 @@ export function deviceLabel(): string {
   if (cachedLabel) return cachedLabel;
   cachedLabel = resolveDeviceLabel({
     platform: process.platform,
-    override: process.env.CODECAST_DEVICE_LABEL ?? readConfiguredLabel(),
+    override: process.env.SWARM_DEVICE_LABEL ?? readConfiguredLabel(),
     hostname: stableHostname,
   });
   return cachedLabel;
@@ -394,7 +394,7 @@ export function sanitizeLabel(raw: string | undefined): string {
   return (raw ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_LABEL_LENGTH);
 }
 
-/** `device_label` from ~/.codecast/config.json, or "" when unset/unreadable. */
+/** `device_label` from ~/.swarm/config.json, or "" when unset/unreadable. */
 function readConfiguredLabel(): string {
   try {
     const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf-8"));

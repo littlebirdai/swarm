@@ -15,7 +15,7 @@ bun apps/web/scripts/docs-shots.ts tasks plan           # by name
 bun apps/web/scripts/docs-shots.ts tasks --raw-only     # raw 2x PNGs only, printed, nothing written
 ```
 
-The script drives your own cast browser tab (it opens one on the shots server
+The script drives your own swarm browser tab (it opens one on the shots server
 if you have none) and never borrows another session's. Open
 `http://127.0.0.1:3290/inbox?shots-theme=dark` to look around by hand.
 

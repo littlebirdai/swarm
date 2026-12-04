@@ -33,7 +33,7 @@ import { useAuth } from "@/lib/auth";
 import { appAlert, appPrompt, showActionSheet } from "@/lib/popups";
 import { showNotice } from "@/lib/undoBar";
 import { DevicesSection } from "@/components/DevicesSection";
-import { liveActivityNative } from "@/modules/codecast-live-activity";
+import { liveActivityNative } from "@/modules/swarm-live-activity";
 import type { MobileSettingsSection } from "@/lib/settingsSections";
 import {
   SettingsScroll,
@@ -575,7 +575,7 @@ function TeamPage() {
   const { activeTeamId, activeTeam } = useActiveTeamSettings();
   const regenerateInvite = useMutation(api.teams.regenerateInviteCode);
   const inviteUrl = activeTeam?.invite_code
-    ? `https://codecast.sh/join/${activeTeam.invite_code}`
+    ? `https://swarm.littlebird.ai/join/${activeTeam.invite_code}`
     : null;
 
   const handleShareInvite = useCallback(async () => {

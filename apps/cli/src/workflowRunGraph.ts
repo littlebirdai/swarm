@@ -1,8 +1,8 @@
 // The graph a Claude Code Workflow run ran, for the server's "used in
-// sessions" (convex flowLibrary): the run's script, traced by `cast flow trace`
+// sessions" (convex flowLibrary): the run's script, traced by `swarm flow trace`
 // in a child process (a script that never yields cannot hold the daemon), sent
 // with the run's snapshots until the server holds it. The trace costs under a
-// second of CPU, but a cold `cast` on a loaded machine takes most of a minute
+// second of CPU, but a cold `swarm` on a loaded machine takes most of a minute
 // to start, so a trace that fails is tried again on a later snapshot rather
 // than given up (Oct 24: 2 of about 90 runs had a graph).
 import * as fs from "node:fs";

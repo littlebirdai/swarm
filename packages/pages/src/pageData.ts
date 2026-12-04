@@ -3,7 +3,7 @@
 // access, keeps a capped result per query, and refreshes it when a viewer asks
 // for one older than its interval. The page reads them through window.cast
 // (the runtime in convex/lib/castData.ts). One shape for the server, the
-// runtime and `cast publish data`.
+// runtime and `swarm publish data`.
 
 export const PAGE_DATA_FILE = "cast-data.json";
 
@@ -44,7 +44,7 @@ export interface PageDataResult {
   refreshed_at: number;
   /** What ran, in words a reader can audit. */
   query_text: string;
-  /** The exact call: re-runnable with `cast publish data <page> <id>`. */
+  /** The exact call: re-runnable with `swarm publish data <page> <id>`. */
   call?: { reader: string; args: Record<string, unknown>; workspace: string };
   /** Older than its interval (a refresh is on its way), or never read. */
   stale: boolean;

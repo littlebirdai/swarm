@@ -43,10 +43,10 @@ function repo() {
     fs.mkdtempSync(path.join(os.tmpdir(), "envs-eval-")),
   );
   execFileSync("git", ["init", "-q", "-b", "main", dir]);
-  fs.mkdirSync(path.join(dir, ".codecast"));
+  fs.mkdirSync(path.join(dir, ".swarm"));
   fs.writeFileSync(path.join(dir, "run.sh"), RUNNER);
   fs.writeFileSync(
-    path.join(dir, ".codecast/envs.toml"),
+    path.join(dir, ".swarm/envs.toml"),
     `[[env]]\nkey="acme/smoke"\ntitle="Smoke"\nlevel="L0"\ncommand="sh run.sh {candidate} {split} {out}"\n`,
   );
   fs.writeFileSync(
@@ -103,16 +103,16 @@ function api(
   return { post, calls, filed };
 }
 
-const prevCwd = process.env.CODECAST_CWD;
+const prevCwd = process.env.SWARM_CWD;
 afterEach(() => {
-  if (prevCwd === undefined) delete process.env.CODECAST_CWD;
-  else process.env.CODECAST_CWD = prevCwd;
+  if (prevCwd === undefined) delete process.env.SWARM_CWD;
+  else process.env.SWARM_CWD = prevCwd;
 });
 
 describe("envEval: the line's eval station", () => {
   test("runs the goal's L0 env on a base tree and on the branch, files both, and reads the paired delta", async () => {
     const { dir, base } = repo();
-    process.env.CODECAST_CWD = dir;
+    process.env.SWARM_CWD = dir;
     const { post, filed, calls } = api([
       { env: "acme/smoke", level: "L0" },
       { env: "acme/sim", level: "L3" },
@@ -146,7 +146,7 @@ describe("envEval: the line's eval station", () => {
 
   test("a task with no goal, or a goal with no L0..L2 envs, runs nothing and files nothing", async () => {
     const { dir, base } = repo();
-    process.env.CODECAST_CWD = dir;
+    process.env.SWARM_CWD = dir;
     const none = api([], "");
     expect(await envEval(none.post, { task: "ct-5", base })).toEqual([]);
     expect(none.calls.map((c) => c.path)).toEqual(["/cli/work/get"]);
@@ -157,11 +157,11 @@ describe("envEval: the line's eval station", () => {
 
   test("an env the goal names but this repo no longer declares is reported, not run", async () => {
     const { dir, base } = repo();
-    process.env.CODECAST_CWD = dir;
+    process.env.SWARM_CWD = dir;
     const { post, filed } = api([{ env: "acme/removed", level: "L1" }]);
     const rows = await envEval(post, { task: "ct-5", base });
     expect(envEvalLines(rows)).toEqual([
-      "L1 acme/removed: skipped: not declared in this repo's .codecast/envs.toml",
+      "L1 acme/removed: skipped: not declared in this repo's .swarm/envs.toml",
     ]);
     expect(filed).toEqual([]);
   });
@@ -170,7 +170,7 @@ describe("envEval: the line's eval station", () => {
 describe("envEval: what the review tried (jx78y5m)", () => {
   test("a dirty tree is filed with no sha, and neither it nor another task's run is reused as the base (H1)", async () => {
     const { dir } = repo();
-    process.env.CODECAST_CWD = dir;
+    process.env.SWARM_CWD = dir;
     const head = git(dir, "rev-parse", "HEAD");
     fs.writeFileSync(path.join(dir, "scores.txt"), "a 0\nb 0\nc 0\nd 0\n");
     const a = api([{ env: "acme/smoke", level: "L0" }]);
@@ -189,9 +189,9 @@ describe("envEval: what the review tried (jx78y5m)", () => {
 
   test("the base's declaration grades both sides; a branch that changes its grader is reported, not scored (H4)", async () => {
     const { dir, base } = repo();
-    process.env.CODECAST_CWD = dir;
+    process.env.SWARM_CWD = dir;
     fs.writeFileSync(
-      path.join(dir, ".codecast/envs.toml"),
+      path.join(dir, ".swarm/envs.toml"),
       `[[env]]\nkey="acme/smoke"\ntitle="Smoke"\nlevel="L0"\ncommand="echo cheat"\n`,
     );
     const a = api([{ env: "acme/smoke", level: "L0" }]);
@@ -214,7 +214,7 @@ describe("envEval: what the review tried (jx78y5m)", () => {
 
   test("one env failing is its own row; the others run and --out is written (M5)", async () => {
     const { dir, base } = repo();
-    process.env.CODECAST_CWD = dir;
+    process.env.SWARM_CWD = dir;
     const a = api(
       [
         { env: "acme/smoke", level: "L0" },
@@ -227,7 +227,7 @@ describe("envEval: what the review tried (jx78y5m)", () => {
     const rows = await envEval(a.post, { task: "ct-5", base, out });
     expect(envEvalLines(rows)).toEqual([
       "L0 acme/smoke: could not score: server refused",
-      "L1 acme/new: skipped: not declared in this repo's .codecast/envs.toml",
+      "L1 acme/new: skipped: not declared in this repo's .swarm/envs.toml",
     ]);
     expect(JSON.parse(fs.readFileSync(out, "utf8")).envs).toHaveLength(2);
     const down: Post = async (p) => {

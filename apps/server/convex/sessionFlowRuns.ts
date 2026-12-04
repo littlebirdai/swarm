@@ -1,5 +1,5 @@
 // A session's own flow runs (docs/architecture/flows.md FL4): the runs a
-// session started for its change (`cast flow run` from the session sets the
+// session started for its change (`swarm flow run` from the session sets the
 // run's spawner to it), newest first. The session's Ship control and its run
 // card read them to show where the session's change is, so a second Ship is
 // never offered while one is in flight.

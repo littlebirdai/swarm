@@ -7,12 +7,12 @@
  * on teaching last month's command line with nothing to say it is wrong. So the
  * three things the section names are all checked against their source:
  *
- *   - every `cast computer <verb>` it shows is a verb the CLI registers,
+ *   - every `swarm computer <verb>` it shows is a verb the CLI registers,
  *   - every `--flag` it shows is an option some verb declares,
  *   - every error code in its table is one the CLI actually raises, and none
  *     of them is missing.
  *
- * The flags beyond the ones it shows come from `cast computer help <verb>`,
+ * The flags beyond the ones it shows come from `swarm computer help <verb>`,
  * rendered from this same binary — which is why the section points there rather
  * than trying to carry them all.
  */
@@ -28,7 +28,7 @@ import { guidanceSectionStatus } from "../snippets.js";
 
 const computer = snippetBySlug("computer")!;
 /** Everything an agent can read about the group: the installed section plus
- *  the reference `cast guide computer` prints after it (the section names that
+ *  the reference `swarm guide computer` prints after it (the section names that
  *  command as where the rest lives). */
 const BODY = `${computer.section!.body}\n\n${computer.section!.reference ?? ""}`;
 
@@ -70,9 +70,9 @@ function errorCodes(): string[] {
 
 describe("the Computer section describes the binary that ships with it", () => {
   // Anchored to a line start or a backtick so it reads COMMANDS, not the prose
-  // that names the helper app ("the codecast computer helper").
+  // that names the helper app ("the swarm computer helper").
   const named = new Set(
-    [...BODY.matchAll(/(?:^|`)cast computer ([a-z-]+)/gm)].map((m) => m[1]!),
+    [...BODY.matchAll(/(?:^|`)swarm computer ([a-z-]+)/gm)].map((m) => m[1]!),
   );
 
   test("names only verbs the CLI registers", () => {
@@ -121,7 +121,7 @@ describe("the Computer section describes the binary that ships with it", () => {
     const wrong: string[] = [];
     for (const row of rows) {
       for (const cmd of row.matchAll(
-        /`cast computer ([a-z-]+)((?: --[a-z-]+(?: [^`\s]+)?)*)`/g,
+        /`swarm computer ([a-z-]+)((?: --[a-z-]+(?: [^`\s]+)?)*)`/g,
       )) {
         const verb = group.commands.find((c) => c.name() === cmd[1]!);
         if (!verb) {
@@ -182,7 +182,7 @@ describe("the Computer section describes the binary that ships with it", () => {
     expect(BODY).toContain(
       "a position read off one is the coordinate an action takes",
     );
-    expect(BODY).toContain("Inside a web page, `cast browser` stays the tool");
+    expect(BODY).toContain("Inside a web page, `swarm browser` stays the tool");
   });
 
   test("the safety rules name the real block list and the real paste cap", () => {
@@ -201,7 +201,7 @@ describe("the Computer section describes the binary that ships with it", () => {
   });
 });
 
-describe("cast doctor grades the Computer section like any other", () => {
+describe("swarm doctor grades the Computer section like any other", () => {
   const config = { computer_enabled: true };
   const current = renderSectionBody(computer, "full", "1.0.0");
   const fileWith = (body: string) =>
@@ -219,7 +219,7 @@ describe("cast doctor grades the Computer section like any other", () => {
     ]);
   });
 
-  test("a body written by an older cast reads as stale, and names it", () => {
+  test("a body written by an older swarm reads as stale, and names it", () => {
     // A body word, not the heading: the heading is how the section is found at
     // all, so changing it would read as missing rather than as drift.
     const older = current.replace("the address field", "the URL bar");

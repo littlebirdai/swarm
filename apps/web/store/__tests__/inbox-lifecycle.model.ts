@@ -68,7 +68,7 @@ export type Facts = {
   /** conversations.has_pending_messages: a send the server holds, not yet delivered. */
   queued: boolean;
   lastRoleIsUser: boolean;
-  /** conversations.thread_state_status: the agent's `cast state --status`. */
+  /** conversations.thread_state_status: the agent's `swarm state --status`. */
   pin: Pin;
   stashedAt: number | null;
   pinnedAt: number | null;

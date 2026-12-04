@@ -41,13 +41,13 @@ export const SIGNATURE_HEADERS = {
 } as const;
 
 /** Where codecast publishes its public keys, under its Convex site origin. */
-export const CODECAST_KEYS_PATH = "/.well-known/codecast-keys.json";
+export const SWARM_KEYS_PATH = "/.well-known/codecast-keys.json";
 
 /** A request is accepted this far either side of the verifier's clock, and a nonce is remembered this long. */
 export const SIGNATURE_WINDOW_MS = 5 * 60_000;
 
 /** The deployment env var holding codecast's signing key(s), on codecast's side only. */
-export const CODECAST_SIGNING_KEY_ENV = "CODECAST_SIGNING_KEY";
+export const SWARM_SIGNING_KEY_ENV = "SWARM_SIGNING_KEY";
 
 export interface CanonicalParts {
   method: string;
@@ -172,21 +172,19 @@ export function parseSigningKeys(raw: string): CodecastJwk[] {
     parsed = JSON.parse(raw);
   } catch {
     throw new Error(
-      `${CODECAST_SIGNING_KEY_ENV} is not JSON: it holds a private Ed25519 JWK or an array of them`,
+      `${SWARM_SIGNING_KEY_ENV} is not JSON: it holds a private Ed25519 JWK or an array of them`,
     );
   }
   const list = Array.isArray(parsed) ? parsed : [parsed];
-  if (!list.length) throw new Error(`${CODECAST_SIGNING_KEY_ENV} holds no key`);
+  if (!list.length) throw new Error(`${SWARM_SIGNING_KEY_ENV} holds no key`);
   const kids = new Set<string>();
   return list.map((k, i) => {
     if (!isEd25519Jwk(k) || typeof k.d !== "string")
       throw new Error(
-        `${CODECAST_SIGNING_KEY_ENV}[${i}] is not a private Ed25519 JWK with a kid`,
+        `${SWARM_SIGNING_KEY_ENV}[${i}] is not a private Ed25519 JWK with a kid`,
       );
     if (kids.has(k.kid))
-      throw new Error(
-        `${CODECAST_SIGNING_KEY_ENV}: kid ${k.kid} appears twice`,
-      );
+      throw new Error(`${SWARM_SIGNING_KEY_ENV}: kid ${k.kid} appears twice`);
     kids.add(k.kid);
     return { kty: "OKP", crv: "Ed25519", x: k.x, d: k.d, kid: k.kid };
   });
@@ -216,7 +214,7 @@ export function jwksKeys(doc: unknown): CodecastJwk[] {
     : [];
 }
 
-/** A new private signing key (for `CODECAST_SIGNING_KEY`). The kid defaults to the date it was made. */
+/** A new private signing key (for `SWARM_SIGNING_KEY`). The kid defaults to the date it was made. */
 export async function generateSigningKey(
   kid = `ck-${new Date().toISOString().slice(0, 10)}`,
 ): Promise<CodecastJwk> {

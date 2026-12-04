@@ -68,7 +68,7 @@ export const mediaAblation = internalAction({
               offered_emb: dump.input.embeds.length,
               placed_img: (body.match(/!\[/g) ?? []).length,
               placed_emb: (
-                body.match(/```cast-canvas|codecast\.sh\/a\//g) ?? []
+                body.match(/```cast-canvas|swarm\.littlebird\.ai\/a\//g) ?? []
               ).length,
               ok: !!prose,
               input_tokens: usage?.input_tokens ?? 0,

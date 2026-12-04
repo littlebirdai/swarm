@@ -58,7 +58,7 @@ import { isCompactionSummaryMessage } from "@swarm/messages/machineMessages";
 //   dismissed — hidden from the inbox, agent TORN DOWN
 //   killed    — retired; the authoritative marker, and it outranks both
 // Killed takes precedence because the two kill surfaces write different fields:
-// applyHideTransition (cast kill, dismiss→kill) stamps inbox_dismissed_at
+// applyHideTransition (swarm kill, dismiss→kill) stamps inbox_dismissed_at
 // ALONGSIDE inbox_killed_at, while the killSession command stamps the marker
 // alone. Checking dismissed first would file one user-visible state under two
 // different names depending on which surface did the killing.

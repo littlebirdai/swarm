@@ -84,7 +84,7 @@ describe("sweepScratchTrees", () => {
           "-q",
           "-b",
           "jb/merge-auth",
-          join(r.root, ".codecast", "worktrees", "merge-auth"),
+          join(r.root, ".swarm", "worktrees", "merge-auth"),
         );
         await acquireWorkspace(r.root, "merge-auth-fix", {
           ...base,
@@ -133,7 +133,7 @@ describe("sweepScratchTrees", () => {
         ]);
         expect(
           existsSync(
-            join(r.root, ".codecast", "worktrees", "merge-auth", "a.txt"),
+            join(r.root, ".swarm", "worktrees", "merge-auth", "a.txt"),
           ),
         ).toBe(true);
         expect(

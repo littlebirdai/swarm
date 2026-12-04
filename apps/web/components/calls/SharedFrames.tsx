@@ -10,7 +10,7 @@ import { ParticipantTag } from "./GuestTag";
 import { firstName } from "./speakers";
 import { modernButton } from "../ui/modernLook";
 
-// The pictures of a call on public links (`cast call snap --share`), under
+// The pictures of a call on public links (`swarm call snap --share`), under
 // the call's share control: what anyone outside codecast can open of it
 // besides the link itself. A picture of a face or a screen reaches as far as
 // the video on the link does, so the people who can read the call see each

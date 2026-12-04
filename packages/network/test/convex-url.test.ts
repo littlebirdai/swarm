@@ -33,7 +33,7 @@ describe("resolveConvexUrl", () => {
       null,
       "",
       42,
-      "convex.codecast.sh",
+      "convex.swarm.littlebird.ai",
       "/api",
       "wss://convex.example.test",
       "file:///tmp/convex",

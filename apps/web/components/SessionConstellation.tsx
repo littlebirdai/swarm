@@ -1,6 +1,6 @@
 "use client";
 // The "switchboard" — sessions as a constellation of nodes with curved edges for
-// every pair that has exchanged a `cast send`, and little signal packets that fly
+// every pair that has exchanged a `swarm send`, and little signal packets that fly
 // along each edge in the direction the message travelled. Layout is a deterministic
 // force simulation (seeded on a circle, no randomness) run in the container's OWN
 // aspect ratio so it fills the pane at any size, and memoized on the graph shape so

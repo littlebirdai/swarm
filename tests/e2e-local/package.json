@@ -2,7 +2,7 @@
   "name": "@swarm/test-e2e-local",
   "private": true,
   "scripts": {
-    "test:e2e-local": "CODECAST_RUN_LOCAL_E2E=1 bun test --timeout 90000 ./core-journeys.e2e.ts",
+    "test:e2e-local": "SWARM_RUN_LOCAL_E2E=1 bun test --timeout 90000 ./core-journeys.e2e.ts",
     "stack": "bun ./run-local-stack.ts"
   },
   "dependencies": {

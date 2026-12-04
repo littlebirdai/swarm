@@ -341,7 +341,7 @@ export async function computeSessionsLiveness(
     indexedLiveness: teamScope === undefined,
   });
   const { conversations, maps, truncated } = scan;
-  // Decisions FIRST: a parent already asking through a pending `cast decide`
+  // Decisions FIRST: a parent already asking through a pending `swarm decide`
   // never spends child message probes (see buildAskingParents), and a child
   // holding one joins the pool so its parent is lifted.
   const pendingDecisionIds = await loadPendingDecisionConvIds(ctx, userId);

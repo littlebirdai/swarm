@@ -1,5 +1,5 @@
 // The CLI's own command tree, as the shipped binary reports it
-// (`cast agent-context --json`), and the one rule for whether a line of words
+// (`swarm agent-context --json`), and the one rule for whether a line of words
 // names a command in it. Tests that check text against the real surface
 // (agentContext.test.ts, docsCommands.guard.test.ts) share this, so they all
 // read the same tree the same way.
@@ -10,18 +10,18 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentContext, AgentContextCommand } from "../agentContext.js";
 
-// `cast browser` registers one of two verb sets depending on whether the
+// `swarm browser` registers one of two verb sets depending on whether the
 // agent-browser engine is installed on the machine (shouldUseEngine in browser/cli.ts),
 // so a subcommand comparison is only meaningful with that choice pinned. Its own
 // escape hatch pins it; callers that build their own program set it too.
-export const PINNED_ENV = { CAST_BROWSER_LEGACY: "1" };
+export const PINNED_ENV = { SWARM_BROWSER_LEGACY: "1" };
 
 /** The dump the shipped CLI produces, with nothing of this machine in it: an
- *  empty HOME and its own CODECAST_DIR, so no config, credential or daemon of
+ *  empty HOME and its own SWARM_DIR, so no config, credential or daemon of
  *  the developer running the test can reach the run. */
 export function liveAgentContext(): AgentContext {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-agent-context-"));
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   try {
     const result = spawnSync(
       process.execPath,
@@ -31,9 +31,9 @@ export function liveAgentContext(): AgentContext {
           ...process.env,
           ...PINNED_ENV,
           HOME: home,
-          CODECAST_DIR: path.join(home, ".codecast"),
+          SWARM_DIR: path.join(home, ".swarm"),
           NO_COLOR: "1",
-          CODECAST_NO_AUTO_UPDATE: "1",
+          SWARM_NO_AUTO_UPDATE: "1",
         },
         encoding: "utf-8",
         maxBuffer: 64 * 1024 * 1024,
@@ -44,12 +44,12 @@ export function liveAgentContext(): AgentContext {
     );
     if (result.status !== 0) {
       throw new Error(
-        `cast agent-context --json exited ${result.status}: ${result.stderr || result.stdout}`,
+        `swarm agent-context --json exited ${result.status}: ${result.stderr || result.stdout}`,
       );
     }
     if (result.stderr)
       throw new Error(
-        `cast agent-context --json wrote to stderr: ${result.stderr}`,
+        `swarm agent-context --json wrote to stderr: ${result.stderr}`,
       );
     return JSON.parse(result.stdout) as AgentContext;
   } finally {
@@ -59,7 +59,7 @@ export function liveAgentContext(): AgentContext {
 
 /**
  * Why the leading words of a `cast ...` line name no command, or null when they
- * do. The rule the dry-run guard (scripts/prompt-dry-run-bin/cast) applies:
+ * do. The rule the dry-run guard (scripts/prompt-dry-run-bin/swarm) applies:
  * walk the words down the tree; a word that leaves it is unknown at the root,
  * or under a group that only answers ("unknown command") rather than running
  * something (`runsBare` false). A word under a leaf or a runsBare group is an
@@ -89,7 +89,7 @@ export function unknownCommandWords(
     if (!at) return `no command '${word}'`;
     const node = byPath.get(at)!;
     if (node.subcommands.length === 0 || node.runsBare) return null;
-    return `'cast ${at}' has no subcommand '${word}'`;
+    return `'swarm ${at}' has no subcommand '${word}'`;
   }
   return null;
 }

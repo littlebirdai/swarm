@@ -480,7 +480,7 @@ interface CapQuery<T> {
  * `capabilityTables` is spliced into `schema.ts`, but the generated
  * `DataModel` only learns of it after the next codegen against that schema.
  * Until every environment (including test runs against a stale `_generated`)
- * sees the tables there, the cast lives here, once, behind a shape that
+ * sees the tables there, the swarm lives here, once, behind a shape that
  * matches what the schema above declares — never as scattered `as any` at
  * call sites. Once codegen with the splice is everywhere, delete `capDb()`
  * and its interface and let `ctx.db` type itself.

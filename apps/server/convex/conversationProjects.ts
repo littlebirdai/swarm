@@ -315,7 +315,7 @@ export const patchConversation = mutation({
 
 // ── the browser pane an agent offers ────────────────────────────────────────
 //
-// `cast browser pane <url>` stamps ONE offer on the session; the viewer grows a
+// `swarm browser pane <url>` stamps ONE offer on the session; the viewer grows a
 // chip beside the title and the reader opens it beside the conversation. The
 // agent never opens anything: the web app refuses machine-initiated moves of
 // what a reader is looking at (web store/viewNav.ts), and a pane that opened

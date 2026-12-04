@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Mirror the site's release notes and blog posts into the public #announcements
-// room (codecast.sh/community) as the Codecast anchor.
+// room (swarm.littlebird.ai/community) as the Codecast anchor.
 //
 // Idempotent: the room itself is the ledger. A line is identified by the public
 // URL it carries (changelog anchor or blog post URL); anything the room already
@@ -17,7 +17,7 @@
 import { RELEASES } from "../apps/web/app/(marketing)/changelog/changelogData";
 import { POSTS } from "../apps/web/app/(marketing)/blog/posts";
 
-const SITE = "https://codecast.sh";
+const SITE = "https://swarm.littlebird.ai";
 const ANNOUNCEMENTS =
   process.env.COMMUNITY_ANNOUNCEMENTS_CHANNEL ??
   "hx7h00k0d38g314mxedbjnz0ex8edh18";
@@ -95,7 +95,7 @@ async function existingKeys(): Promise<Set<string>> {
   return keys;
 }
 
-// A live line: the team's agent speaks (cast anchor say), and when the team
+// A live line: the team's agent speaks (swarm anchor say), and when the team
 // has no seated agent (every Codecast anchor was decommissioned in the org
 // rework of September 2026), the same internal write the backdated seeds use
 // posts as the Anchor's bot user, dated now. Either way the room shows one
@@ -103,7 +103,7 @@ async function existingKeys(): Promise<Set<string>> {
 async function say(content: string): Promise<void> {
   const proc = Bun.spawn(
     [
-      "cast",
+      "swarm",
       "anchor",
       "say",
       "--team",
@@ -117,7 +117,7 @@ async function say(content: string): Promise<void> {
   const err = await new Response(proc.stderr).text();
   if ((await proc.exited) === 0) return;
   if (!/No workspace agent/i.test(err))
-    throw new Error(`cast anchor say: ${err.trim()}`);
+    throw new Error(`swarm anchor say: ${err.trim()}`);
   await convexRun("chat:seedCommunityPost", {
     channel_id: ANNOUNCEMENTS,
     anchor_id: ANCHOR,

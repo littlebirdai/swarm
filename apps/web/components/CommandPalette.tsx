@@ -2039,7 +2039,7 @@ export function ActionSubmenu({
 
   // Hand the target session to a fresh session on the chosen agent (its
   // default model) with the typed direction — the same action the header
-  // panel and `cast handoff --to` run.
+  // panel and `swarm handoff --to` run.
   const launchHandoff = useCallback(() => {
     if (!selectedAgentKey || !target) return;
     const agentType = selectedAgentKey.replace("agent:", "");
@@ -3245,7 +3245,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
         e.preventDefault();
         setActionMode(null);
         if (isElectron()) {
-          window.__CODECAST_ELECTRON__?.paletteHide?.();
+          window.__SWARM_ELECTRON__?.paletteHide?.();
         }
       }
     };
@@ -3255,7 +3255,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
 
   useWatchEffect(() => {
     if (!standalone || !isElectron()) return;
-    const unsub = window.__CODECAST_ELECTRON__?.onPaletteShow?.(() => {
+    const unsub = window.__SWARM_ELECTRON__?.onPaletteShow?.(() => {
       setQuery("");
       setActionMode(null);
       setTimeout(() => {
@@ -3269,7 +3269,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
   const navigate = useCallback(
     (path: string) => {
       if (standalone && isElectron()) {
-        window.__CODECAST_ELECTRON__?.paletteNavigate?.(path);
+        window.__SWARM_ELECTRON__?.paletteNavigate?.(path);
         return;
       }
       router.push(path);
@@ -3329,7 +3329,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
     (text: string, dock = false) => {
       if (standalone) {
         window.dispatchEvent(
-          new CustomEvent("codecast-compose", { detail: text }),
+          new CustomEvent("swarm-compose", { detail: text }),
         );
       } else {
         closePalette();
@@ -3366,7 +3366,7 @@ function CommandPaletteImpl({ standalone = false }: { standalone?: boolean }) {
       const hash = opts?.messageId ? `#msg-${opts.messageId}` : "";
       const conversationPath = `/conversation/${conv._id}${hash}`;
       if (standalone && isElectron()) {
-        window.__CODECAST_ELECTRON__?.paletteNavigate?.(conversationPath);
+        window.__SWARM_ELECTRON__?.paletteNavigate?.(conversationPath);
         return;
       }
       const store = useInboxStore.getState();

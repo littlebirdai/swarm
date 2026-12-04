@@ -1,10 +1,10 @@
 // Evidence attaches at the station (docs/architecture/the-line.md L6).
 //
 // One place decides which task and station a published page belongs to
-// (`resolveEvidenceBinding`): `cast publish --task/--plan`, a publish from a
-// session bound to a task, and `cast task handoff --page` all end here, so the
+// (`resolveEvidenceBinding`): `swarm publish --task/--plan`, a publish from a
+// session bound to a task, and `swarm task handoff --page` all end here, so the
 // three paths cannot stamp a page differently. `computeTaskEvidence` is the one
-// object the task page and `cast task show` render: pages grouped by station,
+// object the task page and `swarm task show` render: pages grouped by station,
 // docs linked to the task, images from the task's sessions, the handoff
 // fields, the PR and the review verdict.
 import { v } from "convex/values";
@@ -210,7 +210,7 @@ export async function computeTaskEvidence(
     .withIndex("by_task_created", (q: any) => q.eq("task_id", task._id))
     .order("desc")
     .take(50);
-  // The sessions whose work the task is: the ones `cast task show` lists.
+  // The sessions whose work the task is: the ones `swarm task show` lists.
   // linkedSessionsFor unions the task's conversation_ids with the comment
   // trail's sessions and keeps only those the viewer can read in the task's
   // workspace, so a linked session that is private to its owner shows a
@@ -312,7 +312,7 @@ export async function computeTaskEvidence(
   }
   docs.sort((a, b) => b.updated_at - a.updated_at);
 
-  // Images from cast image have no row of their own; the message that carries
+  // Images from swarm image have no row of their own; the message that carries
   // them lands in conversation_images, so a linked session's images are the
   // task's images (L6), but only those posted while the session worked on the
   // task: a long-lived session (a role, a lead) links by commenting and must

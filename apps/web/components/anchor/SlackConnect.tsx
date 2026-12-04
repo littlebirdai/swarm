@@ -65,7 +65,7 @@ export function SlackConnect({
           {channels.length === 0 ? (
             <p className="text-xs text-sol-text-dim leading-relaxed">
               Invite the bot to a channel in Slack, then run{" "}
-              <code>cast anchor link-channel &lt;id&gt;</code>. @mentions there
+              <code>swarm anchor link-channel &lt;id&gt;</code>. @mentions there
               wake {agentName}.
             </p>
           ) : (

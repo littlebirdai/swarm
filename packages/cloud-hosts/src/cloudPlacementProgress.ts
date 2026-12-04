@@ -1,6 +1,6 @@
 /**
  * Where a cloud placement stands, written onto the conversation by the
- * laptop's `cast cloud start` child while it runs (cloud.reportPlacementProgress)
+ * laptop's `swarm cloud start` child while it runs (cloud.reportPlacementProgress)
  * and read by the session's placement strip. Without it a placement is a
  * spinner for up to twenty minutes and then, at best, one error line naming a
  * step nobody saw start. Pure data; no runtime imports.

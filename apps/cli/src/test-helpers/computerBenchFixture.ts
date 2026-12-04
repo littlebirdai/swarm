@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { spawn, spawnSync, type ChildProcess } from "../proc.js";
-import { isolateCodecastDir } from "./codecastDir.js";
+import { isolateCodecastDir } from "./swarmDir.js";
 
 import { ComputerClient } from "../computer/client.js";
 import { helperExecutablePath } from "../computer/helperApp.js";

@@ -1,4 +1,4 @@
-// `cast vault` (docs/architecture/vault.md): the team's keys, logins and
+// `swarm vault` (docs/architecture/vault.md): the team's keys, logins and
 // files, for agents. Values come in through a hidden prompt, stdin, a file or
 // the environment, never argv, and go out substituted where they are needed
 // (`run`), or on stdout for a pipe (`get`, `env`, `otp`). Every read names the
@@ -114,24 +114,24 @@ const ASK_FIRST_EXIT = `  ${NEEDS_APPROVAL_EXIT}  Ask first: a secret marked Ask
 const READ_EXITS = `Exit codes:\n  0  printed\n  1  refused and nothing printed; the reason is on stderr\n${ASK_FIRST_EXIT}`;
 /** What run puts in a command's env, by kind (envFor); add and run both say it. */
 const RUN_VARS_HELP =
-  "What run sets, by kind (cast vault show names a secret's vars; they are set when it is stored, with cast vault add --env):\n" +
+  "What run sets, by kind (swarm vault show names a secret's vars; they are set when it is stored, with swarm vault add --env):\n" +
   "  key     its stored vars, else its name in capitals: stripe-test fills STRIPE_TEST\n" +
   "  login   NAME_USERNAME and NAME_PASSWORD; with stored vars, one name gets the password, two get username then password\n" +
   "  file    the path of a 0600 temp file holding the content, in its stored var, else NAME_FILE; removed when the command exits\n" +
-  "  signin  nothing: cast browser open loads it\n" +
+  "  signin  nothing: swarm browser open loads it\n" +
   "run itself takes no --env. For a var name of your own, name it in an env file:\n" +
-  "  cast vault run --env-file <(echo STRIPE_KEY=vault://stripe-test) -- npm test";
+  "  swarm vault run --env-file <(echo STRIPE_KEY=vault://stripe-test) -- npm test";
 /** How a project names its secrets for run and env with no names. */
 const PROJECT_MAP_HELP =
-  'With no names, it reads this repo\'s [vault] in .codecast/workspace.toml: ENV_VAR = "secret-name" lines, or ENV_VAR = { secret = "secret-name", required = true }. ' +
+  'With no names, it reads this repo\'s [vault] in .swarm/workspace.toml: ENV_VAR = "secret-name" lines, or ENV_VAR = { secret = "secret-name", required = true }. ' +
   "A mapped secret the Vault lacks is skipped with its fix on stderr, unless it is required, which stops the command first. " +
   "Named secrets fill their own vars plus any [vault] var mapped to them. " +
-  "A login maps its password and a file its temp path; for the username, use an env file line USER=vault://<name>/username (cast vault run --env-file).";
+  "A login maps its password and a file its temp path; for the username, use an env file line USER=vault://<name>/username (swarm vault run --env-file).";
 const KEEP_DAYS = SECRET_VERSION_TTL_MS / DAY_MS;
-const cwd = () => process.env.CODECAST_CWD || process.cwd();
+const cwd = () => process.env.SWARM_CWD || process.cwd();
 /** A login with 2FA and no terminal: the password and the setup key as two stdin lines (or the key from --totp-from-env). */
 const totpExample = (verb: string) =>
-  `Example: printf '%s\\n%s\\n' "$PW" "$SEED" | cast vault ${verb} --totp`;
+  `Example: printf '%s\\n%s\\n' "$PW" "$SEED" | swarm vault ${verb} --totp`;
 /** A verb's one-line summary, and its help: the summary followed by `rest`. */
 const helpText = (cmd: Command, summary: string, rest = "") =>
   cmd.summary(summary).description(summary + rest);
@@ -236,12 +236,12 @@ async function pinRef(
   const hit = all.find((r) => r.name === ref.trim() && inWorkspace(r, ws.key));
   if (!hit)
     fail(
-      `No secret ${ref} in ${ws.label}: cast vault ls ${ws.flag} lists that workspace's`,
+      `No secret ${ref} in ${ws.label}: swarm vault ls ${ws.flag} lists that workspace's`,
     );
   return hit.short_id;
 }
 
-/** What `cast vault ls` keeps: a word over name, short id, vars, sites and note; a kind; ready only; one workspace. */
+/** What `swarm vault ls` keeps: a word over name, short id, vars, sites and note; a kind; ready only; one workspace. */
 export function filterSecrets(
   rows: SecretMeta[],
   f: { query?: string; kind?: string; ready?: boolean; workspace?: string },
@@ -329,7 +329,7 @@ async function refsFor(
   const project = projectMap();
   if (!o.names.length && !project && !o.referenced)
     fail(
-      `Name the secrets, or map them in .codecast/workspace.toml under [vault]: ${o.example}`,
+      `Name the secrets, or map them in .swarm/workspace.toml under [vault]: ${o.example}`,
     );
   let fromMap: string[] = [];
   if (project && !o.names.length) {
@@ -466,7 +466,7 @@ export function registerVaultCommand(
     .argument("[args...]")
     // The old Files verbs carry their own flags (mirror --on); they reach filesGuard, not a parse error.
     // No options here: commander hands a parent's option to the parent even
-    // after a verb, so `cast vault ls --json` would lose its --json.
+    // after a verb, so `swarm vault ls --json` would lose its --json.
     .allowUnknownOption()
     .hook("preSubcommand", filesGuard)
     .action(async (args: string[]) => {
@@ -474,7 +474,7 @@ export function registerVaultCommand(
       const rest = args.filter((a) => a !== "--json");
       if (rest.length)
         fail(
-          `No vault verb "${rest[0]}": cast vault --help lists them, and cast vault ls ${rest[0]} finds a secret by name`,
+          `No vault verb "${rest[0]}": swarm vault --help lists them, and swarm vault ls ${rest[0]} finds a secret by name`,
         );
       await list(undefined, { json: rest.length < args.length });
     });
@@ -542,13 +542,13 @@ function listAction(deps: PublishDeps) {
           .filter(Boolean)
           .join(", ");
         return console.log(
-          `No secret matches ${what} (of ${all.length}). cast vault ls lists them all; cast vault request ${query && !/\s/.test(query) ? query : "<name>"} asks a person for one`,
+          `No secret matches ${what} (of ${all.length}). swarm vault ls lists them all; swarm vault request ${query && !/\s/.test(query) ? query : "<name>"} asks a person for one`,
         );
       }
       return console.log(
         o.stale
           ? "Nothing needs a look: no secret is expired, expiring, never used or stale"
-          : "The vault is empty. Store a key: cast vault add stripe-test --env STRIPE_SECRET_KEY",
+          : "The vault is empty. Store a key: swarm vault add stripe-test --env STRIPE_SECRET_KEY",
       );
     }
     const scope = await scopeNamer(deps, rows);
@@ -571,13 +571,13 @@ function registerListVerb(
     vault.command("ls").alias("list"),
     "Every secret you can use, open requests first; --stale for the ones that need a look",
     "\n\nA ready secret that needs a look carries one health word, and --stale lists only those:\n" +
-      `  expired     a sign-in whose cookies ran out: save it again with cast vault save-signin\n` +
+      `  expired     a sign-in whose cookies ran out: save it again with swarm vault save-signin\n` +
       `  expiring    a sign-in whose cookies run out within ${SECRET_HEALTH_DAYS.expiring} days\n` +
       `  never used  stored over ${SECRET_HEALTH_DAYS.unused} day ago and never read by an agent\n` +
       `  stale       last read over ${SECRET_HEALTH_DAYS.stale} days ago: still needed, or rm it\n\n` +
-      "Example: cast vault ls stripe            # name, vars, sites or note containing stripe\n" +
-      "Example: cast vault ls --kind login --ready --team personal\n" +
-      "Example: cast vault ls --stale --json",
+      "Example: swarm vault ls stripe            # name, vars, sites or note containing stripe\n" +
+      "Example: swarm vault ls --kind login --ready --team personal\n" +
+      "Example: swarm vault ls --stale --json",
   )
     .argument(
       "[query]",
@@ -603,7 +603,7 @@ function registerWriteVerbs(vault: Command, deps: PublishDeps): void {
       "Store a secret. The value comes from a hidden prompt, stdin, --file or --from-env, never an argument",
       "\n\nA key is one line. A PEM, JSON or other multi-line value is a file: --kind file" +
         `\n\n${RUN_VARS_HELP}\nadd prints the vars it fills.\n\n` +
-        "Example: cast vault add stripe-test --env STRIPE_SECRET_KEY --site dashboard.stripe.com\n" +
+        "Example: swarm vault add stripe-test --env STRIPE_SECRET_KEY --site dashboard.stripe.com\n" +
         totpExample("add github-bot --kind login --username ci-bot"),
     )
       .argument(
@@ -613,7 +613,7 @@ function registerWriteVerbs(vault: Command, deps: PublishDeps): void {
       .option("--kind <kind>", "key (default), login or file")
       .option(
         "--env <VAR>",
-        "Env var it fills under cast vault run (repeatable; a login: one name is the password, two are username then password)",
+        "Env var it fills under swarm vault run (repeatable; a login: one name is the password, two are username then password)",
         collect,
         [],
       )
@@ -636,8 +636,8 @@ function registerWriteVerbs(vault: Command, deps: PublishDeps): void {
       vault.command("rotate"),
       "Replace a secret's value; same prompts as add",
       `. A login keeps each field left blank; --clear empties one (${clearable}).\n\n` +
-        'Example: printf %s "$NEW_KEY" | cast vault rotate stripe-test\n' +
-        "Example: cast vault rotate github-bot --clear password --username ci-bot-2\n" +
+        'Example: printf %s "$NEW_KEY" | swarm vault rotate stripe-test\n' +
+        "Example: swarm vault rotate github-bot --clear password --username ci-bot-2\n" +
         totpExample("rotate github-bot") +
         "\n" +
         `Example: ${seedOnlyRotate("github-bot")}   # only the 2FA seed: a blank first line keeps the password`,
@@ -688,10 +688,10 @@ function registerWriteVerbs(vault: Command, deps: PublishDeps): void {
     helpText(
       vault.command("fill").alias("fulfill"),
       "Give a requested secret its value; every session that asked is told it is ready",
-      "\n\nExample: cast vault fill github-bot --username ci-bot\n" +
+      "\n\nExample: swarm vault fill github-bot --username ci-bot\n" +
         totpExample("fill github-bot --username ci-bot") +
         "\n" +
-        `Example: printf '\\n%s\\n' "$SEED" | cast vault fill github-bot --totp   # only a 2FA seed: a blank first line leaves no password`,
+        `Example: printf '\\n%s\\n' "$SEED" | swarm vault fill github-bot --totp   # only a 2FA seed: a blank first line leaves no password`,
     ).argument("<name>", "Name or sec-N of the request"),
   )
     .option(...JSON_OPTION)
@@ -720,14 +720,14 @@ function registerWriteVerbs(vault: Command, deps: PublishDeps): void {
 function registerReadVerbs(vault: Command, deps: PublishDeps): void {
   helpText(
     vault.command("get"),
-    "Print one value raw on stdout, for a pipe or a command's stdin. Never into an argument or your own output: prefer cast vault run",
+    "Print one value raw on stdout, for a pipe or a command's stdin. Never into an argument or your own output: prefer swarm vault run",
     "\n\nWhat it prints, by kind (default first):\n" +
       "  key     value\n" +
-      "  login   password; --field username, or --field totp for the current 2FA code (as cast vault otp prints it)\n" +
+      "  login   password; --field username, or --field totp for the current 2FA code (as swarm vault otp prints it)\n" +
       "  file    content\n" +
-      "A saved sign-in prints nothing: cast browser open loads it. A field the kind lacks is refused.\n" +
-      "Never pass the value as $(cast vault get …) in an argument: other local users can read a command's arguments with ps.\n\n" +
-      `${READ_EXITS}\n\nExample: gh auth login --with-token < <(cast vault get github-token)\nExample: cast vault get github-bot --field username`,
+      "A saved sign-in prints nothing: swarm browser open loads it. A field the kind lacks is refused.\n" +
+      "Never pass the value as $(swarm vault get …) in an argument: other local users can read a command's arguments with ps.\n\n" +
+      `${READ_EXITS}\n\nExample: gh auth login --with-token < <(swarm vault get github-token)\nExample: swarm vault get github-bot --field username`,
   )
     .argument("<name>", "Name or sec-N")
     .option(
@@ -749,9 +749,9 @@ function registerReadVerbs(vault: Command, deps: PublishDeps): void {
       "A file that holds only references names secrets and holds no value, so it is safe to commit.\n\n" +
       "Exit codes:\n  the command's own (128+N when signal N ends it, 127 when it is not found)\n  1  also when run refuses before the command starts; the reason is on stderr\n" +
       `${ASK_FIRST_EXIT}. The command does not start.\n\n` +
-      "Example: cast vault run stripe-test staging-db -- npm test\n" +
-      "Example: cast vault run -- npm run dev   (the [vault] map)\n" +
-      "Example: cast vault run --env-file .env.vault -- npm test   (.env.vault: STRIPE_SECRET_KEY=vault://stripe-test)",
+      "Example: swarm vault run stripe-test staging-db -- npm test\n" +
+      "Example: swarm vault run -- npm run dev   (the [vault] map)\n" +
+      "Example: swarm vault run --env-file .env.vault -- npm test   (.env.vault: STRIPE_SECRET_KEY=vault://stripe-test)",
   )
     .argument(
       "[names...]",
@@ -767,9 +767,9 @@ function registerReadVerbs(vault: Command, deps: PublishDeps): void {
 
   helpText(
     vault.command("env"),
-    "Print export NAME='value' lines for eval, the vars cast vault run would set. File secrets and sign-ins are left out: use cast vault run for a file",
-    '\n\nPrints values. Use it only inside eval "$(...)"; run on its own it puts every value in your output. Prefer cast vault run.' +
-      `\n\n${PROJECT_MAP_HELP}\n\n${READ_EXITS}\n\nExample: eval "$(cast vault env stripe-test)"`,
+    "Print export NAME='value' lines for eval, the vars swarm vault run would set. File secrets and sign-ins are left out: use swarm vault run for a file",
+    '\n\nPrints values. Use it only inside eval "$(...)"; run on its own it puts every value in your output. Prefer swarm vault run.' +
+      `\n\n${PROJECT_MAP_HELP}\n\n${READ_EXITS}\n\nExample: eval "$(swarm vault env stripe-test)"`,
   )
     .argument("[names...]", "Names or sec-N (none: the [vault] map)")
     .option(...WHY_OPTION)
@@ -778,7 +778,7 @@ function registerReadVerbs(vault: Command, deps: PublishDeps): void {
   helpText(
     vault.command("otp"),
     "Print a login's current 2FA code on stdout; the seconds it stays valid go to stderr",
-    `. A code with under ${OTP_MIN_SECONDS}s left is not given: it waits for the next one.\n\n${READ_EXITS}\n\nExample: cast vault otp github-bot`,
+    `. A code with under ${OTP_MIN_SECONDS}s left is not given: it waits for the next one.\n\n${READ_EXITS}\n\nExample: swarm vault otp github-bot`,
   )
     .argument("<name>", "Name or sec-N of a login with a 2FA seed")
     .option(...WHY_OPTION)
@@ -801,8 +801,8 @@ function registerRequestVerbs(vault: Command, deps: PublishDeps): void {
     vault.command("request"),
     "Ask a person for a secret you do not have. They fill it from a card in this conversation or on the Vault page, never in chat; a message arrives here when it is ready",
     ". Then end your turn dormant: the fill wakes this session. A name the Vault already holds is not asked again; it says how to use it\n\n" +
-      'Example: cast vault request stripe-test --env STRIPE_SECRET_KEY --why "run the billing tests"\n' +
-      'Example: cast vault request vercel-signin --kind signin --site vercel.com --why "check the deploy logs"',
+      'Example: swarm vault request stripe-test --env STRIPE_SECRET_KEY --why "run the billing tests"\n' +
+      'Example: swarm vault request vercel-signin --kind signin --site vercel.com --why "check the deploy logs"',
   )
     .argument("<name>", "The name it should have, like stripe-test")
     .option("--kind <kind>", "key (default), login, file or signin")
@@ -821,8 +821,8 @@ function registerRequestVerbs(vault: Command, deps: PublishDeps): void {
 
   helpText(
     vault.command("save-signin"),
-    "Save a site's sign-in from your own Chrome here (--from-chrome; from an agent it posts a Yes card that saves it as the person's) or a cloud host's browser; cast browser open then starts every agent signed in",
-    ". Saving again replaces it; an open request's name is filled\n\nExample: cast vault save-signin vercel.com",
+    "Save a site's sign-in from your own Chrome here (--from-chrome; from an agent it posts a Yes card that saves it as the person's) or a cloud host's browser; swarm browser open then starts every agent signed in",
+    ". Saving again replaces it; an open request's name is filled\n\nExample: swarm vault save-signin vercel.com",
   )
     .argument("<site>", "Host or URL, like vercel.com")
     .option("--name <name>", "Name it (default: <site>-signin)")
@@ -845,7 +845,7 @@ function registerManageVerbs(vault: Command, deps: PublishDeps): void {
   helpText(
     vault.command("show"),
     "A secret's details and recent use, by whom and from which session; never its value",
-    "\n\nExample: cast vault show stripe-test",
+    "\n\nExample: swarm vault show stripe-test",
   )
     .argument("<name>", "Name or sec-N")
     .option(...READ_TEAM_OPTION)
@@ -872,7 +872,7 @@ function registerManageVerbs(vault: Command, deps: PublishDeps): void {
   helpText(
     vault.command("rm").alias("remove"),
     "Delete a secret. Asks on a terminal; pass --yes otherwise. Its activity stays",
-    "\n\nExample: cast vault rm old-key --yes",
+    "\n\nExample: swarm vault rm old-key --yes",
   )
     .argument("<name>", "Name or sec-N")
     .option("--yes", "Delete without asking")
@@ -884,7 +884,7 @@ function registerManageVerbs(vault: Command, deps: PublishDeps): void {
   helpText(
     vault.command("restore"),
     `Put back a value that rotate replaced in the last ${KEEP_DAYS} days. With no version, list them`,
-    ": when each was replaced, by whom, its fingerprint. Restoring swaps, so the value it replaces can be put back the same way. Asks on a terminal; pass --yes otherwise\n\nExample: cast vault restore stripe-test\nExample: cast vault restore stripe-test 1 --yes",
+    ": when each was replaced, by whom, its fingerprint. Restoring swaps, so the value it replaces can be put back the same way. Asks on a terminal; pass --yes otherwise\n\nExample: swarm vault restore stripe-test\nExample: swarm vault restore stripe-test 1 --yes",
   )
     .argument("<name>", "Name or sec-N")
     .argument(
@@ -900,7 +900,7 @@ function registerManageVerbs(vault: Command, deps: PublishDeps): void {
   helpText(
     vault.command("ask-first"),
     "Turn Ask first on: an agent's read waits on a person's approval, once per session. Only a person turns it off, on the Vault page",
-    ", since this CLI's token is the one the gated agent holds\n\nExample: cast vault ask-first stripe-live on",
+    ", since this CLI's token is the one the gated agent holds\n\nExample: swarm vault ask-first stripe-live on",
   )
     .argument("<name>", "Name or sec-N")
     .argument(
@@ -921,7 +921,7 @@ function registerManageVerbs(vault: Command, deps: PublishDeps): void {
             `Only a person turns Ask first off: switch it off in ${name}'s panel on the Vault page`,
           );
         if (state !== "on")
-          fail(`Ask first takes on: cast vault ask-first ${name} on`);
+          fail(`Ask first takes on: swarm vault ask-first ${name} on`);
         const ref = await pinRef(deps, name, o);
         const res = await apiPost(deps, "/cli/vault/ask-first", {
           ref,
@@ -1011,15 +1011,15 @@ function runAction(deps: PublishDeps, vault: Command) {
   return async () => {
     const split = splitRunArgs(rawArgsOf(vault));
     if (!split || !split.command.length)
-      fail("Put the command after --: cast vault run stripe-test -- npm test");
+      fail("Put the command after --: swarm vault run stripe-test -- npm test");
     if (split.envFiles.includes(""))
       fail(
-        "--env-file takes a path: cast vault run --env-file .env -- npm test",
+        "--env-file takes a path: swarm vault run --env-file .env -- npm test",
       );
     const stray = split.names.find((n) => n.startsWith("-"));
     if (stray)
       fail(
-        `${stray} is not a cast vault run option (it takes --env-file and --why before --). To fill a var name of your own: cast vault run --env-file <(echo STRIPE_KEY=vault://stripe-test) -- npm test`,
+        `${stray} is not a swarm vault run option (it takes --env-file and --why before --). To fill a var name of your own: swarm vault run --env-file <(echo STRIPE_KEY=vault://stripe-test) -- npm test`,
       );
     const files = readEnvFiles(
       split.envFiles.map((p) => path.resolve(cwd(), p)),
@@ -1041,7 +1041,7 @@ function runAction(deps: PublishDeps, vault: Command) {
     }
     const { refs, project } = await refsFor(deps, {
       names: split.names,
-      example: "cast vault run stripe-test -- npm test",
+      example: "swarm vault run stripe-test -- npm test",
       referenced: split.envFiles.length ? referenced : undefined,
       files: true,
       listMetas,
@@ -1065,7 +1065,7 @@ function runAction(deps: PublishDeps, vault: Command) {
     if (m.skipped.length)
       console.error(
         fmt.muted(
-          `${m.skipped.join(", ")}: a saved sign-in has no env var; cast browser open uses it`,
+          `${m.skipped.join(", ")}: a saved sign-in has no env var; swarm browser open uses it`,
         ),
       );
     process.exit(
@@ -1078,7 +1078,7 @@ function envAction(deps: PublishDeps) {
   return async (names: string[], o: { why?: string }) => {
     const { refs, project } = await refsFor(deps, {
       names,
-      example: 'eval "$(cast vault env stripe-test)"',
+      example: 'eval "$(swarm vault env stripe-test)"',
       files: false,
       listMetas: metasOnce(deps),
     });
@@ -1090,7 +1090,7 @@ function envAction(deps: PublishDeps) {
     if (m.skipped.length)
       console.error(
         fmt.muted(
-          `left out ${m.skipped.join(", ")}: use cast vault run for files and sign-ins`,
+          `left out ${m.skipped.join(", ")}: use swarm vault run for files and sign-ins`,
         ),
       );
     const out = exportLines(m.env);
@@ -1128,8 +1128,8 @@ function requestAction(deps: PublishDeps) {
       const scope = await scopeNamer(deps, ready);
       const use =
         ready[0]!.kind === "signin"
-          ? "cast browser open loads it"
-          : `cast vault run ${name} -- <cmd>`;
+          ? "swarm browser open loads it"
+          : `swarm vault run ${name} -- <cmd>`;
       const message = `${name} already exists in ${ready.map((r) => `${scope(r)} (${r.short_id})`).join(" and ")}: ${use}`;
       return emit(
         o.json,
@@ -1162,7 +1162,7 @@ function requestAction(deps: PublishDeps) {
       else
         lines.push(
           "A person fills it from the card in this conversation or on the Vault page; a message arrives here when it is ready.",
-          `End your turn dormant naming it: cast state --status dormant "Waiting on ${res.short_id} (${res.name}) from the Vault"`,
+          `End your turn dormant naming it: swarm state --status dormant "Waiting on ${res.short_id} (${res.name}) from the Vault"`,
         );
       return lines.join("\n");
     });
@@ -1254,7 +1254,7 @@ function rmAction(deps: PublishDeps) {
       !(await confirmed(
         o,
         `Delete ${what} for everyone who uses it?`,
-        `Deleting ${what} cannot be undone. Re-run with --yes: cast vault rm ${meta.short_id} --yes`,
+        `Deleting ${what} cannot be undone. Re-run with --yes: swarm vault rm ${meta.short_id} --yes`,
       ))
     )
       return console.log("Kept");
@@ -1298,14 +1298,14 @@ function restoreAction(deps: PublishDeps) {
     const ver = pickVersion(versions, version);
     if (!ver)
       fail(
-        `${meta.name} has no version ${version}: cast vault restore ${meta.name} lists them`,
+        `${meta.name} has no version ${version}: swarm vault restore ${meta.name} lists them`,
       );
     const what = `the value replaced ${ago(ver.rotated_at)}${ver.fingerprint ? ` (${ver.fingerprint})` : ""}`;
     if (
       !(await confirmed(
         o,
         `Put back ${what} as ${meta.name} for everyone who uses it?`,
-        `Restoring changes ${meta.name} for everyone who uses it. Re-run with --yes: cast vault restore ${meta.name} ${version} --yes`,
+        `Restoring changes ${meta.name} for everyone who uses it. Re-run with --yes: swarm vault restore ${meta.name} ${version} --yes`,
       ))
     )
       return console.log("Kept");

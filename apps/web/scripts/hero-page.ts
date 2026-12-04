@@ -1,6 +1,6 @@
 // Builds public/hero/page.html: the published page the homepage hero shows in
 // its Publish chapter (app/(marketing)/heroFly/chapters/publish.tsx). It is the
-// real codecast.sh/a/<slug> chrome, brandArtifactHtml around a report an agent
+// real swarm.littlebird.ai/a/<slug> chrome, brandArtifactHtml around a report an agent
 // would write, generated here so the page's marked and highlight.js weight
 // never reaches the hero's bundle.
 //
@@ -158,7 +158,7 @@ const stub = `<script>(function(){
   addEventListener("submit",function(e){e.preventDefault();},true);
 })();</script>`;
 
-/** Nothing leaves the frame but a font request: no codecast.sh, no API, no beacon. */
+/** Nothing leaves the frame but a font request: no swarm.littlebird.ai, no API, no beacon. */
 const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src data:; form-action 'none'">`;
 
 /** Read-only: no identity link, no composers, no reply buttons. */

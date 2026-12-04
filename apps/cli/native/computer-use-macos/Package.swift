@@ -2,7 +2,7 @@
 
 import PackageDescription
 
-// The helper the `cast computer` CLI materializes and drives over a unix socket.
+// The helper the `swarm computer` CLI materializes and drives over a unix socket.
 // Structure and several test cases are adapted from stablyai/orca (MIT); the
 // protocol, lifetime, focus policy and safety rules are codecast's own.
 let package = Package(
@@ -16,7 +16,7 @@ let package = Package(
             targets: ["CodecastComputerUseCore"]
         ),
         .executable(
-            name: "codecast-computer",
+            name: "swarm-computer",
             targets: ["CodecastComputerUse"]
         )
     ],

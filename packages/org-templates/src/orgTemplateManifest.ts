@@ -764,7 +764,7 @@ export function templateLoaderPrompt(
   instance: string,
   routine: string,
 ): string {
-  return `Read the pinned instance receipt ${dir}/.codecast/org-templates/${instance}.json. Run this command before doing any work:\n\ncast org template instructions ${quoteTemplateArg(instance)} ${quoteTemplateArg(routine)} --dir ${quoteTemplateArg(dir)}\n\nUse only the verified instructions it returns. If verification fails, stop and report the error. The role's human charter, trust, grants and project scope still apply. This loader grants no spending, publishing, credentials or filesystem isolation.`;
+  return `Read the pinned instance receipt ${dir}/.swarm/org-templates/${instance}.json. Run this command before doing any work:\n\nswarm org template instructions ${quoteTemplateArg(instance)} ${quoteTemplateArg(routine)} --dir ${quoteTemplateArg(dir)}\n\nUse only the verified instructions it returns. If verification fails, stop and report the error. The role's human charter, trust, grants and project scope still apply. This loader grants no spending, publishing, credentials or filesystem isolation.`;
 }
 /**
  * A role's charter with the instance's loader under the person's words: an

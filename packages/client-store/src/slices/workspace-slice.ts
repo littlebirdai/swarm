@@ -49,8 +49,8 @@ const CRITICAL_UI_KEYS = [
   "workspace",
   "nav_sections",
 ] as const;
-const CRITICAL_PREFS_LS_KEY = "codecast-critical-ui";
-const DEVICE_WORKSPACE_KEY = "codecast-device-workspace";
+const CRITICAL_PREFS_LS_KEY = "swarm-critical-ui";
+const DEVICE_WORKSPACE_KEY = "swarm-device-workspace";
 
 export type TourRun = { id: string; step: number; replay: boolean };
 

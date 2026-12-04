@@ -1,4 +1,4 @@
-// The range argument `cast read <id> <range>` takes. Lines number a session's
+// The range argument `swarm read <id> <range>` takes. Lines number a session's
 // messages from 1; on a session too long to number from the start, a tail read
 // labels them from the end instead (-1 is the last message), so every label a
 // read prints can be passed back as a range.
@@ -24,7 +24,7 @@ export function parseReadRange(range: string, context?: number): ReadRange {
     }
     if (c)
       throw new Error(
-        "-c widens a single line (cast read <id> 15 -c 3); a range already says what it reads",
+        "-c widens a single line (swarm read <id> 15 -c 3); a range already says what it reads",
       );
     if (forward[3] !== undefined)
       return { kind: "forward", end: parseInt(forward[3], 10) };
@@ -55,12 +55,12 @@ export function parseReadRange(range: string, context?: number): ReadRange {
     to = Math.max(1, to - c);
   } else if (c) {
     throw new Error(
-      "-c widens a single line (cast read <id> -5 -c 3); a range already says what it reads",
+      "-c widens a single line (swarm read <id> -5 -c 3); a range already says what it reads",
     );
   }
   if (from > READ_BACK_MAX)
     throw new Error(
-      `a read from the end reaches back at most ${READ_BACK_MAX} messages; for older ones use line numbers (cast read <id> 1:20)`,
+      `a read from the end reaches back at most ${READ_BACK_MAX} messages; for older ones use line numbers (swarm read <id> 1:20)`,
     );
   return { kind: "back", from, to };
 }

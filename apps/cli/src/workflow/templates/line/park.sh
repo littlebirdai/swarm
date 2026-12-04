@@ -4,4 +4,4 @@
 kind=progress
 [ $readiness = needs_context ] && kind=blocker
 note="$(printf 'Parked at ground: readiness %s, goal %s. %s' $readiness $goal_ref $readiness_note)"
-cast task comment $task_id "$note" -t "$kind"
+swarm task comment $task_id "$note" -t "$kind"

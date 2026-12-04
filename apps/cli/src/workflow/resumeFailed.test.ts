@@ -1,9 +1,9 @@
 /**
  * A failed line run resumed at a station, its branch first put on the
- * default branch (cast workflow resume --onto-main): the shipped line's own
+ * default branch (swarm workflow resume --onto-main): the shipped line's own
  * rebase script runs on a real git checkout, with the project's check left to
  * the station the run resumes at, and a conflict resumes where the graph
- * routes the rebase's. `cast` is a stand-in that names the worktree and keeps
+ * routes the rebase's. `swarm` is a stand-in that names the worktree and keeps
  * the task comments.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -17,7 +17,7 @@ import { catchUp, findCheckpoint, resumeStation } from "./resumeFailed.js";
 import { checkpointPath, type RunCheckpoint } from "./runResume.js";
 
 const line = () =>
-  parseWorkflowFile(path.join(import.meta.dir, "templates/line.cast"));
+  parseWorkflowFile(path.join(import.meta.dir, "templates/line.swarm"));
 
 describe("a failed run resumed onto the default branch", () => {
   let tmp: string;
@@ -87,10 +87,10 @@ describe("a failed run resumed onto the default branch", () => {
     fs.mkdirSync(bin);
     comments = path.join(tmp, "comments.txt");
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/bash\nif [ "$1" = ws ]; then echo ${JSON.stringify(worktree)}; else printf '%s\\n' "$*" >> ${JSON.stringify(comments)}; fi\n`,
     );
-    fs.chmodSync(path.join(bin, "cast"), 0o755);
+    fs.chmodSync(path.join(bin, "swarm"), 0o755);
     restoreEnv = patchEnv({ PATH: `${bin}:${process.env.PATH ?? ""}` });
   });
   afterEach(() => {

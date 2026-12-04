@@ -56,15 +56,15 @@ const SSH_EXIT = () => path.join(dir, "ssh-exit");
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-ssh-ns-"));
   fake = installFakeNamespace(dir);
-  prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   writeHosts([box]);
   fake.set("devbox-list", JSON.stringify([FAKE_BOX]));
 });
 
 afterEach(() => {
-  if (prev === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prev;
+  if (prev === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prev;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

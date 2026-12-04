@@ -53,7 +53,7 @@ import {
   type MdmVendorId,
 } from "@swarm/convex/convex/lib/mdmVendors";
 
-const MDM_PKG_URL = "https://dl.codecast.sh/desktop/mdm/Codecast.pkg";
+const MDM_PKG_URL = "https://dl.swarm.littlebird.ai/desktop/mdm/Codecast.pkg";
 
 const RESTRICTIONS = MANAGED_POLICY.filter(
   (d) => d.team && d.kind === "restriction",

@@ -1,6 +1,6 @@
 // The verbs that change a pull request on GitHub share one shape: resolve the
 // caller and the pull request, pick a token, make one call, answer in GitHub's
-// words when it refuses. The web page and `cast pr` both call these.
+// words when it refuses. The web page and `swarm pr` both call these.
 import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import {
@@ -196,7 +196,7 @@ describe("pull request verbs", () => {
       expect(out.error).toMatch(
         /Branch protection holds codecast-sh\/codecast#12: required reviews or checks/,
       );
-      expect(out.error).toMatch(/ashot may bypass it: cast pr merge --admin/);
+      expect(out.error).toMatch(/ashot may bypass it: swarm pr merge --admin/);
       expect(calls.some((c) => c.name.includes("mergePullRequest"))).toBe(
         false,
       );

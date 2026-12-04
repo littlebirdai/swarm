@@ -10,7 +10,7 @@ describe("a ship's deploy step", () => {
   test("a step that writes its changes reports them with this machine", async () => {
     let seen = "";
     const r = await runDeployStep(async (env) => {
-      seen = env.CAST_PUSH_CHANGES_FILE!;
+      seen = env.SWARM_PUSH_CHANGES_FILE!;
       fs.writeFileSync(
         seen,
         JSON.stringify({
@@ -35,7 +35,7 @@ describe("a ship's deploy step", () => {
   test("when its diff read prod rides along with the lists", async () => {
     const r = await runDeployStep(async (env) => {
       fs.writeFileSync(
-        env.CAST_PUSH_CHANGES_FILE!,
+        env.SWARM_PUSH_CHANGES_FILE!,
         JSON.stringify({
           adds: [],
           drops: ["fn:x:y"],
@@ -54,7 +54,7 @@ describe("a ship's deploy step", () => {
     // Without the lists (the diff failed), a read time alone says nothing.
     const bare = await runDeployStep(async (env) => {
       fs.writeFileSync(
-        env.CAST_PUSH_CHANGES_FILE!,
+        env.SWARM_PUSH_CHANGES_FILE!,
         JSON.stringify({ read_at: 5 }),
       );
       return { code: 0, output: "" };
@@ -73,7 +73,7 @@ describe("a ship's deploy step", () => {
 
   test("garbage in the file reports nothing rather than failing the ship", async () => {
     const r = await runDeployStep(async (env) => {
-      fs.writeFileSync(env.CAST_PUSH_CHANGES_FILE!, "{not json");
+      fs.writeFileSync(env.SWARM_PUSH_CHANGES_FILE!, "{not json");
       return { code: 0, output: "" };
     });
     expect(r.changes).toEqual({});
@@ -82,7 +82,7 @@ describe("a ship's deploy step", () => {
   test("a diff that found nothing still says it ran", async () => {
     const r = await runDeployStep(async (env) => {
       fs.writeFileSync(
-        env.CAST_PUSH_CHANGES_FILE!,
+        env.SWARM_PUSH_CHANGES_FILE!,
         JSON.stringify({ adds: [], drops: [] }),
       );
       return { code: 0, output: "" };
@@ -99,7 +99,7 @@ describe("a ship's deploy step", () => {
 describe("a ship's deploy step whose diff failed", () => {
   test("still says where the push came from, and sends no lists", async () => {
     const r = await runDeployStep(async (env) => {
-      fs.writeFileSync(env.CAST_PUSH_CHANGES_FILE!, "{}");
+      fs.writeFileSync(env.SWARM_PUSH_CHANGES_FILE!, "{}");
       return { code: 0, output: "" };
     });
     expect(r.changes).toMatchObject({

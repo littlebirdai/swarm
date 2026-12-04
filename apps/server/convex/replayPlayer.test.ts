@@ -663,7 +663,7 @@ describe("the capability", () => {
       h(replayPlayerManifest)(
         ctx,
         new Request(
-          `https://convex.codecast.sh/cli/replays/player?cap=${encodeURIComponent(c)}`,
+          `https://convex.swarm.littlebird.ai/cli/replays/player?cap=${encodeURIComponent(c)}`,
         ),
       );
     const ok = await call(cap);
@@ -700,10 +700,13 @@ describe("the capability", () => {
     const admit = (cap: string) =>
       h(replayFrameAdmit)(
         ctx,
-        new Request("https://convex.codecast.sh/cli/replays/frame-admit", {
-          method: "POST",
-          body: JSON.stringify({ cap }),
-        }),
+        new Request(
+          "https://convex.swarm.littlebird.ai/cli/replays/frame-admit",
+          {
+            method: "POST",
+            body: JSON.stringify({ cap }),
+          },
+        ),
       );
     const key = (await replayCapKey())!;
     const { cap } = await mintReplayCap(key, {

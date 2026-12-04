@@ -40,25 +40,25 @@ describe("the shared account pool on two machines", () => {
     process.env.HOME = home;
     invalidateAccountsCache();
   };
-  const cfg = (home: string) => path.join(home, ".codecast");
+  const cfg = (home: string) => path.join(home, ".swarm");
 
   beforeEach(() => {
     for (const k of [
       "HOME",
       "PATH",
       "CC_ACCOUNTS_FORCE_FILE",
-      "CODECAST_DIR",
-      "CODECAST_CC_FLEET",
-      "CODECAST_REMOTE_DEVICE",
+      "SWARM_DIR",
+      "SWARM_CC_FLEET",
+      "SWARM_REMOTE_DEVICE",
     ])
       savedEnv[k] = process.env[k];
     holderHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-pool-holder-"));
     drawerHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-pool-drawer-"));
     process.env.PATH = path.join(holderHome, "empty-path");
     process.env.CC_ACCOUNTS_FORCE_FILE = "1";
-    delete process.env.CODECAST_DIR;
-    delete process.env.CODECAST_CC_FLEET;
-    process.env.CODECAST_REMOTE_DEVICE = "0";
+    delete process.env.SWARM_DIR;
+    delete process.env.SWARM_CC_FLEET;
+    process.env.SWARM_REMOTE_DEVICE = "0";
     for (const home of [holderHome, drawerHome])
       fs.mkdirSync(path.join(cfg(home), "cc-accounts"), { recursive: true });
     fs.writeFileSync(

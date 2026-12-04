@@ -67,8 +67,8 @@ describe("topInAppFrame", () => {
     const stack = [
       "Error: boom",
       "    at Object.fn (/app/node_modules/react-dom/index.js:10:5)",
-      "    at handleClick (https://codecast.sh/assets/index-a1B2c3D4e5.js:120:33)",
-      "    at main (https://codecast.sh/assets/main.js:1:1)",
+      "    at handleClick (https://swarm.littlebird.ai/assets/index-a1B2c3D4e5.js:120:33)",
+      "    at main (https://swarm.littlebird.ai/assets/main.js:1:1)",
     ].join("\n");
     expect(topInAppFrame(stack)).toBe("handleClick@/assets/index.js");
   });
@@ -181,19 +181,19 @@ describe("parseStackFrame", () => {
   });
 });
 
-// Real samples from codecast-web's own sdk source (2026-11-05): one Convex
+// Real samples from swarm-web's own sdk source (2026-11-05): one Convex
 // function's error, reported from different requests, browsers and builds.
 describe("sdkErrorFingerprint on errors a Convex function relayed to the client", () => {
   const V8_QUERY =
-    "    at An.queryResult (https://codecast.sh/assets/convex-Btvm0TSz.js:2:11855)\n    at ss.localQueryResult (https://codecast.sh/assets/convex-Btvm0TSz.js:2:43590)";
+    "    at An.queryResult (https://swarm.littlebird.ai/assets/convex-Btvm0TSz.js:2:11855)\n    at ss.localQueryResult (https://swarm.littlebird.ai/assets/convex-Btvm0TSz.js:2:43590)";
   const V8_QUERY_OTHER_BUILD =
-    "    at An.queryResult (https://codecast.sh/assets/convex-CuwZpkwa.js:2:11855)\n    at ss.localQueryResult (https://codecast.sh/assets/convex-CuwZpkwa.js:2:43590)";
+    "    at An.queryResult (https://swarm.littlebird.ai/assets/convex-CuwZpkwa.js:2:11855)\n    at ss.localQueryResult (https://swarm.littlebird.ai/assets/convex-CuwZpkwa.js:2:43590)";
   const V8_ACTION =
-    "    at ss.action (https://codecast.sh/assets/convex-Btvm0TSz.js:2:45796)\n    at async Zi (https://codecast.sh/assets/page-DPyQQBZP.js:1:30964)";
+    "    at ss.action (https://swarm.littlebird.ai/assets/convex-Btvm0TSz.js:2:45796)\n    at async Zi (https://swarm.littlebird.ai/assets/page-DPyQQBZP.js:1:30964)";
   const V8_MUTATION =
-    "    at ss.mutation (https://codecast.sh/assets/convex-CuwZpkwa.js:2:44682)\n    at async DT (https://codecast.sh/assets/index-BH0YyVvB.js:629:106745)";
+    "    at ss.mutation (https://swarm.littlebird.ai/assets/convex-CuwZpkwa.js:2:44682)\n    at async DT (https://swarm.littlebird.ai/assets/index-BH0YyVvB.js:629:106745)";
   const SAFARI_MUTATION =
-    "j@https://codecast.sh/assets/convex-CuwZpkwa.js:1:12665\nmutation@https://codecast.sh/assets/convex-CuwZpkwa.js:2:44682\n";
+    "j@https://swarm.littlebird.ai/assets/convex-CuwZpkwa.js:1:12665\nmutation@https://swarm.littlebird.ai/assets/convex-CuwZpkwa.js:2:44682\n";
   // A V8 stack starts with the message; Safari's does not.
   const v8 = (message: string, frames: string, name = "Error") => ({
     message,

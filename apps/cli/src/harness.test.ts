@@ -19,7 +19,7 @@ let restoreEnv: (() => void) | undefined;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "harness-ledger-"));
   restoreEnv = patchEnv({
-    CODECAST_HARNESS_LEDGER: path.join(dir, "changes.jsonl"),
+    SWARM_HARNESS_LEDGER: path.join(dir, "changes.jsonl"),
   });
 });
 

@@ -62,7 +62,7 @@ export interface CardReach {
   of: number;
   /** The findings (sg-N) the change reaches, as the author read them. Absent on older cards. */
   covers?: string[];
-  /** The problem's live findings when the card was built, recorded by `cast card build`, so a reader can tell a finding that arrived later from one the author read and left out. */
+  /** The problem's live findings when the card was built, recorded by `swarm card build`, so a reader can tell a finding that arrived later from one the author read and left out. */
   read?: string[];
 }
 

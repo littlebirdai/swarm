@@ -134,7 +134,7 @@ describe("createSessionFromStub target_device_id", () => {
     expect(createOpts(calls).target_device_id).toBe("laptop");
   });
 
-  // Non-picker entry points (cast spawn, triggers, forks, mobile) still create
+  // Non-picker entry points (swarm spawn, triggers, forks, mobile) still create
   // sessions with no stamp at all, and must keep falling through to the server
   // ladder — that fallback is what stops a session being left unowned.
   it("sends no target when there is no selection to carry", async () => {

@@ -80,7 +80,7 @@ import {
   isConvexId,
   retryPendingSend,
 } from "@swarm/client-store/inbox-store";
-import { CODECAST_BASE_URL, sharePath } from "@swarm/entities";
+import { SWARM_BASE_URL, sharePath } from "@swarm/entities";
 import { sessionIdentity } from "@swarm/client-models/session-identity";
 import {
   extractSessionImages,
@@ -476,7 +476,7 @@ function isImportNotice(content?: string | null): boolean {
   return !!content && content.trimStart().startsWith("[Codecast import]");
 }
 
-// Web's tag strip, plus a `cast decide` answer's trailer tag (web draws it
+// Web's tag strip, plus a `swarm decide` answer's trailer tag (web draws it
 // as a footer; the phone shows the answer alone).
 function stripSystemTags(content: string): string {
   return stripTagsShared(content).replace(DECISION_ANSWER_TAG_RE, "");
@@ -1883,13 +1883,13 @@ function TaskNotificationLine({
   );
 }
 
-// Mobile port of web's SessionMessageBlock: a cross-session `cast send` message
+// Mobile port of web's SessionMessageBlock: a cross-session `swarm send` message
 // is machine-delivered, not typed by the human, so it renders as a cyan-accented
 // card naming the sender instead of a user bubble full of raw XML.
 // `variant: 'agent'` is a subagent's report to the session that launched it
 // (<agent-message from="…">) — the same card in violet, and a sender that is an
 // agent name rather than a session short id, so it stays a badge.
-// What a `cast send --fyi` / `--done` asks back (web SESSION_INTENT_TAG).
+// What a `swarm send --fyi` / `--done` asks back (web SESSION_INTENT_TAG).
 const SESSION_INTENT_LABEL: Record<string, string> = {
   inform: "FYI",
   done: "Done",
@@ -2152,7 +2152,7 @@ function VaultReadyLine({
   );
 }
 
-// Mobile port of web's ScheduledTaskBlock: a `cast trigger` prompt injection.
+// Mobile port of web's ScheduledTaskBlock: a `swarm trigger` prompt injection.
 // (<scheduled-task> is the frozen pre-rename wire tag; old transcripts carry it.)
 function ScheduledTaskBlock({
   content: rawContent,
@@ -3493,7 +3493,7 @@ function InterruptStatusLine({
 
 // A session's public link, in the one /share grammar (packages/entities/src).
 const conversationShareLink = (token: string) =>
-  `${CODECAST_BASE_URL}${sharePath("conversation", token)}`;
+  `${SWARM_BASE_URL}${sharePath("conversation", token)}`;
 
 /** Calls a run shows when opened fade in, for this long after the tap (a cell mounting late still catches it). */
 const RUN_FADE_WINDOW_MS = 600;
@@ -3717,7 +3717,7 @@ function MessageBubble({
       icon: "link",
       onPress: () => {
         void copyToClipboard(
-          `https://codecast.sh/conversation/${conversationId}#msg-${message._id}`,
+          `https://swarm.littlebird.ai/conversation/${conversationId}#msg-${message._id}`,
         );
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         showToast?.("Link copied");
@@ -4287,7 +4287,7 @@ function MessageBubble({
                   const castCmd = !hostedAgent
                     ? parseCastCommand(tc as any)
                     : null;
-                  // A `cast say` is the agent talking: its words, not a command row.
+                  // A `swarm say` is the agent talking: its words, not a command row.
                   const said = sayTextOf(castCmd);
                   if (said) {
                     return (
@@ -5183,7 +5183,7 @@ export function SessionScreen({
   const internals = !hosted;
   const diffShown = !hosted;
   const approvals = useConversationApprovals(String(conversation?._id ?? id));
-  // A `cast decide` this session waits on docks above the composer, as on the web (SessionDecisionCard).
+  // A `swarm decide` this session waits on docks above the composer, as on the web (SessionDecisionCard).
   const pendingDecisions = usePendingDecisionItems(
     conversation?._id ? String(conversation._id) : null,
   );
@@ -5718,7 +5718,7 @@ export function SessionScreen({
     } else {
       const resumeId = conversation.short_id || conversation.session_id;
       if (!resumeId) return;
-      cmd = `cast resume ${resumeId}`;
+      cmd = `swarm resume ${resumeId}`;
     }
     void copyToClipboard(cmd);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -5767,7 +5767,7 @@ export function SessionScreen({
     const token = conversation.share_token ?? undefined;
     const link = token
       ? conversationShareLink(token)
-      : `${CODECAST_BASE_URL}/conversation/${convId}`;
+      : `${SWARM_BASE_URL}/conversation/${convId}`;
 
     const items: SheetItem[] = [];
     if (isOwner) {

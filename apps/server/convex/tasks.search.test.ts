@@ -1,4 +1,4 @@
-// `cast task ls -q`: a search reads bounded slices of one workspace (the title
+// `swarm task ls -q`: a search reads bounded slices of one workspace (the title
 // search index, a short id, the most recently touched rows), never the whole
 // open set, which ran out of the server's 64 MB on a large team.
 import { describe, expect, test } from "bun:test";

@@ -8,7 +8,7 @@ import type { ListGroup } from "../GenericListView";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/tasks",
+  url: "https://swarm.littlebird.ai/tasks",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

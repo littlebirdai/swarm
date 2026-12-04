@@ -29,7 +29,7 @@ describe("the company's objects", () => {
     expect(entityRoute("role", "or-4")).toBe("/org/or-4");
     expect(entityRoute("person", "samvit")).toBe("/org/@samvit");
     expect(buildEntityUrl("project", "pj-abc")).toBe(
-      "https://codecast.sh/projects/pj-abc",
+      "https://swarm.littlebird.ai/projects/pj-abc",
     );
   });
 
@@ -39,10 +39,12 @@ describe("the company's objects", () => {
       id: "in-2",
     });
     expect(parseEntityUrl("/org/OR-7")).toEqual({ type: "role", id: "or-7" });
-    expect(parseEntityUrl("https://codecast.sh/org/pj-mf3k2a")).toEqual({
-      type: "project",
-      id: "pj-mf3k2a",
-    });
+    expect(parseEntityUrl("https://swarm.littlebird.ai/org/pj-mf3k2a")).toEqual(
+      {
+        type: "project",
+        id: "pj-mf3k2a",
+      },
+    );
     expect(parseEntityUrl("/org/@samvit")).toEqual({
       type: "person",
       id: "samvit",

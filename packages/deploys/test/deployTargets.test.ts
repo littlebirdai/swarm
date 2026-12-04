@@ -224,14 +224,14 @@ describe("a release's order and steps (DP15)", () => {
         run: "./ota.sh $sha",
         policy: "release",
         after: "Backend",
-        ci: "cast line deploy ci",
+        ci: "swarm line deploy ci",
         finish: "echo $version",
       },
     ]);
     expect(backend.policy).toBe("release");
     expect(mobile).toMatchObject({
       after: ["backend"],
-      ci: "cast line deploy ci",
+      ci: "swarm line deploy ci",
       finish: "echo $version",
     });
   });

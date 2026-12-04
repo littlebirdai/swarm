@@ -120,15 +120,15 @@ export const repositoryHistoryTables = {
     // "Rewind to here" reads one conversation's changes after a moment (treeSnapshots.editedPaths).
     .index("by_conversation_timestamp", ["conversation_id", "timestamp"])
     .index("by_conversation_change_key", ["conversation_id", "change_key"])
-    // cast blame: resolve a git SHA to the session that committed it. Stored
+    // swarm blame: resolve a git SHA to the session that committed it. Stored
     // hashes are short (parsed from `[branch abc1234]` output), so lookups
     // range-scan [sha7, fullSha] and prefix-verify.
     .index("by_commit_hash", ["commit_hash"])
-    // cast blame fallback: sessions often commit via compound commands whose
+    // swarm blame fallback: sessions often commit via compound commands whose
     // output carries no `[branch hash]` line, so the row has a message but no
     // hash. Blame then matches commit rows by subject + timestamp proximity.
     .index("by_type_timestamp", ["change_type", "timestamp"])
-    // cast blame: attribute uncommitted lines to the newest edit of the file.
+    // swarm blame: attribute uncommitted lines to the newest edit of the file.
     .index("by_file_path", ["file_path"]),
 };
 

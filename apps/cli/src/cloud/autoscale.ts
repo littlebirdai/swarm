@@ -1,5 +1,5 @@
 /**
- * Autoscale's launch: `cast hosts create linux --like <template>` as a child,
+ * Autoscale's launch: `swarm hosts create linux --like <template>` as a child,
  * its lines streamed to the placement log, under one laptop-wide lock so two
  * placements never launch at once. The second placement waits for the lock,
  * then chooses again, and by then the new host is awake with room.

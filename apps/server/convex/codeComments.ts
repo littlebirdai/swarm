@@ -1238,7 +1238,7 @@ export const update = mutation({
       throw new Error("Forbidden: only the author may edit a comment");
     }
     // An edited note has not been sent: clearing sent_at puts it back in the
-    // batch so `cast review send` delivers the words the author now means.
+    // batch so `swarm review send` delivers the words the author now means.
     await ctx.db.patch(args.comment_id, {
       content: args.content,
       updated_at: Date.now(),

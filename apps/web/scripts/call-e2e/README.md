@@ -40,7 +40,7 @@ Join a real huddle as yourself: the room is the huddle's room key (`session:<con
 Check a snapshot's alignment: publish a share into a recorded huddle, then snap a moment and decode it.
 
 ```bash
-cast call snap cl-42@1:30 --screen          # prints the PNG path
+swarm call snap cl-42@1:30 --screen          # prints the PNG path
 node decode.mjs <that png> --expect 2026-10-02T21:04:30Z
 # screen  frame 900  captured 2026-10-02T21:04:30.012Z ...  delta +12 ms
 ```

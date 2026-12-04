@@ -68,7 +68,7 @@ export interface StartOptions {
   quiet?: boolean;
   /** Launch Chrome with fake camera/mic devices (test pattern + tone). */
   fakeMedia?: boolean;
-  /** Run the browser on a remote host (see `cast browser hosts`). */
+  /** Run the browser on a remote host (see `swarm browser hosts`). */
   remote?: string | boolean;
 }
 
@@ -108,7 +108,7 @@ function reportSeparation(
     if (!kept)
       console.log(
         fmt.muted(
-          "  Chrome signs it in from your account on launch; if a Google page still lands on sign-in, run `cast browser login` yourself",
+          "  Chrome signs it in from your account on launch; if a Google page still lands on sign-in, run `swarm browser login` yourself",
         ),
       );
   }
@@ -148,13 +148,13 @@ export async function startLocalBrowser(
         );
         console.log(
           fmt.muted(
-            "  `cast browser stop` first if you want a different profile",
+            "  `swarm browser stop` first if you want a different profile",
           ),
         );
       }
       if (o.fakeMedia && !existing!.fakeMedia) {
         console.log(
-          `${WARN} it was launched WITHOUT fake media devices. \`cast browser grant camera microphone\` covers ` +
+          `${WARN} it was launched WITHOUT fake media devices. \`swarm browser grant camera microphone\` covers ` +
             `permission prompts without a restart; fake DEVICES need \`stop --all && start --fake-media\` ` +
             fmt.muted("(closes every session's tabs — coordinate first)"),
         );
@@ -167,7 +167,7 @@ export async function startLocalBrowser(
     if (!authorizesTeardown(live)) {
       die(
         `a managed browser (pid ${existing!.pid}) exists but CDP is not answering`,
-        "it is likely overloaded, not dead — retry shortly, or `cast browser stop` to replace it deliberately",
+        "it is likely overloaded, not dead — retry shortly, or `swarm browser stop` to replace it deliberately",
       );
     }
 
@@ -181,7 +181,7 @@ export async function startLocalBrowser(
         console.log(`${OK} fresh profile (logged out of everything)`);
     } else if (hostHasNoHumanChrome()) {
       // A host has no human's Chrome to copy: its profile is its own from the
-      // first launch, and logins arrive through `cast browser sync`.
+      // first launch, and logins arrive through `swarm browser sync`.
       fs.mkdirSync(userDataDir, { recursive: true, mode: 0o700 });
     } else {
       const profiles = listRealProfiles(o.channel);
@@ -210,7 +210,7 @@ export async function startLocalBrowser(
         if (!res.cookiesFound) {
           console.log(
             `${WARN} no cookie store was copied — the browser will start logged out.\n` +
-              `  ${fmt.muted("Chrome may have been mid-write; try `cast browser start --resync` with Chrome closed.")}`,
+              `  ${fmt.muted("Chrome may have been mid-write; try `swarm browser start --resync` with Chrome closed.")}`,
           );
         }
       } else if (!o.quiet) {
@@ -302,11 +302,11 @@ export async function startLocalBrowser(
             "  This is a COPY of your profile. The agent's browsing never touches your real Chrome,\n",
           ) +
             fmt.muted(
-              "  and the copy holds live session cookies — `cast browser stop --wipe` removes it.",
+              "  and the copy holds live session cookies — `swarm browser stop --wipe` removes it.",
             ),
         );
       }
-      console.log(fmt.muted("  next: cast browser open <url>"));
+      console.log(fmt.muted("  next: swarm browser open <url>"));
     }
     return state;
   } finally {
@@ -359,7 +359,7 @@ export async function resolveRemote(
   if (!picked) {
     die(
       "no remote hosts are registered",
-      "add one with `cast browser hosts add` — a Linux box costs about a dollar a month idle",
+      "add one with `swarm browser hosts add` — a Linux box costs about a dollar a month idle",
     );
   }
   const refusal = displayRefusal(picked);
@@ -385,13 +385,13 @@ export async function startRemoteManagedBrowser(
     const existingRemote = readState();
     const remoteLive = await probeLiveness(existingRemote, 8000);
     if (isReachable(remoteLive)) {
-      die("a browser is already running", "`cast browser stop` first");
+      die("a browser is already running", "`swarm browser stop` first");
     }
     // Same rule as the local path: a browser that did not answer is not gone.
     if (!authorizesTeardown(remoteLive)) {
       die(
         `a managed browser (pid ${existingRemote!.pid}) exists but CDP is not answering`,
-        "it is likely overloaded, not dead — retry shortly, or `cast browser stop` to replace it deliberately",
+        "it is likely overloaded, not dead — retry shortly, or `swarm browser stop` to replace it deliberately",
       );
     }
     const resolved = await resolveRemote(o.remote!);

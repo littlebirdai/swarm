@@ -111,7 +111,7 @@ describe("every machine's checkouts of a repository", () => {
         _id: id,
         device_id: "mini",
         device_label: "Second Mac",
-        path: `/Users/ashot/src/union-mobile/.codecast/worktrees/${id}`,
+        path: `/Users/ashot/src/union-mobile/.swarm/worktrees/${id}`,
         behind: 700,
         uncommitted: {
           total,
@@ -285,7 +285,7 @@ describe("every machine's checkouts of a repository", () => {
     });
     const done = row({
       _id: "done",
-      path: "/Users/ashot/src/union-mobile/.codecast/worktrees/w1",
+      path: "/Users/ashot/src/union-mobile/.swarm/worktrees/w1",
       uncommitted: {
         total: 2,
         sessions: [

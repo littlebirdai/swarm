@@ -579,7 +579,7 @@ test("account deletion and user merge clear task claim holders and preserve toke
   expect(afterMerge).not.toHaveProperty("request_holder");
 });
 
-test("spawnForTask allows the spawned session to run cast task start idempotently", async () => {
+test("spawnForTask allows the spawned session to run swarm task start idempotently", async () => {
   const f = await setup("spawn-then-start");
   const spawned: any = await f.t.mutation(api.taskSpawn.spawnForTask, {
     api_token: f.tokA,

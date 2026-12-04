@@ -32,9 +32,9 @@ describe("whether a cloud host may drive the laptop's apps", () => {
   test("off by default: no grant is refused, with the card that asks the person", () => {
     const why = remoteRefusal(host(), req(), "mbp", NOW)!;
     expect(why).toContain("mbp has not let this host drive its apps");
-    expect(why).toContain("cast decide");
+    expect(why).toContain("swarm decide");
     expect(why).toContain(
-      "--run 'cast computer remote grant --host i-1' --on laptop",
+      "--run 'swarm computer remote grant --host i-1' --on laptop",
     );
   });
 

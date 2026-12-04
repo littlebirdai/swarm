@@ -2,7 +2,7 @@
 // the /fs/* disk-browse routes on a fixed port with a fixed token, no daemon
 // required. Pair with the browser dev
 // override (lib/terminal/endpoint.ts):
-//   localStorage.CAST_TERM_ENDPOINT = "<port>:<token>"
+//   localStorage.SWARM_TERM_ENDPOINT = "<port>:<token>"
 // Usage: bun apps/cli/scripts/vault-dev-server.ts [port] [token]
 import http from "node:http";
 import os from "node:os";
@@ -20,7 +20,7 @@ const token = process.argv[3] ?? "vault-dev-token";
 const opts: VaultServerOptions = {
   token,
   log: (msg) => console.log(`[vault-dev] ${msg}`),
-  configDir: path.join(os.homedir(), ".codecast"),
+  configDir: path.join(os.homedir(), ".swarm"),
 };
 
 const server = http.createServer((req, res) => {
@@ -32,6 +32,6 @@ attachVaultServer(server, opts);
 server.listen(port, "127.0.0.1", () => {
   console.log(`[vault-dev] listening on 127.0.0.1:${port} (token: ${token})`);
   console.log(
-    `[vault-dev] browser override: localStorage.CAST_TERM_ENDPOINT = "${port}:${token}"`,
+    `[vault-dev] browser override: localStorage.SWARM_TERM_ENDPOINT = "${port}:${token}"`,
   );
 });

@@ -14,7 +14,7 @@
  * Credentials:
  *   - SCALEWAY_API_TOKEN
  *   - SCALEWAY_PROJECT_ID
- *   - per-host SSH keypair at ~/.codecast/scaleway/<host-id>/id_ed25519
+ *   - per-host SSH keypair at ~/.swarm/scaleway/<host-id>/id_ed25519
  */
 
 import * as fs from "node:fs";
@@ -182,7 +182,7 @@ async function provisionHost(opts?: {
     "POST",
     `/apple-silicon/v1alpha1/zones/${zone}/servers`,
     {
-      name: `codecast-${Date.now()}`,
+      name: `swarm-${Date.now()}`,
       type: commercialType,
       project_id: requireProject(),
     },
@@ -489,7 +489,7 @@ export const MacMiniBackend: SandboxBackend = {
   },
 
   async list(repoRoot): Promise<Workspace[]> {
-    const dir = path.join(repoRoot, ".codecast/workspaces");
+    const dir = path.join(repoRoot, ".swarm/workspaces");
     if (!fs.existsSync(dir)) return [];
     const out: Workspace[] = [];
     for (const entry of fs.readdirSync(dir)) {

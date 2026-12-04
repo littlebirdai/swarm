@@ -16,7 +16,7 @@ import { headlessAgentOfCommand } from "./sessionProcessMatcher.js";
 
 /** The conversation a headless run inherited, from its `ps eww -o command=`
  *  line (the command, then the process's environment). A session's Bash passes
- *  CODECAST_CONVERSATION_ID to everything it starts, and the variable survives
+ *  SWARM_CONVERSATION_ID to everything it starts, and the variable survives
  *  `nohup … &`, where the run's parent process becomes init and the ancestor
  *  walk finds nobody. Only a headless run is read: an interactive session the
  *  daemon launched carries its OWN conversation in that variable. The last
@@ -28,7 +28,7 @@ export function inheritedConversationOfHeadless(
   if (!headlessAgentOfCommand(commandWithEnv)) return null;
   const matches = [
     ...commandWithEnv.matchAll(
-      /(?:^|\s)CODECAST_CONVERSATION_ID=([A-Za-z0-9]+)(?=\s|$)/g,
+      /(?:^|\s)SWARM_CONVERSATION_ID=([A-Za-z0-9]+)(?=\s|$)/g,
     ),
   ];
   return matches.length ? matches[matches.length - 1][1] : null;

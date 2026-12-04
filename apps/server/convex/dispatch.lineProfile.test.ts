@@ -94,7 +94,7 @@ describe("editLineProfile", () => {
     expect(all).toHaveLength(1);
   });
 
-  test("refuses a row no current cast has published (no machine to send to)", async () => {
+  test("refuses a row no current swarm has published (no machine to send to)", async () => {
     const { ana, project, dispatch } = await seed({ root: "/src/codecast" });
     await expect(
       dispatch(String(ana), ["req-1", String(project), EDITS]),

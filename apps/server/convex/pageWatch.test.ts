@@ -220,7 +220,7 @@ describe("watching a page's state", () => {
     const { t, stranger } = await setup();
     const read: any = await t.query(internal.pageState.accountRead, {
       user: stranger,
-      target: `https://codecast.sh/a/${SLUG}`,
+      target: `https://swarm.littlebird.ai/a/${SLUG}`,
     });
     expect(read.collections.find((c: any) => c.id === "secret")).toMatchObject({
       can_read: false,

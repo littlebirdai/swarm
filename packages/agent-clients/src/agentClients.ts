@@ -72,7 +72,7 @@ export type AgentExecutionTransport =
   | "hosted";
 
 /**
- * How a client runs non-interactively — the `cast exec` / `claude -p` analog.
+ * How a client runs non-interactively — the `swarm exec` / `claude -p` analog.
  * Data only; the CLI's `buildPrintArgs` maps unified flags onto these tokens.
  */
 export interface AgentPrintMode {
@@ -521,7 +521,7 @@ export interface AgentClientDescriptor extends AgentClientCommon {
   typedComposerInput?: { newlineKey: string; idleOnly?: boolean };
   /**
    * How this client runs non-interactively (print / exec / run). Required: a
-   * new client must say how `cast exec` invokes it. `flag` is `-p` on the main
+   * new client must say how `swarm exec` invokes it. `flag` is `-p` on the main
    * binary; `subcommand` is `codex exec` / `opencode run`. `promptAsValue` is
    * for flags that take the prompt as their own argument (`grok -p "…"`,
    * `gemini -p "…"`) rather than a positional after the flag.

@@ -35,7 +35,7 @@ export function commentReaches<T>(
 
 /**
  * The execution hints a task update takes (TG8, TG9): `model` and `effort`
- * ("" clears either) and `ephemeral` (false is `cast task keep`). One set of
+ * ("" clears either) and `ephemeral` (false is `swarm task keep`). One set of
  * validators for the CLI's update and the web's, so the two cannot drift.
  */
 export const executionHintArgs = {

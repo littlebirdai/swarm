@@ -29,7 +29,7 @@ beforeAll(async () => {
   // SecurityError on one, and the store reaches for it at import time.
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {
     pretendToBeVisual: true,
-    url: "https://local.codecast.sh/",
+    url: "https://local.swarm.littlebird.ai/",
   });
   const g = globalThis as any;
   for (const k of [

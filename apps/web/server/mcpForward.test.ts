@@ -8,7 +8,7 @@ import { mcpForwardHeaders } from "./mcpForward";
 
 test("forwarding drops inbound copies of the caller headers and signs Cloudflare's address", async () => {
   const inbound = new Headers({
-    host: "codecast.sh",
+    host: "swarm.littlebird.ai",
     authorization: "Bearer t",
     "cf-connecting-ip": "203.0.113.9",
     [MCP_CALLER_IP_HEADER]: "6.6.6.6",

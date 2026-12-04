@@ -79,7 +79,7 @@ async function main() {
   const domain = process.env.RAILWAY_PUBLIC_DOMAIN;
   const origin =
     process.env.CARRY_ASSETS_ORIGIN ||
-    (domain ? `https://${domain}` : "https://codecast.sh");
+    (domain ? `https://${domain}` : "https://swarm.littlebird.ai");
   if (!process.env.RAILWAY_ENVIRONMENT && !process.env.CARRY_ASSETS_ORIGIN) {
     console.log(
       "carry-assets: not a deploy build (RAILWAY_ENVIRONMENT unset), skipping",

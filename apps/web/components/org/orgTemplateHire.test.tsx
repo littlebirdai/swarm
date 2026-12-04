@@ -21,7 +21,7 @@ describe("org template command handoff", () => {
     expect(result.error).toBeUndefined();
     expect(result.command).toContain("cd -- '/src/product'");
     expect(result.command).toContain(
-      "cast org template inspect '/src/templates/growth'",
+      "swarm org template inspect '/src/templates/growth'",
     );
     expect(result.command).toContain(
       "--project 'project-1' --instance 'product-growth' --team 'team-1'",
@@ -106,7 +106,7 @@ describe("org template command handoff", () => {
       const shell = Bun.spawnSync([
         "bash",
         "-c",
-        `cast() { printf '%s\\0' "$@"; }; ${result.command}`,
+        `swarm() { printf '%s\\0' "$@"; }; ${result.command}`,
       ]);
       expect(shell.exitCode).toBe(0);
       expect(shell.stdout.toString().split("\0").slice(0, -1)).toEqual([

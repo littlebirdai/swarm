@@ -17,7 +17,7 @@ config.watchFolders = [workspaceRoot];
 const defaultBlockList = config.resolver.blockList;
 const excludedRoots = [
   ".claude/worktrees",
-  ".codecast/worktrees",
+  ".swarm/worktrees",
   ".conductor",
   "dist-perf",
 ];

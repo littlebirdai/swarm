@@ -10,7 +10,7 @@ import {
 } from "./lifecycle.js";
 import { readState } from "./contract.js";
 
-// `cast ws acquire --start-point <ref> --branch <b> [--alt-branch <b2>]`: how a
+// `swarm ws acquire --start-point <ref> --branch <b> [--alt-branch <b2>]`: how a
 // cloud worktree is created at the laptop's seed (ct-49433). Real git, because
 // the properties (git's atomic branch creation decides the name, argv-only
 // calls, the seed ref and branch are dropped on release) are git's.
@@ -50,8 +50,8 @@ beforeEach(() => {
   repoRoot = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "ws-seed-")),
   );
-  savedDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(repoRoot, "host-state");
+  savedDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(repoRoot, "host-state");
   git(repoRoot, "init", "-q", "-b", "main");
   git(repoRoot, "config", "user.email", "t@t.t");
   git(repoRoot, "config", "user.name", "t");
@@ -102,8 +102,8 @@ afterEach(() => {
     });
   } catch {}
   fs.rmSync(repoRoot, { recursive: true, force: true });
-  if (savedDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = savedDir;
+  if (savedDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = savedDir;
 });
 
 describe("acquire --start-point", () => {
@@ -190,7 +190,7 @@ describe("acquire --start-point", () => {
     ).rejects.toThrow(
       /git worktree add -b feat\/x: fatal: a branch named 'feat\/x' already exists/,
     );
-    expect(fs.existsSync(path.join(repoRoot, ".codecast/worktrees/w2"))).toBe(
+    expect(fs.existsSync(path.join(repoRoot, ".swarm/worktrees/w2"))).toBe(
       false,
     );
     // A second collision (the alternate exists too) is an error as well.
@@ -219,12 +219,12 @@ describe("acquire --start-point", () => {
   });
 
   test("a failing setup after the alternate branch won leaves a record naming the ALTERNATE; release drops it and leaves the primary alone", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       '[setup]\ninstall = ["exit 7"]\n',
     );
-    git(repoRoot, "add", ".codecast/workspace.toml");
+    git(repoRoot, "add", ".swarm/workspace.toml");
     git(repoRoot, "commit", "-qm", "manifest");
     const primaryTip = git(repoRoot, "rev-parse", "HEAD");
     git(repoRoot, "branch", "feat/x");
@@ -250,9 +250,9 @@ describe("acquire --start-point", () => {
   });
 
   test("a failing setup on a seeded acquire never leaves the branch at the snapshot commit; release removes the branch and the ref", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(repoRoot, ".swarm"), { recursive: true });
     fs.writeFileSync(
-      path.join(repoRoot, ".codecast/workspace.toml"),
+      path.join(repoRoot, ".swarm/workspace.toml"),
       '[setup]\ninstall = ["false"]\n',
     );
     await expect(
@@ -300,7 +300,7 @@ describe("acquire --start-point", () => {
   });
 
   test("an existing worktree directory with a start point is an error; a start point needs a branch; an alternate needs a start point", async () => {
-    fs.mkdirSync(path.join(repoRoot, ".codecast/worktrees/w1"), {
+    fs.mkdirSync(path.join(repoRoot, ".swarm/worktrees/w1"), {
       recursive: true,
     });
     await expect(
@@ -358,11 +358,11 @@ describe("acquire --start-point", () => {
     expect(git(healed.path, "rev-parse", "--abbrev-ref", "HEAD")).toBe(
       "feat/x",
     );
-    // heal re-runs setup, whose log lands under .codecast/; the laptop's work is back as untracked.
+    // heal re-runs setup, whose log lands under .swarm/; the laptop's work is back as untracked.
     expect(
       git(healed.path, "status", "--porcelain")
         .split("\n")
-        .filter((l) => !l.includes(".codecast/")),
+        .filter((l) => !l.includes(".swarm/")),
     ).toEqual(["?? wip.txt"]);
     expect(fs.readFileSync(path.join(healed.path, "wip.txt"), "utf8")).toBe(
       "laptop work in progress\n",
@@ -378,7 +378,7 @@ describe("acquire --start-point", () => {
     expect(
       git(again.path, "status", "--porcelain")
         .split("\n")
-        .filter((l) => l && !l.includes(".codecast/")),
+        .filter((l) => l && !l.includes(".swarm/")),
     ).toEqual([]);
   });
 
@@ -472,7 +472,7 @@ describe("acquire --start-point at a remote-tracking ref", () => {
     for (const n of names)
       expect(
         git(
-          path.join(repoRoot, ".codecast/worktrees", n),
+          path.join(repoRoot, ".swarm/worktrees", n),
           "rev-parse",
           "--abbrev-ref",
           "HEAD",

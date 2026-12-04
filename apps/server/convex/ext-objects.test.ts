@@ -221,7 +221,7 @@ describe("mod objects stored as extension rows", () => {
       }),
     ).toEqual({
       error:
-        'No extension in this workspace has a grant for "bug" objects (cast obj grant bug)',
+        'No extension in this workspace has a grant for "bug" objects (swarm obj grant bug)',
     });
     await asUser(t, admin).mutation(api.extRows.webGrantKind, {
       workspace: ws,

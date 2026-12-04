@@ -417,7 +417,7 @@ function DeviceAccountsSection({ device }: { device: DeviceAccounts }) {
       {!online && (
         <p className="px-4 py-2.5 text-meta leading-relaxed text-sol-text-dim sm:px-5">
           The daemon on this machine isn't reporting right now (
-          <CopyableCommand cmd="cast restart" /> brings it back). Account
+          <CopyableCommand cmd="swarm restart" /> brings it back). Account
           switching needs it; the auto-switch setting below still saves.
         </p>
       )}
@@ -680,11 +680,11 @@ export default function ClaudeAccountsSettings() {
           <p className="mt-1 text-xs text-sol-text-muted leading-relaxed">
             Account profiles are reported by the codecast daemon on each
             machine. Make sure the daemon is running and up to date (
-            <CopyableCommand cmd="cast restart" />
+            <CopyableCommand cmd="swarm restart" />
             ), then save your current login:
           </p>
           <div className="mt-2">
-            <CopyableCommand cmd="cast accounts save <name>" />
+            <CopyableCommand cmd="swarm accounts save <name>" />
           </div>
         </SettingsSection>
       )}
@@ -708,11 +708,11 @@ export default function ClaudeAccountsSettings() {
             That's it — the daemon saves the new login as a profile
             automatically and it appears here within ~30 seconds. To pick the
             profile name yourself, run{" "}
-            <CopyableCommand cmd="cast accounts save <name>" /> instead.
+            <CopyableCommand cmd="swarm accounts save <name>" /> instead.
           </li>
           <li>
             Switch between saved accounts from here, the inbox banner, or{" "}
-            <CopyableCommand cmd="cast accounts use <name>" /> any time.
+            <CopyableCommand cmd="swarm accounts use <name>" /> any time.
           </li>
         </ol>
         <p className="mt-2 text-meta text-sol-text-dim">

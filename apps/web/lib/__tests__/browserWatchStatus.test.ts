@@ -80,7 +80,7 @@ describe("watchUnreachableStatus", () => {
     const s = watchUnreachableStatus({ foreign: false, machineName: null });
     expect(s).toMatchObject({ canRetry: true });
     expect((s as { message: string }).message).toContain(
-      "cast running on this machine",
+      "swarm running on this machine",
     );
   });
 });

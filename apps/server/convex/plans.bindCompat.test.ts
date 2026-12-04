@@ -7,7 +7,7 @@ import { bindSession } from "./plans";
 // (http.ts), so the argument names in this validator ARE the CLI's wire format.
 // Released CLIs send `session_id`; the function was written expecting
 // `conversation_id`. The mismatch surfaced as a validator rejection on
-// `cast task start` for any plan-bound task, on every CLI already in the wild.
+// `swarm task start` for any plan-bound task, on every CLI already in the wild.
 //
 // These tests pin both spellings. Deleting either one breaks a live client, so a
 // failure here means someone has narrowed the wire format under a deployed CLI.
@@ -137,7 +137,7 @@ describe("plans.bindSession accepts both wire spellings", () => {
 
   test("rebinding to a new plan re-points active_plan_id (last bind wins)", async () => {
     // Regression: a guard added 2026-03 only set active_plan_id when the
-    // conversation had none, so `cast plan bind` on a session already bound to
+    // conversation had none, so `swarm plan bind` on a session already bound to
     // an old plan updated plan_ids but left the header pointing at the old
     // (often finished) plan forever; nothing else could ever flip it.
     const t = await tables();

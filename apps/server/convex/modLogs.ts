@@ -6,7 +6,7 @@ import type { Id } from "./_generated/dataModel";
 
 /**
  * What running mods say (console lines, thrown errors, refused calls), written
- * by the web host and read back by `cast mod logs` (mods.cliLogs). Its own
+ * by the web host and read back by `swarm mod logs` (mods.cliLogs). Its own
  * module: a log line is not a write to the mods collection the store syncs.
  */
 

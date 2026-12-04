@@ -1,4 +1,4 @@
-// `cast flow run change --task ct-N --branch <b>` from inside a session (ct-85594):
+// `swarm flow run change --task ct-N --branch <b>` from inside a session (ct-85594):
 // the session that started the run is its subject, so a failed stage reaches it
 // instead of failing with "This run's change came from no session". From a plain
 // shell, the session that owns the task is.

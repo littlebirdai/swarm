@@ -1,6 +1,6 @@
 // One `ps` snapshot of the whole process table, plus the pure tree walks built
 // on it: descendants of a pid, and the "stale tmux server generation" detector
-// that `cast doctor` runs.
+// that `swarm doctor` runs.
 //
 // Why stale generations matter: when the default tmux socket file is replaced
 // (the server wedged and a client unlinked it, /tmp was swept, a crashed
@@ -494,7 +494,7 @@ export function isClaudeCommand(command: string): boolean {
 
 /** Program names that can be argv0 of a daemon. Anything else naming `_daemon`
  *  or a daemon file is talking ABOUT the daemon, not running it. */
-const DAEMON_ARGV0_RE = /^(codecast|cast|bun|node|deno)(\.exe)?$/;
+const DAEMON_ARGV0_RE = /^(swarm|codecast|cast|bun|node|deno)(\.exe)?$/;
 
 /**
  * Is this command line a codecast daemon? Matches all three install shapes:
@@ -505,12 +505,12 @@ const DAEMON_ARGV0_RE = /^(codecast|cast|bun|node|deno)(\.exe)?$/;
  * split brain sweep KILLS what this matches. The program has to be one of ours
  * or an interpreter, which rejects `nginx: master ... -g daemon off;`. And the
  * daemon token has to sit in the first argument position, which rejects every
- * cast command that merely mentions it: `cast send jx7c6zk restart the _daemon
- * now` and `cast blame apps/cli/src/daemon.ts` are ordinary commands, and
+ * swarm command that merely mentions it: `swarm send jx7c6zk restart the _daemon
+ * now` and `swarm blame apps/cli/src/daemon.ts` are ordinary commands, and
  * ps flattens quoting so a message body is just more argv tokens.
  *
- * It also deliberately misses `codecast _watchdog` and the worker shape
- * `codecast _worker <kind>`: those are meant to live.
+ * It also deliberately misses `swarm _watchdog` and the worker shape
+ * `swarm _worker <kind>`: those are meant to live.
  */
 export function isDaemonCommand(command: string): boolean {
   const argv = command
@@ -547,7 +547,7 @@ export function findOtherDaemonRows(
 }
 
 /** This user's other daemons: on a shared box every person runs one, and
- *  `cast stop` stops only its own. A row without a uid column is kept. */
+ *  `swarm stop` stops only its own. A row without a uid column is kept. */
 export function ownDaemonPids(
   procs: ProcRow[],
   selfPid = process.pid,

@@ -131,7 +131,7 @@ export function CastCommandBlock({
   cast: ParsedCastCommand;
   output: string;
   isError?: boolean;
-  /** A screenshot the command produced (`cast browser shot`), drawn under the row. */
+  /** A screenshot the command produced (`swarm browser shot`), drawn under the row. */
   image?: React.ReactNode;
 }) {
   const Theme = useTheme();
@@ -168,7 +168,7 @@ export function CastCommandBlock({
     <RNText style={[styles.small, { color: Theme.red }]}>failed</RNText>
   ) : null;
 
-  // `cast flow run|show|validate`: the run it started, live, or the flow itself (flows.md FL6), one the session
+  // `swarm flow run|show|validate`: the run it started, live, or the flow itself (flows.md FL6), one the session
   // wrote on stdin included. A dry run started nothing: it draws the flow over what it would run on.
   if (cat === "flow") {
     const target = flowCommandTarget(subcommand, args, output, !!isError);
@@ -225,7 +225,7 @@ export function CastCommandBlock({
     );
   }
 
-  // `cast send <session> "…"`: the outgoing twin of a received session message.
+  // `swarm send <session> "…"`: the outgoing twin of a received session message.
   if (cat === "send" && SESSION_ID_RE.test(subcommand)) {
     const sent = extractSendBody(args);
     const accent = Theme.blue;
@@ -277,7 +277,7 @@ export function CastCommandBlock({
     );
   }
 
-  // `cast chat reply|send "…"`: the agent's side of a team chat thread.
+  // `swarm chat reply|send "…"`: the agent's side of a team chat thread.
   const chat = cat === "chat" ? extractChatSendArgs(subcommand, args) : null;
   if (chat) {
     const accent = Theme.blue;
@@ -321,7 +321,7 @@ export function CastCommandBlock({
     );
   }
 
-  // `cast decide "…"`: the question put to the person, its options, and the
+  // `swarm decide "…"`: the question put to the person, its options, and the
   // decision itself as a pill that opens it (where it is answered).
   const decide = cat === "decide" ? extractDecideArgs(subcommand, args) : null;
   if (decide && decide.verb !== "ls") {
@@ -398,7 +398,7 @@ export function CastCommandBlock({
     );
   }
 
-  // `cast state …`: the status chip and the state's first line; the pinned
+  // `swarm state …`: the status chip and the state's first line; the pinned
   // panel already shows the whole text.
   let summary: React.ReactNode = null;
   if (cat === "state") {

@@ -1,4 +1,4 @@
-// `cast chat read --json`: one row shape whichever route serves the read. The
+// `swarm chat read --json`: one row shape whichever route serves the read. The
 // paged read (/cli/chat/read) returns raw chat rows (`content`, `user_id`, an
 // authors list beside them) and the compact --since read (/cli/chat/lines-since)
 // returns `lines` with `text` and `author_name`, so a script written against

@@ -32,7 +32,7 @@ describe("decisionsTouching", () => {
 
   test("conversation ids from trailer values", () => {
     const text =
-      "https://codecast.sh/conversation/jx73nf7n75yr54qqcjvssnm6498jcfed\n\nhttps://codecast.sh/conversation/jx73nf7n75yr54qqcjvssnm6498jcfed\n";
+      "https://swarm.littlebird.ai/conversation/jx73nf7n75yr54qqcjvssnm6498jcfed\n\nhttps://swarm.littlebird.ai/conversation/jx73nf7n75yr54qqcjvssnm6498jcfed\n";
     expect(conversationIdsFromTrailers(text)).toEqual([
       "jx73nf7n75yr54qqcjvssnm6498jcfed",
     ]);

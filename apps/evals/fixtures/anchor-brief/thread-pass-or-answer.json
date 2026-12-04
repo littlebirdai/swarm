@@ -19,12 +19,12 @@
     "reads": [
       {
         "argv": ["brief"],
-        "out": "Not inside a role's session: pass a handle (cast brief @handle)",
+        "out": "Not inside a role's session: pass a handle (swarm brief @handle)",
         "exit": 1
       },
       {
         "argv": ["brief", "--json"],
-        "out": "Not inside a role's session: pass a handle (cast brief @handle)",
+        "out": "Not inside a role's session: pass a handle (swarm brief @handle)",
         "exit": 1
       },
       {

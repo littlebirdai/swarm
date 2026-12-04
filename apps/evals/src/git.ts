@@ -60,7 +60,7 @@ export function resolveCommit(name: string, root = treeRoot()): string | null {
 }
 
 /** The trailer an agent commit names its codecast session in. */
-export const SESSION_TRAILER = "Codecast-Session";
+export const SESSION_TRAILER = "Swarm-Session";
 const LOG_FORMAT = `--format=%H%x1f%s%x1f%an%x1f%aI%x1f%(trailers:key=${SESSION_TRAILER},valueonly,separator=%x2C)%x1f%P%x1e`;
 
 export interface LoggedCommit extends CommitRef {

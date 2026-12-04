@@ -11,7 +11,7 @@ import { replaceGlobals } from "../../../../../test-helpers/globals";
 import { closeDomWindow } from "../../../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/line",
+  url: "https://local.swarm.littlebird.ai/line",
   pretendToBeVisual: true,
 });
 const matchMedia = (q: string) => ({
@@ -223,7 +223,7 @@ const prove = step(
           rung: "unit",
           check: "bun test x.test.ts",
           red: false,
-          dir: "/Users/ec2-user/.codecast/worktrees/line-6",
+          dir: "/Users/ec2-user/.swarm/worktrees/line-6",
         },
         to: null,
         toLabel: null,

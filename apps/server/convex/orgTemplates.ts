@@ -78,7 +78,7 @@ import { truncateStr } from "@swarm/render/format";
 import { roleCharterOf } from "./lib/roleCharter";
 
 /** The one value beside a workspace key that grants visibility: a template every workspace may hire. */
-export const CODECAST_TEMPLATE_ACCESS = "codecast";
+export const SWARM_TEMPLATE_ACCESS = "codecast";
 const RELEASE_STATUSES = ["draft", "canary", "stable"] as const;
 type ReleaseStatus = (typeof RELEASE_STATUSES)[number];
 const digestRe = /^[a-f0-9]{64}$/;
@@ -113,12 +113,10 @@ export async function requireCodecastPublisher(
   ctx: Ctx,
   userId: Id<"users">,
 ): Promise<void> {
-  const teamId = process.env.CODECAST_TEMPLATES_TEAM_ID as
-    | Id<"teams">
-    | undefined;
+  const teamId = process.env.SWARM_TEMPLATES_TEAM_ID as Id<"teams"> | undefined;
   if (!teamId)
     throw new Error(
-      "Publishing as codecast is not enabled on this deployment (CODECAST_TEMPLATES_TEAM_ID)",
+      "Publishing as codecast is not enabled on this deployment (SWARM_TEMPLATES_TEAM_ID)",
     );
   await requireTeamAdmin(ctx as any, userId, teamId);
 }
@@ -148,9 +146,9 @@ export async function visibleTemplate(
 ): Promise<any> {
   const rows = [
     await templateRow(ctx, templateId, access),
-    access === CODECAST_TEMPLATE_ACCESS
+    access === SWARM_TEMPLATE_ACCESS
       ? null
-      : await templateRow(ctx, templateId, CODECAST_TEMPLATE_ACCESS),
+      : await templateRow(ctx, templateId, SWARM_TEMPLATE_ACCESS),
   ].filter(Boolean);
   return (
     (pin && rows.find((r) => releaseOf(r, pin))) ??
@@ -194,7 +192,7 @@ async function publisherAccess(
 ): Promise<WorkspaceKey> {
   if (args.as_codecast) {
     await requireCodecastPublisher(ctx, userId);
-    return CODECAST_TEMPLATE_ACCESS;
+    return SWARM_TEMPLATE_ACCESS;
   }
   return callerWorkspace(ctx, userId, args.team_id);
 }
@@ -229,7 +227,7 @@ export async function performPublish(
   const existing = await templateRow(ctx, manifest.id, access);
   if (existing?.retired)
     throw new Error(
-      `${manifest.id} is retired in this workspace; run cast org template retire ${manifest.id} --undo first`,
+      `${manifest.id} is retired in this workspace; run swarm org template retire ${manifest.id} --undo first`,
     );
   const same = existing?.releases.find(
     (r: any) => r.version === manifest.version,
@@ -345,12 +343,12 @@ export async function performCatalog(
     .withIndex("by_workspace", (q: any) => q.eq("workspace", access))
     .collect();
   const shared: any[] =
-    access === CODECAST_TEMPLATE_ACCESS
+    access === SWARM_TEMPLATE_ACCESS
       ? []
       : await ctx.db
           .query("org_templates")
           .withIndex("by_workspace", (q: any) =>
-            q.eq("workspace", CODECAST_TEMPLATE_ACCESS),
+            q.eq("workspace", SWARM_TEMPLATE_ACCESS),
           )
           .collect();
   // A retired template, or one whose every release was yanked, is offered to nobody.
@@ -765,7 +763,7 @@ export async function routineRows(
 }
 
 /**
- * Bind ends here from both doors: a person's `cast org template bind` and the
+ * Bind ends here from both doors: a person's `swarm org template bind` and the
  * daemon's run of the same command for the role page's host step. Saving a
  * secret or finishing the host step used to change the record and wake nobody,
  * so the role kept asking for what it already had. It is told once per bind
@@ -1512,7 +1510,7 @@ export async function performListLessons(
   }
   if (!args.template_id) throw new Error("Name a template or an instance");
   const access = args.as_codecast
-    ? CODECAST_TEMPLATE_ACCESS
+    ? SWARM_TEMPLATE_ACCESS
     : await callerWorkspace(ctx, userId, args.team_id);
   if (args.as_codecast) await requireCodecastPublisher(ctx, userId);
   const rows: any[] = await ctx.db
@@ -1542,7 +1540,7 @@ export async function performSetLessonStatus(
 ) {
   const lesson = await ctx.db.get(args.lesson_id);
   if (!lesson) throw new Error("Lesson not found");
-  if (lesson.workspace === CODECAST_TEMPLATE_ACCESS)
+  if (lesson.workspace === SWARM_TEMPLATE_ACCESS)
     await requireCodecastPublisher(ctx, userId);
   else if (!(await workspaceGrantsAccess(ctx as any, userId, lesson.workspace)))
     throw new Error("Lesson not found");
@@ -1719,7 +1717,7 @@ export async function performRetire(
  * Turn on a routine created paused: one mutation sets the first run one
  * interval out, clears the install's temporary gate and resumes. A person on
  * the role page or the role itself may call it; the host step calls it for
- * every routine that is ready (cast org template bind and reconcile).
+ * every routine that is ready (swarm org template bind and reconcile).
  */
 export const activateRoutine = mutation({
   // `from_session` is what older clients send; it changes nothing.

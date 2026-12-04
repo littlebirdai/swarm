@@ -2,7 +2,7 @@
 // probes from the provider's usage endpoint (percentages + reset times only —
 // never tokens) and the pure predicates every reader applies to it. Shared by
 // the Convex backend (auto-switch decision, validators), the web (meters,
-// header chip), and the CLI (`cast usage`), so a window means the same thing
+// header chip), and the CLI (`swarm usage`), so a window means the same thing
 // wherever it is read.
 
 export type CcUsageWindow = {
@@ -381,7 +381,7 @@ export function headroomScore(
  * on an auth banner instead of un-parking anything), and is not spent for
  * `models`, the models the sessions to move run. Best headroom first. Shared by the
  * auto-switch decision (which further excludes profiles already tried this
- * window) and `cast usage`, so what the CLI reports as "N accounts with
+ * window) and `swarm usage`, so what the CLI reports as "N accounts with
  * headroom" is the set auto-switch would choose from. */
 export function fallbackProfiles<
   P extends {
@@ -532,7 +532,7 @@ export function recoveryModeOf(device: {
   return device.cc_auto_continue === true ? "resume" : "off";
 }
 
-/** A window this full is worth naming: `cast usage` colours it and the
+/** A window this full is worth naming: `swarm usage` colours it and the
  * recovery sentence says when it resets. */
 export const USAGE_WARN_PERCENT = 85;
 
@@ -556,7 +556,7 @@ export function nextPressuredReset(
 }
 
 /** What one machine does when its account hits a limit, as far as the
- * sentence below reads it. `cast usage` builds this from the local usage
+ * sentence below reads it. `swarm usage` builds this from the local usage
  * cache; the role page builds it from the account roster. */
 export type LimitRecoveryFacts = {
   now: number;
@@ -571,7 +571,7 @@ export type LimitRecoveryFacts = {
 
 /** One sentence on what a limit hit means for sessions on a machine, from the
  * recovery flags and the fallback set. Kept factual: the reader decides
- * whether to checkpoint. One body for `cast usage` and the role page's
+ * whether to checkpoint. One body for `swarm usage` and the role page's
  * Settings tab, so the terminal and the page never describe it differently. */
 export function describeLimitRecovery(r: LimitRecoveryFacts): string {
   const resetNote = r.next_reset

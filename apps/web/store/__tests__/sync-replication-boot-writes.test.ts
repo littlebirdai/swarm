@@ -157,7 +157,7 @@ afterAll(() => {
 
 test("durable outbox writes broadcast without a scope watcher or hydration", async () => {
   const { enqueueDispatch, removeDispatch } = await import("../idb-cache");
-  const peer = new BroadcastChannel(`codecast-outbox-v1:${TEST_PRINCIPAL}`);
+  const peer = new BroadcastChannel(`swarm-outbox-v1:${TEST_PRINCIPAL}`);
   const received: unknown[] = [];
   peer.addEventListener("message", ({ data }) => received.push(data));
   try {
@@ -727,7 +727,7 @@ test.each(["elected", "follower", "solo"] as const)(
 );
 
 test("palette cache hydration skips out-of-scope docDetails", async () => {
-  Object.defineProperty(dom.window, "__CODECAST_ELECTRON__", {
+  Object.defineProperty(dom.window, "__SWARM_ELECTRON__", {
     configurable: true,
     value: { isPaletteWindow: true },
   });
@@ -742,7 +742,7 @@ test("palette cache hydration skips out-of-scope docDetails", async () => {
     expect(state().docDetails[id]).toBeUndefined();
     expect((await readCollection("docDetails"))[id]).toEqual(details);
   } finally {
-    Reflect.deleteProperty(dom.window, "__CODECAST_ELECTRON__");
+    Reflect.deleteProperty(dom.window, "__SWARM_ELECTRON__");
   }
 });
 

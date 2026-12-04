@@ -164,12 +164,12 @@ describe("mergeBranch", () => {
       r.commit(
         "b.txt",
         "repro\n",
-        "test: repro\n\nCodecast-Session: https://codecast.sh/conversation/jx7prove",
+        "test: repro\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/jx7prove",
       );
       r.commit(
         "c.txt",
         "fix\n",
-        "fix: c\n\nCodecast-Session: https://codecast.sh/conversation/jx7build",
+        "fix: c\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/jx7build",
       );
       r.git(r.work, "push", "-q", "origin", "b");
       r.advanceMain("m.txt", "main moved\n");
@@ -191,7 +191,7 @@ describe("mergeBranch", () => {
         "start|Builder",
       ]);
       expect(r.git(r.work, "log", "--format=%B", "-1", "origin/main")).toBe(
-        "fix: c\n\nCodecast-Session: https://codecast.sh/conversation/jx7build",
+        "fix: c\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/jx7build",
       );
       expect(
         r.git(r.work, "rev-list", "--merges", "--count", "origin/main"),
@@ -406,7 +406,7 @@ describe("mergeBranch", () => {
       r.commit(
         "p.txt",
         "the branch's version\n",
-        `fix(p): another problem's fix, carried along\n\nCodecast-Session: https://codecast.sh/conversation/${prove}`,
+        `fix(p): another problem's fix, carried along\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${prove}`,
       );
       r.advanceMain("p.txt", "main's version\n");
       r.git(r.work, "fetch", "-q", "origin");
@@ -414,7 +414,7 @@ describe("mergeBranch", () => {
       r.commit(
         "f.txt",
         "fix\n",
-        `fix(f): this problem's fix\n\nCodecast-Session: https://codecast.sh/conversation/${build}`,
+        `fix(f): this problem's fix\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${build}`,
       );
       r.git(r.work, "push", "-q", "origin", "b");
       r.advanceMain("n.txt", "main moved on\n");
@@ -435,7 +435,7 @@ describe("mergeBranch", () => {
       ).toEqual(["a.txt", "f.txt", "n.txt", "p.txt"]);
       const message = r.git(r.work, "log", "--format=%B", "-1", "origin/main");
       expect(message).toBe(
-        `fix(f): this problem's fix\n\n* fix(p): another problem's fix, carried along\n\nCodecast-Session: https://codecast.sh/conversation/${prove}\n\n* fix(f): this problem's fix\n\nCodecast-Session: https://codecast.sh/conversation/${build}`,
+        `fix(f): this problem's fix\n\n* fix(p): another problem's fix, carried along\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${prove}\n\n* fix(f): this problem's fix\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${build}`,
       );
       expect(extractSessionTrailer(message)).toBe(build);
     } finally {
@@ -640,23 +640,23 @@ describe("squashBody", () => {
       r.commit(
         "x.txt",
         "1\n",
-        `Add x\n\nCodecast-Session: https://codecast.sh/conversation/${s1}`,
+        `Add x\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${s1}`,
       );
       const head = r.commit(
         "y.txt",
         "2\n",
-        `Add y\n\nCodecast-Session: https://codecast.sh/conversation/${s2}`,
+        `Add y\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${s2}`,
       );
       r.git(r.work, "fetch", "-q", "origin");
       const body = squashBody(defaultExec, r.work, head, "main")!;
       expect(body).toBe(
-        `* Add x\n\nCodecast-Session: https://codecast.sh/conversation/${s1}\n\n* Add y\n\nCodecast-Session: https://codecast.sh/conversation/${s2}`,
+        `* Add x\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${s1}\n\n* Add y\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${s2}`,
       );
       // Each trailer block ends its commit's bullet, so blame finds both; the squash names the newest.
       const squash = `Squash (#5)\n\n${body}`;
       expect(extractSessionTrailer(squash)).toBe(s2);
       expect(splitSessionTrailer(squash).message).not.toContain(
-        "Codecast-Session",
+        "Swarm-Session",
       );
     } finally {
       r.done();

@@ -1,8 +1,8 @@
 /**
- * The version stamp, the stub form, and the staleness read `cast doctor` makes
+ * The version stamp, the stub form, and the staleness read `swarm doctor` makes
  * from them (ct-49544).
  *
- * What these pin: a section says which cast wrote it, stamping is idempotent so
+ * What these pin: a section says which swarm wrote it, stamping is idempotent so
  * an update still settles on its second run, a stub says what the capability is
  * and where the flags live, and doctor calls a section stale only for real
  * content drift — never for a version bump alone, which nothing would rewrite.
@@ -29,13 +29,13 @@ function fileWith(body: string): string {
   return `# My own notes\n\nkeep me\n\n${body.replace(/^\n+/, "")}\n`;
 }
 
-/** A body an older cast could have written: the first line of prose under the
+/** A body an older swarm could have written: the first line of prose under the
  *  heading reads differently. Derived from the text it is given, so rewording
  *  the snippet can never turn the edit into a no-op. */
 function drift(body: string): string {
   const prose = body.split("\n").find((line) => /^[A-Za-z`*]/.test(line));
   expect(prose).toBeDefined();
-  const drifted = body.replace(prose!, `${prose} An older cast said this.`);
+  const drifted = body.replace(prose!, `${prose} An older swarm said this.`);
   expect(drifted).not.toBe(body);
   return drifted;
 }
@@ -79,7 +79,7 @@ describe("stub sections", () => {
     const stub = stubSectionBody(calls);
     expect(stub).toContain(calls.section!.spec.headings[0]);
     expect(stub).toContain(calls.detail);
-    expect(stub).toContain("cast guide calls");
+    expect(stub).toContain("swarm guide calls");
     expect(stub).toContain(END);
   });
 
@@ -103,7 +103,7 @@ describe("stub sections", () => {
 
   test("the short sections keep their guidance", () => {
     // `calls` and `limits` are under a kilobyte: their stub would save too
-    // little to pay for a `cast guide` run.
+    // little to pay for a `swarm guide` run.
     for (const slug of ["calls", "limits"]) {
       const stub = renderSectionBody(snippetBySlug(slug)!, "stub", "1.0.0");
       expect(
@@ -141,7 +141,7 @@ describe("stub sections", () => {
   });
 });
 
-describe("guidanceSectionStatus — what cast doctor reads", () => {
+describe("guidanceSectionStatus — what swarm doctor reads", () => {
   const config = { calls_enabled: true };
   const current = renderSectionBody(calls, "full", "1.0.0");
 
@@ -169,7 +169,7 @@ describe("guidanceSectionStatus — what cast doctor reads", () => {
     expect(rows[0]).toMatchObject({ state: "current", stamp: "1.0.0" });
   });
 
-  test("a body written by an older cast reads as stale, and names it", () => {
+  test("a body written by an older swarm reads as stale, and names it", () => {
     const older = drift(current);
     const rows = guidanceSectionStatus({
       files: [{ label: "CLAUDE.md", text: fileWith(older) }],

@@ -41,7 +41,7 @@ export function subscribeCliInboxWatch(
           ? ` to ${truncated.shown} of ${truncated.matching} matching sessions`
           : "";
       process.stderr.write(
-        `cast sessions: watch truncated${portion}.${omitted}\n`,
+        `swarm sessions: watch truncated${portion}.${omitted}\n`,
       );
     }
     warned = truncated !== undefined;

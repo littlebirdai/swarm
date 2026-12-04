@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // codecast's side of the line (docs/architecture/line-profile.md LP4), named
-// by .codecast/line.toml. Both commands go through ./evals and run from the
+// by .swarm/line.toml. Both commands go through ./evals and run from the
 // worktree root, the tree they measure.
 //
 //   bun scripts/line.ts prove --dir <run files> [--reps 5]
@@ -15,7 +15,7 @@
 // eval: `./evals line` on the surfaces the branch touches plus the miss
 // freezes. It writes <dir>/reps.json, the file the contract names, and does
 // the statistics only for its own report; the station's verdict is
-// `cast line eval-result` over the same reps.
+// `swarm line eval-result` over the same reps.
 // ship: lands an approved change the way this repo works, in the main
 // checkout's working tree beside everyone else's uncommitted work, never as a
 // push; committing is a person's separate step. It applies the branch's diff

@@ -30,14 +30,14 @@ export function workerEnv(
   const out = scrubAgentEnv({ ...env });
   for (const k of Object.keys(out)) {
     if (
-      /^(?:CODEX_THREAD_ID|CODEX_SESSION_ID|CODECAST_SESSION_ID|CLAUDE_SESSION_ID|XPC_SERVICE_NAME|NODE_OPTIONS|BUN_OPTIONS|CONVEX_DEPLOY_KEY|CODECAST_AUTH_TOKEN)$/.test(
+      /^(?:CODEX_THREAD_ID|CODEX_SESSION_ID|SWARM_SESSION_ID|CLAUDE_SESSION_ID|XPC_SERVICE_NAME|NODE_OPTIONS|BUN_OPTIONS|CONVEX_DEPLOY_KEY|SWARM_AUTH_TOKEN)$/.test(
         k,
       )
     )
       delete out[k];
   }
-  out.CODECAST_WORKER = "1";
-  out.CODECAST_WORKER_PARENT_PID = String(parentPid);
+  out.SWARM_WORKER = "1";
+  out.SWARM_WORKER_PARENT_PID = String(parentPid);
   return out;
 }
 export function killWorkerGroup(pid: number) {

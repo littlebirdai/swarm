@@ -1,4 +1,4 @@
-// The change flow's stations as `cast flow` subcommands (flows.md FL4). Each is
+// The change flow's stations as `swarm flow` subcommands (flows.md FL4). Each is
 // a script a station of the library change flow runs; its exit code is the
 // route the graph takes.
 import type { Command } from "commander";

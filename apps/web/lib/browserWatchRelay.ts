@@ -161,7 +161,7 @@ export function connectBrowserWatchRelay(
     finish(() =>
       handlers.onError(
         "no-answer",
-        `${where} didn't answer. It may be asleep or offline, or its cast may need an update.`,
+        `${where} didn't answer. It may be asleep or offline, or its swarm may need an update.`,
       ),
     );
   }, BROWSER_RELAY_START_TIMEOUT_MS);

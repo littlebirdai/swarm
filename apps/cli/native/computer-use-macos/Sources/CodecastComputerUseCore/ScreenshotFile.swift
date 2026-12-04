@@ -4,7 +4,7 @@ import Foundation
 /// reply. Base64 inside a JSON line made a Finder capture 600 KB of text that
 /// crossed the socket, was parsed, decoded and written again by the CLI.
 ///
-/// The directory is the CLI's (`$TMPDIR/codecast-computer`, 0700, swept after a
+/// The directory is the CLI's (`$TMPDIR/swarm-computer`, 0700, swept after a
 /// day by the CLI), passed in each request so both ends agree on it. A capture
 /// can hold anything that was on screen, so the rules match the CLI's own:
 /// the directory must be a real directory this uid owns (a symlink planted at
@@ -27,7 +27,7 @@ public enum ScreenshotFile {
     public static let suffix = "-screenshot.png"
 
     public static func defaultDirectory() -> String {
-        (NSTemporaryDirectory() as NSString).appendingPathComponent("codecast-computer")
+        (NSTemporaryDirectory() as NSString).appendingPathComponent("swarm-computer")
     }
 
     /// The snapshot id names the file; nothing in it may leave the directory.

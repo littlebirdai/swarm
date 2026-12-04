@@ -6,7 +6,7 @@ import { replaceGlobals } from "../../test-helpers/globals";
 // (the palette's input) is passed over for the last focus outside overlays.
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh",
+  url: "https://local.swarm.littlebird.ai",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,

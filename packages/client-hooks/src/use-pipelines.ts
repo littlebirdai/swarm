@@ -85,7 +85,7 @@ type SessionRow = {
   inbox_killed_at?: number | null;
 };
 
-/** The sessions whose first message opens with a `cast flow edit` command, as a string so a store push that changes
+/** The sessions whose first message opens with a `swarm flow edit` command, as a string so a store push that changes
  *  none of them re-renders nothing. */
 function proposalsSig(s: State): string {
   const messages =
@@ -94,7 +94,7 @@ function proposalsSig(s: State): string {
   const rows: ProposalRow[] = [];
   for (const id in messages) {
     const first = messages[id]?.find((m) => m.role === "user")?.content;
-    if (!first?.startsWith("cast flow edit ")) continue;
+    if (!first?.startsWith("swarm flow edit ")) continue;
     const row = ((s.sessions as Record<string, SessionRow>)[id] ??
       (s.conversations as Record<string, SessionRow>)[id]) as
       | SessionRow

@@ -4,10 +4,9 @@ import {
   resolveOptOut,
   validateEvent,
 } from "@platform/analytics/catalog";
-import { CODECAST_EVENTS, TELEMETRY_DISABLED_VAR } from "../src/events";
+import { SWARM_EVENTS, TELEMETRY_DISABLED_VAR } from "../src/events";
 
-const gate = () =>
-  createTrackGate({ catalog: CODECAST_EVENTS, warn: () => {} });
+const gate = () => createTrackGate({ catalog: SWARM_EVENTS, warn: () => {} });
 
 describe("the codecast event catalog", () => {
   it("accepts every event exactly as its call site sends it", () => {
@@ -112,21 +111,21 @@ describe("the codecast event catalog", () => {
       ["call_rejoin_failed", { attempts: 9, ms: 90000 }],
     ];
     for (const [name, properties] of calls) {
-      const result = validateEvent(CODECAST_EVENTS, name, properties);
+      const result = validateEvent(SWARM_EVENTS, name, properties);
       expect(result.ok ? "ok" : `${name}: ${result.reason}`).toBe("ok");
     }
   });
 
   it("drops a misspelled event name", () => {
     expect(
-      validateEvent(CODECAST_EVENTS, "desktop_download_click", {
+      validateEvent(SWARM_EVENTS, "desktop_download_click", {
         location: "sidebar",
       }).ok,
     ).toBe(false);
   });
 
   it("drops a property nobody declared, which is how user text would arrive", () => {
-    const result = validateEvent(CODECAST_EVENTS, "tip_seen", {
+    const result = validateEvent(SWARM_EVENTS, "tip_seen", {
       tip_id: "w-palette",
       prompt: "my secret prompt",
     });
@@ -137,7 +136,7 @@ describe("the codecast event catalog", () => {
 
   it("caps free-form strings", () => {
     expect(
-      validateEvent(CODECAST_EVENTS, "desktop_download_clicked", {
+      validateEvent(SWARM_EVENTS, "desktop_download_clicked", {
         location: "x".repeat(65),
       }).ok,
     ).toBe(false);
@@ -145,17 +144,17 @@ describe("the codecast event catalog", () => {
 
   it("holds the agent list and the auth methods to their unions", () => {
     expect(
-      validateEvent(CODECAST_EVENTS, "first_session_synced", {
+      validateEvent(SWARM_EVENTS, "first_session_synced", {
         agent_type: "claude_code",
       }).ok,
     ).toBe(true);
     expect(
-      validateEvent(CODECAST_EVENTS, "first_session_synced", {
+      validateEvent(SWARM_EVENTS, "first_session_synced", {
         agent_type: "amp",
       }).ok,
     ).toBe(false);
     expect(
-      validateEvent(CODECAST_EVENTS, "cli_authed", { method: "magic_link" }).ok,
+      validateEvent(SWARM_EVENTS, "cli_authed", { method: "magic_link" }).ok,
     ).toBe(false);
   });
 
@@ -200,7 +199,7 @@ describe("the opt out codecast's node surfaces honour", () => {
 
   it("drops every event once opted out, valid ones included", () => {
     const g = createTrackGate({
-      catalog: CODECAST_EVENTS,
+      catalog: SWARM_EVENTS,
       optedOut: true,
       warn: () => {},
     });

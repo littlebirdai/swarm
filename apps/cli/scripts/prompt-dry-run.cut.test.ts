@@ -1,7 +1,7 @@
 // The guard `git` (prompt-dry-run-bin/git) on a served dir cut at its
 // capture: git history stops at the cut, a later commit is refused as an
 // unknown object, fetch does nothing, and outside a cut it is the real git.
-// Real git on throwaway repositories; no network, no real `cast`.
+// Real git on throwaway repositories; no network, no real `swarm`.
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -74,7 +74,7 @@ function served(pins: Record<string, string> = {}) {
 }
 
 function guard(
-  bin: "git" | "cast",
+  bin: "git" | "swarm",
   args: string[],
   o: { cwd: string; serve?: string; run: string },
 ) {

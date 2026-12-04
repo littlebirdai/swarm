@@ -147,7 +147,7 @@ describe("tree and machine limits", () => {
     expect(outcome).toContain("SESSION_NESTING_TREE_LIMIT");
   });
 
-  test("L-08 cast restart and cast undismiss of a hidden row on a full tree write no un-close before the gate", async () => {
+  test("L-08 swarm restart and swarm undismiss of a hidden row on a full tree write no un-close before the gate", async () => {
     const t = serverTest();
     const ids = await world(t, "l08");
     const { killed, closed } = await t.run(async (ctx) => {

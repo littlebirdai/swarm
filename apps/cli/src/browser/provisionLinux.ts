@@ -14,8 +14,8 @@
  *      inbound SSH, no Chrome, no Claude and no viewer. EC2 turns an OS
  *      shutdown into a "stopped" instance, so idle time costs only the disk.
  *   4. A codecast daemon. The bundled cast CLI runs under bun as a systemd
- *      service with CODECAST_REMOTE_DEVICE=1, registering the box as a remote
- *      device sessions can be moved to (`cast remote move`).
+ *      service with SWARM_REMOTE_DEVICE=1, registering the box as a remote
+ *      device sessions can be moved to (`swarm remote move`).
  *
  * The provisioning script travels over ssh stdin (the same pattern as
  * remoteSnapshotScript in wipSnapshot.ts) — nothing needs to be present on the
@@ -91,13 +91,13 @@ export {
 const MEDIAMTX_VERSION = "v1.20.1";
 
 /**
- * The idle watchdog's version, recorded in the host registry by `cast hosts
+ * The idle watchdog's version, recorded in the host registry by `swarm hosts
  * provision` (watchdogVersion). Version 2 subtracts a live SSH agent bridge
  * (cloud/agentBridge.ts) from the inbound-ssh count, so the bridge cannot
- * keep the box awake and billing forever; `cast hosts forward-agent` refuses
+ * keep the box awake and billing forever; `swarm hosts forward-agent` refuses
  * to enable the bridge on a host provisioned before it. Version 3 subtracts
  * each reached folder's connection the same way (cloud/reach.ts) and comes
- * with sshfs installed; `cast hosts reach` refuses a host below it.
+ * with sshfs installed; `swarm hosts reach` refuses a host below it.
  * Version 4 subtracts the laptop Chrome link (cloud/browserLink.ts); the
  * laptop daemon holds no link to a host below it.
  */
@@ -139,13 +139,13 @@ sudo tee /usr/local/bin/cast-idle-check >/dev/null <<'IDLE'
 #     "cast-agent-bridge" (exec -a), and pgrep's anchored match counts only
 #     those — the bash wrapper sshd runs also has the literal in its cmdline
 #     and must not be counted, or a real session could read as idle. A
-#     reached laptop folder (cast hosts reach) is the same: one connection
+#     reached laptop folder (swarm hosts reach) is the same: one connection
 #     per folder, whose sshfs runs as "cast-reach :<path> <mountpoint> ...".
 #     So is the laptop's Chrome link (one sleeper "cast-browser-link"),
 #     which only lets this box's sessions reach the laptop's browser.
 #   - the encoder running (someone is literally watching the screen)
 #   - the codecast daemon's activity stamp is fresh: it touches
-#     ~/.codecast/host-active when a message is delivered, a transcript grows
+#     ~/.swarm/host-active when a message is delivered, a transcript grows
 #     or a session launches. A dormant session's claude process is alive but
 #     idle, so counting processes kept the box awake and billing forever;
 #     the stamp lets it sleep, and the queued work that wakes it resumes the
@@ -164,7 +164,7 @@ if [ "$ACTION" = marker ] && [ -e "$MARKER" ]; then
 fi
 [ "$MINUTES" -le 0 ] && exit 0
 STATE=/run/cast-last-active
-STAMP=$HOME_DIR/.codecast/host-active
+STAMP=$HOME_DIR/.swarm/host-active
 active=0
 conns=$(ss -Htn state established '( sport = :22 )' | wc -l)
 bridges=$(pgrep -c -f '^cast-agent-bridge$' 2>/dev/null)
@@ -223,11 +223,11 @@ NEED=""
 # The Noto fonts: a stock image ships only Liberation, so any page outside
 # Latin script (Arabic, Hebrew, CJK, emoji) renders as missing-glyph boxes in
 # the agent's screenshots, the browser view and VNC alike.
-# The rest after the fonts are cast computer's: AT-SPI and its GObject bindings
+# The rest after the fonts are swarm computer's: AT-SPI and its GObject bindings
 # read an app's tree, libatk-adaptor bridges GTK3 apps onto the accessibility
 # bus, python3-xlib finds windows, carries pointer and keyboard input and takes
 # screenshots, and xclip carries paste. sshfs mounts the laptop folders the
-# human approved with cast hosts reach.
+# human approved with swarm hosts reach.
 for p in xvfb ffmpeg tmux git rsync curl jq fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji \
   at-spi2-core libatk-adaptor python3-gi gir1.2-atspi-2.0 python3-xlib xclip sshfs; do dpkg -s "$p" >/dev/null 2>&1 || NEED="$NEED $p"; done
 if [ -n "$NEED" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq $NEED; fi
@@ -353,7 +353,7 @@ UNIT
 echo "[4c/6] computer use (a user bus that outlives logins)"
 # The accessibility bus lives on the user's D-Bus session, which exists only
 # while a login does. The daemon is a system service with no login of its own,
-# so without lingering cast computer loses every app the moment the last SSH
+# so without lingering swarm computer loses every app the moment the last SSH
 # session closes.
 sudo loginctl enable-linger ubuntu
 
@@ -394,39 +394,39 @@ echo PROVISION-BASE-OK`;
 
 export function remoteDaemonEnv(home: string): Array<[string, string]> {
   return [
-    ["CODECAST_REMOTE_DEVICE", "1"],
-    ["CODECAST_CLOUD", "1"],
+    ["SWARM_REMOTE_DEVICE", "1"],
+    ["SWARM_CLOUD", "1"],
     ["HOME", home],
     ["PATH", `/usr/local/bin:/usr/bin:/bin:${home}/.local/bin`],
   ];
 }
 
 export function remoteDeviceMarkerCommand(home: string): string {
-  return `install -d -m 700 ${home}/.codecast && : > ${home}/${REMOTE_DEVICE_MARKER_REL}`;
+  return `install -d -m 700 ${home}/.swarm && : > ${home}/${REMOTE_DEVICE_MARKER_REL}`;
 }
 
 /**
- * The daemon systemd unit; installed after the cast binary and config exist.
+ * The daemon systemd unit; installed after the swarm binary and config exist.
  * On a shared host (sharedHost.ts) the owner's daemon is a peer like every
  * other user's: not a remote device, its Claude token from its own
- * ~/.codecast/claude.env, and its own tools on PATH, since /usr/local/bin
+ * ~/.swarm/claude.env, and its own tools on PATH, since /usr/local/bin
  * holds no links into homes there.
  */
 export function daemonUnitScript(opts: { shared?: boolean } = {}): string {
   const cast = opts.shared
-    ? "/home/ubuntu/.local/bin/cast"
-    : "/usr/local/bin/cast";
+    ? "/home/ubuntu/.local/bin/swarm"
+    : "/usr/local/bin/swarm";
   const marker = opts.shared
     ? `# A shared host's daemons are peers, never remote devices (docs/architecture/shared-hosts.md).
-install -d -m 700 /home/ubuntu/.codecast && rm -f /home/ubuntu/${REMOTE_DEVICE_MARKER_REL}`
+install -d -m 700 /home/ubuntu/.swarm && rm -f /home/ubuntu/${REMOTE_DEVICE_MARKER_REL}`
     : `# The marker makes the box a remote device for any daemon started here, not
 # only the one this unit starts (remote/device.ts).
 ${remoteDeviceMarkerCommand("/home/ubuntu")}`;
   const env = opts.shared
-    ? `Environment=CODECAST_CLOUD=1
+    ? `Environment=SWARM_CLOUD=1
 Environment=HOME=/home/ubuntu
 Environment=PATH=${userToolPath("/home/ubuntu")}
-EnvironmentFile=-/home/ubuntu/.codecast/claude.env`
+EnvironmentFile=-/home/ubuntu/.swarm/claude.env`
     : remoteDaemonEnv("/home/ubuntu")
         .map(([name, value]) => `Environment=${name}=${value}`)
         .join("\n");
@@ -436,16 +436,16 @@ if [ -n "$tmux_pids" ]; then
   echo "The daemon service owns tmux servers ($tmux_pids); finish those sessions before provisioning again" >&2
   exit 1
 fi
-if sudo systemctl cat codecast-daemon.service >/dev/null 2>&1; then sudo systemctl stop codecast-daemon.service; fi
+if sudo systemctl cat swarm-daemon.service >/dev/null 2>&1; then sudo systemctl stop swarm-daemon.service; fi
 ${
   opts.shared
     ? `# This unit runs the owner's daemon, so a per-user one for the owner (a hand-built host) must not run beside it.
 sudo systemctl disable --now ${USER_DAEMON_UNIT}ubuntu.path ${USER_DAEMON_UNIT}ubuntu.service >/dev/null 2>&1 || true
 `
     : ""
-}CODECAST_NO_AUTO_UPDATE=1 ${cast} stop
+}SWARM_NO_AUTO_UPDATE=1 ${cast} stop
 ${marker}
-sudo tee /etc/systemd/system/codecast-daemon.service >/dev/null <<'UNIT'
+sudo tee /etc/systemd/system/swarm-daemon.service >/dev/null <<'UNIT'
 [Unit]
 Description=codecast daemon (${opts.shared ? "shared host owner" : "remote device"})
 After=network-online.target
@@ -462,13 +462,13 @@ KillMode=process
 WantedBy=multi-user.target
 UNIT
 sudo systemctl daemon-reload
-sudo systemctl enable --now codecast-daemon.service
+sudo systemctl enable --now swarm-daemon.service
 sleep 3
-sudo systemctl is-active --quiet codecast-daemon.service
+sudo systemctl is-active --quiet swarm-daemon.service
 echo DAEMON-UNIT-OK`;
 }
 
-/** The CLI package this cast runs from: .../apps/cli */
+/** The CLI package this swarm runs from: .../apps/cli */
 function cliSourceRoot(): string {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 }
@@ -511,7 +511,7 @@ function describeSourceTree(dir: string): string {
 }
 
 /**
- * Build the cast bundles the box runs.
+ * Build the swarm bundles the box runs.
  *
  * NOT a compiled standalone binary: bun's --compile output segfaults on Linux
  * inside the daemon path (verified on both the modern and baseline x64
@@ -520,7 +520,7 @@ function describeSourceTree(dir: string): string {
  * a real bun install. dist is self-contained (workspace deps inlined), so the
  * box needs bun plus the complete dist tree, including split chunks and assets.
  *
- * Only possible when this cast runs from a source checkout.
+ * Only possible when this swarm runs from a source checkout.
  */
 export function buildLinuxCast(onProgress: (m: string) => void): {
   distDir: string;
@@ -533,16 +533,16 @@ export function buildLinuxCast(onProgress: (m: string) => void): {
 /**
  * A Mac host's computer helper signed by the release team, so the
  * Accessibility and Screen Recording grants the host holds for
- * `sh.codecast.computer` cover every build put on it. An ad-hoc helper is a
+ * `ai.littlebird.swarm.computer` cover every build put on it. An ad-hoc helper is a
  * new app to TCC on each update and drives nothing until someone clicks
  * through System Settings on the box again.
  */
 function macHelperSigning(platform: "linux" | "darwin"): {
-  CODECAST_SIGN_IDENTITY?: string;
+  SWARM_SIGN_IDENTITY?: string;
 } {
-  if (platform !== "darwin" || process.env.CODECAST_SIGN_IDENTITY) return {};
+  if (platform !== "darwin" || process.env.SWARM_SIGN_IDENTITY) return {};
   const identity = keychainSigningIdentity();
-  return identity ? { CODECAST_SIGN_IDENTITY: identity } : {};
+  return identity ? { SWARM_SIGN_IDENTITY: identity } : {};
 }
 
 export function buildHostCast(
@@ -553,12 +553,12 @@ export function buildHostCast(
   const entry = path.join(cliRoot, "src", "index.ts");
   if (!fs.existsSync(entry)) {
     throw new Error(
-      "cast is not running from a source checkout, so it cannot build itself for the box.\n" +
+      "swarm is not running from a source checkout, so it cannot build itself for the box.\n" +
         "  Run provisioning from the dev checkout (bun src/index.ts).",
     );
   }
   onProgress(
-    `building cast ${cliSourceVersion()} bundles (dist) from ${describeSourceTree(cliRoot)}…`,
+    `building swarm ${cliSourceVersion()} bundles (dist) from ${describeSourceTree(cliRoot)}…`,
   );
   const distDir = fs.mkdtempSync(
     path.join(os.tmpdir(), `cast-${platform}-dist-`),
@@ -582,7 +582,7 @@ export function buildHostCast(
         cwd: cliRoot,
         env: {
           ...process.env,
-          CODECAST_BUNDLE_PLATFORM: platform,
+          SWARM_BUNDLE_PLATFORM: platform,
           ...macHelperSigning(platform),
         },
         stdio: ["ignore", "ignore", "pipe"],
@@ -596,7 +596,7 @@ export function buildHostCast(
     };
     for (const entry of [bundles.indexJs, bundles.daemonJs]) {
       if (!fs.existsSync(entry))
-        throw new Error(`cast build did not produce ${entry}`);
+        throw new Error(`swarm build did not produce ${entry}`);
     }
     built = true;
     return bundles;
@@ -629,13 +629,13 @@ export function uploadLinuxCast(host: RemoteHost, distDir: string): void {
           `sudo cp -R ${stagedDist}/. /usr/local/lib/codecast/ && ` +
           "sudo install -m 644 /usr/local/lib/codecast/main.js /usr/local/lib/codecast/index.js && " +
           // A new file renamed over the wrapper: the daemon runs it, and writing into a running script fails "Text file busy".
-          `printf '#!/usr/bin/env bash\\nexec /home/${host.user}/.bun/bin/bun /usr/local/lib/codecast/index.js "$@"\\n' > ${shq(`${remoteStage}/cast`)} && ` +
-          `sudo install -m 755 ${shq(`${remoteStage}/cast`)} /usr/local/bin/cast.new && sudo mv -f /usr/local/bin/cast.new /usr/local/bin/cast && ` +
+          `printf '#!/usr/bin/env bash\\nexec /home/${host.user}/.bun/bin/bun /usr/local/lib/codecast/index.js "$@"\\n' > ${shq(`${remoteStage}/swarm`)} && ` +
+          `sudo install -m 755 ${shq(`${remoteStage}/swarm`)} /usr/local/bin/swarm.new && sudo mv -f /usr/local/bin/swarm.new /usr/local/bin/swarm && ` +
           // ~/.local/bin comes first on every agent's PATH, and a release install
           // (installRelease.ts) leaves its own binary there; point it at this one
           // so the host runs one cast (2026-09-29: a 1.1.147 binary there ran every
           // mirror apply while /usr/local/bin held 1.1.159).
-          `mkdir -p "$HOME/.local/bin" && ln -sfn /usr/local/bin/cast "$HOME/.local/bin/cast" && ln -sfn cast "$HOME/.local/bin/codecast"`,
+          `mkdir -p "$HOME/.local/bin" && ln -sfn /usr/local/bin/swarm "$HOME/.local/bin/swarm" && ln -sfn swarm "$HOME/.local/bin/codecast"`,
         60_000,
       );
     } finally {
@@ -655,7 +655,7 @@ const REMOTE_BUNDLE_PREVIOUS = `${REMOTE_BUNDLE_DIR}.previous`;
  *
  * The build is split, so a bundle that is missing one chunk still installs
  * cleanly and only fails when something loads it; on 2026-09-14 that something
- * was the daemon, which then crash-looped. Running `cast --version` on the host
+ * was the daemon, which then crash-looped. Running `swarm --version` on the host
  * while the old daemon is still serving turns that into a failed command with
  * nothing broken. Any failure after the current bundle is copied aside puts it
  * back, so a host is never left on a mixed or unproven tree.
@@ -688,14 +688,14 @@ export function installLinuxCast(
     );
     let got: string;
     try {
-      onProgress("uploading cast bundles…");
+      onProgress("uploading swarm bundles…");
       uploadLinuxCast(host, bundles.distDir);
       onProgress("checking the new bundle runs on the host…");
-      got = remoteExec(host, "/usr/local/bin/cast --version", 60_000);
+      got = remoteExec(host, "/usr/local/bin/swarm --version", 60_000);
     } catch (err) {
       restore();
       throw new Error(
-        `installing cast ${want} failed, and the previous bundle is back in place: ${(err as Error).message}`,
+        `installing swarm ${want} failed, and the previous bundle is back in place: ${(err as Error).message}`,
       );
     }
     if (!got.split(/\s+/).includes(want)) {
@@ -785,7 +785,7 @@ export async function rewriteHostIdleWatchdog(
 
 /** Pids of tmux servers inside the daemon's control group, one per line. */
 export const DAEMON_CGROUP_TMUX_SCRIPT =
-  "cat /sys/fs/cgroup/system.slice/codecast-daemon.service/cgroup.procs 2>/dev/null | " +
+  "cat /sys/fs/cgroup/system.slice/swarm-daemon.service/cgroup.procs 2>/dev/null | " +
   'while read p; do case "$(cat /proc/$p/comm 2>/dev/null)" in tmux*) echo $p;; esac; done';
 
 /**
@@ -798,9 +798,9 @@ export const DAEMON_CGROUP_TMUX_SCRIPT =
  * brings an older unit up to it.
  */
 export const DAEMON_KEEP_SESSIONS_SCRIPT =
-  "sudo install -d /etc/systemd/system/codecast-daemon.service.d && " +
-  "printf '[Service]\\nKillMode=process\\n' | sudo tee /etc/systemd/system/codecast-daemon.service.d/keep-sessions.conf >/dev/null && " +
-  "sudo systemctl daemon-reload && systemctl show -p KillMode --value codecast-daemon.service";
+  "sudo install -d /etc/systemd/system/swarm-daemon.service.d && " +
+  "printf '[Service]\\nKillMode=process\\n' | sudo tee /etc/systemd/system/swarm-daemon.service.d/keep-sessions.conf >/dev/null && " +
+  "sudo systemctl daemon-reload && systemctl show -p KillMode --value swarm-daemon.service";
 
 /**
  * Restart the host's daemon onto the bundle `installLinuxCast` just proved.
@@ -827,8 +827,8 @@ export function restartHostDaemon(
   }
   const out = remoteExec(
     host,
-    "sudo systemctl restart codecast-daemon.service && sleep 5 && systemctl is-active codecast-daemon.service && " +
-      "systemctl show -p MainPID --value codecast-daemon.service",
+    "sudo systemctl restart swarm-daemon.service && sleep 5 && systemctl is-active swarm-daemon.service && " +
+      "systemctl show -p MainPID --value swarm-daemon.service",
     90_000,
   )
     .split("\n")
@@ -845,7 +845,7 @@ export function restartHostDaemon(
 export interface PushCodecastConfigDeps {
   /** This machine's parsed config.json. */
   localConfig: () => Record<string, any>;
-  /** The host's own codecast device id, read over SSH (its machine key exists once cast is installed). */
+  /** The host's own codecast device id, read over SSH (its machine key exists once swarm is installed). */
   hostDeviceId: (host: RemoteHost) => string | undefined;
   /** Mint a token bound to the host's device, authenticated by this machine's own credential. */
   mintForHost: (deviceId: string, label: string) => Promise<string>;
@@ -872,7 +872,7 @@ const defaultPushDeps: PushCodecastConfigDeps = {
         "-o",
         "BatchMode=yes",
         sshDestination(host),
-        "umask 077; mkdir -p ~/.codecast; cat > ~/.codecast/config.json",
+        "umask 077; mkdir -p ~/.swarm; cat > ~/.swarm/config.json",
       ],
       { input: JSON.stringify(remoteCfg, null, 2), timeout: 30_000 },
     );
@@ -909,7 +909,7 @@ export async function pushCodecastConfig(
     if (!hostDevice) {
       throw new Error(
         "This machine's Codecast token is bound to this machine, and the host did not report a device id to mint one for. " +
-          `Sign the host in on its own: ssh ${host.user}@${host.address} cast auth`,
+          `Sign the host in on its own: ssh ${host.user}@${host.address} swarm auth`,
       );
     }
     token = presentToken(
@@ -1001,7 +1001,7 @@ export async function provisionLinuxHost(
       throw new Error(`daemon unit install failed:\n${unit.slice(-400)}`);
     device = remoteExec(
       host,
-      "systemctl is-active codecast-daemon.service",
+      "systemctl is-active swarm-daemon.service",
       20_000,
     );
   }
@@ -1019,7 +1019,7 @@ export async function provisionLinuxHost(
 
   const services = remoteExec(
     host,
-    "for s in cast-display cast-stream cast-vnc cast-novnc codecast-daemon; do printf '%s=%s ' $s $(systemctl is-active $s.service 2>/dev/null); done; printf 'idle-timer=%s' $(systemctl is-active cast-idle.timer)",
+    "for s in cast-display cast-stream cast-vnc cast-novnc swarm-daemon; do printf '%s=%s ' $s $(systemctl is-active $s.service 2>/dev/null); done; printf 'idle-timer=%s' $(systemctl is-active cast-idle.timer)",
     20_000,
   );
   // novnc is the reason apt's node stays: say so when its service is not up.
@@ -1054,7 +1054,7 @@ export async function provisionHostCast(
     host,
     "command -v ~/.bun/bin/bun >/dev/null 2>&1 || " +
       "(sudo apt-get install -y -qq unzip >/dev/null 2>&1; curl -fsSL https://bun.sh/install | bash >/dev/null 2>&1); " +
-      // On PATH for every shell, not just a login shell: `cast ws acquire`
+      // On PATH for every shell, not just a login shell: `swarm ws acquire`
       // over SSH runs the manifest's `bun install` from a non-login shell,
       // where ~/.bun/bin is not on PATH and the install exits 127.
       "sudo ln -sf ~/.bun/bin/bun /usr/local/bin/bun; " +
@@ -1125,7 +1125,7 @@ export function hostCastVersions(
   return {
     cast: remoteExec(
       host,
-      "cast --version 2>/dev/null || /usr/local/bin/cast --version",
+      "swarm --version 2>/dev/null || /usr/local/bin/swarm --version",
       60_000,
     ),
     claude: remoteExec(host, "claude --version", 60_000),

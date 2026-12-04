@@ -1,7 +1,7 @@
 # The rebase station (the-line.md L12): a card waits hours for its answer and
 # the default branch moves under it, so a Ship answer first puts the branch on
 # the default branch as the remote has it and runs the project's check on what
-# that makes. A failed run resumed onto the default branch (cast workflow
+# that makes. A failed run resumed onto the default branch (swarm workflow
 # resume --onto-main) runs it too, with the check left to the station it
 # resumes at. Prints {"rebased", "landed", "why"}.
 #   exit 0: on the default branch and checked, or nothing of the change is left
@@ -23,7 +23,7 @@ rm -f "$dir/merge.json" "$dir/deploy-clock.json"
 clean() { printf '%s' "$1" | tr -d '\000-\037\\"'; }
 answer() { printf '{"rebased": %s, "landed": %s, "why": "%s"}\n' "$1" "$2" "$(clean "$3")"; }
 
-wt="$(cast ws path $worktree 2>/dev/null)"
+wt="$(swarm ws path $worktree 2>/dev/null)"
 if [ -z "$wt" ] || ! cd "$wt" 2>/dev/null; then
   answer false false "the run's worktree $worktree is not on this machine"
   exit 2
@@ -51,7 +51,7 @@ back="$dir/aside/$(date +%Y%m%d-%H%M%S)"
 while IFS= read -r f; do aside+=("$f"); done < <(comm -12 <(git -c core.quotePath=off ls-files --others --exclude-standard | sort) <(git -c core.quotePath=off ls-tree -r --name-only "$upstream" | sort))
 for f in "${aside[@]}"; do mkdir -p "$back/$(dirname "$f")" && mv "$f" "$back/$f"; done
 restore() { for f in "${aside[@]}"; do mkdir -p "$(dirname "$f")" && mv "$back/$f" "$f"; done; }
-[ "${#aside[@]}" -eq 0 ] || cast task comment $task_id "Moved ${#aside[@]} untracked file(s) that $upstream tracks out of the run's worktree, into $back, so the rebase could check $upstream out; they go back if the branch stays as it was: ${aside[*]}" -t progress > /dev/null
+[ "${#aside[@]}" -eq 0 ] || swarm task comment $task_id "Moved ${#aside[@]} untracked file(s) that $upstream tracks out of the run's worktree, into $back, so the rebase could check $upstream out; they go back if the branch stays as it was: ${aside[*]}" -t progress > /dev/null
 
 if ! git rebase --autostash "$upstream" > "$dir/rebase.log" 2>&1; then
   conflicted=()
@@ -65,7 +65,7 @@ if ! git rebase --autostash "$upstream" > "$dir/rebase.log" 2>&1; then
     # complaint says what to fix.
     why="$(grep -m 1 -E '^(error|fatal):' "$dir/rebase.log" | sed -E 's/^(error|fatal): //')"
     [ -n "$why" ] || why="$said"
-    cast task comment $task_id "Rebasing $br onto $upstream could not start, so nothing of the change was tried and the branch is as it was. Git said: $(tr '\n' ' ' < "$dir/rebase.log") Fix that in the run's worktree $worktree; the rebase then has to run again." -t review > /dev/null
+    swarm task comment $task_id "Rebasing $br onto $upstream could not start, so nothing of the change was tried and the branch is as it was. Git said: $(tr '\n' ' ' < "$dir/rebase.log") Fix that in the run's worktree $worktree; the rebase then has to run again." -t review > /dev/null
     answer false false "rebase could not start: $why"
     exit 1
   fi
@@ -79,7 +79,7 @@ if ! git rebase --autostash "$upstream" > "$dir/rebase.log" 2>&1; then
     where="$where${where:+; }$f: $(git log --format='%h %s' "$fork..$upstream" -- "$f" | head -5 | awk 'NR > 1 { printf ", " } { printf "%s", $0 }')"
   done
   names="${conflicted[*]}"
-  cast task comment $task_id "Rebasing $br onto $upstream conflicted${names:+ in $names}. The branch is as it was before the rebase. $upstream changed those files after the branch forked ($where), and one of those commits may already carry part or all of this change, reworked after review. Rebase onto $upstream keeping both sides: drop the branch's side of a hunk only where $upstream already holds it, and never overwrite $upstream's own edits. Say on the task what $upstream already had. Then run the check and hand off again. Git said: $said" -t review > /dev/null
+  swarm task comment $task_id "Rebasing $br onto $upstream conflicted${names:+ in $names}. The branch is as it was before the rebase. $upstream changed those files after the branch forked ($where), and one of those commits may already carry part or all of this change, reworked after review. Rebase onto $upstream keeping both sides: drop the branch's side of a hunk only where $upstream already holds it, and never overwrite $upstream's own edits. Say on the task what $upstream already had. Then run the check and hand off again. Git said: $said" -t review > /dev/null
   answer false false "rebase onto $upstream conflicted${names:+ in $names} ($where)"
   exit 1
 fi
@@ -102,8 +102,8 @@ if [ "$(git rev-list --count "$upstream..HEAD")" = 0 ]; then
   since="$(cat "$dir/since" 2>/dev/null)"
   [ -n "$since" ] || since="$(sed -n 's/^ *"base": *"\([0-9a-f]*\)".*/\1/p' "$dir/change.json" 2>/dev/null | head -n 1)"
   [ -n "$since" ] || { [ "$fork" != "$was" ] && since="$fork"; }
-  [ -n "$since" ] && cast flow landed --branch "$was" --as "$br" --base "$target" --files "$change_files" --since "$since" --out "$dir/merge.json" --run "$run_id" > /dev/null 2>&1
-  cast task comment $task_id "Already on $target${landed:+ as ${landed:0:10}}: nothing of $br is left to ship, so the flow goes on to watch." -t progress > /dev/null
+  [ -n "$since" ] && swarm flow landed --branch "$was" --as "$br" --base "$target" --files "$change_files" --since "$since" --out "$dir/merge.json" --run "$run_id" > /dev/null 2>&1
+  swarm task comment $task_id "Already on $target${landed:+ as ${landed:0:10}}: nothing of $br is left to ship, so the flow goes on to watch." -t progress > /dev/null
   answer true true "already on $upstream${landed:+ as ${landed:0:10}}"
   exit 0
 fi
@@ -115,7 +115,7 @@ if [ "$(git rev-parse HEAD)" != "$was" ]; then
     said="$(tail -n 30 "$dir/rebase-check.log")"
     git reset -q --keep "$was"
     restore
-    cast task comment $task_id "After rebasing $br onto $upstream the project's check fails, so the change no longer fits the default branch as it is now. The branch is as it was before the rebase. Rebase it, make the check pass, and hand off again. The check said:
+    swarm task comment $task_id "After rebasing $br onto $upstream the project's check fails, so the change no longer fits the default branch as it is now. The branch is as it was before the rebase. Rebase it, make the check pass, and hand off again. The check said:
 $said" -t review > /dev/null
     answer true false "the check fails on the branch rebased onto $upstream"
     exit 1

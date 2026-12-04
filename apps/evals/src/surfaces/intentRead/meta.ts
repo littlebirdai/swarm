@@ -1,6 +1,6 @@
 import { surfaceSources, type SurfaceMeta } from "../../surface";
 
-/** The model the intent segment's Read station calls (intent.cast `read [model=...]`; intentRead.test.ts holds them equal). */
+/** The model the intent segment's Read station calls (intent.swarm `read [model=...]`; intentRead.test.ts holds them equal). */
 export const INTENT_READ_MODEL = "claude-opus-5-5";
 
 export const meta: SurfaceMeta = {
@@ -11,7 +11,7 @@ export const meta: SurfaceMeta = {
   model: INTENT_READ_MODEL,
   sources: surfaceSources(
     "intent-read",
-    "apps/cli/src/workflow/templates/intent.cast",
+    "apps/cli/src/workflow/templates/intent.swarm",
     "apps/cli/src/workflow/templates/intent/asker.md",
     "apps/cli/src/workflow/flowAsker.ts",
     "apps/server/convex/lib/originatorChain.ts",

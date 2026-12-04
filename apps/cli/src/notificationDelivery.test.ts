@@ -87,7 +87,7 @@ describe("machine notification claims", () => {
     const base = `http://127.0.0.1:${(server.address() as any).port}`;
     const headers = {
       Authorization: "Bearer fixture",
-      Origin: "https://codecast.sh",
+      Origin: "https://swarm.littlebird.ai",
     };
     const call = (
       route: string,
@@ -102,7 +102,9 @@ describe("machine notification claims", () => {
       const results = await Promise.all(
         Array.from({ length: 10 }, async (_, i) => {
           const origin =
-            i % 2 ? "https://local.codecast.sh" : "https://codecast.sh";
+            i % 2
+              ? "https://local.swarm.littlebird.ai"
+              : "https://swarm.littlebird.ai";
           return (
             await (
               await call(

@@ -1,6 +1,6 @@
 // Finding recordings in the imported store (docs/architecture/external-data.md X5):
-// `cast replay ls`'s paged search with its filters, what a source holds for
-// `cast replay import --status`, and a vendor's recording id looked up for
+// `swarm replay ls`'s paged search with its filters, what a source holds for
+// `swarm replay import --status`, and a vendor's recording id looked up for
 // show, snap and repro (sources/replayResolve.ts imports one the store lacks).
 import { v } from "convex/values";
 import { internalQuery, query } from "./functions";
@@ -12,7 +12,7 @@ import { readableReplay, searchCore, storedCore } from "./lib/replayReads";
 import { findReplay } from "./lib/replayWrites";
 
 /**
- * `cast replay ls` over the imported store (/cli/replays/search): one page of
+ * `swarm replay ls` over the imported store (/cli/replays/search): one page of
  * the scope's recordings and the matches in it (searchCore). The CLI follows
  * the cursor to the end, so nothing past a page is left out.
  */
@@ -44,7 +44,7 @@ export const search = query({
   },
 });
 
-/** `cast replay import --status` (/cli/replays/import-status): the source with its import, and what it holds in the store. */
+/** `swarm replay import --status` (/cli/replays/import-status): the source with its import, and what it holds in the store. */
 export const importStatus = query({
   args: { ...scopeArgs, source: v.string() },
   handler: async (ctx, args) => {

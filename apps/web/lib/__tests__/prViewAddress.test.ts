@@ -66,15 +66,21 @@ import { repoObjectDeepHref } from "../repoView";
 describe("a link into a pull request keeps its place", () => {
   it("opens the view and the line in the app", () => {
     expect(
-      repoObjectDeepHref("https://codecast.sh/r/a/b/pull/7/files#diff-x.ts:R3"),
+      repoObjectDeepHref(
+        "https://swarm.littlebird.ai/r/a/b/pull/7/files#diff-x.ts:R3",
+      ),
     ).toBe("/pr/a/b/7/files#diff-x.ts:R3");
     expect(repoObjectDeepHref("/pr/a/b/7/checks")).toBe("/pr/a/b/7/checks");
     expect(
-      repoObjectDeepHref("https://codecast.sh/r/a/b/commit/abc1234#diff-x.ts"),
+      repoObjectDeepHref(
+        "https://swarm.littlebird.ai/r/a/b/commit/abc1234#diff-x.ts",
+      ),
     ).toBe("/commit/a/b/abc1234#diff-x.ts");
   });
   it("leaves a link to the object alone, and anything that is not ours", () => {
-    expect(repoObjectDeepHref("https://codecast.sh/r/a/b/pull/7")).toBeNull();
+    expect(
+      repoObjectDeepHref("https://swarm.littlebird.ai/r/a/b/pull/7"),
+    ).toBeNull();
     expect(
       repoObjectDeepHref("https://github.com/a/b/pull/7/files"),
     ).toBeNull();

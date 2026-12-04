@@ -19,7 +19,7 @@ describe("parseConversationRef", () => {
   test("full share URL with #msg- anchor splits into conv + message id", () => {
     expect(
       parseConversationRef(
-        `https://codecast.sh/conversation/${CONV}#msg-${MSG}`,
+        `https://swarm.littlebird.ai/conversation/${CONV}#msg-${MSG}`,
       ),
     ).toEqual({
       conversationId: CONV,
@@ -43,7 +43,7 @@ describe("parseConversationRef", () => {
 
   test("URL without a fragment yields no message id", () => {
     expect(
-      parseConversationRef(`https://codecast.sh/conversation/${CONV}`),
+      parseConversationRef(`https://swarm.littlebird.ai/conversation/${CONV}`),
     ).toEqual({
       conversationId: CONV,
       messageId: undefined,
@@ -53,7 +53,7 @@ describe("parseConversationRef", () => {
   test("query string after the conversation id is stripped", () => {
     expect(
       parseConversationRef(
-        `https://codecast.sh/conversation/${CONV}?ref=feed#msg-${MSG}`,
+        `https://swarm.littlebird.ai/conversation/${CONV}?ref=feed#msg-${MSG}`,
       ),
     ).toEqual({
       conversationId: CONV,
@@ -75,7 +75,7 @@ describe("parseConversationRef", () => {
     });
   });
 
-  // `cast link op-55#3` printed the whole proposal's URL, and a pull request
+  // `swarm link op-55#3` printed the whole proposal's URL, and a pull request
   // lost its number the same way, because the # was read as a message anchor.
   test("an id that types whole keeps its #", () => {
     expect(parseConversationRef("op-55#3")).toEqual({
@@ -100,7 +100,7 @@ describe("parseConversationRef", () => {
     });
     expect(
       parseConversationRef(
-        `https://codecast.sh/conversation/${CONV}#msg-${MSG}`,
+        `https://swarm.littlebird.ai/conversation/${CONV}#msg-${MSG}`,
       ),
     ).toEqual({
       conversationId: CONV,
@@ -113,16 +113,16 @@ describe("parseConversationRef", () => {
     });
   });
 
-  test("cast link's path from a change reference: typed as a proposal, addressed with the change in focus", () => {
+  test("swarm link's path from a change reference: typed as a proposal, addressed with the change in focus", () => {
     const { conversationId } = parseConversationRef("op-55#3");
     expect(entityTypeFromId(conversationId)).toBe("proposal");
     expect(buildEntityUrl("proposal", conversationId)).toBe(
-      "https://codecast.sh/org?proposal=op-55&focus=3",
+      "https://swarm.littlebird.ai/org?proposal=op-55&focus=3",
     );
     const pr = parseConversationRef("owner/repo#482").conversationId;
     expect(entityTypeFromId(pr)).toBe("pr");
     expect(buildEntityUrl("pr", pr)).toBe(
-      "https://codecast.sh/pr/owner/repo/482",
+      "https://swarm.littlebird.ai/pr/owner/repo/482",
     );
   });
 });
@@ -130,13 +130,13 @@ describe("parseConversationRef", () => {
 describe("buildConversationUrl", () => {
   test("conversation id without an anchor", () => {
     expect(buildConversationUrl({ conversationId: CONV })).toBe(
-      `https://codecast.sh/conversation/${CONV}`,
+      `https://swarm.littlebird.ai/conversation/${CONV}`,
     );
   });
 
   test("conversation id with a message anchor", () => {
     expect(buildConversationUrl({ conversationId: CONV, messageId: MSG })).toBe(
-      `https://codecast.sh/conversation/${CONV}#msg-${MSG}`,
+      `https://swarm.littlebird.ai/conversation/${CONV}#msg-${MSG}`,
     );
   });
 

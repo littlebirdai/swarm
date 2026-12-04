@@ -11,13 +11,13 @@
  * The sweep hides behind a marker file: agents take screenshots in loops, and
  * a directory scan per shot would be a synchronous cost on the hot path.
  *
- * Shared on purpose — `cast browser shot` and `cast computer` write the same
+ * Shared on purpose — `swarm browser shot` and `swarm computer` write the same
  * kind of file and must not disagree about who can read it (ct-49556).
  */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { codecastDir } from "./codecastDir.js";
+import { codecastDir } from "./swarmDir.js";
 
 /** How long a scratch file survives before a sweep removes it. */
 export const TEMP_TTL_MS = 24 * 60 * 60 * 1000;

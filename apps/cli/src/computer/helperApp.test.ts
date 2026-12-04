@@ -49,11 +49,11 @@ afterEach(() => {
 
 function isolatedHome(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-helperapp-test-"));
-  const prev = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  const prev = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
   cleanups.push(() => {
-    if (prev === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prev;
+    if (prev === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   fs.mkdirSync(computerHome(), { recursive: true, mode: 0o700 });
@@ -88,7 +88,7 @@ describe("the fixed helper path", () => {
   test("never carries a version, a hash or anything else that moves", () => {
     const home = isolatedHome();
     expect(helperAppPath()).toBe(
-      path.join(home, "computer", "codecast computer.app"),
+      path.join(home, "computer", "swarm computer.app"),
     );
     // A path component that changes between releases is what makes macOS read
     // every update as a brand new app and re-prompt for both grants.
@@ -110,14 +110,21 @@ function signedBundle(at: string): string {
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>sh.codecast.computer</string>
-  <key>CFBundleExecutable</key><string>codecast-computer</string>
+  <key>CFBundleIdentifier</key><string>ai.littlebird.swarm.computer</string>
+  <key>CFBundleExecutable</key><string>swarm-computer</string>
 </dict></plist>
 `,
   );
   const sign = spawnSync(
     "/usr/bin/codesign",
-    ["--force", "--sign", "-", "--identifier", "sh.codecast.computer", at],
+    [
+      "--force",
+      "--sign",
+      "-",
+      "--identifier",
+      "ai.littlebird.swarm.computer",
+      at,
+    ],
     { encoding: "utf8" },
   );
   if (sign.status !== 0) throw new Error(`codesign failed: ${sign.stderr}`);
@@ -451,10 +458,10 @@ describe("gradeAssessment", () => {
   });
 
   test("the team is the one the release signs with", () => {
-    // scripts/build-binaries.sh defaults CODECAST_SIGN_IDENTITY to
+    // scripts/build-binaries.sh defaults SWARM_SIGN_IDENTITY to
     // "Developer ID Application: Ashot Petrosian (WRG9THCK9Q)" and the release
     // workflow sets the same string. If that identity ever changes, this fails
-    // here rather than at a user's first `cast computer` verb.
+    // here rather than at a user's first `swarm computer` verb.
     expect(HELPER_SIGNING_TEAM).toBe("WRG9THCK9Q");
     const script = fs.readFileSync(
       path.join(import.meta.dir, "..", "..", "scripts", "build-binaries.sh"),

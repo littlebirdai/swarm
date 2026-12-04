@@ -13,7 +13,7 @@
 //   --from ID      only that participant's track (default: the first one found)
 //   --count N      frames to save (default 1)
 //   --every S      seconds between saved frames (default 1)
-//   --out DIR      where PNGs go (default $TMPDIR/codecast-call-e2e/grabs)
+//   --out DIR      where PNGs go (default $TMPDIR/swarm-call-e2e/grabs)
 //   --timeout S    give up when no such track appears (default 60)
 //   --json         one JSON object per frame: { path, identity, width, height, receivedAt, strip?, ageMs? }
 //
@@ -59,9 +59,7 @@ if (wanted === undefined)
   die(`--source must be one of ${Object.keys(SOURCES).join(", ")}`, 64);
 const count = Math.max(1, Number(flags.count ?? 1));
 const everyMs = Math.max(0, Number(flags.every ?? 1) * 1000);
-const outDir = resolve(
-  flags.out ?? join(tmpdir(), "codecast-call-e2e", "grabs"),
-);
+const outDir = resolve(flags.out ?? join(tmpdir(), "swarm-call-e2e", "grabs"));
 mkdirSync(outDir, { recursive: true });
 
 const env = loadLivekitEnv({ refresh: Boolean(flags["refresh-env"]) });

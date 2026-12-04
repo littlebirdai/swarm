@@ -147,7 +147,7 @@ describe("createWipSnapshot", () => {
     const snap = (await createWipSnapshot(cwd))!;
     expect(snap.branch).toBe("feature/x");
     const msg = git(cwd, ["show", "-s", "--format=%B", snap.sha]);
-    expect(parseSnapshotTrailer(msg, "codecast-branch")).toBe("feature/x");
+    expect(parseSnapshotTrailer(msg, "swarm-branch")).toBe("feature/x");
   });
 
   test("returns null outside a repo and in a repo with no commits", async () => {
@@ -161,20 +161,20 @@ describe("createWipSnapshot", () => {
 describe("snapshot message trailers", () => {
   test("round-trips the branch", async () => {
     const msg = buildSnapshotMessage({ branch: "feature/x" });
-    expect(parseSnapshotTrailer(msg, "codecast-branch")).toBe("feature/x");
+    expect(parseSnapshotTrailer(msg, "swarm-branch")).toBe("feature/x");
   });
 
   test("carries NO per-session id — that is what lets siblings share one commit", () => {
     // A session id would make every sibling's commit a distinct object, defeating
     // git's dedup and forcing one full push per session.
     expect(buildSnapshotMessage({ branch: "main" })).not.toContain(
-      "codecast-session",
+      "swarm-session",
     );
   });
 
   test("a missing trailer is undefined, not a throw", async () => {
     expect(
-      parseSnapshotTrailer("just a commit message", "codecast-branch"),
+      parseSnapshotTrailer("just a commit message", "swarm-branch"),
     ).toBeUndefined();
   });
 });
@@ -483,7 +483,7 @@ describe("isPermanentPushFailure", () => {
   });
 });
 
-// ct-39054: `cast remote move` used to call session-move's own wipSnapshot(),
+// ct-39054: `swarm remote move` used to call session-move's own wipSnapshot(),
 // which ran `git add -A && git commit` on your REAL branch and left the junk
 // commit behind forever — moving a session silently rewrote the history you were
 // working on. gitPushWorktree now pushes createWipSnapshot's dangling commit
@@ -519,12 +519,12 @@ describe("the SSH move no longer pollutes the source branch (ct-39054)", () => {
   });
 });
 
-// ct-39063: `cast remote back` used to have the Mac `git add -A && git commit` its
+// ct-39063: `swarm remote back` used to have the Mac `git add -A && git commit` its
 // work, then fast-forward that commit onto YOUR branch — so bringing a session
 // home left a junk commit behind and turned the agent's uncommitted work into a
 // commit you never made. The Mac now builds a dangling snapshot (remoteSnapshotScript,
 // the same recipe in shell) and we replay it here as uncommitted work.
-describe("applySnapshotFastForward (cast remote back)", () => {
+describe("applySnapshotFastForward (swarm remote back)", () => {
   /** Stand in for the Mac: a clone with its own commits + uncommitted work. */
   async function remoteWithWork(): Promise<{
     local: string;
@@ -557,7 +557,7 @@ describe("applySnapshotFastForward (cast remote back)", () => {
     expect(git(remoteRepo, ["status", "--porcelain"])).toContain("mac-new.txt");
     // Same message contract the TS twin writes, so parsing works either way.
     const msg = git(remoteRepo, ["show", "-s", "--format=%B", sha]);
-    expect(parseSnapshotTrailer(msg, "codecast-branch")).toBe("main");
+    expect(parseSnapshotTrailer(msg, "swarm-branch")).toBe("main");
     // ...and .gitignore is still respected by the shell path.
     expect(
       git(remoteRepo, ["ls-tree", "-r", "--name-only", sha]),
@@ -827,17 +827,17 @@ describe("sessions sharing a checkout share one snapshot", () => {
 describe("createWipSnapshotStrict (the cloud seed, ct-49433)", () => {
   test("ignored workspace parents do not break a snapshot or include secrets", async () => {
     const { cwd } = repo();
-    fs.appendFileSync(path.join(cwd, ".gitignore"), ".codecast/\n");
-    fs.mkdirSync(path.join(cwd, ".codecast"));
-    fs.writeFileSync(path.join(cwd, ".codecast/tracked.txt"), "old");
-    git(cwd, ["add", "-f", ".codecast/tracked.txt"]);
+    fs.appendFileSync(path.join(cwd, ".gitignore"), ".swarm/\n");
+    fs.mkdirSync(path.join(cwd, ".swarm"));
+    fs.writeFileSync(path.join(cwd, ".swarm/tracked.txt"), "old");
+    git(cwd, ["add", "-f", ".swarm/tracked.txt"]);
     git(cwd, ["commit", "-qm", "tracked ignored fixture"]);
-    fs.writeFileSync(path.join(cwd, ".codecast/tracked.txt"), "new");
-    fs.mkdirSync(path.join(cwd, ".codecast/workspaces/private"), {
+    fs.writeFileSync(path.join(cwd, ".swarm/tracked.txt"), "new");
+    fs.mkdirSync(path.join(cwd, ".swarm/workspaces/private"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(cwd, ".codecast/workspaces/private/Cookies"),
+      path.join(cwd, ".swarm/workspaces/private/Cookies"),
       "private cookie",
     );
     fs.writeFileSync(path.join(cwd, " literal[1].txt"), "literal path\n");
@@ -853,47 +853,39 @@ describe("createWipSnapshotStrict (the cloud seed, ct-49433)", () => {
     expect(files).not.toContain(".env");
     expect(files).not.toContain("Cookies");
     expect(files.split("\n")).not.toContain("tracked.txt");
-    expect(git(cwd, ["show", `${snap.sha}:.codecast/tracked.txt`])).toBe("new");
+    expect(git(cwd, ["show", `${snap.sha}:.swarm/tracked.txt`])).toBe("new");
     expect(fs.readFileSync(path.join(cwd, ".git/index")).equals(index)).toBe(
       true,
     );
   });
 
-  test("excludes the workspace state dirs even when .gitignore does not, and keeps a tracked .codecast file as HEAD has it", async () => {
+  test("excludes the workspace state dirs even when .gitignore does not, and keeps a tracked .swarm file as HEAD has it", async () => {
     const { cwd } = repo();
-    // A tracked file under .codecast stays as committed; the excluded dirs never enter.
-    fs.mkdirSync(path.join(cwd, ".codecast"), { recursive: true });
-    fs.writeFileSync(
-      path.join(cwd, ".codecast", "workspace.toml"),
-      "[setup]\n",
-    );
-    git(cwd, ["add", ".codecast/workspace.toml"]);
+    // A tracked file under .swarm stays as committed; the excluded dirs never enter.
+    fs.mkdirSync(path.join(cwd, ".swarm"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, ".swarm", "workspace.toml"), "[setup]\n");
+    git(cwd, ["add", ".swarm/workspace.toml"]);
     git(cwd, ["commit", "-qm", "manifest"]);
     fs.writeFileSync(
-      path.join(cwd, ".codecast", "workspace.toml"),
+      path.join(cwd, ".swarm", "workspace.toml"),
       "[setup]\ninstall = ['x']\n",
     ); // modified, must travel
-    fs.mkdirSync(path.join(cwd, ".codecast/workspaces/w1/chrome-profile"), {
+    fs.mkdirSync(path.join(cwd, ".swarm/workspaces/w1/chrome-profile"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(cwd, ".codecast/workspaces/w1/chrome-profile/Cookies"),
+      path.join(cwd, ".swarm/workspaces/w1/chrome-profile/Cookies"),
       "COOKIE_JAR",
     );
-    fs.mkdirSync(path.join(cwd, ".codecast/worktrees/w2"), { recursive: true });
+    fs.mkdirSync(path.join(cwd, ".swarm/worktrees/w2"), { recursive: true });
     fs.writeFileSync(
-      path.join(cwd, ".codecast/worktrees/w2/f"),
+      path.join(cwd, ".swarm/worktrees/w2/f"),
       "another session's tree",
     );
-    fs.mkdirSync(path.join(cwd, ".codecast/logs"), { recursive: true });
-    fs.writeFileSync(
-      path.join(cwd, ".codecast/logs/setup.log"),
-      "install output",
-    );
+    fs.mkdirSync(path.join(cwd, ".swarm/logs"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, ".swarm/logs/setup.log"), "install output");
     fs.writeFileSync(path.join(cwd, "work.txt"), "untracked work");
-    expect(git(cwd, ["status", "--porcelain"])).toContain(
-      ".codecast/workspaces/",
-    ); // not ignored on the laptop
+    expect(git(cwd, ["status", "--porcelain"])).toContain(".swarm/workspaces/"); // not ignored on the laptop
     const snap = (await createWipSnapshotStrict(cwd, {
       exclude: CLOUD_SEED_EXCLUDES,
     }))!;
@@ -901,40 +893,35 @@ describe("createWipSnapshotStrict (the cloud seed, ct-49433)", () => {
       "\n",
     );
     expect(files).toContain("work.txt");
-    expect(files).toContain(".codecast/workspace.toml");
-    expect(git(cwd, ["show", `${snap.sha}:.codecast/workspace.toml`])).toBe(
+    expect(files).toContain(".swarm/workspace.toml");
+    expect(git(cwd, ["show", `${snap.sha}:.swarm/workspace.toml`])).toBe(
       "[setup]\ninstall = ['x']",
     );
     expect(
       files.some(
         (f) =>
           f.includes("Cookies") ||
-          f.startsWith(".codecast/worktrees/") ||
-          f.startsWith(".codecast/logs/"),
+          f.startsWith(".swarm/worktrees/") ||
+          f.startsWith(".swarm/logs/"),
       ),
     ).toBe(false);
     expect(files).not.toContain(".env");
     expect(snap.dirty).toBe(true);
-    expect(git(cwd, ["status", "--porcelain"])).toContain(
-      ".codecast/workspaces/",
-    ); // the laptop is untouched
+    expect(git(cwd, ["status", "--porcelain"])).toContain(".swarm/workspaces/"); // the laptop is untouched
   });
 
   test("dirty is what the snapshot carries: untracked content under an excluded dir alone is clean", async () => {
     const { cwd } = repo();
-    fs.mkdirSync(path.join(cwd, ".codecast/workspaces/w1/chrome-profile"), {
+    fs.mkdirSync(path.join(cwd, ".swarm/workspaces/w1/chrome-profile"), {
       recursive: true,
     });
     fs.writeFileSync(
-      path.join(cwd, ".codecast/workspaces/w1/chrome-profile/Cookies"),
+      path.join(cwd, ".swarm/workspaces/w1/chrome-profile/Cookies"),
       "COOKIE_JAR",
     );
-    fs.mkdirSync(path.join(cwd, ".codecast/logs"), { recursive: true });
-    fs.writeFileSync(
-      path.join(cwd, ".codecast/logs/setup.log"),
-      "install output",
-    );
-    expect(git(cwd, ["status", "--porcelain"])).toContain(".codecast/");
+    fs.mkdirSync(path.join(cwd, ".swarm/logs"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, ".swarm/logs/setup.log"), "install output");
+    expect(git(cwd, ["status", "--porcelain"])).toContain(".swarm/");
     const snap = (await createWipSnapshotStrict(cwd, {
       exclude: CLOUD_SEED_EXCLUDES,
     }))!;

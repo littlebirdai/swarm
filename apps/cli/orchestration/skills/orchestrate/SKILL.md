@@ -23,13 +23,13 @@ You are now acting as a **conductor** — your job is to drive a plan to complet
 Read the plan and ground yourself:
 
 ```bash
-cast plan context <plan_id>    # or --current if already bound
+swarm plan context <plan_id>    # or --current if already bound
 ```
 
 If there's no plan doc yet, create one to serve as shared knowledge for all agents:
 
 ```bash
-cast doc create "<Plan Title> — Shared Context" -t plan -c "Goal: ...
+swarm doc create "<Plan Title> — Shared Context" -t plan -c "Goal: ...
 Constraints: ...
 Decisions: (none yet)"
 ```
@@ -50,7 +50,7 @@ If the plan has no tasks, decompose it yourself:
    every step of the one before:
 
 ```bash
-cast plan steps <plan_id> - <<'STEPS'
+swarm plan steps <plan_id> - <<'STEPS'
 Filter the board by status, end to end :: status field, query arg, board filter; verify: bun test <file>, filter in the browser
 
 Backfill status on existing tasks :: <...>; verify: <command and what it shows>
@@ -59,7 +59,7 @@ STEPS
 ```
 
 Order by what a step needs, never by what comes first. A step that needs
-only part of a wave goes in that same wave and gets its edge with `cast task
+only part of a wave goes in that same wave and gets its edge with `swarm task
 dep <step> --blocked-by <what it needs>`.
 
 Each step's description names how it is verified: the test or check that
@@ -94,7 +94,7 @@ Pass each worker:
 When a worker returns, check the task state:
 
 ```bash
-cast task show <task_short_id>
+swarm task show <task_short_id>
 ```
 
 **If the worker succeeded** (task marked done):
@@ -112,7 +112,7 @@ cast task show <task_short_id>
 - Decide: can you unblock it (re-scope, split task, fix dependency)? Or escalate to the user?
 
 **If the worker failed silently** (no status update):
-- Check if the worktree has changes: `git -C .codecast/worktrees/<name> diff --stat`
+- Check if the worktree has changes: `git -C .swarm/worktrees/<name> diff --stat`
 - If no changes, re-queue the task
 - If partial changes, review them and decide
 
@@ -146,7 +146,7 @@ After all tasks in the plan are done:
 When all tasks pass review and integration verification:
 
 ```bash
-cast plan done <plan_id> -m "All N tasks implemented and reviewed. Integration verified."
+swarm plan done <plan_id> -m "All N tasks implemented and reviewed. Integration verified."
 ```
 
 Surface a summary to the user: what was built, key decisions made, anything flagged for follow-up.
@@ -156,22 +156,22 @@ Surface a summary to the user: what was built, key decisions made, anything flag
 For large plans (10+ tasks), checkpoint your state:
 
 ```bash
-cast plan comment <plan_id> "Wave 2 complete. 5/12 tasks done. Next: ct-xxx, ct-yyy, ct-zzz are ready." -t progress
+swarm plan comment <plan_id> "Wave 2 complete. 5/12 tasks done. Next: ct-xxx, ct-yyy, ct-zzz are ready." -t progress
 ```
 
 If you need to hand off to a future session:
 
 ```bash
-cast schedule add "Continue orchestrating <plan_id>" --in 30m --context current --mode apply
+swarm schedule add "Continue orchestrating <plan_id>" --in 30m --context current --mode apply
 ```
 
-The next conductor will read `cast plan context --current` and resume from the current state.
+The next conductor will read `swarm plan context --current` and resume from the current state.
 
 ## Principles
 
 - **You coordinate, agents implement.** Do not write code yourself unless it's a trivial fix.
 - **All state lives in cast.** Tasks, comments, decisions. Not in your context window.
-- **Stateless conductor.** If this session dies, a new `/orchestrate` picks up from cast state.
+- **Stateless conductor.** If this session dies, a new `/orchestrate` picks up from swarm state.
 - **Deterministic gates before expensive review.** Workers run tsc/lint/test before review agents look at the code.
-- **Fresh reads before decisions.** Always `cast plan context` / `cast task show` before acting on state. Don't trust your memory.
+- **Fresh reads before decisions.** Always `swarm plan context` / `swarm task show` before acting on state. Don't trust your memory.
 - **Escalate, don't loop.** Max 3 implementation attempts, max 2 review rounds. Then ask the human.

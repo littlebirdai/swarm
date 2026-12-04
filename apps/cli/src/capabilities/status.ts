@@ -1,4 +1,4 @@
-// `cast cap status` — the fleet at a glance, one line per machine per client.
+// `swarm cap status` — the fleet at a glance, one line per machine per client.
 
 import type { Command } from "commander";
 import { apiPost, type PublishDeps } from "../castApi.js";

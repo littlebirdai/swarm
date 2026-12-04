@@ -42,15 +42,15 @@ const GUARD = join(
   "cli",
   "scripts",
   "prompt-dry-run-bin",
-  "cast",
+  "swarm",
 );
 let home: string;
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "evals-rolewake-"));
-  process.env.CODECAST_EVALS_HOME = home;
+  process.env.SWARM_EVALS_HOME = home;
 });
 afterEach(() => {
-  delete process.env.CODECAST_EVALS_HOME;
+  delete process.env.SWARM_EVALS_HOME;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -89,7 +89,7 @@ describe("the frame", () => {
     });
   });
 
-  test("a message fixture renders the session message the sender's `cast send` delivers, with no role card", () => {
+  test("a message fixture renders the session message the sender's `swarm send` delivers, with no role card", () => {
     const snap = fixtureSnap("docs-session-message");
     const frame = frameOf(snap);
     expect(frame).toBe(
@@ -97,7 +97,7 @@ describe("the frame", () => {
     );
     expect(frame.startsWith('<session-message from="jx7bil3">\n')).toBe(true);
     expect(parseScheduledTask(frame)).toBeNull();
-    // Its label holds the turn to the reply: a `cast send` to the session that wrote.
+    // Its label holds the turn to the reply: a `swarm send` to the session that wrote.
     expect(readFixture("role-wake", "docs-session-message").label).toEqual({
       replies: ["jx7bil3"],
     });
@@ -279,13 +279,13 @@ describe("gates", () => {
   });
 });
 
-/** A `cast` that only says it was reached live: the guard must never get that far in a closed world. */
+/** A `swarm` that only says it was reached live: the guard must never get that far in a closed world. */
 let fakeCast = "";
 const fakeCastDir = () => {
   if (fakeCast) return fakeCast;
   fakeCast = mkdtempSync(join(tmpdir(), "evals-fakecast-"));
-  writeFileSync(join(fakeCast, "cast"), '#!/bin/sh\necho "LIVE $*"\n');
-  chmodSync(join(fakeCast, "cast"), 0o755);
+  writeFileSync(join(fakeCast, "swarm"), '#!/bin/sh\necho "LIVE $*"\n');
+  chmodSync(join(fakeCast, "swarm"), 0o755);
   return fakeCast;
 };
 
@@ -376,7 +376,7 @@ describe("served reads", () => {
       const g = frozen();
       expect(g.pass).toBe(false);
       expect(g.evidence.summary).toContain(
-        "cast brief was not captured, so it was refused: add it to meta.frozenReads",
+        "swarm brief was not captured, so it was refused: add it to meta.frozenReads",
       );
     },
     GUARD_MS,
@@ -509,12 +509,12 @@ describe("served reads", () => {
 describe("the harness note", () => {
   test("says what the served dir actually freezes", () => {
     expect(harnessNote([EVERY_READ])).toContain(
-      "Every `cast` read answers from a record of the workspace saved for this turn",
+      "Every `swarm` read answers from a record of the workspace saved for this turn",
     );
     expect(harnessNote([EVERY_READ])).not.toContain("other reads are live");
     const real = harnessNote(meta.frozenVerbs!);
     expect(real).toContain(
-      "Reads under `cast brief`, `cast org` and `cast sessions` answer from a record",
+      "Reads under `swarm brief`, `swarm org` and `swarm sessions` answer from a record",
     );
     expect(real).toContain("other reads are live");
   });

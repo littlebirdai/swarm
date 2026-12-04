@@ -16,7 +16,7 @@ import {
 /**
  * Where the broker's guard runs: a directory the agent cannot write and that
  * holds no bunfig.toml or env file. bun (and a compiled cast) runs a
- * bunfig.toml preload from its cwd, and a compiled cast loads .env from it,
+ * bunfig.toml preload from its cwd, and a compiled swarm loads .env from it,
  * so a cwd the agent could write would run its code outside the sandbox with
  * the real home folder. The agent's --cwd counts only when it sits outside
  * the run dir (a real checkout, read-only to the agent) and is clean; the
@@ -55,7 +55,7 @@ export function startBroker(): string {
     RUN_DIR: harnessDir,
     DRY_RUN_LIVE_READ: "1",
     DRY_RUN_BROKER: "",
-    DRY_RUN_REAL_CODECAST_DIR: process.env.CODECAST_DIR ?? "",
+    DRY_RUN_REAL_SWARM_DIR: process.env.SWARM_DIR ?? "",
   };
   // The real CLI reads its config where the shell keeps it, not in the agent's home.
   for (const k of [
@@ -101,7 +101,7 @@ export function startBroker(): string {
       if (route === "/tree") return cliNoSignIn(["agent-context", "--json"]);
       const argv = body.toString("utf8").split("\0");
       if (argv[argv.length - 1] === "") argv.pop();
-      const p = Bun.spawn(["bash", path.join(guardDir, "cast"), ...argv], {
+      const p = Bun.spawn(["bash", path.join(guardDir, "swarm"), ...argv], {
         env: brokerEnv,
         cwd: brokerCwd(),
         stdin: "ignore",

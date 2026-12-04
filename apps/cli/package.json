@@ -5,8 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "codecast": "./dist/main.js",
-    "cast": "./dist/main.js"
+    "swarm": "./dist/main.js"
   },
   "exports": {
     "./jsonlGenerator": "./src/jsonlGenerator.ts",
@@ -15,7 +14,7 @@
   "scripts": {
     "dev": "bun run src/main.ts",
     "build": "bun scripts/stamp-daemon-build-id.ts && bun scripts/build-with-native.ts src/main.ts src/daemon.ts --outdir dist --target=node --splitting",
-    "build:binary": "bash scripts/guard-no-src-shadow.sh && bun scripts/build-with-native.ts src/main.ts --compile --outfile codecast",
+    "build:binary": "bash scripts/guard-no-src-shadow.sh && bun scripts/build-with-native.ts src/main.ts --compile --outfile swarm",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "bun test ./src/",
     "test:learning": "bun test ./learning/",

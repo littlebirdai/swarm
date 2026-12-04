@@ -9,7 +9,7 @@ import {
 } from "../src/machineMessages";
 
 const LEGACY_MENTION_CONTEXT_RE =
-  /\n\n---\n(?=### (?:Task|Plan|Doc|Session|Trigger|Label): |[\s\S]{0,800}?<untrusted-[0-9a-f]+ source=)[\s\S]*?\n> `cast (?:task context|plan show|read|trigger log|doc read|sessions)[^\n]*\n---(?=\n|$)\n?/g;
+  /\n\n---\n(?=### (?:Task|Plan|Doc|Session|Trigger|Label): |[\s\S]{0,800}?<untrusted-[0-9a-f]+ source=)[\s\S]*?\n> `(?:swarm|cast) (?:task context|plan show|read|trigger log|doc read|sessions)[^\n]*\n---(?=\n|$)\n?/g;
 const WIRE_TAGS = [
   "session-message",
   "agent-message",
@@ -67,8 +67,8 @@ const PIECES = [
   "### Task: ct-1 Title\n",
   "### Doc: Notes\n",
   '<untrusted-0af3 source="doc">',
-  "\n> `cast task context ct-1`\n---",
-  "\n> `cast doc read abc`\n---\n",
+  "\n> `swarm task context ct-1`\n---",
+  "\n> `swarm doc read abc`\n---\n",
   "---",
   "<system-reminder>",
   "</system-reminder>",

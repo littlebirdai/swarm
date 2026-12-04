@@ -17,7 +17,7 @@
  */
 
 /**
- * git invoking the credential helper: `cast git-credential get|store|erase`,
+ * git invoking the credential helper: `swarm git-credential get|store|erase`,
  * exactly as the configured helper value spells it (cloud/hostGit.ts).
  *
  * git reads the helper's stdout as the credential and refuses one whose first
@@ -43,9 +43,9 @@ function isSessionStartVerb(argv: string[], verb: string): boolean {
   );
 }
 
-/** The stable-context hook's detached half: `cast _stable-context-after <job file>`. */
+/** The stable-context hook's detached half: `swarm _stable-context-after <job file>`. */
 export const STABLE_CONTEXT_AFTER_VERB = "_stable-context-after";
-/** After stable-feed.sh printed a folder's block: `cast _stable-context-served <key> <session id>`. */
+/** After stable-feed.sh printed a folder's block: `swarm _stable-context-served <key> <session id>`. */
 export const STABLE_CONTEXT_SERVED_VERB = "_stable-context-served";
 
 export function isStableContextFastPath(argv: string[]): boolean {
@@ -117,7 +117,7 @@ export function runFastPath(argv: string[]): boolean {
     return true;
   }
   if (argv[2] === "_computer-helper-tar") {
-    // Why: the `codecast computer.app` tar rides in as a bundled file asset, so
+    // Why: the `swarm computer.app` tar rides in as a bundled file asset, so
     // the ONLY place its bytes can be observed is a compiled binary at runtime.
     // The release scripts run this on the built artifact to prove the asset
     // survived `bun build --compile` and to record the helper's sha256 in the
@@ -140,7 +140,7 @@ export function runFastPath(argv: string[]): boolean {
     return true;
   }
   if (argv[2] === "computer") {
-    // An agent runs `cast computer` once per step, so the CLI around the helper
+    // An agent runs `swarm computer` once per step, so the CLI around the helper
     // request is paid on every step. Through index.ts that was 1.2 to 1.6 s of
     // module evaluation plus a token decrypt (an ioreg spawn and a scrypt) for
     // the per-command server log. computer/entry.ts parses the one group the

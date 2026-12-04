@@ -1,5 +1,5 @@
 /**
- * The whole board, done work included (`cast task ls --all`), read a page at a
+ * The whole board, done work included (`swarm task ls --all`), read a page at a
  * time: one call holding every task of a large team ran out of the server's
  * memory (Union, Oct 26). `page` posts one request to /cli/work/page.
  */
@@ -44,7 +44,7 @@ export function isCapacityError(err: unknown): boolean {
 }
 
 /**
- * `cast task ls`, routed. The whole board (--all, done work included) reads
+ * `swarm task ls`, routed. The whole board (--all, done work included) reads
  * pages, which stay bounded on any team. Every other listing goes to the list
  * route: one indexed range per open status, and the title search index for a
  * search (-q). Paging there would walk the whole task history, done work

@@ -2,7 +2,7 @@
 //
 // GitHub sees tags and pushes, never a deploy, so a surface that ships on its
 // own clock (Convex, through apps/server/deploy.sh) says so itself:
-// `cast ship mark --surface backend --sha <HEAD>` posts here, and the marker
+// `swarm ship mark --surface backend --sha <HEAD>` posts here, and the marker
 // lands as an `external_events` row of kind `deploy` for the repository's
 // team, where the team event stream and the live strip both read it.
 //
@@ -282,7 +282,7 @@ export const markDeploy = mutation({
       sha,
       ...(version ? { version } : {}),
       repository,
-      source: "cast ship mark",
+      source: "swarm ship mark",
       push: true,
       event_id: eventId,
       ...(args.dirty ? { dirty: args.dirty } : {}),

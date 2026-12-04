@@ -55,7 +55,7 @@ function begin(): { dir: string; socket: string } {
   const codecastDir = defaultConfigDir();
   const base = [
     path.join(codecastDir, "test-tmux"),
-    "/tmp/codecast-test-tmux",
+    "/tmp/swarm-test-tmux",
   ].find((candidate) => path.join(candidate, tail).length < 100);
   if (!base)
     throw new Error("no directory short enough to hold a private tmux socket");

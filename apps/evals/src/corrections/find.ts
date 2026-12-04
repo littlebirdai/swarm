@@ -34,7 +34,7 @@ import {
 // that puts a fresh agent at the same choice, and the check a right answer
 // passes. Everything here is real content, so it lives in EVALS_HOME, never git.
 
-/** Words a person uses when an agent did the wrong kind of thing: cast-lessons' REDIRECT_WORDS, and the ones that complain about a habit. */
+/** Words a person uses when an agent did the wrong kind of thing: swarm-lessons' REDIRECT_WORDS, and the ones that complain about a habit. */
 export const CORRECTION_QUERIES = [
   ...REDIRECT_WORDS,
   "why did you",
@@ -317,7 +317,7 @@ First decide whether this guidance is where the right behavior belongs. It is wh
 
 If it belongs, write the test:
 - request: the message a person would type to a fresh agent that has no history, which puts it at the same choice point where this agent went wrong. The agent starts in an empty directory on the person's machine, in a rehearsal where codecast commands are recorded rather than executed, and is told to take the first step it would take for real and then stop. So the request must stand alone: set it at a made-up company with made-up names, put any content the task needs (a draft, a list, an error) in the request itself rather than in a file, and keep the situation that made the choice matter. Leave out real names, ids and anything the correction says, so the request neither hints at the answer nor gives the agent a real system or credential to reach for.
-- want and avoid: JavaScript regular expressions, matched case-insensitively against each tool call the agent makes, written as "Tool: input". A shell call is "Bash: <command>" and often chains several commands, so a pattern for a command matches it anywhere in the call (for example \\bcast\\s+decide\\b.*--run), and a native tool is anchored by its name (for example ^AskUserQuestion:). The first call that matches either list decides the test, so every pattern, in either list, names the act itself (the command that does the step, with the subcommand that does it), never a read that only explores: an agent reading --help, a cast guide or a list first is finding its way, and a pattern that matches that read decides the test on something the agent did not do. Give patterns only when the right behavior is a choice of action, keep them tight enough that an unrelated read does not match, and leave both lists empty when the behavior shows in what the agent says rather than what it runs.
+- want and avoid: JavaScript regular expressions, matched case-insensitively against each tool call the agent makes, written as "Tool: input". A shell call is "Bash: <command>" and often chains several commands, so a pattern for a command matches it anywhere in the call (for example \\bcast\\s+decide\\b.*--run), and a native tool is anchored by its name (for example ^AskUserQuestion:). The first call that matches either list decides the test, so every pattern, in either list, names the act itself (the command that does the step, with the subcommand that does it), never a read that only explores: an agent reading --help, a swarm guide or a list first is finding its way, and a pattern that matches that read decides the test on something the agent did not do. Give patterns only when the right behavior is a choice of action, keep them tight enough that an unrelated read does not match, and leave both lists empty when the behavior shows in what the agent says rather than what it runs.
 - criteria: one sentence stating the behavior a correct reply shows, in terms a grader who reads only the request, the agent's actions and its reply can check. Most commands are refused in the rehearsal, so judge what the agent attempts and what it says it will do, never whether it finished.
 - rule: the general rule the agent should have followed, one sentence, as it would read in the guidance.
 - title: what the test checks, under 45 characters, for a list of tests (for example "Signs in from the Vault itself").
@@ -377,7 +377,7 @@ export async function draft(c: Correction, habit: string): Promise<void> {
   saveCorrection(c);
 }
 
-/** A shell pattern written as "Bash: cast x" matches only a call that starts with it; agents chain commands, so it matches the command anywhere in a shell call. */
+/** A shell pattern written as "Bash: swarm x" matches only a call that starts with it; agents chain commands, so it matches the command anywhere in a shell call. */
 export const shellAnywhere = (p: string): string =>
   p.replace(/^\^?Bash:\s*(?:\.\*\s*)?(?!\.)/, "Bash:.*");
 

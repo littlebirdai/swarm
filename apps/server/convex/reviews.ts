@@ -400,7 +400,7 @@ export const submitPending = action({
 /**
  * The one review submission: the verdict, the summary, and every pending
  * note the reviewer holds on the pull request, as one GitHub review under
- * their own account. The page and `cast pr review` both come through here.
+ * their own account. The page and `swarm pr review` both come through here.
  */
 export async function submitReviewWithNotes(
   ctx: any,
@@ -602,7 +602,7 @@ export const callerId = internalQuery({
 });
 
 /**
- * Hand the pending notes to a session as one message, the way `cast review
+ * Hand the pending notes to a session as one message, the way `swarm review
  * send` does, without submitting them to GitHub. The notes stay pending, so
  * the same batch can still go out as a review afterwards.
  */

@@ -1,4 +1,4 @@
-// The bundle is what `cast install` writes, so the bundle is what gets checked:
+// The bundle is what `swarm install` writes, so the bundle is what gets checked:
 // every skill parses as the capability inventory will parse it once installed,
 // carries the identity the directory name gives it, and reaches every install
 // path in index.ts. index.ts cannot be imported (it parses argv on load), so
@@ -8,11 +8,7 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { BUNDLED_SKILLS, ORCHESTRATION_BUNDLE } from "./bundledSkills";
-import {
-  CODECAST_SKILL_NAMES,
-  ORCH_AGENT_FILES,
-  ORCH_MARKER,
-} from "./codecastOwned";
+import { SWARM_SKILL_NAMES, ORCH_AGENT_FILES, ORCH_MARKER } from "./swarmOwned";
 import { parseSkillMd } from "./capabilities/manifests";
 
 const indexSrc = fs.readFileSync(
@@ -21,9 +17,9 @@ const indexSrc = fs.readFileSync(
 );
 
 describe("bundled skills", () => {
-  test("every name in CODECAST_SKILL_NAMES is bundled, and nothing else is", () => {
+  test("every name in SWARM_SKILL_NAMES is bundled, and nothing else is", () => {
     expect(BUNDLED_SKILLS.map((s) => s.name).sort()).toEqual(
-      [...CODECAST_SKILL_NAMES].sort(),
+      [...SWARM_SKILL_NAMES].sort(),
     );
   });
 
@@ -60,10 +56,10 @@ describe("bundled skills", () => {
 });
 
 describe("the org skill", () => {
-  // The skill is the conversation over `cast org`; the prompt those verbs
+  // The skill is the conversation over `swarm org`; the prompt those verbs
   // print is the thinking. A verb the skill names must exist, and the rules
   // the prompt owns must not be restated here (S8, org-staffing.md).
-  const body = BUNDLED_SKILLS.find((s) => s.name === "cast-org")!.body.replace(
+  const body = BUNDLED_SKILLS.find((s) => s.name === "swarm-org")!.body.replace(
     /\s+/g,
     " ",
   );
@@ -80,8 +76,8 @@ describe("the org skill", () => {
     ),
   ]);
 
-  test("every cast org verb it names is registered, and it names the ones the conversation needs", () => {
-    const named = [...body.matchAll(/cast org ([a-z]+)/g)].map((m) => m[1]);
+  test("every swarm org verb it names is registered, and it names the ones the conversation needs", () => {
+    const named = [...body.matchAll(/swarm org ([a-z]+)/g)].map((m) => m[1]);
     expect(named.length).toBeGreaterThan(0);
     for (const verb of named) expect(registered).toContain(verb);
     for (const verb of [
@@ -96,9 +92,9 @@ describe("the org skill", () => {
     ])
       expect(named).toContain(verb);
     // The two prompt verbs run here, in the person's session, never spawned.
-    expect(body).toContain("cast org init --here");
-    expect(body).toContain("cast org review --here");
-    expect(body).not.toContain("cast org update");
+    expect(body).toContain("swarm org init --here");
+    expect(body).toContain("swarm org review --here");
+    expect(body).not.toContain("swarm org update");
   });
 
   test("it leaves the thinking to the prompt and the deciding to the person", () => {

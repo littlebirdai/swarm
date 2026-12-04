@@ -19,7 +19,7 @@ import { seoFor, SITE_URL } from "../lib/seoRoutes";
  * to reveal.
  *
  * SEARCH engines and AI crawlers index the BODY. Serving them the meta-only
- * page is how codecast.sh became invisible on Google (empty pages in the
+ * page is how swarm.littlebird.ai became invisible on Google (empty pages in the
  * index), so they must NEVER match the social list. For marketing routes
  * they get the build-time prerendered snapshot (dist/prerender/, written by
  * scripts/prerender.mjs — same React pages, so content parity with what a

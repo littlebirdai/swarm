@@ -151,7 +151,7 @@ describe("daemonHeartbeat re-issues stranded cloud_spawns on a local device's of
     expect(spawns(db)).toHaveLength(0);
   });
 
-  test("a park whose `cast cloud start` already failed is left alone until a human re-picks", async () => {
+  test("a park whose `swarm cloud start` already failed is left alone until a human re-picks", async () => {
     // Without this the box is woken, and the error the human is reading is
     // cleared, on every laptop that comes back online.
     const db = await fixture({ laptopLastSeen: stale() });

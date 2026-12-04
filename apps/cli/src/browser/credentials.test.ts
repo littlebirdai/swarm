@@ -123,7 +123,7 @@ describe("decryptCookieValue", () => {
 
 describe("the Chrome key lives in the macOS Keychain only", () => {
   // The cloud host relies on this: off darwin there is no key to read, so
-  // the host's `cast browser sync` is a request to the laptop, never a local
+  // the host's `swarm browser sync` is a request to the laptop, never a local
   // decrypt. The Keychain runner is injected so the guard is proven by what
   // it never runs, not by an ENOENT that the catch would also swallow.
   test("chromeEncryptionKey returns null on a non-darwin platform without running `security`", () => {

@@ -197,8 +197,8 @@ describe("the label write path", () => {
       }),
     );
     writeFileSync(join(ws, "ground-truth.md"), "# acme\n");
-    const prev = process.env.CODECAST_EVALS_HOME;
-    process.env.CODECAST_EVALS_HOME = home;
+    const prev = process.env.SWARM_EVALS_HOME;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       expect(
         moveInGradeSets(
@@ -210,8 +210,8 @@ describe("the label write path", () => {
         ),
       ).toEqual(["must_not_close"]);
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_EVALS_HOME;
-      else process.env.CODECAST_EVALS_HOME = prev;
+      if (prev === undefined) delete process.env.SWARM_EVALS_HOME;
+      else process.env.SWARM_EVALS_HOME = prev;
     }
     expect(
       JSON.parse(readFileSync(join(ws, "grade-sets.json"), "utf8")),

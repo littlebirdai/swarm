@@ -375,7 +375,7 @@ export const CLIENT_SYNC_REGISTRY = {
   },
   ...ORG_SYNC_COLLECTIONS,
   ...POOL_SYNC_COLLECTIONS,
-  // The decision queue (cast decide). Answering is local-first: the action
+  // The decision queue (swarm decide). Answering is local-first: the action
   // flips status on the draft and the resolution fields ride the generic
   // patch rail to the session_decisions table. Everything structural
   // (question, options, context) is server-owned and stays undispatchable.
@@ -1028,7 +1028,7 @@ export const CLIENT_SYNC_REGISTRY = {
   // `addSource` takes no client key, so an add's optimistic stub has no altKey
   // to supersede onto; the next snapshot carries the real row and drops the
   // stub, which is the same convergence by a slower door.
-  // Agent definitions and chains (settings > Agent library, `cast agent`).
+  // Agent definitions and chains (settings > Agent library, `swarm agent`).
   // A workspace's complete set rides one snapshot query each; the upsert
   // stamps a client_key so an optimistic stub supersedes onto its row.
   agentDefinitions: {
@@ -1930,7 +1930,7 @@ export const CLIENT_SYNC_REGISTRY = {
     unprotectedFields: ["deleted_here_at"],
     feeds: ["callRecordings.webCallRecordings"],
   },
-  // The pictures of a call on public links (`cast call snap --share`), one row
+  // The pictures of a call on public links (`swarm call snap --share`), one row
   // per picture keyed by its share id, each carrying its transcript_id: the
   // call page lists them under its share control. Fed by the same answer as
   // the call's files (webCallRecordings `frame_shares`), the call's complete
@@ -1974,7 +1974,7 @@ export const CLIENT_SYNC_REGISTRY = {
     writtenBy: ["meetingBots"],
   },
   // Outside agents connected to the viewer's account over MCP
-  // (mcpAuth.listConnections): OAuth grants and cast tokens seen reading
+  // (mcpAuth.listConnections): OAuth grants and swarm tokens seen reading
   // through /mcp. Snapshot: the answer is the whole set, so a disconnected one
   // is gone on the next push. Read only on Settings › Connected agents, which
   // feeds it; Disconnect drops the row on the draft (store/agentConnectionsSlice.ts).

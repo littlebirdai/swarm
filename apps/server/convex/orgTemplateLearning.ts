@@ -57,7 +57,7 @@ import {
 } from "@swarm/org-templates/orgTemplateLearning";
 import { parsePlaybook } from "@swarm/org/rolePlaybook";
 import {
-  CODECAST_TEMPLATE_ACCESS,
+  SWARM_TEMPLATE_ACCESS,
   callerWorkspace,
   enqueueBind,
   fileLessonRow,
@@ -134,7 +134,7 @@ export async function performSetLearning(
   if (args.from_session) {
     const set = args.enabled ? "on" : "off";
     throw new Error(
-      `Turning learning ${set} is a person's choice: ask with cast decide "Turn template learning ${set} for this workspace?" --run "cast org template learning ${set}" and end your turn`,
+      `Turning learning ${set} is a person's choice: ask with swarm decide "Turn template learning ${set} for this workspace?" --run "swarm org template learning ${set}" and end your turn`,
     );
   }
   if (args.team_id) await requireTeamAdmin(ctx as any, userId, args.team_id);
@@ -153,7 +153,7 @@ export async function performSetLearning(
 // ── The pass ────────────────────────────────────────────────────────────────
 
 async function codecastTemplate(ctx: Ctx, templateId: string): Promise<any> {
-  const template = await templateRow(ctx, templateId, CODECAST_TEMPLATE_ACCESS);
+  const template = await templateRow(ctx, templateId, SWARM_TEMPLATE_ACCESS);
   if (!template)
     throw new Error(
       `No Codecast template ${templateId}: the learning loop improves the templates Codecast publishes`,
@@ -171,7 +171,7 @@ async function codecastInstances(ctx: Ctx, templateId: string): Promise<any[]> {
     if (row.phase !== "ready" || !row.role_id) continue;
     if (
       (await visibleTemplate(ctx, templateId, row.workspace))?.workspace ===
-      CODECAST_TEMPLATE_ACCESS
+      SWARM_TEMPLATE_ACCESS
     )
       out.push(row);
   }
@@ -222,7 +222,7 @@ async function readable(
     return null;
   const template = await visibleTemplate(ctx, row.template_id, row.workspace);
   const release =
-    template?.workspace === CODECAST_TEMPLATE_ACCESS
+    template?.workspace === SWARM_TEMPLATE_ACCESS
       ? template.releases.find(
           (r: any) => r.version === row.version && r.digest === row.digest,
         )
@@ -515,7 +515,7 @@ async function learnStatus(ctx: Ctx, template: any, now: number) {
         q.eq("template_id", template.template_id),
       )
       .collect()
-  ).filter((l: any) => l.workspace === CODECAST_TEMPLATE_ACCESS);
+  ).filter((l: any) => l.workspace === SWARM_TEMPLATE_ACCESS);
   const rows = await codecastInstances(ctx, template.template_id);
   const reading = await optedIn(ctx, rows);
   const release = canaryOf(template);
@@ -647,7 +647,7 @@ export async function performLearnDue(
   const templates: any[] = await ctx.db
     .query("org_templates")
     .withIndex("by_workspace", (q: any) =>
-      q.eq("workspace", CODECAST_TEMPLATE_ACCESS),
+      q.eq("workspace", SWARM_TEMPLATE_ACCESS),
     )
     .collect();
   const out: Array<{ template_id: string; due: string[] }> = [];

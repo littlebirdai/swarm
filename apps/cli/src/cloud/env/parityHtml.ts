@@ -47,8 +47,8 @@ export function renderParityHtml(r: ParityReport): string {
     : ["carried", "installed", "present", "skipped", "failed"];
   const areas = [...new Set(r.items.map((i) => i.area))];
   const title = r.dry_run
-    ? `cast cloud dry run: ${r.laptop}`
-    : `cast cloud: ${r.laptop} → ${r.target}`;
+    ? `swarm cloud dry run: ${r.laptop}`
+    : `swarm cloud: ${r.laptop} → ${r.target}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">

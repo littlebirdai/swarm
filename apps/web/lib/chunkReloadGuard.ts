@@ -118,8 +118,8 @@ async function servedBuildDiffers(): Promise<boolean> {
     });
     if (!res.ok) return false;
     const served = (await res.json()) as { sha?: string };
-    const running = (window as Window & { __CODECAST_BUILD?: { sha?: string } })
-      .__CODECAST_BUILD?.sha;
+    const running = (window as Window & { __SWARM_BUILD?: { sha?: string } })
+      .__SWARM_BUILD?.sha;
     return !!served.sha && served.sha !== running;
   } catch {
     return false;

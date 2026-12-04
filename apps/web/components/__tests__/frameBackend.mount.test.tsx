@@ -165,12 +165,12 @@ test("a codecast address is framed as a pane's page; every other address as it s
   // The app inside the frame reads this flag once, at boot, and draws the
   // route without its own nav rail, tab bar and session rail (PANE_EMBED).
   answer = "refuse";
-  const app = mount("https://codecast.sh/inbox");
+  const app = mount("https://swarm.littlebird.ai/inbox");
   try {
     await app.render();
     await wait(50);
     expect(app.container.querySelector("iframe")!.getAttribute("src")).toBe(
-      "https://codecast.sh/inbox?embed=1",
+      "https://swarm.littlebird.ai/inbox?embed=1",
     );
   } finally {
     await act(() => app.root.unmount());

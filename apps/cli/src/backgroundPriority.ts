@@ -36,7 +36,7 @@ const byGovernor = new Set<string>();
 /**
  * Sessions a message is being typed into, to when the hold lapses. A process at
  * background priority gets almost no CPU on a busy Mac, so it never redraws the
- * paste and the daemon reads the message as lost: a `cast send` into a confined
+ * paste and the daemon reads the message as lost: a `swarm send` into a confined
  * session was written three times and failed while the text sat in its
  * composer (jx70102, 2026-11-11). The server also exempts a session with a
  * pending message, but its answer only arrives with an accepted resource

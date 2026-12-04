@@ -8,7 +8,7 @@ import { isStandaloneSharePath } from "../lib/desktopHandoff";
 import { guestJoinPath } from "@swarm/calls/callGuests";
 import { guestMeetMeta, shareMeta } from "./shareData";
 
-const BASE = "https://codecast.sh";
+const BASE = "https://swarm.littlebird.ai";
 
 describe("parseSharePath", () => {
   test("each share kind resolves, bare token = conversation", () => {

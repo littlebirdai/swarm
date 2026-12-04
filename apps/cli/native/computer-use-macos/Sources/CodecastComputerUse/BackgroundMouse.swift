@@ -417,7 +417,7 @@ private final class TapThread: @unchecked Sendable {
             ready.signal()
             while true { RunLoop.current.run() }
         }
-        thread.name = "codecast-focus-shield"
+        thread.name = "swarm-focus-shield"
         thread.qualityOfService = .userInteractive
         thread.start()
         ready.wait()

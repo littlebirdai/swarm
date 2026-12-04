@@ -187,7 +187,7 @@ const D1 = "a".repeat(64),
 const ctx = (db: any) => ({ db }) as any;
 let restoreTemplateTeam: (() => void) | undefined;
 beforeEach(() => {
-  restoreTemplateTeam = patchEnv({ CODECAST_TEMPLATES_TEAM_ID: CODECAST });
+  restoreTemplateTeam = patchEnv({ SWARM_TEMPLATES_TEAM_ID: CODECAST });
 });
 afterEach(() => restoreTemplateTeam?.());
 
@@ -269,7 +269,7 @@ describe("publish and catalog", () => {
       status: "stable",
     });
     expect(shared.workspace).toBe("codecast");
-    const restoreEnv = patchEnv({ CODECAST_TEMPLATES_TEAM_ID: undefined });
+    const restoreEnv = patchEnv({ SWARM_TEMPLATES_TEAM_ID: undefined });
     try {
       await expect(
         performPublish(ctx(db), ME, {
@@ -439,7 +439,7 @@ describe("the instance row, its record and lessons", () => {
       ...key,
       check: "technical",
       status: "pass",
-      source: "https://codecast.sh/t/ct-1",
+      source: "https://swarm.littlebird.ai/t/ct-1",
       detail: ["routes=38"],
     });
     await performRecordScores(ctx(db), MATE, {
@@ -1496,7 +1496,7 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       ["seo", "SEO weekly for acme.io", "tr-7"],
       ["ads", "Ads", "tr-8"],
     ]);
-    // Skip, from the page or `cast org template setup <instance> <id> --skip`: the ask moves to the next open step.
+    // Skip, from the page or `swarm org template setup <instance> <id> --skip`: the ask moves to the next open step.
     const key = { instance_key: "key-1" };
     await performMarkSetup(ctx(db), MATE, {
       ...key,

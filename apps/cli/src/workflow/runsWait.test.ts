@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { runWaitPollMs, runWaitVerdict } from "./runsWait";
 
-// Agents looped `cast workflow runs --task ct-N` with sleeps (85 iterations in
+// Agents looped `swarm workflow runs --task ct-N` with sleeps (85 iterations in
 // one session) to see a run move.
 describe("runWaitVerdict", () => {
   const at = (status: string, node?: string) => ({

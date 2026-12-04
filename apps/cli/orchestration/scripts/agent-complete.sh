@@ -43,30 +43,30 @@ case "$ROLE" in
   implementer)
     case "$STATUS" in
       blocked)
-        cast task comment "$TASK_ID" "Agent blocked: $DETAIL" -t blocker 2>/dev/null || true
+        swarm task comment "$TASK_ID" "Agent blocked: $DETAIL" -t blocker 2>/dev/null || true
         ;;
       completed)
         # Implementer finished — task should already be marked done by the agent itself
         # Just log completion if the agent didn't update status
-        cast task comment "$TASK_ID" "Implementer agent completed" -t progress 2>/dev/null || true
+        swarm task comment "$TASK_ID" "Implementer agent completed" -t progress 2>/dev/null || true
         ;;
     esac
     ;;
   reviewer)
     case "$STATUS" in
       passed)
-        cast task comment "$TASK_ID" "Review: PASS" -t note 2>/dev/null || true
+        swarm task comment "$TASK_ID" "Review: PASS" -t note 2>/dev/null || true
         ;;
       needs_changes)
-        cast task comment "$TASK_ID" "Review: NEEDS_CHANGES — see reviewer comments" -t review 2>/dev/null || true
+        swarm task comment "$TASK_ID" "Review: NEEDS_CHANGES — see reviewer comments" -t review 2>/dev/null || true
         ;;
       rejected)
-        cast task comment "$TASK_ID" "Review: REJECT — $DETAIL" -t blocker 2>/dev/null || true
+        swarm task comment "$TASK_ID" "Review: REJECT — $DETAIL" -t blocker 2>/dev/null || true
         ;;
     esac
     ;;
   critic)
     # Critics report findings as comments — the agent itself handles this
-    cast task comment "$TASK_ID" "Critic sweep completed" -t progress 2>/dev/null || true
+    swarm task comment "$TASK_ID" "Critic sweep completed" -t progress 2>/dev/null || true
     ;;
 esac

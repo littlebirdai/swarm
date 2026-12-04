@@ -1,4 +1,4 @@
-// herdr end to end: the `cast herd` mirror and message delivery into an agent
+// herdr end to end: the `swarm herd` mirror and message delivery into an agent
 // running in a herdr pane, against a real herdr server in a private config dir
 // and the test run's private tmux server (bunfig preload). Skipped where herdr
 // is not installed.
@@ -304,7 +304,7 @@ describe.skipIf(!bin || process.platform === "win32")("herdr", () => {
             "50",
             "sleep 120",
           ],
-          { env: { CODECAST_TMUX_PER_SESSION: "1" }, timeout: 60_000 },
+          { env: { SWARM_TMUX_PER_SESSION: "1" }, timeout: 60_000 },
         );
         expect(started.status).toBe(0);
         expect(
@@ -336,7 +336,7 @@ describe.skipIf(!bin || process.platform === "win32")("herdr", () => {
     }
   }, 120_000);
 
-  test("a slow failing listing and an attach never confirmed leave cast herd open and its tabs working", async () => {
+  test("a slow failing listing and an attach never confirmed leave swarm herd open and its tabs working", async () => {
     const name = "cc-claude-noattach";
     const host = "herd-noattach-host";
     const viewerSocket = herdrSocketPath("codecast");
@@ -438,7 +438,7 @@ describe.skipIf(!bin || process.platform === "win32")("herdr", () => {
     }
   }, 60_000);
 
-  test("closing cast herd removes viewers and leaves the underlying agent running", async () => {
+  test("closing swarm herd removes viewers and leaves the underlying agent running", async () => {
     const name = "cc-claude-lifecycle";
     const host = "herd-viewer-host";
     const viewerSocket = herdrSocketPath("codecast");

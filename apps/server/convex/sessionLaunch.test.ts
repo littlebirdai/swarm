@@ -472,7 +472,7 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
   });
 
   test("a placed row + cloud_device_id + the same path → plain start at the host, no cloud_spawn", async () => {
-    const wt = "/home/ubuntu/work/app/.codecast/worktrees/cloud-1";
+    const wt = "/home/ubuntu/work/app/.swarm/worktrees/cloud-1";
     const db = cloudFixture({
       owner_device_id: HOST,
       project_path: wt,
@@ -496,7 +496,7 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
   });
 
   test("a placed row + a different path is refused", async () => {
-    const wt = "/home/ubuntu/work/app/.codecast/worktrees/cloud-1";
+    const wt = "/home/ubuntu/work/app/.swarm/worktrees/cloud-1";
     const db = cloudFixture({
       owner_device_id: HOST,
       project_path: wt,
@@ -540,7 +540,7 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
     });
     expect(parked.cloud_placement_token).toBeUndefined();
     expect(parked.session_error).toBeUndefined();
-    // Nothing for `cast cloud start` to fail on; the laptop is still released.
+    // Nothing for `swarm cloud start` to fail on; the laptop is still released.
     expect(commands(db)).toEqual(["release_session"]);
     await reconfigure(db, {
       cloud_device_id: HOST,
@@ -567,7 +567,7 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
   });
 
   test("a pending row pointed at the host for a folder the host holds un-parks TO the host: a plain start there, no dead end", async () => {
-    const wt = "/home/ubuntu/work/app/.codecast/worktrees/old-cloud";
+    const wt = "/home/ubuntu/work/app/.swarm/worktrees/old-cloud";
     const db = cloudFixture({ project_path: undefined, git_root: undefined });
     await reconfigure(db, {
       cloud_device_id: HOST,

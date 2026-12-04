@@ -276,7 +276,7 @@ export async function openDirectSubtasks(
  * open subtasks is refused unless the caller resolves it — "cascade" closes
  * the open subtree with the parent, "only_parent" closes just the parent and
  * leaves the children where they are. Lives in the mutation path so the CLI
- * (`cast task done --cascade | --only-parent`) and every web surface hit the
+ * (`swarm task done --cascade | --only-parent`) and every web surface hit the
  * same rule; the web dialog is just one client of this refusal.
  * Returns the ids to cascade-close alongside the parent.
  */

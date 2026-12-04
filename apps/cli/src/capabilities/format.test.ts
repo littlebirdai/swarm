@@ -37,7 +37,7 @@ describe("formatDeviceMatrix", () => {
   test("empty fleet says what to do next, not just 'no data'", () => {
     const out = formatDeviceMatrix([]);
     expect(out).toContain("No machine has reported");
-    expect(out).toContain("cast doctor");
+    expect(out).toContain("swarm doctor");
   });
 
   test("counts by kind and shows freshness", () => {

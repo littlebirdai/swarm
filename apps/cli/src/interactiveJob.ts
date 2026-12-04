@@ -4,7 +4,7 @@
  *
  * A process an agent starts inherits the daemon's utility QoS clamp (priority
  * 20) and gets a few percent of a core under load: a convex deploy sat most of
- * an hour in its typecheck, a host build ran past its timeout, and `cast spawn
+ * an hour in its typecheck, a host build ran past its timeout, and `swarm spawn
  * --cloud` spent half an hour in its host prepare looking hung (2026-10-02 to
  * 2026-10-05). The same work as a job finishes in minutes. Off macOS, or when
  * launchd will not take the job, the command runs as a plain child.
@@ -39,7 +39,7 @@ export function priorityClamped(): boolean {
 /**
  * Run `command` (argv) as an Interactive job in `cwd`. `stdin` is a file the
  * job reads as its standard input. The caller's session identity rides along
- * as CODECAST_SESSION_ID, since the job runs outside the agent's process tree.
+ * as SWARM_SESSION_ID, since the job runs outside the agent's process tree.
  */
 export async function runAsInteractiveJob(
   command: string[],
@@ -61,7 +61,7 @@ export async function runAsInteractiveJob(
     what: command.join(" "),
     onWait: () =>
       process.stderr.write(
-        `queued: all ${cap} Interactive job slots on this machine are in use (cast queue lists them); starting when one frees\n`,
+        `queued: all ${cap} Interactive job slots on this machine are in use (swarm queue lists them); starting when one frees\n`,
       ),
   });
   try {
@@ -71,7 +71,7 @@ export async function runAsInteractiveJob(
   }
 }
 
-/** Where the Interactive job slots live; `cast queue` reads them. */
+/** Where the Interactive job slots live; `swarm queue` reads them. */
 export const INTERACTIVE_JOB_SLOTS_DIR = () =>
   path.join(defaultConfigDir(), "interactive-jobs");
 
@@ -81,7 +81,7 @@ async function runJob(
   runHere: () => number,
 ): Promise<number> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-interactive-"));
-  const label = `sh.codecast.interactive.${process.pid}`;
+  const label = `ai.littlebird.swarm.interactive.${process.pid}`;
   const logPath = path.join(dir, "out.log");
   const exitPath = path.join(dir, "exit");
   fs.writeFileSync(logPath, "");
@@ -89,7 +89,7 @@ async function runJob(
   const env = [
     `EXIT_FILE=${exitPath}`,
     `STDIN_FILE=${opts.stdin ?? "/dev/null"}`,
-    ...(session ? [`CODECAST_SESSION_ID=${session}`] : []),
+    ...(session ? [`SWARM_SESSION_ID=${session}`] : []),
   ];
   // A directory the job cannot enter is the tool's failure, not the command's: the command never ran.
   // The exit code lands by rename, so the poll never reads a file the shell has truncated but not yet written.

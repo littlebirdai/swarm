@@ -209,7 +209,7 @@ export function SessionDecisionCard({
         ?.otherText,
   );
   const [passOpen, setPassOpen] = useState(false);
-  // What is typed as an answer. A `cast decide` ask keeps it in the store's
+  // What is typed as an answer. A `swarm decide` ask keeps it in the store's
   // draft, as its page does, so stepping to another of the thread's asks,
   // folding the card or leaving the thread never loses it; a terminal ask has
   // no row to keep it under.
@@ -286,7 +286,7 @@ export function SessionDecisionCard({
           ? `asked ${askedRel} ago`
           : `asked ${askedRel}`;
 
-  // Jump to the ask itself — the `cast decide` call rendered in the transcript
+  // Jump to the ask itself — the `swarm decide` call rendered in the transcript
   // (useJumpToDecisionAsk, shared with the answer bubble's "the ask" link).
   const canJumpToAsk = item.source === "decide";
   const jumpToDecisionAsk = useJumpToDecisionAsk(
@@ -376,7 +376,7 @@ export function SessionDecisionCard({
     dismissItem();
     onDone();
   }, [dismissItem, onDone]);
-  // A `cast decide` row can be handed on; a terminal prompt and a hosted
+  // A `swarm decide` row can be handed on; a terminal prompt and a hosted
   // assistant's ask (only its owner answers) cannot. A trial's stays put.
   const canPass =
     item.source === "decide" && !!item.decisionId && !hosted && !item.trial;
@@ -672,7 +672,7 @@ export function SessionDecisionCard({
 
   // Age in wall clock and in conversation distance. In the sheet it is also
   // the way back to the ask itself: clicking scrolls the thread to the
-  // `cast decide` call. The fold is one button, so there it is plain text.
+  // `swarm decide` call. The fold is one button, so there it is plain text.
   const askedText =
     askedLabel === null ? null : (
       <>
@@ -836,7 +836,7 @@ export function SessionDecisionCard({
     : undefined;
 
   // The reasoning, in the page's body type: the authored context of a
-  // `cast decide`, or the detail an AskUserQuestion carries.
+  // `swarm decide`, or the detail an AskUserQuestion carries.
   const body =
     detail && detailDecision && hasDecisionBody(detailDecision, detail) ? (
       <DecisionBody decision={detailDecision} detail={detail} />

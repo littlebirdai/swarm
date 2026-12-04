@@ -804,7 +804,7 @@ describe("liveFlows (one live flow per team)", () => {
       snapshot: {
         name: "agentwatch",
         source: "digraph a {}",
-        file: "agentwatch.cast",
+        file: "agentwatch.swarm",
         files: [],
         edges: [],
         nodes: [
@@ -877,21 +877,21 @@ describe("liveFlows: each problem runs a graph of the flow's family", () => {
     source: 'digraph a { graph [kind="line"] }',
     serves: ["person"],
     runs_from: "library",
-    origin: { file: "outreach/line/agentwatch.cast" },
+    origin: { file: "outreach/line/agentwatch.swarm" },
   });
   const system = wf("system", {
     slug: "agentwatch-system",
-    source: 'digraph s { graph [extends="agentwatch.cast"] }',
+    source: 'digraph s { graph [extends="agentwatch.swarm"] }',
     serves: ["union.eval"],
     runs_from: "library",
-    origin: { file: "outreach/line/agentwatch-system.cast" },
+    origin: { file: "outreach/line/agentwatch-system.swarm" },
   });
   const judgeFlow = wf("judge", {
     slug: "agentwatch-trial-judge",
     source: 'digraph j { graph [kind="line", serves="judge-review"] }',
     serves: ["judge-review"],
     runs_from: "library",
-    origin: { file: "outreach/line/agentwatch-trial-judge.cast" },
+    origin: { file: "outreach/line/agentwatch-trial-judge.swarm" },
   });
   // HOST's own plain line, and a graph of MATE's that serves person outside the flow: neither may run under the flow.
   const ownLines = [

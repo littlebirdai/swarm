@@ -12,7 +12,7 @@ async function run() {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(
     `<!doctype html><html><body><div id="root"></div></body></html>`,
-    { url: "https://local.codecast.sh/inbox", pretendToBeVisual: true },
+    { url: "https://local.swarm.littlebird.ai/inbox", pretendToBeVisual: true },
   );
   for (const key of [
     "window",

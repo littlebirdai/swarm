@@ -386,7 +386,7 @@ import * as nodePath from "node:path";
 import { announcedSessionId, startLaunch } from "./execCommand.js";
 import { declaredSpawnParent } from "./spawnParents.js";
 
-describe("cast exec declares its caller as the child's parent", () => {
+describe("swarm exec declares its caller as the child's parent", () => {
   const codexHeader =
     "Reading additional input from stdin...\nOpenAI Codex v0.169.0\n--------\nworkdir: /tmp\nsession id: 01a1db20-ae68-77e1-94ea-6e2c7df84697\n--------\n";
 
@@ -461,7 +461,7 @@ describe("cast exec declares its caller as the child's parent", () => {
   });
 });
 
-test("cast exec help describes managed approval and limits bare mode to OpenCode", () => {
+test("swarm exec help describes managed approval and limits bare mode to OpenCode", () => {
   const program = new Command();
   registerExecCommand(program, {} as GroupDeps);
   const help = program.commands[0]!.helpInformation();

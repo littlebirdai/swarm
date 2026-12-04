@@ -90,7 +90,7 @@ function useSignedOutNotice(): StatusNotice | null {
       phase === "failed" ? (
         <>
           Sign in did not finish. Run{" "}
-          <code className="font-mono">cast auth</code> on this machine.
+          <code className="font-mono">swarm auth</code> on this machine.
         </>
       ) : undefined,
     action: (
@@ -158,7 +158,7 @@ function useCliOfflineNotice(): StatusNotice | null {
         (tier === "alert" && dismissedTier === "warn");
   if (dismissActive && !tierEscalated) return null;
 
-  const command = tier === "warn" ? "cast status" : "cast restart";
+  const command = tier === "warn" ? "swarm status" : "swarm restart";
   const stale = formatDuration(offlineDuration);
   const who = health.device ? `CLI on ${health.device}` : "CLI";
   const message =

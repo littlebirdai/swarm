@@ -102,7 +102,7 @@ export function rollupParentIdOf(row: RollupRow): string | null {
   return null;
 }
 
-// Whether a pending `cast decide` row lifts its session into QUESTIONS (and
+// Whether a pending `swarm decide` row lifts its session into QUESTIONS (and
 // counts in the queue, its badge and /questions). ONE rule for the server's
 // pending-decide set and the replica's, so a session is never lifted on one
 // side only. A blocking ask parks its session, so it waits on a person. An

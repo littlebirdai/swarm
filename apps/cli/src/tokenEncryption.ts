@@ -115,7 +115,7 @@ export function decryptTokenWithSecrets(
   }
 
   throw new TokenDecryptError(
-    "Auth token cannot be decrypted on this machine. The machine identity changed (likely a hostname auto-rename by macOS) or ~/.codecast/.machine_key was deleted. Run `cast auth` to re-authenticate.",
+    "Auth token cannot be decrypted on this machine. The machine identity changed (likely a hostname auto-rename by macOS) or ~/.swarm/.machine_key was deleted. Run `swarm auth` to re-authenticate.",
   );
 }
 

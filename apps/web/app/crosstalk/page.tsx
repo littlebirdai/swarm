@@ -1,6 +1,6 @@
 "use client";
 // Crosstalk — a live view of what your agents are saying to each other. Every
-// `cast send` from one session to another is a durable row in pending_messages;
+// `swarm send` from one session to another is a durable row in pending_messages;
 // this page reads that ledger, draws the network of who-talks-to-whom as an
 // animated constellation, and streams the actual messages alongside it.
 import {

@@ -353,7 +353,7 @@ export async function projectRepositories(
 
 /**
  * The deploys codecast knows of for a project (deploys.md): the deploy
- * objects its line asked for and the ones its deploy markers recorded (`cast
+ * objects its line asked for and the ones its deploy markers recorded (`swarm
  * ship mark` on its repositories, its workspace's sources), each with what it
  * carried and what happened after. A deploy nobody records is not here, and
  * the timeline says so rather than guess.
@@ -502,7 +502,7 @@ function clipWords(text: string, max = SAID_MAX_CHARS): string {
     : `${cut.slice(0, max - 1).trimEnd()}…`;
 }
 
-/** A station's result in its own words: its `cast state` result, its handoff note, or the line it printed, with a JSON report read by its field. */
+/** A station's result in its own words: its `swarm state` result, its handoff note, or the line it printed, with a JSON report read by its field. */
 export function stationSaid(node: {
   result_preview?: string;
   session?: { result?: string; handoff?: { note?: string } } | null;
@@ -776,7 +776,7 @@ export async function causeHistoryForTask(
 }
 
 /**
- * `cast task history <ct>` and the runner's `$cause_history` (LW5): the
+ * `swarm task history <ct>` and the runner's `$cause_history` (LW5): the
  * cause's earlier attempts as the next one is handed them. Null when the task
  * is not found or not the caller's to read.
  */

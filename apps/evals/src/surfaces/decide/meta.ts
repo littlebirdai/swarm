@@ -3,7 +3,7 @@ import { surfaceSources, type SurfaceMeta } from "../../surface";
 
 export const meta: SurfaceMeta = {
   id: "decide",
-  title: "A decision an agent puts to its person with cast decide, read cold",
+  title: "A decision an agent puts to its person with swarm decide, read cold",
   route: "call",
   // The asking session runs on the person's Claude Code default.
   model: PROD_DEFAULT_MODEL,

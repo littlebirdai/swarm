@@ -32,26 +32,26 @@ export const DAEMON_COMMANDS = [
   "move_files",
   // The offload review asked this machine to rehearse moves of its sessions
   // (move_rehearsals rows of one request). Runs as a detached
-  // `cast migrate rehearse --request <id>` child that reports each row itself.
+  // `swarm migrate rehearse --request <id>` child that reports each row itself.
   // args: { request_id }.
   "rehearse_moves",
   // The web asked for a session on the cloud host. Targeted at an online LOCAL
   // daemon (the one with the host registry + SSH key): it wakes the host,
   // refreshes the checkout there, copies the manifest's secret files, acquires
-  // an isolated worktree with `cast ws acquire` on the host, then places the
+  // an isolated worktree with `swarm ws acquire` on the host, then places the
   // conversation on the host's device (cloud.placeConversation). Runs as
-  // `cast cloud start <conversation>` in a child, like move_to_device. args:
+  // `swarm cloud start <conversation>` in a child, like move_to_device. args:
   // { conversation_id, cloud_device_id?, placement_token?, workspace?:
   // "isolated"|"shared", start_from?: "checkout"|"origin_main" }. In
   // `workspace: "shared"` mode the child claims the host's main checkout in
-  // Convex first (cloud.claimSharedCheckout) and runs `cast ws root` there
-  // instead of acquiring a worktree. `start_from` rides to `cast cloud start
+  // Convex first (cloud.claimSharedCheckout) and runs `swarm ws root` there
+  // instead of acquiring a worktree. `start_from` rides to `swarm cloud start
   // --from`: the isolated worktree is seeded from the preparing laptop's
   // checkout (default) or made from origin/main. Old daemons: "Unknown command".
   "cloud_spawn",
   // A session on the cloud host asked for the owner's browser login for one
-  // site (`cast browser sync <site>` there). The host has no Keychain, so the
-  // request is targeted at an online LOCAL daemon, which runs `cast cloud
+  // site (`swarm browser sync <site>` there). The host has no Keychain, so the
+  // request is targeted at an online LOCAL daemon, which runs `swarm cloud
   // browser-sync` in a child: decrypt the laptop's cookies for that origin and
   // inject them into the host's Chrome through an SSH port forward. args:
   // { host_device_id, cdp_port, origin: string|null, all: boolean,
@@ -70,7 +70,7 @@ export const DAEMON_COMMANDS = [
   // The web's actions on a cloud host (Settings → Machines): wake, sleep,
   // apply the declared setup, save an image, delete an image. Targeted at the
   // laptop that manages the host (devices.cloud_host.managed_by), which runs
-  // the matching `cast hosts` command in a child and reports the outcome in
+  // the matching `swarm hosts` command in a child and reports the outcome in
   // its next cloud_host report. args: { host_device_id, action, image_id? }.
   "cloud_host_action",
   // Fork fast path: resume a fork by copying the parent's local JSONL. A
@@ -85,8 +85,8 @@ export const DAEMON_COMMANDS = [
   // target_path }. Old daemons: "Unknown command" (the chip stays "merging
   // back"; the worktree keeps the work).
   "merge_back",
-  // A person pressed Run on a `cast decide --run` card (commandRun.ts):
-  // run that cast command here, outside the asking session, and report its
+  // A person pressed Run on a `swarm decide --run` card (commandRun.ts):
+  // run that swarm command here, outside the asking session, and report its
   // exit and output (sessionDecisions.reportCommandRun). Targeted at the
   // asking session's machine. args: { decision_id, argv, cwd? }. Old daemons:
   // "Unknown command", and the card says the run did not start.
@@ -101,7 +101,7 @@ export const DAEMON_COMMANDS = [
   // than waiting for the next app quit. Old daemons: "Unknown command".
   "desktop_update",
   // Web Settings toggled an agent-feature snippet for THIS device: run
-  // `cast install <slug>` (or `--disable`) locally, then heartbeat so the new
+  // `swarm install <slug>` (or `--disable`) locally, then heartbeat so the new
   // state round-trips back. args: { snippet: <slug>, enabled: boolean }. Old
   // daemons: "Unknown command" (the toggle just doesn't take on that machine).
   "apply_snippet",
@@ -118,7 +118,7 @@ export const DAEMON_COMMANDS = [
   // remotes. Old daemons: "Unknown command" (the key just doesn't take there).
   "set_provider_key",
   // The web's host step for a role hired from a template (org-hire.md H3):
-  // run `cast org template bind <instance>` on the machine that holds the
+  // run `swarm org template bind <instance>` on the machine that holds the
   // project's checkout. args: OrgTemplateBindArgs (orgTemplateBind.ts). A
   // secret input arrives SEALED to this device's provider-key public key, the
   // same transport as set_provider_key: the daemon decrypts it into a 0600
@@ -173,12 +173,12 @@ export const DAEMON_COMMANDS = [
   // process tree killed) plus the "hibernated" agent status. The next message
   // resumes it. args: { session_id, conversation_id }. Old daemons: "Unknown
   // command" (the session just stays live). There is no wake_session: waking is
-  // a resume, so `cast wake` sends resume_session.
+  // a resume, so `swarm wake` sends resume_session.
   "hibernate_session",
   // Bulk local<->cloud migration (sessionMigrations.ts). Targeted at the
   // batch's EXECUTOR daemon — an online local machine: the source for a move
   // to the cloud, the destination for a move back. The daemon starts a
-  // detached `cast migrate run <batch_id>` child and answers immediately, so
+  // detached `swarm migrate run <batch_id>` child and answers immediately, so
   // a batch that transfers for an hour never blocks the command loop. args:
   // { batch_id }. Old daemons: "Unknown command" (the batch row reports it).
   "migrate_sessions",
@@ -188,14 +188,14 @@ export const DAEMON_COMMANDS = [
   // interrupt }. Without interrupt, a running turn refuses the switch. Old
   // daemons: "Unknown command".
   "switch_claude_backend",
-  // The app's edit of a project's .codecast/line.toml (plan pl-838), sent
+  // The app's edit of a project's .swarm/line.toml (plan pl-838), sent
   // through users.sendConfigCommand like config_read/config_write and
   // targeted at the device that published the profile. args:
   // LineProfileEditArgs (apps/cli/src/lineProfileEdit.ts) — { root,
   // edits[] | content, base? }. The daemon applies the edits in place,
   // validates with the profile loader, writes atomically and republishes.
   // Station edits (set_station, reset_station) write the repo's own line in
-  // `.codecast/line/` instead (line-map.md LX5); an older daemon refuses them
+  // `.swarm/line/` instead (line-map.md LX5); an older daemon refuses them
   // as an unknown edit op. Result: LineProfileEditReply. Old daemons:
   // "Unknown command".
   "line_profile_edit",
@@ -221,41 +221,41 @@ export const DAEMON_COMMANDS = [
   "line_try",
   // "Re-ask" on a trial run paused where no answer can land (its step left
   // the line, or no session asked its card), targeted at the run's machine.
-  // args: { task (ct-N), project_path? }. Runs `cast line trial rerun <task>
+  // args: { task (ct-N), project_path? }. Runs `swarm line trial rerun <task>
   // --reask` there, which stops the run's runner and has its asking station
   // present a new decision. Result: that command's JSON. Old daemons:
   // "Unknown command".
   "line_trial_reask",
   // Deploy on the line (deploys.md DP2): the Line page's Deploy, targeted at
   // the device that publishes the project's line profile. args: { deploy
-  // (dp-N), root }. Runs `cast line deploy run <dp-N>` in the root, detached,
+  // (dp-N), root }. Runs `swarm line deploy run <dp-N>` in the root, detached,
   // and answers at once; the run reports to the deploy row. Old daemons:
   // "Unknown command" (the deploy stays requested until someone runs it).
   "line_deploy",
   // The nightly fix trace (regret.md R2), queued by convex landedChanges.nightly
   // at each machine that publishes a team's line profile. args: { team_id,
-  // roots }. Runs `cast line fixloop --record` detached, which reads main from
+  // roots }. Runs `swarm line fixloop --record` detached, which reads main from
   // this machine's own mirror of origin and answers at once. Old daemons:
   // "Unknown command" (that night goes unrecorded; the next run backfills).
   "line_fixloop",
-  // The setup card under a `cast browser`/`cast computer` command that failed
+  // The setup card under a `swarm browser`/`swarm computer` command that failed
   // for want of the Chrome extension or the macOS grants (agentToolSetup.ts).
   // Targeted at the session's device. args: AgentToolSetupArgs — check answers
-  // AgentToolSetupStatus; start runs `cast browser extension setup` or `cast
+  // AgentToolSetupStatus; start runs `swarm browser extension setup` or `swarm
   // computer setup --yes` there in a detached child and answers at once, and
   // the card checks until it lands. Old daemons: "Unknown command" (the card
   // says to update codecast there).
   "agent_tool_setup",
   // The Vault's Save sign-in "From my Chrome on <device>", targeted at that
   // online laptop. args: { site, name?, team_id? | personal: true } — a host,
-  // never a cookie. The daemon runs `cast vault save-signin <site>
+  // never a cookie. The daemon runs `swarm vault save-signin <site>
   // --from-chrome --json` in a child, which reads the site's cookies out of
   // the person's Chrome and stores them in the Vault itself. Result JSON: {
   // ok, action, short_id, name, host, cookies, account_hint? }; the error is
   // the sentence the dialog shows (not signed in, Keychain locked). Old
   // daemons: "Unknown command" (the dialog says to update codecast there).
   "vault_capture_signin",
-  // The same press, before anything is stored: `cast vault save-signin <site>
+  // The same press, before anything is stored: `swarm vault save-signin <site>
   // --from-chrome --check --json` counts the site's cookies in that Chrome.
   // Result JSON: { ok, check, host, cookies, account_hint? }, cookies 0 when
   // Chrome is not signed in there. The dialog opens the share review only on
@@ -271,7 +271,7 @@ export const DAEMON_COMMANDS = [
   // The web's "Share with team" on a kit item one of this person's machines
   // reports (docs/architecture/team-kit.md). Targeted at that device. args:
   // { kind, name, team_id?, note? }; no team_id publishes to the personal kit.
-  // The daemon runs the same publish as `cast cap publish`. Old daemons:
+  // The daemon runs the same publish as `swarm cap publish`. Old daemons:
   // "Unknown command" (the item never leaves "publishing").
   "cap_publish",
   // A session moved to another of the owner's machines whose folder is not

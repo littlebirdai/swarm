@@ -1,4 +1,4 @@
-// Widget hydration is codecast-owned behavior attached to sanitized markup —
+// Widget hydration is swarm-owned behavior attached to sanitized markup —
 // these tests pin the markup contract (tabs from <section data-tab>, sortable
 // .cast-table) and the numeric-aware sort.
 

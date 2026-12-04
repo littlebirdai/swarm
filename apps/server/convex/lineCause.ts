@@ -4,7 +4,7 @@
 // node (`line:station:prove`, `line:finder:agentwatch`), the person's words
 // its first signal. Filing goes through the signal door's commit
 // (signals.commitSignal), so the cause and its signal are written exactly as
-// `cast signal add` writes them. "Start now" starts the project's line on the
+// `swarm signal add` writes them. "Start now" starts the project's line on the
 // cause through the run start the line's own admission uses
 // (orgLine.startLineRun), for the role that leads the project.
 //

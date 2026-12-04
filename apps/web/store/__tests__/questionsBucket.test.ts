@@ -6,7 +6,7 @@ import { placeSections } from "./placeTestHarness";
 // The QUESTIONS bucket at the chokepoint (sync-convergence C3/C5). The former
 // client-only liftQuestions pass is gone: `asking` is a placement INPUT the
 // shared placeInboxRow reads (own open ask or permission prompt, a pending
-// `cast decide`, or a child's open ask lifting its parent), so every replica
+// `swarm decide`, or a child's open ask lifting its parent), so every replica
 // files a question identically. These pin the behaviors that pass carried.
 
 const T0 = Date.now();

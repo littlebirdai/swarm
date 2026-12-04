@@ -6,7 +6,7 @@ import { performUndo } from "./orgChanges";
 import { charterText } from "./roleCharter.testkit";
 
 // A role's charter has one home, its doc (lib/roleCharter): the role page,
-// `cast role update --charter` and what the role reads are the same text.
+// `swarm role update --charter` and what the role reads are the same text.
 
 const ME = "u".repeat(31) + "m";
 const TEAM = "teams_acme" as any;

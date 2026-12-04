@@ -172,7 +172,7 @@ export function tabTitle(
     // title arrives, never by an id.
     if (isHostedAgentType(s.agent_type)) return conversationTitle(s);
     // Untitled: the name its card shows (the person's first message, sent or
-    // still on its way), else the 7-char short handle (what every cast link
+    // still on its way), else the 7-char short handle (what every swarm link
     // and command uses), never a slice of the agent's UUID.
     return (
       s.title ||

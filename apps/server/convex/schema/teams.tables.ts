@@ -98,7 +98,7 @@ export const teamTables = {
       }),
     ),
     // The one team whose "community" chat channels are the product's public
-    // space (codecast.sh/community). Set by an operator
+    // space (swarm.littlebird.ai/community). Set by an operator
     // (chat.designateCommunityTeam), never by a team's own members: the flag
     // lets this team's admins publish rooms to every visitor, which no team
     // may grant itself.

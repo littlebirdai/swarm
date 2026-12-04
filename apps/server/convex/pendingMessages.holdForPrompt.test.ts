@@ -7,7 +7,7 @@ import { makeFakeDb } from "./testDb";
 // re-pended without spending a retry, with the reason stamped for the sender's
 // card. And an observed working status acks only a row whose paste the daemon
 // verified — the pre-paste "injected" mark alone proves nothing. Both halves
-// of the 49-minute stranded cast send on 2026-09-08.
+// of the 49-minute stranded swarm send on 2026-09-08.
 
 const USER = "users_hold" as any;
 const CONVERSATION = "conversations_hold" as any;

@@ -16,7 +16,7 @@
  * is and moves against the wheel, which is how a scroll view expects to be
  * scrolled. Keys go as HID key codes, text as one key per character.
  *
- * The agent's own taps happen in another process (`cast sim tap`), so its
+ * The agent's own taps happen in another process (`swarm sim tap`), so its
  * verbs leave their last action beside the lock (sim/activity.ts), and this
  * turns it into the watch protocol's action messages: the viewer draws the
  * agent's finger the way it draws its browser cursor.
@@ -324,7 +324,7 @@ export interface SimEngineDeps {
   ): Promise<SimStream>;
   readAction(udid: string): SimAction | null;
   now(): number;
-  /** Screen recording, shared with `cast sim record` (sim/record.ts). */
+  /** Screen recording, shared with `swarm sim record` (sim/record.ts). */
   record: {
     start(
       udid: string,
@@ -352,7 +352,7 @@ const realDeps: SimEngineDeps = {
   now: () => Date.now(),
   record: { start: startRecording, stop: stopRecording },
   tempFile: (ext) =>
-    path.join(os.tmpdir(), `codecast-sim-${process.pid}-${Date.now()}.${ext}`),
+    path.join(os.tmpdir(), `swarm-sim-${process.pid}-${Date.now()}.${ext}`),
   takeFile(file) {
     try {
       return fs.readFileSync(file).toString("base64");

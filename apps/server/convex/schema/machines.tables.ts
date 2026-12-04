@@ -53,8 +53,8 @@ export const daemonCommandTables = {
 
 export const deviceTables = {
   // One row per machine the user runs a codecast daemon on. The remote Mac is
-  // just another device. device_id is a stable hash of ~/.codecast/.machine_key,
-  // bound to the machine's hardware UUID so a disk-copied ~/.codecast (Migration
+  // just another device. device_id is a stable hash of ~/.swarm/.machine_key,
+  // bound to the machine's hardware UUID so a disk-copied ~/.swarm (Migration
   // Assistant) mints a fresh id instead of impersonating the source machine
   // (see remote/device.ts). Per-device fields (local_project_roots) live here
   // rather than on the user doc, so multiple machines don't clobber each other.
@@ -155,7 +155,7 @@ export const deviceTables = {
     // whatever the heartbeat reports, for a machine that cannot finish a run (no Codex for Review) and cannot be reached.
     line_hold: v.optional(v.object({ why: v.string(), at: v.number() })),
     // The one job this machine is kept for (e.g. "Union line"), set by its owner in Settings → Machines or
-    // `cast devices reserve`. Automatic placement never picks it (deviceRouting.pickOwnerDevice and every
+    // `swarm devices reserve`. Automatic placement never picks it (deviceRouting.pickOwnerDevice and every
     // other picker go through isReservedDevice): work reaches it only by name (a --device pick, a move, a
     // line slot) or because it already runs there. Absent means any work may land here.
     reserved_for: v.optional(v.string()),
@@ -251,7 +251,7 @@ export const deviceTables = {
     // Launchable `provider/model` ids per dynamic client (opencode/pi) on this
     // machine — heartbeat-reported (hash-gated), drives the web model pickers.
     model_inventory: v.optional(modelInventoryValidator),
-    // The cast version this device's daemon runs, and a newer release it could
+    // The swarm version this device's daemon runs, and a newer release it could
     // update to (absent when none), for the device page. Heartbeat-written.
     cli_version: v.optional(v.string()),
     update_available: v.optional(v.string()),

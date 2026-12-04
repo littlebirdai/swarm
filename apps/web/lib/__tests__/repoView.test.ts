@@ -160,12 +160,12 @@ describe("commit message", () => {
       "- second item",
       "",
       "```",
-      "cast usage",
+      "swarm usage",
       "--all",
       "```",
       "",
       "Co-Authored-By: Someone <a@b.c>",
-      "Codecast-Session: jx7abc",
+      "Swarm-Session: jx7abc",
     ].join("\n");
     expect(unwrapCommitBody(body)).toBe(
       [
@@ -176,12 +176,12 @@ describe("commit message", () => {
         "- second item",
         "",
         "```",
-        "cast usage",
+        "swarm usage",
         "--all",
         "```",
         "",
         "Co-Authored-By: Someone <a@b.c>",
-        "Codecast-Session: jx7abc",
+        "Swarm-Session: jx7abc",
       ].join("\n"),
     );
   });
@@ -582,7 +582,7 @@ describe("session blame", () => {
       [4, 6, undefined, undefined],
       [7, 8, undefined, undefined],
     ]);
-    expect(blameViaLabel("trailer")).toContain("Codecast-Session trailer");
+    expect(blameViaLabel("trailer")).toContain("Swarm-Session trailer");
   });
 
   it("does not infer when no single session wrote half of a commit's matched lines", () => {

@@ -58,8 +58,8 @@ describe("divertNavigation", () => {
       location: {
         pathname: "/inbox",
         search: "",
-        origin: "https://codecast.sh",
-        href: "https://codecast.sh/inbox",
+        origin: "https://swarm.littlebird.ai",
+        href: "https://swarm.littlebird.ai/inbox",
       },
       history: { pushState() {}, replaceState() {} },
       open: (url: string) => {
@@ -234,10 +234,12 @@ describe("inAppPath", () => {
     expect(inAppPath("/decisions/sd-12")).toBe("/decisions/sd-12");
     expect(inAppPath("/vault?s=sc-4")).toBe("/vault?s=sc-4");
     expect(
-      inAppPath("https://codecast.sh/conversation/jx7abc?share=t#msg-1"),
+      inAppPath(
+        "https://swarm.littlebird.ai/conversation/jx7abc?share=t#msg-1",
+      ),
     ).toBe("/conversation/jx7abc?share=t#msg-1");
     // Public pages outside the shell and other sites stay real links.
-    expect(inAppPath("https://codecast.sh/")).toBeNull();
+    expect(inAppPath("https://swarm.littlebird.ai/")).toBeNull();
     expect(inAppPath("https://example.com/tasks/ct-1")).toBeNull();
     expect(inAppPath("//example.com/x")).toBeNull();
     expect(inAppPath(undefined)).toBeNull();

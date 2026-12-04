@@ -1,17 +1,17 @@
 // SessionStart -> the bound task, back in front of an agent after compaction
 // or a resume (docs/architecture/task-graph.md TG10), with the project the
 // session works in (session-projects.md SP6). Installed to
-// ~/.claude/hooks/task-context.sh and, for Codex, ~/.codecast/hooks/
+// ~/.claude/hooks/task-context.sh and, for Codex, ~/.swarm/hooks/
 // task-context-codex.sh when Codex hooks are on. Part of Tasks & Plans in
 // Agent Features, and independent of stable mode.
 //
 // The script gates everything cheap before a node boot: the source and the
-// feature. A compacted or resumed session reaches `codecast _task-context`
+// feature. A compacted or resumed session reaches `swarm _task-context`
 // (fastPath.ts) even without a task pulse, because a session the server
 // spawned for a task holds it on the conversation alone; compaction is rare,
 // so the boot and one read are cheap. The read has a short timeout. When it
 // fails, the agent still gets the task its pulse names; each failure also
-// leaves one line in ~/.codecast/task-context.log.
+// leaves one line in ~/.swarm/task-context.log.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveSiteUrl } from "./config/types.js";
@@ -84,11 +84,11 @@ feature_on work_enabled || exit 0
 LOG="$CC_DIR/${TASK_CONTEXT_LOG_FILE}"
 
 export PATH="$HOME/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-command -v codecast >/dev/null 2>&1 || exit 0
+command -v swarm >/dev/null 2>&1 || exit 0
 # Silent to the agent when the CLI itself fails (an older one without the
 # verb); the log, capped as the CLI caps it, says why.
-codecast _task-context${clientArg} <<<"$INPUT" 2>/dev/null \\
-  || { rc=$?; [ "$(wc -c <"$LOG" 2>/dev/null || echo 0)" -gt ${LOG_CAP_BYTES} ] && : >"$LOG"; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $SESSION_ID codecast _task-context exited $rc" >>"$LOG"; } 2>/dev/null
+swarm _task-context${clientArg} <<<"$INPUT" 2>/dev/null \\
+  || { rc=$?; [ "$(wc -c <"$LOG" 2>/dev/null || echo 0)" -gt ${LOG_CAP_BYTES} ] && : >"$LOG"; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $SESSION_ID swarm _task-context exited $rc" >>"$LOG"; } 2>/dev/null
 exit 0
 `;
 }
@@ -207,7 +207,7 @@ export function logFailure(
   } catch {}
 }
 
-/** `codecast _task-context [--client codex]`: the hook payload on stdin, the
+/** `swarm _task-context [--client codex]`: the hook payload on stdin, the
  *  block on stdout. `unreadable` is why the config yielded no token, when it
  *  is there but cannot be decrypted. */
 export async function runTaskContextHook(

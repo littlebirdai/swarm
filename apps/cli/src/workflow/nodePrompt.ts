@@ -126,7 +126,7 @@ export function buildNodePrompt(
   // decision it posts again is the answer.
   if (context["human.gate.no_card"] && presentsDecision(node, graph)) {
     parts.push(
-      `\n# No decision of yours stands at ${context["human.gate.no_card"]}\nThe gate found no open decision of yours: an answer given to a card from an earlier visit does not carry over. Post the decision for the change as it stands. A decision of yours that is still open stands as it is, and changes through \`cast decide edit\` when its facts moved.`,
+      `\n# No decision of yours stands at ${context["human.gate.no_card"]}\nThe gate found no open decision of yours: an answer given to a card from an earlier visit does not carry over. Post the decision for the change as it stands. A decision of yours that is still open stands as it is, and changes through \`swarm decide edit\` when its facts moved.`,
     );
   }
   if (context["human.gate.question"] && presentsDecision(node, graph)) {
@@ -178,7 +178,7 @@ export function buildNodePrompt(
 
 /**
  * What a session station's hand reads on its first turn: the unattended
- * opening, naming the step that started it, then the node's prompt. The runner, `cast
+ * opening, naming the step that started it, then the node's prompt. The runner, `swarm
  * line try` and the evals all render a station through here.
  */
 export function stationBrief(

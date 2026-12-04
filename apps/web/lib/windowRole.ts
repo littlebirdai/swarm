@@ -6,8 +6,8 @@ import type { CodecastDesktopBridge } from "@swarm/desktop-contract/bridge";
 
 function desktopBridge(): CodecastDesktopBridge | undefined {
   if (typeof window === "undefined") return undefined;
-  return (window as Window & { __CODECAST_ELECTRON__?: CodecastDesktopBridge })
-    .__CODECAST_ELECTRON__;
+  return (window as Window & { __SWARM_ELECTRON__?: CodecastDesktopBridge })
+    .__SWARM_ELECTRON__;
 }
 
 export function shouldStartWindowStore(

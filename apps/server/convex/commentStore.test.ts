@@ -663,7 +663,7 @@ describe("existing review_comments readers never see a conversation comment", ()
     }
   });
 
-  test("pending review, cast review notes, the promise sweep and quote drafts", async () => {
+  test("pending review, swarm review notes, the promise sweep and quote drafts", async () => {
     const { ctx } = await seeded();
     expect(await pendingRowsFor(ctx, OWNER, PR)).toEqual([]);
     expect(

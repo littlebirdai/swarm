@@ -93,7 +93,7 @@ const MACHINE_DIRS = [
   ".codex",
   ".gemini",
   ".grok",
-  ".codecast",
+  ".swarm",
   ".cache",
   ".npm",
   ".bun",
@@ -123,7 +123,7 @@ const MACHINE_DIRS = [
 
 /** Commands that every machine has or that codecast installs itself: never worth reporting. */
 const BASELINE_TOOLS = new Set([
-  "cast",
+  "swarm",
   "codecast",
   "claude",
   "codex",
@@ -531,7 +531,8 @@ export function computeFootprint(
   const plists = new Set(launchdPlists(calls, home));
   try {
     for (const name of fs.readdirSync(agentsDir)) {
-      if (!name.endsWith(".plist") || name.startsWith("sh.codecast.")) continue;
+      if (!name.endsWith(".plist") || name.startsWith("ai.littlebird.swarm."))
+        continue;
       const file = path.join(agentsDir, name);
       let text = "";
       try {

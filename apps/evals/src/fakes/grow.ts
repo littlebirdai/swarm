@@ -134,7 +134,7 @@ function missesFor(
 
 const BRIEF = (n: number) => `# Grow the fake cast
 
-The files here are a fake of the codecast CLI (\`cast\`) that eval replays run against: \`verbs.ts\` holds one handler per write verb, answering each call the way production answers it and keeping a world between calls. \`index.ts\`, \`tree.ts\` and \`world.ts\` are context (read them; do not edit them).
+The files here are a fake of the codecast CLI (\`swarm\`) that eval replays run against: \`verbs.ts\` holds one handler per write verb, answering each call the way production answers it and keeping a world between calls. \`index.ts\`, \`tree.ts\` and \`world.ts\` are context (read them; do not edit them).
 
 \`misses.json\` holds ${n} real calls the fake answers differently from production: each with its argv, what production printed (\`real\`) and what the fake printed (\`fake\`). Ids are compared by shape (a task the fake mints is ct-96001 where production minted another), and ${"`"}, arrives now${"`"} style receipt timing, the teammate tag, a pin's age and a decision's ladder are context the fake cannot know, so differences only there are not misses.
 

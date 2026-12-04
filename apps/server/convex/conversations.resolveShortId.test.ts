@@ -4,7 +4,7 @@ import { makeFakeDb } from "./testDb";
 
 // Regression for "conversation Not Found" on /conversation/<short-id>: entity
 // pills fall back to the 7-char short id in their href until webGet resolves,
-// and `cast link` mints short-id URLs outright — but resolveConversation only
+// and `swarm link` mints short-id URLs outright — but resolveConversation only
 // tried full ids, session UUIDs, and tombstones, so every short-id link died
 // on NotFoundView (2026-08-02, clicking a teammate-session pill in chat).
 describe("resolveConversationForViewer", () => {

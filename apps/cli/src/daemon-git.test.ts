@@ -84,7 +84,7 @@ const scenarios: Scenario[] = [
         "add",
         "-b",
         "codecast/plain",
-        path.join(repo, ".codecast", "worktrees", "plain"),
+        path.join(repo, ".swarm", "worktrees", "plain"),
       ),
     daemon: (repo) => {
       const result = createWorktreeLegacy(repo, "daemon", () => {});

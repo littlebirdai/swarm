@@ -27,8 +27,8 @@ describe("cleanSubject", () => {
     ).toBe("Match a hook entry by the file it names, not its spelling");
     expect(cleanSubject("Added zoom support")).toBe("Added zoom support");
     expect(cleanSubject("chore: npm audit fixes")).toBe("npm audit fixes");
-    expect(cleanSubject("fix(cli): cast check reuses the watcher")).toBe(
-      "cast check reuses the watcher",
+    expect(cleanSubject("fix(cli): swarm check reuses the watcher")).toBe(
+      "swarm check reuses the watcher",
     );
   });
 

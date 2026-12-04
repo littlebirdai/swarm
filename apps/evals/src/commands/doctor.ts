@@ -47,7 +47,7 @@ const git = (cwd: string, args: string[]) =>
  * The call surfaces whose prod call is not on CALL_MODEL, each with the model prod asks:
  * the Changes prose on PROSE_MODEL (changes.test.ts holds the two to their builders), the
  * line's ground step on STRONG_MODEL (lineGround.ts), the two that replay a person's
- * own Claude Code session (cast decide, the review station) on that person's default, and
+ * own Claude Code session (swarm decide, the review station) on that person's default, and
  * the intent segment's read on the model its station names (intentRead.test.ts holds them).
  */
 const PROD_CALL_MODEL: Record<string, string> = {
@@ -127,7 +127,7 @@ export const CHECKS: DoctorCheck[] = [
           },
   },
   {
-    name: "cast auth",
+    name: "swarm auth",
     run: () => {
       try {
         apiConfig();
@@ -137,7 +137,7 @@ export const CHECKS: DoctorCheck[] = [
           ok: false,
           warn: true,
           detail: (e as Error).message,
-          fix: "cast auth",
+          fix: "swarm auth",
         };
       }
     },
@@ -262,7 +262,7 @@ export const CHECKS: DoctorCheck[] = [
             ok: false,
             warn: true,
             detail: `no key: check skips ${skipped.join(", ") || "no surface"}`,
-            fix: "security add-generic-password -s codecast-evals-anthropic-key -a evals -w <key>",
+            fix: "security add-generic-password -s swarm-evals-anthropic-key -a evals -w <key>",
           };
     },
   },

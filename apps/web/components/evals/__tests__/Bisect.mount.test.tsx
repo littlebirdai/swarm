@@ -20,7 +20,7 @@ import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-  url: "https://local.codecast.sh/evals/bisect",
+  url: "https://local.swarm.littlebird.ai/evals/bisect",
   pretendToBeVisual: true,
 });
 const DOM_GLOBAL =
@@ -997,7 +997,7 @@ describe("one bisect", () => {
     // The trailer shows as the session pill, never as a raw line or link in the body.
     const commitText =
       result.querySelector("[data-evb-commit]")!.textContent ?? "";
-    expect(commitText).not.toContain("Codecast-Session");
+    expect(commitText).not.toContain("Swarm-Session");
     expect(commitText).not.toContain("https://");
     await unmount();
   });
@@ -1005,11 +1005,11 @@ describe("one bisect", () => {
   it("reads a commit's session from its trailer value as git log hands it over", () => {
     const id = "jx747bn5qcccdv5asr8jrk3n9d8fj2j0";
     const read = codecastEvalsHost.commitSession!;
-    expect(read.id(`https://codecast.sh/conversation/${id}`)).toBe(id);
+    expect(read.id(`https://swarm.littlebird.ai/conversation/${id}`)).toBe(id);
     expect(read.id(id)).toBe(id);
     // A short id is a prefix that can collide, so it names nothing, as blame reads it.
     expect(read.id("jx747bn")).toBeNull();
-    expect(read.strip(`Fix it\n\nCodecast-Session: ${id}`)).toBe("Fix it");
+    expect(read.strip(`Fix it\n\nSwarm-Session: ${id}`)).toBe("Fix it");
   });
 
   it("names a commit's session only through a host that reads one, and shows the message whole otherwise", async () => {
@@ -1038,11 +1038,11 @@ describe("one bisect", () => {
         .querySelector("[data-test-pill]")!
         .getAttribute("data-test-pill"),
     ).toBe(codecastEvalsHost.commitSession!.id(data.commit.session!));
-    expect(reading.container.textContent).not.toContain("Codecast-Session");
+    expect(reading.container.textContent).not.toContain("Swarm-Session");
     await reading.unmount();
     const plain = await render(undefined);
     expect(plain.container.querySelector("[data-test-pill]")).toBeNull();
-    expect(plain.container.textContent).toContain("Codecast-Session");
+    expect(plain.container.textContent).toContain("Swarm-Session");
     await plain.unmount();
   });
 

@@ -45,7 +45,7 @@ async function reportReceipt(
   );
   const call = providerSends(f)[index - 1]!;
   expect(call.params?.clientUserMessageId).toBe(
-    `codecast-delivery:delivery-${index}`,
+    `swarm-delivery:delivery-${index}`,
   );
   if (beforeRpcReply) {
     await f.sendFrame({

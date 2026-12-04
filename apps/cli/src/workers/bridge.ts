@@ -423,7 +423,7 @@ export async function routeProbe<T>(
   options: unknown,
   fallback: (options: unknown) => Promise<T>,
 ): Promise<T> {
-  if (probe.stage === "unconfigured" || process.env.CODECAST_WORKER === "1")
+  if (probe.stage === "unconfigured" || process.env.SWARM_WORKER === "1")
     return fallback(options);
   const operations = (probeRuntime ??= await import("./operations.js"));
   const payload = operations.probeForExec(file, args, options);

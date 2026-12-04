@@ -159,7 +159,7 @@ describe("access log", () => {
     ).toBe(false);
     // A staff read naming the plain team's conversation lands in no team's log.
     await t.mutation(internal.accessLog.recordStaffRun, {
-      actor: "staff@codecast.sh on mac",
+      actor: "staff@swarm.littlebird.ai on mac",
       fn: "conversations:inspect",
       args_json: JSON.stringify({ id: conv }),
     });
@@ -184,7 +184,7 @@ describe("access log", () => {
     const { t, admin, regulated } = await setup();
     const conv = await conversation(t, admin, regulated);
     await t.mutation(internal.accessLog.recordStaffRun, {
-      actor: "ashot@codecast.sh on mbp",
+      actor: "ashot@swarm.littlebird.ai on mbp",
       fn: "conversations:inspectConversation",
       args_json: JSON.stringify({ id: conv }),
     });
@@ -192,7 +192,7 @@ describe("access log", () => {
     expect(written).toHaveLength(1);
     expect(written[0]).toMatchObject({
       team_id: regulated,
-      actor_label: "ashot@codecast.sh on mbp",
+      actor_label: "ashot@swarm.littlebird.ai on mbp",
       action: "staff_read",
       client: "script",
       object_id: String(conv),

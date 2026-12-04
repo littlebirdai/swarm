@@ -101,7 +101,7 @@ export async function computeOriginDivergentPreviews(
   return out;
 }
 
-// The handoff link's display payload (`cast handoff --to`, handoff.start):
+// The handoff link's display payload (`swarm handoff --to`, handoff.start):
 // enough for a chip and a click-through, nothing that needs access rules of
 // its own — same contract as forked_from_details, which likewise names the
 // origin to anyone who can see this row. `getDoc` is the memo on the inbox

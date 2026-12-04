@@ -1,4 +1,4 @@
-// A `cast flow edit` drawn in a transcript (docs/architecture/pipeline.md PL5):
+// A `swarm flow edit` drawn in a transcript (docs/architecture/pipeline.md PL5):
 // the edit in words, the flow it builds with this edit's stations marked (a
 // skipped one as a ghost where it stood), and which of the session's change
 // runs carries it. The edit fence carries the flow as it validated (FlowEdit

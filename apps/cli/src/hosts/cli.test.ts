@@ -160,8 +160,8 @@ describe("parseRemoteWorkspaceList", () => {
   const out = [
     "## /home/ubuntu/work/codecast/",
     "NAME          STATE       BRANCH                PATH",
-    "cloud-1a2b3c  ready       ws/cloud-1a2b3c       /home/ubuntu/work/codecast/.codecast/worktrees/cloud-1a2b3c",
-    "fix-auth      broken      ws/fix-auth           /home/ubuntu/work/codecast/.codecast/worktrees/fix-auth",
+    "cloud-1a2b3c  ready       ws/cloud-1a2b3c       /home/ubuntu/work/codecast/.swarm/worktrees/cloud-1a2b3c",
+    "fix-auth      broken      ws/fix-auth           /home/ubuntu/work/codecast/.swarm/worktrees/fix-auth",
     "## /home/ubuntu/work/mail/",
     "(no workspaces)",
     "",
@@ -175,7 +175,7 @@ describe("parseRemoteWorkspaceList", () => {
       name: "cloud-1a2b3c",
       state: "ready",
       branch: "ws/cloud-1a2b3c",
-      path: "/home/ubuntu/work/codecast/.codecast/worktrees/cloud-1a2b3c",
+      path: "/home/ubuntu/work/codecast/.swarm/worktrees/cloud-1a2b3c",
     });
     expect(rows[1].state).toBe("broken");
     expect(rows.every((r) => r.repo === "codecast")).toBe(true);
@@ -196,7 +196,7 @@ describe("parseRemoteWorkspaceList", () => {
       "## /home/ubuntu/work/codecast/",
       "warning: something happened",
       "NAME  STATE  BRANCH  PATH",
-      "a     ready  ws/a    /home/ubuntu/work/codecast/.codecast/worktrees/a",
+      "a     ready  ws/a    /home/ubuntu/work/codecast/.swarm/worktrees/a",
     ].join("\n");
     expect(parseRemoteWorkspaceList(noisy).map((r) => r.name)).toEqual(["a"]);
   });
@@ -209,7 +209,7 @@ describe("parseRemoteWorkspaceList", () => {
 
 describe("REMOTE_WORKSPACE_LIST_SCRIPT", () => {
   test("only enters checkouts that codecast actually manages", () => {
-    expect(REMOTE_WORKSPACE_LIST_SCRIPT).toContain(".codecast/workspace.toml");
+    expect(REMOTE_WORKSPACE_LIST_SCRIPT).toContain(".swarm/workspace.toml");
     expect(REMOTE_WORKSPACE_LIST_SCRIPT).toContain('"$CAST" ws ls');
     // The `## ` marker is what ties each table back to its checkout.
     expect(REMOTE_WORKSPACE_LIST_SCRIPT).toContain('echo "## $d"');
@@ -254,7 +254,7 @@ describe("live worktree git state over the host probe", () => {
     const home = path.join(dir, "home");
     const app = path.join(home, "work", "app");
     const other = path.join(home, "work", "notes");
-    fs.mkdirSync(path.join(app, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(app, ".swarm"), { recursive: true });
     fs.mkdirSync(other, { recursive: true });
     Object.assign(process.env, {
       HOME: home,
@@ -263,12 +263,12 @@ describe("live worktree git state over the host probe", () => {
       GIT_CONFIG_NOSYSTEM: "1",
     });
     git(app, "init", "-q", "-b", "main");
-    fs.writeFileSync(path.join(app, ".gitignore"), ".codecast/worktrees/\n");
-    fs.writeFileSync(path.join(app, ".codecast", "workspace.toml"), "");
+    fs.writeFileSync(path.join(app, ".gitignore"), ".swarm/worktrees/\n");
+    fs.writeFileSync(path.join(app, ".swarm", "workspace.toml"), "");
     git(app, "add", ".");
     commitAll(app, "init");
     const mainHead = git(app, "rev-parse", "HEAD");
-    const wt = path.join(app, ".codecast", "worktrees", "cloud-1");
+    const wt = path.join(app, ".swarm", "worktrees", "cloud-1");
     git(app, "worktree", "add", "-q", "-b", "ws/cloud-1", wt);
     git(wt, "checkout", "-q", "-b", "feat/moved");
     fs.writeFileSync(path.join(wt, "work.txt"), "a\n");
@@ -277,11 +277,11 @@ describe("live worktree git state over the host probe", () => {
     const wtHead = git(wt, "rev-parse", "HEAD");
     fs.writeFileSync(path.join(wt, "work.txt"), "b\n");
 
-    // The host's cast answers `cast ws ls` with its start branch; ssh runs the remote command locally and logs it.
+    // The host's swarm answers `swarm ws ls` with its start branch; ssh runs the remote command locally and logs it.
     const bin = path.join(dir, "bin");
     fs.mkdirSync(bin);
     fs.writeFileSync(
-      path.join(bin, "cast"),
+      path.join(bin, "swarm"),
       `#!/bin/sh\nprintf 'NAME     STATE  BRANCH      PATH\\ncloud-1  ready  ws/cloud-1  %s\\n' ${JSON.stringify(wt)}\n`,
       { mode: 0o755 },
     );
@@ -347,10 +347,10 @@ describe("live worktree git state over the host probe", () => {
     );
   });
 
-  test("finds the host's cast off PATH (a non-interactive ssh shell reads no profile), and a failed ssh says why in one line", () => {
+  test("finds the host's swarm off PATH (a non-interactive ssh shell reads no profile), and a failed ssh says why in one line", () => {
     const home = path.join(dir, "home");
     const app = path.join(home, "work", "app");
-    fs.mkdirSync(path.join(app, ".codecast"), { recursive: true });
+    fs.mkdirSync(path.join(app, ".swarm"), { recursive: true });
     Object.assign(process.env, {
       HOME: home,
       XDG_CONFIG_HOME: path.join(home, ".config"),
@@ -358,13 +358,13 @@ describe("live worktree git state over the host probe", () => {
       GIT_CONFIG_NOSYSTEM: "1",
     });
     git(app, "init", "-q", "-b", "main");
-    fs.writeFileSync(path.join(app, ".codecast", "workspace.toml"), "");
+    fs.writeFileSync(path.join(app, ".swarm", "workspace.toml"), "");
     git(app, "add", ".");
     commitAll(app, "init");
     const local = path.join(home, ".local", "bin");
     fs.mkdirSync(local, { recursive: true });
     fs.writeFileSync(
-      path.join(local, "cast"),
+      path.join(local, "swarm"),
       `#!/bin/sh\nprintf 'NAME  STATE  BRANCH  PATH\\nw1  ready  ws/w1  /p/w1\\n'\n`,
       { mode: 0o755 },
     );
@@ -565,10 +565,10 @@ describe("config mirror line", () => {
   const now = Date.parse("2026-09-06T12:00:00Z");
   test("never, when the host has no stamp", () => {
     expect(mirrorStatusLine(null, "dev-local", now)).toBe(
-      "never — cast hosts sync",
+      "never — swarm hosts sync",
     );
     expect(mirrorStatusLine(undefined, "dev-local", now)).toBe(
-      "never — cast hosts sync",
+      "never — swarm hosts sync",
     );
   });
   test("a verified host shows on-disk state, apply age, hash8 and file count", () => {
@@ -595,7 +595,7 @@ describe("config mirror line", () => {
       complete: true,
     };
     expect(mirrorStatusLine(mirror, "dev-local", now)).toBe(
-      "verified on disk; applied 14m ago (a1b2c3d4, 3 files)  (owned by another device — cast hosts sync --take-over)",
+      "verified on disk; applied 14m ago (a1b2c3d4, 3 files)  (owned by another device — swarm hosts sync --take-over)",
     );
   });
   test("legacy and drifted stamps never appear verified", () => {
@@ -606,7 +606,7 @@ describe("config mirror line", () => {
       source_device_id: "dev-local",
     };
     expect(mirrorStatusLine(mirror, "dev-local", now)).toBe(
-      "unverified — cast hosts sync",
+      "unverified — swarm hosts sync",
     );
     expect(
       mirrorStatusLine(
@@ -614,7 +614,7 @@ describe("config mirror line", () => {
         "dev-local",
         now,
       ),
-    ).toBe("incomplete or drifted — cast hosts sync");
+    ).toBe("incomplete or drifted — swarm hosts sync");
     expect(
       parseHostMirrorStamp(
         JSON.stringify({
@@ -664,7 +664,7 @@ describe("config mirror line", () => {
   });
 });
 
-describe("git push access line (`cast hosts ls`)", () => {
+describe("git push access line (`swarm hosts ls`)", () => {
   const cloud: CloudHost = {
     id: "i-1",
     provider: "aws",
@@ -687,7 +687,7 @@ describe("git push access line (`cast hosts ls`)", () => {
       pathReason: "never probed",
     });
     expect(gitStatusLine(git, "i-1", now)).toBe(
-      "none: unknown until a session is placed — cast hosts key i-1",
+      "none: unknown until a session is placed — swarm hosts key i-1",
     );
   });
 
@@ -716,7 +716,7 @@ describe("git push access line (`cast hosts ls`)", () => {
       },
     });
     expect(gitStatusLine(ro, "i-1", now)).toBe(
-      "none: read-only key for git@github.com:o/r.git — re-add it with write access: cast hosts key i-1",
+      "none: read-only key for git@github.com:o/r.git — re-add it with write access: swarm hosts key i-1",
     );
     const denied = hostGitReport({
       ...cloud,
@@ -729,7 +729,7 @@ describe("git push access line (`cast hosts ls`)", () => {
       },
     });
     expect(gitStatusLine(denied, "i-1", now)).toBe(
-      "none: needs access to git@github.com:o/r.git (Permission denied (publickey).) — cast hosts key i-1",
+      "none: needs access to git@github.com:o/r.git (Permission denied (publickey).) — swarm hosts key i-1",
     );
     const bridged = hostGitReport({
       ...cloud,
@@ -869,7 +869,7 @@ describe("git push access line (`cast hosts ls`)", () => {
   });
 
   test("forward-agent refuses on a host whose watchdog predates the bridge", () => {
-    expect(forwardAgentRefusal(cloud)).toContain("cast hosts provision i-1");
+    expect(forwardAgentRefusal(cloud)).toContain("swarm hosts provision i-1");
     expect(forwardAgentRefusal({ ...cloud, watchdogVersion: 1 })).toContain(
       "version 1",
     );
@@ -1023,7 +1023,7 @@ describe("grantDeployKey through gh", () => {
       .trim()
       .split(" ");
     expect(argv.slice(0, 2)).toEqual(["ssh-key", "add"]);
-    expect(argv[argv.indexOf("--title") + 1]).toBe("codecast-i-1");
+    expect(argv[argv.indexOf("--title") + 1]).toBe("swarm-i-1");
     expect(argv[argv.indexOf("--type") + 1]).toBe("authentication");
     expect(fs.existsSync(argv[2]!)).toBe(false);
     expect(fs.readFileSync(path.join(dir, "calls"), "utf-8")).toBe(
@@ -1052,7 +1052,7 @@ describe("grantDeployKey through gh", () => {
     expect(argv.slice(0, 3)).toEqual(["repo", "deploy-key", "add"]);
     expect(argv).toContain("--allow-write");
     expect(argv.slice(-2)).toEqual(["-R", "o/r"]);
-    expect(argv[argv.indexOf("--title") + 1]).toBe("codecast-i-1");
+    expect(argv[argv.indexOf("--title") + 1]).toBe("swarm-i-1");
     expect(fs.readFileSync(path.join(dir, "keyfile"), "utf-8")).toBe(
       "ssh-ed25519 AAAA c\n",
     );
@@ -1118,10 +1118,10 @@ describe("grantDeployKey through gh", () => {
 
 import { loginsReportLines, toolsStatusLine } from "./cli.js";
 
-describe("tools line and logins lines (`cast hosts ls` / `wake` / `sync-auth`)", () => {
+describe("tools line and logins lines (`swarm hosts ls` / `wake` / `sync-auth`)", () => {
   test("toolsStatusLine: a note wins, no stamp says how to get one, a stamp summarises with its time and the pinned MCP servers", () => {
     expect(toolsStatusLine(undefined, "asleep")).toBe("unknown (asleep)");
-    expect(toolsStatusLine(null)).toBe("never checked — cast hosts tools");
+    expect(toolsStatusLine(null)).toBe("never checked — swarm hosts tools");
     expect(
       toolsStatusLine({
         ok: [{ tool: "node" }],
@@ -1267,7 +1267,7 @@ test("the setup line says whether the host has what this repo declares now", asy
       declared: true,
     }),
   ).toBe(
-    "in step: [host] from workspace.toml and ~/.codecast/host.toml (applied 2026-09-29T10:00:00Z)",
+    "in step: [host] from workspace.toml and ~/.swarm/host.toml (applied 2026-09-29T10:00:00Z)",
   );
   expect(
     hostSetupStatusLine({
@@ -1279,6 +1279,6 @@ test("the setup line says whether the host has what this repo declares now", asy
   expect(
     hostSetupStatusLine({ applied: null, want: "b", declared: false }),
   ).toBe(
-    "not applied yet: nothing declared beyond the tools step; the next wake applies it, or cast hosts setup",
+    "not applied yet: nothing declared beyond the tools step; the next wake applies it, or swarm hosts setup",
   );
 });

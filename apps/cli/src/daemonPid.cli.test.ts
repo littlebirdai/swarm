@@ -32,9 +32,9 @@ const scenarios = ["EPERM", "EACCES"].flatMap((code) =>
 test.each(scenarios)(
   "CLI dispatches after %s with a %s daemon without replacing it",
   (code, mode) => {
-    const root = mkdtempSync(join(tmpdir(), "codecast-pid-cli-"));
+    const root = mkdtempSync(join(tmpdir(), "swarm-pid-cli-"));
     roots.push(root);
-    const configDir = join(root, ".codecast");
+    const configDir = join(root, ".swarm");
     mkdirSync(configDir);
     const pidFile = join(configDir, "daemon.pid");
     const eventsFile = join(root, "events.json");
@@ -42,7 +42,7 @@ test.each(scenarios)(
     if (mode === "launchd") {
       const agents = join(root, "Library", "LaunchAgents");
       mkdirSync(agents, { recursive: true });
-      writeFileSync(join(agents, "sh.codecast.daemon.plist"), "");
+      writeFileSync(join(agents, "ai.littlebird.swarm.daemon.plist"), "");
     } else {
       writeFileSync(pidFile, "1234\n");
     }
@@ -113,7 +113,7 @@ await import(${JSON.stringify(cli)});
         USERPROFILE: root,
         PATH: process.env.PATH,
         TMPDIR: root,
-        CODECAST_NO_AUTO_UPDATE: "1",
+        SWARM_NO_AUTO_UPDATE: "1",
         NO_COLOR: "1",
       },
       encoding: "utf8",
@@ -169,7 +169,7 @@ await import(${JSON.stringify(cli)});
 test.skipIf(process.platform === "win32")(
   "release builder stops before compiling when the PID regressions fail",
   () => {
-    const root = mkdtempSync(join(tmpdir(), "codecast-pid-release-"));
+    const root = mkdtempSync(join(tmpdir(), "swarm-pid-release-"));
     roots.push(root);
     const scripts = join(root, "apps", "cli", "scripts");
     const bin = join(root, "bin");

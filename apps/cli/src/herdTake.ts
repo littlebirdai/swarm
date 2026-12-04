@@ -1,4 +1,4 @@
-// `cast herd take`: move a session's claude out of tmux into a herdr tab.
+// `swarm herd take`: move a session's claude out of tmux into a herdr tab.
 //
 // The daemon owns every step that touches session state (kill the tmux copy,
 // launch the replacement), so the CLI is a client of one loopback route that
@@ -318,7 +318,7 @@ export async function requestHerdTake(
   configDir = defaultConfigDir(),
 ): Promise<HerdTakeResult> {
   const daemon = daemonEndpoint(configDir);
-  if (!daemon) return fail("the codecast daemon is not running (cast status)");
+  if (!daemon) return fail("the codecast daemon is not running (swarm status)");
   try {
     const res = await fetch(
       `http://127.0.0.1:${daemon.port}${HERD_TAKE_PATH}`,
@@ -333,7 +333,7 @@ export async function requestHerdTake(
     );
     if (!res.ok || !res.body)
       return fail(
-        `daemon answered HTTP ${res.status}${res.status === 404 ? " (it predates cast herd take; restart it with cast restart)" : ""}`,
+        `daemon answered HTTP ${res.status}${res.status === 404 ? " (it predates swarm herd take; restart it with swarm restart)" : ""}`,
       );
     let result: HerdTakeResult | null = null;
     const read = (line: string) => {
@@ -364,7 +364,7 @@ export async function requestHerdTake(
 /**
  * The session a reference names among the daemon's known sessions (session id to
  * conversation id): a session id or its prefix, or a conversation id or its
- * prefix (the short id `cast sessions` prints).
+ * prefix (the short id `swarm sessions` prints).
  */
 export function resolveSessionRef(
   ref: string,

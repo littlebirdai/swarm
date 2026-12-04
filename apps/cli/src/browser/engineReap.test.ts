@@ -4,7 +4,7 @@
  * is closed on the bridge (a FakeExtension sees the close) and its daemon
  * files are removed, while a live owner and the caller's own session, in
  * either mode, are untouched. File-backed state lives under a per-test
- * CODECAST_DIR; daemon files under a per-test state dir.
+ * SWARM_DIR; daemon files under a per-test state dir.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -40,13 +40,13 @@ let prevEnv: string | undefined;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-reap-test-"));
-  prevEnv = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  prevEnv = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
 });
 
 afterEach(() => {
-  if (prevEnv === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prevEnv;
+  if (prevEnv === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prevEnv;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -297,7 +297,7 @@ describe("sessionEndpoint", () => {
     writeBridgeState({ port: 47123, token: "tok" });
     const ep = await sessionEndpoint("env-abc");
     // The managed browser's port from instance.json, or null when none runs
-    // under this CODECAST_DIR; either way not the bridge.
+    // under this SWARM_DIR; either way not the bridge.
     expect(ep === null || typeof ep === "number").toBe(true);
   });
 });

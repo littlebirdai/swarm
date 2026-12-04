@@ -145,7 +145,7 @@ provider binaries through the owned adapters. It does not run in CI.
 
 ```bash
 cd tests/harness-conformance
-CODECAST_RUN_LIVE_TESTS=1 bun run check:harnesses
+SWARM_RUN_LIVE_TESTS=1 bun run check:harnesses
 ```
 
 The scenarios are:

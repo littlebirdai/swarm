@@ -1,4 +1,4 @@
-// The one table of destructive `cast` commands. Two consumers read it, so the
+// The one table of destructive `swarm` commands. Two consumers read it, so the
 // marking cannot drift: the unknown-command suggester (failUnknownCommand in
 // index.ts) must never propose one of these from a typo, and the commands that
 // gate themselves behind a confirmation read that gate from here instead of
@@ -76,7 +76,7 @@ export const DESTRUCTIVE_COMMANDS: readonly DestructiveCommand[] = [
   },
   { path: ["browser", "stop"] },
   { path: ["integrations", "remove"] },
-  // The one `cast computer` verb that changes the machine rather than reading
+  // The one `swarm computer` verb that changes the machine rather than reading
   // it: it installs the helper app and opens System Settings panes, so a typo
   // must not be answered with it. No `confirm` here because setup.ts already
   // asks, and asks better — it names the grants that are actually missing,
@@ -86,7 +86,7 @@ export const DESTRUCTIVE_COMMANDS: readonly DestructiveCommand[] = [
   //
   // Deliberately NOT listed: `capabilities`, which materializes the same helper
   // but is idempotent, installs only codecast's own signed app, and is the verb
-  // `cast doctor` tells a stuck human to run — the suggester should offer it
+  // `swarm doctor` tells a stuck human to run — the suggester should offer it
   // freely. Nor the input verbs (`click`, `type-text`, `press-key`, `hotkey`,
   // `paste-text`, `set-value`, `scroll`, `perform-secondary-action`), which
   // change state in OTHER apps and are the most consequential thing here. They
@@ -135,7 +135,7 @@ export function destructiveGate(
   if (cmd.confirm.mode === "prompt") {
     return { kind: "ask", question: `${cmd.confirm.warning} Continue? [y/N] ` };
   }
-  const rerun = ["cast", ...path, ...(opts.args ?? []), "--yes"].join(" ");
+  const rerun = ["swarm", ...path, ...(opts.args ?? []), "--yes"].join(" ");
   return {
     kind: "refuse",
     lines: [

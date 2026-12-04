@@ -27,14 +27,14 @@ let savedRemoteEnv: string | undefined;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "tasksched-"));
-  savedRemoteEnv = process.env.CODECAST_REMOTE_DEVICE;
-  delete process.env.CODECAST_REMOTE_DEVICE;
+  savedRemoteEnv = process.env.SWARM_REMOTE_DEVICE;
+  delete process.env.SWARM_REMOTE_DEVICE;
 });
 
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
-  if (savedRemoteEnv === undefined) delete process.env.CODECAST_REMOTE_DEVICE;
-  else process.env.CODECAST_REMOTE_DEVICE = savedRemoteEnv;
+  if (savedRemoteEnv === undefined) delete process.env.SWARM_REMOTE_DEVICE;
+  else process.env.SWARM_REMOTE_DEVICE = savedRemoteEnv;
 });
 
 interface MockCalls {
@@ -288,7 +288,7 @@ describe("TaskScheduler device affinity", () => {
     await local.scheduler.poll();
     expect(local.calls.claimed).toEqual(["t1"]);
 
-    process.env.CODECAST_REMOTE_DEVICE = "1";
+    process.env.SWARM_REMOTE_DEVICE = "1";
     const remote = makeScheduler([spawnTask("t1")]);
     await remote.scheduler.poll();
     expect(remote.calls.claimed).toEqual([]);
@@ -428,9 +428,9 @@ describe("spawned run approval policy", () => {
       launch,
       promptFile: "/tmp/my prompt",
       scriptFile: "/tmp/run.sh",
-      invocation: { cmd: "/usr/local/bin/cast", prefixArgs: [] },
+      invocation: { cmd: "/usr/local/bin/swarm", prefixArgs: [] },
     });
-    expect(script).toContain(`export CODECAST_RUN_SESSION_UUID=${sessionId}`);
+    expect(script).toContain(`export SWARM_RUN_SESSION_UUID=${sessionId}`);
     expect(script).toContain("_approval-print");
     expect(script).toContain("'/tmp/my prompt'");
     expect(script).not.toContain("claude -p");
@@ -472,7 +472,7 @@ describe("trigger run lifecycle guidance", () => {
     ...extra,
   });
   const assertLifecycle = (prompt: string) => {
-    expect(prompt).toContain("cast trigger complete tr-42 --summary");
+    expect(prompt).toContain("swarm trigger complete tr-42 --summary");
     expect(prompt).toContain(
       "Completing one recurring run alone does not retire its trigger",
     );
@@ -480,7 +480,7 @@ describe("trigger run lifecycle guidance", () => {
       "bounded trigger and its terminal condition is verified complete",
     );
     expect(prompt).toContain(
-      "save the outcome first, then cancel only this trigger with cast trigger cancel tr-42",
+      "save the outcome first, then cancel only this trigger with swarm trigger cancel tr-42",
     );
     expect(prompt).toContain(
       "Quiet or no-change results, quota errors, collector failures, unavailable sources, and pending deadlines are NOT proof of completion",
@@ -503,7 +503,7 @@ describe("trigger run lifecycle guidance", () => {
       "says something needs a look without naming the action",
     );
     expect(prompt).toContain(
-      "widen the interval with cast trigger update tr-42 --every <longer>",
+      "widen the interval with swarm trigger update tr-42 --every <longer>",
     );
     expect(prompt).toContain(
       "A quiet run is a reason to slow a trigger down, never a reason to call it complete",
@@ -520,7 +520,7 @@ describe("trigger run lifecycle guidance", () => {
     expect(prompt).toContain(
       "if cancellation is outside this run's authority, report the verified outcome and required cancellation",
     );
-    expect(prompt).not.toContain("cast trigger cancel task-internal-id");
+    expect(prompt).not.toContain("swarm trigger cancel task-internal-id");
   };
 
   it("includes the protective lifecycle rules in a spawned run's briefing", () => {
@@ -633,7 +633,7 @@ describe("trigger run lifecycle guidance", () => {
   });
 });
 
-// `cast trigger add --precheck`: the gate decides whether a firing spends a
+// `swarm trigger add --precheck`: the gate decides whether a firing spends a
 // session at all. A refused firing must spawn nothing, inject nothing, and
 // leave a skip record — the only trace that the trigger fired.
 describe("precheck gate", () => {
@@ -721,7 +721,7 @@ describe("precheck gate", () => {
 
   it("a state gate reads its previous state, keeps the new one either way and wakes on its own verdict", async () => {
     // Wakes on its third firing, counting in its state.
-    const script = `n=$(printf %s "$CAST_PRECHECK_STATE" | sed 's/[^0-9]//g'); n=$((\${n:-0}+1)); if [ $n -ge 3 ]; then printf '{"wake":true,"state":%d,"message":"fired %d"}' $n $n; else printf '{"wake":false,"state":%d}' $n; fi`;
+    const script = `n=$(printf %s "$SWARM_PRECHECK_STATE" | sed 's/[^0-9]//g'); n=$((\${n:-0}+1)); if [ $n -ge 3 ]; then printf '{"wake":true,"state":%d,"message":"fired %d"}' $n $n; else printf '{"wake":false,"state":%d}' $n; fi`;
     const task: any = injectTask(script, { precheck_mode: "state" });
     const { scheduler, calls } = makeScheduler([task], {
       claimResult: (t) => t,

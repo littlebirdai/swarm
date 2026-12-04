@@ -5,7 +5,7 @@
 // session it is with. Pure.
 import type { BranchStanding } from "./mergeFixLedger";
 
-/** The gates a build passes after Implement, in the line's order (line.cast: verify -> green -> eval -> review). A run
+/** The gates a build passes after Implement, in the line's order (line.swarm: verify -> green -> eval -> review). A run
  *  that loops back to Implement re-runs them in this order, so on the last build the first one that failed is where it
  *  stopped, those before it passed, and those after it did not run. */
 const GATE_CHAIN: ReadonlyArray<{ id: string; name: string }> = [

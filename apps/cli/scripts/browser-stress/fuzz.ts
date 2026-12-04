@@ -1,5 +1,5 @@
 /**
- * Seeded fuzzer for the `cast browser` bridge host: its HTTP routes, its CDP
+ * Seeded fuzzer for the `swarm browser` bridge host: its HTTP routes, its CDP
  * WebSocket face and the extension socket, run against ONE rig.
  *
  * The bridge is the one process every client of the human's Chrome goes

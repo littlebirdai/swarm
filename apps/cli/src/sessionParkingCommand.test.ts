@@ -30,7 +30,7 @@ describe("session parking commands without daemon startup", () => {
           ];
         },
       });
-      await program.parseAsync(["bun", "cast", command, "short-session"]);
+      await program.parseAsync(["bun", "swarm", command, "short-session"]);
       expect(calls[0]).toEqual([
         `/cli/sessions/${command === "wake" ? "resume" : "hibernate"}`,
         { session: "short-session" },

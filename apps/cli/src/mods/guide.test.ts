@@ -20,7 +20,7 @@ describe("mod guide for agents", () => {
       },
     ]);
     expect(text).toContain("nothing to create first): contact-<id>");
-    expect(text).not.toContain("cast obj create contact");
-    expect(text).toContain("cast obj create bug");
+    expect(text).not.toContain("swarm obj create contact");
+    expect(text).toContain("swarm obj create bug");
   });
 });

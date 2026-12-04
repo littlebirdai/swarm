@@ -60,7 +60,7 @@ const channel: ReplicationChannel = {
   },
 };
 const restore = replaceGlobals({
-  window: { __CODECAST_ELECTRON__: role ? { [role]: true } : {} },
+  window: { __SWARM_ELECTRON__: role ? { [role]: true } : {} },
 });
 const keys = desktopWindowKeys()?.filter((key) =>
   REPLICATED_STORE_KEYS.includes(key),

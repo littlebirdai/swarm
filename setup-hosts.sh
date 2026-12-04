@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-time setup for the local.*.codecast.sh dev names: adds the /etc/hosts
+# One-time setup for the local.*.swarm.littlebird.ai dev names: adds the /etc/hosts
 # entries and installs a launchd service that runs nginx with nginx.dev.conf.
 # Needs nginx already installed (brew install nginx). macOS only.
 # Run with: sudo ./setup-hosts.sh
@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOSTS_FILE="/etc/hosts"
 MARKER="# codecast dev domains"
 NGINX_CONF="$SCRIPT_DIR/nginx.dev.conf"
-PLIST_DST="/Library/LaunchDaemons/com.codecast.nginx.plist"
+PLIST_DST="/Library/LaunchDaemons/ai.littlebird.swarm.nginx.plist"
 
 # Everything that can fail is checked before anything is changed.
 if [ "$(id -u)" -ne 0 ]; then
@@ -38,10 +38,10 @@ if ! grep -q "$MARKER" "$HOSTS_FILE"; then
     cat >> "$HOSTS_FILE" << 'HOSTS'
 
 # codecast dev domains
-127.0.0.1 local.codecast.sh
-127.0.0.1 local.1.codecast.sh
-127.0.0.1 local.2.codecast.sh
-127.0.0.1 local.3.codecast.sh
+127.0.0.1 local.swarm.littlebird.ai
+127.0.0.1 local.1.swarm.littlebird.ai
+127.0.0.1 local.2.swarm.littlebird.ai
+127.0.0.1 local.3.swarm.littlebird.ai
 HOSTS
 else
     echo "Hosts entries already configured"
@@ -60,7 +60,7 @@ cat > "$PLIST_DST" << PLIST
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.codecast.nginx</string>
+    <string>ai.littlebird.swarm.nginx</string>
     <key>ProgramArguments</key>
     <array>
         <string>$NGINX_BIN</string>
@@ -81,7 +81,7 @@ launchctl load "$PLIST_DST"
 
 echo ""
 echo "Done. Nginx proxy runs on boot. You can now use:"
-echo "  ./dev.sh     -> http://local.codecast.sh"
-echo "  ./dev.sh 1   -> http://local.1.codecast.sh"
-echo "  ./dev.sh 2   -> http://local.2.codecast.sh"
+echo "  ./dev.sh     -> http://local.swarm.littlebird.ai"
+echo "  ./dev.sh 1   -> http://local.1.swarm.littlebird.ai"
+echo "  ./dev.sh 2   -> http://local.2.swarm.littlebird.ai"
 echo "For https (the desktop app needs it), see the TLS block in nginx.dev.conf.example."

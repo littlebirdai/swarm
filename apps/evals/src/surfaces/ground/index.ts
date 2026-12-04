@@ -58,7 +58,7 @@ export const parseGround = (snap: GroundSnap, text: string) =>
 
 type Parsed = ReturnType<typeof parseGround>;
 
-/** A cause as `cast task show`, `cast signal ls --task` and `cast goals --task` print it, cut at `now`: what lineGround.groundInput read then. */
+/** A cause as `swarm task show`, `swarm signal ls --task` and `swarm goals --task` print it, cut at `now`: what lineGround.groundInput read then. */
 export function groundSnapFrom(
   task: any,
   signals: any[],

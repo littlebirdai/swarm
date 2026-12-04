@@ -10,6 +10,6 @@ export async function refuseSeatKill(
   const role = await ctx.db.get(conv.standing_role_id);
   if (!role || role.status === "retired") return;
   throw new Error(
-    `That is @${role.handle}'s own session. Killing it would leave the role with nobody doing its work; retire the role instead (cast role retire @${role.handle}, or its page), or talk the change over with the Head of People.`,
+    `That is @${role.handle}'s own session. Killing it would leave the role with nobody doing its work; retire the role instead (swarm role retire @${role.handle}, or its page), or talk the change over with the Head of People.`,
   );
 }

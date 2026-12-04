@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Build the image every Cast machine is cloned from (convex/castMachines.ts).
-// Runs the same provisioning scripts `cast hosts provision` runs, minus every
+// Runs the same provisioning scripts `swarm hosts provision` runs, minus every
 // step that carries a person's logins or config, then scrubs the box and
 // captures it. A clone's first boot (castMachineUserData) signs its daemon in
 // as its person and starts it.
@@ -8,7 +8,7 @@
 //   bun apps/cli/scripts/cast-machine-image.ts <builder-ip> <ssh-key> [--profile p] [--region r]
 //
 // The builder is a fresh Ubuntu 24.04 amd64 instance tagged
-// codecast-role=cast-image-builder; this script leaves it stopped after imaging.
+// swarm-role=cast-image-builder; this script leaves it stopped after imaging.
 import { execFileSync } from "node:child_process";
 import {
   baseProvisionScript,
@@ -69,7 +69,7 @@ runScript(
   "command -v ~/.bun/bin/bun >/dev/null 2>&1 || (sudo apt-get install -y -qq unzip >/dev/null 2>&1; curl -fsSL https://bun.sh/install | bash >/dev/null 2>&1); sudo ln -sf ~/.bun/bin/bun /usr/local/bin/bun; ~/.bun/bin/bun --version",
   300_000,
 );
-console.log("cast release");
+console.log("swarm release");
 installHostRelease(host, "linux", log);
 step(
   "agent CLIs (pi among them) and node",
@@ -89,11 +89,11 @@ console.log("scrub");
 runScript(
   host,
   `set -euo pipefail
-sudo systemctl disable --now codecast-daemon.service
-pkill -u ubuntu -f "cast _daemon" || true
+sudo systemctl disable --now swarm-daemon.service
+pkill -u ubuntu -f "swarm _daemon" || true
 tmux kill-server 2>/dev/null || true
 # Keep only the remote-device marker: no token, no machine key, no binding.
-find /home/ubuntu/.codecast -mindepth 1 ! -name remote-device -exec rm -rf {} + 2>/dev/null || true
+find /home/ubuntu/.swarm -mindepth 1 ! -name remote-device -exec rm -rf {} + 2>/dev/null || true
 rm -rf /home/ubuntu/.pi /home/ubuntu/.bash_history /home/ubuntu/.cache/codecast
 : > /home/ubuntu/.ssh/authorized_keys
 sudo truncate -s 0 /etc/machine-id
@@ -124,7 +124,7 @@ const image = aws([
   JSON.stringify([
     {
       ResourceType: "image",
-      Tags: [{ Key: "codecast-role", Value: "cast-user-machine" }],
+      Tags: [{ Key: "swarm-role", Value: "cast-user-machine" }],
     },
   ]),
 ]).ImageId;

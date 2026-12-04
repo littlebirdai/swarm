@@ -1,5 +1,5 @@
 /**
- * The laptop side of a sync the web or an agent asked for: `cast remote
+ * The laptop side of a sync the web or an agent asked for: `swarm remote
  * sync` as a daemon job (cloud_live_sync), one per synced cloud session,
  * reported to conversations.local_mirror.
  *
@@ -12,7 +12,7 @@
  * that copy changed and the host is awake anyway.
  *
  * Jobs and the state they last agreed on survive a daemon restart
- * (~/.codecast/live-syncs.json). A job ends when the web or `cast sync stop`
+ * (~/.swarm/live-syncs.json). A job ends when the web or `swarm sync stop`
  * stops it, when its session is gone, or when the session leaves the host; a
  * session that finished its work keeps its sync.
  */
@@ -292,7 +292,7 @@ export class LiveSyncJobs {
     const host = this.hostSide(job);
     if (!host)
       throw new Error(
-        "this laptop does not manage that cloud host (cast hosts ls)",
+        "this laptop does not manage that cloud host (swarm hosts ls)",
       );
     await this.serialized(async () => {
       let settled = false;
@@ -512,7 +512,7 @@ export class LiveSyncJobs {
     }
   }
 
-  /** Tick one session now (an agent's `cast sync pull` or `push`), whatever its activity. */
+  /** Tick one session now (an agent's `swarm sync pull` or `push`), whatever its activity. */
   async syncNow(conversationId: string): Promise<TickResult> {
     const job = this.jobs.get(conversationId);
     if (!job) throw new Error("no sync is running for that session");
@@ -558,7 +558,7 @@ export class LiveSyncJobs {
     const host = this.hostSide(job);
     if (!host) {
       await this.setStatus(job, "error", {
-        error: "this laptop does not manage that cloud host (cast hosts ls)",
+        error: "this laptop does not manage that cloud host (swarm hosts ls)",
       });
       job.nextTickAt = now + MIRROR_ERROR_BACKOFF_MS;
       return null;

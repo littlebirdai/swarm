@@ -45,7 +45,7 @@ const system: LibraryRow = {
   name: "agentwatch_system",
   serves: ["sdk:union-errors", "union.eval"],
   source:
-    'digraph agentwatch_system { graph [extends="agentwatch.cast", serves="sdk:union-errors union.eval"] }',
+    'digraph agentwatch_system { graph [extends="agentwatch.swarm", serves="sdk:union-errors union.eval"] }',
   nodes: [
     node("start", { type: "start" }),
     node("investigate", { timeout: 900 }),
@@ -77,7 +77,7 @@ describe("the flow library", () => {
   test("a variant names its base by extends= or variant_of", () => {
     expect(flowBaseOf(system)).toBe("agentwatch");
     expect(
-      flowBaseOf({ source: 'graph [extends="../line/agentwatch.cast"]' }),
+      flowBaseOf({ source: 'graph [extends="../line/agentwatch.swarm"]' }),
     ).toBe("agentwatch");
     expect(flowBaseOf(saved)).toBe("agentwatch-system");
     expect(flowBaseOf(probe)).toBeNull();

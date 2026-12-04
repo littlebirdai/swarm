@@ -1,7 +1,7 @@
 #!/bin/bash
-# End to end check of `cast computer` on Linux (X11 + AT-SPI), run ON a host.
+# End to end check of `swarm computer` on Linux (X11 + AT-SPI), run ON a host.
 #
-#   bash computer-linux-e2e.sh [cast command]     default: cast
+#   bash computer-linux-e2e.sh [swarm command]     default: cast
 #
 # Starts a Chrome page and gtk3-widget-factory on the host display (each with
 # nothing but DISPLAY, the way an agent starts an app), drives every verb
@@ -71,7 +71,7 @@ pass=0; fail=0
 ok(){ echo "PASS  $1"; pass=$((pass+1)); }
 bad(){ echo "FAIL  $1"; echo "$2" | sed 's/^/      /' | head -8; fail=$((fail+1)); }
 check(){ local name=$1 want=$2; shift 2; local out; out=$("$@" 2>&1); if echo "$out" | grep -qE -- "$want"; then ok "$name"; else bad "$name" "$out"; fi; }
-H=${CODECAST_DIR:-$HOME/.codecast}/computer/instance.json
+H=${SWARM_DIR:-$HOME/.swarm}/computer/instance.json
 helper_pid(){ python3 -c "import json;print(json.load(open('$H'))['pid'])" 2>/dev/null; }
 kill $(helper_pid) 2>/dev/null; sleep 1
 

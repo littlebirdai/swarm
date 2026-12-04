@@ -1,4 +1,4 @@
-// `cast line fixloop`: the SZZ trace. For every fix commit in a window, blame
+// `swarm line fixloop`: the SZZ trace. For every fix commit in a window, blame
 // the lines the fix removed or changed at the fix's parent revision, and name
 // the commit, session, line run and role that introduced them. The weekly
 // fix-loop routine (org-templates/line/org/prompts/fix-loop-weekly.md) reads

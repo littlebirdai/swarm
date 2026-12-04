@@ -19,7 +19,7 @@ import {
 } from "@swarm/docs/drafting";
 import { c } from "./colors.js";
 
-// `cast doc` drafting verbs: the same editing aids the doc page has
+// `swarm doc` drafting verbs: the same editing aids the doc page has
 // (alternatives, ghosts, the Overflow, the Lab), on the doc's stored markdown,
 // so an agent drafts the way a writer does and the writer sees it live: every
 // write resets the collab snapshot, and open editors reload with the marks.
@@ -351,11 +351,11 @@ export async function lab(
       `${c.green}ok${c.reset} ${r.applied} proposed cut${r.applied === 1 ? "" : "s"}: ${r.words_before} → ${r.words_after} words (${pct}%)${missed}`,
     );
     console.log(
-      `${c.dim}Review: cast doc drafts ${id} · make them: cast doc cuts ${id} · undo: cast doc revive ${id} --reason trim${c.reset}`,
+      `${c.dim}Review: swarm doc drafts ${id} · make them: swarm doc cuts ${id} · undo: swarm doc revive ${id} --reason trim${c.reset}`,
     );
   } else {
     console.log(
-      `${c.green}ok${c.reset} ${r.applied} landed${missed}. ${c.dim}cast doc drafts ${id}${c.reset}`,
+      `${c.green}ok${c.reset} ${r.applied} landed${missed}. ${c.dim}swarm doc drafts ${id}${c.reset}`,
     );
   }
 }

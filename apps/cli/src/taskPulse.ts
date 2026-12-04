@@ -1,8 +1,8 @@
-// The task pulse: the file `cast task start` writes so a session knows which
-// task and plan it is bound to (~/.codecast/task-pulse/<session>.json). Read
+// The task pulse: the file `swarm task start` writes so a session knows which
+// task and plan it is bound to (~/.swarm/task-pulse/<session>.json). Read
 // by the pulse hook, the SessionStart task-context hook after a compaction
-// (docs/architecture/task-graph.md TG10), `cast task context --current`, and
-// `cast decide --task`'s default (docs/architecture/decisions-as-documents.md D3).
+// (docs/architecture/task-graph.md TG10), `swarm task context --current`, and
+// `swarm decide --task`'s default (docs/architecture/decisions-as-documents.md D3).
 import * as fs from "fs";
 import * as path from "path";
 import { defaultConfigDir } from "./config/configDir.js";
@@ -421,7 +421,7 @@ export function clearTaskPulse(sessionId: string): void {
 
 // Clear the pulse ONLY when the closed task is the one the session is bound to.
 // Closing a subtask under a still-claimed parent must not unbind the session:
-// that would silence the reminder and break `cast task context --current`.
+// that would silence the reminder and break `swarm task context --current`.
 export function clearTaskPulseIfBound(
   sessionId: string | null | undefined,
   closedShortId: string,
@@ -454,8 +454,8 @@ export function recordTaskFiled(
 }
 
 /**
- * What a start leaves behind in this shell, whatever the output mode (`cast
- * task start`, `cast task ready --claim`, with or without --json): the task
+ * What a start leaves behind in this shell, whatever the output mode (`swarm
+ * task start`, `swarm task ready --claim`, with or without --json): the task
  * pulse, which the prompt reminder and the compaction block read
  * (task-graph.md TG10), and the plan binding. Resolves to the plan it bound.
  */

@@ -55,7 +55,7 @@ describe("parseMarkdown", () => {
   });
 
   test("bare URLs and ids stay text for the reference scanner", () => {
-    const tree = parseMarkdown("see https://codecast.sh and ct-42");
+    const tree = parseMarkdown("see https://swarm.littlebird.ai and ct-42");
     const p = tree.children[0];
     expect(p.type === "paragraph" && p.children.map((c) => c.type)).toEqual([
       "text",

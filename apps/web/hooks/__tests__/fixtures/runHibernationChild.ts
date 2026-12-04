@@ -1,4 +1,4 @@
-const deadlineKey = "CODECAST_HIBERNATION_TEST_DEADLINE_MS";
+const deadlineKey = "SWARM_HIBERNATION_TEST_DEADLINE_MS";
 
 export async function runHibernationChild(args: string[], timeoutMs: number) {
   const parentDeadline = Number(process.env[deadlineKey] ?? Infinity);

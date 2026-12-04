@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 import { createOfflineLineFixture, offlineLine } from "./offline-line-fixture";
 import { runWorkflow } from "./runner";
 
 isolateCodecastDirEachTest("cast-wf-offline-transitions-");
 
-describe("line.cast offline run task transitions", () => {
+describe("line.swarm offline run task transitions", () => {
   let fx: ReturnType<typeof createOfflineLineFixture>;
 
   beforeEach(() => {
@@ -89,7 +89,7 @@ describe("line.cast offline run task transitions", () => {
           c.route === "/cli/work/comment" && c.body.comment_type === "blocker",
       )?.body.text;
       expect(blocker).toBe(
-        "Stopped: The fix needs the release branch, which this checkout does not have.\n\nFull output: https://codecast.sh/workflows/runs/run_1",
+        "Stopped: The fix needs the release branch, which this checkout does not have.\n\nFull output: https://swarm.littlebird.ai/workflows/runs/run_1",
       );
       const ended = fx.calls
         .filter(
@@ -99,7 +99,7 @@ describe("line.cast offline run task transitions", () => {
         )
         .at(-1)?.body;
       expect(
-        `${ended?.fail_reason}\n\nFull output: https://codecast.sh/workflows/runs/run_1`,
+        `${ended?.fail_reason}\n\nFull output: https://swarm.littlebird.ai/workflows/runs/run_1`,
       ).toBe(blocker!);
     }, 30000);
   }

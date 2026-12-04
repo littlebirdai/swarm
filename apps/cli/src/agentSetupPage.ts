@@ -1,5 +1,5 @@
 /**
- * The web page that explains `cast browser` / `cast computer` and walks a
+ * The web page that explains `swarm browser` / `swarm computer` and walks a
  * person through their setup (packages/capabilities/src/agentToolSetup.ts agentSetupPagePath).
  * The link names this machine, so a signed-in page shows where setup stands
  * here and starts each step here.

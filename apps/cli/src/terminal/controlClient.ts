@@ -522,7 +522,7 @@ export class TmuxControlClient {
       const channels = parseTerminalColors(colors);
       commands = channels.map(
         ({ value, style }) =>
-          `set-option -p -t ${this.paneId} @codecast-terminal-${style} '${value}'`,
+          `set-option -p -t ${this.paneId} @swarm-terminal-${style} '${value}'`,
       );
       for (const option of ["window-style", "window-active-style"]) {
         const reply = await this.command(
@@ -534,7 +534,7 @@ export class TmuxControlClient {
           );
         const current = reply.lines.join("");
         const additions = channels
-          .map(({ style }) => `${style}=#{@codecast-terminal-${style}}`)
+          .map(({ style }) => `${style}=#{@swarm-terminal-${style}}`)
           .filter((style) => !current.includes(style));
         const style = [current, ...additions]
           .filter(Boolean)

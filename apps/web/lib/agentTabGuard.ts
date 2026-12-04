@@ -1,5 +1,5 @@
 // What an agent driving this tab may not do in the person's name. A tab the
-// cast browser drives carries the agent-tab stamp (lib/desktopHandoff.ts) and
+// swarm browser drives carries the agent-tab stamp (lib/desktopHandoff.ts) and
 // is signed in as the person, so the server cannot tell its presses from
 // theirs: the controls that open an Ask first secret, approve its read, or
 // take the guard off stay disabled here, saying who does it.

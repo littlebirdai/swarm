@@ -10,7 +10,7 @@ export const MESSAGING_POLICY_NAMES = ["lead", "shared-log"] as const;
 export type MessagingPolicyName = (typeof MESSAGING_POLICY_NAMES)[number];
 export const DEFAULT_MESSAGING_POLICY: MessagingPolicyName = "lead";
 
-/** The kinds of entry on a shared log, as `cast plan comment --type` takes them. */
+/** The kinds of entry on a shared log, as `swarm plan comment --type` takes them. */
 export const LOG_ENTRY_TYPES = ["fact", "fail", "interface"] as const;
 export type LogEntryType = (typeof LOG_ENTRY_TYPES)[number];
 
@@ -19,7 +19,7 @@ export type MessagingPolicy = {
   /** What an agent under the policy is told about whom to tell what. */
   guidance: string;
   /** How findings travel: `lead-feed`, the lead reads its whole area and
-   *  sends each session what changes its next step; `plan-log`, each `cast`
+   *  sends each session what changes its next step; `plan-log`, each `swarm`
    *  command a plan agent runs carries the plan's entries new to that session. */
   delivery: "lead-feed" | "plan-log";
 };
@@ -34,10 +34,10 @@ Information goes to whoever owns it, in the cheapest form that reaches them in t
 As a lead, read your whole area each time you run, connect what one session found to the sessions it affects, and send each only what changes its next action.`;
 
 /** Variant LOG (apps/evals/org-comms/suite/variants/LOG.md), with the
- *  simulation's round made the real delivery: the next `cast` command. */
-const SHARED_LOG_GUIDANCE = `Your plan has a shared log. An entry that you put on it reaches every other agent on the plan with the output of its next \`cast\` command. Each agent reads only the entries that are new to it. Read the new entries before you act.
+ *  simulation's round made the real delivery: the next `swarm` command. */
+const SHARED_LOG_GUIDANCE = `Your plan has a shared log. An entry that you put on it reaches every other agent on the plan with the output of its next \`swarm\` command. Each agent reads only the entries that are new to it. Read the new entries before you act.
 
-An entry is one of three kinds. A fact is a finding that a teammate can use, with its evidence. A fail is an approach that did not work, with the reason, so that nobody tries it again. An interface is a contract that the work of another agent depends on. For example, name a file that you will change and how, before anyone builds on it. Post one with \`cast plan comment <plan_id> --type fact|fail|interface "<entry>"\`.
+An entry is one of three kinds. A fact is a finding that a teammate can use, with its evidence. A fail is an approach that did not work, with the reason, so that nobody tries it again. An interface is a contract that the work of another agent depends on. For example, name a file that you will change and how, before anyone builds on it. Post one with \`swarm plan comment <plan_id> --type fact|fail|interface "<entry>"\`.
 
 Share an entry when someone on the team may need it. Leave out progress, plans and findings that matter only to you. Keep messages for what must change the next action of one agent now.`;
 

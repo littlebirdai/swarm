@@ -17,9 +17,9 @@ const root = fs.realpathSync(
 );
 const env = {
   ...process.env,
-  CODECAST_DIR: root,
-  CODECAST_CHROMIUM: "",
-  CODECAST_NO_AUTO_UPDATE: "1",
+  SWARM_DIR: root,
+  SWARM_CHROMIUM: "",
+  SWARM_NO_AUTO_UPDATE: "1",
   AGENT_BROWSER_SOCKET_DIR: path.join(root, "sockets"),
 };
 const source = "/Applications/Google Chrome.app";
@@ -192,8 +192,8 @@ try {
     {
       env: {
         ...env,
-        CODECAST_DIR: controlRoot,
-        CODECAST_CHROMIUM: path.join(source, "Contents/MacOS/Google Chrome"),
+        SWARM_DIR: controlRoot,
+        SWARM_CHROMIUM: path.join(source, "Contents/MacOS/Google Chrome"),
       },
       encoding: "utf8",
       timeout: 90_000,

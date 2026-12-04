@@ -573,7 +573,7 @@ describe("words a person uses", () => {
       check: "cd backend && bun test tests/unit/repro-ct-59565.test.ts",
       red: 'OUTREACH status Expected: "failed" Received: "queued"; 0 pass 1 fail',
       evidence: "Fails because the filter is too narrow.",
-      dir: "/Users/ec2-user/.codecast/worktrees/line-ct-59565",
+      dir: "/Users/ec2-user/.swarm/worktrees/line-ct-59565",
       outcome: "red",
       summary: "x",
       reproduced: false,

@@ -32,7 +32,7 @@ let dir: string;
 let restoreEnv: (() => void) | undefined;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-guard-"));
-  restoreEnv = patchEnv({ CODECAST_DIR: dir });
+  restoreEnv = patchEnv({ SWARM_DIR: dir });
 });
 afterEach(() => {
   restoreEnv?.();
@@ -140,7 +140,7 @@ describe("signInLandingNote", () => {
     )!;
     expect(note).toContain("accounts.google.com");
     expect(note).toContain("keeps its own login");
-    expect(note).toContain("cast browser login");
+    expect(note).toContain("swarm browser login");
   });
   test("says the cookies were carried for any other site", () => {
     expect(
@@ -173,9 +173,9 @@ describe("signInLandingNote", () => {
     )!;
     expect(note).toContain("console.anthropic.com");
     expect(note).toContain("--vault <name>/username");
-    expect(note).toContain("cast browser handoff");
+    expect(note).toContain("swarm browser handoff");
     expect(note).toContain("copy cookies or move to another browser");
-    for (const refused of ["cast browser login", "cast browser sync", "Or "])
+    for (const refused of ["swarm browser login", "swarm browser sync", "Or "])
       expect(note).not.toContain(refused);
   });
 });
@@ -183,10 +183,10 @@ describe("signInLandingNote", () => {
 describe("the Vault page is a person's", () => {
   test("an agent cannot open /vault on a codecast origin that serves the person's Vault, and the attempt is on the trail", () => {
     for (const url of [
-      "https://codecast.sh/vault",
-      "codecast.sh/vault?s=sec-4",
-      "https://www.codecast.sh/VAULT",
-      "https://local.codecast.sh/vault/",
+      "https://swarm.littlebird.ai/vault",
+      "swarm.littlebird.ai/vault?s=sec-4",
+      "https://www.swarm.littlebird.ai/VAULT",
+      "https://local.swarm.littlebird.ai/vault/",
     ]) {
       const deny = refuseNavigation(url, "s", "open", null);
       expect(deny?.message).toContain("only a person uses the Vault page");
@@ -224,7 +224,7 @@ describe("the Vault page is a person's", () => {
 
   test("the rest of the app, and /vault on any other site, stay open", () => {
     for (const url of [
-      "https://codecast.sh/inbox",
+      "https://swarm.littlebird.ai/inbox",
       "http://localhost:3200/files?f=notes.md",
       "http://localhost:3200/vaults",
       "https://example.com/vault",
@@ -251,7 +251,7 @@ describe("the Vault page is a person's", () => {
       ),
     ).toEqual(["http://localhost:3200/vault"]);
     expect(urlsLoadedBy("pushstate", ["/vault"])).toEqual([
-      "https://codecast.sh/vault",
+      "https://swarm.littlebird.ai/vault",
     ]);
     expect(urlsLoadedBy("click", ["#e4"])).toEqual([]);
   });
@@ -259,34 +259,38 @@ describe("the Vault page is a person's", () => {
   test("a flag's value cannot shift the gate off the URL", () => {
     // The first positional is the flag's value; the URL after it is still gated.
     expect(
-      urlsLoadedBy("open", ["--wait-until", "load", "codecast.sh/vault"]),
-    ).toEqual(["load", "codecast.sh/vault"]);
+      urlsLoadedBy("open", [
+        "--wait-until",
+        "load",
+        "swarm.littlebird.ai/vault",
+      ]),
+    ).toEqual(["load", "swarm.littlebird.ai/vault"]);
     expect(
       urlsLoadedBy("tab", [
         "new",
         "--label",
         "work",
-        "https://codecast.sh/vault",
+        "https://swarm.littlebird.ai/vault",
       ]),
-    ).toEqual(["work", "https://codecast.sh/vault"]);
-    expect(urlsLoadedBy("open", ["--url=https://codecast.sh/vault"])).toEqual([
-      "https://codecast.sh/vault",
-    ]);
+    ).toEqual(["work", "https://swarm.littlebird.ai/vault"]);
+    expect(
+      urlsLoadedBy("open", ["--url=https://swarm.littlebird.ai/vault"]),
+    ).toEqual(["https://swarm.littlebird.ai/vault"]);
     expect(
       urlsLoadedBy("read", ["--filter", "Total", "localhost:3200/inbox"]),
     ).toEqual(["Total", "localhost:3200/inbox"]);
     expect(
       urlsLoadedBy(
         "pushstate",
-        ["--replace", "x", "https://codecast.sh/vault"],
+        ["--replace", "x", "https://swarm.littlebird.ai/vault"],
         () => "http://localhost:3200/",
       ),
-    ).toEqual(["http://localhost:3200/x", "https://codecast.sh/vault"]);
+    ).toEqual(["http://localhost:3200/x", "https://swarm.littlebird.ai/vault"]);
     // The refusal follows: the Vault page behind a flag value is still refused.
     const refused = urlsLoadedBy("open", [
       "--wait-until",
       "load",
-      "codecast.sh/vault",
+      "swarm.littlebird.ai/vault",
     ]).map((u) => refuseNavigation(u, "s1", "open", null));
     expect(
       refused.some((r) =>
@@ -369,7 +373,7 @@ describe("Ask first sign-ins in the shared agent browser", () => {
     const state = { sid: memory({ jx7a: NOW }) };
     const jar = vaultJarRefusal("jar", null, "jx7b", state, NOW + 1);
     expect(jar?.message).toContain("Ask first sign-in github-signin");
-    expect(jar?.hint).toContain("cast browser open https://github.com");
+    expect(jar?.hint).toContain("swarm browser open https://github.com");
     expect(
       vaultJarRefusal(
         "page",

@@ -1,5 +1,5 @@
 /**
- * A host on codecast's account (provider "codecast", `cast cloud`): the EC2
+ * A host on codecast's account (provider "codecast", `swarm cloud`): the EC2
  * calls the host code makes (describe, start, stop) go to the backend's
  * /cli/cast/env-machine route, since this laptop holds no AWS keys for that
  * account. Synchronous, like the aws CLI calls they stand in for, and the
@@ -15,7 +15,7 @@ import { resolveSiteUrl } from "../../config/types.js";
 import { ec2HourlyUsd, ec2Inspection, ec2State } from "./aws.js";
 import type { HostProvider } from "./types.js";
 
-export const CODECAST_MACHINE_PATH = "/cli/cast/env-machine";
+export const SWARM_MACHINE_PATH = "/cli/cast/env-machine";
 
 export type CodecastMachineOp = "request" | "describe" | "start" | "stop";
 
@@ -78,8 +78,8 @@ export function codecastMachine(
       ? readAuthConfig(defaultConfigDir())
       : deps.config;
   if (!config?.auth_token || !config.convex_url)
-    throw new CodecastMachineError("not signed in to codecast: cast login");
-  const url = `${resolveSiteUrl(config)}${CODECAST_MACHINE_PATH}`;
+    throw new CodecastMachineError("not signed in to codecast: swarm login");
+  const url = `${resolveSiteUrl(config)}${SWARM_MACHINE_PATH}`;
   const { status, text } = (deps.post ?? curlPost)(
     url,
     JSON.stringify({ api_token: config.auth_token, op, ...extra }),

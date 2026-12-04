@@ -3,9 +3,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { engineVersion } from "./engine.js";
-import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../test-helpers/swarmDir.js";
 
-// Every `cast browser …` asks the engine's version while it registers its
+// Every `swarm browser …` asks the engine's version while it registers its
 // commands; the answer is kept against the binary so the engine is spawned
 // once per installed copy, not once per invocation.
 describe("engineVersion", () => {
@@ -13,7 +13,7 @@ describe("engineVersion", () => {
   let dir: string;
   let bin: string;
   let calls: string;
-  const prev = process.env.CAST_BROWSER_ENGINE;
+  const prev = process.env.SWARM_BROWSER_ENGINE;
   const install = (version: string) => {
     fs.writeFileSync(
       bin,
@@ -30,11 +30,11 @@ describe("engineVersion", () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-engine-version-"));
     bin = path.join(dir, "agent-browser");
     calls = path.join(dir, "calls");
-    process.env.CAST_BROWSER_ENGINE = bin;
+    process.env.SWARM_BROWSER_ENGINE = bin;
   });
   afterEach(() => {
-    if (prev === undefined) delete process.env.CAST_BROWSER_ENGINE;
-    else process.env.CAST_BROWSER_ENGINE = prev;
+    if (prev === undefined) delete process.env.SWARM_BROWSER_ENGINE;
+    else process.env.SWARM_BROWSER_ENGINE = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

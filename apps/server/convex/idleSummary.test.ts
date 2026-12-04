@@ -89,7 +89,7 @@ describe("shapeSettleTail", () => {
       { role: "assistant", content: "OTA is live. Now the native build:" },
     ]);
     expect(halted.some((m) => m.role === "note")).toBe(true);
-    // Ended on a RESULT (cast state as the last action): settled on purpose.
+    // Ended on a RESULT (swarm state as the last action): settled on purpose.
     const wrapped = shapeSettleTail([
       { role: "user", content: "", tool_results: [{}] },
       { role: "assistant", content: "", tool_calls: [{}] },

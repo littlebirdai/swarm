@@ -10,7 +10,7 @@ import { isClosedSession } from "@swarm/inbox/closedSession";
 // Guard rails, from the decision: one region (us-west-2) away from prod
 // Convex (us-east-1), a hard cap on machines running at once checked against
 // AWS before every launch or wake, AWS keys that can only touch instances
-// carrying CAST_MACHINE_TAG, and a model proxy (castMachineProxy) so our model
+// carrying SWARM_MACHINE_TAG, and a model proxy (castMachineProxy) so our model
 // key never sits on a machine a person controls.
 import { v } from "convex/values";
 import {
@@ -25,25 +25,25 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { mintSetupToken } from "@platform/auth/convex";
 import { sha256Hex } from "./lib/awsSigV4";
 import {
-  CAST_MACHINE_LAUNCH_TEMPLATE,
-  CAST_MACHINE_REGION,
-  CAST_MACHINE_TAG,
+  SWARM_MACHINE_LAUNCH_TEMPLATE,
+  SWARM_MACHINE_REGION,
+  SWARM_MACHINE_TAG,
   castMachineCapacityLeft,
   ec2,
   Ec2Error,
 } from "./lib/castMachineAws";
 import { enqueueStartSession } from "./devices";
-import { CAST_MODEL_PROXY_PATH } from "./castMachineProxy";
+import { SWARM_MODEL_PROXY_PATH } from "./castMachineProxy";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 
 const LAUNCH_RETRY_MS = 60_000;
 const MAX_LAUNCH_ATTEMPTS = 30;
 const refs = () => (internal as any).castMachines;
 
-/** Who may start a cast machine: CAST_MACHINES_USERS, comma-separated user
+/** Who may start a swarm machine: SWARM_MACHINES_USERS, comma-separated user
  *  ids, or "*" for everyone. Unset is nobody. */
 export function castMachinesEnabledFor(userId: string): boolean {
-  const list = (process.env.CAST_MACHINES_USERS ?? "")
+  const list = (process.env.SWARM_MACHINES_USERS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
@@ -69,7 +69,7 @@ export function castMachineUserData(o: {
   const models = JSON.stringify({
     providers: {
       anthropic: {
-        baseUrl: `${o.site}${CAST_MODEL_PROXY_PATH}`,
+        baseUrl: `${o.site}${SWARM_MODEL_PROXY_PATH}`,
         apiKey: o.proxyKey,
       },
     },
@@ -86,7 +86,7 @@ printf '%s' '${models}' > "$H/.pi/agent/models.json"
 printf '%s' '${settings}' > "$H/.pi/agent/settings.json"
 chown ubuntu:ubuntu "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json"
 chmod 600 "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json"
-sudo -u ubuntu -H /usr/local/bin/cast login ${o.setupToken} </dev/null || true
+sudo -u ubuntu -H /usr/local/bin/swarm login ${o.setupToken} </dev/null || true
 systemctl enable codecast-daemon
 systemctl restart codecast-daemon
 `;
@@ -105,7 +105,7 @@ function randomKey(prefix: string): string {
 
 /** The machine's home: its sessions' folder. A remote daemon runs only
  *  starts that name a folder (daemon.ts start_session). */
-export const CAST_MACHINE_HOME = "/home/ubuntu";
+export const SWARM_MACHINE_HOME = "/home/ubuntu";
 
 async function startPiOn(
   ctx: { db: any },
@@ -113,11 +113,11 @@ async function startPiOn(
   conversationId: Id<"conversations">,
   deviceId: string,
 ) {
-  await ctx.db.patch(conversationId, { project_path: CAST_MACHINE_HOME });
+  await ctx.db.patch(conversationId, { project_path: SWARM_MACHINE_HOME });
   await enqueueStartSession(ctx, userId, {
     conversationId,
     agentType: "pi",
-    projectPath: CAST_MACHINE_HOME,
+    projectPath: SWARM_MACHINE_HOME,
     targetDeviceId: deviceId,
     callerUserId: userId,
     createdAt: Date.now(),
@@ -146,7 +146,7 @@ export async function startOnCastMachine(
   if (!row) {
     const id = await ctx.db.insert("cast_machines", {
       user_id: userId,
-      region: CAST_MACHINE_REGION,
+      region: SWARM_MACHINE_REGION,
       status: "launching",
       held_conversation_ids: [],
       launch_attempts: 0,
@@ -300,13 +300,13 @@ export const launch = internalAction({
         Action: "RunInstances",
         MinCount: "1",
         MaxCount: "1",
-        "LaunchTemplate.LaunchTemplateName": CAST_MACHINE_LAUNCH_TEMPLATE,
+        "LaunchTemplate.LaunchTemplateName": SWARM_MACHINE_LAUNCH_TEMPLATE,
         UserData: userData,
         // Idempotent per machine row: a retried launch returns the same instance.
         ClientToken: `cast-${row._id}`,
         "TagSpecification.1.ResourceType": "instance",
-        "TagSpecification.1.Tag.1.Key": CAST_MACHINE_TAG.Key,
-        "TagSpecification.1.Tag.1.Value": CAST_MACHINE_TAG.Value,
+        "TagSpecification.1.Tag.1.Key": SWARM_MACHINE_TAG.Key,
+        "TagSpecification.1.Tag.1.Value": SWARM_MACHINE_TAG.Value,
         "TagSpecification.1.Tag.2.Key": "codecast-user",
         "TagSpecification.1.Tag.2.Value": String(row.user_id),
         "TagSpecification.1.Tag.3.Key": "Name",

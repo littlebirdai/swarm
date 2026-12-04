@@ -40,8 +40,8 @@ afterAll(() => {
 });
 
 test("no worktree add runs a post-checkout hook planted in the repository", async () => {
-  const savedDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = path.join(root, "host-state");
+  const savedDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = path.join(root, "host-state");
   try {
     git("init", "-q", "-b", "main");
     git("config", "user.email", "t@t.t");
@@ -93,8 +93,8 @@ test("no worktree add runs a post-checkout hook planted in the repository", asyn
     expect(fs.existsSync(readState(root, "w1")!.path)).toBe(true);
     expect(fs.existsSync(pids)).toBe(false);
   } finally {
-    if (savedDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = savedDir;
+    if (savedDir === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = savedDir;
   }
 }, 60_000);
 

@@ -51,9 +51,9 @@ import { launch, simRunner, stillRunning, type Launched } from "./spawn";
 // sweeps the pages start, each in its own tmux session, tracked as jobs.
 // The UI always calls this "Multiplayer sim".
 
-/** The pseudo session that holds legacy `$TMPDIR/codecast-sim/*` artifact folders, read-only. */
+/** The pseudo session that holds legacy `$TMPDIR/swarm-sim/*` artifact folders, read-only. */
 export const UNSESSIONED = "unsessioned";
-const legacyRoot = (): string => join(tmpdir(), "codecast-sim");
+const legacyRoot = (): string => join(tmpdir(), "swarm-sim");
 
 /** A session or run folder name the child accepts: never a path. */
 export const SIM_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;

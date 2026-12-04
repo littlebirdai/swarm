@@ -8,7 +8,7 @@
 //   connection may also hold a bearer secret, for apps that prefer one.
 // - The manifest is fetched with the connection's credential, checked by
 //   parseAppManifest, and cached on the source. It is refetched daily by a
-//   cron, on `cast connector refresh`, and whenever a call finds it older than a day.
+//   cron, on `swarm connector refresh`, and whenever a call finds it older than a day.
 // - `read` and `doAction` resolve the secret through the token connectors
 //   (tokenConnectors.tokenFor), validate the args against the declared schema, and
 //   call method + path under the base url the secret was validated against.
@@ -217,7 +217,7 @@ export async function refreshManifestFor(
     // A signed connection the app refuses is almost always an app whose codecast.json does not name this source yet.
     const why =
       refused && !cred.token
-        ? `; the app must name ${source.short_id} (${source.workspace}) in its codecast.json, then cast connector refresh`
+        ? `; the app must name ${source.short_id} (${source.workspace}) in its codecast.json, then swarm connector refresh`
         : "";
     return fail(`manifest: ${res.error}${why}`, refused);
   }
@@ -578,14 +578,14 @@ const callArgs = {
   args_json: v.optional(v.string()),
 };
 
-/** `cast connector read <source> <reader>`: call a declared reader and hand back its answer. */
+/** `swarm connector read <source> <reader>`: call a declared reader and hand back its answer. */
 export const read = action({
   args: { ...callArgs, reader: v.string() },
   handler: async (ctx, { reader, ...args }): Promise<AppCallResult> =>
     appCall(ctx, "read", { ...args, name: reader }, fetch),
 });
 
-/** `cast connector do <source> <action>`: run a granted action. */
+/** `swarm connector do <source> <action>`: run a granted action. */
 export const doAction = action({
   args: {
     ...callArgs,
@@ -597,7 +597,7 @@ export const doAction = action({
     appCall(ctx, "do", { ...args, name }, fetch),
 });
 
-/** `cast connector refresh <source>`: refetch the manifest now. */
+/** `swarm connector refresh <source>`: refetch the manifest now. */
 export const refresh = action({
   args: { ...scopeArgs, source: v.string() },
   handler: async (
@@ -653,7 +653,7 @@ export const capabilities = query({
   },
 });
 
-/** `cast connector calls <source>`: the call audit, newest first. */
+/** `swarm connector calls <source>`: the call audit, newest first. */
 export const listCalls = query({
   args: { ...scopeArgs, source: v.string(), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
@@ -703,7 +703,7 @@ export const grant = mutation({
     const manifest = cachedManifest(await withManifest(ctx, row));
     if (row.provider === "app" && !manifest)
       invalidScope(
-        `${row.short_id} has no manifest yet: run \`cast connector refresh ${row.name}\` first`,
+        `${row.short_id} has no manifest yet: run \`swarm connector refresh ${row.name}\` first`,
       );
     const actions = grantableActions(row.provider, manifest);
     if (!actions.some((a) => a.name === args.action)) {

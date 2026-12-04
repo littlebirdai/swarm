@@ -5,7 +5,7 @@ import { stripInjectionNoise, unescapeTagAttr } from "./machineMessages";
 // ordinary pending message rail, so it synced like any message), and each
 // thread renders it as
 // an inline divider, never a bubble: the role's face, what moved where, the
-// whole line as markdown, the time. LEGACY: the verb that wrote it (`cast
+// whole line as markdown, the time. LEGACY: the verb that wrote it (`swarm
 // escalate`) is gone (org-staffing.md S28); threads written before that still
 // carry the tag, so only the reader and the caption remain. One tag, three
 // moves:

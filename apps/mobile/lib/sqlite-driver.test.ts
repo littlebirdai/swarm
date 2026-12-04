@@ -281,6 +281,6 @@ describe("expo-sqlite driver", () => {
   }
 
   test("opens nothing when the native module is absent", () => {
-    expect(openMobileSqliteDriver("codecast-test.db")).toBeNull();
+    expect(openMobileSqliteDriver("swarm-test.db")).toBeNull();
   });
 });

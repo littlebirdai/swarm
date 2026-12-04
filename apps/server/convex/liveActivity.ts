@@ -249,7 +249,7 @@ function isStripCandidate(conv: any): boolean {
 }
 
 // What one session says about itself on the strip. The pinned state's first
-// line (`cast state`) names the work in the agent's own words and is the best
+// line (`swarm state`) names the work in the agent's own words and is the best
 // title when it exists; the generated title is the fallback. The detail is the
 // ask when waiting, the error when failed, otherwise the row's subtitle.
 export function liveActivitySessionOf(

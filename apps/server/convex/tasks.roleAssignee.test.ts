@@ -672,7 +672,7 @@ describe("a person assigning a task to a role tells it", () => {
     ]);
   });
 
-  // `cast route` files the task for the role and says how to answer in the
+  // `swarm route` files the task for the role and says how to answer in the
   // same notice: a second wake beside it cost the role a turn per request.
   test("a routed task is one line, from the session that routed it, with the routing note", async () => {
     const c = await setup([]);
@@ -724,7 +724,7 @@ describe("a person assigning a task to a role tells it", () => {
   });
 });
 
-describe("cast task ls --chain", () => {
+describe("swarm task ls --chain", () => {
   const board = (c: RoleWorld) => [
     task(1, { assignee: c.owner }),
     task(2, { assignee: c.growth }),

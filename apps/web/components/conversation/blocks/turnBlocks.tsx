@@ -311,7 +311,7 @@ function SkillCard({
   );
 }
 
-// The turn a branch was seeded with (`cast fork "<direction>"`). On the wire it
+// The turn a branch was seeded with (`swarm fork "<direction>"`). On the wire it
 // is the human's own plain message — the agent must not see anything that
 // says "fork" — so the mark comes from the fork-seed client_id stamp and the
 // row's lineage, not from the content. A quiet line above the bubble: where
@@ -1691,7 +1691,7 @@ const CondensedToolsGroup = memo(function CondensedToolsGroup({
     // group — the same reason screenshots ride along as thumbnails.
     const tabs = new Map<string, BrowserTabRef>();
     let droveCastBrowser = false;
-    // A folded `cast sim` keeps the session's simulator one click away too.
+    // A folded `swarm sim` keeps the session's simulator one click away too.
     let droveSim = false;
     for (const entry of entries) {
       for (const tc of entry.tools) {

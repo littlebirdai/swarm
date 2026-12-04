@@ -202,7 +202,7 @@ describe("what is on the pipeline now", () => {
       run({
         _id: "b",
         current_node_id: "review",
-        project_path: "/w/codecast/.codecast/worktrees/x",
+        project_path: "/w/codecast/.swarm/worktrees/x",
       }),
       run({
         _id: "c",

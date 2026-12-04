@@ -1,5 +1,5 @@
 // Which sessions a search's caller is, and which sessions are its workers.
-// Shared by searchForCLI and findSimilar (cast search, cast context, cast ask),
+// Shared by searchForCLI and findSimilar (swarm search, swarm context, swarm ask),
 // so "leave out the caller" means the same thing on every path.
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";

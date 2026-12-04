@@ -43,13 +43,13 @@ test-results/
 
 # Worktrees + workspace state (local), but track the shared workspace manifest
 .conductor/
-.codecast/*
-!.codecast/workspace.toml
-!.codecast/check.toml
-!.codecast/line.toml
-!.codecast/deploy.toml
+.swarm/*
+!.swarm/workspace.toml
+!.swarm/check.toml
+!.swarm/line.toml
+!.swarm/deploy.toml
 # The project's own line graph and station prompts (docs/architecture/line-map.md LX5)
-!.codecast/line/
+!.swarm/line/
 
 # Daemon files
 daemon.pid
@@ -139,7 +139,7 @@ platform/packages/*/bun.lock
 # browser capture, a note named after a zip, and a review doc its author
 # deliberately left unpublished. Ignored so no sweep can commit them again.
 /--full-page
-/codecast-extension-0.1.1.zip.md
+/swarm-extension-0.1.1.zip.md
 /docs/proposals/agent-organization/v2/review/comparison.md
 *.bun-build
 __pycache__/

@@ -11,7 +11,7 @@
 // new verb, so this works on every desktop build already out there.
 import { useSyncExternalStore } from "react";
 
-const CHANNEL = "codecast-voice-frames";
+const CHANNEL = "swarm-voice-frames";
 const frames = new Map<string, string>();
 const subs = new Set<() => void>();
 let channel: BroadcastChannel | null | undefined;

@@ -99,7 +99,7 @@ export function registerOrgTemplateCommands(
       }
       output({
         ...receipt,
-        next: `Answer ${receipt.stack.decisionId}, then run cast org template reconcile ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)} ${workspace}`,
+        next: `Answer ${receipt.stack.decisionId}, then run swarm org template reconcile ${quoteTemplateArg(receipt.instance)} --dir ${quoteTemplateArg(receipt.project.dir)} ${workspace}`,
       });
     });
   context(
@@ -306,7 +306,7 @@ export function registerOrgTemplateCommands(
   template
     .command("learning [on|off]")
     .description(
-      `${LEARNING_OPT_IN_LABEL}: show the workspace's choice, or set it (a team admin's choice: an agent session is refused and asks with cast decide --run). ${LEARNING_OPT_IN_SENTENCE}`,
+      `${LEARNING_OPT_IN_LABEL}: show the workspace's choice, or set it (a team admin's choice: an agent session is refused and asks with swarm decide --run). ${LEARNING_OPT_IN_SENTENCE}`,
     )
     .option("--team <name|id>", "Team workspace")
     .option("--personal", "Personal workspace")

@@ -28,7 +28,7 @@ describe("internalHostRefusal", () => {
       "https://[fe80::1]",
       "https://[::ffff:10.0.0.1]",
       "https://2130706433",
-      "https://convex.codecast.sh",
+      "https://convex.swarm.littlebird.ai",
       "https://metadata.google.internal",
     ]) {
       expect(internalHostRefusal(url)).not.toBeNull();

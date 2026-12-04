@@ -172,9 +172,9 @@ describe("host paths mirror this machine's", () => {
     expect(
       remoteRepoPath(
         host,
-        path.join(home, "src", "app", ".codecast", "worktrees", "x"),
+        path.join(home, "src", "app", ".swarm", "worktrees", "x"),
       ),
-    ).toBe(path.join(dir, "host", "src", "app", ".codecast", "worktrees", "x"));
+    ).toBe(path.join(dir, "host", "src", "app", ".swarm", "worktrees", "x"));
     expect(remoteRepoPath(host, home)).toBe(
       path.join(dir, "host", "work", path.basename(home)),
     );

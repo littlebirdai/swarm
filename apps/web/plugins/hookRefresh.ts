@@ -47,7 +47,7 @@ import { STORE_FILE } from "./storeHmr";
  * store, whose hot swap plugins/storeHmr.ts manages.
  */
 
-const PLUGIN_NAME = "codecast-hook-refresh";
+const PLUGIN_NAME = "swarm-hook-refresh";
 export const REACT_PLUGIN_GATE = "react/jsx-runtime";
 export const GATE_FOOTER = `// ${REACT_PLUGIN_GATE}: opts this hook module into Fast Refresh (plugins/hookRefresh.ts)\n`;
 /** plugin-react serves the Refresh runtime at this id. */

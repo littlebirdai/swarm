@@ -82,7 +82,7 @@ describe("the release scripts call the gate", () => {
     expect(bumpLine).toBeGreaterThan(gateLine);
     expect(script).toContain('aws s3 cp "s3://$R2_BUCKET/latest.json"');
     expect(script).toContain(
-      "jq -r '.version' /tmp/codecast-published-latest.json",
+      "jq -r '.version' /tmp/swarm-published-latest.json",
     );
     expect(script).toContain('--channel "CLI"');
     expect(script).toContain("--allow-equal");

@@ -1,8 +1,8 @@
 // A flow as its own stations (docs/architecture/flows.md FL2, FL6): the
 // parsed graph, segments expanded, folded back so each segment reads as one
 // station, in the order work first reaches each from the start, with the path
-// a change takes when every station passes. The CLI's pool (`cast flow ls`,
-// `cast flow show`) and the web's (the Flows view, the flow widgets) read
+// a change takes when every station passes. The CLI's pool (`swarm flow ls`,
+// `swarm flow show`) and the web's (the Flows view, the flow widgets) read
 // flows through this one function. Pure.
 
 /** The id prefix a segment's stations take inside the graph that uses it (parser.ts SEGMENT_SEP). */
@@ -360,7 +360,7 @@ export const takesSessionChange = (flow: { takes: ReadonlyArray<string> }) =>
   flow.takes.includes("branch");
 
 /** The workspace's default flow out of a pool (flows.md FL4): the slug it set when that flow is in the pool and takes a
- *  session's change, else Change, else the first that does. The web's pickers and a nameless `cast flow run` both read it. */
+ *  session's change, else Change, else the first that does. The web's pickers and a nameless `swarm flow run` both read it. */
 export function defaultFlowOf<
   F extends { slug: string; takes: ReadonlyArray<string> },
 >(pool: ReadonlyArray<F>, workspaceSlug: string | null | undefined): F | null {
@@ -391,7 +391,7 @@ export function flowName(
 /**
  * The library flow a flow is a variant of, by slug: the base a session save
  * named (`workflows.variant_of`), else the graph's `extends` file without its
- * `.cast`. Null for a flow that extends nothing.
+ * `.swarm`. Null for a flow that extends nothing.
  */
 export function flowBase(f: {
   variant_of?: string | null;
@@ -403,7 +403,7 @@ export function flowBase(f: {
     ? ext
         .split("/")
         .pop()!
-        .replace(/\.cast$/, "") || null
+        .replace(/\.swarm$/, "") || null
     : null;
 }
 

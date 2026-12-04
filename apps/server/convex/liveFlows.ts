@@ -557,7 +557,7 @@ async function cliRow(ctx: Ctx, flow: any) {
   };
 }
 
-/** `cast flow show` on live flows: the team's, or null when it has none (and for the personal workspace). */
+/** `swarm flow show` on live flows: the team's, or null when it has none (and for the personal workspace). */
 export const showFromCli = query({
   args: {
     api_token: v.string(),
@@ -577,7 +577,7 @@ export const showFromCli = query({
   },
 });
 
-/** `cast flow on|off`: a team admin's switch, the same act as the Flows page's. */
+/** `swarm flow on|off`: a team admin's switch, the same act as the Flows page's. */
 export const setOnFromCli = mutation({
   args: {
     api_token: v.string(),
@@ -600,7 +600,7 @@ export const setOnFromCli = mutation({
   },
 });
 
-/** `cast flow hold --clear`: a team admin clears the hold, as on the Flows page. */
+/** `swarm flow hold --clear`: a team admin clears the hold, as on the Flows page. */
 export const clearHoldFromCli = mutation({
   args: {
     api_token: v.string(),
@@ -732,7 +732,7 @@ export const setBar = mutation({
   },
 });
 
-/** `cast flow bar`: a team admin sets the bar, or takes it off with `off`. */
+/** `swarm flow bar`: a team admin sets the bar, or takes it off with `off`. */
 export const barFromCli = mutation({
   args: {
     api_token: v.string(),
@@ -778,7 +778,7 @@ export const barFromCli = mutation({
 });
 
 /**
- * `cast flow hold <until> "<why>"`: a hand that meets a wait no person has to
+ * `swarm flow hold <until> "<why>"`: a hand that meets a wait no person has to
  * answer (a spent budget until it rolls over), or the flow's watcher, holds
  * the flow so it stops starting runs that would park on the same wait.
  */

@@ -38,11 +38,11 @@ export const AGENT_STATUSES = [
   // never exits (a dev server) cannot park a session forever.
   "waiting",
   // Turn ended and the agent DECLARED it is parked on a nameable machine wake
-  // (`cast state --status dormant`). Exempt from the quiet-time decay — a
+  // (`swarm state --status dormant`). Exempt from the quiet-time decay — a
   // nightly trigger's home is quiet for 23h by design — but a dead daemon still
   // coerces it away, since a dead daemon cannot deliver the promised wake.
   "dormant",
-  // Turn ended and the agent DECLARED the task delivered (`cast state --status
+  // Turn ended and the agent DECLARED the task delivered (`swarm state --status
   // done`). Nothing is stalled; the human reads it at leisure.
   "done",
   // The daemon parked the pane to keep the live fleet under max_live_sessions.

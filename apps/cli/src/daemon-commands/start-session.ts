@@ -151,7 +151,7 @@ export async function handleStartSessionCommand(
         typeof parsed.model === "string" ? parsed.model : undefined;
       const requestedEffort: string | undefined =
         typeof parsed.effort === "string" ? parsed.effort : undefined;
-      // `cast spawn --as`: the resolved definition rides the payload; its tool
+      // `swarm spawn --as`: the resolved definition rides the payload; its tool
       // policy and prompt are applied after the argv allowlist (see below).
       const requestedDefinition: AgentDefinitionSpec | undefined =
         parsed.definition &&
@@ -493,7 +493,7 @@ export async function handleStartSessionCommand(
         startSteps.mark("teardown");
         // Reset delivery/resume state only when a live backend was actually
         // torn down (a real reconfigure/restart). A brand-new conversation
-        // (cast spawn) has nothing to tear down, and its FIRST message is
+        // (swarm spawn) has nothing to tear down, and its FIRST message is
         // typically already in flight waiting for this very start_session to
         // register the tmux — wiping the in-flight/dedup state here let the
         // subscription re-process that message and inject the briefing twice
@@ -565,7 +565,7 @@ export async function handleStartSessionCommand(
         }
       }
 
-      // `cast stable off` removes the Claude SessionStart hook, but the
+      // `swarm stable off` removes the Claude SessionStart hook, but the
       // new-session picker can opt one session back into Team/Solo. Install
       // the gated hook before spawning so its exported override is actually
       // consumed. Idempotent for machines already configured for stable mode.
@@ -616,7 +616,7 @@ export async function handleStartSessionCommand(
         : "";
       // PORT_<NAME> and the worktree identity from the workspace state, for
       // any cwd inside a codecast worktree — the ones this daemon made
-      // (--isolated) and the ones `cast spawn --cloud` acquired on this host
+      // (--isolated) and the ones `swarm spawn --cloud` acquired on this host
       // before placing the session here. A session can then bind the port it
       // was allocated (vite --port "$PORT_WEB") instead of guessing from the
       // index. Same shell-safe token rule as the stable env above.

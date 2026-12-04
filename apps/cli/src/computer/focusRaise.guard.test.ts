@@ -1,4 +1,4 @@
-// `cast computer` drives native apps, so the browser guard next door cannot
+// `swarm computer` drives native apps, so the browser guard next door cannot
 // protect the human here: it scans for CDP raise calls, and this feature sends
 // none — it raises through the accessibility API inside the helper. The
 // discipline has to live in the command instead, and this is what holds it.
@@ -84,7 +84,7 @@ const SKIP_DIRS = new Set([
   "test-helpers",
 ]);
 
-describe("no cast computer verb raises a window over the human", () => {
+describe("no swarm computer verb raises a window over the human", () => {
   const offenders: string[] = [];
   const seenAllowed = new Set<string>();
   for (const file of walkSources(COMPUTER, SKIP_DIRS)) {
@@ -122,7 +122,7 @@ describe("no cast computer verb raises a window over the human", () => {
  * and only a run can show it. Three ways in, and a window opens in exactly one
  * of them (ct-49790).
  */
-describe("cast computer setup opens nothing until it is allowed to", () => {
+describe("swarm computer setup opens nothing until it is allowed to", () => {
   const opened = (calls: string[]) =>
     calls.filter((c) => c.startsWith("open:"));
 

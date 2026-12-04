@@ -7,10 +7,10 @@
  *   (b) persists workspace state to disk so it survives daemon restarts.
  *
  * State location:
- *   <repoRoot>/.codecast/workspaces/<name>/state.json
+ *   <repoRoot>/.swarm/workspaces/<name>/state.json
  *
  * The state file is small (< 1KB) and intended to be queryable by both the
- * CLI (`cast workspace status`) and the daemon (for crash recovery).
+ * CLI (`swarm workspace status`) and the daemon (for crash recovery).
  */
 
 import { execFileSync } from "../proc.js";
@@ -30,7 +30,7 @@ import type {
 } from "./types.js";
 
 /** Convenctional location of per-workspace state files relative to repo root. */
-export const WORKSPACES_STATE_DIR = ".codecast/workspaces";
+export const WORKSPACES_STATE_DIR = ".swarm/workspaces";
 
 /** Persisted state snapshot. A subset of Workspace minus mutable runtime fields. */
 export interface PersistedWorkspaceState {
@@ -114,7 +114,7 @@ export function locateWorkspace(
   for (const root of roots) {
     const candidates = [
       readState(root, name)?.path,
-      path.join(root, ".codecast/worktrees", name),
+      path.join(root, ".swarm/worktrees", name),
     ];
     const hit = candidates.find((p): p is string => !!p && fs.existsSync(p));
     if (hit) return { path: hit, root };
@@ -163,7 +163,7 @@ export function listStates(repoRoot: string): PersistedWorkspaceState[] {
 
 /**
  * Record that a session acquired or attached to a workspace. The record itself
- * is the only witness: a session that runs `cast ws acquire` halfway through
+ * is the only witness: a session that runs `swarm ws acquire` halfway through
  * was started in the main checkout, so nothing on its conversation names the
  * worktree it then works in. Published with the worktree (worktreeMirror.ts).
  */

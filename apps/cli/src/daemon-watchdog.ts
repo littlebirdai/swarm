@@ -438,10 +438,10 @@ export function startWatchdog(deps: WatchdogDependencies): NodeJS.Timeout {
 // Stop for a configuration fact no restart can change, and say so in a way a
 // supervisor can read: the stamp is what makes both watchdog forms stop reviving
 // this daemon every minute into the same failure (supervision.ts). Everything
-// here must survive a broken ~/.codecast, so nothing depends on the log file.
+// here must survive a broken ~/.swarm, so nothing depends on the log file.
 export function exitDoNotRestart(reason: string): never {
   console.error(
-    `${reason}\nThe daemon will not be restarted until this is fixed. Then run: cast start`,
+    `${reason}\nThe daemon will not be restarted until this is fixed. Then run: swarm start`,
   );
   writeDaemonExitStamp(reason, CONFIG_DIR);
   try {
@@ -459,7 +459,7 @@ let herdTickRunning = false;
 
 let herdTitles: HerdTitles | null = null;
 
-/** One mirror pass into the `cast herd` session. Costs one stat when no herd
+/** One mirror pass into the `swarm herd` session. Costs one stat when no herd
  *  is open, and one socket read plus one tmux list when one is. */
 export async function tickHerd(titleCache: TitleCache): Promise<void> {
   if (herdTickRunning) return;

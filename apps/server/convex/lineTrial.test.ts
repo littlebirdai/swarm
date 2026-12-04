@@ -842,7 +842,7 @@ describe("the trial dispatcher starts the problems most in need of a run", () =>
     const judgeWorld = (withJudgeRun: boolean) => {
       const w = world();
       w.tables.projects[0].line_trial.judge = {
-        graph: "/union/outreach/line/agentwatch-trial-judge.cast",
+        graph: "/union/outreach/line/agentwatch-trial-judge.swarm",
         cwd: "/union/outreach",
         name: "agentwatch_trial_judge",
       };
@@ -1548,7 +1548,7 @@ describe("the trial dispatcher starts the problems most in need of a run", () =>
     );
   });
 
-  test("a failed run resumes at a named station on its own branch, as a new attempt, inside the spend cap (cast line trial rerun --at)", async () => {
+  test("a failed run resumes at a named station on its own branch, as a new attempt, inside the spend cap (swarm line trial rerun --at)", async () => {
     const w = world(1000);
     w.tables.tasks.find((t: any) => t._id === "tasks_stale").workflow_run_id =
       "workflow_runs_stale";
@@ -2147,8 +2147,8 @@ describe("what a trial card reads beside its words", () => {
     ).toBe(false);
     expect(
       sameCode(
-        ".codecast/moments/contact-conversation.ts:364",
-        ".codecast/moments/contact-conversation.ts:346-370",
+        ".swarm/moments/contact-conversation.ts:364",
+        ".swarm/moments/contact-conversation.ts:346-370",
       ),
     ).toBe(true);
     expect(

@@ -1,5 +1,5 @@
 /**
- * What `cast computer` prints when the agent did not ask for `--json`.
+ * What `swarm computer` prints when the agent did not ask for `--json`.
  *
  * Two shapes, and both exist to stop a specific misreading:
  *
@@ -86,7 +86,7 @@ export interface FollowUpTarget {
  *  still resolves — dropped entirely when the window moved out from under it. */
 export function followUpCommand(target: FollowUpTarget): string {
   const parts = [
-    "cast computer get-app-state",
+    "swarm computer get-app-state",
     `--app ${quoteSelector(target.app)}`,
   ];
   if (typeof target.windowId === "number")
@@ -299,7 +299,7 @@ export function formatApps(result: ComputerListAppsResult): string {
 export function formatWindows(result: ComputerListWindowsResult): string {
   const head = `${result.app.name} (pid ${result.app.pid}${result.app.bundleId ? `, ${result.app.bundleId}` : ""})`;
   if (!result.windows.length) {
-    return `${head}\n  No visible windows. cast computer does not launch closed apps; open or restore one first.`;
+    return `${head}\n  No visible windows. swarm computer does not launch closed apps; open or restore one first.`;
   }
   const rows = result.windows.map((w) => {
     const id = typeof w.id === "number" ? `id:${w.id}` : "id:?";

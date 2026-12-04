@@ -11,6 +11,6 @@ module.exports = {
   bundleIdentifier: ".share",
   deploymentTarget: "16.0",
   entitlements: {
-    "com.apple.security.application-groups": ["group.com.ashotp.codecast"],
+    "com.apple.security.application-groups": ["group.ai.littlebird.swarm"],
   },
 };

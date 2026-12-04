@@ -215,7 +215,7 @@ export type TrialSpendRow = {
         refused: number;
       };
     };
-    /** Hand entries (`cast line trial spend add`) by the key that billed them. */
+    /** Hand entries (`swarm line trial spend add`) by the key that billed them. */
     keys: Array<{ billed_by: string; usd: number; entries: number }>;
     run_sessions: { sessions: number; tokens: number; usd: number };
   };

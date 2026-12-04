@@ -9,7 +9,7 @@ const target = args.find((arg) => arg.startsWith("--target="))?.split("=")[1];
 /**
  * Code splitting, for every compiled build (ct-49751).
  *
- * ct-49546 made the lazy command groups: `cast state` and `cast --help` reach
+ * ct-49546 made the lazy command groups: `swarm state` and `swarm --help` reach
  * the group they need through an `await import()`, so the CLI no longer has to
  * evaluate every group to answer. Without `--splitting` that buys the binary
  * nothing — bun concatenates the dynamic imports into the one entry file, and
@@ -17,11 +17,11 @@ const target = args.find((arg) => arg.startsWith("--target="))?.split("=")[1];
  * group lands in its own chunk that is read only when its verb runs.
  *
  * Measured on bun 1.4.4, darwin-arm64, on the tree at 4f2367cc5. The
- * deterministic half, `cast _boot-bytes` on two builds that differ only in
+ * deterministic half, `swarm _boot-bytes` on two builds that differ only in
  * this flag: 5,679,974 bytes unsplit against 3,211 split in the release shape,
  * and 8,808,617 against 4,959 without `--minify`. The clock agrees but is
  * coarser — median of 11 runs, user+sys CPU, on ad-hoc signed artifacts:
- * `cast --help` 151 -> 76 ms, `cast state` 216 -> 146, `cast bogus` 202 ->
+ * `swarm --help` 151 -> 76 ms, `swarm state` 216 -> 146, `swarm bogus` 202 ->
  * 128. Startup cost that is fixed per process is paid either way, which is why
  * the clock moves by about a half while the bytes move by three orders of
  * magnitude.
@@ -63,7 +63,7 @@ export function workerBuildArgs(
  * the package through the CLI's dependencies. Inlined, the package's client
  * upgrades through bun's `node:http`, which before bun 1.4 never hands it the
  * 101: every CDP connect failed "Unexpected server response: 101" on a host
- * whose bun was older, and `cast browser` with it.
+ * whose bun was older, and `swarm browser` with it.
  */
 const EXTERNAL_WS = target === "node" ? ["--external", "ws"] : [];
 const needsMac = needsMacHelper(target);
@@ -73,7 +73,7 @@ const needsMac = needsMacHelper(target);
  *
  * A compiled binary names its platform in `--target`, and that decides. A
  * `--target=node` dist names none, so it falls to where the bundle will run:
- * the machine building it by default, or `CODECAST_BUNDLE_PLATFORM` when the
+ * the machine building it by default, or `SWARM_BUNDLE_PLATFORM` when the
  * caller knows better. Provisioning builds a dist on a Mac for a Linux host,
  * where the universal Swift build is minutes of work for a payload that host
  * can never open.
@@ -81,7 +81,7 @@ const needsMac = needsMacHelper(target);
 export function needsMacHelper(
   target: string | undefined,
   platform: string = process.platform,
-  bundlePlatform: string | undefined = process.env.CODECAST_BUNDLE_PLATFORM,
+  bundlePlatform: string | undefined = process.env.SWARM_BUNDLE_PLATFORM,
 ): boolean {
   if (target?.includes("darwin")) return true;
   if (target?.includes("linux") || target?.includes("windows")) return false;
@@ -100,9 +100,9 @@ const packageVersion = () =>
     fs.readFileSync(path.join(import.meta.dir, "../package.json"), "utf8"),
   ).version as string;
 const signIdentity = () =>
-  process.env.CODECAST_SKIP_SIGN === "1"
+  process.env.SWARM_SKIP_SIGN === "1"
     ? undefined
-    : process.env.CODECAST_SIGN_IDENTITY;
+    : process.env.SWARM_SIGN_IDENTITY;
 
 /** Sign the way the browser icon helper is signed, then prove the signature reads back. */
 function signAndVerify(target: string, identifier: string) {
@@ -121,8 +121,8 @@ function signAndVerify(target: string, identifier: string) {
   run("/usr/bin/codesign", ["--verify", "--strict", target]);
 }
 
-export const COMPUTER_HELPER_BUNDLE_ID = "sh.codecast.computer";
-export const COMPUTER_HELPER_BUNDLE_NAME = "codecast computer";
+export const COMPUTER_HELPER_BUNDLE_ID = "ai.littlebird.swarm.computer";
+export const COMPUTER_HELPER_BUNDLE_NAME = "swarm computer";
 
 /**
  * Where the helper payload waits to be bundled. `helperPayload.ts` imports this
@@ -192,7 +192,7 @@ export function buildComputerHelper(options: {
       .status !== 0
   ) {
     console.error(
-      "swift is not on PATH; building without the cast computer helper",
+      "swift is not on PATH; building without the swarm computer helper",
     );
     fs.writeFileSync(options.output, "");
     return 0;
@@ -218,7 +218,7 @@ export function buildComputerHelper(options: {
   if (binPath.status !== 0)
     throw new Error(`swift build --show-bin-path failed (${binPath.status})`);
   run("/usr/bin/env", swiftArgs);
-  const binary = path.join(binPath.stdout.trim(), "codecast-computer");
+  const binary = path.join(binPath.stdout.trim(), "swarm-computer");
 
   const bundle = path.join(
     options.stage,
@@ -226,11 +226,8 @@ export function buildComputerHelper(options: {
     `${COMPUTER_HELPER_BUNDLE_NAME}.app`,
   );
   fs.mkdirSync(path.join(bundle, "Contents/MacOS"), { recursive: true });
-  fs.copyFileSync(
-    binary,
-    path.join(bundle, "Contents/MacOS/codecast-computer"),
-  );
-  fs.chmodSync(path.join(bundle, "Contents/MacOS/codecast-computer"), 0o755);
+  fs.copyFileSync(binary, path.join(bundle, "Contents/MacOS/swarm-computer"));
+  fs.chmodSync(path.join(bundle, "Contents/MacOS/swarm-computer"), 0o755);
   // LSUIElement keeps the socket mode out of the Dock; the display name is what
   // the TCC dialog and the System Settings row show the human.
   fs.writeFileSync(
@@ -242,13 +239,13 @@ export function buildComputerHelper(options: {
   <key>CFBundleIdentifier</key><string>${COMPUTER_HELPER_BUNDLE_ID}</string>
   <key>CFBundleName</key><string>${COMPUTER_HELPER_BUNDLE_NAME}</string>
   <key>CFBundleDisplayName</key><string>${COMPUTER_HELPER_BUNDLE_NAME}</string>
-  <key>CFBundleExecutable</key><string>codecast-computer</string>
+  <key>CFBundleExecutable</key><string>swarm-computer</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${options.version ?? packageVersion()}</string>
   <key>CFBundleVersion</key><string>${options.version ?? packageVersion()}</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
-  <key>NSAccessibilityUsageDescription</key><string>codecast computer reads and controls app windows for the cast computer command you ran.</string>
+  <key>NSAccessibilityUsageDescription</key><string>swarm computer reads and controls app windows for the swarm computer command you ran.</string>
 </dict>
 </plist>
 `,
@@ -313,22 +310,22 @@ if (import.meta.main) {
         "-o",
         binary,
       ]);
-      signAndVerify(binary, "sh.codecast.browser-icon");
+      signAndVerify(binary, "ai.littlebird.swarm.browser-icon");
       helper = fs.readFileSync(binary).toString("base64");
       // Why: build-binaries.sh compiles five targets, so a per-target swift
       // build would tar different mtimes and give darwin-arm64 and darwin-x64
       // DIFFERENT helpers — two hashes for one release, and nothing to record
       // in the artifact manifest as the helper's identity. It builds the bundle
       // once and points this at it instead (ct-49524).
-      const prebuilt = process.env.CODECAST_COMPUTER_HELPER_TAR;
+      const prebuilt = process.env.SWARM_COMPUTER_HELPER_TAR;
       if (prebuilt) {
         fs.copyFileSync(prebuilt, COMPUTER_HELPER_PAYLOAD);
         console.error(
-          `cast computer helper: ${fs.statSync(COMPUTER_HELPER_PAYLOAD).size} bytes embedded from ${prebuilt}`,
+          `swarm computer helper: ${fs.statSync(COMPUTER_HELPER_PAYLOAD).size} bytes embedded from ${prebuilt}`,
         );
       } else {
         console.error(
-          `cast computer helper: ${buildComputerHelper({ stage, output: COMPUTER_HELPER_PAYLOAD })} bytes embedded`,
+          `swarm computer helper: ${buildComputerHelper({ stage, output: COMPUTER_HELPER_PAYLOAD })} bytes embedded`,
         );
       }
     } else {
@@ -344,7 +341,7 @@ if (import.meta.main) {
       ...(SPLIT_COMPILED_BUILDS ? ["--splitting"] : []),
       ...EXTERNAL_WS,
       "--define",
-      `CODECAST_MAC_ICON_HELPER=${JSON.stringify(helper)}`,
+      `SWARM_MAC_ICON_HELPER=${JSON.stringify(helper)}`,
     ]);
     if (SPLIT_COMPILED_BUILDS) dropChunkSourcemaps();
   } finally {

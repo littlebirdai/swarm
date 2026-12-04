@@ -25,7 +25,7 @@ export {
   streamMessageRows,
 } from "./lib/conversationExportHelpers";
 
-// Reactive tail of a conversation's recent messages, for `cast sessions -w
+// Reactive tail of a conversation's recent messages, for `swarm sessions -w
 // --messages` via ConvexClient.onUpdate (live push, no polling). Bounded take on
 // by_conversation_timestamp so a new message re-runs cheaply and pushes the
 // updated tail; the CLI dedupes by message_uuid. api_token authed; resolves a
@@ -102,7 +102,7 @@ export const scanConversationLines = internalQuery({
     // Anchor on a message (its Convex _id, as in the web's `#msg-<id>` links).
     around_message_id: v.optional(v.string()),
     // Also return the conversation's materialized file changes (Edit/Write
-    // calls plus disk-observed Bash changes); `cast diff` folds them into its tree.
+    // calls plus disk-observed Bash changes); `swarm diff` folds them into its tree.
     include_file_changes: v.optional(v.boolean()),
     // Also return which of `ids` hold this text (messageHasFindTerms).
     grep: v.optional(v.string()),
@@ -115,8 +115,8 @@ export const scanConversationLines = internalQuery({
     );
     if ("error" in access) return { error: access.error };
     const after = args.after;
-    // A short id with a message anchor (`cast read jx78gqj#<message>`, what
-    // `cast search` prints) means the conversation holding that message, even
+    // A short id with a message anchor (`swarm read jx78gqj#<message>`, what
+    // `swarm search` prints) means the conversation holding that message, even
     // when a newer one shares the short id.
     const conv =
       !after && args.around_message_id
@@ -244,8 +244,8 @@ export const readConversationLines = internalQuery({
       bytes += approxMessageBytes(m as any);
       messages.push({
         // The message's Convex _id — the anchor the web's `#msg-<id>` deep links
-        // use, so `cast link` can mint a resolvable permalink to a line that
-        // `cast read` just showed.
+        // use, so `swarm link` can mint a resolvable permalink to a line that
+        // `swarm read` just showed.
         id: m._id,
         line,
         role: m.role,

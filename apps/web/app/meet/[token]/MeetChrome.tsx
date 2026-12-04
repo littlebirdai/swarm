@@ -37,7 +37,7 @@ export function MeetShell({
       <header className="flex h-14 shrink-0 items-center gap-3 px-4 sm:px-6">
         <a
           className="meet-mark"
-          href="https://codecast.sh"
+          href="https://swarm.littlebird.ai"
           target="_blank"
           rel="noreferrer"
         >

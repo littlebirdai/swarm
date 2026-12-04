@@ -19,7 +19,7 @@
  *
  * Snapshots chain. Each commit has HEAD as its first parent, so every reader
  * that expects `snapshot^` to be the base commit (restoreWipSnapshot,
- * applySnapshotFastForward, `cast ws acquire --start-point`) keeps working,
+ * applySnapshotFastForward, `swarm ws acquire --start-point`) keeps working,
  * and the previous snapshot as its second parent, so pushing the chain tip to
  * the hidden ref publishes the whole history of the checkout for free. The
  * chain restarts every CHAIN_DEPTH_CAP snapshots so an abandoned tail becomes
@@ -44,8 +44,8 @@ import {
 export const CHAIN_DEPTH_CAP = 400;
 /** How many changed paths a snapshot carries by name; the count is always exact. */
 export const CHANGED_PATHS_CAP = 200;
-const DEPTH_TRAILER = "codecast-depth";
-export const TAKEN_AT_TRAILER = "codecast-taken-at";
+const DEPTH_TRAILER = "swarm-depth";
+export const TAKEN_AT_TRAILER = "swarm-taken-at";
 
 export interface TurnSnapshot {
   /** The snapshot commit: first parent HEAD, second parent the previous snapshot when chained. */
@@ -111,7 +111,7 @@ function writeHead(stateDir: string, head: ChainHead): void {
   fs.renameSync(tmp, file);
 }
 
-/** Read the chain head without taking a snapshot (what `cast diff --turns` starts from). */
+/** Read the chain head without taking a snapshot (what `swarm diff --turns` starts from). */
 export async function chainHead(cwd: string): Promise<ChainHead | null> {
   const dir = await snapshotStateDir(cwd);
   if (!dir) return null;

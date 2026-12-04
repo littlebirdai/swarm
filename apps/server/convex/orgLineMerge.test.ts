@@ -364,7 +364,7 @@ describe("recordMergeCore", () => {
     });
   });
 
-  // `cast flow landed` finds where the change landed; it made no merge, so it spends no allowance.
+  // `swarm flow landed` finds where the change landed; it made no merge, so it spends no allowance.
   test("an observed landing stamps the run only: no count, no task comment, no word to the role", async () => {
     const { ctx, tables, role } = world({
       line_merge: true,
@@ -520,7 +520,7 @@ describe("a merge no role is behind", () => {
               label: "CI",
               shape: "parallelogram",
               type: "command",
-              script: 'cast flow ci --pr 5 --dir "$run_dir"',
+              script: 'swarm flow ci --pr 5 --dir "$run_dir"',
             },
             {
               id: "review__review",
@@ -819,7 +819,7 @@ describe("a merge no role is behind", () => {
           shape: "parallelogram",
           type: "command",
           script:
-            'echo \'{"green":true}\' > "$run_dir/ci.json"; cast flow merge --pr 5',
+            'echo \'{"green":true}\' > "$run_dir/ci.json"; swarm flow merge --pr 5',
         },
       ],
     };

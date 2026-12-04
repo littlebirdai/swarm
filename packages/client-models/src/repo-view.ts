@@ -356,7 +356,7 @@ export function blameViaLabel(via: BlameVia): string {
     case "edit":
       return "wrote this line";
     case "trailer":
-      return "made this commit (named in its Codecast-Session trailer)";
+      return "made this commit (named in its Swarm-Session trailer)";
     case "nearby":
       return "wrote the lines around this one";
     case "commit":
@@ -732,7 +732,7 @@ export function repoObjectDeepHref(
       return null;
     }
     if (
-      !/(^|\.)codecast\.sh$/i.test(u.hostname) &&
+      !/(^|\.)swarm\.littlebird\.ai$/i.test(u.hostname) &&
       !(typeof window !== "undefined" && u.origin === window.location.origin)
     )
       return null;

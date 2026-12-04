@@ -114,7 +114,7 @@ export function markedName(
 
 // LiveKit's own participant kinds (protocol ParticipantInfo.Kind), the two
 // that are the room's machinery rather than anybody in it: a recording's
-// egress, and the agent worker that dispatches agent faces (codecast-face).
+// egress, and the agent worker that dispatches agent faces (swarm-face).
 // Both join the media room, publish nothing, and have only an id for a name.
 // An agent's face is a STANDARD participant (callParticipantKind "agent").
 const LIVEKIT_KIND_EGRESS = 2;

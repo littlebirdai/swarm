@@ -480,7 +480,7 @@ describe("push", () => {
     expect(commitEvent.conversation_id).toBe(CONV);
   });
 
-  test("a Codecast-Session trailer links only a team-readable session, and never takes a commit from another person", async () => {
+  test("a Swarm-Session trailer links only a team-readable session, and never takes a commit from another person", async () => {
     const TRAILED = "t".repeat(32);
     const ROUTED_PRIVATE = "p".repeat(32);
     const MATE = "m".repeat(32);
@@ -491,7 +491,7 @@ describe("push", () => {
         commits: [
           {
             ...pushPayload().commits[0],
-            message: `fix: a thing\n\nCodecast-Session: https://codecast.sh/conversation/${id}`,
+            message: `fix: a thing\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/${id}`,
           },
         ],
       });

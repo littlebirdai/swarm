@@ -734,9 +734,9 @@ export function SessionsView() {
       markBusy(s.session_id);
       // Restore clears the retired marker too, or a row killed by a path that
       // stamps inbox_killed_at without inbox_dismissed_at (the killSession
-      // mutation, behind `cast` and older clients) would keep its "restore"
+      // mutation, behind `swarm` and older clients) would keep its "restore"
       // button forever while shouldShowInInbox went on hiding it. Nulling all
-      // three is what `cast undismiss` does, and it is the un-kill SHAPE the
+      // three is what `swarm undismiss` does, and it is the un-kill SHAPE the
       // dispatch rail requires before it will honor a kill-clear (dispatch.ts).
       patchConversation(
         s.conversation_id,

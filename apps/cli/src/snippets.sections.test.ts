@@ -23,12 +23,12 @@ import {
 import { snippetStamp } from "@swarm/snippets/snippets";
 import { getVersion } from "./update.js";
 
-const END = "<!-- /codecast-work -->";
+const END = "<!-- /swarm-work -->";
 const WORK: SectionSpec = {
   headings: [
     "## Tasks & Plans",
     "## Tasks, Plans & Workflows",
-    "## Issue Tracking with cast task",
+    "## Issue Tracking with swarm task",
   ],
   endMarker: END,
 };
@@ -68,24 +68,24 @@ describe("findOwnedSections", () => {
   });
 
   test("removes a marker-less block only when a content probe matches", () => {
-    const spec: SectionSpec = { ...WORK, contentProbes: ["cast task"] };
-    const text = `## Tasks & Plans\nrun cast task ls to see work\n\n## Other\nkeep\n`;
+    const spec: SectionSpec = { ...WORK, contentProbes: ["swarm task"] };
+    const text = `## Tasks & Plans\nrun swarm task ls to see work\n\n## Other\nkeep\n`;
     const [block] = findOwnedSections(text, spec);
     expect(text.slice(block.start, block.end)).toBe(
-      "## Tasks & Plans\nrun cast task ls to see work\n\n",
+      "## Tasks & Plans\nrun swarm task ls to see work\n\n",
     );
     expect(cutOwnedSections(text, spec)).toBe("## Other\nkeep\n");
   });
 });
 
 // The bug this whole module exists to kill. Reproduced against the shipped
-// binary before the fix: `cast install tasks` printed "updated" and deleted
+// binary before the fix: `swarm install tasks` printed "updated" and deleted
 // every section below the heading.
 describe("regression: the end marker sits ABOVE the heading", () => {
   const text = [
     "# My CLAUDE.md",
     "",
-    "## Issue Tracking with cast task",
+    "## Issue Tracking with swarm task",
     "old block body",
     END,
     "",
@@ -97,7 +97,7 @@ describe("regression: the end marker sits ABOVE the heading", () => {
     "",
     "## Visual Canvas",
     "another codecast snippet",
-    "<!-- /codecast-visual -->",
+    "<!-- /swarm-visual -->",
     "",
   ].join("\n");
 
@@ -106,7 +106,7 @@ describe("regression: the end marker sits ABOVE the heading", () => {
     expect(out).toContain("## My Personal Notes");
     expect(out).toContain("DO NOT LOSE THIS");
     expect(out).toContain("## Visual Canvas");
-    expect(out).toContain("<!-- /codecast-visual -->");
+    expect(out).toContain("<!-- /swarm-visual -->");
   });
 
   test("replaces the block it can prove it owns", () => {
@@ -140,7 +140,7 @@ describe("regression: a user section shares our heading", () => {
     "## Architecture",
     "The billing service owns invoices.",
     "",
-    "## Issue Tracking with cast task",
+    "## Issue Tracking with swarm task",
     "the real codecast block",
     END,
     "",
@@ -327,7 +327,7 @@ describe("regression: an update does not reorder the user's file", () => {
   // moved it back, so alternating passes never produced the same bytes twice and
   // a caller comparing against the previous run always saw a change.
   test("two owned blocks in one file keep their order across alternating updates", () => {
-    const OTHER_END = "<!-- /codecast-state -->";
+    const OTHER_END = "<!-- /swarm-state -->";
     const OTHER: SectionSpec = {
       headings: ["## Thread state"],
       endMarker: OTHER_END,
@@ -364,8 +364,8 @@ describe("regression: an update does not reorder the user's file", () => {
   });
 });
 
-// There is no reconcile loop — `refreshEnabledSnippets` runs on `cast update`
-// (index.ts:10923), on `cast restart` when it self-updates (index.ts:4869), and
+// There is no reconcile loop — `refreshEnabledSnippets` runs on `swarm update`
+// (index.ts:10923), on `swarm restart` when it self-updates (index.ts:4869), and
 // on daemon boot when the version changed since the last boot (daemon.ts:17231).
 // It reinstalls EVERY enabled section at once, so one of those beats rewrites up
 // to ten sections across up to three files. A write with the same bytes still
@@ -454,17 +454,17 @@ describe("the shipped snippet bodies are recognized as our own", () => {
   });
 });
 
-// `cast uninstall` removes every section we own from one file. It used to be
+// `swarm uninstall` removes every section we own from one file. It used to be
 // seven hand-rolled copies, each falling back to end-of-file when a marker was
 // missing — so uninstalling could take the rest of the user's CLAUDE.md with
 // it, at the one moment they have stopped watching.
 describe("uninstall: removing every owned section at once", () => {
-  const MEM = "<!-- /codecast-memory -->";
-  const MSG = "<!-- /codecast-messaging -->";
+  const MEM = "<!-- /swarm-memory -->";
+  const MSG = "<!-- /swarm-messaging -->";
   const MEMORY: SectionSpec = {
     headings: ["## Memory"],
     endMarker: MEM,
-    contentProbes: ["cast search"],
+    contentProbes: ["swarm search"],
   };
   const MESSAGING: SectionSpec = { headings: ["## Messaging"], endMarker: MSG };
 
@@ -475,14 +475,14 @@ describe("uninstall: removing every owned section at once", () => {
     "DO NOT LOSE THIS",
     "",
     "## Memory",
-    "cast search stuff",
+    "swarm search stuff",
     MEM,
     "",
     "## Architecture",
     "The billing service owns invoices.",
     "",
     "## Messaging",
-    "cast send things",
+    "swarm send things",
     MSG,
     "",
     "## My Deploy Runbook",
@@ -498,8 +498,8 @@ describe("uninstall: removing every owned section at once", () => {
 
   test("removes our sections and keeps everything between them", () => {
     const out = cutAll(file);
-    expect(out).not.toContain("cast search stuff");
-    expect(out).not.toContain("cast send things");
+    expect(out).not.toContain("swarm search stuff");
+    expect(out).not.toContain("swarm send things");
     expect(out).toContain("## My Personal Notes");
     expect(out).toContain("DO NOT LOSE THIS");
     expect(out).toContain("The billing service owns invoices.");
@@ -516,7 +516,7 @@ describe("uninstall: removing every owned section at once", () => {
       MSG,
       "",
       "## Messaging",
-      "cast send things",
+      "swarm send things",
       "",
       "## My Deploy Runbook",
       "step 1: ssh bastion — IRREPLACEABLE",
@@ -540,21 +540,21 @@ describe("uninstall: removing every owned section at once", () => {
   // appends. Removing it must not leave the blank line that separated it from
   // the user's text above.
   test("removing the last section in the file leaves one trailing newline", () => {
-    const file = `# Mine\n\n## Notes\njust me\n\n## Messaging\ncast send things\n${MSG}\n`;
+    const file = `# Mine\n\n## Notes\njust me\n\n## Messaging\nswarm send things\n${MSG}\n`;
     expect(cutOwnedSections(file, MESSAGING)).toBe(
       "# Mine\n\n## Notes\njust me\n",
     );
   });
 });
 
-// `cast install <slug> --disable` used to write `<key>_enabled: false` and
+// `swarm install <slug> --disable` used to write `<key>_enabled: false` and
 // print "disabled" while leaving the section in CLAUDE.md — so the agent kept
 // reading a capability the user believed they had switched off. Removal is the
 // other half of that promise.
 describe("disable removes the section from disk", () => {
-  const MSG = "<!-- /codecast-messaging -->";
+  const MSG = "<!-- /swarm-messaging -->";
   const MESSAGING: SectionSpec = { headings: ["## Messaging"], endMarker: MSG };
-  const MSG_BODY = `\n## Messaging\ncast send things\n${MSG}\n`;
+  const MSG_BODY = `\n## Messaging\nswarm send things\n${MSG}\n`;
 
   test("removes only the disabled section", () => {
     const withBoth = applySnippet(
@@ -684,7 +684,7 @@ describe("installSectionToFile: no write when nothing changed", () => {
     );
     installSectionToFile(file, dir, WORK, FRESH, true);
     const out = fs.readFileSync(file, "utf-8");
-    // The writer stamps the running cast above the end marker (ct-49544), so
+    // The writer stamps the running swarm above the end marker (ct-49544), so
     // the bytes are pinned around that line rather than without it.
     expect(out).toBe(
       `# Mine\n\n## Above\nkeep\n\n## Tasks & Plans\n\nfresh body\n` +
@@ -882,7 +882,7 @@ describe("the shared table itself", () => {
   });
 });
 
-// The matrix above exercises each spec alone; `cast uninstall` cuts ALL of
+// The matrix above exercises each spec alone; `swarm uninstall` cuts ALL of
 // them from one file (index.ts sweeps the catalog plus references — the hand
 // list it replaced forgot browser and chat). This drives that exact shape:
 // every real body adjacent in one document, then removed in sequence, with the
@@ -983,7 +983,7 @@ describe("the refresh gates in index.ts", () => {
     }
   });
 
-  test("cast uninstall sweeps the catalog, not a hand list", () => {
+  test("swarm uninstall sweeps the catalog, not a hand list", () => {
     // The hand list this replaced had already forgotten browser and chat, so
     // uninstall left their sections in CLAUDE.md. The catalog loop cannot
     // forget a snippet; references rides along because catalog snippets are

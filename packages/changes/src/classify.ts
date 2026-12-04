@@ -425,7 +425,7 @@ export function splitMessage(message: string): {
 
 const TRAILER_LINE = /^[A-Za-z][A-Za-z0-9-]*: \S/;
 
-/** Drop the final paragraph when every line in it is a git trailer (`Codecast-Session: ...`). */
+/** Drop the final paragraph when every line in it is a git trailer (`Swarm-Session: ...`). */
 export function stripTrailers(body: string): string {
   const paras = body.trimEnd().split(/\n\s*\n/);
   const last =

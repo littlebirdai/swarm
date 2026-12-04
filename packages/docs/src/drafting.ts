@@ -1,7 +1,7 @@
 /**
  * Drafting markup: the editing aids a writer leaves in a doc while it is still
  * being worked (after Jason Fried's Write_On). They live in the doc's own
- * markdown as inline spans, so the collab editor, `cast doc` verbs, agents
+ * markdown as inline spans, so the collab editor, `swarm doc` verbs, agents
  * reading a doc and every renderer see the same thing:
  *
  *   <span data-alts='[...]' data-alt-at="1">pressure</span>
@@ -578,7 +578,7 @@ function rewriteSpans(
   return out;
 }
 
-/** A readable listing of every drafting span, for `cast doc drafts`. */
+/** A readable listing of every drafting span, for `swarm doc drafts`. */
 export function describeDrafts(
   md: string,
 ): Array<

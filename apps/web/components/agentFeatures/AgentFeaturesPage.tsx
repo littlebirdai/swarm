@@ -38,7 +38,7 @@ import { modernMenuRow } from "../ui/modernLook";
 
 /**
  * /agent-features: what codecast can teach your agents. The web twin of
- * `cast install`. Each machine keeps its own config (its ~/.codecast/config.json),
+ * `swarm install`. Each machine keeps its own config (its ~/.swarm/config.json),
  * heartbeat-reported into `device.settings`, so the page shows ONE device at a
  * time. Flipping a switch enqueues a device-targeted command that runs the same
  * CLI command a human would; the server mirrors the change optimistically so it

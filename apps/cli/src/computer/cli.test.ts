@@ -27,7 +27,7 @@ const PNG =
 /** What a helper does with a capture: writes it to the directory the request
  *  named (os.tmpdir() is the per-test TMPDIR) and answers with the path. */
 function helperWrittenShot(): string {
-  const dir = path.join(os.tmpdir(), "codecast-computer");
+  const dir = path.join(os.tmpdir(), "swarm-computer");
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = path.join(dir, "snap-1-screenshot.png");
   fs.writeFileSync(file, Buffer.from(PNG, "base64"), { mode: 0o600 });
@@ -194,7 +194,7 @@ async function run(
     }) as never,
   });
   try {
-    await program.parseAsync(["node", "cast", "computer", ...argv]);
+    await program.parseAsync(["node", "swarm", "computer", ...argv]);
   } catch (e) {
     if (!(e instanceof Error) || !e.message.startsWith("__exit")) throw e;
   }
@@ -231,7 +231,7 @@ describe("argv becomes exactly one helper request", () => {
     const r = await run(["get-app-state", "--app", "TextEdit"]);
     expect(r.params).toEqual({
       app: "TextEdit",
-      screenshotDir: path.join(tmp, "codecast-computer"),
+      screenshotDir: path.join(tmp, "swarm-computer"),
     });
   });
 
@@ -245,7 +245,7 @@ describe("argv becomes exactly one helper request", () => {
     ]);
     expect(r.params).toEqual({
       app: "TextEdit",
-      screenshotDir: path.join(tmp, "codecast-computer"),
+      screenshotDir: path.join(tmp, "swarm-computer"),
       crop: { x: 10, y: 20.5, width: 300, height: 40 },
     });
   });
@@ -616,7 +616,7 @@ describe("human output", () => {
     // A helper too old to send the tree it acted on: say how to look instead.
     expect(stdout()).toContain(
       "Set value attempted via synthetic, unverified (synthetic input). 61 visible elements in current window. " +
-        "Use `cast computer get-app-state --app com.apple.TextEdit --window-id 812` to inspect.",
+        "Use `swarm computer get-app-state --app com.apple.TextEdit --window-id 812` to inspect.",
     );
   });
 
@@ -701,7 +701,7 @@ describe("human output", () => {
       },
     });
     expect(stdout()).toContain("The target window is gone");
-    expect(stdout()).toContain("Next: `cast computer get-app-state --app A`.");
+    expect(stdout()).toContain("Next: `swarm computer get-app-state --app A`.");
     expect(stdout()).not.toContain("--window-id");
   });
 
@@ -770,7 +770,7 @@ describe("--json", () => {
     expect(payload.ok).toBe(true);
     expect(payload.screenshot.data).toBeUndefined();
     expect(payload.screenshot.path).toBe(
-      path.join(tmp, "codecast-computer", "snap-1-screenshot.png"),
+      path.join(tmp, "swarm-computer", "snap-1-screenshot.png"),
     );
     expect(payload.screenshot.scale).toBe(2);
     expect(fs.readFileSync(payload.screenshot.path).length).toBe(
@@ -819,7 +819,7 @@ describe("--json", () => {
       state: "skipped",
       reason: "no_screenshot_flag",
     });
-    expect(fs.existsSync(path.join(tmp, "codecast-computer"))).toBe(false);
+    expect(fs.existsSync(path.join(tmp, "swarm-computer"))).toBe(false);
   });
 
   test("a helper failure is the flat envelope with ok first, the code, and the recovery", async () => {
@@ -839,14 +839,14 @@ describe("--json", () => {
       code: "permission_denied",
       message: "Accessibility is not granted",
     });
-    expect(envelope.recovery.join(" ")).toContain("cast computer permissions");
+    expect(envelope.recovery.join(" ")).toContain("swarm computer permissions");
   });
 });
 
 describe("`permissions` reads; only --open-settings raises", () => {
   const status = {
     platform: "darwin",
-    helperAppPath: "/Users/x/.codecast/computer/codecast computer.app",
+    helperAppPath: "/Users/x/.swarm/computer/swarm computer.app",
     helperUnavailableReason: null,
     permissions: [
       { id: "accessibility", status: "granted" },
@@ -865,7 +865,7 @@ describe("`permissions` reads; only --open-settings raises", () => {
           permissionId: id,
           launchedHelper: false,
           nextStep:
-            "Grant Screen Recording to codecast computer, then retry get-app-state.",
+            "Grant Screen Recording to swarm computer, then retry get-app-state.",
         };
       },
       openPermissionSettings: async (id?: string) => {
@@ -879,7 +879,7 @@ describe("`permissions` reads; only --open-settings raises", () => {
       },
       resetPermissions: async () => {
         calls.push({ fn: "resetPermissions" });
-        return { ...status, bundleId: "sh.codecast.computer" };
+        return { ...status, bundleId: "ai.littlebird.swarm.computer" };
       },
       formatPermissionsReport: () => ["Computer permissions checked."],
     } as unknown as ComputerPermissionApi;
@@ -934,7 +934,7 @@ describe("`permissions` reads; only --open-settings raises", () => {
 });
 
 describe("an invented verb fails loudly", () => {
-  test("`cast computer bogus` exits 1 with nothing usable on stdout", async () => {
+  test("`swarm computer bogus` exits 1 with nothing usable on stdout", async () => {
     const r = await run(["bogus"]);
     expect(r.exit).toBe(1);
     expect(stdout()).toBe("");
@@ -952,7 +952,7 @@ describe("registration cost", () => {
 
   test("the command group loads no helper machinery until a verb runs", () => {
     // A static import of the client, the permission probe or the embedded
-    // helper bundle would put that graph on the cost of `cast --help` and of
+    // helper bundle would put that graph on the cost of `swarm --help` and of
     // every unrelated verb.
     //
     // Two modules are exceptions, and both are free for the same reason:
@@ -961,7 +961,7 @@ describe("registration cost", () => {
     // registry before this one can be evaluated. commandGroups.js holds this
     // group's description, the single copy the registration below reads back
     // (ct-49848); commandSuggestion.js is the guarded suggester that gives a
-    // typo under `cast computer` a next step (ct-49879).
+    // typo under `swarm computer` a next step (ct-49879).
     //
     // The second assertion is what keeps that reasoning true instead of
     // remembered: drop either import from index.ts and this fails here, where

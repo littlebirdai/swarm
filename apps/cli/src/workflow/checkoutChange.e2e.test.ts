@@ -1,11 +1,11 @@
 // End to end (flows.md FL4): a shared checkout's whole uncommitted pass as one
-// flow change (`cast flow run --checkout`). Two sessions wrote files in one
+// flow change (`swarm flow run --checkout`). Two sessions wrote files in one
 // checkout beside a credential and a stale copy; the freeze makes a commit per
-// writer, as `cast ship checkout` plans a pass, cut onto freshly fetched
+// writer, as `swarm ship checkout` plans a pass, cut onto freshly fetched
 // upstream, and records who wrote each file. A stage's finding then goes to the
 // writers of the files it names, each told its own, and the run waits for all
 // of them before it freezes the pass again. Real git with a bare origin, real
-// transcripts and sync ledger in an isolated CODECAST_DIR and HOME; the server
+// transcripts and sync ledger in an isolated SWARM_DIR and HOME; the server
 // is a fake that plays the sessions.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -44,7 +44,7 @@ beforeAll(() => {
   for (const [k, v] of Object.entries({
     ...ENV,
     HOME: sandbox,
-    CODECAST_DIR: path.join(sandbox, ".codecast"),
+    SWARM_DIR: path.join(sandbox, ".swarm"),
   })) {
     saved[k] = process.env[k];
     process.env[k] = v;
@@ -92,7 +92,7 @@ let worlds = 0;
  * writes a file as a session, its transcript and the sync ledger saying so.
  */
 function checkoutWorld() {
-  process.env.CODECAST_DIR = path.join(sandbox, `.codecast-${++worlds}`);
+  process.env.SWARM_DIR = path.join(sandbox, `.codecast-${++worlds}`);
   const dir = path.join(sandbox, `w${worlds}`);
   const origin = path.join(dir, "origin.git");
   const seed = path.join(dir, "seed");
@@ -115,9 +115,9 @@ function checkoutWorld() {
   git(dir, "clone", "-q", origin, root);
 
   // Both sessions are team visible: their commits carry the session trailer.
-  fs.mkdirSync(process.env.CODECAST_DIR!, { recursive: true });
+  fs.mkdirSync(process.env.SWARM_DIR!, { recursive: true });
   fs.writeFileSync(
-    path.join(process.env.CODECAST_DIR!, "session-links.json"),
+    path.join(process.env.SWARM_DIR!, "session-links.json"),
     JSON.stringify(
       Object.fromEntries(
         [A, B].map((c) => [
@@ -158,7 +158,7 @@ function checkoutWorld() {
       tfile,
       lines[conv].map((l) => JSON.stringify(l)).join("\n") + "\n",
     );
-    const ledgerFile = path.join(process.env.CODECAST_DIR!, "sync-ledger.json");
+    const ledgerFile = path.join(process.env.SWARM_DIR!, "sync-ledger.json");
     const ledger = fs.existsSync(ledgerFile)
       ? JSON.parse(fs.readFileSync(ledgerFile, "utf-8"))
       : {};
@@ -252,10 +252,10 @@ describe("a shared checkout's pass is one flow change", () => {
     expect(commits.map(files)).toEqual(["src/a.ts", "src/b.ts", "notes.txt"]);
     const body = (sha: string) => git(root, "log", "-1", "--format=%B", sha);
     expect(body(commits[0])).toContain("feat(src): make a.ts good");
-    expect(body(commits[0])).toContain(`Codecast-Session: `);
+    expect(body(commits[0])).toContain(`Swarm-Session: `);
     expect(body(commits[0])).toContain(A);
     expect(body(commits[1])).toContain(B);
-    expect(body(commits[2])).not.toContain("Codecast-Session");
+    expect(body(commits[2])).not.toContain("Swarm-Session");
 
     // Upstream's work is under it; the held files are not in it.
     expect(git(root, "show", `${change.tip}:src/d.ts`)).toBe(
@@ -590,14 +590,14 @@ describe("a shared checkout's pass is one flow change", () => {
   }, 180_000);
 });
 
-// The session that ran `cast flow run --checkout`: the run's subject, which hears findings that name no file of the change.
+// The session that ran `swarm flow run --checkout`: the run's subject, which hears findings that name no file of the change.
 const CALLER = "jx7cccccccccccccccccccccccccccc3";
 
 /** The change flow with a check that reads the frozen branch and prints `$1` for each file that is not good yet. */
 function changeFlow(check: string) {
   const dir = fs.mkdtempSync(path.join(sandbox, "flows-"));
   fs.writeFileSync(
-    path.join(dir, "tcheck.cast"),
+    path.join(dir, "tcheck.swarm"),
     `digraph tcheck {
     graph [kind="segment", label="Check"]
     start [shape=Mdiamond]

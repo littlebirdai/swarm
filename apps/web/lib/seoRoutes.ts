@@ -51,7 +51,7 @@ export type SeoEntry = {
   card?: { art?: string; color?: string };
 };
 
-export const SITE_URL = "https://codecast.sh";
+export const SITE_URL = "https://swarm.littlebird.ai";
 
 export const DEFAULT_TITLE =
   "Codecast: all your coding agents in one workspace";

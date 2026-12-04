@@ -1,5 +1,5 @@
 /** The words a human uses to redirect an agent. The same words the
- *  cast-lessons skill searches for (`cast search "don't|do not|..."`): a user
+ *  swarm-lessons skill searches for (`swarm search "don't|do not|..."`): a user
  *  turn matching this is kept when the session insight samples its turns. */
 export const REDIRECT_WORDS = [
   "don't",

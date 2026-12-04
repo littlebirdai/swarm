@@ -57,7 +57,7 @@ const ThemeLockContext = createContext<((theme: Theme) => () => void) | null>(
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "light";
-  return localStorage.getItem("codecast-theme") === "dark" ? "dark" : "light";
+  return localStorage.getItem("swarm-theme") === "dark" ? "dark" : "light";
 }
 
 type BaseStyle = Exclude<VisualStyle, "modern">;
@@ -136,7 +136,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const styleReady = mounted && (hydrated || lock !== null);
 
   useWatchEffect(() => {
-    if (mounted) localStorage.setItem("codecast-theme", theme);
+    if (mounted) localStorage.setItem("swarm-theme", theme);
   }, [theme, mounted]);
 
   useWatchEffect(() => {

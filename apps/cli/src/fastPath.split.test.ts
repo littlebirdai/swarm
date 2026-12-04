@@ -1,5 +1,5 @@
 /**
- * `cast --help` is only cheap if the compiled binary is code split (ct-49751).
+ * `swarm --help` is only cheap if the compiled binary is code split (ct-49751).
  *
  * Every command group sits behind an `await import()`, and the runtime parses
  * the whole entry module before the first statement. This test pins that
@@ -10,7 +10,7 @@
  * of the entry without --splitting as well (316 bytes unsplit against 276
  * split; 311,283 against 339 on 1.3.14). The real CLI's entry is guarded by
  * BOOT_BYTES_CEILING in `computer-helper-release.ts`, which runs the same
- * probe (`cast _boot-bytes`) against the built darwin binary.
+ * probe (`swarm _boot-bytes`) against the built darwin binary.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
@@ -28,7 +28,7 @@ afterEach(() => {
   fs.rmSync(stage, { recursive: true, force: true });
 });
 
-/** Bytes the compiled entry module holds, the way `cast _boot-bytes` reads it. */
+/** Bytes the compiled entry module holds, the way `swarm _boot-bytes` reads it. */
 function entryBytes(): number {
   // Shaped like main.ts: a tiny entry that reaches everything expensive through
   // a dynamic import. The heavy module is generated rather than fixtured so it is

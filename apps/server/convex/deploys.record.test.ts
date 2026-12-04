@@ -604,7 +604,7 @@ describe("what readers see", () => {
     expect(after.dev_push).toBeNull();
   });
 
-  test("`cast deploy --sha` of the live sha is refused only while prod runs its committed tree", async () => {
+  test("`swarm deploy --sha` of the live sha is refused only while prod runs its committed tree", async () => {
     const { t, ids, ship, save, request } = await withTarget();
     await onMain(t, ids.team, [1]);
     const S = shaN(1);
@@ -683,7 +683,7 @@ describe("what readers see", () => {
     ]);
     expect(now.dev_push).toMatchObject({ sha: sha(209) });
     expect(now.queue.commits).toBe(1);
-    // `cast deploy --sha` of the live deploy's sha puts its committed tree back over the dev pushes.
+    // `swarm deploy --sha` of the live deploy's sha puts its committed tree back over the dev pushes.
     const back = await request({ sha: sha(2) });
     expect(back).toMatchObject({ action: "deploy", sha: sha(2), commits: 0 });
     await t.run(async (ctx) =>

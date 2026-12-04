@@ -1,4 +1,4 @@
-// The cast motion player: what a published page holding a HyperFrames
+// The swarm motion player: what a published page holding a HyperFrames
 // composition plays in (served at /cli/motion.js and injected by
 // artifactsHttp.serve after the HyperFrames runtime). It fits the composition's
 // fixed-size stage into the window below the page bar, adds a transport (play,
@@ -6,7 +6,7 @@
 // steps, keyboard), opens on a poster still (the root's data-poster, else the
 // first beat settled; play starts from the top), stops at the end instead of
 // looping, and offers the last
-// MP4 render when the directory carries one (cast publish <dir> --render).
+// MP4 render when the directory carries one (swarm publish <dir> --render).
 //
 // It provides the page timeline every comment layer reads:
 //   window.__castTimeline = { time, duration, seek, play, pause, playing, setMarkers }
@@ -449,5 +449,5 @@ const DEFINE_CAST_MOTION = String.raw`function (posterTime) {
 }`;
 
 /** The motion player as a script, for pages the server marks as compositions. */
-export const CAST_MOTION_JS =
+export const SWARM_MOTION_JS =
   "(" + DEFINE_CAST_MOTION + ")(" + MOTION_POSTER_TIME_JS + ");\n";

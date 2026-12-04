@@ -5,8 +5,8 @@
 // to open(2) as a CREATION mode, which the kernel ignores once the file exists,
 // while `atomicWriteFile` publishes a fresh temp file and chmods it every time.
 // Swapping one for the other without dropping `mode` turns "set it once" into
-// "reset it on every refresh" — and refreshEnabledSnippets runs on `cast update`,
-// on `cast restart` and on daemon boot after a self-update.
+// "reset it on every refresh" — and refreshEnabledSnippets runs on `swarm update`,
+// on `swarm restart` and on daemon boot after a self-update.
 
 import { afterAll, describe, expect, test } from "bun:test";
 import * as fs from "fs";
@@ -14,7 +14,7 @@ import * as os from "os";
 import * as path from "path";
 import { installSectionToFile, type SectionSpec } from "./snippets.js";
 
-const END = "<!-- /codecast-modetest -->";
+const END = "<!-- /swarm-modetest -->";
 const SPEC: SectionSpec = { headings: ["## Mode Test"], endMarker: END };
 const BODY = `\n## Mode Test\n\nbody\n${END}\n`;
 
@@ -62,7 +62,7 @@ describe("installSectionToFile: permissions belong to the file's owner", () => {
     fs.chmodSync(file, 0o664);
 
     // Each pass rewrites the section with a different body, so every pass is a
-    // real write. `cast update` on a machine that edits its snippets looks like
+    // real write. `swarm update` on a machine that edits its snippets looks like
     // this, and after three of them the file must still be the user's.
     for (const n of [1, 2, 3]) {
       installSectionToFile(

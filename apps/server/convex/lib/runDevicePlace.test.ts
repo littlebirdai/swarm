@@ -97,13 +97,13 @@ describe("placeRunOnDevice", () => {
     });
   });
 
-  test("a machine whose cast predates placed runs is refused: its daemon would run without the change", () => {
+  test("a machine whose swarm predates placed runs is refused: its daemon would run without the change", () => {
     const old = { ...box, cli_version: "1.1.254" };
     expect(
       placeRunOnDevice({ ...asked, devices: [laptop, old], target: "box" }),
     ).toEqual({
       refusal: expect.stringContaining(
-        "runs cast 1.1.254, and a run placed there needs 1.1.255",
+        "runs swarm 1.1.254, and a run placed there needs 1.1.255",
       ),
     });
     expect(

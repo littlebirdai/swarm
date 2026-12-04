@@ -368,7 +368,7 @@ describe("finding the agent inside its pane", () => {
   const agent = row(
     75706,
     75564,
-    `/Users/ashot/.codecast/bin/claude --permission-mode bypassPermissions --session-id ${SID} --model fable`,
+    `/Users/ashot/.swarm/bin/claude --permission-mode bypassPermissions --session-id ${SID} --model fable`,
   );
 
   test("the agent under a shell is found", () => {
@@ -402,7 +402,7 @@ describe("finding the agent inside its pane", () => {
     const other = row(
       75706,
       75564,
-      "/Users/ashot/.codecast/bin/claude --session-id 11111111-2222-3333-4444-555555555555",
+      "/Users/ashot/.swarm/bin/claude --session-id 11111111-2222-3333-4444-555555555555",
     );
     expect(resolveAgentPid([shell, other], 75564, "-bash", SID)).toBeNull();
   });

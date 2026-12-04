@@ -60,7 +60,7 @@ describe("file path mentions in prose", () => {
     for (const text of [
       "either/or and km/h, TCP/IP, application/json",
       "on 08/20/2026 at /tasks/:id and /files?f=x",
-      "see https://github.com/ashot/codecast/blob/main/x.ts or codecast.sh/a/slug",
+      "see https://github.com/ashot/codecast/blob/main/x.ts or swarm.littlebird.ai/a/slug",
       "import from @swarm/render/toolNames",
       "the /inbox route, w/ the team",
       "ratio 1/2 or 3/4",

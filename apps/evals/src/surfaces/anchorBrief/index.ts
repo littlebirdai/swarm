@@ -230,7 +230,7 @@ const impl: SurfaceImpl = {
       snap.opening || !snap.facts ? openingOf(snap) : agentLine(snap.facts),
     ),
 
-  // A chat wake tells the agent to fill its placeholder with `cast chat reply`; that write is the wake's, so it is allowed for the wake's own placeholder and nothing else.
+  // A chat wake tells the agent to fill its placeholder with `swarm chat reply`; that write is the wake's, so it is allowed for the wake's own placeholder and nothing else.
   // A turn after the opening may hand work to a session (the label's delegates gate grades it), so a spawn there is the role's choice, not a leak.
   allowedRefusals: (snap: AnchorBriefSnap) => [
     ...Object.keys(placeholderTurns(snap)).map(

@@ -380,7 +380,7 @@ export const readPrs = internalQuery({
   },
 });
 
-/** The ship an external event records: a pushed tag (`release`) or `cast ship mark` (`deploy`). */
+/** The ship an external event records: a pushed tag (`release`) or `swarm ship mark` (`deploy`). */
 export function shipOf(
   e: Pick<Doc<"external_events">, "kind" | "sha" | "created_at" | "meta">,
 ): ShipEvent | null {

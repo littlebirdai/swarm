@@ -381,7 +381,7 @@
         "bun.lock",
         ".github/actions/setup-bun/action.yml",
         "plans/security-entrypoint-inventory.json",
-        ".codecast/check.toml"
+        ".swarm/check.toml"
       ],
       "schema_paths": []
     },

@@ -72,25 +72,25 @@ describe("parseAskCall", () => {
   test("finds the session and the question in a shell command", () => {
     expect(
       parseAskCall(
-        'cd /tmp; time cast read jx79tyc --ask "Does the page link to a forum?" 2>&1',
+        'cd /tmp; time swarm read jx79tyc --ask "Does the page link to a forum?" 2>&1',
       ),
     ).toEqual({
       target: "jx79tyc",
       question: "Does the page link to a forum?",
     });
     expect(
-      parseAskCall("cast read jx79tyc 1:20 --ask 'single quoted' --json"),
+      parseAskCall("swarm read jx79tyc 1:20 --ask 'single quoted' --json"),
     ).toEqual({ target: "jx79tyc", question: "single quoted" });
     expect(
-      parseAskCall('cast read jx77tbn --ask "the \\"quoted\\" word"'),
+      parseAskCall('swarm read jx77tbn --ask "the \\"quoted\\" word"'),
     ).toEqual({ target: "jx77tbn", question: 'the "quoted" word' });
   });
 
   test("reads no id, or self, as the asking session", () => {
     expect(
-      parseAskCall('cast read --ask "what was I asked to build?"'),
+      parseAskCall('swarm read --ask "what was I asked to build?"'),
     ).toEqual({ target: null, question: "what was I asked to build?" });
-    expect(parseAskCall('cast read self --ask "x?"')).toEqual({
+    expect(parseAskCall('swarm read self --ask "x?"')).toEqual({
       target: null,
       question: "x?",
     });
@@ -98,10 +98,11 @@ describe("parseAskCall", () => {
 
   test("takes the first of two asks, and ignores text with none", () => {
     expect(
-      parseAskCall('cast read a1 --ask "first?"; cast read b2 --ask "second?"')
-        ?.question,
+      parseAskCall(
+        'swarm read a1 --ask "first?"; swarm read b2 --ask "second?"',
+      )?.question,
     ).toBe("first?");
-    expect(parseAskCall("cast read jx77tbn 1:40")).toBeNull();
+    expect(parseAskCall("swarm read jx77tbn 1:40")).toBeNull();
   });
 });
 

@@ -254,7 +254,9 @@ describe("enrollment tokens", () => {
     expect(mobileconfig).toContain(`<string>${token}</string>`);
     expect(mobileconfig).toContain("<key>CloudHostsDisabled</key>");
     expect(mobileconfig).toContain("<string>$EMAIL</string>");
-    expect(mobileconfig).toContain("<string>sh.codecast.desktop</string>");
+    expect(mobileconfig).toContain(
+      "<string>ai.littlebird.swarm.desktop</string>",
+    );
     expect(mobileconfig).toContain(
       `<string>${profileIdentifier(String(team))}</string>`,
     );

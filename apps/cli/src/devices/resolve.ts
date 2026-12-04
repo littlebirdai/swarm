@@ -1,6 +1,6 @@
 /**
  * Naming a machine on the command line: a device id prefix, or a substring of
- * its label or hostname. Shared by `cast devices` and `cast migrate`, so every
+ * its label or hostname. Shared by `swarm devices` and `swarm migrate`, so every
  * verb that takes a machine reads a name the same way.
  */
 import { deviceDisplayName } from "@swarm/machines/deviceName";

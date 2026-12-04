@@ -64,7 +64,7 @@ test("a stale SettingsModal chunk never reaches the lazy loader as undefined", a
   const staleChunk = () =>
     Promise.reject(
       new TypeError(
-        "Failed to fetch dynamically imported module: https://codecast.sh/assets/SettingsModal-abc123.js",
+        "Failed to fetch dynamically imported module: https://swarm.littlebird.ai/assets/SettingsModal-abc123.js",
       ),
     );
   // DashboardLayout's SettingsModal loader: lazyNamed(() => import(...), "SettingsModal").
@@ -107,7 +107,7 @@ test("a stale SettingsModal chunk never reaches the lazy loader as undefined", a
 const staleChunk = () =>
   Promise.reject(
     new TypeError(
-      "Failed to fetch dynamically imported module: https://codecast.sh/assets/X-abc123.js",
+      "Failed to fetch dynamically imported module: https://swarm.littlebird.ai/assets/X-abc123.js",
     ),
   );
 

@@ -1,9 +1,9 @@
 /**
- * The half of `cast computer` that only a granted Mac can prove (A7, ct-49523).
+ * The half of `swarm computer` that only a granted Mac can prove (A7, ct-49523).
  *
  * Everything here needs Accessibility, and Screen Recording for the capture, on
  * the helper bundle at its FIXED path — the grant is keyed to that path, so this
- * suite deliberately does not isolate `CODECAST_DIR` the way the other e2e
+ * suite deliberately does not isolate `SWARM_DIR` the way the other e2e
  * suites do. A copy of the bundle somewhere else is a different app to TCC.
  *
  * It self-skips, in three steps, and says which one stopped it:
@@ -12,7 +12,7 @@
  * To make it run:
  *   bun scripts/computer-verify.ts build --out /tmp/helper.tar
  *   bun scripts/computer-verify.ts install /tmp/helper.tar
- *   # grant Accessibility and Screen Recording to `codecast computer`
+ *   # grant Accessibility and Screen Recording to `swarm computer`
  *   bun test src/computer/granted.e2e.test.ts
  *
  * The target is TextEdit, opened with `open -g` so it never takes the front.
@@ -80,7 +80,7 @@ const reason = await (async (): Promise<string | null> => {
   const status = await probeHelperPermissions();
   screenshotsGranted = status.screenshots === "granted";
   if (status.accessibility !== "granted")
-    return "Accessibility is not granted to `codecast computer`";
+    return "Accessibility is not granted to `swarm computer`";
   return null;
 })();
 
@@ -194,13 +194,13 @@ async function untilWindows(
 
 beforeAll(async () => {
   if (reason) {
-    console.log(`cast computer granted e2e skipped: ${reason}`);
+    console.log(`swarm computer granted e2e skipped: ${reason}`);
     return;
   }
   releaseRunLock = await acquireFileLock(RUN_LOCK, {
     waitMs: 240_000,
     staleMs: 300_000,
-    describe: "the cast computer granted e2e",
+    describe: "the swarm computer granted e2e",
     onWait: (holder) =>
       console.log(
         `granted e2e: another run holds the Mac (pid ${holder}) — queueing behind it`,
@@ -365,7 +365,7 @@ describe("the act half", () => {
     async () => {
       const before = await snapshot();
       const target = requireElement(before, /text/i, "text element");
-      const value = `cast computer set-value ${Date.now()}`;
+      const value = `swarm computer set-value ${Date.now()}`;
 
       const result: ComputerActionResult = await client.action("setValue", {
         app: TEXTEDIT,

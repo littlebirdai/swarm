@@ -15,6 +15,6 @@ export function codexQueuedPane(
     "",
     `› ${composer}`,
     "",
-    "  gpt-6-astra xhigh · /tmp/codecast-test-scratch",
+    "  gpt-6-astra xhigh · /tmp/swarm-test-scratch",
   ].join("\n");
 }

@@ -1,10 +1,10 @@
 // Who an MCP call reads as, and the OAuth that connects an agent
 // (docs/architecture/agent-mcp.md). Two bearers reach /mcp:
 //   - a grant's access token (cmcp_…), minted here by the OAuth code exchange;
-//   - an existing `cast` token, for headless agents that already hold one,
+//   - an existing `swarm` token, for headless agents that already hold one,
 //     whose reads are recorded so a leaked token reading here is visible.
 // A grant lives in mcp_grants, never in api_tokens, so it cannot reach any
-// `cast` mutation that accepts a CLI token.
+// `swarm` mutation that accepts a CLI token.
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internalMutation, internalQuery, query } from "./functions";
@@ -15,7 +15,7 @@ import { bumpWindow } from "./ipRateLimit";
 import { newSlug } from "./lib/slug";
 
 /** Whether this deployment lets agents connect over OAuth (registration,
- *  consent, tokens). Off, /mcp takes a cast token alone. One home for the
+ *  consent, tokens). Off, /mcp takes a swarm token alone. One home for the
  *  switch: the HTTP routes, the consent calls and Settings all read it. */
 export const oauthEnabled = () => process.env.MCP_OAUTH_ENABLED === "1";
 
@@ -34,13 +34,13 @@ export const REFRESH_IDLE_MS = 90 * 24 * 60 * 60 * 1000;
 export const CODE_TTL_MS = 60 * 1000;
 const UNAPPROVED_CLIENT_TTL_MS = 24 * 60 * 60 * 1000;
 const READ_NOTE_THROTTLE_MS = 60 * 1000;
-/** Registrations per caller address an hour. Through codecast.sh the address is its server's, so this is that path's whole budget. */
+/** Registrations per caller address an hour. Through swarm.littlebird.ai the address is its server's, so this is that path's whole budget. */
 export const REGISTER_PER_HOUR = 120;
 /** Registrations from everyone an hour: the backstop when a caller address is forged (someone reaching the web server past Cloudflare). Far above real use. */
 export const REGISTER_GLOBAL_PER_HOUR = 2000;
 /** Codes one person may mint an hour (each Allow is one). */
 export const APPROVE_PER_HOUR = 30;
-/** Calls one connection (grant or cast token) may make to /mcp a minute. */
+/** Calls one connection (grant or swarm token) may make to /mcp a minute. */
 export const MCP_CALLS_PER_MINUTE = 240;
 
 export const newGrantSecret = (prefix: string) => prefix + newSlug(43);
@@ -401,7 +401,7 @@ export const refreshGrant = internalMutation({
 
 // ── Connected agents (Settings) ──
 
-/** One connected agent as Settings lists it: an OAuth grant, or a `cast` token that has read through /mcp. */
+/** One connected agent as Settings lists it: an OAuth grant, or a `swarm` token that has read through /mcp. */
 export type McpConnection =
   | {
       kind: "grant";
@@ -465,7 +465,7 @@ export const listConnections = query({
 
 /**
  * Disconnect, from Settings (dispatch disconnectAgent). A grant is deleted and
- * its next call is a 401. A `cast` token seen reading through /mcp is revoked
+ * its next call is a 401. A `swarm` token seen reading through /mcp is revoked
  * outright, which also signs out the machine holding it: the review says so.
  */
 export async function disconnectCore(

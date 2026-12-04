@@ -39,8 +39,7 @@ const { SessionCard } = await import("../inbox/SessionCard");
 // rendering fires no effects and opens no sockets.
 const client = offlineConvexClient("https://example.convex.cloud");
 
-const worktreePath =
-  "/home/ubuntu/work/codecast/.codecast/worktrees/cloud-d03aaa";
+const worktreePath = "/home/ubuntu/work/codecast/.swarm/worktrees/cloud-d03aaa";
 const base: InboxSession = {
   _id: "c1",
   session_id: "s1",

@@ -509,7 +509,7 @@ describe("a short id shared by several sessions", () => {
     ]);
   });
 
-  test("cast send --status reads the same session a send reaches", async () => {
+  test("swarm send --status reads the same session a send reaches", async () => {
     const { ctx } = await twins();
     await performSessionSend(ctx as any, "uAlice" as any, {
       client_id: crypto.randomUUID(),
@@ -875,7 +875,7 @@ describe("idle and killed targets", () => {
         wake: false,
       }),
     ).rejects.toThrow(
-      /Not sent\. jxbob01 was killed.*480k tokens.*--wake.*cast read jxbob01/,
+      /Not sent\. jxbob01 was killed.*480k tokens.*--wake.*swarm read jxbob01/,
     );
     expect(tables.pending_messages).toHaveLength(0);
   });

@@ -31,7 +31,7 @@ export async function withWorktreeAdd<T>(
     { encoding: "utf-8" },
   ).trim();
   const release = await acquireFileLock(
-    path.join(common, "codecast-worktree-add.lock"),
+    path.join(common, "swarm-worktree-add.lock"),
     { waitMs: 10 * 60_000, staleMs: 30 * 60_000, describe: "git worktree add" },
   );
   try {

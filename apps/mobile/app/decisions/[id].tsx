@@ -49,7 +49,7 @@ import { useDecisionAnswer } from "@/components/decisions/DecisionCard";
 import { pageShareUrl } from "@swarm/entities";
 import { teamMembersOf } from "@swarm/team/active-team";
 
-// One `cast decide` at a time. The queue (useDecisionQueue) is the same model
+// One `swarm decide` at a time. The queue (useDecisionQueue) is the same model
 // web's stepper walks; this screen shows the decision named in the route and,
 // once it is answered, skipped or dismissed, replaces itself with the next one
 // in queue order. Answering is the store's answerDecision: the row flips

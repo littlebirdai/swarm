@@ -36,7 +36,7 @@ export interface TurnMessage {
   timestamp?: number | string;
 }
 
-/** A snapshot with the turn it closes: the person's ask that started the turn, and its line in `cast read` numbering. */
+/** A snapshot with the turn it closes: the person's ask that started the turn, and its line in `swarm read` numbering. */
 export interface LabeledTurn {
   index: number;
   row: TurnSnapshotRow;
@@ -67,7 +67,7 @@ function clipAsk(content: string | undefined): string | undefined {
 }
 
 /**
- * Name each snapshot by the turn it closes. Messages are in `cast read` order
+ * Name each snapshot by the turn it closes. Messages are in `swarm read` order
  * (line N is messages[N-1]). A snapshot closes the turn whose human message is
  * the last one at or before the snapshot's moment that is not itself already
  * closed by an earlier snapshot; a sweep that found nothing new carries no
@@ -104,7 +104,7 @@ export function labelTurns(
 }
 
 /**
- * The snapshot that stood at message `line` (1-based, `cast read` numbering):
+ * The snapshot that stood at message `line` (1-based, `swarm read` numbering):
  * the newest whose moment is at or before that message's time. Null when no
  * snapshot is that old; the caller then starts from the base commit.
  */

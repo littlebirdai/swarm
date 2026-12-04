@@ -199,7 +199,7 @@ function WakeLine({ w }: { w: HostWake }) {
 
 /**
  * Under a message waiting on a host that is asleep or waking. Replaces the
- * "daemon offline, run cast restart" note there: nothing on this machine is
+ * "daemon offline, run swarm restart" note there: nothing on this machine is
  * broken, it is booting, and a restart command cannot reach it.
  */
 export function HostWakeNote({

@@ -148,7 +148,7 @@ export function startLocalMods(deps: ExtHostRuntimeDeps): {
         await post("/cli/objects/update", update.body);
         return null;
       }
-      case "cast": {
+      case "swarm": {
         need("host.exec:cast");
         const argv = Array.isArray(args.argv) ? args.argv.map(String) : [];
         return runCommand([...castArgv, ...argv], args, signal);
@@ -269,7 +269,7 @@ export function startLocalMods(deps: ExtHostRuntimeDeps): {
         report(
           name,
           "failed",
-          `the extension grant is ${state}: cast mod grant ${name} allows it to run`,
+          `the extension grant is ${state}: swarm mod grant ${name} allows it to run`,
         );
       for (const [name, { mod, key, grant }] of want)
         if (!running.has(name)) void startOne(mod, key, grant);

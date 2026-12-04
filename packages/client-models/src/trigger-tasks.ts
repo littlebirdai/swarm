@@ -96,7 +96,7 @@ export type TaskRow = {
   hosted_home?: boolean;
   retry_count?: number;
   max_runtime_ms?: number;
-  // `cast trigger add --precheck`: the shell gate run before each scheduled or
+  // `swarm trigger add --precheck`: the shell gate run before each scheduled or
   // recurring firing, and the newest firing it refused.
   precheck?: string;
   last_precheck_skip_at?: number;

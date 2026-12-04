@@ -126,7 +126,7 @@ describe("teamVisibleMedia", () => {
           {
             id: "tu1",
             name: "Bash",
-            input: "cast browser shot https://example.app/pricing",
+            input: "swarm browser shot https://example.app/pricing",
           },
         ],
       });
@@ -175,7 +175,7 @@ describe("teamVisibleMedia", () => {
     expect(byUrl["https://convex.example/shot.png"]).toMatchObject({
       origin: "captured during the work",
       context:
-        "The pricing card now shows its own title. (taken with: cast browser shot https://example.app/pricing)",
+        "The pricing card now shows its own title. (taken with: swarm browser shot https://example.app/pricing)",
     });
     expect(byUrl["https://convex.example/bug.png"]).toMatchObject({
       origin: "pasted by a person",
@@ -397,14 +397,14 @@ describe("media windows", () => {
         conversation_id: conv,
         message_uuid: "design",
         role: "assistant",
-        content: "The design: https://codecast.sh/a/header-design",
+        content: "The design: https://swarm.littlebird.ai/a/header-design",
         timestamp: T - 5 * 3_600_000,
       } as any);
       await ctx.db.insert("messages", {
         conversation_id: conv,
         message_uuid: "film",
         role: "assistant",
-        content: "The film: https://codecast.sh/a/teaser-film",
+        content: "The film: https://swarm.littlebird.ai/a/teaser-film",
         timestamp: T + 1000 + 4 * 3_600_000,
       } as any);
       return conv;
@@ -419,7 +419,7 @@ describe("media windows", () => {
       ),
     );
     expect(media[String(conv)].artifacts.map((a: any) => a.url)).toEqual([
-      "https://codecast.sh/a/header-design",
+      "https://swarm.littlebird.ai/a/header-design",
     ]);
   });
 });
@@ -444,21 +444,21 @@ describe("sessionArtifacts", () => {
         conversation_id: conv,
         message_uuid: "a",
         role: "assistant",
-        content: `Here it is:\n\n${canvas}\n\nThe eval report https://codecast.sh/a/refund-evals`,
+        content: `Here it is:\n\n${canvas}\n\nThe eval report https://swarm.littlebird.ai/a/refund-evals`,
         timestamp: T + 10,
       } as any);
       await ctx.db.insert("messages", {
         conversation_id: conv,
         message_uuid: "b",
         role: "assistant",
-        content: "Again: https://codecast.sh/a/refund-evals",
+        content: "Again: https://swarm.littlebird.ai/a/refund-evals",
         timestamp: T + 20,
       } as any);
       await ctx.db.insert("messages", {
         conversation_id: conv,
         message_uuid: "c",
         role: "user",
-        content: "https://codecast.sh/a/from-the-human",
+        content: "https://swarm.littlebird.ai/a/from-the-human",
         timestamp: T + 30,
       } as any);
       return sessionArtifacts(ctx, conv, { since: T, until: T + 1000, max: 5 });
@@ -467,6 +467,8 @@ describe("sessionArtifacts", () => {
       ["page", "Again:"],
       ["canvas", "Refund flow, before and after"],
     ]);
-    expect(out[0]).toMatchObject({ url: "https://codecast.sh/a/refund-evals" });
+    expect(out[0]).toMatchObject({
+      url: "https://swarm.littlebird.ai/a/refund-evals",
+    });
   });
 });

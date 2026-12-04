@@ -78,7 +78,7 @@ export async function loadArmedTriggerHomes(
   return homes;
 }
 
-// The last user turn was delivered by machinery — another session's cast send,
+// The last user turn was delivered by machinery — another session's swarm send,
 // a trigger injection, a task notification, an agent-team teammate — rather
 // than typed by the human. The SHARED isMachineDeliveredMessage, applied to
 // the row's last_message_preview (its checks key off opening tags, so a

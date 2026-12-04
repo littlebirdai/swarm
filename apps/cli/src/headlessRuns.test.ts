@@ -12,17 +12,17 @@ describe("inheritedConversationOfHeadless", () => {
   test("reads the conversation a codex exec run inherited", () => {
     expect(
       inheritedConversationOfHeadless(
-        "codex exec -m gpt -C /repo review this HOME=/Users/a CODECAST_CONVERSATION_ID=jx7abc123 PATH=/bin",
+        "codex exec -m gpt -C /repo review this HOME=/Users/a SWARM_CONVERSATION_ID=jx7abc123 PATH=/bin",
       ),
     ).toBe("jx7abc123");
     expect(
       inheritedConversationOfHeadless(
-        "node /opt/bin/codex exec review CODECAST_CONVERSATION_ID=jx7abc123",
+        "node /opt/bin/codex exec review SWARM_CONVERSATION_ID=jx7abc123",
       ),
     ).toBe("jx7abc123");
     expect(
       inheritedConversationOfHeadless(
-        "/usr/local/bin/claude -p hello CODECAST_CONVERSATION_ID=jx7abc123",
+        "/usr/local/bin/claude -p hello SWARM_CONVERSATION_ID=jx7abc123",
       ),
     ).toBe("jx7abc123");
   });
@@ -30,7 +30,7 @@ describe("inheritedConversationOfHeadless", () => {
   test("the environment wins over a prompt that quotes the variable", () => {
     expect(
       inheritedConversationOfHeadless(
-        "codex exec explain CODECAST_CONVERSATION_ID=jx7fake to me HOME=/Users/a CODECAST_CONVERSATION_ID=jx7real",
+        "codex exec explain SWARM_CONVERSATION_ID=jx7fake to me HOME=/Users/a SWARM_CONVERSATION_ID=jx7real",
       ),
     ).toBe("jx7real");
   });
@@ -38,12 +38,12 @@ describe("inheritedConversationOfHeadless", () => {
   test("an interactive session carries its own conversation, so it is not read", () => {
     expect(
       inheritedConversationOfHeadless(
-        "codex --model gpt CODECAST_CONVERSATION_ID=jx7own",
+        "codex --model gpt SWARM_CONVERSATION_ID=jx7own",
       ),
     ).toBeNull();
     expect(
       inheritedConversationOfHeadless(
-        "/usr/local/bin/claude --session-id abc CODECAST_CONVERSATION_ID=jx7own",
+        "/usr/local/bin/claude --session-id abc SWARM_CONVERSATION_ID=jx7own",
       ),
     ).toBeNull();
   });
@@ -56,13 +56,13 @@ describe("inheritedConversationOfHeadless", () => {
     ).toBeNull();
     expect(
       inheritedConversationOfHeadless(
-        "codex exec review XCODECAST_CONVERSATION_ID=jx7abc",
+        "codex exec review XSWARM_CONVERSATION_ID=jx7abc",
       ),
     ).toBeNull();
   });
 });
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-headless-"));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-headless-"));
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 test("a headless run is no inbox card, with or without a spawner", () => {

@@ -40,11 +40,11 @@ export type Device = WorkerHealthFields & {
     hooks_enabled?: boolean;
     /** May this machine update codecast without being asked each time? */
     auto_update?: boolean;
-    /** Does the session trailer hook add Codecast-Session to commits here?
+    /** Does the session trailer hook add Swarm-Session to commits here?
      *  Absent from daemons that predate the setting. */
     session_trailer?: boolean;
   };
-  /** The cast version the daemon runs, a newer release it could take, and
+  /** The swarm version the daemon runs, a newer release it could take, and
    *  whether it is below the fleet minimum (Settings > Daemon). */
   cli_version?: string;
   update_available?: string;

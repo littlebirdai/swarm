@@ -32,7 +32,7 @@ describe("evalSignals", () => {
         gatesFailed: ["length", "json"],
         failingFreezes: ["abcdef1234567890"],
       },
-      "https://codecast.sh/a/evals",
+      "https://swarm.littlebird.ai/a/evals",
     );
     expect(out.map((s) => [s.kind, s.fingerprint])).toEqual([
       ["regression", "evals:title:separated-worse"],
@@ -42,7 +42,7 @@ describe("evalSignals", () => {
     ]);
     for (const s of out) {
       expect(s.subject).toBe("title");
-      expect(s.url).toBe("https://codecast.sh/a/evals");
+      expect(s.url).toBe("https://swarm.littlebird.ai/a/evals");
       expect(s.detail).toContain("title  pass 5/5");
     }
     expect(evalSignals({ ...held, regression: true })[0].fingerprint).toBe(
@@ -66,7 +66,7 @@ describe("reportSignals", () => {
     "https://x",
   );
 
-  test("files each through cast signal add with source evals", () => {
+  test("files each through swarm signal add with source evals", () => {
     const calls: string[][] = [];
     const lines = reportSignals(signals, {
       run: (argv) => {

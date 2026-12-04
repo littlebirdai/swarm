@@ -7,10 +7,10 @@ export interface AskResult {
   conversation: { id: string; short_id: string; title: string; lines: number };
   question: string;
   answer: string;
-  /** `cast read` numbers; negative ones count back from the end (-1 is the last). */
+  /** `swarm read` numbers; negative ones count back from the end (-1 is the last). */
   cited_lines: number[];
   /** The message row behind each cited line, so a reader can open it without
-   *  re-deriving `cast read` numbering. */
+   *  re-deriving `swarm read` numbering. */
   citations: Array<{ line: number; message_id: string }>;
   terms: string[];
   scanned_lines: number;
@@ -60,13 +60,14 @@ export interface SideAnswerRow {
  * text that already names a command passes through unchanged.
  */
 export function explainAskFailure(message: string, shortId: string): string {
-  if (/cast (read|sessions|search|teams)/.test(message)) return message;
-  const read = `cast read ${shortId} -n 20 reads its end, cast read ${shortId} --grep "<text>" finds a phrase`;
+  if (/(?:swarm|cast) (read|sessions|search|teams)/.test(message))
+    return message;
+  const read = `swarm read ${shortId} -n 20 reads its end, swarm read ${shortId} --grep "<text>" finds a phrase`;
   if (/no session found|conversation not found/i.test(message)) {
-    return `${message}. Check the id with \`cast sessions ${shortId}\`, or find the session with \`cast search <words>\``;
+    return `${message}. Check the id with \`swarm sessions ${shortId}\`, or find the session with \`swarm search <words>\``;
   }
   if (/do not have access|access denied|forbidden/i.test(message)) {
-    return `${message}: it is private to its owner, or in a team you are not a member of. \`cast teams\` lists yours; the owner can share it`;
+    return `${message}: it is private to its owner, or in a team you are not a member of. \`swarm teams\` lists yours; the owner can share it`;
   }
   if (/asked a lot this hour/i.test(message))
     return `${message}. Meanwhile ${read}`;

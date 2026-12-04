@@ -58,7 +58,7 @@ test("stays open while the pointer moves from the trigger onto the card, closes 
   const root = createRoot(host);
   await act(async () => {
     root.render(
-      <HoverCard card={<button data-test-card>cast status</button>}>
+      <HoverCard card={<button data-test-card>swarm status</button>}>
         <button data-test-trigger>chip</button>
       </HoverCard>,
     );

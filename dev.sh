@@ -7,12 +7,12 @@ INSTANCE="${1:-0}"
 BASE_PORT=3200
 PORT=$((BASE_PORT + INSTANCE))
 SHUTTING_DOWN=false
-PIDFILE="/tmp/codecast-dev-${PORT}.pid"
+PIDFILE="/tmp/swarm-dev-${PORT}.pid"
 
 if [ "$INSTANCE" = "0" ]; then
-    HOSTNAME="local.codecast.sh"
+    HOSTNAME="local.swarm.littlebird.ai"
 else
-    HOSTNAME="local.${INSTANCE}.codecast.sh"
+    HOSTNAME="local.${INSTANCE}.swarm.littlebird.ai"
 fi
 
 CONVEX_PID=""

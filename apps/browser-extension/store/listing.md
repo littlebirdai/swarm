@@ -37,19 +37,19 @@ What it does
 
 Pairing
 
-Run `cast browser extension setup` in a terminal. It opens this extension's
+Run `swarm browser extension setup` in a terminal. It opens this extension's
 options page with a one-time pairing code filled in and asks for one click.
 The code and the key it is exchanged for never cross a network and are proven
 both ways, so a random program on the port cannot drive your browser. Revoke
-everything with `cast browser extension revoke`.
+everything with `swarm browser extension revoke`.
 
-Requires the Codecast CLI (https://codecast.sh).
+Requires the Codecast CLI (https://swarm.littlebird.ai).
 
-**Homepage**: https://codecast.sh
+**Homepage**: https://swarm.littlebird.ai
 
 **Support**: https://github.com/codecast-sh/codecast/issues
 
-**Privacy policy**: https://codecast.sh/privacy (section "Browser extension")
+**Privacy policy**: https://swarm.littlebird.ai/privacy (section "Browser extension")
 
 ## Privacy practices
 
@@ -73,7 +73,7 @@ step with `manifest.json`.
   session on its own service worker, which stops Chrome ending the worker in
   the middle of a command. The frame and pointer drawn on a driven page are
   injected through this session, and that script also sets one
-  `sessionStorage` key (`codecast-agent-tab`) and fires one DOM event
+  `sessionStorage` key (`swarm-agent-tab`) and fires one DOM event
   (`cast:driven`) so codecast's own pages know an agent holds the tab.
 - `tabs`: Create the tabs a session works in, group, move, activate and close
   them, and close agent tabs nobody drove for 30 minutes. The extension

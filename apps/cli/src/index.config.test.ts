@@ -11,9 +11,9 @@ const scratch: string[] = [];
 function scratchHome(): string {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-config-cli-"));
   scratch.push(home);
-  fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".swarm"), { recursive: true });
   fs.writeFileSync(
-    path.join(home, ".codecast", "update-state.json"),
+    path.join(home, ".swarm", "update-state.json"),
     JSON.stringify({ lastCheck: new Date().toISOString() }),
   );
   return home;
@@ -29,8 +29,8 @@ function runCli(
       env: {
         ...personEnv(process.env),
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
-        CODECAST_NO_AUTOSTART: "1",
+        SWARM_DIR: path.join(home, ".swarm"),
+        SWARM_NO_AUTOSTART: "1",
         NO_COLOR: "1",
         ...env,
       },
@@ -54,7 +54,7 @@ function runCli(
 
 function config(home: string): Record<string, unknown> {
   return JSON.parse(
-    fs.readFileSync(path.join(home, ".codecast", "config.json"), "utf-8"),
+    fs.readFileSync(path.join(home, ".swarm", "config.json"), "utf-8"),
   );
 }
 
@@ -84,14 +84,14 @@ function bindingFixture(authToken?: string, bindError?: string) {
     },
   });
   fs.writeFileSync(
-    path.join(home, ".codecast", "config.json"),
+    path.join(home, ".swarm", "config.json"),
     JSON.stringify({ convex_url: server.url.origin, auth_token: authToken }),
   );
   return { home, requests, server };
 }
 
 describe("agent startup binding", () => {
-  test.each([{ CODECAST_TASK_ID: "ct-1" }, { CODECAST_PLAN_ID: "pl-1" }])(
+  test.each([{ SWARM_TASK_ID: "ct-1" }, { SWARM_PLAN_ID: "pl-1" }])(
     "an unauthenticated agent with %j can change local config",
     async (binding) => {
       const f = bindingFixture();
@@ -107,7 +107,7 @@ describe("agent startup binding", () => {
         expect(f.requests).toEqual([]);
         expect(
           fs
-            .readdirSync(path.join(f.home, ".codecast"))
+            .readdirSync(path.join(f.home, ".swarm"))
             .filter((name) => name.startsWith("plan-log-none-")),
         ).toEqual([]);
       } finally {
@@ -123,7 +123,7 @@ describe("agent startup binding", () => {
       const result = await runCli(
         f.home,
         ["config", "cloud_mirror_enabled", "false"],
-        { ...agentEnv, CODECAST_TASK_ID: "ct-1", CODECAST_PLAN_ID: "pl-1" },
+        { ...agentEnv, SWARM_TASK_ID: "ct-1", SWARM_PLAN_ID: "pl-1" },
       );
       expect(result.code).toBe(0);
       expect(
@@ -173,7 +173,7 @@ describe("agent startup binding", () => {
       const result = await runCli(
         f.home,
         ["config", "cloud_mirror_enabled", "false"],
-        { ...agentEnv, CODECAST_TASK_ID: "ct-1" },
+        { ...agentEnv, SWARM_TASK_ID: "ct-1" },
       );
       expect(result.code).toBe(1);
       expect(result.stderr.trim()).toBe(`Error: ${bindError}`);
@@ -201,10 +201,10 @@ describe("agent startup binding", () => {
     try {
       const result = await runCli(f.home, ["task", "ls"], {
         ...agentEnv,
-        CODECAST_TASK_ID: "ct-1",
+        SWARM_TASK_ID: "ct-1",
       });
       expect(result.code).toBe(1);
-      expect(result.stderr.trim()).toBe("Not authenticated. Run: cast auth");
+      expect(result.stderr.trim()).toBe("Not authenticated. Run: swarm auth");
       expect(f.requests).toEqual([]);
     } finally {
       f.server.stop(true);
@@ -212,7 +212,7 @@ describe("agent startup binding", () => {
   });
 });
 
-describe("cast config — the home mirror keys", () => {
+describe("swarm config — the home mirror keys", () => {
   test("an unauthenticated agent can run local config commands", async () => {
     const home = scratchHome();
     const result = await runCli(
@@ -225,7 +225,7 @@ describe("cast config — the home mirror keys", () => {
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
     expect(config(home).cloud_mirror_enabled).toBe(true);
-    expect(fs.readdirSync(path.join(home, ".codecast"))).not.toContain(
+    expect(fs.readdirSync(path.join(home, ".swarm"))).not.toContain(
       "plan-log-none-fixture-agent",
     );
   });

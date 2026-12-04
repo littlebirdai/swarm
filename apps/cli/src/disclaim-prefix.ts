@@ -1,9 +1,9 @@
 import { buildDisclaimShellPrefix } from "./disclaim.js";
 import { resolveCastInvocation } from "./castInvocation.js";
 
-/** Shell prefix routing an agent launch through `cast _disclaimed --` so the
+/** Shell prefix routing an agent launch through `swarm _disclaimed --` so the
  *  agent becomes TCC self-responsible (see disclaim.ts). "" off-macOS or when
- *  CODECAST_NO_DISCLAIM=1. */
+ *  SWARM_NO_DISCLAIM=1. */
 export function disclaimPrefix(): string {
   const { cmd, prefixArgs } = resolveCastInvocation();
   return buildDisclaimShellPrefix([cmd, ...prefixArgs].join(" "));

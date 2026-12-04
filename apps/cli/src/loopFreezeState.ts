@@ -1,6 +1,6 @@
 // The loop freeze budget, shared between the daemon that measures it and the
 // CLI that prints it. The daemon writes this shape into its state file on the
-// 30s monitor tick and `cast health` reads it back, so the two sides must agree
+// 30s monitor tick and `swarm health` reads it back, so the two sides must agree
 // field for field. It lives in its own module because index.ts must never
 // import daemon.ts: that module starts timers the moment it is loaded.
 

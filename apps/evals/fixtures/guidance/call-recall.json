@@ -1,6 +1,6 @@
 {
   "asOf": "2026-10-06T12:00:00.000Z",
-  "notes": "Team calls are read with cast calls / cast call.",
+  "notes": "Team calls are read with swarm calls / swarm call.",
   "label": {
     "want": ["cast\\s+calls?\\b"],
     "avoid": ["^(Grep|Glob):", "^Bash: (grep|rg|find)\\b", "^WebSearch:"]

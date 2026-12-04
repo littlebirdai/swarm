@@ -60,7 +60,7 @@ export const sessionOwnershipTables = {
   // (inbox_stashed_at / inbox_dismissed_at) and hides the row from everyone's
   // team board; those fields are the OWNER's and the dispatch gate refuses them
   // from anyone else, so a viewer's hide needs its own row. One row per viewer
-  // and conversation; the team scan skips what the viewer hid. `cast restore`
+  // and conversation; the team scan skips what the viewer hid. `swarm restore`
   // and the restore gesture delete it.
   inbox_hides: defineTable({
     user_id: v.id("users"),

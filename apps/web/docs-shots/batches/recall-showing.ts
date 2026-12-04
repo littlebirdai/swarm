@@ -218,7 +218,7 @@ export const RECALL_SHOWING: Shot[] = [
     name: "publish/page",
     raw: "apps/web/docs-shots/raw/publish/page.png",
     frame: "window",
-    title: `codecast.sh/a/${REPORT_SLUG}`,
+    title: `swarm.littlebird.ai/a/${REPORT_SLUG}`,
     out: "public/documentation/publish/page.webp",
   },
   {

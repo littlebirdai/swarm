@@ -21,7 +21,7 @@ const RELEASE_PLATFORM_KEYS = [
 /** Asset names derived from the same function the updater resolves downloads
  *  with, so a rename cannot leave this gate checking stale names. */
 export function getRequiredReleaseAssetNames(): string[] {
-  return RELEASE_PLATFORM_KEYS.map((key) => assetName("codecast", key));
+  return RELEASE_PLATFORM_KEYS.map((key) => assetName("swarm", key));
 }
 
 export interface ReleaseAsset {

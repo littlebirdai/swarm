@@ -53,7 +53,7 @@ describe("trialAnswer", () => {
     expect(d.trialCards.c1.answer).toMatchObject({ key: "S", stand_in: false });
   });
 
-  test("a tab a cast browser session drives answers as a stand-in, and tells the server so", () => {
+  test("a tab a swarm browser session drives answers as a stand-in, and tells the server so", () => {
     store.set(AGENT_TAB_KEY, "1");
     const d = draft();
     const out = (createTrialSlice().trialAnswer as any).call(

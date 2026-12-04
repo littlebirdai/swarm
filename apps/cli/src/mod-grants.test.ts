@@ -82,7 +82,7 @@ async function run(...args: string[]): Promise<string[]> {
   const log = console.log;
   console.log = (...parts: unknown[]) => printed.push(parts.join(" "));
   try {
-    await program.parseAsync(["node", "cast", "mod", ...args]);
+    await program.parseAsync(["node", "swarm", "mod", ...args]);
   } finally {
     console.log = log;
   }

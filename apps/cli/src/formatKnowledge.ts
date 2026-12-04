@@ -1,4 +1,4 @@
-// What `cast decisions` and `cast patterns` print.
+// What `swarm decisions` and `swarm patterns` print.
 
 import { truncateId } from "./formatter.js";
 
@@ -55,7 +55,7 @@ export function formatDecisionsResults(result: DecisionsResult): string {
     if (decision.touches?.files.length)
       lines.push(`  Changed here: ${decision.touches.files.join(", ")}`);
 
-    // The conversation's short id is what `cast read` takes; session_id is the
+    // The conversation's short id is what `swarm read` takes; session_id is the
     // agent's own uuid, which no command accepts, so a row without a
     // conversation names no session.
     if (decision.conversation_id) {
@@ -77,11 +77,11 @@ export function formatDecisionsResults(result: DecisionsResult): string {
 }
 
 /**
- * `cast decisions --touching`: the decisions governing a path the change
+ * `swarm decisions --touching`: the decisions governing a path the change
  * edits, in full, then the decisions made in the sessions that wrote the lines
  * it rewrites, one line each. A long session records dozens of decisions and
  * most have nothing to do with a given hunk, so those are leads to open
- * (`cast decisions --search`, `cast read <session> --ask`), not rules.
+ * (`swarm decisions --search`, `swarm read <session> --ask`), not rules.
  */
 export function formatTouchingResults(result: DecisionsResult): string {
   const governing = result.decisions.filter((d) => d.touches?.files.length);

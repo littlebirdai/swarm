@@ -3,7 +3,7 @@ import { makeFakeDb } from "./testDb";
 import { hashToken } from "./apiTokens";
 import { create } from "./decisions";
 
-// `cast decisions add --session`: the session places the decision (its team,
+// `swarm decisions add --session`: the session places the decision (its team,
 // and so its workspace) only when the caller can read that session.
 
 const TEAM_A = "teams_a";

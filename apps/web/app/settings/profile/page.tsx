@@ -489,7 +489,7 @@ const INTERFACE_TOGGLES: Array<{
   {
     prefKey: "auto_open_browser_panes",
     label: "Open agent pane offers",
-    desc: "When an agent offers a page (cast browser pane), open it beside the conversation you are reading instead of waiting for a click",
+    desc: "When an agent offers a page (swarm browser pane), open it beside the conversation you are reading instead of waiting for a click",
   },
   {
     prefKey: "composer_suggestions",

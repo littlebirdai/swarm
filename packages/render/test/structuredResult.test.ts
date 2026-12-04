@@ -55,7 +55,7 @@ describe("structuredResultModel", () => {
       files_changed: [
         "/Users/ashot/src/codecast/apps/web/components/secrets/parts.tsx",
       ],
-      verification: "Ran cast check web.",
+      verification: "Ran swarm check web.",
       summary: "All four fixes are in.",
       open_issues: [],
       tests_passed: 33,

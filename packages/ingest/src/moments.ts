@@ -6,7 +6,7 @@
 // item, the moment's blocks, how a moment renders for a judge, and the header
 // an extractor file carries.
 
-/** A moment kind names its extractor file (.codecast/moments/<kind>.ts), so it is a file-safe slug. */
+/** A moment kind names its extractor file (.swarm/moments/<kind>.ts), so it is a file-safe slug. */
 export const MOMENT_KIND = /^[a-z][a-z0-9_-]{0,63}$/;
 
 /** The door's item (LL7): something worth judging happened. */

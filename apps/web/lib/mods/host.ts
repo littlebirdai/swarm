@@ -941,7 +941,7 @@ class ModHost {
   /**
    * What a mod's `$.data.list(collection, query)` answers, from this window's
    * store: for an author checking the rows a mod sees
-   * (`cast browser eval "__modHost.query('sessions', { where: { inbox: 'needs_input' } })"`).
+   * (`swarm browser eval "__modHost.query('sessions', { where: { inbox: 'needs_input' } })"`).
    */
   query(collection: string, q: Query = {}): any[] {
     if (!(collection in MOD_COLLECTIONS))

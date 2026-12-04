@@ -487,12 +487,12 @@ export const CORPUS: CorpusCase[] = [
     markdown: [
       "# Session notes",
       "",
-      "Figured out in [the debug run](https://codecast.sh/conversation/jx7dnj1),",
-      "under [Fix the sync clog](https://codecast.sh/tasks/ct-40561).",
+      "Figured out in [the debug run](https://swarm.littlebird.ai/conversation/jx7dnj1),",
+      "under [Fix the sync clog](https://swarm.littlebird.ai/tasks/ct-40561).",
       "",
-      "Owner: [@ashot](https://codecast.sh/team/ashot). Plan: [Vault links](/plans/pl-264).",
+      "Owner: [@ashot](https://swarm.littlebird.ai/team/ashot). Plan: [Vault links](/plans/pl-264).",
       "",
-      "Bare form works too: https://codecast.sh/tasks/ct-9",
+      "Bare form works too: https://swarm.littlebird.ai/tasks/ct-9",
     ].join("\n"),
     expect: {
       // No `[[…]]` anywhere: object references never claim the vault's own syntax.
@@ -503,19 +503,22 @@ export const CORPUS: CorpusCase[] = [
         "@ashot",
         "Vault links",
       ],
-      plainTextExcludes: ["](https://codecast.sh", "conversation/jx7dnj1"],
+      plainTextExcludes: [
+        "](https://swarm.littlebird.ai",
+        "conversation/jx7dnj1",
+      ],
     },
   },
   {
     name: "entity refs: beside wiki links, tags and code",
     rule: "object links coexist with vault syntax on one line and stay literal inside code",
     markdown: [
-      "See [[Sleep]] and [ct-40561](https://codecast.sh/tasks/ct-40561) #status/draft",
+      "See [[Sleep]] and [ct-40561](https://swarm.littlebird.ai/tasks/ct-40561) #status/draft",
       "",
-      "An example, not a reference: `https://codecast.sh/tasks/ct-1`",
+      "An example, not a reference: `https://swarm.littlebird.ai/tasks/ct-1`",
       "",
       "```md",
-      "[nope](https://codecast.sh/tasks/ct-2)",
+      "[nope](https://swarm.littlebird.ai/tasks/ct-2)",
       "```",
     ].join("\n"),
     expect: {

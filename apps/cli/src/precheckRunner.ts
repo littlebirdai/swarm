@@ -19,7 +19,7 @@
 //     start with transcript saving off (see agentEnv.ts).
 //   • It sees the same PATH an agent would. Under launchd the daemon's PATH is
 //     the bare system one, so a gate written in a terminal ("bun x.ts",
-//     "rg -q", "cast state show") exits 127 forever and the trigger never
+//     "rg -q", "swarm state show") exits 127 forever and the trigger never
 //     fires — eight of them did on 2026-09-22. agentSpawnPath() is the one
 //     list of where CLIs actually live.
 

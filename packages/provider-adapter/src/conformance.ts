@@ -1,4 +1,4 @@
-export const liveOptInVariable = "CODECAST_RUN_LIVE_TESTS";
+export const liveOptInVariable = "SWARM_RUN_LIVE_TESTS";
 
 export const conformanceScenarios = [
   "start",

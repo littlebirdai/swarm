@@ -22,16 +22,16 @@ const host = {
   region: "us-west-2",
 };
 const keys = [
-  "CAST_CLOUD_WAKE_HOSTS",
-  "CAST_CLOUD_WAKE_AWS_ACCESS_KEY_ID",
-  "CAST_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY",
-  "CAST_CLOUD_WAKE_AWS_SESSION_TOKEN",
+  "SWARM_CLOUD_WAKE_HOSTS",
+  "SWARM_CLOUD_WAKE_AWS_ACCESS_KEY_ID",
+  "SWARM_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY",
+  "SWARM_CLOUD_WAKE_AWS_SESSION_TOKEN",
 ];
 let saved: Array<string | undefined>;
 beforeEach(() => {
   saved = keys.map((key) => process.env[key]);
   keys.forEach((key) => delete process.env[key]);
-  process.env.CAST_CLOUD_WAKE_HOSTS = JSON.stringify([host]);
+  process.env.SWARM_CLOUD_WAKE_HOSTS = JSON.stringify([host]);
 });
 afterEach(() =>
   keys.forEach((key, i) =>
@@ -122,7 +122,7 @@ describe("cloud wake authorization", () => {
     expect(wakeDevicesFor([f.device, local], Date.now())).toEqual([
       { device_id: "legacy-box", label: null },
     ]);
-    delete process.env.CAST_CLOUD_WAKE_HOSTS;
+    delete process.env.SWARM_CLOUD_WAKE_HOSTS;
     expect(wakeDevicesFor([f.device], Date.now())).toEqual([
       { device_id: "box", label: null },
     ]);
@@ -137,7 +137,7 @@ describe("cloud wake authorization", () => {
 
   test("invalid config never permits AWS claim", async () => {
     const f = fixture();
-    process.env.CAST_CLOUD_WAKE_HOSTS = "not-json";
+    process.env.SWARM_CLOUD_WAKE_HOSTS = "not-json";
     expect(await claimCloudWake(f.ctx, f.args)).toEqual({
       claimed: false,
       reason: "NotAllowlisted",
@@ -455,8 +455,9 @@ describe("AWS action integration", () => {
   test("authorized queue calls AWS and awaits remote heartbeat, not just EC2 success", async () => {
     const f = fixture();
     await scheduleCloudWake(f.ctx, f.device, f.args.requestAt);
-    process.env.CAST_CLOUD_WAKE_AWS_ACCESS_KEY_ID = "dedicated-test-key";
-    process.env.CAST_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY = "dedicated-test-secret";
+    process.env.SWARM_CLOUD_WAKE_AWS_ACCESS_KEY_ID = "dedicated-test-key";
+    process.env.SWARM_CLOUD_WAKE_AWS_SECRET_ACCESS_KEY =
+      "dedicated-test-secret";
     const calls: any[] = [];
     const ctx = {
       runMutation: async (fn: any, args: any) =>

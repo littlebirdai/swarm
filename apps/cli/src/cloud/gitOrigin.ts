@@ -2,7 +2,7 @@
  * Reading a git origin: its host, its `owner/repo`, and the spelling the cloud
  * host should use for it.
  *
- * A leaf on purpose. `cast git-credential` runs on every fetch and every push
+ * A leaf on purpose. `swarm git-credential` runs on every fetch and every push
  * the host makes, so it must start without loading the ssh plumbing; hostGit.ts
  * re-exports everything here, so both sides read one set of rules.
  */

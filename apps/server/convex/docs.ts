@@ -475,7 +475,7 @@ export const create = mutation({
     project_id: v.optional(v.string()),
     conversation_id: v.optional(v.string()),
     labels: v.optional(v.array(v.string())),
-    // Pinned from birth: a project's memory is its pinned docs (`cast project remember`).
+    // Pinned from birth: a project's memory is its pinned docs (`swarm project remember`).
     pinned: v.optional(v.boolean()),
     // The CLI's --personal / --team: an explicit choice wins over the session's team and the directory mapping.
     workspace: v.optional(v.union(v.literal("personal"), v.literal("team"))),
@@ -754,7 +754,7 @@ export const list = query({
     // Newest first, streamed, and stopped at the limit. A user's docs carry
     // bodies, entries and embeddings, and collecting the whole set to sort it
     // in memory blew the query's budget at ~5k docs (2026-09-12: "ran out of
-    // memory (maximum memory usage: 64 MB)" on `cast doc ls`). Filters that
+    // memory (maximum memory usage: 64 MB)" on `swarm doc ls`). Filters that
     // are not index keys (doc_type, pinned, archived) apply to the stream.
     // The by_project_id index is global: a client-supplied project_id could
     // surface another user's/team's docs, so that branch routes each row
@@ -1062,7 +1062,7 @@ export const search = query({
     if (!auth) throw new Error("Unauthorized");
 
     // Search the whole title index, then apply the owner-or-team gate — the
-    // user_id filter field would hide teammates' team docs that `cast doc show`
+    // user_id filter field would hide teammates' team docs that `swarm doc show`
     // (and the web) will happily open. Overfetch so the gate doesn't starve the page.
     const limit = args.limit || 20;
     const results = await ctx.db
@@ -2394,7 +2394,7 @@ export const expandMentions = query({
             results.push({
               type: "task",
               shortId: mention.shortId,
-              markdown: `\n\n---\n${taskBlock}\n\n> \`cast task context ${task.short_id}\` for full context including all sessions and docs\n---\n`,
+              markdown: `\n\n---\n${taskBlock}\n\n> \`swarm task context ${task.short_id}\` for full context including all sessions and docs\n---\n`,
             });
           }
         } else if (mention.type === "plan" && mention.shortId) {
@@ -2523,7 +2523,7 @@ export const expandMentions = query({
             results.push({
               type: "plan",
               shortId: mention.shortId,
-              markdown: `\n\n---\n${planBlock}\n\n> \`cast plan show ${(plan as any).short_id}\` for full plan with all task details\n---\n`,
+              markdown: `\n\n---\n${planBlock}\n\n> \`swarm plan show ${(plan as any).short_id}\` for full plan with all task details\n---\n`,
             });
           }
         } else if (mention.type === "session" && mention.shortId) {
@@ -2535,7 +2535,7 @@ export const expandMentions = query({
             .first();
           if (sess && (await canAccessConversation(ctx, userId, sess))) {
             // A short card, not a transcript: the agent opens the session with
-            // `cast read` when it needs more than who this is and where it stands.
+            // `swarm read` when it needs more than who this is and where it stands.
             let md = `\n\n---\n### Session: ${inlineForeignText(sess.title || "Untitled")}\n`;
             md += `\`${(sess as any).short_id}\` | ${(sess as any).message_count || 0} messages | ${sess.status || "active"}`;
             if ((sess as any).project_path)
@@ -2558,7 +2558,7 @@ export const expandMentions = query({
                 md += `Active plan: **${inlineForeignText((p as any).title)}** \`${(p as any).short_id}\`\n\n`;
               }
             }
-            md += `> \`cast read ${(sess as any).short_id}\` for full conversation transcript\n---\n`;
+            md += `> \`swarm read ${(sess as any).short_id}\` for full conversation transcript\n---\n`;
             results.push({
               type: "session",
               shortId: mention.shortId,
@@ -2589,7 +2589,7 @@ export const expandMentions = query({
             if (trig.last_run_summary) {
               md += `#### Last run${trig.last_run_failed ? " (FAILED)" : ""}\n\n${trig.last_run_summary.slice(0, 1000)}\n\n`;
             }
-            md += `> \`cast trigger log ${trig.short_id}\` for the last run's conversation\n---\n`;
+            md += `> \`swarm trigger log ${trig.short_id}\` for the last run's conversation\n---\n`;
             results.push({
               type: "trigger",
               shortId: mention.shortId,
@@ -2630,7 +2630,7 @@ export const expandMentions = query({
           }
         } else if (mention.type === "label" && mention.id) {
           // A label (inbox bucket) mention expands to the sessions the user
-          // filed under it, so the agent can pull any of them with cast read.
+          // filed under it, so the agent can pull any of them with swarm read.
           const bucket = await ctx.db.get(mention.id as Id<"inbox_buckets">);
           if (bucket && String((bucket as any).user_id) === String(userId)) {
             const assignments = await ctx.db
@@ -2664,7 +2664,7 @@ export const expandMentions = query({
               if (s.idle_summary) md += ` — ${s.idle_summary.slice(0, 150)}`;
               md += `\n`;
             }
-            md += `\n> \`cast sessions --label "${(bucket as any).name}" -a\` for live state · \`cast read <id>\` for a transcript\n---\n`;
+            md += `\n> \`swarm sessions --label "${(bucket as any).name}" -a\` for live state · \`swarm read <id>\` for a transcript\n---\n`;
             results.push({ type: "label", id: mention.id, markdown: md });
           }
         } else if (mention.type === "person") {
@@ -3034,7 +3034,7 @@ export const remove = mutation({
     if (doc.user_id !== auth.userId) {
       throw new Error(
         isArtifactDocType(doc.doc_type)
-          ? `Only this ${doc.doc_type}'s owner can delete it for good; \`cast ${ARTIFACT_SPECS[doc.doc_type].cli} archive ${doc._id}\` takes it out of everyone's list (undo with unarchive)`
+          ? `Only this ${doc.doc_type}'s owner can delete it for good; \`swarm ${ARTIFACT_SPECS[doc.doc_type].cli} archive ${doc._id}\` takes it out of everyone's list (undo with unarchive)`
           : "Only the document's owner can delete it",
       );
     }

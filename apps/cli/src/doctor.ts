@@ -4,7 +4,7 @@ import {
   workerHealthFields,
   type WorkerHealth,
 } from "@swarm/machines/worker-health";
-// `cast doctor` — the product's built-in health check and end-to-end sync
+// `swarm doctor` — the product's built-in health check and end-to-end sync
 // self-test. This replaces the manual morning ritual (spawn a real Claude in
 // tmux, open Chrome, screenshot the web UI) with a single command that proves
 // the same things using the daemon's REAL production paths:
@@ -346,7 +346,7 @@ export async function checkDoctorTmuxServers(
     return {
       ok: false,
       warn: true,
-      detail: `${summary} — run \`cast doctor --no-e2e --reap-tmux\` to kill them`,
+      detail: `${summary} — run \`swarm doctor --no-e2e --reap-tmux\` to kill them`,
     };
   }
   let killed = 0;
@@ -469,7 +469,7 @@ export function loopHangCheck(
 }
 
 // Why the daemon is not running. A daemon that declared its own exit terminal
-// is down on purpose and no watchdog will revive it, so "run `cast start`" on
+// is down on purpose and no watchdog will revive it, so "run `swarm start`" on
 // its own would send the reader into the same exit (supervision.ts
 // EXIT_DO_NOT_RESTART).
 export function daemonDownDetail(
@@ -478,9 +478,9 @@ export function daemonDownDetail(
 ): string {
   const blocked = noRestartReason(configDir);
   if (blocked) {
-    return `not running and supervision is disarmed — ${blocked}; fix that, then run \`cast start\``;
+    return `not running and supervision is disarmed — ${blocked}; fix that, then run \`swarm start\``;
   }
-  return `not running${launchd?.configured ? ` (launchd state: ${launchd.state ?? "unknown"})` : ""} — run \`cast start\``;
+  return `not running${launchd?.configured ? ` (launchd state: ${launchd.state ?? "unknown"})` : ""} — run \`swarm start\``;
 }
 
 export async function runDoctor(
@@ -533,7 +533,7 @@ export async function runDoctor(
             ok: false,
             detail: state.removedBy
               ? removedDeviceMessage(state.removedBy)
-              : "expired — run `cast auth`",
+              : "expired — run `swarm auth`",
           }
         : { ok: true, detail: "authenticated" },
   });
@@ -570,7 +570,7 @@ export async function runDoctor(
       const stale = tick > 0 && Date.now() - tick > HEARTBEAT_FRESH_MS;
       return {
         ok: !stale,
-        detail: `running (pid ${pid}${launchd?.pid === pid ? ", launchd-managed" : ""}), heartbeat ${formatAgo(tick)}${stale ? " — event loop looks wedged, run `cast restart`" : ""}`,
+        detail: `running (pid ${pid}${launchd?.pid === pid ? ", launchd-managed" : ""}), heartbeat ${formatAgo(tick)}${stale ? " — event loop looks wedged, run `swarm restart`" : ""}`,
       };
     },
   });
@@ -611,7 +611,7 @@ export async function runDoctor(
         ok: connected,
         detail: connected
           ? `connected (last sync ${formatAgo(state?.lastSyncTime)})`
-          : `disconnected${pid ? " — check network / `cast restart`" : ""}`,
+          : `disconnected${pid ? " — check network / `swarm restart`" : ""}`,
       };
     },
   });
@@ -635,7 +635,7 @@ export async function runDoctor(
         ok: !backlogBad,
         warn: true,
         detail: backlogBad
-          ? `${stuck.length} stuck session(s), ${retryDepth} retry item(s) — see \`cast health\``
+          ? `${stuck.length} stuck session(s), ${retryDepth} retry item(s) — see \`swarm health\``
           : retryDepth > 0
             ? `${retryDepth} retry item(s) draining`
             : "clear",
@@ -675,9 +675,9 @@ export async function runDoctor(
   }
 
   // ── the guidance an agent actually reads ──
-  // Every install stamps the cast version above the section's end marker, so a
+  // Every install stamps the swarm version above the section's end marker, so a
   // CLAUDE.md says which binary wrote it. A section whose text no longer
-  // matches what this cast renders is guidance for another release — the agent
+  // matches what this swarm renders is guidance for another release — the agent
   // reads flags from one version and runs another.
   passive.push({
     name: "guidance",
@@ -709,7 +709,7 @@ export async function runDoctor(
       if (stale.length === 0 && missing.length === 0) {
         return {
           ok: true,
-          detail: `${rows.length} section(s) in ${files.length} file(s) match cast v${deps.version} (${guidanceMode()})`,
+          detail: `${rows.length} section(s) in ${files.length} file(s) match swarm v${deps.version} (${guidanceMode()})`,
         };
       }
       // Which release wrote the drifted copy is the part the stamp adds; a
@@ -726,7 +726,7 @@ export async function runDoctor(
       return {
         ok: false,
         warn: true,
-        detail: `${parts.join("; ")} — run \`cast install --all\``,
+        detail: `${parts.join("; ")} — run \`swarm install --all\``,
       };
     },
   });
@@ -770,8 +770,8 @@ export async function runDoctor(
     run: () => {
       const on = deps.config?.hooks_enabled !== false;
       const hooks = on
-        ? "hooks on (cast install hooks --disable removes them)"
-        : "hooks off (cast install hooks restores them)";
+        ? "hooks on (swarm install hooks --disable removes them)"
+        : "hooks off (swarm install hooks restores them)";
       const changes = readHarnessChanges(500);
       if (changes.length === 0)
         return { ok: true, detail: `${hooks}; no changes recorded` };
@@ -810,7 +810,7 @@ export async function runDoctor(
           return {
             ok: true,
             skip: true,
-            detail: "disabled (`cast cursor on` to enable)",
+            detail: "disabled (`swarm cursor on` to enable)",
           };
         if (cursorAccess === "granted")
           return { ok: true, detail: "app data access granted" };
@@ -819,7 +819,7 @@ export async function runDoctor(
             ok: false,
             warn: true,
             detail:
-              "macOS denied access to Cursor's data — System Settings → Privacy & Security → allow codecast (or grant Full Disk Access), then `cast cursor on`",
+              "macOS denied access to Cursor's data — System Settings → Privacy & Security → allow codecast (or grant Full Disk Access), then `swarm cursor on`",
           };
         }
         if (fs.existsSync(defaultCursorPath())) {
@@ -827,7 +827,7 @@ export async function runDoctor(
             ok: false,
             warn: true,
             detail:
-              "Cursor detected but not synced — run `cast cursor on` (macOS asks to allow access once)",
+              "Cursor detected but not synced — run `swarm cursor on` (macOS asks to allow access once)",
           };
         }
         return { ok: true, skip: true, detail: "Cursor not installed" };
@@ -845,7 +845,7 @@ export async function runDoctor(
         // Imported here, not at the top: doctor.ts is on `index.ts`'s static
         // graph, so a top-level import would put the computer client, the
         // permission probe and the embedded helper bundle on the startup cost
-        // of `cast --help` and of every unrelated verb.
+        // of `swarm --help` and of every unrelated verb.
         const [
           { helperAvailability, HELPER_BUNDLE_ID },
           { getPermissionStatus },
@@ -861,7 +861,7 @@ export async function runDoctor(
             ok: false,
             warn: true,
             detail:
-              "an interrupted bundle swap is pending repair — run `cast computer capabilities`",
+              "an interrupted bundle swap is pending repair — run `swarm computer capabilities`",
           };
         }
         if (!helper.materialized) {
@@ -869,7 +869,7 @@ export async function runDoctor(
             ok: true,
             skip: true,
             detail:
-              "not set up yet (`cast computer setup` installs it and grants it)",
+              "not set up yet (`swarm computer setup` installs it and grants it)",
           };
         }
         if (!helper.atFixedPath) {
@@ -900,7 +900,7 @@ export async function runDoctor(
             ok: false,
             warn: true,
             detail:
-              "Developer ID signed; could not read its permissions — run `cast computer setup`",
+              "Developer ID signed; could not read its permissions — run `swarm computer setup`",
           };
         if (missing.length) {
           const names = missing
@@ -917,7 +917,7 @@ export async function runDoctor(
           return {
             ok: false,
             warn: true,
-            detail: `${names} not granted; run \`cast computer setup\` to grant`,
+            detail: `${names} not granted; run \`swarm computer setup\` to grant`,
           };
         }
         return {
@@ -1068,7 +1068,7 @@ async function runE2E(
   const sessionId = randomUUID();
   const tokenA = `boot-${randomBytes(4).toString("hex")}`;
   const tokenB = `pong-${randomBytes(4).toString("hex")}`;
-  const tmuxName = `codecast-doctor-${runId}`;
+  const tmuxName = `swarm-doctor-${runId}`;
   const runtime = resolveStubRuntime()!;
 
   const scratchDir = pickDoctorProjectDir(deps.config, runId, opts.projectDir);
@@ -1077,7 +1077,7 @@ async function runE2E(
       name: "end-to-end",
       status: "fail",
       detail:
-        "no syncable scratch dir — sync_mode is 'selected' and no allowed root accepts a test dir (`cast sync-settings`)",
+        "no syncable scratch dir — sync_mode is 'selected' and no allowed root accepts a test dir (`swarm sync-settings`)",
     });
     return;
   }

@@ -25,7 +25,7 @@ function fixture() {
     path.join(os.tmpdir(), "cast-supervision-recovery-"),
   );
   roots.push(home);
-  fs.mkdirSync(path.join(home, ".codecast"));
+  fs.mkdirSync(path.join(home, ".swarm"));
   fs.mkdirSync(path.join(home, "bin"));
   fs.writeFileSync(
     path.join(home, "bin", "launchctl"),
@@ -92,7 +92,7 @@ async function watchdogPass(
   tickAge: number,
   gap: number,
 ) {
-  const dir = path.join(home, ".codecast");
+  const dir = path.join(home, ".swarm");
   fs.writeFileSync(path.join(home, "now"), String(Math.floor(now / 1000)));
   fs.writeFileSync(
     path.join(dir, "daemon.state"),
@@ -211,7 +211,7 @@ test("status does not flag a grok session-end hook tail as a stuck sync named up
       line(lastSec + 61, "hook_execution"),
   );
   fs.writeFileSync(
-    path.join(home, ".codecast", "sync-ledger.json"),
+    path.join(home, ".swarm", "sync-ledger.json"),
     JSON.stringify({
       [file]: {
         lastSyncedAt,
@@ -276,7 +276,7 @@ test("status distinguishes consumed Codex metadata from unread transcript bytes"
     "\n";
   fs.writeFileSync(file, data);
   fs.writeFileSync(
-    path.join(home, ".codecast", "sync-ledger.json"),
+    path.join(home, ".swarm", "sync-ledger.json"),
     JSON.stringify({
       [file]: {
         lastSyncedAt: Date.now() - 7_200_000,
@@ -285,7 +285,7 @@ test("status distinguishes consumed Codex metadata from unread transcript bytes"
       },
     }),
   );
-  const positions = path.join(home, ".codecast", "positions.json");
+  const positions = path.join(home, ".swarm", "positions.json");
   fs.writeFileSync(
     positions,
     JSON.stringify({ [file]: Buffer.byteLength(data) }),
@@ -336,7 +336,7 @@ describe.skipIf(process.platform !== "darwin")(
   "production watchdog process",
   () => {
     async function prepare(home: string, convexUrl: string) {
-      const dir = path.join(home, ".codecast");
+      const dir = path.join(home, ".swarm");
       fs.writeFileSync(
         path.join(dir, "config.json"),
         JSON.stringify({
@@ -354,7 +354,7 @@ describe.skipIf(process.platform !== "darwin")(
       const launchAgents = path.join(home, "Library", "LaunchAgents");
       fs.mkdirSync(launchAgents, { recursive: true });
       fs.writeFileSync(
-        path.join(launchAgents, "sh.codecast.daemon.plist"),
+        path.join(launchAgents, "ai.littlebird.swarm.daemon.plist"),
         "fixture",
       );
     }
@@ -363,7 +363,7 @@ describe.skipIf(process.platform !== "darwin")(
       "the managed daemon refreshes an obsolete watchdog once (first reload fails: %s)",
       async (failFirst) => {
         const home = fixture();
-        const dir = path.join(home, ".codecast");
+        const dir = path.join(home, ".swarm");
         const launchAgents = path.join(home, "Library", "LaunchAgents");
         fs.mkdirSync(launchAgents, { recursive: true });
         const launcher = path.join(dir, "daemon-launcher.sh");
@@ -379,7 +379,7 @@ describe.skipIf(process.platform !== "darwin")(
           buildDaemonLauncherScript({ daemonCommand }),
         );
         fs.writeFileSync(
-          path.join(launchAgents, "sh.codecast.daemon.plist"),
+          path.join(launchAgents, "ai.littlebird.swarm.daemon.plist"),
           buildDaemonPlistXml({ scriptPath: launcher, configDir: dir }),
         );
         const watchdog = path.join(dir, "watchdog.sh");
@@ -389,7 +389,7 @@ describe.skipIf(process.platform !== "darwin")(
           String(Date.now()),
         );
         fs.writeFileSync(
-          path.join(launchAgents, "sh.codecast.watchdog.plist"),
+          path.join(launchAgents, "ai.littlebird.swarm.watchdog.plist"),
           buildWatchdogPlistXml({ scriptPath: watchdog, configDir: dir }),
         );
         if (failFirst) fs.writeFileSync(path.join(home, "fail-kickstart"), "1");
@@ -411,7 +411,7 @@ describe.skipIf(process.platform !== "darwin")(
           .filter((line) => line.startsWith("kickstart"));
         expect(kickstarts).toEqual(
           Array(failFirst ? 2 : 1).fill(
-            `kickstart -k gui/${process.getuid!()}/sh.codecast.watchdog`,
+            `kickstart -k gui/${process.getuid!()}/ai.littlebird.swarm.watchdog`,
           ),
         );
       },
@@ -432,11 +432,11 @@ describe.skipIf(process.platform !== "darwin")(
       try {
         await prepare(home, `http://127.0.0.1:${server.port}`);
         fs.writeFileSync(
-          path.join(home, ".codecast", "daemon.pid"),
+          path.join(home, ".swarm", "daemon.pid"),
           String(incumbent.pid),
         );
         fs.writeFileSync(
-          path.join(home, ".codecast", "daemon.state"),
+          path.join(home, ".swarm", "daemon.state"),
           JSON.stringify({
             runtimeVersion: "0.0.1",
             lastHeartbeatTick: Date.now(),
@@ -468,13 +468,10 @@ describe.skipIf(process.platform !== "darwin")(
       try {
         await prepare(home, `http://127.0.0.1:${server.port}`);
         fs.writeFileSync(
-          path.join(home, ".codecast", "daemon.pid"),
+          path.join(home, ".swarm", "daemon.pid"),
           String(incumbent.pid),
         );
-        fs.writeFileSync(
-          path.join(home, ".codecast", "daemon.version"),
-          "0.0.1",
-        );
+        fs.writeFileSync(path.join(home, ".swarm", "daemon.version"), "0.0.1");
         const result = await run(
           process.execPath,
           [path.join(import.meta.dir, "main.ts"), "config", "web_url"],
@@ -484,7 +481,7 @@ describe.skipIf(process.platform !== "darwin")(
         expect(incumbent.exitCode).toBeNull();
         expect(incumbent.signalCode).toBeNull();
         expect(
-          fs.readFileSync(path.join(home, ".codecast", "daemon.pid"), "utf-8"),
+          fs.readFileSync(path.join(home, ".swarm", "daemon.pid"), "utf-8"),
         ).toBe(String(incumbent.pid));
         expect(
           fs.readFileSync(path.join(home, "calls"), "utf-8"),
@@ -502,7 +499,7 @@ describe.skipIf(process.platform !== "darwin")(
     // which rule fired.
     test("a wedged daemon survives the first pass and is killed on the second, with the rule recorded", async () => {
       const home = fixture();
-      const dir = path.join(home, ".codecast");
+      const dir = path.join(home, ".swarm");
       const logged: string[] = [];
       const server = Bun.serve({
         port: 0,
@@ -622,10 +619,10 @@ describe.skipIf(process.platform !== "darwin")(
         expect(result, result.stderr).toMatchObject({ code: 0 });
         const calls = fs.readFileSync(path.join(home, "calls"), "utf-8");
         expect(calls).toContain(
-          `kickstart gui/${process.getuid!()}/sh.codecast.daemon`,
+          `kickstart gui/${process.getuid!()}/ai.littlebird.swarm.daemon`,
         );
         expect(requests).toEqual(["/cli/heartbeat"]);
-        expect(fs.existsSync(path.join(home, ".codecast", "daemon.pid"))).toBe(
+        expect(fs.existsSync(path.join(home, ".swarm", "daemon.pid"))).toBe(
           false,
         );
       } finally {
@@ -648,7 +645,7 @@ describe.skipIf(process.platform !== "darwin")(
         );
         expect(result, result.stderr).toMatchObject({ code: 0 });
         expect(fs.readFileSync(path.join(home, "calls"), "utf-8")).toContain(
-          `kickstart gui/${process.getuid!()}/sh.codecast.daemon`,
+          `kickstart gui/${process.getuid!()}/ai.littlebird.swarm.daemon`,
         );
       } finally {
         server.stop(true);

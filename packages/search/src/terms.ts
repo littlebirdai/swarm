@@ -1,6 +1,6 @@
 // What a session search query means and how well a piece of text answers it.
 // One home for parsing, matching, scoring and snippets: the server ranks with
-// it (convex/searchCore.ts), `cast search` prints from it, and the web marks
+// it (convex/searchCore.ts), `swarm search` prints from it, and the web marks
 // hits with it, so a word that ranked a session is the word that is drawn.
 //
 // Matching model: a query parses into quoted phrases (exact, always required)

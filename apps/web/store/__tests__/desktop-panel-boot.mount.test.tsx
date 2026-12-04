@@ -86,7 +86,7 @@ test("an agent dock window paints only after its scoped critical cache loads", a
           for (const query of queries)
             backend.set(makeFunctionReference<"query">(query), pending);
           backend.set(makeFunctionReference<"query">("notifications:list"), []);
-          Object.defineProperty(window, "__CODECAST_ELECTRON__", {
+          Object.defineProperty(window, "__SWARM_ELECTRON__", {
             configurable: true,
             value: {
               isAgentDockWindow: true,

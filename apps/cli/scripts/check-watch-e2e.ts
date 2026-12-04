@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `cast check` answers about the files on disk, proven against real tsc
+ * `swarm check` answers about the files on disk, proven against real tsc
  * watchers in throwaway git trees (ct-62781: an Implement round looped on
  * "has no exported member" for exports present on disk).
  *
@@ -19,7 +19,7 @@
  *   reports the held copy gone, and later asks (a `touch` included) still
  *   answer about the old file.
  * - new-file: a file the config's globs take in is written, and the ask
- *   comes at once (`cat > x.ts ... && cast check`). The pass before it does
+ *   comes at once (`cat > x.ts ... && swarm check`). The pass before it does
  *   not list the file, so only the config can say the program changed.
  * - config-edit: the tsconfig turns on a check, and the ask comes at once.
  *
@@ -28,7 +28,7 @@
  * CHECK_MODULE names the check module to run (default ../src/check.ts), so an
  * older check.ts can be run for comparison. TS_DIR names the TypeScript to
  * use (default: the one this repo installs). State lives in a temp
- * CODECAST_DIR; nothing outside the temp trees is touched.
+ * SWARM_DIR; nothing outside the temp trees is touched.
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -49,7 +49,7 @@ if (process.argv[2] === "--watcher") {
 const tsDir =
   process.env.TS_DIR ??
   path.dirname(Bun.resolveSync("typescript/package.json", import.meta.dir));
-process.env.CODECAST_DIR = fs.mkdtempSync(
+process.env.SWARM_DIR = fs.mkdtempSync(
   path.join(os.tmpdir(), "check-e2e-home-"),
 );
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -150,7 +150,7 @@ const heavy = Array.from(
 const results: string[] = [];
 const report = (name: string, said: number, truth: number, extra = "") => {
   results.push(
-    `${name}: cast check said ${said}, a one-off tsc says ${truth}${extra} → ${said === truth ? "ok" : "STALE"}`,
+    `${name}: swarm check said ${said}, a one-off tsc says ${truth}${extra} → ${said === truth ? "ok" : "STALE"}`,
   );
 };
 

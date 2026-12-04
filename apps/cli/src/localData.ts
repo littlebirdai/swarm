@@ -47,7 +47,7 @@ const SYSTEM_PREFIXES = [
 ];
 const HOME_TOOL_DIRS = [
   "Library",
-  ".codecast",
+  ".swarm",
   ".claude",
   ".codex",
   ".bun",

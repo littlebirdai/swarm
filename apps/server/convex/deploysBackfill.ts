@@ -122,7 +122,7 @@ export async function markerOfEvent(
     ...(e.repository ? { repository: e.repository } : {}),
     source:
       e.data?.source_name ??
-      (e.source === "codecast" ? "cast ship mark" : e.source),
+      (e.source === "codecast" ? "swarm ship mark" : e.source),
     ...(e.source_id ? { source_id: e.source_id } : {}),
     event_id: e._id,
     ...(actor

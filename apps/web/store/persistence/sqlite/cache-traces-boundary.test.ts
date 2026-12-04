@@ -115,7 +115,7 @@ test("the active cache switches accounts with another IndexedDB connection open"
     await c1.flushPersistence();
   });
   const holder = await new Promise<IDBDatabase>((resolve) => {
-    const request = origin!.idb.open("codecast-durable-v1");
+    const request = origin!.idb.open("swarm-durable-v1");
     request.onsuccess = () => resolve(request.result);
   });
   holder.onversionchange = () => {};

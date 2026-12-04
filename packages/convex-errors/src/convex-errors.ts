@@ -70,7 +70,7 @@ export function humanizeConvexError(
  * The one line a CLI prints for a server error. Same as humanizeConvexError,
  * after redacting the api_token: an ArgumentValidationError dumps the whole
  * args object, token included (`api_token: "…"` or `"api_token":"…"`), and
- * the line must not carry it into a terminal, a transcript or `cast read`.
+ * the line must not carry it into a terminal, a transcript or `swarm read`.
  */
 export function cliErrorMessage(raw: unknown): string {
   const text = String((raw as any)?.message ?? raw ?? "").replace(

@@ -1,5 +1,5 @@
 /**
- * `cast ws acquire <name> --rewind <session>[@<line>]`: a worktree holding the
+ * `swarm ws acquire <name> --rewind <session>[@<line>]`: a worktree holding the
  * files as they stood at a point in a session's conversation.
  *
  * Every turn end the daemon snapshots the checkout's tree (treeSnapshot.ts)

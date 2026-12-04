@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { CODECAST_STATUS_HOOK } from "./statusHook.js";
+import { SWARM_STATUS_HOOK } from "./statusHook.js";
 
 // Run the installed hook exactly as Claude Code would: pipe a hook-event JSON to
 // it with HOME pointed at a scratch dir (no hook-port file, so it takes the
@@ -23,7 +23,7 @@ type HookRecord = {
 };
 
 function statusFile(sessionId: unknown): string {
-  return path.join(home, ".codecast", "agent-status", `${sessionId}.json`);
+  return path.join(home, ".swarm", "agent-status", `${sessionId}.json`);
 }
 
 function runHookRaw(payload: Record<string, unknown>): void {
@@ -32,7 +32,7 @@ function runHookRaw(payload: Record<string, unknown>): void {
     env: {
       ...process.env,
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     },
   });
 }
@@ -50,16 +50,16 @@ function reported(payload: Record<string, unknown>): boolean {
 }
 
 beforeAll(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-hook-"));
-  hookFile = path.join(home, "codecast-status.sh");
-  fs.writeFileSync(hookFile, CODECAST_STATUS_HOOK, { mode: 0o755 });
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-hook-"));
+  hookFile = path.join(home, "swarm-status.sh");
+  fs.writeFileSync(hookFile, SWARM_STATUS_HOOK, { mode: 0o755 });
 });
 
 afterAll(() => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
-describe("codecast-status hook event mapping", () => {
+describe("swarm-status hook event mapping", () => {
   test("AskUserQuestion blocks the agent -> permission_blocked, not working", () => {
     const out = runHook({
       session_id: "ask-1",
@@ -149,7 +149,7 @@ describe("codecast-status hook event mapping", () => {
         ...process.env,
         PATH: `${bin}:${process.env.PATH}`,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
       },
     });
     const out: HookRecord = JSON.parse(
@@ -270,7 +270,7 @@ describe("codecast-status hook event mapping", () => {
       session_id: "perm-dialog",
       hook_event_name: "PermissionRequest",
       tool_name: "Bash",
-      tool_input: { command: "cast task comment ct-1 hi" },
+      tool_input: { command: "swarm task comment ct-1 hi" },
       permission_mode: "acceptEdits",
     });
     expect(req.status).toBe("permission_blocked");
@@ -321,14 +321,14 @@ describe("codecast-status hook event mapping", () => {
 // A pending AskUserQuestion buffers its tool_input out of the JSONL, so the hook drops
 // the real questions in a per-session sidecar the daemon reads to build a full-fidelity
 // card. These run the actual bash+python and assert the file lands (or doesn't).
-describe("codecast-status hook AskUserQuestion sidecar", () => {
+describe("swarm-status hook AskUserQuestion sidecar", () => {
   function readSidecar(sessionId: string): any {
-    const p = path.join(home, ".codecast", "ask-input", `${sessionId}.json`);
+    const p = path.join(home, ".swarm", "ask-input", `${sessionId}.json`);
     return JSON.parse(fs.readFileSync(p, "utf-8"));
   }
   function sidecarExists(sessionId: string): boolean {
     return fs.existsSync(
-      path.join(home, ".codecast", "ask-input", `${sessionId}.json`),
+      path.join(home, ".swarm", "ask-input", `${sessionId}.json`),
     );
   }
 
@@ -380,9 +380,9 @@ describe("codecast-status hook AskUserQuestion sidecar", () => {
 });
 
 // The sidecar's file name is built out of the session id the hook payload carries,
-// so an id that walks out of ~/.codecast/ask-input drops the questions payload
+// so an id that walks out of ~/.swarm/ask-input drops the questions payload
 // wherever it points (ct-49677). These run the real bash + python3 the hook emits.
-describe("codecast-status hook rejects a traversing session id", () => {
+describe("swarm-status hook rejects a traversing session id", () => {
   let scratch: string;
   let script: string;
 
@@ -402,22 +402,20 @@ describe("codecast-status hook rejects a traversing session id", () => {
       env: {
         ...process.env,
         HOME: scratch,
-        CODECAST_DIR: path.join(scratch, ".codecast"),
+        SWARM_DIR: path.join(scratch, ".swarm"),
       },
     });
     return res.exitCode ?? -1;
   }
 
   beforeAll(() => {
-    scratch = fs.mkdtempSync(
-      path.join(os.tmpdir(), "codecast-hook-traversal-"),
-    );
-    script = path.join(scratch, "codecast-status.sh");
-    fs.writeFileSync(script, CODECAST_STATUS_HOOK, { mode: 0o755 });
-    // An EXISTING directory outside ~/.codecast — os.replace onto a missing
+    scratch = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-hook-traversal-"));
+    script = path.join(scratch, "swarm-status.sh");
+    fs.writeFileSync(script, SWARM_STATUS_HOOK, { mode: 0o755 });
+    // An EXISTING directory outside ~/.swarm — os.replace onto a missing
     // directory would fail on its own, which would hide the hole.
     fs.mkdirSync(path.join(scratch, "target"), { recursive: true });
-    fs.mkdirSync(path.join(scratch, ".codecast", "ask-input"), {
+    fs.mkdirSync(path.join(scratch, ".swarm", "ask-input"), {
       recursive: true,
     });
   });
@@ -430,18 +428,18 @@ describe("codecast-status hook rejects a traversing session id", () => {
     // Claude Code discards a hook that fails, so the exit status must stay 0.
     expect(run("../../target/evil")).toBe(0);
     expect(fs.readdirSync(path.join(scratch, "target"))).toEqual([]);
-    expect(
-      fs.readdirSync(path.join(scratch, ".codecast", "ask-input")),
-    ).toEqual([]);
+    expect(fs.readdirSync(path.join(scratch, ".swarm", "ask-input"))).toEqual(
+      [],
+    );
   });
 
   test("a leading dot, a separator and an over-long id are all refused", () => {
     for (const id of [".hidden", "a/b", "..", "x".repeat(129)]) {
       expect(run(id), id).toBe(0);
     }
-    expect(
-      fs.readdirSync(path.join(scratch, ".codecast", "ask-input")),
-    ).toEqual([]);
+    expect(fs.readdirSync(path.join(scratch, ".swarm", "ask-input"))).toEqual(
+      [],
+    );
   });
 
   test("a uuid-shaped id still gets its sidecar", () => {
@@ -449,7 +447,7 @@ describe("codecast-status hook rejects a traversing session id", () => {
     expect(run(id)).toBe(0);
     const sc = JSON.parse(
       fs.readFileSync(
-        path.join(scratch, ".codecast", "ask-input", `${id}.json`),
+        path.join(scratch, ".swarm", "ask-input", `${id}.json`),
         "utf-8",
       ),
     );
@@ -459,8 +457,8 @@ describe("codecast-status hook rejects a traversing session id", () => {
   // The check has to run before the path is built, not after: a guard placed on
   // the write itself would still leave the mkstemp/os.replace pair reachable.
   test("the id check precedes the sidecar's os.replace in the emitted script", () => {
-    const checkAt = CODECAST_STATUS_HOOK.indexOf('case "$SESSION_ID" in');
-    const replaceAt = CODECAST_STATUS_HOOK.indexOf("os.replace(");
+    const checkAt = SWARM_STATUS_HOOK.indexOf('case "$SESSION_ID" in');
+    const replaceAt = SWARM_STATUS_HOOK.indexOf("os.replace(");
     expect(checkAt).toBeGreaterThan(-1);
     expect(replaceAt).toBeGreaterThan(-1);
     expect(checkAt).toBeLessThan(replaceAt);
@@ -473,12 +471,10 @@ describe("codecast-status hook rejects a traversing session id", () => {
   // graph.
   test("shell and daemon spell the id rule the same way", () => {
     const CLASS = "[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}";
-    expect(CODECAST_STATUS_HOOK).toContain(
+    expect(SWARM_STATUS_HOOK).toContain(
       '""|[!A-Za-z0-9_-]*|*[!A-Za-z0-9._-]*) exit 0 ;;',
     );
-    expect(CODECAST_STATUS_HOOK).toContain(
-      "[ ${#SESSION_ID} -le 128 ] || exit 0",
-    );
+    expect(SWARM_STATUS_HOOK).toContain("[ ${#SESSION_ID} -le 128 ] || exit 0");
     // ct-49531 moves the const from daemon.ts into statusSpool.ts; accept either home.
     const homes = ["daemon.ts", "statusSpool.ts"]
       .map((f) => path.join(import.meta.dir, f))
@@ -511,7 +507,7 @@ describe("UserPromptSubmit stays off python3", () => {
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
+        SWARM_DIR: path.join(home, ".swarm"),
         PATH: `${bin}:${process.env.PATH}`,
       },
     });
@@ -525,7 +521,7 @@ describe("UserPromptSubmit stays off python3", () => {
   });
 });
 
-describe("codecast-status hook reads agent_id from the envelope only", () => {
+describe("swarm-status hook reads agent_id from the envelope only", () => {
   test("a main-thread tool whose input names agent_id still reports working", () => {
     const out = runHook({
       session_id: "main-agent-key",
@@ -546,8 +542,8 @@ describe("a Claude SDK session", () => {
       env: {
         ...process.env,
         HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
-        CODECAST_SDK_SESSION: "1",
+        SWARM_DIR: path.join(home, ".swarm"),
+        SWARM_SDK_SESSION: "1",
       },
     });
     expect(fs.existsSync(statusFile(payload.session_id))).toBe(false);

@@ -363,7 +363,7 @@ export async function launchSession(
       // The OAuth refresh gate: this pane holds the machine's active
       // credential unless it was pinned to a dormant profile's store. The
       // stamp carries the same account name accountSourcePrefix exports as
-      // CODECAST_CC_ACCOUNT, so the gate survives a daemon restart even for
+      // SWARM_CC_ACCOUNT, so the gate survives a daemon restart even for
       // panes started by an older build (ct-49526).
       if (launchedAccount) {
         await setTmuxSessionOption(

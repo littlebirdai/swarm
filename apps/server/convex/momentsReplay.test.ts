@@ -9,7 +9,7 @@ import { JUDGE, T0, TOKEN, setup, stubs } from "./moments.testkit";
 
 const REPLAY_EXTRACTOR = {
   kind: "replay",
-  path: ".codecast/moments/replay.ts",
+  path: ".swarm/moments/replay.ts",
   version: "b".repeat(40),
   quiet_ms: 0,
   timeout_ms: 30_000,

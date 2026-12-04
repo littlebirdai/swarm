@@ -13,7 +13,7 @@ import { verbTypoNextStep } from "./commandSuggestion.js";
 
 /** Where an agent finds a session id: appended to every "no such session" line. */
 export const SESSION_ID_HINT =
-  "Find session ids with `cast sessions` or `cast search <words>`.";
+  "Find session ids with `swarm sessions` or `swarm search <words>`.";
 
 /**
  * Commander parser for a count flag (-n, --limit, -p, --page): a whole number
@@ -80,8 +80,8 @@ export function choiceOption(
 }
 
 /**
- * The error for a verb a positional-dispatch command does not have (`cast
- * stack lss`, `cast teams mapz`). It reads like commander's own refusal for a
+ * The error for a verb a positional-dispatch command does not have (`swarm
+ * stack lss`, `swarm teams mapz`). It reads like commander's own refusal for a
  * group (`error: unknown command 'lss'`, the near match, where the list is),
  * so a typo reads the same whichever way the command parses its verb.
  * `verbs` are matched (aliases included); `shown` is the list printed, when it
@@ -98,7 +98,7 @@ export function unknownVerbError(
   return [
     `error: unknown command '${typed}'`,
     ...(near ? [near] : []),
-    `Commands: ${shown}${opts.bare ? ` (${opts.bare})` : ""}. Run 'cast ${path} --help' for each.`,
+    `Commands: ${shown}${opts.bare ? ` (${opts.bare})` : ""}. Run 'swarm ${path} --help' for each.`,
   ].join("\n");
 }
 
@@ -118,13 +118,13 @@ export function unknownActionError(
 
 /**
  * The one line for an id that names nothing the caller can see, in every
- * area: `No plan pl-9 that you can see. Find it with: cast plan ls --all`.
+ * area: `No plan pl-9 that you can see. Find it with: swarm plan ls --all`.
  * `find` is the read that lists the real ids (a command), or a whole sentence
  * saying where they are (SESSION_ID_HINT). No "Error:" prefix: the line is
  * the error, and every not-found line in the CLI reads the same.
  */
 export function notFoundLine(kind: string, id: string, find: string): string {
-  return `No ${kind} ${id} that you can see. ${find.startsWith("cast ") ? `Find it with: ${find}` : find}`;
+  return `No ${kind} ${id} that you can see. ${find.startsWith("swarm ") ? `Find it with: ${find}` : find}`;
 }
 
 /** notFoundLine on stderr, then exit 1. */
@@ -136,7 +136,7 @@ export function exitNotFound(kind: string, id: string, find: string): never {
 /** A server's "not found" for a session, with where to find ids. Other errors unchanged. */
 export function withSessionIdHint(message: string): string {
   if (/^access denied$/i.test(message.trim())) {
-    return `${message.trim()}: that session is private to its owner, or in a team you are not a member of. \`cast teams\` lists yours; the owner can share it`;
+    return `${message.trim()}: that session is private to its owner, or in a team you are not a member of. \`swarm teams\` lists yours; the owner can share it`;
   }
   return /not found|no (such )?(session|conversation)/i.test(message)
     ? `${message}. ${SESSION_ID_HINT}`
@@ -171,7 +171,7 @@ export function idKindOf(input: string): string | null {
  * The refusal for an id of the wrong shape, checked before any call. When the
  * input is another kind's id it says which (`ct-5 is a task, not a trigger`);
  * otherwise that it is not an id of the wanted kind. `find` is the clause that
- * says where real ids come from ("cast trigger ls lists them").
+ * says where real ids come from ("swarm trigger ls lists them").
  */
 export function wrongKindIdError(
   input: string,

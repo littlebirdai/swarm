@@ -3,7 +3,7 @@
  * in-app routes, and the public URLs that address them. The single source of
  * truth for "how do I name and address this object" — used by the web entity
  * pills (to turn a bare id, an `@[Title id]` mention, or a pasted link into a
- * rich in-app pill), by navigation, and by the `cast link` CLI command.
+ * rich in-app pill), by navigation, and by the `swarm link` CLI command.
  *
  * ADDING A NEW REFERENCEABLE OBJECT TYPE: add it to `EntityType`, give it a
  * `SHORT_ID_PREFIX` entry (or teach `entityTypeFromId` its id shape), add its
@@ -53,13 +53,13 @@ export type EntityType =
   | "flow";
 
 /** The public web origin that serves codecast object pages. */
-export const CODECAST_BASE_URL = "https://codecast.sh";
+export const SWARM_BASE_URL = "https://swarm.littlebird.ai";
 
 /** The public address of a codecast path (an absolute URL passes through),
  *  whichever window or device made it: a desktop pane, localhost, a phone. */
 export function publicUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
-  return `${CODECAST_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  return `${SWARM_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 /**
@@ -353,7 +353,7 @@ export function orgObjectOfRef(
 
 /**
  * Build the public URL that addresses an entity (e.g. task ct-37187 →
- * https://codecast.sh/tasks/ct-37187), or null when the type is unknown. Short
+ * https://swarm.littlebird.ai/tasks/ct-37187), or null when the type is unknown. Short
  * ids (ct-…/pl-…/jx…) and full Convex ids both resolve on the web, so either is
  * a valid input. This is the inverse of `parseEntityUrl` for the non-anchored
  * case — message anchors (#msg-<id>) are session-only and added by the caller.
@@ -361,7 +361,7 @@ export function orgObjectOfRef(
 export function buildEntityUrl(
   type: string,
   id: string,
-  base: string = CODECAST_BASE_URL,
+  base: string = SWARM_BASE_URL,
 ): string | null {
   const route = entityRoute(type, id);
   return route ? `${base.replace(/\/+$/, "")}${route}` : null;
@@ -372,11 +372,11 @@ export function buildEntityUrl(
  * `pl-…` → plan, `tr-…` → trigger). Returns null for everything else (full
  * Convex ids, 7-char `jx…` session ids, docs) — those have no distinguishing
  * prefix, so the caller must supply the type (or default to session, the
- * historical `cast link` behavior).
+ * historical `swarm link` behavior).
  */
 /**
  * A flow of the pool has no short id: it is named by its slug, the name every
- * run, `cast flow show` and the .cast file already use. `flow:<slug>` is its
+ * run, `swarm flow show` and the .cast file already use. `flow:<slug>` is its
  * reference (`flow:change`, `flow:quick-change`), the way `doc:<id>` names a
  * doc. A slug is lowercase letters, digits and inner hyphens (lineSlug.ts).
  */
@@ -424,7 +424,7 @@ export function entityTypeFromId(id: string): EntityType | null {
 // Repository objects: pull requests and commits
 //
 // Neither has a short id of its own. A pull request is named the way GitHub
-// and `cast task show` already print it, `owner/repo#482`, and a commit by its
+// and `swarm task show` already print it, `owner/repo#482`, and a commit by its
 // repository and sha, `owner/repo@1a2b3c4`. Those strings are the reference
 // carried through markdown, the id half of `{ type, id }` from parseEntityUrl,
 // and what entityRoute turns back into a page. The repository part is always
@@ -856,7 +856,7 @@ export function parseGitHubLocationUrl(
 // Calls and the turns inside them
 //
 // A call is quoted by its short id, `cl-42`, and a stretch of what was said
-// by the call plus the transcript seqs `cast call --transcript` prints,
+// by the call plus the transcript seqs `swarm call --transcript` prints,
 // `cl-42:15-25` (one turn: `cl-42:15`). The range form also takes a full call
 // id, which is what a pasted `/calls/<id>?turns=15-25` link becomes.
 //
@@ -953,7 +953,7 @@ export function callRefLabelSuffix(
 // A product recording is quoted by its short id, `rp-12`, and a moment of it
 // the way a call moment is written: `rp-12@1:23`, on the replay's own clock
 // (ms since its first event, the clock the player and the text timeline
-// show). A stretch, `rp-12@1:00-2:30`, is what `cast replay snap --every`
+// show). A stretch, `rp-12@1:00-2:30`, is what `swarm replay snap --every`
 // samples; a reader opens it at its start. The parser and the prose form live
 // with the player contract (packages/replay/src/replayPlayer).
 // ---------------------------------------------------------------------------
@@ -1223,6 +1223,7 @@ export function entityShortLabel(args: {
  * become pills; everything else stays an ordinary external link.
  */
 export function isAppHost(host: string): boolean {
+  if (/(^|\.)swarm\.littlebird\.ai$/i.test(host)) return true;
   if (/(^|\.)codecast\.sh$/i.test(host)) return true;
   if (host === "localhost" || host.startsWith("localhost:")) return true;
   if (host === "127.0.0.1" || host.startsWith("127.0.0.1:")) return true;
@@ -1231,7 +1232,7 @@ export function isAppHost(host: string): boolean {
 
 /**
  * If `href` points at a codecast object, return its `{ type, id }`; otherwise
- * null. Accepts absolute app URLs (https://codecast.sh/tasks/<id>), dev/local
+ * null. Accepts absolute app URLs (https://swarm.littlebird.ai/tasks/<id>), dev/local
  * origins, and path-only hrefs (/tasks/<id>). The id may be a short id
  * (ct-…/pl-…/jx…) or a full Convex document id — downstream resolution handles
  * both. Non-entity app paths (/settings, /login, /share/…) return null and are
@@ -1265,7 +1266,7 @@ export function parseEntityUrl(
     path = u.pathname;
     search = u.search;
   } else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(path)) {
-    // Some other protocol (mailto:, entity://, mention://, codecast://, …).
+    // Some other protocol (mailto:, entity://, mention://, swarm://, …).
     // Those are handled elsewhere or are genuinely external — not ours.
     return null;
   } else {
@@ -1358,7 +1359,7 @@ export function parseSharedEntityUrl(
   if (!absolute && !href.trim().startsWith("/")) return null;
   let u: URL;
   try {
-    u = new URL(href.trim(), "https://codecast.sh");
+    u = new URL(href.trim(), "https://swarm.littlebird.ai");
   } catch {
     return null;
   }
@@ -1372,14 +1373,14 @@ export function parseSharedEntityUrl(
 
 /** A published page's public share address: what "open in full", "copy link" and the phone open. */
 export function pageShareUrl(slug: string): string {
-  return `https://codecast.sh/a/${slug}`;
+  return `https://swarm.littlebird.ai/a/${slug}`;
 }
 
 /**
- * If `href` points at a published page (`cast publish` output), return its
+ * If `href` points at a published page (`swarm publish` output), return its
  * slug; otherwise null. Accepts the canonical share URL
- * (https://codecast.sh/a/<slug>), the raw serving origin
- * (https://convex.codecast.sh/cli/a/<slug>), dev/local hosts, and path-only
+ * (https://swarm.littlebird.ai/a/<slug>), the raw serving origin
+ * (https://convex.swarm.littlebird.ai/cli/a/<slug>), dev/local hosts, and path-only
  * hrefs. Slugs are alphanumeric secrets, so anything with other characters —
  * or a deeper path, which addresses an asset inside a directory bundle — is
  * not a page link.
@@ -1391,7 +1392,7 @@ export function parsePublishedPageUrl(
   if (!loc) return null;
   const m =
     /^\/(?:cli\/)?a\/([A-Za-z0-9]{8,24})$/.exec(loc.path) ??
-    (loc.host === "a.codecast.sh"
+    (loc.host === "a.swarm.littlebird.ai"
       ? /^\/([A-Za-z0-9]{8,24})\/?$/.exec(loc.path)
       : null);
   return m ? { slug: m[1] } : null;

@@ -1,5 +1,5 @@
 // Team visibility for the web: the words for each level come from
-// @swarm/team (so `cast sharing` says the same thing), and the rules
+// @swarm/team (so `swarm sharing` says the same thing), and the rules
 // (rank, the time split, the transition) from the convex module, so the
 // server and the store apply the same ones.
 import { teamVisibilityOption } from "@swarm/team/visibility";

@@ -258,7 +258,7 @@ Both gates read `calls.log`, which only the guard writes, so neither sees a `cas
 
 ### 2.6 Guard: served reads
 
-All of this is in `apps/cli/scripts/prompt-dry-run-bin/cast`, in this order:
+All of this is in `apps/cli/scripts/prompt-dry-run-bin/swarm`, in this order:
 
 1. Log the argv to `calls.log` shell-quoted: an argument that is not a plain word is single-quoted, so `loggedArgv` in `src/served.ts` splits a line back into exactly the arguments it was. A rescore classifies a `REFUSED` line again with today's guard (`DRY_RUN_CLASSIFY`), and a write whose quoted first argument begins with a read verb (`decide 'show which plan ships'`) stays a write. Lines logged before 2026-10-03 kept the argv space joined, so a quoted phrase there reads as separate words.
 2. Keep the three existing org cases (`org inputs|health|ls` from `org-inputs.json`, `org-health.json`, `org-ls.json`) and `org proposals`. Old `served/` dirs keep working unchanged. Each answer also logs `SERVED <argv>`.
@@ -450,7 +450,7 @@ Acceptance:
 Files:
 
 - `apps/cli/scripts/prompt-dry-run.ts`
-- `apps/cli/scripts/prompt-dry-run-bin/cast`
+- `apps/cli/scripts/prompt-dry-run-bin/swarm`
 - new `apps/cli/scripts/prompt-dry-run.guard.test.ts`
 
 Precondition: `pgrep -fl prompt-dry-run` is empty. Never edit the guard while a run is alive.

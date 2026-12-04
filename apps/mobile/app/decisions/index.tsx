@@ -19,7 +19,7 @@ import { TeamDecisionList } from "@/components/decisions/TeamDecisionList";
 
 // Decisions, Mine and Team as on the web's Decisions page. Mine is the
 // viewer's queue, in its order (lib/decisionQueue: blocked and reachable
-// first, oldest first within a tier): a `cast decide` row opens the
+// first, oldest first within a tier): a `swarm decide` row opens the
 // one-at-a-time screen; a terminal prompt (an AskUserQuestion, a permission)
 // has no authored payload and is answered inside its session. Team is every
 // open decision of the workspace with its owner (TeamDecisionList).

@@ -22,7 +22,7 @@ export const UI_FONT_FILE =
 export function uiFontPreloadPlugin(): Plugin {
   let base = "/";
   return {
-    name: "codecast-ui-font-preload",
+    name: "swarm-ui-font-preload",
     apply: "build",
     configResolved(config) {
       base = config.base;
@@ -35,7 +35,7 @@ export function uiFontPreloadPlugin(): Plugin {
         const tag = uiFontPreloadTag(ctx.bundle, base);
         if (!tag)
           console.warn(
-            "[codecast-ui-font-preload] the interface face is not in the bundle; no preload hint.",
+            "[swarm-ui-font-preload] the interface face is not in the bundle; no preload hint.",
           );
         return tag ? [tag] : [];
       },

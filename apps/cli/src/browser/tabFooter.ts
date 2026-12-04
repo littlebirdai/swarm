@@ -1,6 +1,6 @@
 /**
  * Post-action footer for the engine path: the two lines the conversation view
- * reads off a `cast browser` row — the page URL on its own line, then the tab
+ * reads off a `swarm browser` row — the page URL on its own line, then the tab
  * identity from tabId.ts. The built-in driver prints both itself; the engine
  * passthrough prints only what agent-browser prints, which names tabs by a
  * per-session label (`t1`) that no browser-level CDP call can act on.
@@ -33,7 +33,7 @@ export const TAB_AFFECTING_VERBS = new Set([
 
 /** Reminder after a tab-affecting verb: close what you opened, unless the human still needs it. */
 export const TAB_CLEANUP_NOTE =
-  "  When you are done, always close this tab and any others you opened, unless the human still needs them. `cast browser tab close <id>` for extras, then `cast browser stop`. Never close the human's tabs or another session's tabs.";
+  "  When you are done, always close this tab and any others you opened, unless the human still needs them. `swarm browser tab close <id>` for extras, then `swarm browser stop`. Never close the human's tabs or another session's tabs.";
 
 /**
  * Did this verb open a tab? The cleanup reminder prints after those only: an

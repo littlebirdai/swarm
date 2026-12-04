@@ -15,7 +15,7 @@ import {
 /**
  * The placeholder every group has in the tree until something names it.
  *
- * It carries exactly what `cast --help` and the typo suggester read. Argv that
+ * It carries exactly what `swarm --help` and the typo suggester read. Argv that
  * names a group is activated before parsing starts, so a placeholder is never
  * the command that runs — and its action says so rather than exiting 0, because
  * a command group that silently did nothing would be far worse than one that
@@ -37,7 +37,7 @@ export function registerGroupStubs(
     if (group.hasOptions) cmd.option("--placeholder", "placeholder");
     cmd.action(() => {
       console.error(
-        `cast ${group.token} did not load (commandGroups.ts). Re-run it as the first word: cast ${group.token} …`,
+        `swarm ${group.token} did not load (commandGroups.ts). Re-run it as the first word: swarm ${group.token} …`,
       );
       process.exit(1);
     });
@@ -89,8 +89,8 @@ function guardWithPolicy(
 }
 
 /**
- * The token argv names, if any: `cast browser open` and `cast help browser`
- * both name the browser group, `cast --help` and `cast send` name none.
+ * The token argv names, if any: `swarm browser open` and `swarm help browser`
+ * both name the browser group, `swarm --help` and `swarm send` name none.
  *
  * Leading flags are skipped so this and commander pick the same word. That is
  * the whole point: `cast -- publish x` is still `publish` to commander, and a

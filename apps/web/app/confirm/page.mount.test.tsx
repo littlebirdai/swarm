@@ -19,7 +19,7 @@ const PENDING = {
   expires_at: Date.now() + 60_000,
   options: {
     challenge: "Y2g",
-    rpId: "codecast.sh",
+    rpId: "swarm.littlebird.ai",
     allowCredentials: [],
     userVerification: "required",
   },
@@ -89,7 +89,7 @@ describe("/confirm", () => {
       label: undefined,
       options: {
         challenge: "Y2g",
-        rp: { id: "codecast.sh", name: "Codecast" },
+        rp: { id: "swarm.littlebird.ai", name: "Codecast" },
         user: { id: "dQ", name: "a", displayName: "a" },
         pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       },

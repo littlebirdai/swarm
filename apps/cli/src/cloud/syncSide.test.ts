@@ -62,12 +62,12 @@ const snap = (cwd: string, extra: object = {}) =>
   runSide<SnapshotResult>({ op: "snapshot", cwd, ...extra });
 
 describe("what travels", () => {
-  test("an instruction file under .codecast/ travels here, since the home mirror never carries that folder", async () => {
+  test("an instruction file under .swarm/ travels here, since the home mirror never carries that folder", async () => {
     const d = repo();
-    write(d, ".codecast/judges/review/CLAUDE.md", "judge\n");
+    write(d, ".swarm/judges/review/CLAUDE.md", "judge\n");
     write(d, "docs/CLAUDE.md", "left to the mirror\n");
     const s = await snap(d, { agentPaths: true });
-    expect(files(d, s.tree)).toContain(".codecast/judges/review/CLAUDE.md");
+    expect(files(d, s.tree)).toContain(".swarm/judges/review/CLAUDE.md");
     expect(files(d, s.tree)).not.toContain("docs/CLAUDE.md");
     expect(s.agentPaths).toContain("docs/CLAUDE.md");
   });
@@ -212,11 +212,11 @@ describe("what travels", () => {
 
   test("codecast's own per-machine folders never travel", async () => {
     const d = repo();
-    write(d, ".codecast/worktrees/x/f", "1");
-    write(d, ".codecast/workspace.toml", "[x]\n");
+    write(d, ".swarm/worktrees/x/f", "1");
+    write(d, ".swarm/workspace.toml", "[x]\n");
     const r = await snap(d);
-    expect(files(d, r.tree)).toContain(".codecast/workspace.toml");
-    expect(files(d, r.tree)).not.toContain(".codecast/worktrees/x/f");
+    expect(files(d, r.tree)).toContain(".swarm/workspace.toml");
+    expect(files(d, r.tree)).not.toContain(".swarm/worktrees/x/f");
   });
 
   test("the real index is untouched and the snapshot is a commit on HEAD carrying the branch", async () => {
@@ -230,7 +230,7 @@ describe("what travels", () => {
     expect(git(d, "rev-parse", `${r.sha}^`)).toBe(r.head);
     expect(git(d, "rev-parse", "refs/codecast/sync/test")).toBe(r.sha!);
     expect(git(d, "show", "-s", "--format=%B", r.sha!)).toContain(
-      "codecast-branch: main",
+      "swarm-branch: main",
     );
     expect(git(d, "show", `${r.tree}:a.txt`)).toBe("three");
   });

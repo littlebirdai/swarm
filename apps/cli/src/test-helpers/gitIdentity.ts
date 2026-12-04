@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 if (process.env.GIT_CONFIG_GLOBAL === undefined) {
-  const dir = mkdtempSync(join(tmpdir(), "codecast-gitcfg-"));
+  const dir = mkdtempSync(join(tmpdir(), "swarm-gitcfg-"));
   const file = join(dir, "config");
   writeFileSync(file, "[user]\n\tname = test\n\temail = test@example.com\n");
   process.env.GIT_CONFIG_GLOBAL = file;

@@ -9,7 +9,7 @@
 // `ack_positions` fallback) behaves the same against the sim.
 //
 // Two dots in the name keep the Convex bundler from treating this file as a
-// function module. It imports nothing from the bun test module, so `cast check convex`
+// function module. It imports nothing from the bun test module, so `swarm check convex`
 // covers it.
 import { convexToJson, jsonToConvex } from "convex/values";
 

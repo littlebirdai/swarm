@@ -1,5 +1,5 @@
-// Where a new plan or project fits in the goal tree. `cast plan create` with
-// no --project and `cast project create` print the workspace's open goals with
+// Where a new plan or project fits in the goal tree. `swarm plan create` with
+// no --project and `swarm project create` print the workspace's open goals with
 // the projects that carry them, so the agent filing the work can place it
 // under the goal it serves (or see that none fits). Pure: index.ts fetches.
 
@@ -65,7 +65,7 @@ export function goalTreeLines(
   }
   if (open.length > MAX_GOALS)
     lines.push(
-      `    ${c.dim}+${open.length - MAX_GOALS} more goals: cast goal ls${c.reset}`,
+      `    ${c.dim}+${open.length - MAX_GOALS} more goals: swarm goal ls${c.reset}`,
     );
   const loose = live.filter((p) => !carried.has(String(p._id)));
   if (loose.length) {
@@ -80,7 +80,7 @@ export function goalTreeLines(
   return lines;
 }
 
-/** After `cast plan create` with no --project: the plan is unplaced until filed. */
+/** After `swarm plan create` with no --project: the plan is unplaced until filed. */
 export function unplacedPlanLines(
   c: Palette,
   planRef: string,
@@ -92,13 +92,13 @@ export function unplacedPlanLines(
     return [`${head}, and this workspace has no projects yet.`];
   return [
     `${head}. File it under the project whose goal it serves:`,
-    `    cast plan update ${planRef} --project <ref>`,
+    `    swarm plan update ${planRef} --project <ref>`,
     "",
     ...goalTreeLines(c, goals, projects),
   ];
 }
 
-/** After `cast project create`: which open goal it serves. */
+/** After `swarm project create`: which open goal it serves. */
 export function newProjectGoalLines(
   c: Palette,
   projectRef: string,
@@ -107,7 +107,7 @@ export function newProjectGoalLines(
   const open = openGoals(goals);
   if (!open.length) return [];
   const lines = [
-    `  ${c.yellow}no goal${c.reset} Add it to the goal it serves:  cast goal add-project <in-N> ${projectRef}`,
+    `  ${c.yellow}no goal${c.reset} Add it to the goal it serves:  swarm goal add-project <in-N> ${projectRef}`,
   ];
   for (const g of open.slice(0, MAX_GOALS))
     lines.push(
@@ -115,7 +115,7 @@ export function newProjectGoalLines(
     );
   if (open.length > MAX_GOALS)
     lines.push(
-      `    ${c.dim}+${open.length - MAX_GOALS} more: cast goal ls${c.reset}`,
+      `    ${c.dim}+${open.length - MAX_GOALS} more: swarm goal ls${c.reset}`,
     );
   return lines;
 }

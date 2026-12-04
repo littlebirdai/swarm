@@ -8,7 +8,7 @@ byte-identical.
 STALE MESSAGING BODY — a short stand-in for whatever an older CLI wrote here.
 Installing the `messaging` snippet must replace this block rather than stack a
 second copy under it.
-<!-- /codecast-messaging -->
+<!-- /swarm-messaging -->
 
 ## House rules
 
@@ -29,15 +29,15 @@ The prompt is the agent's entire briefing, and humans read it in the dashboard (
 
 ```bash
 # Set triggers (created in a session, these inject into it when they fire)
-cast trigger add "Check if CI is green on main" --in 30m
-cast trigger add "Respond to new PR review comments" --on pr_comment
+swarm trigger add "Check if CI is green on main" --in 30m
+swarm trigger add "Respond to new PR review comments" --on pr_comment
 
 # Fresh session per run — no history, linked back to the trigger
-cast trigger add "Review open PRs and summarize findings" --every 4h --spawn
-cast trigger add "Watch the funnel and report anything off" --every 4h --spawn --safe
+swarm trigger add "Review open PRs and summarize findings" --every 4h --spawn
+swarm trigger add "Watch the funnel and report anything off" --every 4h --spawn --safe
 
 # Multi-line prompts: heredoc via stdin
-cast trigger add - --every 4h --title "Growth audit" <<'EOF'
+swarm trigger add - --every 4h --title "Growth audit" <<'EOF'
 Audit budget allocation across markets.
 
 1. Verify the plan matches achievable yield.
@@ -47,15 +47,15 @@ Escalate only strategic decisions to the founder.
 EOF
 
 # Report completion (when running inside a triggered run)
-cast trigger complete tr-42 --summary "what was done"
+swarm trigger complete tr-42 --summary "what was done"
 
 # Manage triggers
-cast trigger ls                       # list active triggers
-cast trigger ls --all                 # include completed/failed
-cast trigger pause tr-42              # pause a trigger
-cast trigger run tr-42                # fire immediately
-cast trigger cancel tr-42             # cancel a trigger
-cast trigger log tr-42                # show last run conversation
+swarm trigger ls                       # list active triggers
+swarm trigger ls --all                 # include completed/failed
+swarm trigger pause tr-42              # pause a trigger
+swarm trigger run tr-42                # fire immediately
+swarm trigger cancel tr-42             # cancel a trigger
+swarm trigger log tr-42                # show last run conversation
 ```
 
 Options:
@@ -68,8 +68,8 @@ Options:
 - `--project <path>`: set working directory (defaults to current)
 - `--max-runtime <duration>`: override max runtime (default: 10m)
 
-Every trigger has a short ID (`tr-42`) — printed when you create one and listed by `cast trigger ls`. Use it for every command, and write it when you mention a trigger in prose; see "Referencing objects". When a trigger fires, its run receives your prompt and its short ID, and should call `cast trigger complete tr-42 --summary "..."` when done to report results back.
-<!-- /codecast-tasks -->
+Every trigger has a short ID (`tr-42`) — printed when you create one and listed by `swarm trigger ls`. Use it for every command, and write it when you mention a trigger in prose; see "Referencing objects". When a trigger fires, its run receives your prompt and its short ID, and should call `swarm trigger complete tr-42 --summary "..."` when done to report results back.
+<!-- /swarm-tasks -->
 
 ## Referencing objects
 
@@ -77,13 +77,13 @@ Every codecast object has a short ID. Write one into your prose and it renders a
 
 | Object  | Short ID  | Where to find it |
 |---------|-----------|------------------|
-| Session | `jx7c6zk` | `cast feed`, `cast search`, `cast context` |
-| Task    | `ct-4102` | `cast task ls`, `cast task ready` |
-| Plan    | `pl-88`   | `cast plan ls` |
-| Trigger | `tr-42`   | `cast trigger ls` |
-| Doc     | `doc:<id>` | `cast doc ls`, `cast doc search` |
+| Session | `jx7c6zk` | `swarm feed`, `swarm search`, `swarm context` |
+| Task    | `ct-4102` | `swarm task ls`, `swarm task ready` |
+| Plan    | `pl-88`   | `swarm plan ls` |
+| Trigger | `tr-42`   | `swarm trigger ls` |
+| Doc     | `doc:<id>` | `swarm doc ls`, `swarm doc search` |
 
 There are two forms. Write the bare ID by default — `Filed under ct-4102.` — it reads as a normal sentence and still renders the full reference. Write `@[Title id]` — `@[Fix the auth race ct-4102]` — when the reader needs the name in the sentence itself.
 
 Never paste an object's 32-character internal ID into prose. It renders as an unreadable blob, and every command that accepts an ID accepts the short one.
-<!-- /codecast-references -->
+<!-- /swarm-references -->

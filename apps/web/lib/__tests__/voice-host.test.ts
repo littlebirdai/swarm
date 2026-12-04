@@ -79,7 +79,7 @@ function shell(over: { host?: boolean; takes?: boolean } = {}): Shell {
     reportWindowState: () => {},
   };
   (globalThis as any).window = {
-    __CODECAST_ELECTRON__: s.bridge,
+    __SWARM_ELECTRON__: s.bridge,
     addEventListener: () => {},
     removeEventListener: () => {},
   };

@@ -280,7 +280,7 @@ export const MACHINE_BOOTED_AT = Date.now() - os.uptime() * 1000;
 
 const REVIVE_LEDGER_FILE =
   process.env.NODE_ENV === "test"
-    ? path.join(process.env.TMPDIR || "/tmp", "codecast-test-revives.json")
+    ? path.join(process.env.TMPDIR || "/tmp", "swarm-test-revives.json")
     : path.join(CONFIG_DIR, "revives.json");
 
 // The status files in the order a pass works them: station hands of workflow
@@ -328,7 +328,7 @@ const TURN_CLAIMS_FILE =
   process.env.NODE_ENV === "test"
     ? path.join(
         process.env.TMPDIR || "/tmp",
-        `codecast-test-turn-claims-${process.pid}.json`,
+        `swarm-test-turn-claims-${process.pid}.json`,
       )
     : path.join(CONFIG_DIR, "turn-claims.json");
 

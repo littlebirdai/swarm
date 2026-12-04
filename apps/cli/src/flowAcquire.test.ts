@@ -13,7 +13,7 @@ test("a broken worktree is named with its failed checks and the way to repair it
   });
   const line = acquireFailureLine("change-ct-9", out, "");
   expect(line).toBe(
-    "The worktree change-ct-9 for the change is broken (install: bun install exited 1). Repair it with cast ws heal change-ct-9, or remove it with cast ws destroy change-ct-9, then run this again.",
+    "The worktree change-ct-9 for the change is broken (install: bun install exited 1). Repair it with swarm ws heal change-ct-9, or remove it with swarm ws destroy change-ct-9, then run this again.",
   );
   expect(line).not.toContain("{");
   expect(

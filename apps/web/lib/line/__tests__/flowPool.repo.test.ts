@@ -1,5 +1,5 @@
 // A repository's own flows in the pool (lib/line/flowPool.ts appPool, convex repoFlows.ts): they come first and
-// override a shipped or published flow of the same slug, as `cast flow run` resolves them in that repository, so the
+// override a shipped or published flow of the same slug, as `swarm flow run` resolves them in that repository, so the
 // Ship picker draws the flow its press runs.
 import { describe, expect, test } from "bun:test";
 import type { RepoFlow } from "@swarm/flows/repoFlows";

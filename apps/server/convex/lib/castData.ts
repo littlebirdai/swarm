@@ -10,7 +10,7 @@
 //     .set(key, v) .insert(v[, key]) .patch(key, partial) .remove(key) .clear()
 //   window.cast.me()              -> who this viewer is and what each collection lets them do
 //   window.cast.agents(cb)        -> unsubscribe; cb({watching, working}) live: the agent sessions
-//                                    watching this page (cast publish watch), and how many are on a change now
+//                                    watching this page (swarm publish watch), and how many are on a change now
 //
 //   <cast-agent>                  -> "Agent watching" / "Agent working", live; empty when none watch
 //
@@ -24,7 +24,7 @@
 //
 // Kept as source text for the same reason as castPlayer.ts: plain ES5 inside
 // a String.raw template, so it must never contain a backtick or a dollar brace.
-const CAST_DATA = String.raw`(function () {
+const SWARM_DATA = String.raw`(function () {
   if (window.cast && window.cast.__data) return;
   var script = document.currentScript;
   var endpoint = script && script.getAttribute("data-endpoint");
@@ -289,7 +289,7 @@ const CAST_DATA = String.raw`(function () {
     el._stamp();
   }
 
-  // The page's slug, from its data endpoint: what "cast publish data" takes.
+  // The page's slug, from its data endpoint: what "swarm publish data" takes.
   var slug = (endpoint.match(/\/cli\/a\/([^/?#]+)\/_data/) || [])[1] || "<page>";
   function paintQuery(el, root, r) {
     root.querySelector(".prose").textContent = r ? r.query_text + (r.truncated ? " (rows cut to fit)" : "") : "";
@@ -298,7 +298,7 @@ const CAST_DATA = String.raw`(function () {
     var hq = root.querySelector(".hq");
     if (call && call.reader === "hogql" && call.args && call.args.query) { root.querySelector(".hogql").textContent = call.args.query; hq.removeAttribute("hidden"); }
     else hq.setAttribute("hidden", "");
-    root.querySelector(".rerun").textContent = "cast publish data " + slug + " " + el.getAttribute("query") + " --refresh";
+    root.querySelector(".rerun").textContent = "swarm publish data " + slug + " " + el.getAttribute("query") + " --refresh";
   }
 
   function colIndex(r, name, fallback) {
@@ -535,4 +535,4 @@ const CAST_DATA = String.raw`(function () {
   if (!customElements.get("cast-stat")) customElements.define("cast-stat", CastStat);
 })();`;
 
-export const CAST_DATA_JS = CAST_DATA + "\n";
+export const SWARM_DATA_JS = SWARM_DATA + "\n";

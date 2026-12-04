@@ -12,7 +12,7 @@ import {
   HUDDLE_ROOM,
   INBOX,
 } from "@swarm/fixtures-acme/world";
-import { liveActivityNative } from "../../modules/codecast-live-activity";
+import { liveActivityNative } from "../../modules/swarm-live-activity";
 import { seedHeavy } from "./heavy";
 
 export function seedStoreShots(now = Date.now()) {

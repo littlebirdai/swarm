@@ -34,7 +34,7 @@ export type TaskResumeContext = {
    *  not resolve the session. */
   held?: boolean;
   /** The task is one the session filed, not one it started: its pulse came
-   *  from `cast task create`, so it never held it. */
+   *  from `swarm task create`, so it never held it. */
   filed?: boolean;
   /** Why a session that started the task no longer holds it: the task closed,
    *  or another session holds it now. */
@@ -63,7 +63,7 @@ export type TaskResumeContext = {
     /** The progress the plan keeps (plans.ts recalcProgress); absent on a plan that has none yet. */
     done?: number;
     total?: number;
-    /** The step `cast task ready --plan` would hand this session first, other than the task. */
+    /** The step `swarm task ready --plan` would hand this session first, other than the task. */
     next: { short_id: string; title: string; priority: string } | null;
   } | null;
 };
@@ -128,7 +128,7 @@ const underway = (c: TaskResumeContext) =>
   c.task.status === "in_progress" || c.task.status === "in_review";
 
 /** What a session holding a blocked task does with it, from what holds it
- *  (after compaction, and after `cast task start`). A failed wait never
+ *  (after compaction, and after `swarm task start`). A failed wait never
  *  clears, and an open task blocker nobody works may not either, so parking
  *  on either could wait forever. `underway` makes parking the session's call. */
 export function parkingLine(
@@ -145,12 +145,12 @@ export function parkingLine(
   const until = opts.underway
     ? "If the work cannot go on until it clears,"
     : "Until it clears,";
-  const park = `${until} run cast state --status dormant "${what}" and end your turn; this session is woken when the last blocker clears.`;
+  const park = `${until} run swarm state --status dormant "${what}" and end your turn; this session is woken when the last blocker clears.`;
   const idle = blockers.flatMap((b) =>
     b.kind === "task" && "status" in b && b.status === "open" ? [b.ref] : [],
   );
   if (!idle.length) return park;
-  return `${park} Nobody may be working ${idle.join(", ")}: check with cast task show ${idle[0]}, and if it is unowned, ask in the plan or do it in another session (cast spawn --subagent).`;
+  return `${park} Nobody may be working ${idle.join(", ")}: check with swarm task show ${idle[0]}, and if it is unowned, ask in the plan or do it in another session (swarm spawn --subagent).`;
 }
 
 /** The closing line's next action: progress on a held task, else other work.
@@ -159,10 +159,10 @@ function nextAction(c: TaskResumeContext, id: string): string {
   if (holds(c))
     return c.blockers.length && !underway(c)
       ? ""
-      : `Post progress with cast task comment ${id} "…" -t progress.`;
+      : `Post progress with swarm task comment ${id} "…" -t progress.`;
   if (c.lost === "claimed")
-    return "Leave it to the session that holds it; cast task ready lists other work.";
-  return "For other work, run cast task ready.";
+    return "Leave it to the session that holds it; swarm task ready lists other work.";
+  return "For other work, run swarm task ready.";
 }
 
 function bindingLine(c: TaskResumeContext, task: string): string {
@@ -242,7 +242,7 @@ export function formatTaskResume(
   if (c.newer?.count) {
     const { count, latest } = c.newer;
     lines.push(
-      `${count}${c.newer.capped ? "+" : ""} ${c.progress ? "newer " : ""}comment${count === 1 ? "" : "s"} of other kinds (latest: ${inlineForeignText(latest.type)} by ${inlineForeignText(latest.author)}); cast task context ${t.short_id} shows them.`,
+      `${count}${c.newer.capped ? "+" : ""} ${c.progress ? "newer " : ""}comment${count === 1 ? "" : "s"} of other kinds (latest: ${inlineForeignText(latest.type)} by ${inlineForeignText(latest.author)}); swarm task context ${t.short_id} shows them.`,
     );
   }
   if (c.plan) {
@@ -258,7 +258,7 @@ export function formatTaskResume(
   }
   lines.push(
     [
-      `Full context: cast task context ${t.short_id}.`,
+      `Full context: swarm task context ${t.short_id}.`,
       nextAction(c, t.short_id),
     ]
       .filter(Boolean)
@@ -280,7 +280,7 @@ export function formatTaskResumeUnavailable(
   const plan = planId ? ` (plan ${inlineForeignText(planId)})` : "";
   return [
     `<task-context-${nonce} source="codecast">`,
-    `This session's last task was ${task}${plan}. ${RESTORED} Its details could not be loaded: run cast task context ${task}.`,
+    `This session's last task was ${task}${plan}. ${RESTORED} Its details could not be loaded: run swarm task context ${task}.`,
     `</task-context-${nonce}>`,
   ].join("\n");
 }

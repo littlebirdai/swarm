@@ -9,7 +9,7 @@ import * as path from "node:path";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "./test-helpers/codecastDir.js";
+} from "./test-helpers/swarmDir.js";
 import * as os from "node:os";
 import { spawnSync } from "node:child_process";
 import {
@@ -340,7 +340,7 @@ describe("an answer describes the files on disk", () => {
     expect(err.message).toMatch(/has not checked a\.ts as it is on disk/);
     expect(summarize([{ project: "app", failure: err }])).toEqual({
       exit: EXIT_BUSY,
-      hint: expect.stringContaining("cast check --fresh app"),
+      hint: expect.stringContaining("swarm check --fresh app"),
     });
     expect(killed).toEqual([]);
   });
@@ -402,7 +402,7 @@ describe("a corrected tsconfig path", () => {
     const old = Bun.spawn([
       "bash",
       "-c",
-      "exec -a 'codecast check-watch /tree cli x' sleep 30",
+      "exec -a 'swarm check-watch /tree cli x' sleep 30",
     ]);
     await new Promise((r) => setTimeout(r, 200));
     writeWatchState(dir, {
@@ -467,10 +467,10 @@ describe("which programs a tree carries", () => {
   });
   afterEach(() => fs.rmSync(tree, { recursive: true, force: true }));
 
-  test("names come from .codecast/check.toml, and every listed project is the default set", () => {
-    fs.mkdirSync(path.join(tree, ".codecast"));
+  test("names come from .swarm/check.toml, and every listed project is the default set", () => {
+    fs.mkdirSync(path.join(tree, ".swarm"));
     fs.writeFileSync(
-      path.join(tree, ".codecast/check.toml"),
+      path.join(tree, ".swarm/check.toml"),
       '[projects]\na = "packages/a/tsconfig.json"\nb = "packages/b/tsconfig.json"\ngone = "packages/gone/tsconfig.json"\n',
     );
     expect(readCheckConfig(tree)).toEqual([
@@ -492,9 +492,9 @@ describe("which programs a tree carries", () => {
   });
 
   test("a path to a configured project's tsconfig is that project, not a second watcher", () => {
-    fs.mkdirSync(path.join(tree, ".codecast"));
+    fs.mkdirSync(path.join(tree, ".swarm"));
     fs.writeFileSync(
-      path.join(tree, ".codecast/check.toml"),
+      path.join(tree, ".swarm/check.toml"),
       '[projects]\na = "packages/a/tsconfig.json"\n',
     );
     expect(resolveProjects(tree, ["packages/a"], tree)).toEqual([
@@ -509,9 +509,9 @@ describe("which programs a tree carries", () => {
   });
 
   test("a tree-root-relative path works from a subdirectory", () => {
-    fs.mkdirSync(path.join(tree, ".codecast"));
+    fs.mkdirSync(path.join(tree, ".swarm"));
     fs.writeFileSync(
-      path.join(tree, ".codecast/check.toml"),
+      path.join(tree, ".swarm/check.toml"),
       '[projects]\na = "packages/a/tsconfig.json"\n',
     );
     expect(
@@ -523,13 +523,13 @@ describe("which programs a tree carries", () => {
   });
 
   test("a directory is the configured project that lives in it, whatever its tsconfig is called", () => {
-    fs.mkdirSync(path.join(tree, ".codecast"));
+    fs.mkdirSync(path.join(tree, ".swarm"));
     fs.writeFileSync(
       path.join(tree, "packages/b/tsconfig.typecheck.json"),
       "{}",
     );
     fs.writeFileSync(
-      path.join(tree, ".codecast/check.toml"),
+      path.join(tree, ".swarm/check.toml"),
       '[projects]\ncli = "packages/b/tsconfig.typecheck.json"\n',
     );
     expect(
@@ -560,15 +560,15 @@ describe("which programs a tree carries", () => {
   });
 
   test("a malformed config is named, not guessed around", () => {
-    fs.mkdirSync(path.join(tree, ".codecast"));
+    fs.mkdirSync(path.join(tree, ".swarm"));
     fs.writeFileSync(
-      path.join(tree, ".codecast/check.toml"),
+      path.join(tree, ".swarm/check.toml"),
       "[projects]\na = 3\n",
     );
     expect(() => readCheckConfig(tree)).toThrow(
       /projects.a must be a tsconfig path/,
     );
-    fs.writeFileSync(path.join(tree, ".codecast/check.toml"), "[setup]\n");
+    fs.writeFileSync(path.join(tree, ".swarm/check.toml"), "[setup]\n");
     expect(() => readCheckConfig(tree)).toThrow(/\[projects\] table/);
   });
 
@@ -700,10 +700,12 @@ describe("a watcher stopped for --fresh", () => {
   test("a lock another live ask holds reports contention", async () => {
     const file = path.join(watchDir("/tree", "web"), "start.lock");
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const release = await acquireFileLock(file, { describe: "cast check web" });
+    const release = await acquireFileLock(file, {
+      describe: "swarm check web",
+    });
     try {
       const error = await lockFor(file, {
-        describe: "cast check web",
+        describe: "swarm check web",
         waitMs: 300,
       }).catch((error) => error);
       expect(error).toBeInstanceOf(CheckFailure);
@@ -718,7 +720,7 @@ describe("a watcher stopped for --fresh", () => {
     const stuck = Bun.spawn([
       "bash",
       "-c",
-      "exec -a 'codecast check-watch /tree web x' sleep 30",
+      "exec -a 'swarm check-watch /tree web x' sleep 30",
     ]);
     await new Promise((r) => setTimeout(r, 200));
     try {
@@ -740,7 +742,7 @@ describe("a watcher stopped for --fresh", () => {
       expect(err.detail.pid).toBe(stuck.pid);
       expect(err.detail.pgid).toBeGreaterThan(0);
       expect(summarize([{ project: "web", failure: err }]).hint).toBe(
-        `stop the old watcher (\`kill -9 -- -${err.detail.pgid}\`), then run \`cast check --fresh web\``,
+        `stop the old watcher (\`kill -9 -- -${err.detail.pgid}\`), then run \`swarm check --fresh web\``,
       );
       expect(readWatchState(dir)?.pid).toBe(stuck.pid);
     } finally {
@@ -855,7 +857,7 @@ describe("a watcher stopped for --fresh", () => {
     const child = Bun.spawn([
       "bash",
       "-c",
-      "exec -a 'codecast check-watch /tree web x' sleep 30",
+      "exec -a 'swarm check-watch /tree web x' sleep 30",
     ]);
     await new Promise((r) => setTimeout(r, 200));
     writeWatchState(dir, {
@@ -1093,7 +1095,7 @@ describe("projectsTouching", () => {
   });
 });
 
-// union-mobile (Nov 8): `cast check landing` said only "watcher went away: 74: 0x181ad5d54 start [/usr/lib/dyld]".
+// union-mobile (Nov 8): `swarm check landing` said only "watcher went away: 74: 0x181ad5d54 start [/usr/lib/dyld]".
 describe("a tsc that runs out of heap", () => {
   test("an inherited NODE_OPTIONS can raise the heap cap but never lower it", () => {
     expect(tscNodeOptions(undefined)).toBe(
@@ -1124,7 +1126,7 @@ describe("a tsc that runs out of heap", () => {
       "tsc ran out of memory on landing at its 8 GB heap cap",
     );
     expect(line).toContain(
-      "NODE_OPTIONS=--max-old-space-size=12288 cast check --fresh landing",
+      "NODE_OPTIONS=--max-old-space-size=12288 swarm check --fresh landing",
     );
     expect(
       heapDeath({

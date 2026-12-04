@@ -173,7 +173,7 @@ describe("spawnAgentTmux — launch token", () => {
       (a) => a[0] === "send-keys" && a.includes("-l"),
     )!;
     expect(sendLiteral[sendLiteral.length - 1]).toBe(
-      `CODECAST_LAUNCH_TOKEN=${token} bash /tmp/run.sh`,
+      `SWARM_LAUNCH_TOKEN=${token} bash /tmp/run.sh`,
     );
   });
 

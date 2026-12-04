@@ -243,7 +243,7 @@ describe("replayOnto + level: the commit-in-place flow", () => {
 
 describe("levelOne (the daemon's sweep)", () => {
   const enable = (dir: string, on: boolean) =>
-    write(dir, ".codecast/workspace.toml", `[ship]\nlevel = ${on}\n`);
+    write(dir, ".swarm/workspace.toml", `[ship]\nlevel = ${on}\n`);
 
   test("levels an opted-in checkout behind its upstream and leaves local edits alone", async () => {
     const { levelOne } = await import("./levelSweep.js");
@@ -296,7 +296,7 @@ describe("a checkout diverged only by commits upstream already holds", () => {
   test("the sweep levels it, and a replay drops the duplicate instead of pushing it again", async () => {
     const { levelOne } = await import("./levelSweep.js");
     const { shared, other } = setup({ "a.ts": "a\n" });
-    write(shared, ".codecast/workspace.toml", "[ship]\nlevel = true\n");
+    write(shared, ".swarm/workspace.toml", "[ship]\nlevel = true\n");
     sh(shared, "remote", "set-head", "origin", "main");
     write(shared, "post.md", "blog\n");
     sh(shared, "add", "post.md");

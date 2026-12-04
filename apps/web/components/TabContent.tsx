@@ -40,12 +40,12 @@ import StageSplitView from "./stage/StageSplitView";
 // (lib/tabRoutes) decides what a mount adopts from it.
 const shellEntry: { key: string | null } = ((
   globalThis as any
-).__codecastTabShellEntry ??= { key: null });
+).__swarmTabShellEntry ??= { key: null });
 
 // Which tabs have mounted panes, document-scoped for the same reason: when
 // TabContent itself remounts, a surviving set means every previously visited
 // tab remounts warm (hidden) instead of silently losing its pane.
-const mountedTabs: Set<string> = ((globalThis as any).__codecastMountedTabs ??=
+const mountedTabs: Set<string> = ((globalThis as any).__swarmMountedTabs ??=
   new Set());
 
 // -- TabPane: renders one tab's content with context --

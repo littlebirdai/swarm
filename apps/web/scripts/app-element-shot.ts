@@ -1,11 +1,11 @@
 // Captures one element of a live app page at 2x, for documentation
 // screenshots of a single surface (a dialog, a conversation column, a card).
 // Clipping to the element keeps the rest of a real workspace (the sidebar,
-// other sessions) out of a public image. `cast browser shot` reads the
+// other sessions) out of a public image. `swarm browser shot` reads the
 // compositor's last frame, which a background tab stops producing; a clipped
 // Page.captureScreenshot renders fresh.
 //
-//   cast browser open "https://codecast.sh/agent-features?feature=computer"
+//   swarm browser open "https://swarm.littlebird.ai/agent-features?feature=computer"
 //   bun apps/web/scripts/app-element-shot.ts <url-part> '<css selector>' out.png \
 //     [--js '<expression>'] [--pad 16] [--viewport 1600x1400]
 //

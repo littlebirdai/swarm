@@ -854,7 +854,7 @@ describe("the CLI", () => {
     ).rejects.toThrow(/own goal/);
   });
 
-  test("cast loop set, show, pause and clear by short id", async () => {
+  test("swarm loop set, show, pause and clear by short id", async () => {
     const { t, conversation } = await setup();
     const set = await t.mutation(api.sessionGoals.cliSet, {
       api_token: TOKEN,

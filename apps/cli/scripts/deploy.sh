@@ -83,9 +83,9 @@ export AWS_DEFAULT_REGION="auto"
 BINARIES_DIR="../../apps/web/binaries"
 # The exact outputs of one build-binaries.sh run. Every consumer (R2 upload,
 # prewarm, GitHub release) iterates this list — never glob the dir, which
-# accumulates strays across runs (a local `cast` symlink once shipped to R2
+# accumulates strays across runs (a local `swarm` symlink once shipped to R2
 # as a duplicate object).
-ARTIFACTS=(codecast-darwin-arm64 codecast-darwin-x64 codecast-linux-arm64 codecast-linux-x64 codecast-windows-x64.exe)
+ARTIFACTS=(swarm-darwin-arm64 swarm-darwin-x64 swarm-linux-arm64 swarm-linux-x64 swarm-windows-x64.exe)
 
 # Version bump (package.json is the single source of truth — update.ts imports it)
 OLD_VERSION=$(jq -r '.version' package.json)
@@ -104,13 +104,13 @@ fi
 # The bump is arithmetic on a local file, so a checkout behind main computes a
 # version that is already live and this script would then overwrite it with
 # older bytes. Compare against the published manifest before writing anything.
-# R2 is the authoritative copy; dl.codecast.sh serves it. (ct-49566)
+# R2 is the authoritative copy; dl.swarm.littlebird.ai serves it. (ct-49566)
 REPO_ROOT="$(cd ../.. && pwd)"
 # Two commands, not a pipe: `set -e` ignores a failing left-hand side, and a
 # download that quietly produced nothing would compare against an empty string.
-aws s3 cp "s3://$R2_BUCKET/latest.json" /tmp/codecast-published-latest.json \
+aws s3 cp "s3://$R2_BUCKET/latest.json" /tmp/swarm-published-latest.json \
   --endpoint-url "$R2_ENDPOINT"
-PUBLISHED_VERSION=$(jq -r '.version' /tmp/codecast-published-latest.json)
+PUBLISHED_VERSION=$(jq -r '.version' /tmp/swarm-published-latest.json)
 GATE_ARGS=(--channel "CLI" --published "$PUBLISHED_VERSION" --next "$VERSION")
 # --no-bump exists to republish the current version after a partial failure.
 if [[ "$NO_BUMP" == "true" ]]; then
@@ -127,7 +127,7 @@ fi
 
 echo "Deploying codecast CLI v$VERSION"
 
-# Build binaries. build-binaries.sh builds and signs the cast computer helper
+# Build binaries. build-binaries.sh builds and signs the swarm computer helper
 # once, embeds it in the two darwin binaries and verifies it there, so the
 # laptop path and CI ship the same helper by the same steps. Naming it here
 # keeps the deploy log as answerable as the CI manifest about which helper went
@@ -136,7 +136,7 @@ echo ""
 echo "Building binaries..."
 ./scripts/build-binaries.sh
 if [[ -f "$BINARIES_DIR/computer-helper.json" ]]; then
-  jq -r '"cast computer helper \(.version): sha256 \(.sha256), \(.authority)"' "$BINARIES_DIR/computer-helper.json"
+  jq -r '"swarm computer helper \(.version): sha256 \(.sha256), \(.authority)"' "$BINARIES_DIR/computer-helper.json"
 fi
 
 # Upload binaries
@@ -159,24 +159,24 @@ LATEST_JSON=$(cat <<EOF
   "released": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "binaries": {
     "darwin-arm64": {
-      "url": "https://dl.codecast.sh/codecast-darwin-arm64",
-      "sha256": "$(shasum -a 256 "$BINARIES_DIR/codecast-darwin-arm64" | cut -d' ' -f1)"
+      "url": "https://dl.swarm.littlebird.ai/swarm-darwin-arm64",
+      "sha256": "$(shasum -a 256 "$BINARIES_DIR/swarm-darwin-arm64" | cut -d' ' -f1)"
     },
     "darwin-x64": {
-      "url": "https://dl.codecast.sh/codecast-darwin-x64",
-      "sha256": "$(shasum -a 256 "$BINARIES_DIR/codecast-darwin-x64" | cut -d' ' -f1)"
+      "url": "https://dl.swarm.littlebird.ai/swarm-darwin-x64",
+      "sha256": "$(shasum -a 256 "$BINARIES_DIR/swarm-darwin-x64" | cut -d' ' -f1)"
     },
     "linux-arm64": {
-      "url": "https://dl.codecast.sh/codecast-linux-arm64",
-      "sha256": "$(shasum -a 256 "$BINARIES_DIR/codecast-linux-arm64" | cut -d' ' -f1)"
+      "url": "https://dl.swarm.littlebird.ai/swarm-linux-arm64",
+      "sha256": "$(shasum -a 256 "$BINARIES_DIR/swarm-linux-arm64" | cut -d' ' -f1)"
     },
     "linux-x64": {
-      "url": "https://dl.codecast.sh/codecast-linux-x64",
-      "sha256": "$(shasum -a 256 "$BINARIES_DIR/codecast-linux-x64" | cut -d' ' -f1)"
+      "url": "https://dl.swarm.littlebird.ai/swarm-linux-x64",
+      "sha256": "$(shasum -a 256 "$BINARIES_DIR/swarm-linux-x64" | cut -d' ' -f1)"
     },
     "windows-x64": {
-      "url": "https://dl.codecast.sh/codecast-windows-x64.exe",
-      "sha256": "$(shasum -a 256 "$BINARIES_DIR/codecast-windows-x64.exe" | cut -d' ' -f1)"
+      "url": "https://dl.swarm.littlebird.ai/swarm-windows-x64.exe",
+      "sha256": "$(shasum -a 256 "$BINARIES_DIR/swarm-windows-x64.exe" | cut -d' ' -f1)"
     }
   }
 }
@@ -205,7 +205,7 @@ aws s3 cp /tmp/latest.json.sig "s3://$R2_BUCKET/latest.json.sig" \
 
 echo ""
 echo "Deployed v$VERSION"
-echo "  https://dl.codecast.sh/latest.json"
+echo "  https://dl.swarm.littlebird.ai/latest.json"
 
 # Prewarm the CDN BEFORE force-update flips the fleet: the first fetch of each
 # binary after upload streams from the R2 origin (slow from distant edges),
@@ -214,7 +214,7 @@ echo "  https://dl.codecast.sh/latest.json"
 # on the zone, at the upper tier all other edges fill from. Best-effort.
 echo "Prewarming CDN..."
 for b in "${ARTIFACTS[@]}"; do
-  curl -so /dev/null --max-time 300 -w "  $b: %{speed_download} B/s\n" "https://dl.codecast.sh/$b" || echo "  $b: prewarm failed (non-fatal)"
+  curl -so /dev/null --max-time 300 -w "  $b: %{speed_download} B/s\n" "https://dl.swarm.littlebird.ai/$b" || echo "  $b: prewarm failed (non-fatal)"
 done
 
 # Sync the npm distribution package (version + per-platform checksums).
@@ -223,11 +223,11 @@ done
 sha() { shasum -a 256 "$BINARIES_DIR/$1" | cut -d' ' -f1; }
 jq --arg v "$VERSION" '.version = $v' npm/package.json > npm/package.json.tmp && mv npm/package.json.tmp npm/package.json
 jq -n \
-  --arg da "$(sha codecast-darwin-arm64)" \
-  --arg dx "$(sha codecast-darwin-x64)" \
-  --arg la "$(sha codecast-linux-arm64)" \
-  --arg lx "$(sha codecast-linux-x64)" \
-  --arg wx "$(sha codecast-windows-x64.exe)" \
+  --arg da "$(sha swarm-darwin-arm64)" \
+  --arg dx "$(sha swarm-darwin-x64)" \
+  --arg la "$(sha swarm-linux-arm64)" \
+  --arg lx "$(sha swarm-linux-x64)" \
+  --arg wx "$(sha swarm-windows-x64.exe)" \
   '{"darwin-arm64":$da,"darwin-x64":$dx,"linux-arm64":$la,"linux-x64":$lx,"windows-x64":$wx}' \
   > npm/checksums.json
 
@@ -241,11 +241,11 @@ fi
 if [[ "$FORCE_UPDATE" == "true" ]]; then
   echo ""
   echo "Setting minimum CLI version to force remote updates..."
-  codecast force-update "$VERSION"
+  swarm force-update "$VERSION"
 else
   echo ""
   echo "To force all remote clients to update:"
-  echo "  codecast force-update $VERSION"
+  echo "  swarm force-update $VERSION"
 fi
 
 # GitHub release: tag v$VERSION and attach the same binaries that went to R2.

@@ -20,17 +20,17 @@ const START_ERROR =
 let saved: string | undefined;
 let dir: string;
 beforeEach(() => {
-  saved = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = fs.mkdtempSync(
+  saved = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = fs.mkdtempSync(
     path.join(os.tmpdir(), "diskfull-home-"),
   );
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "diskfull-repo-"));
 });
 afterEach(() => {
-  fs.rmSync(process.env.CODECAST_DIR!, { recursive: true, force: true });
+  fs.rmSync(process.env.SWARM_DIR!, { recursive: true, force: true });
   fs.rmSync(dir, { recursive: true, force: true });
-  if (saved === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = saved;
+  if (saved === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = saved;
 });
 
 describe("disk full", () => {
@@ -57,7 +57,7 @@ describe("disk full", () => {
     expect(diskFullHold(dir, host(1))).toBe("disk 100% full, 1.0 GB free");
     expect(diskFullHold(dir, host(100))).toBeNull();
     fs.writeFileSync(
-      path.join(process.env.CODECAST_DIR!, "disk-full.json"),
+      path.join(process.env.SWARM_DIR!, "disk-full.json"),
       JSON.stringify({ at: 1, dir, error: START_ERROR }),
     );
     expect(diskFullHold(dir, host(20))).toContain(
@@ -65,7 +65,7 @@ describe("disk full", () => {
     );
     expect(diskFullHold(dir, host(40))).toBeNull();
     expect(
-      fs.existsSync(path.join(process.env.CODECAST_DIR!, "disk-full.json")),
+      fs.existsSync(path.join(process.env.SWARM_DIR!, "disk-full.json")),
     ).toBe(false);
     expect(diskFullHold(dir, host(20))).toBeNull();
   });
@@ -75,11 +75,11 @@ describe("disk full", () => {
       diskFullFailReason(dir, "fatal: a branch named x already exists", "ct-1"),
     ).toBeNull();
     expect(
-      fs.existsSync(path.join(process.env.CODECAST_DIR!, "disk-full.json")),
+      fs.existsSync(path.join(process.env.SWARM_DIR!, "disk-full.json")),
     ).toBe(false);
   });
 
-  test("the problem goes back to the line's queue through cast line requeue", async () => {
+  test("the problem goes back to the line's queue through swarm line requeue", async () => {
     const calls: Array<[string, Record<string, unknown>]> = [];
     expect(
       await requeueAfterDiskFull(async (route, body) => {

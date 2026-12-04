@@ -5,7 +5,7 @@ import {
 } from "./conversationProjects";
 import { makeFakeDb } from "./testDb";
 
-// `cast browser pane <url>`. Three things must hold or the chip lies to the
+// `swarm browser pane <url>`. Three things must hold or the chip lies to the
 // reader: the stored URL is one an iframe may load, an offer replaces the
 // previous one rather than queueing behind it, and acting on the chip stamps
 // it once so it stays handled everywhere.

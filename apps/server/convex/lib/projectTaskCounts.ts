@@ -4,7 +4,7 @@ import { heldKeysFor } from "./accessKeys";
 
 // Per-project task counts without reading the project's tasks. A project can
 // hold thousands of tasks (12k on prod), and counting them per list call read
-// tens of MB and timed out `cast project ls`. One project_task_counts row holds
+// tens of MB and timed out `swarm project ls`. One project_task_counts row holds
 // how many of a project's tasks sit in one (workspace, status) bucket; the write
 // interceptor (changeLog.ts) moves a task between buckets on every write, and a
 // reader sums the buckets whose workspace key it holds.

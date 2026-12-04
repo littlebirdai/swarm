@@ -168,7 +168,7 @@ export async function recentConversationCommands(
  * Ask the session's daemon to bring its agent back up, without killing anything
  * first. The one writer for every resume-only caller: the web's Resume button
  * (users.resumeSession), the store dispatch (dispatch.resumeSession), and
- * `cast resume --tmux`. Kill-then-resume is a different gesture and keeps its
+ * `swarm resume --tmux`. Kill-then-resume is a different gesture and keeps its
  * own writer (enqueueKillAndResume in conversations.ts).
  *
  * This is idempotent by design at both ends. Here, a resume already queued for
@@ -234,7 +234,7 @@ export async function enqueueResumeSession(
  * of parking. A confirmed park preserves the transcript and resumes on send.
  *
  * There is no matching enqueueWakeSession. Waking IS a resume, and
- * enqueueResumeSession already does every part of it, so `cast wake` routes to
+ * enqueueResumeSession already does every part of it, so `swarm wake` routes to
  * the resume mutation instead of earning a second name for one behavior.
  *
  * Runner-addressed like every other session command: the daemon holding the
@@ -485,7 +485,7 @@ export async function resumeConversationSession(
     userId,
     conversationId,
   );
-  // A cloud park whose `cast cloud start` failed has no agent to resume: the
+  // A cloud park whose `swarm cloud start` failed has no agent to resume: the
   // retry is a fresh park on the same host, carrying what the human chose to
   // leave out of an over-cap context. Before the fresh-session skip, since a
   // row that never started has no messages yet.

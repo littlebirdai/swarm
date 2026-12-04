@@ -1,12 +1,12 @@
-// Regression tests for two failures that combined to make `cast own` unusable
+// Regression tests for two failures that combined to make `swarm own` unusable
 // from a scripted one-liner (see jx71s6a). An agent ran:
 //
-//   cast own $(cast codecast 2>/dev/null | grep -oE 'jx[a-z0-9]+' | head -1) <email>
-//     || cast own <email>
+//   swarm own $(swarm codecast 2>/dev/null | grep -oE 'jx[a-z0-9]+' | head -1) <email>
+//     || swarm own <email>
 //
-// `cast codecast` is not a command, but the root action handler swallowed the
+// `swarm codecast` is not a command, but the root action handler swallowed the
 // unknown operand, printed 32KB of help to STDOUT and exited 0 — so the grep
-// scraped `jx7c6zk`, the placeholder id out of `cast own`'s OWN examples, and
+// scraped `jx7c6zk`, the placeholder id out of `swarm own`'s OWN examples, and
 // the CLI tried to own a session that never existed. The `||` fallback failed
 // too, because a lone argument filled the SESSION slot rather than the member
 // slot: `No session found for "ashot@almostcandid.com"`.
@@ -137,23 +137,23 @@ describe("unknown commands (subprocess)", () => {
     expect(r.stderr).toContain("unknown command 'codecast'");
   }, 30_000);
 
-  test("bare `cast` still prints help and exits 0", async () => {
+  test("bare `swarm` still prints help and exits 0", async () => {
     const r = await run([]);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain("Usage: cast");
+    expect(r.stdout).toContain("Usage: swarm");
   }, 30_000);
 
-  // `cast link` is what the agent actually wanted. Its ref argument used to be
+  // `swarm link` is what the agent actually wanted. Its ref argument used to be
   // required, so the one thing you could not ask for was "link to THIS
   // session" — which is why an invented command got reached for instead.
-  test("`cast link` takes no required argument", async () => {
+  test("`swarm link` takes no required argument", async () => {
     const r = await run(["link", "--help"]);
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain("[ref]");
     expect(r.stdout).not.toContain("<ref>");
   }, 30_000);
 
-  test("`cast link` with no argument does not fail on a missing argument", async () => {
+  test("`swarm link` with no argument does not fail on a missing argument", async () => {
     // HOME is a temp dir, so this reaches the "not authenticated" / "no session
     // detected" path rather than commander's argument check. Either is fine;
     // the regression is specifically `missing required argument`.

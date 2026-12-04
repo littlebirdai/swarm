@@ -21,7 +21,7 @@ const LEDGER: SwitchLedger = {
 async function mount() {
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM('<div id="root"></div>', {
-    url: "https://local.codecast.sh/",
+    url: "https://local.swarm.littlebird.ai/",
     pretendToBeVisual: true,
   });
   const w = dom.window as any;

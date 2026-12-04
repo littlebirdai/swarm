@@ -1,5 +1,5 @@
 /**
- * The `codecast computer.app` tar rides into the darwin CLI as a bundled file
+ * The `swarm computer.app` tar rides into the darwin CLI as a bundled file
  * asset, so nothing in the source tree proves it is really there: `helper.tar`
  * is empty in a checkout and holds bytes only for the length of a build. The
  * one place the claim is checkable is a COMPILED binary, which is what the
@@ -10,7 +10,7 @@
  * reports back equals the sha256 the manifest would have recorded. It catches
  * the two ways the mechanism dies quietly — bun dropping the asset from a
  * compiled binary, and the runtime failing to resolve it back to a readable
- * file — either of which ships a macOS CLI whose `cast computer` cannot start.
+ * file — either of which ships a macOS CLI whose `swarm computer` cannot start.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
@@ -73,26 +73,16 @@ test(
   () => {
     // Real tar bytes rather than filler: the payload is always a tar of the app
     // bundle, and a tar is what the marker check in the release script looks for.
-    const bundle = path.join(
-      stage,
-      "codecast computer.app",
-      "Contents",
-      "MacOS",
-    );
+    const bundle = path.join(stage, "swarm computer.app", "Contents", "MacOS");
     fs.mkdirSync(bundle, { recursive: true });
     fs.writeFileSync(
-      path.join(bundle, "codecast-computer"),
+      path.join(bundle, "swarm-computer"),
       "not a real helper, but real tar bytes",
     );
     const tar = path.join(stage, "payload.tar");
     expect(
-      spawnSync("/usr/bin/tar", [
-        "-cf",
-        tar,
-        "-C",
-        stage,
-        "codecast computer.app",
-      ]).status,
+      spawnSync("/usr/bin/tar", ["-cf", tar, "-C", stage, "swarm computer.app"])
+        .status,
     ).toBe(0);
     fs.copyFileSync(tar, PAYLOAD);
 

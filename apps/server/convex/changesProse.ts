@@ -1089,8 +1089,9 @@ export const mediaAudit = internalQuery({
         })),
         placed: {
           images: (body.match(/!\[/g) ?? []).length,
-          embeds: (body.match(/```cast-canvas|codecast\.sh\/a\//g) ?? [])
-            .length,
+          embeds: (
+            body.match(/```cast-canvas|swarm\.littlebird\.ai\/a\//g) ?? []
+          ).length,
         },
       });
     }

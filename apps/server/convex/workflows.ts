@@ -57,7 +57,7 @@ const upsertArgs = {
   // The finding sources whose problems this line version runs (the graph's
   // `serves`): lineRouteFor routes a line run on a problem by them.
   serves: v.optional(v.array(v.string())),
-  // `cast flow publish` (flows.md FL2): the workspace whose pool the flow
+  // `swarm flow publish` (flows.md FL2): the workspace whose pool the flow
   // joins, named by the publisher. Any other push leaves where the row lives.
   publish: v.optional(
     v.object({
@@ -65,10 +65,10 @@ const upsertArgs = {
       team_id: v.optional(v.id("teams")),
     }),
   ),
-  // A save (flowVersions.ts): `cast workflow push`, `cast flow save`. Only a
+  // A save (flowVersions.ts): `swarm workflow push`, `swarm flow save`. Only a
   // save or a publish changes a library flow; a run's own push leaves it.
   save: v.optional(v.boolean()),
-  // `cast flow save`: the flow's runs read the library from now on.
+  // `swarm flow save`: the flow's runs read the library from now on.
   library: v.optional(v.boolean()),
 };
 
@@ -186,7 +186,7 @@ export async function recordGraphVersion(
 }
 
 // `serves`: a list or null (a push: written as the file says), undefined (the web: left as it is).
-// `library`: "switch" puts the flow in the library (`cast flow save`, a session's Save); "new" only a flow this write creates (the web's).
+// `library`: "switch" puts the flow in the library (`swarm flow save`, a session's Save); "new" only a flow this write creates (the web's).
 // `web`: the web's settings edit, which never moves a flow off its file's version (flowVersions.ts recordWorkflowVersion).
 export async function upsertWorkflowFor(
   ctx: any,
@@ -315,7 +315,7 @@ export const webUpsert = mutation({
   args: { ...upsertArgs, create_only: v.optional(v.boolean()) },
   // Only a machine's push says where a graph lives; the web never does.
   // Which sources a version serves is the graph file's to say, so the web's edit leaves it.
-  // Publishing is `cast flow publish`'s; the web's edit leaves where the row lives.
+  // Publishing is `swarm flow publish`'s; the web's edit leaves where the row lives.
   // The web's edit is a save, and a flow it creates runs from the library (ct-70169).
   handler: async (
     ctx,
@@ -418,7 +418,7 @@ export const webPool = query({
   },
 });
 
-/** `cast flow ls/show/run`: the pool's published flows, with who published each and what the CLI needs to run one. */
+/** `swarm flow ls/show/run`: the pool's published flows, with who published each and what the CLI needs to run one. */
 export const poolForCli = query({
   args: { api_token: v.string(), team_id: v.optional(v.id("teams")) },
   handler: async (ctx, args) => {
@@ -438,7 +438,7 @@ export const poolForCli = query({
         { team_id: args.team_id ?? null, user_id: result.userId },
         "line",
       ),
-      // The flow the team set as its default (teams.default_flow): a nameless `cast flow run` resolves it with defaultFlowOf.
+      // The flow the team set as its default (teams.default_flow): a nameless `swarm flow run` resolves it with defaultFlowOf.
       default_flow:
         args.team_id && (await isTeamMember(ctx, result.userId, args.team_id))
           ? ((await ctx.db.get(args.team_id))?.default_flow ?? null)
@@ -635,7 +635,7 @@ export async function lineRouteFor(
   };
 }
 
-/** `cast workflow run --task` asks which version the problem runs, to run it from its file on this machine. */
+/** `swarm workflow run --task` asks which version the problem runs, to run it from its file on this machine. */
 export const lineVersionForCli = query({
   args: { api_token: v.string(), task: v.string() },
   handler: async (ctx, args) => {

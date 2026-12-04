@@ -29,16 +29,16 @@ describe("mergeText: a waiting judge fix laid onto another's copy", () => {
 
 import { partNames } from "./judgeFixCommand";
 test("partNames names every edited judge and extractor", () => {
-  expect(
-    partNames([".codecast/judges/comms.md", ".codecast/judges/match.md"]),
-  ).toBe("the comms and match judges' prompts");
+  expect(partNames([".swarm/judges/comms.md", ".swarm/judges/match.md"])).toBe(
+    "the comms and match judges' prompts",
+  );
   expect(
     partNames([
-      ".codecast/moments/contact-conversation.ts",
-      ".codecast/moments/lib/instructions.ts",
+      ".swarm/moments/contact-conversation.ts",
+      ".swarm/moments/lib/instructions.ts",
     ]),
   ).toBe("the contact-conversation extractor");
-  expect(
-    partNames([".codecast/judges/call.md", ".codecast/moments/match.ts"]),
-  ).toBe("the call judge's prompt and the match extractor");
+  expect(partNames([".swarm/judges/call.md", ".swarm/moments/match.ts"])).toBe(
+    "the call judge's prompt and the match extractor",
+  );
 });

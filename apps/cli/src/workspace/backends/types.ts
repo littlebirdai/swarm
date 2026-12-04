@@ -1,5 +1,5 @@
 /**
- * SandboxBackend interface — the abstraction that lets `cast workspace`
+ * SandboxBackend interface — the abstraction that lets `swarm workspace`
  * dispatch the same lifecycle across local worktrees, cloud sandboxes
  * (Modal/E2B/Daytona/Fly), or future backends.
  *

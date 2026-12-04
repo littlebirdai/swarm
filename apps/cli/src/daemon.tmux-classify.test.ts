@@ -257,8 +257,8 @@ describe("classifyTmuxLiveState", () => {
   // inside the parentheses. Read as idle, the pane reconcile settled a session
   // mid-turn and it sat in needs input for five minutes (2026-10-02, jx7f4ks).
   test("busy when the status line names running hooks before the elapsed time", () => {
-    const running = `⏺ Running timeout 500 cast check web 2>&1 | grep -E "Extern…
-  ⎿  $ timeout 500 cast check web 2>&1 | head
+    const running = `⏺ Running timeout 500 swarm check web 2>&1 | grep -E "Extern…
+  ⎿  $ timeout 500 swarm check web 2>&1 | head
 
 ✻ Considering… (running PreToolUse hooks… 1/2 · 36m 18s · ↓ 14.1k tokens)
 
@@ -290,7 +290,7 @@ describe("classifyTmuxLiveState", () => {
   ⎿  $ python3 -c "import time; time.sleep(120)" (18s)
      (ctrl+b ctrl+b (twice) to run in background)
 
-❯ https://codecast.sh/conversation/jx79nxy make sure you get all of this out
+❯ https://swarm.littlebird.ai/conversation/jx79nxy make sure you get all of this out
 
   ctrl+enter to send now
 
@@ -564,7 +564,7 @@ complete:13: command not found: compdef
   test("strips rc noise above a launch-script echo", () => {
     const pane = `/Users/codecast/.claude/hooks/peon-ping/completions.bash:28: command not found: complete
 complete:13: command not found: compdef
-codecast@ip-172-31-36-163 codecast-mv-a9dad4b2 % . '/Users/codecast/.codecast/launch-scripts/34fa668d-fbd4-4b4c-9d0e-0c7a1f7f4a11.sh'
+codecast@ip-172-31-36-163 swarm-mv-a9dad4b2 % . '/Users/codecast/.swarm/launch-scripts/34fa668d-fbd4-4b4c-9d0e-0c7a1f7f4a11.sh'
 `;
     expect(paneContentAfterLaunchEcho(pane)).not.toContain("command not found");
     expect(
@@ -1257,7 +1257,7 @@ describe("a composer box taller than the live tail", () => {
 // footer rule, the pane classified "unknown" and held five messages for hours.
 describe("a composer whose top rule a status line painted over", () => {
   const pane = [
-    '⏺ Task "until ! pgrep -f "cast check backend" >/dev/null; do sleep 20; done" still running in background',
+    '⏺ Task "until ! pgrep -f "swarm check backend" >/dev/null; do sleep 20; done" still running in background',
     "",
     '⏺ Compacted while idle, before the prompt cache expired · turn off with "idleCompaction": false in settings.json',
     "",
@@ -1424,7 +1424,7 @@ describe("a composer scrolled past its ❯ row", () => {
     "  1. Read sd-2749 (press pitch and investor email) and sd-2750 (launch-week posts).",
     "  2. Re-read the counts and update the drafts if they have moved.",
     "  3. If sd-2749 is option 1: prepare the press pitch. Esc to cancel is not a dialog here.",
-    "  4. End with cast state.",
+    "  4. End with swarm state.",
   ];
   const pane = (top: string, bottom = rule) =>
     [

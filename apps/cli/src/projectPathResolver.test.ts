@@ -25,7 +25,7 @@ describe("claudeProjectDirName", () => {
     );
   });
 
-  test("encodes a .claude/worktrees path like Claude does (cast ws / orchestrate)", () => {
+  test("encodes a .claude/worktrees path like Claude does (swarm ws / orchestrate)", () => {
     expect(
       claudeProjectDirName(
         "/Users/ashot/src/union-mobile/outreach/.claude/worktrees/agent-a5c06b4",
@@ -159,11 +159,11 @@ describe("resolveLocalRepoPath", () => {
     ).toBe("/Users/ashot/src/union-mobile/outreach");
   });
 
-  test("destroyed .codecast/worktrees path resolves to the parent repo", () => {
+  test("destroyed .swarm/worktrees path resolves to the parent repo", () => {
     const local = new Set(["/Users/ashot/src/codecast"]);
     expect(
       resolveLocalRepoPath({
-        remotePath: "/Users/ashot/src/codecast/.codecast/worktrees/fix-auth",
+        remotePath: "/Users/ashot/src/codecast/.swarm/worktrees/fix-auth",
         home: HOME,
         exists: (p) => local.has(p),
       }),

@@ -1,5 +1,5 @@
 /**
- * `cast hosts logins <id>`: which of this laptop's logins travel to a host.
+ * `swarm hosts logins <id>`: which of this laptop's logins travel to a host.
  * The setting lives on the host's registry entry (CloudHost.logins), rides
  * onto the RemoteHost every push path dials (toRemoteHost), and
  * collectAgentAuthBundle leaves out what it turns off.

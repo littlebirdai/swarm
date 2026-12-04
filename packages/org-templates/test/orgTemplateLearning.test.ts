@@ -82,7 +82,7 @@ describe("the leak check", () => {
     ).toEqual([]);
     expect(
       lessonLeaks(
-        "The role runs `cast org template evidence` before the check has anything to observe; the charter should say to record evidence only after a run.",
+        "The role runs `swarm org template evidence` before the check has anything to observe; the charter should say to record evidence only after a run.",
         terms,
       ),
     ).toEqual([]);

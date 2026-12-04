@@ -86,10 +86,10 @@ describe("instance file", () => {
     const toml = writeInstanceFile(
       dir,
       "acme-growth",
-      { inputs, instance_file: ".codecast/packs/growth.toml" },
+      { inputs, instance_file: ".swarm/packs/growth.toml" },
       { "product.domain": "acme.io", "metric.window_days": "7" },
     );
-    expect(toml).toBe(path.join(dir, ".codecast/packs/growth.toml"));
+    expect(toml).toBe(path.join(dir, ".swarm/packs/growth.toml"));
     expect(Bun.TOML.parse(fs.readFileSync(toml, "utf8"))).toEqual({
       product: { domain: "acme.io" },
       metric: { window_days: 7 },
@@ -97,7 +97,7 @@ describe("instance file", () => {
     writeInstanceFile(
       dir,
       "acme-growth",
-      { inputs, instance_file: ".codecast/packs/growth.toml" },
+      { inputs, instance_file: ".swarm/packs/growth.toml" },
       { "product.domain": "acme.dev" },
     );
     expect(Bun.TOML.parse(fs.readFileSync(toml, "utf8"))).toEqual({
@@ -111,7 +111,7 @@ describe("instance file", () => {
       { "budget.monthly_envelope_usd": "300" },
     );
     expect(json).toBe(
-      path.join(dir, ".codecast/org-templates/acme-growth.config.json"),
+      path.join(dir, ".swarm/org-templates/acme-growth.config.json"),
     );
     expect(JSON.parse(fs.readFileSync(json, "utf8"))).toEqual({
       budget: { monthly_envelope_usd: 300 },

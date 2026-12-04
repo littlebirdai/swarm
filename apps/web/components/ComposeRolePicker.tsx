@@ -2,7 +2,7 @@
 // Sending a new request to a role instead of starting a plain session
 // (docs/architecture/org-roles-standing.md T6). The new session composer
 // grows one line: pick a role, and the request goes into that role's standing
-// session, the same message `cast role wake @handle "<request>"` enqueues and
+// session, the same message `swarm role wake @handle "<request>"` enqueues and
 // the role page's Talk composer sends. The role then starts the work and says
 // which session it started.
 //

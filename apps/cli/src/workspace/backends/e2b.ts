@@ -7,7 +7,7 @@
  *     dynamically import it at first use. Without the package installed,
  *     a clean error tells the user how to enable cloud backends.
  *   - E2B sandboxes are addressed by a sandbox id. We persist the
- *     name→sandboxId mapping in .codecast/workspaces/<name>/state.json so
+ *     name→sandboxId mapping in .swarm/workspaces/<name>/state.json so
  *     subsequent commands (exec, readFile) can re-attach.
  *   - Setup (install/generate/migrate) runs INSIDE the sandbox via
  *     sandbox.commands.run, not on the local machine.
@@ -41,7 +41,7 @@ import type {
 
 /**
  * Minimal interface of what we need from the `e2b` SDK. Defined locally so
- * this file compiles without the package installed. At runtime we cast the
+ * this file compiles without the package installed. At runtime we swarm the
  * dynamic-import result to this shape.
  */
 interface E2bSdk {
@@ -320,7 +320,7 @@ export const E2bBackend: SandboxBackend = {
   },
 
   async list(repoRoot): Promise<Workspace[]> {
-    const dir = path.join(repoRoot, ".codecast/workspaces");
+    const dir = path.join(repoRoot, ".swarm/workspaces");
     if (!fs.existsSync(dir)) return [];
     const out: Workspace[] = [];
     for (const entry of fs.readdirSync(dir)) {
@@ -413,11 +413,11 @@ async function pushRepoTarball(
   repoRoot: string,
   destPath: string,
 ): Promise<void> {
-  // Create a tarball of the repo (excluding .codecast/worktrees/ and node_modules).
+  // Create a tarball of the repo (excluding .swarm/worktrees/ and node_modules).
   // Omit `encoding` entirely so execSync returns a Buffer (passing a string
   // encoding would decode to text and corrupt the gzip bytes).
   const tar = execSync(
-    `tar --exclude=.codecast/worktrees --exclude=node_modules --exclude=target -cz -C ${JSON.stringify(repoRoot)} .`,
+    `tar --exclude=.swarm/worktrees --exclude=node_modules --exclude=target -cz -C ${JSON.stringify(repoRoot)} .`,
     { maxBuffer: 1024 * 1024 * 1024 },
   );
   await sandbox.files.write(`/tmp/repo.tgz`, tar);

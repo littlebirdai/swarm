@@ -8,7 +8,7 @@
 //   <home>/sessions/<stamp>/<scenario>-<mode>-<seed>/   a failure's artifacts (a pass's only with --keep)
 //   <home>/trees/<sha256>.patch.gz         the uncommitted edits the session ran on, gzipped, by the sha of the patch
 //
-// <home> is $CODECAST_SIM_HOME, else ~/.local/share/codecast/sim. The runner
+// <home> is $SWARM_SIM_HOME, else ~/.local/share/codecast/sim. The runner
 // (scripts/sim.ts) opens and closes the session; the test process finds it
 // through SIM_SESSION and appends its runs (dsl.ts).
 //
@@ -32,7 +32,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { SimRunRow, SimSession } from "@swarm/evals-api/evalsApi";
 
-export const SIM_HOME_ENV = "CODECAST_SIM_HOME";
+export const SIM_HOME_ENV = "SWARM_SIM_HOME";
 /** The newest sessions kept whole; older ones survive only when something in them failed. */
 export const KEEP_SESSIONS = 200;
 /** What the sim loads: a dirty file outside these cannot change a run. */

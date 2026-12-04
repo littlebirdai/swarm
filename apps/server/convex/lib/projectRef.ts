@@ -45,6 +45,6 @@ export async function resolveWorkspaceProject(
     );
   }
   notFound(
-    `No project matching "${needle}" in this workspace (cast project ls)`,
+    `No project matching "${needle}" in this workspace (swarm project ls)`,
   );
 }

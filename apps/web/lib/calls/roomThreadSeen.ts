@@ -18,7 +18,7 @@ import type { ThreadRow } from "../../components/calls/roomThreadModel";
 
 type Seen = { seenAt?: number; watching?: boolean };
 
-const PREFIX = "codecast:room-thread:";
+const PREFIX = "swarm:room-thread:";
 const memory = new Map<string, Seen>();
 const listeners = new Set<() => void>();
 

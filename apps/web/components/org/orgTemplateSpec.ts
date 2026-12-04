@@ -232,7 +232,7 @@ export function buildUpgradeSpec(
       card.changelogs.length
         ? `\n${back ? "What it undoes" : "What changed"}:\n\n${card.changelogs.map((c) => `### ${c.version}\n${c.text}`).join("\n\n")}`
         : "",
-      `\nAfter you accept, its machine moves it on the next host step (the role page's button, or cast org template bind ${i.instance}). The role's identity, limits and secrets are untouched; an update never widens what it may do.`,
+      `\nAfter you accept, its machine moves it on the next host step (the role page's button, or swarm org template bind ${i.instance}). The role's identity, limits and secrets are untouched; an update never widens what it may do.`,
     ]
       .filter(Boolean)
       .join("\n"),
@@ -329,7 +329,7 @@ export function buildHireSpec(d: HireDraft): HireSpec {
     setup.length
       ? `${setup.length} setup step${setup.length === 1 ? "" : "s"} only you can do; the role asks you for one at a time.`
       : "",
-    `After you accept, one step remains on the machine that runs it: run cast org template bind ${d.instance} in the project's folder.`,
+    `After you accept, one step remains on the machine that runs it: run swarm org template bind ${d.instance} in the project's folder.`,
   ]
     .filter((l) => l !== "")
     .join("\n");

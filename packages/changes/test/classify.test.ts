@@ -140,7 +140,7 @@ describe("parseRelease", () => {
 describe("splitMessage", () => {
   test("splits subject from body and drops the trailer paragraph", () => {
     const m = splitMessage(
-      "fix(cli): x\n\nWhy it broke.\n\nCodecast-Session: https://codecast.sh/conversation/jx7abc\n",
+      "fix(cli): x\n\nWhy it broke.\n\nSwarm-Session: https://swarm.littlebird.ai/conversation/jx7abc\n",
     );
     expect(m).toEqual({ subject: "fix(cli): x", body: "Why it broke." });
     expect(splitMessage("docs: y").body).toBe("");

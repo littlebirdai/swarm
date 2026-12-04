@@ -43,7 +43,7 @@ function stubOrigin(extra = {}) {
 
 const ctx = { waitUntil: (p) => background.push(p) };
 const get = (path) =>
-  worker.fetch(new Request(`https://a.codecast.sh${path}`), {}, ctx);
+  worker.fetch(new Request(`https://a.swarm.littlebird.ai${path}`), {}, ctx);
 const later = (seconds) => {
   now += seconds * 1000;
 };
@@ -56,7 +56,7 @@ describe("artifact edge cache", () => {
     expect(first.headers.get("X-Edge-Cache")).toBe("MISS");
     expect(first.headers.get("Cache-Control")).toBe(PUBLIC);
     expect(calls[0]).toEqual({
-      url: "https://convex.codecast.sh/cli/a/abcdefghijkl",
+      url: "https://convex.swarm.littlebird.ai/cli/a/abcdefghijkl",
       cache: "no-store",
     });
 
@@ -183,7 +183,9 @@ describe("artifact edge cache", () => {
   test("the scripts a page runs are held too", async () => {
     const calls = stubOrigin();
     await get("/cli/player.js");
-    expect(calls[0].url).toBe("https://convex.codecast.sh/cli/player.js");
+    expect(calls[0].url).toBe(
+      "https://convex.swarm.littlebird.ai/cli/player.js",
+    );
     expect((await get("/cli/player.js")).headers.get("X-Edge-Cache")).toBe(
       "HIT",
     );
@@ -205,7 +207,9 @@ describe("artifact edge cache", () => {
       const two = await get(path);
       expect(calls.length).toBe(2);
       expect(calls[0].cache).toBe("no-store");
-      expect(calls[0].url).toBe(`https://convex.codecast.sh/cli/a${path}`);
+      expect(calls[0].url).toBe(
+        `https://convex.swarm.littlebird.ai/cli/a${path}`,
+      );
       expect(store.size).toBe(0);
       for (const res of [one, two])
         expect(res.headers.get("Cache-Control")).toBe(
@@ -237,7 +241,9 @@ describe("artifact edge cache", () => {
       const two = await get(path);
       expect(calls.length).toBe(2);
       expect(calls[0].cache).toBe("no-store");
-      expect(calls[0].url).toBe(`https://convex.codecast.sh/cli/a${path}`);
+      expect(calls[0].url).toBe(
+        `https://convex.swarm.littlebird.ai/cli/a${path}`,
+      );
       expect(store.size).toBe(0);
       for (const res of [one, two])
         expect(res.headers.get("Cache-Control")).toBe("private, no-store");

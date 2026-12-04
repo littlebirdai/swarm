@@ -14,7 +14,7 @@ let restoreEnv: () => void;
 let localCode = "";
 
 const LOCAL = `
-import type { LocalRegister } from "codecast-mod/local";
+import type { LocalRegister } from "swarm-mod/local";
 export const register: LocalRegister = (on) => {
   on("local.start", ($) => $.publish("started", $.device));
   on("local.call", { method: "echo" }, (_$, e) => ({ echoed: e.args, caller: e.caller?.id ?? null }));
@@ -24,11 +24,11 @@ export const register: LocalRegister = (on) => {
 `;
 
 beforeAll(async () => {
-  restoreEnv = patchEnv({ CODECAST_DIR: dir });
+  restoreEnv = patchEnv({ SWARM_DIR: dir });
   const modDir = path.join(dir, "mod");
   fs.mkdirSync(modDir);
   fs.writeFileSync(
-    path.join(modDir, "codecast-mod.json"),
+    path.join(modDir, "swarm-mod.json"),
     JSON.stringify({
       name: "echo",
       title: "Echo",

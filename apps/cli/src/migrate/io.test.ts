@@ -41,17 +41,17 @@ describe("resolveLocalDestination", () => {
       remoteCwd: "/home/ubuntu/work/a",
       remoteOrigin: null,
       worktreeName: null,
-      recordedLocalCwd: "/Users/me/src/repo/.codecast/worktrees/a",
+      recordedLocalCwd: "/Users/me/src/repo/.swarm/worktrees/a",
       localRoots: roots,
-      exists: exists(["/Users/me/src/repo/.codecast/worktrees/a"]),
+      exists: exists(["/Users/me/src/repo/.swarm/worktrees/a"]),
     });
-    expect(r).toEqual({ localCwd: "/Users/me/src/repo/.codecast/worktrees/a" });
+    expect(r).toEqual({ localCwd: "/Users/me/src/repo/.swarm/worktrees/a" });
   });
 
   test("a cloud-born worktree lands under the local checkout of the same origin, created if missing", () => {
     const r = resolveLocalDestination({
       sessionId: "s",
-      remoteCwd: "/home/ubuntu/work/repo/.codecast/worktrees/cloud-1a2b3c",
+      remoteCwd: "/home/ubuntu/work/repo/.swarm/worktrees/cloud-1a2b3c",
       remoteOrigin: "https://github.com/acme/repo",
       worktreeName: "cloud-1a2b3c",
       recordedLocalCwd: null,
@@ -59,7 +59,7 @@ describe("resolveLocalDestination", () => {
       exists: exists([]),
     });
     expect(r).toEqual({
-      localCwd: "/Users/me/src/repo/.codecast/worktrees/cloud-1a2b3c",
+      localCwd: "/Users/me/src/repo/.swarm/worktrees/cloud-1a2b3c",
       createIn: "/Users/me/src/repo",
     });
   });
@@ -67,20 +67,20 @@ describe("resolveLocalDestination", () => {
   test("an existing local worktree is reused, not recreated", () => {
     const r = resolveLocalDestination({
       sessionId: "s",
-      remoteCwd: "/home/ubuntu/work/repo/.codecast/worktrees/w",
+      remoteCwd: "/home/ubuntu/work/repo/.swarm/worktrees/w",
       remoteOrigin: "git@github.com:acme/repo.git",
       worktreeName: "w",
       recordedLocalCwd: null,
       localRoots: roots,
-      exists: exists(["/Users/me/src/repo/.codecast/worktrees/w"]),
+      exists: exists(["/Users/me/src/repo/.swarm/worktrees/w"]),
     });
-    expect(r).toEqual({ localCwd: "/Users/me/src/repo/.codecast/worktrees/w" });
+    expect(r).toEqual({ localCwd: "/Users/me/src/repo/.swarm/worktrees/w" });
   });
 
   test("without an origin match the directory name decides", () => {
     const r = resolveLocalDestination({
       sessionId: "s",
-      remoteCwd: "/home/ubuntu/work/repo/.codecast/worktrees/w",
+      remoteCwd: "/home/ubuntu/work/repo/.swarm/worktrees/w",
       remoteOrigin: null,
       worktreeName: null,
       recordedLocalCwd: null,
@@ -88,7 +88,7 @@ describe("resolveLocalDestination", () => {
       exists: exists([]),
     });
     expect(r).toEqual({
-      localCwd: "/Users/me/src/repo/.codecast/worktrees/w",
+      localCwd: "/Users/me/src/repo/.swarm/worktrees/w",
       createIn: "/Users/me/src/repo",
     });
   });
@@ -117,8 +117,8 @@ describe("resolveLocalDestination", () => {
   test("a subfolder of a host worktree lands in the same subfolder of the local worktree, created at its top", () => {
     const r = resolveLocalDestination({
       sessionId: "s",
-      remoteCwd: "/home/ubuntu/src/repo/.codecast/worktrees/w/outreach",
-      remoteRoot: "/home/ubuntu/src/repo/.codecast/worktrees/w",
+      remoteCwd: "/home/ubuntu/src/repo/.swarm/worktrees/w/outreach",
+      remoteRoot: "/home/ubuntu/src/repo/.swarm/worktrees/w",
       remoteOrigin: "git@github.com:acme/repo.git",
       worktreeName: "w",
       recordedLocalCwd: null,
@@ -126,8 +126,8 @@ describe("resolveLocalDestination", () => {
       exists: exists([]),
     });
     expect(r).toEqual({
-      localCwd: "/Users/me/src/repo/.codecast/worktrees/w/outreach",
-      worktree: "/Users/me/src/repo/.codecast/worktrees/w",
+      localCwd: "/Users/me/src/repo/.swarm/worktrees/w/outreach",
+      worktree: "/Users/me/src/repo/.swarm/worktrees/w",
       createIn: "/Users/me/src/repo",
     });
   });
@@ -174,7 +174,7 @@ describe("resolveLocalDestination", () => {
     expect(r).toEqual({ localCwd: "/Users/me/src/repo" });
   });
 
-  test("a worktree pushed whole by cast remote move (basename under the base dir) becomes a local worktree of its repo", () => {
+  test("a worktree pushed whole by swarm remote move (basename under the base dir) becomes a local worktree of its repo", () => {
     const r = resolveLocalDestination({
       sessionId: "s",
       remoteCwd: "/home/ubuntu/work/feature-x",
@@ -185,7 +185,7 @@ describe("resolveLocalDestination", () => {
       exists: exists([]),
     });
     expect(r).toEqual({
-      localCwd: "/Users/me/src/repo/.codecast/worktrees/feature-x",
+      localCwd: "/Users/me/src/repo/.swarm/worktrees/feature-x",
       createIn: "/Users/me/src/repo",
     });
   });
@@ -194,7 +194,7 @@ describe("resolveLocalDestination", () => {
     expect(() =>
       resolveLocalDestination({
         sessionId: "s",
-        remoteCwd: "/home/ubuntu/work/unknown/.codecast/worktrees/w",
+        remoteCwd: "/home/ubuntu/work/unknown/.swarm/worktrees/w",
         remoteOrigin: "git@github.com:acme/unknown.git",
         worktreeName: "w",
         recordedLocalCwd: null,

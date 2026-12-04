@@ -72,10 +72,10 @@ export function world(): World {
   git("commit", "-qm", "scratch");
   const env = {
     ...process.env,
-    CODECAST_EVALS_HOME: home,
-    CODECAST_EVALS_REPO_ROOT: repo,
-    CODECAST_EVALS_TEST: "1",
-    CODECAST_DIR: mkdtempSync(join(tmpdir(), "evals-cli-nocast-")),
+    SWARM_EVALS_HOME: home,
+    SWARM_EVALS_REPO_ROOT: repo,
+    SWARM_EVALS_TEST: "1",
+    SWARM_DIR: mkdtempSync(join(tmpdir(), "evals-cli-nocast-")),
     NO_COLOR: "1",
     FORCE_COLOR: "0",
   };

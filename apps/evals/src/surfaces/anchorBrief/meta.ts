@@ -16,7 +16,7 @@ export const meta: SurfaceMeta = {
     "packages/org/src/headOfPeoplePrompt.ts",
     ROLE_WAKE_DIR,
     "apps/evals/src/served.ts",
-    "apps/cli/scripts/prompt-dry-run-bin/cast",
+    "apps/cli/scripts/prompt-dry-run-bin/swarm",
   ),
   reps: { check: 8, smoke: 3 },
   maxUsdPerRep: 1.5,

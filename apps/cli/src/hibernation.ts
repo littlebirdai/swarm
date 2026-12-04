@@ -38,7 +38,7 @@ import { descendantRows, type ProcRow } from "./processTable.js";
 // fleet of about 200 a cap of 60 parks roughly 140 sessions over the first few
 // hours, and every one of them reads as an ordinary cold session until the
 // inbox learns the parked state. The founder holds the open decision on the
-// value (cast decide k97v0wxs85cg7z6gq5s7g2p3ks8drt7t); do not raise these
+// value (swarm decide k97v0wxs85cg7z6gq5s7g2p3ks8drt7t); do not raise these
 // numbers before it is answered.
 export const DEFAULT_MAX_LIVE_SESSIONS = 0;
 export const DEFAULT_HIBERNATE_IDLE_MS = 0;

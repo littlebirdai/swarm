@@ -171,7 +171,7 @@ describe("lookup results read like their column", () => {
 });
 
 describe("agent range reads", () => {
-  test("cast sheet range gives dates as they show", async () => {
+  test("swarm sheet range gives dates as they show", async () => {
     const { sheetSpec } = await import("../../src/sheet");
     const { doc } = await import("./sheetDoc.testkit");
     const d = doc(sheetSpec.seed!());
@@ -220,7 +220,7 @@ describe("array results read like their source", () => {
 });
 
 describe("reading a spill past the typed cells", () => {
-  test("cast sheet range includes the whole spilled block", async () => {
+  test("swarm sheet range includes the whole spilled block", async () => {
     const { sheetSpec } = await import("../../src/sheet");
     const { doc } = await import("./sheetDoc.testkit");
     const d = doc(sheetSpec.seed!());

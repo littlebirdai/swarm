@@ -218,7 +218,7 @@ function urlKey(path, color, maxWidth) {
         overflow: "hidden",
         textOverflow: "ellipsis",
       },
-      `codecast.sh${path === "/" ? "" : path}`,
+      `swarm.littlebird.ai${path === "/" ? "" : path}`,
     ),
     h("div", { color, flexShrink: 0 }, "→"),
   );

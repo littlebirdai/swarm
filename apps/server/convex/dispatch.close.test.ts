@@ -1018,7 +1018,7 @@ describe("a closed session is not retired", () => {
     expect(conv.status).toBe("active");
   });
 
-  test("another session's `cast send` (wake: false) is accepted, queues, and revives it", async () => {
+  test("another session's `swarm send` (wake: false) is accepted, queues, and revives it", async () => {
     const s = await setup({ conv: { owner_device_id: "close-machine" } });
     await s.t.run(async (ctx) => {
       await ctx.db.insert("conversations", {
@@ -1053,7 +1053,7 @@ describe("a closed session is not retired", () => {
 });
 
 describe("nothing retires a closed session after the fact", () => {
-  test("the daemon's markSessionCompleted leaves it open, and a `cast send` with wake off is accepted and queued", async () => {
+  test("the daemon's markSessionCompleted leaves it open, and a `swarm send` with wake off is accepted and queued", async () => {
     const s = await setup({ conv: { owner_device_id: "close-machine" } });
     await s.t.run(async (ctx) => {
       await ctx.db.insert("conversations", {

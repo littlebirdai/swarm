@@ -1,5 +1,5 @@
 // The Modern style's one row anatomy for the transcript (CONV-24). Tool calls,
-// `cast` command cards, system rows, compaction, workflow events and the
+// `swarm` command cards, system rows, compaction, workflow events and the
 // permission and decision records each keep their own markup, and name its
 // parts with data attributes:
 //

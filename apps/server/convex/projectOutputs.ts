@@ -598,7 +598,7 @@ async function readableProject(
     : null;
 }
 
-// `cast project outputs`. A caller who cannot read the project gets null,
+// `swarm project outputs`. A caller who cannot read the project gets null,
 // never a hint that it exists.
 export const get = query({
   args: { api_token: v.optional(v.string()), project_id: v.string() },

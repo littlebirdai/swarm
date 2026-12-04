@@ -11,8 +11,8 @@
  * lock is free to take.
  *
  * The pool itself is `$SIM_POOL` (colon-separated `UDID` or `UDID=Name`), else
- * `~/.codecast/sim/pool.json`, else empty; `ensurePool` (sim/simctl.ts) creates
- * codecast-owned devices the first time a machine with none acquires one.
+ * `~/.swarm/sim/pool.json`, else empty; `ensurePool` (sim/simctl.ts) creates
+ * swarm-owned devices the first time a machine with none acquires one.
  */
 
 import { isPidAlive } from "../pidAlive.js";
@@ -46,7 +46,7 @@ export function lockDir(env: NodeJS.ProcessEnv = process.env): string {
 export function poolFile(
   home: string = process.env.HOME || os.homedir(),
 ): string {
-  return path.join(home, ".codecast", "sim", "pool.json");
+  return path.join(home, ".swarm", "sim", "pool.json");
 }
 
 export function parsePoolEnv(value: string): PoolDevice[] {

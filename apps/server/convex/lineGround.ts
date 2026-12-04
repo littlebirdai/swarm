@@ -262,7 +262,7 @@ export async function recordGroundCore(
     });
     return "grounded";
   }
-  const note = `The ground step could not read its answer (${outcome.error}). Ground it by hand: cast task update ${task.short_id} --goal-ref <ref> --category <kind> --risk <level> --readiness <state>`;
+  const note = `The ground step could not read its answer (${outcome.error}). Ground it by hand: swarm task update ${task.short_id} --goal-ref <ref> --category <kind> --risk <level> --readiness <state>`;
   await patchTask(ctx, task, {
     readiness: "needs_context",
     readiness_note: note.slice(0, 500),

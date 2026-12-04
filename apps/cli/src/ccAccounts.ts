@@ -6,8 +6,8 @@
 //   2. the oauthAccount identity block in ~/.claude.json (email/org/uuid —
 //      what /status displays)
 // A profile snapshots both. Secrets live where CC's own secret lives (keychain
-// item codecast-cc-account-<name> on darwin, 0600 file on linux);
-// ~/.codecast/cc-accounts.json is a NON-SECRET index (names/emails/tiers) so
+// item swarm-cc-account-<name> on darwin, 0600 file on linux);
+// ~/.swarm/cc-accounts.json is a NON-SECRET index (names/emails/tiers) so
 // listing never touches the keychain.
 //
 // Two rules this module exists to enforce:
@@ -64,7 +64,7 @@ import { submitAdoptJob } from "./ccAdoptLogin.js";
 import { fallbackProfiles } from "@swarm/usage/usageLimits";
 import type { UsageRetryState } from "./usageRetry.js";
 
-const PROFILE_KEYCHAIN_PREFIX = "codecast-cc-account-";
+const PROFILE_KEYCHAIN_PREFIX = "swarm-cc-account-";
 
 export interface CcProfile {
   credentials: any; // parsed credential JSON ({ claudeAiOauth: {...} })
@@ -89,7 +89,7 @@ export interface CcProfileMeta {
   // the login nor a setup token can carry a session and signing in again does
   // not help. Set by the daemon's usage refresh, cleared by its next good probe.
   access_refused_at?: number;
-  // Kept for one job (`cast accounts reserve <name> --for reviews`): auto-switch
+  // Kept for one job (`swarm accounts reserve <name> --for reviews`): auto-switch
   // never moves this machine's sessions onto it, so the job keeps the
   // account's windows to itself. A person sets and clears it; a re-save of the
   // same account keeps it.
@@ -569,7 +569,7 @@ function writeProfileSecret(name: string, content: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// Non-secret index (~/.codecast/cc-accounts.json) — listing without keychain
+// Non-secret index (~/.swarm/cc-accounts.json) — listing without keychain
 // ---------------------------------------------------------------------------
 
 interface ProfileIndex {
@@ -607,7 +607,7 @@ export function writeProfileIndex(index: ProfileIndex): void {
 // daemon refreshes the cache on the same timer as usage.
 
 const CC_PROFILE_URL =
-  process.env.CODECAST_CC_PROFILE_URL ||
+  process.env.SWARM_CC_PROFILE_URL ||
   "https://api.anthropic.com/api/oauth/profile";
 
 export interface VerifiedIdentity {
@@ -654,7 +654,7 @@ export async function fetchAccountIdentity(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "anthropic-beta": "oauth-2025-04-20",
-      "User-Agent": "codecast-daemon",
+      "User-Agent": "swarm-daemon",
       Accept: "application/json",
     },
     signal: AbortSignal.timeout(15_000),
@@ -794,7 +794,7 @@ function assertNotAnotherProfilesCredential(
     throw new CcAccountError(
       `Refusing to save "${name}": this machine's credential shares its ${shared} with the login already stored ` +
         `as "${other}", so the login is "${other}", not "${name}". Log into ${name}'s account (claude /login) and ` +
-        `save again — run \`cast accounts verify\` to see what each profile really holds.`,
+        `save again — run \`swarm accounts verify\` to see what each profile really holds.`,
     );
   }
 }
@@ -1001,7 +1001,7 @@ function saveProfileSnapshot(
     throw new CcAccountError(
       `Refusing to save "${name}": the credential identifies a different account ` +
         `(${identity.email ?? identity.uuid}) than the saved profile (${existing.email ?? existing.uuid}). ` +
-        `Run \`cast accounts verify\` to check the saved identities.`,
+        `Run \`swarm accounts verify\` to check the saved identities.`,
     );
   }
   // Never snapshot an unusable credential: a save-on-switch that runs while
@@ -1101,7 +1101,7 @@ export function deleteProfile(name: string): CcProfileMeta {
 // carries, and Claude Code refreshes it in place with its own cross-process
 // lock, so a long session never lapses and nothing here ever needs a browser.
 //
-// The profile snapshot (codecast-cc-account-<name>) stays the record this
+// The profile snapshot (swarm-cc-account-<name>) stays the record this
 // module reads; the store is where a live claude rotates. Every profile write
 // lands in both, and every profile read takes the store's copy when it is
 // fresher, so the two never hold different grants for long and a rotation by
@@ -1882,7 +1882,7 @@ export function launchProfileName(now = Date.now()): string | undefined {
   return launchRecordInEffect(undefined, now)?.profile;
 }
 
-// Fleet store: one credential store every codecast-launched session reads at
+// Fleet store: one credential store every swarm-launched session reads at
 // launch. A running Claude Code keeps the credential it started with (on
 // 2026-11-14 sessions still answered with claude2's spent week hours after the
 // store moved off it), so a switch moves new launches and restarts; the server
@@ -1910,9 +1910,9 @@ export function drawsPool(): boolean {
 
 /** Sessions on this machine launch on the fleet store. A remote runs a pushed
  *  copy of the primary's login instead, until it draws on the pool: then its
- *  fleet store carries the pool copies. CODECAST_CC_FLEET=0 turns it off. */
+ *  fleet store carries the pool copies. SWARM_CC_FLEET=0 turns it off. */
 export function fleetStoreEnabled(): boolean {
-  if (process.env.CODECAST_CC_FLEET === "0") return false;
+  if (process.env.SWARM_CC_FLEET === "0") return false;
   return !isRemoteDevice() || drawsPool();
 }
 
@@ -2203,7 +2203,7 @@ async function failFleetOver(
   const state = await moveFleetToFallback(dead, now);
   const why = readProfileIndex().profiles[dead]?.access_refused_at
     ? `"${dead}"'s organization refuses subscription access`
-    : `"${dead}" is signed out (cast accounts signin ${dead})`;
+    : `"${dead}" is signed out (swarm accounts signin ${dead})`;
   return state && `${why}; moved the ${describeFleetWrite(state)}`;
 }
 
@@ -2415,12 +2415,11 @@ export function attributeFingerprintToProfile(
 }
 
 const CC_MESSAGES_URL =
-  process.env.CODECAST_CC_MESSAGES_URL ||
-  "https://api.anthropic.com/v1/messages";
+  process.env.SWARM_CC_MESSAGES_URL || "https://api.anthropic.com/v1/messages";
 // Haiku 4.5, not 5.5: on a subscription token claude-haiku-5-5 answers a bare
 // call 429 with no window headers (three accounts, 2026-10-07).
 const CC_PROBE_MODEL =
-  process.env.CODECAST_CC_PROBE_MODEL || "claude-haiku-4-5-20251001";
+  process.env.SWARM_CC_PROBE_MODEL || "claude-haiku-4-5-20251001";
 
 /** One-token model call whose only purpose is the rate-limit headers. Costs a
  *  handful of input tokens on the account; never touches the credential store. */
@@ -2443,7 +2442,7 @@ async function probeModel(
       "anthropic-beta": "oauth-2025-04-20",
       "anthropic-version": "2023-06-01",
       "content-type": "application/json",
-      "user-agent": "codecast-account-probe",
+      "user-agent": "swarm-account-probe",
     },
     body: JSON.stringify({
       model,
@@ -2495,7 +2494,7 @@ export async function fetchRateLimitFingerprint(
 // The model whose own weekly window the usage endpoint reports as
 // `weekly_scoped` (the /usage screen's third bar).
 const CC_SCOPED_PROBE_MODEL =
-  process.env.CODECAST_CC_SCOPED_PROBE_MODEL || "claude-fable-5-2";
+  process.env.SWARM_CC_SCOPED_PROBE_MODEL || "claude-fable-5-2";
 // A subscription token reaches the scoped model only as Claude Code. Asked
 // bare, the API answers an empty 429 whatever the window holds; with Claude
 // Code's system line it answers with the model's own window headers. Without
@@ -2618,13 +2617,13 @@ function accountSourceSpec(
     return null;
   }
   if (readProfileIndex().profiles[name]?.pool_share_id) return null;
-  const env = { CODECAST_CC_ACCOUNT: name };
+  const env = { SWARM_CC_ACCOUNT: name };
   const token = accountTokenInfo(name);
   if (token && token.expires_at > Date.now())
     return { unset: STORE_OUTRANKING_ENV, files: [token.file], env };
   if (token)
     warn?.(
-      `cc_account "${name}" setup-token is past its one-year lifetime — mint a new one from Settings, or remove it: cast accounts token ${name} --rm`,
+      `cc_account "${name}" setup-token is past its one-year lifetime — mint a new one from Settings, or remove it: swarm accounts token ${name} --rm`,
     );
   if (activeProfileName() === name)
     return { unset: STORE_OUTRANKING_ENV, files: [], env };
@@ -2696,7 +2695,7 @@ export function activateProfile(name: string): SwitchResult {
   const raw = readProfileSecret(name);
   if (!raw) {
     throw new CcAccountError(
-      `No saved profile "${name}" on this machine — log into that account once and run: cast accounts save ${name}`,
+      `No saved profile "${name}" on this machine — log into that account once and run: swarm accounts save ${name}`,
     );
   }
   const target = parseProfile(raw);
@@ -2707,7 +2706,7 @@ export function activateProfile(name: string): SwitchResult {
   if (!targetHealth.usable) {
     throw new CcAccountError(
       `Profile "${name}" holds an unusable credential (${targetHealth.reason}) — ` +
-        `log into that account once and re-save it: cast accounts save ${name}`,
+        `log into that account once and re-save it: swarm accounts save ${name}`,
     );
   }
   const activeSummary = activeAccountSummary();
@@ -2745,7 +2744,7 @@ export function activateProfile(name: string): SwitchResult {
       : identityBlockFor(readProfileIndex().profiles[name]);
   patchOauthAccount(targetIdentity);
   // Stamp the activation here, not at the next usage tick: the daemon's
-  // switch_account probes right after this, and `cast accounts use` from a
+  // switch_account probes right after this, and `swarm accounts use` from a
   // terminal must not let a pre-switch snapshot pass as evidence meanwhile.
   noteActiveAccount(
     targetIdentity?.accountUuid || targetIdentity?.emailAddress,
@@ -2883,10 +2882,10 @@ export async function switchFleetTo(
 // Anthropic has moved the endpoint before (console.anthropic.com → platform):
 // a drift becomes a config change, not a code change.
 const CC_OAUTH_CLIENT_ID =
-  process.env.CODECAST_CC_OAUTH_CLIENT_ID ||
+  process.env.SWARM_CC_OAUTH_CLIENT_ID ||
   "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
 const CC_OAUTH_TOKEN_URL =
-  process.env.CODECAST_CC_OAUTH_TOKEN_URL ||
+  process.env.SWARM_CC_OAUTH_TOKEN_URL ||
   "https://platform.claude.com/v1/oauth/token";
 
 /** The parsed `claudeAiOauth` block of the active credential (null for API-key
@@ -3179,7 +3178,7 @@ export async function resnapshotIfActiveFresher(
         match.names.length
           ? `it matches ${match.names.length} profiles (${match.names.join(", ")})`
           : "a saved profile carries no identity we can rule out"
-      } — run \`cast accounts verify\` to see what each profile really holds`,
+      } — run \`swarm accounts verify\` to see what each profile really holds`,
     );
     return null;
   }
@@ -3392,11 +3391,10 @@ export async function repairProfileIdentities(
 // dormant grant that may be active on another machine. Dormant tokens live
 // ~8h past their last snapshot; after that the profile keeps its last reading
 // (staleness is visible via fetched_at, and the windows move slowly anyway).
-// ~/.codecast/cc-usage.json caches snapshots — percentages only, non-secret.
+// ~/.swarm/cc-usage.json caches snapshots — percentages only, non-secret.
 
 const CC_USAGE_URL =
-  process.env.CODECAST_CC_USAGE_URL ||
-  "https://api.anthropic.com/api/oauth/usage";
+  process.env.SWARM_CC_USAGE_URL || "https://api.anthropic.com/api/oauth/usage";
 
 export interface CcUsageWindow {
   percent: number;
@@ -3502,7 +3500,7 @@ export async function fetchUsageSnapshot(
   const now = opts.now ?? Date.now();
   // A refusal throws a CloudApiError carrying a 429's Retry-After, which the per-account backoff reads.
   // Loaded here rather than at the top: only a usage poll needs it, and this
-  // module sits on every `cast` command's boot graph (bootGraph.guard.test.ts).
+  // module sits on every `swarm` command's boot graph (bootGraph.guard.test.ts).
   const { requestCloudJson } = await import("./cloudAgents/http.js");
   const body = await requestCloudJson(opts.fetchImpl ?? fetch, {
     method: "GET",
@@ -3510,7 +3508,7 @@ export async function fetchUsageSnapshot(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "anthropic-beta": "oauth-2025-04-20",
-      "User-Agent": "codecast-daemon",
+      "User-Agent": "swarm-daemon",
     },
     label: "usage endpoint",
     timeoutMs: 15_000,
@@ -3532,7 +3530,7 @@ export interface UsageCache {
   // Backoff after a failed probe, same keys. Kept beside the snapshots rather
   // than inside one because Convex's ccUsageValidator is a closed object: a
   // snapshot carrying an extra field would have every heartbeat's whole account
-  // inventory rejected. So this stays local — `cast usage` reads it, the
+  // inventory rejected. So this stays local — `swarm usage` reads it, the
   // heartbeat never sends it.
   retries?: Record<string, UsageRetryState>;
 }
@@ -4038,7 +4036,7 @@ function publishableUsage(
   if (!snap) return undefined;
   const { source, polled_at, extra, ...base } = snap;
   const rest: CcUsageSnapshot = base;
-  // Extra spend dollars stay local (`cast usage`) until every Convex that
+  // Extra spend dollars stay local (`swarm usage`) until every Convex that
   // accepts this heartbeat has the matching extra fields. percent+enabled is
   // the published shape; unknown keys here reject the whole inventory.
   if (extra) rest.extra = { percent: extra.percent, enabled: extra.enabled };

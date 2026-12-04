@@ -78,7 +78,7 @@ function keyLedger(
         tone: "warn",
       },
       { k: "Sessions", v: "Shared with the team" },
-      { k: "Use logged", v: "Once an hour, in cast audit" },
+      { k: "Use logged", v: "Once an hour, in swarm audit" },
       { k: "Key shown", v: "Once" },
     ],
     pick: {

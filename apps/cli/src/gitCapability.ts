@@ -6,7 +6,7 @@
  * authority: vendors backport, and a wrapper's `--version` can differ from the
  * binary that actually runs. So we run the preferred command, catch the narrow
  * "unknown option" rejection, fall back, and remember the answer per host in
- * `~/.codecast/git-capabilities.json` keyed by the git version string — the
+ * `~/.swarm/git-capabilities.json` keyed by the git version string — the
  * rejection is then not paid on every CLI run, and an in-place git upgrade
  * changes the key so the capability is probed again by itself.
  */

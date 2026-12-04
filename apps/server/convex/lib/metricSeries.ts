@@ -2,7 +2,7 @@
 // InitiativeMetric.series): metric watches named by short id, held to the
 // row's own workspace. One validator for the stored metric shape (initiatives
 // and projects share it), one check a write passes, and one lookup every
-// reader (the role card, `cast brief`, the org scope view) builds its
+// reader (the role card, `swarm brief`, the org scope view) builds its
 // readings from, so a role and the page read the same value.
 import { v } from "convex/values";
 import {
@@ -124,7 +124,7 @@ export async function requireSeries(
     for (const ref of seriesRefs(m))
       if (!(await watchIn(ctx, workspace, ref)))
         throw new Error(
-          `No metric watch ${ref} in this workspace (cast metrics ls lists them)`,
+          `No metric watch ${ref} in this workspace (swarm metrics ls lists them)`,
         );
   }
 }

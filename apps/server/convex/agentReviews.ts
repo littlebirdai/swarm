@@ -6,8 +6,8 @@
 //    judge's review of it in agent_reviews, queued; nothing runs here. A
 //    published judge queues only the moments judged after it, so publishing
 //    one never reaches back over old moments: a person starts those
-//    (`cast line reviews start`, which opens moments as of now).
-// 2. Claim. A machine running reviews (`cast line reviews run`, the daemon's
+//    (`swarm line reviews start`, which opens moments as of now).
+// 2. Claim. A machine running reviews (`swarm line reviews run`, the daemon's
 //    pass) leases as many as it has free slots, each with the judge's session
 //    spec and the prompt built from the moment's kept body, and renews the
 //    lease while the session runs. A lease nobody renewed goes back to the
@@ -116,7 +116,7 @@ export const enqueue = internalMutation({
 });
 
 /**
- * `cast line reviews start`: open a moment of `kind` as of now (or `as_of`) for each
+ * `swarm line reviews start`: open a moment of `kind` as of now (or `as_of`) for each
  * subject (a contact), the way the product's own event would, labelled with
  * the batch. The machine that runs the kind's extractor reads each, and
  * judging it queues each agent judge's review. A subject already waiting
@@ -845,7 +845,7 @@ export const retireReplaced = internalMutation({
 
 // ── Reads and controls ──
 
-/** `cast line reviews status`: the queue's counts, what runs where, and what the newest finished reviews took. */
+/** `swarm line reviews status`: the queue's counts, what runs where, and what the newest finished reviews took. */
 export const statusForCli = query({
   args: {
     ...scopeArgs,
@@ -981,7 +981,7 @@ export const statusForCli = query({
   },
 });
 
-/** `cast line reviews cancel`: queued reviews (of a batch, or all of a source) stop waiting. Running ones finish. One page per call; `left` says whether to call again. */
+/** `swarm line reviews cancel`: queued reviews (of a batch, or all of a source) stop waiting. Running ones finish. One page per call; `left` says whether to call again. */
 export const cancelForCli = mutation({
   args: {
     ...scopeArgs,
@@ -1013,7 +1013,7 @@ export const cancelForCli = mutation({
   },
 });
 
-/** `cast line reviews retry`: failed or cancelled reviews (of a batch, or all of a source) queue again with fresh tries. */
+/** `swarm line reviews retry`: failed or cancelled reviews (of a batch, or all of a source) queue again with fresh tries. */
 export const retryForCli = mutation({
   args: {
     ...scopeArgs,
@@ -1047,7 +1047,7 @@ export const retryForCli = mutation({
   },
 });
 
-/** One review's whole session, for a person to read (the Line page's run, `cast line reviews show`). */
+/** One review's whole session, for a person to read (the Line page's run, `swarm line reviews show`). */
 export const transcriptForCli = action({
   args: { ...scopeArgs, review: v.string() },
   handler: async (

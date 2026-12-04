@@ -591,8 +591,8 @@ describe("CloudAgentRegistry", () => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, "{}\n");
     const routed: string[] = [];
-    const home = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = dir;
+    const home = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = dir;
     try {
       reg.startWatchers({
         syncSetting: () => false,
@@ -602,8 +602,8 @@ describe("CloudAgentRegistry", () => {
       });
     } finally {
       for (const r of reg.runtimes) r.watcher?.stop();
-      if (home === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = home;
+      if (home === undefined) delete process.env.SWARM_DIR;
+      else process.env.SWARM_DIR = home;
     }
     expect(reg.runtimes[0].watcher?.rootDir.startsWith(dir)).toBe(true);
     expect(routed).toEqual([]);

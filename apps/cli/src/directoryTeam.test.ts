@@ -17,7 +17,7 @@ describe("the team a directory's work belongs to", () => {
   });
   test("no mapping, a sibling with a shared prefix, or a locked folder names no team", () => {
     expect(teamForDirectory(projects, "/src/elsewhere")).toBeNull();
-    expect(teamForDirectory(projects, "/src/codecast-old")).toBeNull();
+    expect(teamForDirectory(projects, "/src/swarm-old")).toBeNull();
     expect(teamForDirectory(projects, "/src/secret/x")).toBeNull();
   });
 });

@@ -207,7 +207,7 @@ export async function buildFeedRows(
     }
 
     // Activity tail: newest real prose (user text or assistant text), with
-    // ordinals that line up with `cast read <id> <line>`. Skipped for rows
+    // ordinals that line up with `swarm read <id> <line>`. Skipped for rows
     // short enough that the head preview already covers them.
     const headPreview = preview.slice(0, 2);
     const headMaxLine =

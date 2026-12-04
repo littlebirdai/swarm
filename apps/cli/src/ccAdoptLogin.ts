@@ -27,7 +27,7 @@ export function submitAdoptJob(
   if (lastAdopt?.digest === digest && now - lastAdopt.at < ADOPT_RECHECK_MS)
     return false;
   const submitted = startLaunchdJob({
-    label: "sh.codecast.adopt-login",
+    label: "ai.littlebird.swarm.adopt-login",
     argv: [
       "/bin/bash",
       "-c",

@@ -405,7 +405,7 @@ export const claimRefresh = internalMutation({
   handler: async (ctx, args) => {
     const now = Date.now();
     if (args.force) {
-      // The owner asked (cast publish data --refresh): due now, but a running refresh still holds.
+      // The owner asked (swarm publish data --refresh): due now, but a running refresh still holds.
       const rows = await ctx.db
         .query("page_queries")
         .withIndex("by_artifact", (q) =>
@@ -671,7 +671,7 @@ export const forServe = internalQuery({
 /**
  * What a viewer gets for one row: the cached answer and the exact call that
  * produced it (reader, args, workspace), so anyone reading the page can audit
- * it and the owner can re-run it with `cast publish data`. Never the owner.
+ * it and the owner can re-run it with `swarm publish data`. Never the owner.
  */
 export function resultView(
   row: Doc<"page_queries">,
@@ -799,7 +799,7 @@ export const backfillSessionStarts = internalMutation({
   },
 });
 
-// ── the owner's view: cast publish data ──
+// ── the owner's view: swarm publish data ──
 
 export const ownerQueries = internalQuery({
   args: { owner: v.id("users"), target: v.string() },
@@ -838,7 +838,7 @@ export const ownerToken = internalQuery({
 });
 
 /**
- * `cast publish data <slug|path> [id] [--refresh]`: the owner's queries with
+ * `swarm publish data <slug|path> [id] [--refresh]`: the owner's queries with
  * their audit text, workspace and current rows. --refresh runs them now and
  * waits, so an agent can verify a dashboard before sending its link.
  */
@@ -861,7 +861,7 @@ export const forCli = action({
     });
     if (!found)
       throw new Error(
-        `No page of yours matches "${args.target}" (cast publish ls)`,
+        `No page of yours matches "${args.target}" (swarm publish ls)`,
       );
     let rows: Doc<"page_queries">[] = args.query_id
       ? found.rows.filter(

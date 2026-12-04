@@ -71,7 +71,7 @@ const budget = Number(a.budget);
 const apiKey = evalsApiKey();
 if (!apiKey)
   throw new Error(
-    "No evals API key (keychain codecast-evals-anthropic-key or CODECAST_EVALS_ANTHROPIC_KEY)",
+    "No evals API key (keychain swarm-evals-anthropic-key or SWARM_EVALS_ANTHROPIC_KEY)",
   );
 
 const judgeFile = path.join(root, JUDGES_DIR, `${a.judge}.md`);
@@ -96,7 +96,7 @@ const [judgeVersion, extractorVersion] = await Promise.all([
 function brief(project: string): ExpectationsBrief {
   const cast = (args: string[]) => {
     const r = spawnSync(
-      "cast",
+      "swarm",
       [
         "expectations",
         "show",
@@ -110,7 +110,7 @@ function brief(project: string): ExpectationsBrief {
       { encoding: "utf8" },
     );
     if (r.status !== 0)
-      throw new Error(`cast expectations show ${project}: ${r.stderr.trim()}`);
+      throw new Error(`swarm expectations show ${project}: ${r.stderr.trim()}`);
     return JSON.parse(r.stdout);
   };
   const full = cast([]);

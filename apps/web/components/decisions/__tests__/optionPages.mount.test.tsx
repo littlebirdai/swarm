@@ -28,7 +28,7 @@ import { OptionPages } from "../OptionPages";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
-  url: "https://codecast.sh/questions",
+  url: "https://swarm.littlebird.ai/questions",
 });
 const restoreGlobals = replaceGlobals({
   window: dom.window,
@@ -116,7 +116,7 @@ test("two option pages render in one row and the number answers that option", as
         '[data-option-page="0"] a[target="_blank"]',
       ) as HTMLAnchorElement
     ).href,
-  ).toBe("https://codecast.sh/a/page-a");
+  ).toBe("https://swarm.littlebird.ai/a/page-a");
   expect(
     (
       row.querySelector('[data-option-page="0"] img') as HTMLImageElement

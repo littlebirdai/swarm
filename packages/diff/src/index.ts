@@ -1,5 +1,5 @@
 // A session's file changes folded into per-file diffs — PURE isomorphic data,
-// shared by the web diff panel and `cast diff` so both draw the same tree from
+// shared by the web diff panel and `swarm diff` so both draw the same tree from
 // the same rows (messages.file_changes on the server, or a transcript scan).
 //
 // A change is one of: a string-replacing "edit" (old/new fragments), a whole

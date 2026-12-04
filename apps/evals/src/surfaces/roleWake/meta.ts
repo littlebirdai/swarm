@@ -6,7 +6,7 @@ import {
 } from "../../surface";
 
 // What a role reads from its standing session, captured by `./evals snapshot`
-// and served back to the replay. The role's own `cast brief` is captured as
+// and served back to the replay. The role's own `swarm brief` is captured as
 // `brief @{role}` (a bare read from the role's session moves its brief clock)
 // and served under the argv the role types; `org review` likewise without
 // --team, since a role's session defaults to its own workspace. anchor-brief
@@ -22,7 +22,7 @@ export const STANDING_READS: Pick<
     ["org", "health", "--team", "{team}", "--json"],
     ["org", "ls", "--team", "{team}", "--json"],
     ["org", "ls", "--team", "{team}"],
-    // A bare `cast org` prints the CLI's usage; captured so the frozen verb answers it.
+    // A bare `swarm org` prints the CLI's usage; captured so the frozen verb answers it.
     ["org"],
     ["sessions"],
     ["sessions", "--json"],
@@ -58,7 +58,7 @@ export const meta: SurfaceMeta = {
     "packages/org/src/rolePlaybook.ts",
     "apps/cli/src/briefLines.ts",
     "apps/evals/src/served.ts",
-    "apps/cli/scripts/prompt-dry-run-bin/cast",
+    "apps/cli/scripts/prompt-dry-run-bin/swarm",
   ),
   reps: { check: 8, smoke: 3 },
   maxUsdPerRep: 1.5,

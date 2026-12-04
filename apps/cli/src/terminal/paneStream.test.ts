@@ -108,12 +108,12 @@ describe("runPaneStream", () => {
       { value: "zz-pane-value-91c2", name: "zz-pane", vault: true },
     ]);
     const h = harness({
-      screens: ["$ cast vault get zz-pane\nzz-pane-value-91c2\n$ "],
+      screens: ["$ swarm vault get zz-pane\nzz-pane-value-91c2\n$ "],
       watchUntil: 1,
     });
     await h.run();
     expect(texts(h.frames)).toEqual([
-      "$ cast vault get zz-pane\n[redacted:known:zz-pane]\n$ ",
+      "$ swarm vault get zz-pane\n[redacted:known:zz-pane]\n$ ",
     ]);
   });
 

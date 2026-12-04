@@ -1,5 +1,5 @@
 /**
- * The "agent CLIs" step of `cast hosts provision`: install claude, codex,
+ * The "agent CLIs" step of `swarm hosts provision`: install claude, codex,
  * gemini, grok, opencode and pi on the box at the laptop's versions when missing, plus a
  * user-local Node that shadows apt's node 18 through /usr/local/bin without
  * replacing the distro package novnc depends on.

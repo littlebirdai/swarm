@@ -15,7 +15,7 @@ export type BrowserSource =
   // `session` is the agent session the page was offered by (the chip on the
   // session header, ct-51075). It rides the path as `s=` so the desktop's
   // native view can record who the pane is for: that is what lets that
-  // session's `cast browser` find and drive this exact view over the app's
+  // session's `swarm browser` find and drive this exact view over the app's
   // CDP port (apps/desktop/browserPanes.js). A pane the human opened by
   // hand has none, and no agent may claim it.
   | { kind: "url"; url: string; session?: string }
@@ -208,7 +208,7 @@ export const EMBED_PARAM = "embed";
 /** Hosts that serve this same app. `window.location.origin` covers the usual
  *  case; these two cover the cross-environment one, so a prod link framed on a
  *  local checkout is still codecast inside codecast. */
-const APP_HOSTS = new Set(["codecast.sh", "local.codecast.sh"]);
+const APP_HOSTS = new Set(["swarm.littlebird.ai", "local.swarm.littlebird.ai"]);
 
 /** True when this address is served by the app doing the framing. */
 export function isAppOrigin(url: string): boolean {
@@ -294,7 +294,7 @@ export function paneSrc(url: string): string {
  */
 export const PANE_EMBED: boolean = ((
   globalThis as Record<string, unknown>
-).__codecastPaneEmbed ??=
+).__swarmPaneEmbed ??=
   typeof window !== "undefined" &&
   !!window.location &&
   new URLSearchParams(window.location.search).get(EMBED_PARAM) ===
@@ -367,8 +367,8 @@ export function appDocumentTitle(
 // this the gesture would navigate the frame away from the page it shows.
 
 export type PaneMessage =
-  | { type: "codecast:open-pane"; source: BrowserSource }
-  | { type: "codecast:open-beside"; path: string };
+  | { type: "swarm:open-pane"; source: BrowserSource }
+  | { type: "swarm:open-beside"; path: string };
 
 type PaneWindow = {
   parent:
@@ -422,15 +422,15 @@ export function readPaneMessage(
     return null;
   const data = event.data as Record<string, unknown> | null;
   if (!data || typeof data !== "object") return null;
-  if (data.type === "codecast:open-beside") {
+  if (data.type === "swarm:open-beside") {
     const path = data.path;
     return typeof path === "string" &&
       path.startsWith("/") &&
       !path.startsWith("//")
-      ? { type: "codecast:open-beside", path }
+      ? { type: "swarm:open-beside", path }
       : null;
   }
-  if (data.type === "codecast:open-pane") {
+  if (data.type === "swarm:open-pane") {
     const source = data.source as Record<string, unknown> | null;
     if (
       source?.kind === "watch" &&
@@ -438,7 +438,7 @@ export function readPaneMessage(
       source.sessionUuid
     ) {
       return {
-        type: "codecast:open-pane",
+        type: "swarm:open-pane",
         source: { kind: "watch", sessionUuid: source.sessionUuid },
       };
     }
@@ -448,7 +448,7 @@ export function readPaneMessage(
       DEVICE_ID.test(source.deviceId)
     ) {
       return {
-        type: "codecast:open-pane",
+        type: "swarm:open-pane",
         source: { kind: "screen", deviceId: source.deviceId },
       };
     }
@@ -467,7 +467,7 @@ export function readPaneMessage(
         ? source.session
         : undefined;
     return {
-      type: "codecast:open-pane",
+      type: "swarm:open-pane",
       source: session ? { kind: "url", url, session } : { kind: "url", url },
     };
   }

@@ -1,11 +1,11 @@
 // Environments and attempts (pl-1049, ct-96178; design "Goals that agents
 // can climb" §4, §7 item 3). A goal names an ordered set of environments at
 // levels L0..L5, each a runnable world a product brings: codecast holds the
-// declaration's shape (`.codecast/envs.toml` in the product repo), the
+// declaration's shape (`.swarm/envs.toml` in the product repo), the
 // result a runner prints, the attempt record and the goal wiring. Products
 // keep their runners.
 //
-// The result contract is ~/.codecast/goal-envs/plan/env-result-contract.md
+// The result contract is ~/.swarm/goal-envs/plan/env-result-contract.md
 // (draft v0). That draft calls the level "rung"; the parser reads either
 // "rung" or "level" and every record says level.
 //
@@ -15,7 +15,7 @@
 // version must be a hex hash and the label a name codecast gives, and a held
 // result carries no link, so sealed content never reaches the registry.
 //
-// Trust: the label, sha and repo on an attempt are the filer's word. `cast
+// Trust: the label, sha and repo on an attempt are the filer's word. `swarm
 // env` only files a `base` for a clean tree at HEAD, but the registry records
 // what it is sent; it does not prove it.
 
@@ -364,7 +364,7 @@ export function parseEnvResult(
               c.id,
               `${where}.id`,
               HELD_ID_RE,
-              "h: and 16 hex, as cast env files it",
+              "h: and 16 hex, as swarm env files it",
             )
           : token(c.id, `${where}.id`);
       if (seen.has(id))
@@ -472,7 +472,7 @@ export function parseEnvResult(
     if (r.link !== undefined && r.link !== null) {
       if (held)
         fail(
-          "a held-split result carries no link: record it with cast env link",
+          "a held-split result carries no link: record it with swarm env link",
         );
       result.link = parseEnvLink(r.link, "link", held, warnings, level);
     }
@@ -535,7 +535,7 @@ function parseEnvLink(
   return link;
 }
 
-/** A link as typed by hand (`cast env link`), checked the same way a runner's is. */
+/** A link as typed by hand (`swarm env link`), checked the same way a runner's is. */
 export function readEnvLink(
   x: unknown,
   from?: EnvLevel,
@@ -742,9 +742,9 @@ export function deltaPhrase(
   return `${sign(d.delta)}${ci} over ${d.n} case${d.n === 1 ? "" : "s"}, ${word}${aa}${moved}`;
 }
 
-// ── declaration (.codecast/envs.toml), shape only; the CLI loads it ──
+// ── declaration (.swarm/envs.toml), shape only; the CLI loads it ──
 
-export const ENVS_REL_PATH = ".codecast/envs.toml";
+export const ENVS_REL_PATH = ".swarm/envs.toml";
 /** Placeholders a command may name; each is shell-quoted when filled. */
 export const ENV_COMMAND_VARS = [
   "candidate",

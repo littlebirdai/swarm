@@ -156,7 +156,7 @@ test("local quiet, offline, overloaded, stalled and draining states surface and 
   expect(sessionText("laptop")).toContain("Delivery delayed");
   expect(
     host.querySelector('[data-session="laptop"] button')?.textContent,
-  ).toBe("cast status");
+  ).toBe("swarm status");
   await update({ last_seen: Date.now() - 2 * 3_600_000 });
   expect(globalText()).toContain("CLI on macOS - MacBook offline for 2h.");
   expect(useStatusNoticeStore.getState().notices.size).toBe(1);
@@ -258,7 +258,7 @@ test("missing identity, missing local row, empty roster and changed viewer never
   await act(() => useInboxStore.getState().setMachineRoster([]));
   expect(globalPill()).toBeUndefined();
   await act(() => {
-    localStorage.setItem("CAST_TERM_FORCE_RELAY", "1");
+    localStorage.setItem("SWARM_TERM_FORCE_RELAY", "1");
     useInboxStore.setState({
       currentUser: {
         _id: "another-viewer",

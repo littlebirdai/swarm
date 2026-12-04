@@ -9,10 +9,10 @@
 //     rendering the new template from the run's checkpoint on this machine;
 //     with neither, the case is not tryable and says why.
 //  2. The run: apps/cli/scripts/prompt-dry-run.ts with its guard (every
-//     cast write refused and logged) and --read-only (no file write outside
+//     swarm write refused and logged) and --read-only (no file write outside
 //     its run dir, and no connection but the model's), on the step's model,
 //     in the checkout.
-//  3. The answer: what the station pinned (`cast state ... ```json```), read
+//  3. The answer: what the station pinned (`swarm state ... ```json```), read
 //     from the run's stream, with the reply, the cost and every refused write.
 // Nothing ships from a try: the guard and the sandbox see to that.
 import { shellWords } from "@swarm/daemon/shellWords";
@@ -301,7 +301,7 @@ export type TryDecision = {
   result: Record<string, unknown> | null;
 };
 
-/** The pin a `cast state` command carries: its status, its first sentence, its json block. */
+/** The pin a `swarm state` command carries: its status, its first sentence, its json block. */
 export function decisionFromPin(command: string): TryDecision {
   const status = /--status[ =]+(\w+)/.exec(command)?.[1] ?? null;
   const heredoc = /<<-?\s*'?"?(\w+)'?"?\s*\n([\s\S]*?)\n\s*\1\s*$/m.exec(
@@ -316,7 +316,10 @@ export function decisionFromPin(command: string): TryDecision {
       .map((l) => l.trim())
       .find(
         (l) =>
-          l && !l.startsWith("```") && !l.startsWith("{") && !/^cast\s/.test(l),
+          l &&
+          !l.startsWith("```") &&
+          !l.startsWith("{") &&
+          !/^(?:swarm|cast)\s/.test(l),
       ) ?? "";
   const json = extractJsonOutput(body);
   return {
@@ -329,7 +332,7 @@ export function decisionFromPin(command: string): TryDecision {
 
 export { shellWords };
 
-/** The text a `printf '%s\n' a b c | cast state ...` pipes in: its arguments, one a line. Null when the pin is not written that way. */
+/** The text a `printf '%s\n' a b c | swarm state ...` pipes in: its arguments, one a line. Null when the pin is not written that way. */
 function printedBody(command: string): string | null {
   const words = shellWords(command);
   const at = words.indexOf("printf");
@@ -339,11 +342,11 @@ function printedBody(command: string): string | null {
   return args.length ? args.join("\n") : null;
 }
 
-/** The text a `cast state [--status x] "<text>"` passes as its argument. */
+/** The text a `swarm state [--status x] "<text>"` passes as its argument. */
 function stateArgument(command: string): string | null {
   const words = shellWords(command);
   const at = words.findIndex(
-    (w, i) => w === "state" && words[i - 1] === "cast",
+    (w, i) => w === "state" && words[i - 1] === "swarm",
   );
   if (at < 0) return null;
   const texts: string[] = [];
@@ -362,7 +365,7 @@ function stateArgument(command: string): string | null {
 }
 
 /**
- * What the station decided in a dry run: the last `cast state` it ran (the
+ * What the station decided in a dry run: the last `swarm state` it ran (the
  * guard refused it, so its words live only in the stream), else the last
  * message it wrote with a json block. Null when it decided nothing.
  */
@@ -385,7 +388,7 @@ export function decisionFromRun(
         c?.type === "tool_use" && c.name === "Bash"
           ? String(c.input?.command ?? "")
           : "";
-      if (/\bcast\s+state\b/.test(cmd)) pin = cmd;
+      if (/\b(?:swarm|cast)\s+state\b/.test(cmd)) pin = cmd;
     }
   }
   if (pin) return decisionFromPin(pin);

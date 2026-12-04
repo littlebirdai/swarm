@@ -362,9 +362,9 @@ describe("expandCommand", () => {
     parts.map((p) => p.text).join("");
   test("fills the run's values and the shell's own assignments", () => {
     const cmd =
-      'note="$dissolve.json.note"; cast task done $task_id -m "Dissolved before investigation.${note:+ $note}"';
+      'note="$dissolve.json.note"; swarm task done $task_id -m "Dissolved before investigation.${note:+ $note}"';
     expect(said(expandCommand(cmd, resolve))).toBe(
-      'note="1 fits, 11 left behind"; cast task done ct-57487 -m "Dissolved before investigation. 1 fits, 11 left behind"',
+      'note="1 fits, 11 left behind"; swarm task done ct-57487 -m "Dissolved before investigation. 1 fits, 11 left behind"',
     );
   });
   test("an empty conditional drops, a default stands in, a script's own variable stays", () => {
@@ -390,7 +390,7 @@ describe("a step's nuts and bolts", () => {
           {
             id: "a",
             name: "Bash",
-            input: JSON.stringify({ command: "cast task show ct-1\necho" }),
+            input: JSON.stringify({ command: "swarm task show ct-1\necho" }),
           },
           { id: "b", name: "Read", input: { file_path: "/x/a.ts" } },
         ],
@@ -410,7 +410,7 @@ describe("a step's nuts and bolts", () => {
       },
     ]);
     expect(log.map((r) => [r.tool, r.target, r.status])).toEqual([
-      ["Bash", "cast task show ct-1", "ok"],
+      ["Bash", "swarm task show ct-1", "ok"],
       ["Read", "/x/a.ts", "error"],
       ["Grep", "foo", "open"],
     ]);

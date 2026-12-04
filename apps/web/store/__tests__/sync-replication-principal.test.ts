@@ -48,10 +48,10 @@ import { scopedHostPeer } from "./fixtures/scoped-host-peer";
 describe("replication names", () => {
   it("carry the principal", () => {
     expect(replicationChannelName("userA")).toBe(
-      `codecast-replication-v1:${CACHE_SCHEMA_VERSION}:userA`,
+      `swarm-replication-v1:${CACHE_SCHEMA_VERSION}:userA`,
     );
     expect(replicationLockName("userA")).toBe(
-      `codecast-sync-host:${CACHE_SCHEMA_VERSION}:userA`,
+      `swarm-sync-host:${CACHE_SCHEMA_VERSION}:userA`,
     );
     expect(replicationChannelName("userA")).not.toBe(
       replicationChannelName("userB"),

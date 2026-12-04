@@ -25,7 +25,7 @@ export let sandbox = "";
 let origFetch: typeof fetch;
 export let origLog: typeof console.log;
 
-/** The isolated HOME and CODECAST_DIR every test runs in, set up once per test file. */
+/** The isolated HOME and SWARM_DIR every test runs in, set up once per test file. */
 export function installSandboxHooks(): void {
   beforeAll(() => {
     sandbox = fs.realpathSync(
@@ -34,7 +34,7 @@ export function installSandboxHooks(): void {
     for (const [k, v] of Object.entries({
       ...ENV,
       HOME: sandbox,
-      CODECAST_DIR: path.join(sandbox, ".codecast"),
+      SWARM_DIR: path.join(sandbox, ".swarm"),
     })) {
       saved[k] = process.env[k];
       process.env[k] = v;
@@ -68,7 +68,7 @@ export let worlds = 0;
 /** A shared checkout where session CONV changed a.txt, its transcript saying so; `edit` writes any file as the session. */
 export function world(content: string) {
   Object.assign(process.env, {
-    CODECAST_DIR: path.join(sandbox, `.codecast-${++worlds}`),
+    SWARM_DIR: path.join(sandbox, `.codecast-${++worlds}`),
   });
   const root = path.join(sandbox, `repo-${worlds}`);
   fs.mkdirSync(root);
@@ -134,7 +134,7 @@ export function world(content: string) {
   edit(content);
   // The check segment beside the graph: it reads the frozen branch, the way a real check reads the run's worktree.
   fs.writeFileSync(
-    path.join(root, "tcheck.cast"),
+    path.join(root, "tcheck.swarm"),
     `digraph tcheck {
     graph [kind="segment", label="Check"]
     start [shape=Mdiamond]
@@ -176,7 +176,7 @@ export type Play = {
   row?: (briefed: boolean) => Record<string, unknown>;
   /** How many reads a brief's answer takes to show in the transcript (the station waits on it meanwhile). */
   lag?: number;
-  /** The repository's deploy targets, read when the run asks (`cast line deploy targets`); none by default. */
+  /** The repository's deploy targets, read when the run asks (`swarm line deploy targets`); none by default. */
   targets?: () => unknown[];
   /** What the server answers a retire with. */
   retire?: () => Record<string, unknown>;

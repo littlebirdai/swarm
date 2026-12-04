@@ -289,7 +289,7 @@ test("signed-out and changed viewers cannot receive a stale discovery result", a
 });
 
 test("terminal development overrides do not stand in for a real local device", async () => {
-  localStorage.setItem("CAST_TERM_ENDPOINT", "45123:fixture");
+  localStorage.setItem("SWARM_TERM_ENDPOINT", "45123:fixture");
   await mount(true);
   await settle();
   expect(host.textContent).toBe("unresolved");

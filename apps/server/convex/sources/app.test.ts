@@ -207,7 +207,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.CONNECTION_SECRETS_KEY;
-  delete process.env.CODECAST_SIGNING_KEY;
+  delete process.env.SWARM_SIGNING_KEY;
 });
 
 /** What an app's verifier does with a captured call: the published keys, its configured source, the request as sent. */
@@ -229,7 +229,7 @@ async function verifyCall(
 
 describe("signed requests", () => {
   test("every call carries codecast's signature for the source, beside the bearer secret when there is one", async () => {
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify(
+    process.env.SWARM_SIGNING_KEY = JSON.stringify(
       await generateSigningKey("k1"),
     );
     const w = await world({
@@ -285,7 +285,7 @@ describe("signed requests", () => {
   });
 
   test("an app source added with --base-url connects with no secret in the same step, and is called signed only", async () => {
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify(
+    process.env.SWARM_SIGNING_KEY = JSON.stringify(
       await generateSigningKey("k1"),
     );
     delete process.env.CONNECTION_SECRETS_KEY;
@@ -339,13 +339,13 @@ describe("signed requests", () => {
     );
     expect(out).toMatchObject({
       ok: false,
-      error: expect.stringContaining("CODECAST_SIGNING_KEY"),
+      error: expect.stringContaining("SWARM_SIGNING_KEY"),
     });
     expect(w.calls).toHaveLength(0);
   });
 
   test("an app that refuses the signature stops the source and says to name it in codecast.json", async () => {
-    process.env.CODECAST_SIGNING_KEY = JSON.stringify(
+    process.env.SWARM_SIGNING_KEY = JSON.stringify(
       await generateSigningKey("k1"),
     );
     const w = await world({
@@ -932,7 +932,7 @@ describe("do", () => {
         source: "union",
         action: "jobs.rerun",
       }),
-    ).rejects.toThrow(/cast connector refresh union/);
+    ).rejects.toThrow(/swarm connector refresh union/);
   });
 });
 

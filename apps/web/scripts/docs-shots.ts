@@ -10,7 +10,7 @@
 //   bun apps/web/scripts/docs-shots.ts --raw-only        skip framing and webp; print the raw PNGs
 //
 // It starts (or reuses) the server with scripts/docs-shots-dev.sh and drives
-// this session's own cast browser tab on it, opening one if there is none, so
+// this session's own swarm browser tab on it, opening one if there is none, so
 // parallel runs from different sessions never share a tab. The app loads
 // once; each shot moves to its route inside the app, so a shot costs seconds,
 // not a boot. A dev server reload mid-shot (anyone's edit) retries the shot.
@@ -138,7 +138,7 @@ const find = (selector: string, text?: string) =>
 /**
  * A mouse event that lands in a background tab. Chrome routes mouse input by
  * hit-testing the tab's last drawn frame, and a background tab draws none, so
- * a press is dropped; a one-pixel capture makes it draw (as cast browser's own
+ * a press is dropped; a one-pixel capture makes it draw (as swarm browser's own
  * click does, cli/src/browser/actions.ts paint).
  */
 async function mouse(tab: CastTab, params: Record<string, unknown>) {

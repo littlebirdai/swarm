@@ -37,7 +37,7 @@ beforeEach(() => {
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "graph-edit-")));
   spawnSync("git", ["init", "-q", root]);
   fs.mkdirSync(path.join(root, "outreach/line/watch"), { recursive: true });
-  castAbs = path.join(root, "outreach/line/watch.cast");
+  castAbs = path.join(root, "outreach/line/watch.swarm");
   fs.writeFileSync(castAbs, CAST);
   fs.writeFileSync(
     path.join(root, "outreach/line/watch/investigate.md"),
@@ -51,7 +51,7 @@ describe("graphOrigin", () => {
     const graph = parseWorkflowFile(castAbs);
     const o = graphOrigin(castAbs, graph, "dev-1")!;
     expect(o.root).toBe(root);
-    expect(o.file).toBe("outreach/line/watch.cast");
+    expect(o.file).toBe("outreach/line/watch.swarm");
     expect(o.files).toEqual([
       { node: "investigate", prompt: "outreach/line/watch/investigate.md" },
     ]);
@@ -61,7 +61,7 @@ describe("graphOrigin", () => {
 
   test("a graph outside any checkout has no origin", () => {
     const loose = fs.mkdtempSync(path.join(os.tmpdir(), "graph-loose-"));
-    const f = path.join(loose, "x.cast");
+    const f = path.join(loose, "x.swarm");
     fs.writeFileSync(f, CAST);
     expect(graphOrigin(f, parseWorkflowFile(f), "dev-1")).toBeNull();
     fs.rmSync(loose, { recursive: true, force: true });
@@ -195,7 +195,7 @@ describe("runLineGraphEdit", () => {
     const reply = await runLineGraphEdit(
       {
         root,
-        file: "outreach/line/watch.cast",
+        file: "outreach/line/watch.swarm",
         node: "investigate",
         text: "New.\n",
       },
@@ -232,7 +232,7 @@ describe("runLineGraphEdit", () => {
       runLineGraphEdit(
         {
           root,
-          file: "outreach/line/watch.cast",
+          file: "outreach/line/watch.swarm",
           node: "investigate",
           text: "New.\n",
         },
@@ -258,7 +258,7 @@ describe("runLineGraphEdit", () => {
         },
         { admit: async (f) => f, write: () => {} },
       ),
-    ).rejects.toThrow(/names a \.cast file/);
+    ).rejects.toThrow(/names a \.swarm file/);
   });
 });
 

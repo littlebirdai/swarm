@@ -1,9 +1,9 @@
-// The Codecast-Session trailer on every commit an agent makes.
+// The Swarm-Session trailer on every commit an agent makes.
 //
 // Claude Code calls the PreToolUse hook (sessionTrailerHook.ts) before each
 // Bash command; the hook hands commands that mention `git commit` to
-// `cast _session-trailer`, which lands here. We rewrite each `git commit` in
-// the command to `git commit --trailer 'Codecast-Session: <session link>'` and
+// `swarm _session-trailer`, which lands here. We rewrite each `git commit` in
+// the command to `git commit --trailer 'Swarm-Session: <session link>'` and
 // return it as the hook's updatedInput, with no permission decision, so the
 // permission flow sees the command exactly as it would have (a
 // `Bash(git commit:*)` rule still matches).
@@ -23,11 +23,11 @@
 // costs a request. When visibility cannot be learned, no trailer.
 //
 // Off switches, any one of which leaves commands untouched:
-//   CODECAST_SESSION_TRAILER=0                    in the agent's environment
+//   SWARM_SESSION_TRAILER=0                    in the agent's environment
 //   git config codecast.sessionTrailer false      in one repository
-//   cast config session_trailer false             on this machine
+//   swarm config session_trailer false             on this machine
 // And the override that trails private sessions too:
-//   CODECAST_SESSION_TRAILER=always               in the agent's environment
+//   SWARM_SESSION_TRAILER=always               in the agent's environment
 //   git config codecast.sessionTrailer always     in one repository
 //
 // Kept off index.ts's import graph: the hook runs on the fast path.
@@ -36,8 +36,12 @@ import { execFileSync } from "./proc.js";
 import * as path from "node:path";
 import { resolveSiteUrl } from "./config/types.js";
 import type { CachedSessionLink } from "./localConversationMap.js";
-import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@swarm/blame";
-import { CODECAST_BASE_URL, isConvexId } from "@swarm/entities";
+import {
+  LEGACY_SESSION_TRAILER_KEY,
+  SESSION_TRAILER_KEY,
+  sessionTrailerValue,
+} from "@swarm/blame";
+import { SWARM_BASE_URL, isConvexId } from "@swarm/entities";
 
 type Token =
   | { kind: "word"; text: string; end: number }
@@ -226,13 +230,16 @@ export interface GitCommitSite {
   /** The directory the commit runs in, relative to the command's start:
    *  from an earlier `cd` in the command and git's own `-C`. */
   dir: string;
-  /** This commit's own arguments already pass a Codecast-Session `--trailer`. */
+  /** This commit's own arguments already pass a Swarm-Session `--trailer`. */
   named: boolean;
 }
 
-// A `--trailer` value that names our key: `Codecast-Session: …` or `…=…`,
+// A `--trailer` value that names our key: `Swarm-Session: …` or `…=…`,
 // in any case, with the shell quoting taken off.
-const NAMES_KEY = new RegExp(`^${SESSION_TRAILER_KEY}\\s*[:=]`, "i");
+const NAMES_KEY = new RegExp(
+  `^(?:${SESSION_TRAILER_KEY}|${LEGACY_SESSION_TRAILER_KEY})\\s*[:=]`,
+  "i",
+);
 const namesKey = (word: string) =>
   NAMES_KEY.test(word.replace(/['"\\]/g, "").replace(/^\$/, ""));
 
@@ -319,7 +326,7 @@ export function findGitCommits(command: string): GitCommitSite[] {
 /**
  * The command with `--trailer '<trailer>'` after every `git commit` in it that
  * `keep` accepts (by the directory it runs in) and that does not already pass
- * a Codecast-Session `--trailer`, or null when there is nothing to add. Only a
+ * a Swarm-Session `--trailer`, or null when there is nothing to add. Only a
  * real `--trailer` argument counts: a message that mentions the key does not.
  */
 export function addCommitTrailer(
@@ -349,7 +356,7 @@ function trailerSetting(value: string | null | undefined): TrailerSetting {
 
 export interface SessionTrailerDeps {
   env: NodeJS.ProcessEnv;
-  /** `cast config session_trailer`: false turns the trailer off on this machine. */
+  /** `swarm config session_trailer`: false turns the trailer off on this machine. */
   configEnabled: () => boolean;
   /** `git config codecast.sessionTrailer` in the command's directory, if set. */
   repoSetting: (cwd: string) => string | null;
@@ -375,7 +382,7 @@ export async function sessionTrailerHookOutput(
   input: string,
   deps: SessionTrailerDeps,
 ): Promise<string> {
-  const envSetting = trailerSetting(deps.env.CODECAST_SESSION_TRAILER);
+  const envSetting = trailerSetting(deps.env.SWARM_SESSION_TRAILER);
   if (envSetting === "off") return "";
   let hook: {
     session_id?: unknown;
@@ -414,14 +421,14 @@ export async function sessionTrailerHookOutput(
   if (addCommitTrailer(command, "x", keep) === null) return "";
   if (!deps.gitTakesTrailer()) {
     deps.log(
-      "codecast: git is older than 2.32 (no `commit --trailer`); commit left without a Codecast-Session trailer",
+      "codecast: git is older than 2.32 (no `commit --trailer`); commit left without a Swarm-Session trailer",
     );
     return "";
   }
   const conversationId = await deps.conversationFor(hook.session_id);
   if (!conversationId) {
     deps.log(
-      `codecast: session ${hook.session_id} has not synced yet; commit left without a Codecast-Session trailer`,
+      `codecast: session ${hook.session_id} has not synced yet; commit left without a Swarm-Session trailer`,
     );
     return "";
   }
@@ -429,7 +436,7 @@ export async function sessionTrailerHookOutput(
   // command and in history, so it must be exactly the id shape.
   if (!isConvexId(conversationId)) {
     deps.log(
-      `codecast: ${JSON.stringify(conversationId.slice(0, 64))} is not a conversation id; commit left without a Codecast-Session trailer`,
+      `codecast: ${JSON.stringify(conversationId.slice(0, 64))} is not a conversation id; commit left without a Swarm-Session trailer`,
     );
     return "";
   }
@@ -446,8 +453,8 @@ export async function sessionTrailerHookOutput(
     if (visible !== true) {
       deps.log(
         visible === false
-          ? "codecast: this session is private to you, so its commit gets no Codecast-Session trailer (git config codecast.sessionTrailer always adds it anyway)"
-          : "codecast: could not learn whether this session is shared with a team; commit left without a Codecast-Session trailer",
+          ? "codecast: this session is private to you, so its commit gets no Swarm-Session trailer (git config codecast.sessionTrailer always adds it anyway)"
+          : "codecast: could not learn whether this session is shared with a team; commit left without a Swarm-Session trailer",
       );
     }
   }
@@ -566,7 +573,7 @@ function repoSetting(cwd: string): string | null {
   }
 }
 
-/** `cast _session-trailer`: the hook's stdin in, its JSON answer out. */
+/** `swarm _session-trailer`: the hook's stdin in, its JSON answer out. */
 export async function runSessionTrailerHook(): Promise<void> {
   const [
     { readAuthConfig, defaultConfigDir },
@@ -621,7 +628,7 @@ export async function runSessionTrailerHook(): Promise<void> {
         },
         now: Date.now,
       }),
-      webUrl: config?.web_url || CODECAST_BASE_URL,
+      webUrl: config?.web_url || SWARM_BASE_URL,
       log: (line) => process.stderr.write(`${line}\n`),
     },
   );

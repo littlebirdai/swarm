@@ -10,8 +10,8 @@ import {
 
 export const LEGACY_MIGRATION_KEY = "legacyStorageMigration:v1";
 export const LEGACY_KV_DATABASE = "ExpoSQLiteStorage";
-export const LEGACY_PENDING_INPUT_DATABASE = "codecast-pending-input";
-export const LEGACY_DISPATCH_DATABASE = "codecast-mobile-dispatch.db";
+export const LEGACY_PENDING_INPUT_DATABASE = "swarm-pending-input";
+export const LEGACY_DISPATCH_DATABASE = "swarm-mobile-dispatch.db";
 
 const COLLECTION_PREFIX = "col:";
 const META_PREFIX = "meta:";

@@ -111,7 +111,7 @@ onUndoReset(() => {
 });
 
 /** Codecast's notifier: sonner toasts, silent while the timeline is open. */
-export const CODECAST_UNDO_NOTIFIER: UndoNotifier = {
+export const SWARM_UNDO_NOTIFIER: UndoNotifier = {
   notify: (message) => {
     if (undoTimeline.isOpen()) return;
     toast(message, {
@@ -179,7 +179,7 @@ export const CODECAST_UNDO_NOTIFIER: UndoNotifier = {
     });
   },
 };
-setUndoNotifier(CODECAST_UNDO_NOTIFIER);
+setUndoNotifier(SWARM_UNDO_NOTIFIER);
 
 /**
  * Give a gesture exactly one toast. When `fn` records an undo entry the toast
@@ -193,7 +193,7 @@ export function gestureToast<T>(message: string, fn: () => T): T {
   const head = getUndoHistory().head;
   if (head && head !== before) {
     if (!liveEntryToasts.has(head))
-      CODECAST_UNDO_NOTIFIER.notifyWithUndo!(message, head);
+      SWARM_UNDO_NOTIFIER.notifyWithUndo!(message, head);
   } else {
     toast.success(message);
   }

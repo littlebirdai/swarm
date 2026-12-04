@@ -7,7 +7,7 @@ import { findConversationByAnyRef } from "../conversationSessionLookup";
 // runs ingested before session_id stamping; routine/graph nodes carry a real session_id
 // already. `budget` caps conversation lookups so list queries stay bounded — runs are
 // enriched most-recent-first and older ones degrade to plain (non-clickable) rows.
-/** `cast task handoff`'s comment (taskClaim.handoffCommentText): "Handoff: <status>", a blank line, the evidence. */
+/** `swarm task handoff`'s comment (taskClaim.handoffCommentText): "Handoff: <status>", a blank line, the evidence. */
 export const HANDOFF_COMMENT = /^Handoff: (\w+)\s*\n?([\s\S]*)$/;
 
 /** Each station session's last handoff on the run's task, by conversation id:
@@ -88,7 +88,7 @@ export async function withAgentSessions(
           updated_at: conv.updated_at,
           agent_type: conv.agent_type,
           parent_conversation_id: conv.parent_conversation_id,
-          // What the station reported (`cast state`): the run report words a
+          // What the station reported (`swarm state`): the run report words a
           // station by its own report, not by its node id.
           state: conv.thread_state,
           state_status: conv.thread_state_status,

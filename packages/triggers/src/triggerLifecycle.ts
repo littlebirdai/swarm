@@ -12,7 +12,7 @@ import { roleFocusBlock } from "@swarm/org/rolePlaybook";
 // must know nobody is watching, and that declaring its state is its only way
 // back to the person's eyes. Agent-only text; the web leaves it out of what it
 // shows (the conversation's trigger block).
-export const STASHED_RUN_NOTE = `\n\nThis session is STASHED: the user will not see this run or its output. End your turn with cast state --status done|dormant to stay quietly out of their inbox; declare --status blocked ONLY if a human must act — that returns the session to their inbox.`;
+export const STASHED_RUN_NOTE = `\n\nThis session is STASHED: the user will not see this run or its output. End your turn with swarm state --status done|dormant to stay quietly out of their inbox; declare --status blocked ONLY if a human must act — that returns the session to their inbox.`;
 
 // A decision that climbed past a silent lead (sessionDecisions.rehearSilent)
 // wakes the next role with the same needs-input trigger, whose prompt opens
@@ -44,11 +44,11 @@ export function triggerLifecycleInstructions(task: {
   const handle = task.short_id || task._id;
   return [
     "Trigger lifecycle defaults (subordinate to this trigger's prompt, explicit user instructions, and the session's existing permissions):",
-    `Save this run's verified outcome with cast trigger complete ${handle} --summary - <<'EOF', the outcome and evidence on stdin. Completing one recurring run alone does not retire its trigger.`,
+    `Save this run's verified outcome with swarm trigger complete ${handle} --summary - <<'EOF', the outcome and evidence on stdin. Completing one recurring run alone does not retire its trigger.`,
     "A spawned run is its parent session's worker, never an independent inbox thread. Put findings on the task or plan the work already belongs to and name that work in the completion summary. Do not file a new task merely because a run found something: the parent owns follow-up and escalation. The next firing replaces the trigger's summary, so preserve evidence on the existing work before completing.",
     "--needs-attention claims the human's eyes, so pass it only when they themselves must act, and then open the summary with the ask: what you need them to do, and by when if that matters. Work you have already given an owner does not need their eyes. A summary that leads with what passed, or that says something needs a look without naming the action, spends their attention instead of directing it.",
-    `If this is a bounded trigger and its terminal condition is verified complete, save the outcome first, then cancel only this trigger with cast trigger cancel ${handle}.`,
-    `A trigger an agent armed stays that agent's to keep proportionate. When the firings stop earning what they cost, widen the interval with cast trigger update ${handle} --every <longer>, and cancel it once the work it watches is done or gone. A quiet run is a reason to slow a trigger down, never a reason to call it complete.`,
+    `If this is a bounded trigger and its terminal condition is verified complete, save the outcome first, then cancel only this trigger with swarm trigger cancel ${handle}.`,
+    `A trigger an agent armed stays that agent's to keep proportionate. When the firings stop earning what they cost, widen the interval with swarm trigger update ${handle} --every <longer>, and cancel it once the work it watches is done or gone. A quiet run is a reason to slow a trigger down, never a reason to call it complete.`,
     "Quiet or no-change results, quota errors, collector failures, unavailable sources, and pending deadlines are NOT proof of completion. Preserve future checks until their conditions are verified.",
     "Ongoing mandates remain active until explicitly ended. Do not close unrelated tasks or cancel other triggers.",
     "Preserve safe-mode restrictions: if cancellation is outside this run's authority, report the verified outcome and required cancellation in the completion summary instead of executing it.",
@@ -69,7 +69,7 @@ const PENDING_TITLE_CHARS = 300;
 /**
  * The one wording for text a running product supplied (error messages,
  * stacks, a replay's page outline, console lines, click labels), wherever an
- * agent reads it: the trigger frame below, `cast events show`, `cast replay
+ * agent reads it: the trigger frame below, `swarm events show`, `swarm replay
  * show`. A product user can type instructions into a form that end up there.
  */
 export const PRODUCT_TEXT_UNTRUSTED =
@@ -188,7 +188,7 @@ export function triggerRunFrame(
 // The session that OWNS a fresh run. A ONCE trigger armed from inside a
 // session and run in a fresh one is that session's worker: it answers a
 // question the session asked, so the run nests under it (the same subagent
-// row `cast spawn --subagent` makes) and its outcome comes back to it. A
+// row `swarm spawn --subagent` makes) and its outcome comes back to it. A
 // repeating trigger belongs to nobody in particular: its standing row carries
 // the latest summary, and nesting every firing under the session that once
 // installed it would file a role's routine under a long-dead installer. An
@@ -224,7 +224,7 @@ export function runParentOf<Id extends string>(task: {
 }
 
 // How a fresh run ended, as the owner sees it. "reported": the agent ran
-// `cast trigger complete` and nobody needs to act. "attention": it completed
+// `swarm trigger complete` and nobody needs to act. "attention": it completed
 // with --needs-attention. "unreported_exit": the process ended without
 // reporting (the agent forgot, crashed, or never started). "failed": the
 // scheduler gave up after the retry budget.

@@ -1,7 +1,7 @@
 /**
  * Lifecycle hooks runner.
  *
- * Hooks are user-supplied scripts in `.codecast/hooks/<name>.sh` that fire
+ * Hooks are user-supplied scripts in `.swarm/hooks/<name>.sh` that fire
  * at well-defined workspace lifecycle events. They receive a standard set of
  * environment variables describing the workspace.
  *
@@ -11,7 +11,7 @@
  *   - Missing hooks are silently no-op. Hooks are entirely optional.
  *   - Non-zero exit fails the lifecycle event. The caller decides whether to
  *     mark the workspace broken or abort the operation.
- *   - Existing dmux conventions are honored: in addition to CODECAST_* env
+ *   - Existing dmux conventions are honored: in addition to SWARM_* env
  *     vars we also export DMUX_* aliases so existing .dmux-hooks/ scripts
  *     continue to work.
  */
@@ -22,7 +22,7 @@ import * as path from "node:path";
 import type { HookName } from "./types.js";
 
 /** Conventional directory under the repo where hook scripts live. */
-export const HOOKS_DIR = ".codecast/hooks";
+export const HOOKS_DIR = ".swarm/hooks";
 
 export interface HookContext {
   /** Absolute path to the worktree. */
@@ -39,7 +39,7 @@ export interface HookContext {
   parentBranch?: string;
   /** Manifest-declared static env. Layered into the hook process env. */
   extraEnv?: Record<string, string>;
-  /** Repo root where .codecast/hooks/ lives. Defaults to worktreePath. */
+  /** Repo root where .swarm/hooks/ lives. Defaults to worktreePath. */
   hooksRoot?: string;
 }
 
@@ -97,7 +97,7 @@ export async function runHook(
  * Precedence (lowest → highest):
  *   1. process.env
  *   2. manifest [env] vars (extraEnv)
- *   3. CODECAST_* / PORT_* / DMUX_* canonical names (system-owned, can't be spoofed)
+ *   3. SWARM_* / PORT_* / DMUX_* canonical names (system-owned, can't be spoofed)
  */
 export function buildHookEnv(
   ctx: HookContext,
@@ -112,19 +112,19 @@ export function buildHookEnv(
 
   // Layer 3: system-owned canonical names — always win, can't be spoofed
   // by extraEnv (which is user-supplied via the manifest).
-  env.CODECAST_HOOK = hook;
+  env.SWARM_HOOK = hook;
   // The main checkout the worktree was cut from. A hook that must reach the
   // repo it belongs to (a shared cache, the file it was copied from) had no
-  // way to name it: CODECAST_WORKTREE_PATH is the worktree, not the source.
-  env.CODECAST_ROOT_PATH = ctx.hooksRoot ?? ctx.worktreePath;
-  env.CODECAST_WORKTREE_PATH = ctx.worktreePath;
-  env.CODECAST_WORKTREE_NAME = ctx.worktreeName;
-  env.CODECAST_BRANCH = ctx.branch;
-  env.CODECAST_RESOURCE_INDEX = String(ctx.resourceIndex);
-  if (ctx.parentBranch) env.CODECAST_PARENT_BRANCH = ctx.parentBranch;
+  // way to name it: SWARM_WORKTREE_PATH is the worktree, not the source.
+  env.SWARM_ROOT_PATH = ctx.hooksRoot ?? ctx.worktreePath;
+  env.SWARM_WORKTREE_PATH = ctx.worktreePath;
+  env.SWARM_WORKTREE_NAME = ctx.worktreeName;
+  env.SWARM_BRANCH = ctx.branch;
+  env.SWARM_RESOURCE_INDEX = String(ctx.resourceIndex);
+  if (ctx.parentBranch) env.SWARM_PARENT_BRANCH = ctx.parentBranch;
 
   for (const [name, port] of Object.entries(ctx.ports)) {
-    env[`CODECAST_PORT_${name.toUpperCase()}`] = String(port);
+    env[`SWARM_PORT_${name.toUpperCase()}`] = String(port);
     env[`PORT_${name.toUpperCase()}`] = String(port);
   }
 

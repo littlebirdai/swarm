@@ -127,7 +127,7 @@ export function TemplateGallery({
               className="mx-auto mt-3 inline-block rounded-lg border border-sol-border/50 bg-sol-bg-alt px-3 py-2 text-left text-meta leading-relaxed text-sol-text"
               style={{ fontFamily: "var(--font-mono)" }}
             >
-              cast org template publish &lt;folder&gt; --team &lt;team&gt;
+              swarm org template publish &lt;folder&gt; --team &lt;team&gt;
             </pre>
           )}
         </div>

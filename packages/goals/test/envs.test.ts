@@ -149,7 +149,7 @@ describe("parseEnvResult: the contract", () => {
     expect(errorOf(parse({ ...held, link: base.link }))).toMatch(
       /held-split result carries no link/,
     );
-    // The registry takes only hashed held ids; cast env hashes them, the same way every run.
+    // The registry takes only hashed held ids; swarm env hashes them, the same way every run.
     expect(errorOf(parse(held, { heldIdsHashed: true }))).toMatch(
       /cases\[0\]\.id must be an opaque token \(h: and 16 hex/,
     );

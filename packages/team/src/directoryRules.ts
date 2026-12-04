@@ -1,6 +1,6 @@
 /** The fields of a folder rule (directory_team_mappings) that decide which
  *  rule governs a path. The server resolves sharing with this, and
- *  `cast sharing` names the rule a folder on this machine is under with it. */
+ *  `swarm sharing` names the rule a folder on this machine is under with it. */
 export type DirectoryRuleFacts = {
   path_prefix: string;
   /** A "never share" lock. */

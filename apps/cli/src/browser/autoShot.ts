@@ -14,14 +14,14 @@
  *    auto shot costs tens of kilobytes, not a retina PNG.
  *  - Deduped per tab: the capture is hashed and compared with the previous
  *    auto shot for that tab. A press that changed nothing emits nothing. The
- *    hash lives in a file because every `cast` invocation is a new process.
+ *    hash lives in a file because every `swarm` invocation is a new process.
  *  - Failure is silence: a screenshot that cannot be taken must never fail
  *    the action it was documenting.
  *
  * Defaults are per audience (autoShotsEnabled): on for a human at a terminal,
  * off for agent sessions, whose context pays for every frame. Overrides:
  * `--no-shot` on any acting command for one call, or persistently via the
- * shared config file (`cast browser shots on|off` → browser.auto_shots).
+ * shared config file (`swarm browser shots on|off` → browser.auto_shots).
  */
 
 import * as crypto from "node:crypto";
@@ -74,7 +74,7 @@ export function isMutatingStep(verb: string, args: string[] = []): boolean {
  * Explicit config wins. When unset, the default depends on the audience: ON
  * for a human at a terminal, OFF for agent sessions — an agent's every
  * page-changing command would otherwise spend a JPEG of its context that is
- * rarely looked at (decision 2026-08-16). `cast browser shots on` opts a
+ * rarely looked at (decision 2026-08-16). `swarm browser shots on` opts a
  * machine back in; failure capture and an explicit `shot` are unaffected.
  */
 export function autoShotsEnabled(
@@ -169,7 +169,7 @@ export function pruneHashes(
 // ------------------------------------------------------------------- capture
 
 /**
- * The seam between this module and whatever drives the browser. `cast browser`
+ * The seam between this module and whatever drives the browser. `swarm browser`
  * has more than one engine (the built-in CDP driver, agent-browser), and the
  * auto-shot policy — when to fire, dedupe, size, opt-outs — must be identical
  * across them. An engine supplies exactly two things: small JPEG bytes of the

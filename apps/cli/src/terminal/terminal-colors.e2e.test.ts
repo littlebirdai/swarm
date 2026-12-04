@@ -65,8 +65,8 @@ describe("terminal color reports", () => {
     "capability",
     "report",
     "style-probe",
-    "@codecast-terminal-fg",
-    "@codecast-terminal-bg",
+    "@swarm-terminal-fg",
+    "@swarm-terminal-bg",
     "window-style",
     "window-active-style",
   ])("surfaces a failed %s command", async (failure) => {

@@ -73,8 +73,8 @@ beforeEach(() => {
     new Error("Network access is disabled in assistant entry tests"),
   );
   // No cloud wake host: hosted routines must fire on a deployment without one.
-  previousHosts = process.env.CAST_CLOUD_WAKE_HOSTS;
-  delete process.env.CAST_CLOUD_WAKE_HOSTS;
+  previousHosts = process.env.SWARM_CLOUD_WAKE_HOSTS;
+  delete process.env.SWARM_CLOUD_WAKE_HOSTS;
 });
 afterEach(async () => {
   try {
@@ -86,7 +86,7 @@ afterEach(async () => {
     jest.useRealTimers();
     fetchSpy.mockRestore();
     if (previousHosts !== undefined)
-      process.env.CAST_CLOUD_WAKE_HOSTS = previousHosts;
+      process.env.SWARM_CLOUD_WAKE_HOSTS = previousHosts;
   }
 });
 

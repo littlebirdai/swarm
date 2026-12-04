@@ -21,14 +21,14 @@ import { detectInstallOs, type InstallOs } from "../../../lib/visitorPlatform";
 // var because `irm | iex` evaluates script text and can't forward arguments.
 function installCommand(os: InstallOs, token: string): string {
   return os === "windows"
-    ? `$env:CODECAST_SETUP_TOKEN="${token}"; irm codecast.sh/install.ps1 | iex`
-    : `curl -fsSL codecast.sh/install | sh -s -- ${token}`;
+    ? `$env:SWARM_SETUP_TOKEN="${token}"; irm swarm.littlebird.ai/install.ps1 | iex`
+    : `curl -fsSL swarm.littlebird.ai/install | sh -s -- ${token}`;
 }
 
 const CLI_COMMANDS = [
-  { cmd: "cast start", desc: "Start the sync daemon" },
-  { cmd: "cast stop", desc: "Stop the sync daemon" },
-  { cmd: "cast status", desc: "Check daemon status" },
+  { cmd: "swarm start", desc: "Start the sync daemon" },
+  { cmd: "swarm stop", desc: "Stop the sync daemon" },
+  { cmd: "swarm status", desc: "Check daemon status" },
 ];
 
 export default function CliSettingsPage() {

@@ -1,6 +1,6 @@
 // Ships the playground to production, in the order that never leaves the
 // public shell calling functions prod lacks: the Convex functions to the
-// codecast-playground prod deployment first, then the shell, built against
+// swarm-playground prod deployment first, then the shell, built against
 // it (.env.production), to the clayground Worker (wrangler.jsonc).
 //
 //   bun run deploy   from apps/playground

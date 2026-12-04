@@ -1779,7 +1779,7 @@ describe("live artifacts", () => {
           ops: [{ k: "el_a", set: { x: 1 } }],
           ...agent,
         }),
-      ).rejects.toThrow(/archived.*cast board unarchive/);
+      ).rejects.toThrow(/archived.*swarm board unarchive/);
       await t.mutation(api.docs.update, {
         id: doc,
         archived: false,
@@ -1807,7 +1807,7 @@ describe("live artifacts", () => {
           content: "# Launch plan\nhello",
           api_token: agent.api_token,
         }),
-      ).rejects.toThrow(/content is its elements.*cast board apply/);
+      ).rejects.toThrow(/content is its elements.*swarm board apply/);
       await expect(
         t.mutation(api.docs.patch, {
           id: doc,
@@ -1815,7 +1815,7 @@ describe("live artifacts", () => {
           new_string: "Lunch",
           api_token: agent.api_token,
         }),
-      ).rejects.toThrow(/cast board read/);
+      ).rejects.toThrow(/swarm board read/);
       await t.finishAllScheduledFunctions(() => {});
     });
 
@@ -1879,7 +1879,7 @@ describe("live artifacts", () => {
       await t.finishAllScheduledFunctions(() => {});
       await expect(
         t.mutation(api.docs.remove, { id: doc, api_token: agent.api_token }),
-      ).rejects.toThrow(/owner can delete it for good.*cast board archive/);
+      ).rejects.toThrow(/owner can delete it for good.*swarm board archive/);
       // The purge is scheduled: run the scheduler's timers so it lands.
       jest.useFakeTimers();
       try {

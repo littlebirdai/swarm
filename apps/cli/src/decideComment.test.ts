@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { commentWords } from "./decideComment";
 
-// `cast decide comment <sd-N> "words"` (convex decisionThread.ts): from a plain
+// `swarm decide comment <sd-N> "words"` (convex decisionThread.ts): from a plain
 // shell the person's comment, from a session the session's, which the server
 // tells apart by the session it names.
-describe("cast decide comment on the wire", () => {
+describe("swarm decide comment on the wire", () => {
   const SITE = "https://x.test";
   const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
   const realFetch = globalThis.fetch;
@@ -61,7 +61,7 @@ describe("cast decide comment on the wire", () => {
     const program = new Command();
     program.exitOverride();
     registerDecideCommand(program, deps);
-    await program.parseAsync(["node", "cast", "decide", ...argv]);
+    await program.parseAsync(["node", "swarm", "decide", ...argv]);
   }
 
   it("from a plain shell posts the words with no session, and says who hears", async () => {

@@ -203,10 +203,10 @@ export function refreshRemoteCheckout(
     throw new Error("invalid repository origin");
   // How the HOST reaches origin decides how the origin is spelled there
   // (hostProbeOrigin). With the codecast GitHub App covering the repository it
-  // is https, and `cast git-credential` hands git an installation token per
+  // is https, and `swarm git-credential` hands git an installation token per
   // operation — no key for anyone to grant. Otherwise it is the ssh form, and
   // the host's fetches and every push from the box (an agent's, the WIP
-  // snapshot's) authenticate with the device key that `cast hosts key` grants.
+  // snapshot's) authenticate with the device key that `swarm hosts key` grants.
   // The laptop fallbacks below keep the laptop's own origin and credentials.
   const hostOrigin =
     hostProbeOrigin(origin, { appToken: opts.appToken === true }).origin ??
@@ -550,7 +550,7 @@ export function dropLaptopSeed(
 }
 
 /**
- * After `cast ws acquire --start-point`: turn the snapshot commit back into
+ * After `swarm ws acquire --start-point`: turn the snapshot commit back into
  * uncommitted work (`git reset --mixed <laptop HEAD>`), then prove the seed:
  * HEAD == base and the ref's tree == the snapshot tree. The status count is
  * informational only — install and the manifest copy ran before this, so it
@@ -595,7 +595,7 @@ export function finishSeededWorktree(
 /**
  * Seed refs in the host main repo with no workspace state dir behind them
  * (a leftover of a failed acquire, or a worktree removed by hand): what
- * `cast hosts ls` lists as `seed ref only (orphan)`.
+ * `swarm hosts ls` lists as `seed ref only (orphan)`.
  */
 export function listDanglingSeedRefs(
   host: RemoteHost,
@@ -615,9 +615,9 @@ export function listDanglingSeedRefs(
 /**
  * Shell run inside a checkout: one worktree name per line for every seed ref
  * with no workspace state dir behind it (strip=3 drops refs/codecast/cloud).
- * `cast hosts ls` runs it in every checkout on the host.
+ * `swarm hosts ls` runs it in every checkout on the host.
  */
-export const DANGLING_SEED_REFS_SCRIPT = `for n in $(git for-each-ref --format='%(refname:strip=3)' ${CLOUD_SEED_REF_PREFIX}); do [ -d ".codecast/workspaces/$n" ] || echo "$n"; done`;
+export const DANGLING_SEED_REFS_SCRIPT = `for n in $(git for-each-ref --format='%(refname:strip=3)' ${CLOUD_SEED_REF_PREFIX}); do [ -d ".swarm/workspaces/$n" ] || echo "$n"; done`;
 
 export function cloudCopyFiles(localGitRoot: string): string[] {
   const root = fs.realpathSync(localGitRoot);
@@ -626,7 +626,7 @@ export function cloudCopyFiles(localGitRoot: string): string[] {
   sourceStat(root, ".wt-setup-files");
   const candidates = manifestCopyEntries(
     root,
-    "invalid workspace manifest; fix .codecast/workspace.toml before cloud acquire",
+    "invalid workspace manifest; fix .swarm/workspace.toml before cloud acquire",
   );
   const known = new Set(
     collectProjectContext({
@@ -678,7 +678,7 @@ const reserveInputs = `
 try {
 const fs = require("node:fs"), path = require("node:path");
 const [repo, name, reuse] = process.argv.slice(1);
-if (fs.lstatSync(path.join(repo, ".codecast/worktrees", name), { throwIfNoEntry: false })) throw Error("workspace exists");
+if (fs.lstatSync(path.join(repo, ".swarm/worktrees", name), { throwIfNoEntry: false })) throw Error("workspace exists");
 const result = require("node:child_process").spawnSync("git", ["-C", repo, "rev-parse", "--git-path", "info/exclude"], { encoding: "utf8" });
 if (result.status !== 0 || !result.stdout.trim()) throw Error("cannot locate git excludes");
 const exclude = path.resolve(repo, result.stdout.trim());
@@ -688,7 +688,7 @@ const prior = fs.existsSync(exclude) ? fs.readFileSync(exclude, "utf8") : "";
 const missing = ${JSON.stringify(HOST_EXCLUDES)}.filter(rule => !prior.split("\\n").includes(rule));
 if (missing.length) fs.appendFileSync(exclude, "\\n" + missing.join("\\n") + "\\n", { mode: 0o600 });
 let dir = "/";
-for (const part of path.join(repo, ".codecast/workspaces").split("/").filter(Boolean)) {
+for (const part of path.join(repo, ".swarm/workspaces").split("/").filter(Boolean)) {
   dir = path.join(dir, part);
   // Two preparers may create the same parent at once (parallel cloud_spawns
   // on a fresh host repo): an existing directory is fine, anything else is not.
@@ -725,7 +725,7 @@ export function stageCloudInputs(
   const files = cloudCopyFiles(localGitRoot);
   const inputRoot = path.posix.join(
     repoPath,
-    ".codecast/workspaces",
+    ".swarm/workspaces",
     name,
     "inputs",
   );
@@ -759,8 +759,8 @@ export const STAGING_BATCH_THRESHOLD = 8;
  * config get the home mirror's scrub/remap/hook-drop; portable support text
  * gets path remapping).
  * A set larger than STAGING_BATCH_THRESHOLD ships as ONE bundle to the
- * host's `cast cloud mirror-apply --stdin --into`; a host whose cast predates
- * that command (`unknown command`) or has no cast on PATH (`not found`,
+ * host's `swarm cloud mirror-apply --stdin --into`; a host whose swarm predates
+ * that command (`unknown command`) or has no swarm on PATH (`not found`,
  * exit 127) falls back to the per-file loop, which needs only bun.
  */
 export function copyCloudFiles(
@@ -864,7 +864,7 @@ function stageBatched(
   );
   const result = remote(
     host,
-    `${HOST_PATH_EXPORT}; cast cloud mirror-apply --stdin --into ${shq(repoPath)}`,
+    `${HOST_PATH_EXPORT}; swarm cloud mirror-apply --stdin --into ${shq(repoPath)}`,
     bundle.bytes,
   );
   if (

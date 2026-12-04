@@ -47,7 +47,7 @@ export const MAC_REACH_SCRIPT = `if ! pkgutil --pkgs='org\\.fuse-t\\.core.*' >/d
 fi
 ${SSHD_KEEPALIVE_SCRIPT}`;
 
-/** The browser `cast browser` drives. A stock AWS macOS image has none. */
+/** The browser `swarm browser` drives. A stock AWS macOS image has none. */
 const MAC_CHROME_SCRIPT = `if [ ! -d "/Applications/Google Chrome.app" ]; then
   chromedir=$(mktemp -d)
   curl -fsSL -o "$chromedir/chrome.dmg" https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg
@@ -63,7 +63,7 @@ export const MAC_HOST_PATH =
 export function macServiceLabel(user: string): string {
   if (!/^[a-zA-Z_][\w-]*$/.test(user))
     throw new Error("unsupported Mac username");
-  return `sh.codecast.remote.${user}`;
+  return `ai.littlebird.swarm.remote.${user}`;
 }
 
 export function macBaseScript(): string {
@@ -77,7 +77,7 @@ for tool in tmux jq node python3; do
 done
 command -v git >/dev/null
 command -v bun >/dev/null || curl -fsSL https://bun.sh/install | bash
-mkdir -p "$HOME/work" "$HOME/.codecast"
+mkdir -p "$HOME/work" "$HOME/.swarm"
 for agent in .codex .claude .gemini .grok; do
   if [ -L "$HOME/$agent" ]; then
     echo "$agent is a linked configuration directory. Use a dedicated login with regular agent directories; setup will not replace shared dotfiles." >&2
@@ -100,14 +100,14 @@ export function macDaemonScript(
 ${MAC_HOST_PATH}
 sudo -n true
 if ! sudo launchctl print system/${label} >/dev/null 2>&1; then
-  cast stop
-  if [ -f "$HOME/Library/LaunchAgents/sh.codecast.daemon.plist" ]; then
-    mv "$HOME/Library/LaunchAgents/sh.codecast.daemon.plist" "$HOME/Library/LaunchAgents/sh.codecast.daemon.plist.before-remote-setup"
+  swarm stop
+  if [ -f "$HOME/Library/LaunchAgents/ai.littlebird.swarm.daemon.plist" ]; then
+    mv "$HOME/Library/LaunchAgents/ai.littlebird.swarm.daemon.plist" "$HOME/Library/LaunchAgents/ai.littlebird.swarm.daemon.plist.before-remote-setup"
   fi
 fi
-CAST_BIN=$(command -v cast)
-case "$CAST_BIN" in *[!a-zA-Z0-9/_.-]*) echo 'Invalid cast path' >&2; exit 1;; esac
-mkdir -p "$HOME/.codecast/logs"
+SWARM_BIN=$(command -v swarm)
+case "$SWARM_BIN" in *[!a-zA-Z0-9/_.-]*) echo 'Invalid swarm path' >&2; exit 1;; esac
+mkdir -p "$HOME/.swarm/logs"
 # The marker makes the box a remote device for any daemon started here, not
 # only the one launchd starts (remote/device.ts).
 : > "$HOME/${REMOTE_DEVICE_MARKER_REL}"
@@ -118,17 +118,17 @@ sudo tee /Library/LaunchDaemons/${label}.plist >/dev/null <<PLIST
 <key>Label</key><string>${label}</string>
 <key>AssociatedBundleIdentifiers</key><array><string>${DESKTOP_APP_BUNDLE_ID}</string></array>
 <key>UserName</key><string>${host.user}</string>
-<key>ProgramArguments</key><array><string>$CAST_BIN</string><string>_daemon</string></array>
+<key>ProgramArguments</key><array><string>$SWARM_BIN</string><string>_daemon</string></array>
 <key>WorkingDirectory</key><string>${home}</string>
 <key>EnvironmentVariables</key><dict>
 <key>HOME</key><string>${home}</string>
 <key>PATH</key><string>${home}/.local/bin:${home}/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-<key>CODECAST_REMOTE_DEVICE</key><string>1</string>
-<key>CODECAST_CLOUD</key><string>1</string>
+<key>SWARM_REMOTE_DEVICE</key><string>1</string>
+<key>SWARM_CLOUD</key><string>1</string>
 </dict>
 <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>
-<key>StandardOutPath</key><string>${home}/.codecast/logs/remote-service.log</string>
-<key>StandardErrorPath</key><string>${home}/.codecast/logs/remote-service.log</string>
+<key>StandardOutPath</key><string>${home}/.swarm/logs/remote-service.log</string>
+<key>StandardErrorPath</key><string>${home}/.swarm/logs/remote-service.log</string>
 </dict></plist>
 PLIST
 sudo chown root:wheel /Library/LaunchDaemons/${label}.plist
@@ -140,7 +140,7 @@ for attempt in {1..30}; do
   if sudo launchctl print system/${label} | grep -q 'state = running'; then echo MAC-DAEMON-OK; exit 0; fi
   sleep 1
 done
-echo 'Mac service did not start; inspect ~/.codecast/logs/remote-service.log' >&2
+echo 'Mac service did not start; inspect ~/.swarm/logs/remote-service.log' >&2
 exit 1`;
 }
 
@@ -237,7 +237,7 @@ export async function provisionMacHost(
       throw new Error(`Mac service failed: ${daemon.slice(-600)}`);
   }
   log(
-    "signing the session login into the Mac's desktop (cast computer, a headed browser)…",
+    "signing the session login into the Mac's desktop (swarm computer, a headed browser)…",
   );
   const desktop = macDesktop(host);
   const deviceId = readHostDeviceId(host);
@@ -245,7 +245,7 @@ export async function provisionMacHost(
     throw new Error("Mac did not report its Codecast device identity");
   const version = remoteExec(
     host,
-    `${MAC_HOST_PATH}; cast --version`,
+    `${MAC_HOST_PATH}; swarm --version`,
     30_000,
   ).trim();
   if (!opts.skipDaemon) {
@@ -268,7 +268,7 @@ export function macMissingGrants(host: RemoteHost): string[] {
   try {
     const out = remoteExec(
       host,
-      `${MAC_HOST_PATH}; cast computer permissions --json`,
+      `${MAC_HOST_PATH}; swarm computer permissions --json`,
       120_000,
     );
     const status = JSON.parse(out) as {

@@ -77,7 +77,7 @@ describe("reachHostRefusal", () => {
   test("a provisioned Linux host and any macOS host are fine; a Linux host with an old watchdog is not", () => {
     expect(reachHostRefusal(base)).toBeNull();
     expect(reachHostRefusal({ ...base, watchdogVersion: 2 })).toMatch(
-      /cast hosts provision i-1/,
+      /swarm hosts provision i-1/,
     );
     // A Mac never stops itself, so it has no watchdog to outgrow; sshfs is the host's answer.
     expect(

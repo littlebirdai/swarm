@@ -356,7 +356,7 @@ test("scrolling up off the top of the sheet folds it and puts the thread on the 
           id: "t1",
           name: "Bash",
           input:
-            'cast decide "Run the one time root seat on prod now, or wait?"',
+            'swarm decide "Run the one time root seat on prod now, or wait?"',
         },
       ],
     }),

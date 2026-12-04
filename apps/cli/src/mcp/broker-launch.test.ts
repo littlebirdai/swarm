@@ -13,7 +13,7 @@ import {
 } from "./broker-launch.js";
 
 const ENTRY = {
-  command: "/usr/local/bin/cast",
+  command: "/usr/local/bin/swarm",
   args: ["mcp", "broker", "serve"],
 };
 const LINEAR_TOKEN = ["lin", "api", "abcdefghijklmnop0123"].join("_");
@@ -31,7 +31,7 @@ afterEach(() => {
 describe("worker MCP config", () => {
   test("names only the broker, with no env, headers or credential", () => {
     expect(brokerWorkerMcpConfig(ENTRY)).toEqual({
-      mcpServers: { "codecast-broker": ENTRY },
+      mcpServers: { "swarm-broker": ENTRY },
     });
   });
 
@@ -79,7 +79,7 @@ describe("worker MCP config", () => {
   test("refuses to build a broker entry whose own args carry a credential", () => {
     expect(() =>
       brokerWorkerMcpConfig({
-        command: "cast",
+        command: "swarm",
         args: ["--api-key", `sk_${"x".repeat(20)}`],
       }),
     ).toThrow(UpstreamSecretInWorkerError);
@@ -112,7 +112,7 @@ describe("launch args", () => {
       brokerMcpLaunchArgs("codex", { dir: tempDir(), entry: ENTRY }),
     ).toEqual([
       "-c",
-      'mcp_servers.codecast_broker.command="/usr/local/bin/cast"',
+      'mcp_servers.codecast_broker.command="/usr/local/bin/swarm"',
       "-c",
       'mcp_servers.codecast_broker.args=["mcp","broker","serve"]',
     ]);

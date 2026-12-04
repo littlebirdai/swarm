@@ -75,7 +75,7 @@ struct PermissionTrustSettlingTests {
     /// itself costs more than the budget must be paid for once, not sixteen
     /// times: the old accounting counted only the naps, so a 600 ms
     /// `AXIsProcessTrusted()` cost 16 * 600 ms on a Mac with no TCC row for the
-    /// helper, and `cast computer permissions` timed out more often than it
+    /// helper, and `swarm computer permissions` timed out more often than it
     /// answered.
     @Test("a probe slower than the budget is paid for once, not per attempt")
     func slowProbeIsNotMultiplied() {

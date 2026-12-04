@@ -2,7 +2,7 @@
 //
 // Two suites drive an agent under a throwaway project dir: daemon.inject-clear
 // runs a REAL claude under a `codecasttestscratch` dir, and messagingHarness
-// runs the fake-claude shim under a `codecast-test-cwd-` dir. Both transcripts
+// runs the fake-claude shim under a `swarm-test-cwd-` dir. Both transcripts
 // land in ~/.claude/projects like any other, so anything that syncs them puts a
 // test session in the inbox — root-caused twice, on 2026-06-03 (scratch, live
 // watcher) and 2026-09-07 (harness, startup sweep).
@@ -28,8 +28,8 @@ const scratchProject = path.join(
   TEST_SCRATCH_DIRNAME,
   "inject-clear-12345-1780442401715",
 );
-const harnessProject = path.join(os.tmpdir(), "codecast-test-cwd-yy3bYH");
-const shimProject = path.join(os.tmpdir(), "codecast-fake-claude-abc123");
+const harnessProject = path.join(os.tmpdir(), "swarm-test-cwd-yy3bYH");
+const shimProject = path.join(os.tmpdir(), "swarm-fake-claude-abc123");
 const forkSuiteProject = "/tmp/fork-test-1774762211996";
 
 // How the daemon spells a project dir under ~/.claude/projects: every "/" and

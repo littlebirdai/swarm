@@ -43,8 +43,8 @@ export function desktopSession(): DesktopSession {
  *  env switches, or required because this process is outside Aqua. */
 export function launchesThroughOpen(): boolean {
   if (
-    process.env.CODECAST_COMPUTER_PERMISSION_ROUTE === "open" ||
-    process.env.CODECAST_NO_DISCLAIM === "1"
+    process.env.SWARM_COMPUTER_PERMISSION_ROUTE === "open" ||
+    process.env.SWARM_NO_DISCLAIM === "1"
   )
     return true;
   return desktopSession() === "outside";
@@ -54,7 +54,7 @@ export function launchesThroughOpen(): boolean {
 export function noDesktopSessionReason(): string | null {
   if (desktopSession() !== "none") return null;
   const user = process.env.USER || `uid ${process.getuid?.() ?? "?"}`;
-  return `${user} has no macOS desktop session on this machine; cast computer drives apps in a logged-in desktop. Sign ${user} in on the console or over Screen Sharing, or run as the user who is.`;
+  return `${user} has no macOS desktop session on this machine; swarm computer drives apps in a logged-in desktop. Sign ${user} in on the console or over Screen Sharing, or run as the user who is.`;
 }
 
 export function requireDesktopSession(): void {

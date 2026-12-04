@@ -1,4 +1,4 @@
-// The bodies of the `cast org` staffing verbs and the analyzer prompt they
+// The bodies of the `swarm org` staffing verbs and the analyzer prompt they
 // build (docs/architecture/head-of-people-prompt.md; org-init.md O1, O2).
 // orgInit.ts registers the verbs and loads this module inside each action, so
 // the prompt and the proposal contract stay off the CLI boot
@@ -66,7 +66,7 @@ export function buildOrgAnalyzerPrompt(opts: PromptFacts): string {
   });
 }
 
-/** Where coverage stands before the proposal (I2), as `cast org inputs` prints it. */
+/** Where coverage stands before the proposal (I2), as `swarm org inputs` prints it. */
 export function coverageLine(c: OrgInitSummary["coverage"]): string {
   if (!c) return "";
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -211,7 +211,7 @@ export function proposalUrl(deps: OrgInitDeps, shortId: string): string {
   return `${deps.webUrl().replace(/\/$/, "")}/org?proposal=${shortId}`;
 }
 
-// The `cast` this process is: a script under bun (execPath + the script), or
+// The `swarm` this process is: a script under bun (execPath + the script), or
 // the compiled binary (execPath alone takes subcommands).
 function selfCommand(): string[] {
   const script = process.argv[1];
@@ -483,7 +483,7 @@ export async function propose(deps: OrgInitDeps, options: any): Promise<void> {
 }
 
 /** One change as the shell names it: its number in the proposal (the n of
- *  `op-N#n` and of `cast org revise`), then what it does. */
+ *  `op-N#n` and of `swarm org revise`), then what it does. */
 function changeRow(row: {
   seq: number;
   line?: string;
@@ -589,13 +589,13 @@ export async function revise(
 ): Promise<void> {
   if (!/^op-\d+$/.test(ref))
     fail(
-      `Usage: cast org revise op-N [--remove <seq>] [--amend <seq> --edits <json> | --rationale <text>] [--add <file>] [--answer <seq> --text <words>] [--note <text>]; got ${ref}`,
+      `Usage: swarm org revise op-N [--remove <seq>] [--amend <seq> --edits <json> | --rationale <text>] [--add <file>] [--answer <seq> --text <words>] [--note <text>]; got ${ref}`,
     );
   const ops = buildReviseOps(options);
   const from_session = deps.callingSession();
   if (!from_session)
     fail(
-      "cast org revise runs inside the session that posted the proposal (or the standing session of the role that did); at a plain shell, decide it on the org page instead",
+      "swarm org revise runs inside the session that posted the proposal (or the standing session of the role that did); at a plain shell, decide it on the org page instead",
     );
   const r = await deps.cliPost("/cli/org/proposal/revise", {
     proposal: ref,
@@ -692,7 +692,7 @@ export async function listProposals(
       fmt.muted(
         options.all
           ? "No proposals."
-          : "No open proposals. cast org review proposes one; --all lists resolved ones.",
+          : "No open proposals. swarm org review proposes one; --all lists resolved ones.",
       ),
     );
     return;
@@ -716,7 +716,7 @@ export async function listProposals(
   }
   console.log(
     fmt.muted(
-      "\ncast org proposal op-N shows one with its changes and their numbers; cast org revise op-N changes one of yours.",
+      "\nswarm org proposal op-N shows one with its changes and their numbers; swarm org revise op-N changes one of yours.",
     ),
   );
 }
@@ -728,12 +728,12 @@ export async function decideHire(
 ): Promise<void> {
   if (!/^op-\d+$/.test(ref) || !!options.approve === !!options.reject)
     fail(
-      `Usage: cast org hire op-N --approve|--reject [--note <text>]; got ${ref}`,
+      `Usage: swarm org hire op-N --approve|--reject [--note <text>]; got ${ref}`,
     );
   const from_session = deps.callingSession();
   if (!from_session)
     fail(
-      "cast org hire runs inside a role's standing session; a person decides a hire on the proposal's card",
+      "swarm org hire runs inside a role's standing session; a person decides a hire on the proposal's card",
     );
   const r = await deps.cliPost("/cli/org/proposal/hire", {
     proposal: ref,
@@ -765,7 +765,7 @@ export async function apply(
   if (/^ds-\d+$/.test(ref)) return applyStack(deps, ref, options);
   if (!/^op-\d+$/.test(ref))
     fail(
-      `Usage: cast org apply op-N (or ds-N for a template stack); got ${ref}`,
+      `Usage: swarm org apply op-N (or ds-N for a template stack); got ${ref}`,
     );
   return showProposal(deps, ref, options);
 }
@@ -872,7 +872,7 @@ export async function applyStack(
   const pending = results.filter((r) => r.status === "unanswered").length;
   const errors = results.filter((r) => r.status === "error").length;
   console.log(
-    `${fmt.success(`${applied} applied`)}${pending ? `, ${pending} unanswered` : ""}${errors ? `, ${fmt.error(`${errors} failed`)}` : ""} of ${results.length} in ${shown.stack?.short_id ?? stackRef}${pending || errors ? fmt.muted(` — rerun cast org apply ${shown.stack?.short_id ?? stackRef} after ${pending ? "the rest are answered" : ""}${pending && errors ? " and " : ""}${errors ? "the failed ones are answered again with changes" : ""}`) : ""}`,
+    `${fmt.success(`${applied} applied`)}${pending ? `, ${pending} unanswered` : ""}${errors ? `, ${fmt.error(`${errors} failed`)}` : ""} of ${results.length} in ${shown.stack?.short_id ?? stackRef}${pending || errors ? fmt.muted(` — rerun swarm org apply ${shown.stack?.short_id ?? stackRef} after ${pending ? "the rest are answered" : ""}${pending && errors ? " and " : ""}${errors ? "the failed ones are answered again with changes" : ""}`) : ""}`,
   );
 }
 
@@ -932,7 +932,7 @@ export async function staff(deps: OrgInitDeps, options: any): Promise<void> {
     );
   if (!r.already_existed)
     console.log(
-      `  ${fmt.muted("first review: running now; cast org proposals lists it when posted")}`,
+      `  ${fmt.muted("first review: running now; swarm org proposals lists it when posted")}`,
     );
 }
 
@@ -996,7 +996,7 @@ export async function assistant(
     );
   if (reach.reach === "global" && !r.already_existed)
     console.log(
-      `  ${fmt.muted("it is pinned in the app header on every page; cast role update --given-name renames it")}`,
+      `  ${fmt.muted("it is pinned in the app header on every page; swarm role update --given-name renames it")}`,
     );
 }
 

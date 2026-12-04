@@ -4,7 +4,7 @@ import * as path from "node:path";
 import {
   isolateCodecastDir,
   type IsolatedCodecastDir,
-} from "../../test-helpers/codecastDir.js";
+} from "../../test-helpers/swarmDir.js";
 import * as http from "node:http";
 import {
   bridgeStatePath,
@@ -91,7 +91,7 @@ test("a real host shutting down leaves its replacement configuration intact", as
       `import { runBridgeHost } from ${JSON.stringify(path.join(import.meta.dir, "host.ts"))}; await runBridgeHost();`,
     ],
     {
-      env: { ...process.env, CODECAST_DIR: isolation.dir },
+      env: { ...process.env, SWARM_DIR: isolation.dir },
       stdout: "ignore",
       stderr: Bun.file(path.join(isolation.dir, "host.log")),
     },

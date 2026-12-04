@@ -31,7 +31,7 @@ describe("app window registry", () => {
   it("an announced app is present here at once and reaches a second window as hello", async () => {
     const opened: (string | null)[] = [];
     installAppWindowRegistry((p) => opened.push(p));
-    const other = new BroadcastChannel("codecast-app-windows");
+    const other = new BroadcastChannel("swarm-app-windows");
     const heard: any[] = [];
     other.onmessage = (e) => heard.push(e.data);
     const changes: number[] = [];
@@ -59,7 +59,7 @@ describe("app window registry", () => {
 
   it("a hello from another window makes it present here, and a request goes out only when someone is there", async () => {
     installAppWindowRegistry(() => {});
-    const other = new BroadcastChannel("codecast-app-windows");
+    const other = new BroadcastChannel("swarm-app-windows");
     const heard: any[] = [];
     other.onmessage = (e) => heard.push(e.data);
     expect(requestAppWindowOpen("work", "/tasks")).toBe(false);
@@ -97,7 +97,7 @@ describe("app window registry", () => {
     installAppWindowRegistry((p) => opened.push(p));
     announceAppWindow("chat"); // this window loses: grant 1 is null
     await tick();
-    const other = new BroadcastChannel("codecast-app-windows");
+    const other = new BroadcastChannel("swarm-app-windows");
     other.postMessage({ type: "open", app: "chat", path: "/chat/ch1" });
     await tick();
     expect(opened).toEqual([]);
@@ -107,7 +107,7 @@ describe("app window registry", () => {
 
   it("ignores junk on the channel", async () => {
     installAppWindowRegistry(() => {});
-    const other = new BroadcastChannel("codecast-app-windows");
+    const other = new BroadcastChannel("swarm-app-windows");
     other.postMessage({ type: "hello", app: "__proto__" });
     other.postMessage("nonsense");
     other.postMessage({ type: "hello", app: "people" });

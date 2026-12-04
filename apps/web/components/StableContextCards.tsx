@@ -7,7 +7,7 @@
  *
  * Two surfaces share one card renderer:
  *   - StableContextCards: read-only strip at the TOP of a conversation, fed by
- *     conversations.stable_context (the record `cast stable-context` posts at
+ *     conversations.stable_context (the record `swarm stable-context` posts at
  *     injection). A snapshot by design — it shows what the agent actually saw.
  *   - StableContextPicker: the NEW-session null state. Previews what the hook
  *     WILL inject (same feedForCLI query, same params) and lets the user

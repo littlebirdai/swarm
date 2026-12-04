@@ -1,7 +1,7 @@
 /**
  * Waiting on a laptop's answer to a request from the cloud host (or another
  * shell): the request is a daemon_commands row, and the answer lands on it
- * (cloud.commandOutcome). Shared by `cast browser sync` and `cast sync`.
+ * (cloud.commandOutcome). Shared by `swarm browser sync` and `swarm sync`.
  */
 
 export interface CommandOutcome {

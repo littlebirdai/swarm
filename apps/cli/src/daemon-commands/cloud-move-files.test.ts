@@ -51,7 +51,7 @@ const args = JSON.stringify({
   expires_at: Date.now() + 60_000,
 });
 
-test("move_files copies through cast remote push-files and returns the copied folder", async () => {
+test("move_files copies through swarm remote push-files and returns the copied folder", async () => {
   const d = daemon({
     code: 0,
     stdout: 'progress\n{"remote_path":"/home/me/src/app"}\n',
@@ -75,7 +75,7 @@ test("move_files copies through cast remote push-files and returns the copied fo
     {
       timeoutMs: expect.any(Number),
       killGroup: true,
-      env: { CAST_COPY_GROUP_LEADER: "1" },
+      env: { SWARM_COPY_GROUP_LEADER: "1" },
       onSpawn: expect.any(Function),
       onExit: expect.any(Function),
     },

@@ -34,6 +34,6 @@ export function speakerShortName(
   return markedName(firstName(name), identity, name);
 }
 
-/** How long a call ran: the shared callLength, so the web and `cast calls`
+/** How long a call ran: the shared callLength, so the web and `swarm calls`
  *  give a call one length. */
 export { callLength as fmtCallLength };

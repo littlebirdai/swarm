@@ -1,4 +1,4 @@
-// The shared log's entry kinds (`cast plan comment --type fact|fail|interface`)
+// The shared log's entry kinds (`swarm plan comment --type fact|fail|interface`)
 // are plan entries like any other: a fact is stored as the existing
 // "discovery", and fail and interface are accepted by the schema.
 import { expect, setDefaultTimeout, test } from "bun:test";

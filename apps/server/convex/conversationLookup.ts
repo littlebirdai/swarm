@@ -152,7 +152,7 @@ export const getConversationBySessionId = query({
 // doesn't need to guess which ID format was used.
 // The lookup behind /conversation/<id>: accepts a full Convex id, a Claude
 // session UUID, a tombstoned (restored) id, or a 7-char short id — the form
-// entity pills fall back to before webGet resolves, and the form `cast link`
+// entity pills fall back to before webGet resolves, and the form `swarm link`
 // mints. Exported for tests.
 export async function resolveConversationForViewer(
   ctx: any,
@@ -290,7 +290,7 @@ export const getSessionLinks = mutation({
       slug: conversation.slug,
       started_at: conversation.started_at,
       // Can the session's team read it? The session trailer hook adds a
-      // Codecast-Session link to commits only when it can (sessionTrailer.ts),
+      // Swarm-Session link to commits only when it can (sessionTrailer.ts),
       // by the same rule commit ingest uses to trust that link.
       team_visible:
         (await conversationTeamTier(ctx, conversation)) !== "denied",

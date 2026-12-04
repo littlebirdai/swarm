@@ -4,7 +4,7 @@
 // spread of an unchanged arm, its measured link to the level above with the
 // link's age, and what a run cost. Read from the store (hooks/useEnvStandings);
 // drawn only for a goal that names an environment. The CLI writes the list
-// (`cast goal envs`), because the envs are declared in the product's repo.
+// (`swarm goal envs`), because the envs are declared in the product's repo.
 import type { InitiativeRow } from "@swarm/goals/initiative";
 import {
   ENV_LEVEL_NAME,

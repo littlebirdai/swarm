@@ -23,7 +23,7 @@ describe("methodRefusal", () => {
     "Browser.setPermission",
   ])("refuses %s and names it", (method) => {
     expect(methodRefusal(method, {})).toContain(
-      `the cast bridge refuses ${method}`,
+      `the swarm bridge refuses ${method}`,
     );
   });
 

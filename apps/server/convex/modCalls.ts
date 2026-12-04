@@ -92,7 +92,7 @@ export const webGetCall = query({
   },
 });
 
-/** `cast mod call`: the same call from a terminal, to try a local half without its UI. */
+/** `swarm mod call`: the same call from a terminal, to try a local half without its UI. */
 export const cliCall = mutation({
   args: {
     api_token: v.string(),

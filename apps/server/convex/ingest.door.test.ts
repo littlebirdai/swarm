@@ -219,11 +219,14 @@ describe("the door", () => {
           runQuery: async (_fn: any, args: any) =>
             h(sourceForKey)(w.internalCtx, args),
         },
-        new Request(`https://convex.codecast.sh/cli/ingest/${ingest_key}`, {
-          method: "POST",
-          headers: { origin },
-          body: "{}",
-        }),
+        new Request(
+          `https://convex.swarm.littlebird.ai/cli/ingest/${ingest_key}`,
+          {
+            method: "POST",
+            headers: { origin },
+            body: "{}",
+          },
+        ),
       ) as Promise<Response>;
     w.db._tables.event_sources[0].status = "paused";
     const paused = await serve("https://app.union.dev");

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { framingVerdict } from "./frameCheck";
 
-const APP = "https://codecast.sh";
+const APP = "https://swarm.littlebird.ai";
 const v = (
   h: Record<string, string>,
   page = "https://example.com/x",
@@ -15,7 +15,7 @@ describe("framingVerdict", () => {
   test("SAMEORIGIN refuses another origin, allows its own", () => {
     expect(v({ "x-frame-options": "SAMEORIGIN" })).toBe("refuses");
     expect(
-      v({ "x-frame-options": "sameorigin" }, "https://codecast.sh/a"),
+      v({ "x-frame-options": "sameorigin" }, "https://swarm.littlebird.ai/a"),
     ).toBe("allows");
   });
   test("ALLOW-FROM is ignored", () =>
@@ -41,16 +41,22 @@ describe("framingVerdict", () => {
   test("host sources", () => {
     expect(
       v(
-        { "content-security-policy": "frame-ancestors https://*.codecast.sh" },
+        {
+          "content-security-policy":
+            "frame-ancestors https://*.swarm.littlebird.ai",
+        },
         undefined,
-        "https://local.codecast.sh",
+        "https://local.swarm.littlebird.ai",
       ),
     ).toBe("allows");
     expect(
-      v({ "content-security-policy": "frame-ancestors https://*.codecast.sh" }),
+      v({
+        "content-security-policy":
+          "frame-ancestors https://*.swarm.littlebird.ai",
+      }),
     ).toBe("refuses");
     expect(
-      v({ "content-security-policy": "frame-ancestors codecast.sh" }),
+      v({ "content-security-policy": "frame-ancestors swarm.littlebird.ai" }),
     ).toBe("allows");
     expect(v({ "content-security-policy": "frame-ancestors https:" })).toBe(
       "allows",

@@ -4,7 +4,7 @@ import { Command, CommanderError, Option } from "commander";
 
 import { expandCommandStdinDashes } from "../../../../../apps/cli/src/sendBody";
 
-// The real CLI's own command tree (`cast agent-context --json`), the one the
+// The real CLI's own command tree (`swarm agent-context --json`), the one the
 // dry-run guard already reads: every command path, alias, positional and
 // flag. The fake parses each argv with a commander program built from it, so
 // what the CLI refuses before reaching the server (an unknown option, a

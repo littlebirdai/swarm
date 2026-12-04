@@ -197,7 +197,7 @@ export function shownMomentNear(
 }
 
 /** The stretches of the call that play, in call time: the shared spans
- *  (coveredSpans, what `cast call` prints) of the files that can play. */
+ *  (coveredSpans, what `swarm call` prints) of the files that can play. */
 export function filmedSpans(
   files: readonly CallVideoFile[],
   callStartedAt: number,

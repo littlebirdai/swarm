@@ -1,7 +1,7 @@
 // Env case sets (envSchema.ts env_heldout*, packages/goals/src/envCases.ts): an env's
 // dev and held cases, kept here so a run works on any machine.
 //
-// In: `put`, called by `cast env cases put` in chunks; a set goes live when
+// In: `put`, called by `swarm env cases put` in chunks; a set goes live when
 // its last case lands, the upload is an access-log row, and a live set is
 // replaced only on purpose (`replace`). Out: `open` then `page`; `open`
 // writes the fetch's access-log row and `page` serves cases only to that
@@ -9,7 +9,7 @@
 // standing and the log carry counts, versions, who and when.
 //
 // Dev is readable by design: any member opens it, for a run or a download
-// (`cast env cases get`). Held is sealed, and `open` refuses two callers: a
+// (`swarm env cases get`). Held is sealed, and `open` refuses two callers: a
 // session that uploaded the held set (it has had the content in hand) while
 // any goal in the workspace names the env, and its upload from a session on
 // a task climbing the env. Every held fetch is counted on the env's standing
@@ -423,7 +423,7 @@ async function heldRefusal(
   const goal = await goalNaming(ctx, workspace, env);
   if (!goal && !(taskId && (await taskClimbs(ctx, userId, taskId, env))))
     return null;
-  return `This session uploaded ${env}'s held set, so it has seen the cases, and ${goal ? goal.short_id : taskId} climbs what ${env} predicts. A held score from here would not be held. Ask a session that never held the content to run it (cast spawn --subagent -- "cast env run ${env} --split held ..."), or run --split dev.`;
+  return `This session uploaded ${env}'s held set, so it has seen the cases, and ${goal ? goal.short_id : taskId} climbs what ${env} predicts. A held score from here would not be held. Ask a session that never held the content to run it (swarm spawn --subagent -- "swarm env run ${env} --split held ..."), or run --split dev.`;
 }
 
 /** Open a fetch of the env's live set for a split: writes the access-log row; its id unlocks `page` for this caller until it expires. */
@@ -445,7 +445,7 @@ export const open = mutation({
     const set = await liveCaseSet(ctx, workspace, args.env, split);
     if (!set)
       invalidScope(
-        `${args.env} has no ${split} set in this workspace: the product's runner uploads one with cast env cases put ${args.env} --split ${split} --file <json>`,
+        `${args.env} has no ${split} set in this workspace: the product's runner uploads one with swarm env cases put ${args.env} --split ${split} --file <json>`,
       );
     if (split === "held") {
       const why = await heldRefusal(

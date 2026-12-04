@@ -8,7 +8,7 @@ import { afterEach, expect, test } from "bun:test";
 import { CdpConnection, type CdpEvent } from "../cdp.js";
 import { FakeExtension, testBridgeHost } from "./host.testutil.js";
 import { targetIdOfTab } from "./protocol.js";
-import { isolateCodecastDirEachTest } from "../../test-helpers/codecastDir.js";
+import { isolateCodecastDirEachTest } from "../../test-helpers/swarmDir.js";
 
 // The test host persists bridge state; keep it out of the human's ~/.codecast.
 isolateCodecastDirEachTest();

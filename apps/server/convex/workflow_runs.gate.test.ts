@@ -389,7 +389,7 @@ describe("a decision on a run that is past its gate is delivered like any other"
     return { ctx, tables, row: tables.session_decisions[0] };
   }
 
-  test("answerCore (cast decide answer, a role, a stack default) enqueues the answer into the asking session", async () => {
+  test("answerCore (swarm decide answer, a role, a stack default) enqueues the answer into the asking session", async () => {
     const { ctx, tables, row } = await failedRunGate();
     const r = await answerCore(
       ctx,
@@ -439,7 +439,7 @@ describe("withdrawing a gate (the-line.md L4)", () => {
     expect(tables.workflow_runs[0].fail_reason).toBe("Cancelled by user");
   });
 
-  test("cast workflow cancel stops the run the same way, with the owner's token", async () => {
+  test("swarm workflow cancel stops the run the same way, with the owner's token", async () => {
     const { ctx, tables } = await seed();
     await pause(ctx);
     expect(
@@ -543,7 +543,7 @@ describe("withdrawing a gate (the-line.md L4)", () => {
     expect(row((proposal as any).id).status).toBe("pending");
   });
 
-  test("a card taken back with cast decide cancel sends its run back to the presenter", async () => {
+  test("a card taken back with swarm decide cancel sends its run back to the presenter", async () => {
     const { ctx, tables } = await seed();
     await pause(ctx);
     const r = await (withdraw as any)._handler(ctx, {
@@ -742,7 +742,7 @@ describe("runs belong to the workspace (the-line.md L8)", () => {
 
     expect(await listRunsCore(ctx, STRANGER, { task_id: "ct-7" })).toEqual([]);
     expect(await listRunsCore(ctx, STRANGER, {})).toEqual([]);
-    // One run by its id (`cast workflow show <run>`), for whoever reads it; slim leaves the station sessions out.
+    // One run by its id (`swarm workflow show <run>`), for whoever reads it; slim leaves the station sessions out.
     expect(
       (await listRunsCore(ctx, MATE, { run_id: RUN, slim: true })).map(
         (r: any) => r._id,
@@ -798,7 +798,7 @@ describe("runs belong to the workspace (the-line.md L8)", () => {
     tables.workflows[0].origin = {
       device_id: "dev_1",
       root: "/Users/owner/src/app",
-      file: "line.cast",
+      file: "line.swarm",
     };
     const asMate: any = await (graphOfRun as any)._handler(asUser(ctx, MATE), {
       run_id: RUN,
@@ -1158,7 +1158,7 @@ describe("a gate asks from the station that wrote its card", () => {
   ];
   const fixFirst = [shipFirst[1], shipFirst[0], shipFirst[2]];
   const question = "Should our agent alone handle an ask for email?";
-  for (const via of ["a re-ask", "cast decide edit"] as const) {
+  for (const via of ["a re-ask", "swarm decide edit"] as const) {
     test(`an answer binds to the option's words after ${via} reorders the options, and so does the ladder's recommendation`, async () => {
       const { ctx, tables } = await seed();
       tables.conversations.push(station);

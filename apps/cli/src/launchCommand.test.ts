@@ -20,10 +20,10 @@ describe("launchBinary is a registry lookup matching the old binary if/else", ()
   });
   test("claude launches from its fixed-path copy when macOS has one", () => {
     expect(
-      launchBinary("claude", { stable: () => "/home/u/.codecast/bin/claude" }),
-    ).toBe("/home/u/.codecast/bin/claude");
+      launchBinary("claude", { stable: () => "/home/u/.swarm/bin/claude" }),
+    ).toBe("/home/u/.swarm/bin/claude");
     expect(
-      launchBinary("codex", { stable: () => "/home/u/.codecast/bin/claude" }),
+      launchBinary("codex", { stable: () => "/home/u/.swarm/bin/claude" }),
     ).toBe("codex");
   });
 });

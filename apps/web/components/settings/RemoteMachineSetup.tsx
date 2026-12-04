@@ -38,7 +38,7 @@ export function RemoteMachineSetup({
     securityGroup: "",
     dedicatedHost: "",
   });
-  // `cast hosts create` starts from the newest saved codecast image in the region when no image is named.
+  // `swarm hosts create` starts from the newest saved codecast image in the region when no image is named.
   const { remotes } = useDevices();
   const saved =
     form.platform === "linux"

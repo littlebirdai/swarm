@@ -93,7 +93,7 @@ function world() {
   };
 }
 
-describe("cast flow pr", () => {
+describe("swarm flow pr", () => {
   test("opens a pull request for a frozen session change, then updates it by force when the session's fix is frozen again", () => {
     const w = world();
     const branch = "codecast/change-ct-1";

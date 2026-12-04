@@ -1,4 +1,4 @@
-// `cast org init`, `update`, `review`, `inputs`, `propose`, `proposals`,
+// `swarm org init`, `update`, `review`, `inputs`, `propose`, `proposals`,
 // `apply`, `staff`, `health` (docs/architecture/org-init.md O1, O2;
 // org-staffing.md S3, S4, S6, S8, S24). The analyzer is an agent session
 // briefed by the Head of People prompt (packages/org/src/headOfPeoplePrompt.ts): it reads how work flows through
@@ -11,7 +11,7 @@
 // from orgInitRun.ts.
 import type { Command } from "commander";
 
-/** The two prompt modes (S8). `cast org update` is review mode. */
+/** The two prompt modes (S8). `swarm org update` is review mode. */
 export type OrgInitMode = "init" | "review";
 
 export interface OrgInitDeps {
@@ -27,10 +27,10 @@ export interface OrgInitDeps {
   workspaceLabel: (ws: any) => string;
   /** The web origin, for the `/org?proposal=op-N` link a proposal prints. */
   webUrl: () => string;
-  /** The session this `cast` runs inside, or undefined at a plain shell. A
+  /** The session this `swarm` runs inside, or undefined at a plain shell. A
    *  shell is the person; a session may propose but never apply. */
   callingSession: () => string | undefined;
-  /** The directory `cast` runs in (symlinks resolved): the project path a
+  /** The directory `swarm` runs in (symlinks resolved): the project path a
    *  provisioned standing session starts in. */
   realCwd: () => string;
   /** HTTP for blobs outside the API (a release snapshot's upload and download); global fetch when absent. */
@@ -85,7 +85,7 @@ export function registerOrgInitCommands(
   const org = program.commands.find((c) => c.name() === "org");
   if (!org)
     throw new Error(
-      "cast org group is not registered; register it before the init commands",
+      "swarm org group is not registered; register it before the init commands",
     );
   const run = async () => await import("./orgInitRun.js");
 
@@ -145,7 +145,7 @@ export function registerOrgInitCommands(
   org
     .command("init")
     .description(
-      "Propose the first organization for the company: spawns an analyzer session that reads how work flows and posts a proposal (op-N) for the person to decide on the org page or with cast org apply",
+      "Propose the first organization for the company: spawns an analyzer session that reads how work flows and posts a proposal (op-N) for the person to decide on the org page or with swarm org apply",
     )
     .option(
       "--here",
@@ -162,7 +162,7 @@ export function registerOrgInitCommands(
   org
     .command("update")
     .description(
-      "Review the company and propose the structure that matches how the work runs (the same run as cast org review, spawned)",
+      "Review the company and propose the structure that matches how the work runs (the same run as swarm org review, spawned)",
     )
     .option(
       "--here",
@@ -282,7 +282,7 @@ export function registerOrgInitCommands(
   org
     .command("proposal")
     .description(
-      "One proposal (op-N): its changes with their numbers and status, what its author revised, and the org page link. The numbers are what `cast org revise` takes.",
+      "One proposal (op-N): its changes with their numbers and status, what its author revised, and the org page link. The numbers are what `swarm org revise` takes.",
     )
     .argument("<op-N>", "The proposal")
     .option(...TEAM_OPT)

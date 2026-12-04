@@ -182,7 +182,7 @@ export function readArtifact(root: string): TemplateArtifact {
       if (stat.isSymbolicLink()) throw new Error(`Symlink refused: ${rel}`);
       if (rel === "INSTANCES.toml" || rel === ".git") continue;
       if (
-        entry.name === ".codecast" ||
+        entry.name === ".swarm" ||
         entry.name === ".env" ||
         (entry.name.startsWith(".env.") && !entry.name.endsWith(".example"))
       )
@@ -217,7 +217,7 @@ export function releaseRoot(
     throw new Error("Invalid release identity");
   return path.join(
     dir,
-    ".codecast",
+    ".swarm",
     "org-templates",
     "releases",
     artifact.id,

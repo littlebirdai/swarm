@@ -79,7 +79,7 @@ describe("the huddle-summary wire tag", () => {
   test("round-trips: what the agent receives parses back into the card", () => {
     const wire = formatHuddleSummaryTag("t123", digest);
     expect(isHuddleSummaryTag(wire)).toBe(true);
-    expect(wire).toContain("cast call t123 --transcript");
+    expect(wire).toContain("swarm call t123 --transcript");
     // Tasks the agent files from the huddle link back to the call.
     expect(
       formatHuddleSummaryTag("t123", digest, { callRef: "cl-42" }),
@@ -148,12 +148,12 @@ describe("a huddle recorded on video", () => {
 
   test("the agent is told it can snap a frame, by the call's short id", () => {
     const wire = formatHuddleSummaryTag("t123", filmed, { callRef: "cl-42" });
-    expect(wire).toContain("`cast call snap cl-42:<line>`");
+    expect(wire).toContain("`swarm call snap cl-42:<line>`");
     const parsed = parseHuddleSummaryTag(wire)!;
     expect(parsed.video).toEqual(filmed.video);
     expect(parsed.body).toBe(formatHuddleDigest(filmed));
     expect(formatHuddleSummaryTag("t123", digest)).not.toContain(
-      "cast call snap",
+      "swarm call snap",
     );
     expect(
       parseHuddleSummaryTag(formatHuddleSummaryTag("t123", digest))!.video,

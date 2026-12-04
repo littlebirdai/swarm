@@ -1,4 +1,4 @@
-// `cast flow edit <flow> <op> ...` (docs/architecture/pipeline.md PL5): the command that makes one typed edit to a
+// `swarm flow edit <flow> <op> ...` (docs/architecture/pipeline.md PL5): the command that makes one typed edit to a
 // project's flow. flowEdit.ts plans and writes the edit; this file reads the arguments and prints the result.
 import type { Command } from "commander";
 import * as path from "node:path";
@@ -7,26 +7,26 @@ import type { FlowDeps } from "./flowCommand.js";
 
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 
-/** `cast flow edit --help`: each edit as the line it writes. */
+/** `swarm flow edit --help`: each edit as the line it writes. */
 const FLOW_EDIT_HELP = `
-Each edit writes one line in the project's .codecast/flows/<flow>.cast (created over the library
-flow when the repo has none) and a prompt's text beside it in .codecast/flows/<flow>/<station>.md.
+Each edit writes one line in the project's .swarm/flows/<flow>.cast (created over the library
+flow when the repo has none) and a prompt's text beside it in .swarm/flows/<flow>/<station>.md.
 It validates the flow, prints the diff, and commits nothing.
 
-  cast flow edit change add lint --after pr --fix brief --run "bun run lint"   lint [after="pr", fix="brief", ...]
-  cast flow edit change add e2e --after pr --fix brief --run "bun e2e" --when "landing/**"
-  cast flow edit change guide review "Also check the migrations"          review [guide="@change/review.guide.md"]
-  cast flow edit change prompt review @review.md                          replaces the inherited prompt
-  cast flow edit change run lint "bun run lint --changed"
-  cast flow edit change when e2e "landing/**, backend/src/routes/**"      or: when e2e always
-  cast flow edit change skip decide                                       decide [skip=true]
-  cast flow edit change undo review                                       back to the library's
+  swarm flow edit change add lint --after pr --fix brief --run "bun run lint"   lint [after="pr", fix="brief", ...]
+  swarm flow edit change add e2e --after pr --fix brief --run "bun e2e" --when "landing/**"
+  swarm flow edit change guide review "Also check the migrations"          review [guide="@change/review.guide.md"]
+  swarm flow edit change prompt review @review.md                          replaces the inherited prompt
+  swarm flow edit change run lint "bun run lint --changed"
+  swarm flow edit change when e2e "landing/**, backend/src/routes/**"      or: when e2e always
+  swarm flow edit change skip decide                                       decide [skip=true]
+  swarm flow edit change undo review                                       back to the library's
 
 A new station fails the way the station before it fails back (a check after Check goes to Fix check);
 --fix <station> sends it elsewhere.
 `;
 
-/** Registers `edit` on the `cast flow` group. */
+/** Registers `edit` on the `swarm flow` group. */
 export function registerFlowEditCommand(flow: Command, deps: FlowDeps): void {
   flow
     .command("edit <flow> <op> [args...]")
@@ -89,18 +89,18 @@ export function registerFlowEditCommand(flow: Command, deps: FlowDeps): void {
         };
         if (!root)
           fail(
-            "cast flow edit writes the project's flow in its repository: run it inside the checkout",
+            "swarm flow edit writes the project's flow in its repository: run it inside the checkout",
           );
-        const slug = name.replace(/\.cast$/, "");
+        const slug = name.replace(/\.swarm$/, "");
         const [station, ...rest] = args;
         const usage: Record<string, string> = {
-          add: `cast flow edit ${slug} add <id> --after <station> --run "<command>"`,
-          guide: `cast flow edit ${slug} guide <station> "<text>"   (or @file, or - for stdin)`,
-          prompt: `cast flow edit ${slug} prompt <station> "<text>"   (or @file, or -)`,
-          run: `cast flow edit ${slug} run <station> "<command>"`,
-          skip: `cast flow edit ${slug} skip <station>`,
-          when: `cast flow edit ${slug} when <station> "<globs>"   (or always)`,
-          undo: `cast flow edit ${slug} undo <station>`,
+          add: `swarm flow edit ${slug} add <id> --after <station> --run "<command>"`,
+          guide: `swarm flow edit ${slug} guide <station> "<text>"   (or @file, or - for stdin)`,
+          prompt: `swarm flow edit ${slug} prompt <station> "<text>"   (or @file, or -)`,
+          run: `swarm flow edit ${slug} run <station> "<command>"`,
+          skip: `swarm flow edit ${slug} skip <station>`,
+          when: `swarm flow edit ${slug} when <station> "<globs>"   (or always)`,
+          undo: `swarm flow edit ${slug} undo <station>`,
         };
         if (!usage[op])
           fail(

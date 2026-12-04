@@ -15,7 +15,7 @@ const apiChange = ["api/src/handler.ts"];
 
 describe("a change run never sends a target a person sends", () => {
   test("a flow that composes Deploy with send empty sends nothing", async () => {
-    const graph = parseWorkflowFile(path.join(root, "line", "change.cast"));
+    const graph = parseWorkflowFile(path.join(root, "line", "change.swarm"));
     const script = graph.nodes.get("deploy__wait")!.script!;
     expect(script).toContain(`--send ""`);
     const { duties } = deployDuties(await checkoutTargets(root), apiChange, {
@@ -103,7 +103,7 @@ describe("a change run never sends a target a person sends", () => {
       );
       return sends;
     };
-    // Whether the run sends backend itself (in the same `cast deploy`, which orders them) or a person or the Merge
+    // Whether the run sends backend itself (in the same `swarm deploy`, which orders them) or a person or the Merge
     // station does, mobile goes no earlier than backend.
     for (const at of [0, 4]) {
       const sends = await run(at);
@@ -123,7 +123,7 @@ describe("a change run never sends a target a person sends", () => {
       { held: lineHeld(loadLineProfile(repo).profile.deploy) },
     );
     const backend = plan.duties.find((d) => d.target === "backend");
-    if (backend?.action !== "wait") return; // codecast's config moved on: the run sends backend itself, and the same cast deploy orders mobile.
+    if (backend?.action !== "wait") return; // codecast's config moved on: the run sends backend itself, and the same swarm deploy orders mobile.
     let tick = 0;
     const lines: string[] = [];
     const r = await awaitDeploy(

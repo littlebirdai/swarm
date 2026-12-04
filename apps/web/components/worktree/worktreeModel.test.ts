@@ -13,7 +13,7 @@ const ROOT = "/Users/ashot/src/union-mobile";
 const wt = (
   over: Partial<WorktreeEntry> & { name: string },
 ): WorktreeEntry => ({
-  path: `${ROOT}/.codecast/worktrees/${over.name}`,
+  path: `${ROOT}/.swarm/worktrees/${over.name}`,
   head_sha: "abc",
   manager: "codecast",
   ...over,
@@ -49,7 +49,7 @@ describe("findWorktree", () => {
     expect(findWorktree(CHECKOUTS, { path: tips.path })?.worktree).toBe(tips);
     expect(
       findWorktree(CHECKOUTS, {
-        path: "~/src/union-mobile/.codecast/worktrees/tips-modes/",
+        path: "~/src/union-mobile/.swarm/worktrees/tips-modes/",
       })?.worktree,
     ).toBe(tips);
     expect(findWorktree(CHECKOUTS, { name: "tips-modes" })?.worktree).toBe(
@@ -69,7 +69,7 @@ describe("findWorktree", () => {
   test("a path inside a worktree the list lacks still resolves by its name, and nothing else matches", () => {
     expect(
       findWorktree(CHECKOUTS, {
-        path: "/home/box/work/union-mobile/.codecast/worktrees/tips-modes/app",
+        path: "/home/box/work/union-mobile/.swarm/worktrees/tips-modes/app",
       })?.worktree,
     ).toBe(tips);
     expect(findWorktree(CHECKOUTS, { name: "missing" })).toBeNull();
@@ -88,19 +88,19 @@ describe("worktreeRefOfCode", () => {
     );
     expect(
       worktreeRefOfCode(
-        "~/src/union-mobile/.codecast/worktrees/tips-modes",
+        "~/src/union-mobile/.swarm/worktrees/tips-modes",
         CHECKOUTS,
       )?.worktree,
     ).toBe(tips);
     expect(
-      worktreeRefOfCode(".codecast/worktrees/tips-modes", CHECKOUTS)?.worktree,
+      worktreeRefOfCode(".swarm/worktrees/tips-modes", CHECKOUTS)?.worktree,
     ).toBe(tips);
     expect(
-      worktreeRefOfCode("~/src/union-mobile/.codecast/worktrees", CHECKOUTS),
+      worktreeRefOfCode("~/src/union-mobile/.swarm/worktrees", CHECKOUTS),
     ).toBeNull();
     expect(
       worktreeRefOfCode(
-        "~/src/union-mobile/.codecast/worktrees/tips-modes/app/tips.ts",
+        "~/src/union-mobile/.swarm/worktrees/tips-modes/app/tips.ts",
         CHECKOUTS,
       ),
     ).toBeNull();

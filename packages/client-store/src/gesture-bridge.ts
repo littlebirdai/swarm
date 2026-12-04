@@ -169,7 +169,7 @@ const PROTOCOL_VERSION = 1;
 // The payload repeats the user id and the receiver re-checks it — the name
 // alone would be trusted state, and an account switch races the rebind.
 function channelName(userId: string | null): string {
-  return `codecast-gesture:${userId ?? "anon"}`;
+  return `swarm-gesture:${userId ?? "anon"}`;
 }
 
 const defaultChannelFactory: ChannelFactory = (name) => {

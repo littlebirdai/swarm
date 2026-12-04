@@ -8,7 +8,7 @@
 // The two kinds of completion insert DIFFERENT TEXT, which is the whole point:
 //
 //   a note   → `[[Some Note]]`   (unchanged, byte for byte)
-//   an object → `[Title](https://codecast.sh/tasks/ct-40561)`
+//   an object → `[Title](https://swarm.littlebird.ai/tasks/ct-40561)`
 //
 // A note lives in the vault, so the vault's own link syntax addresses it. An
 // object lives in codecast, and the only address that still means something in

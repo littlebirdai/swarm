@@ -127,7 +127,7 @@ export function fixtureGit(st: FixtureState): FixtureGit {
       return {
         commit: c,
         parents: i > 0 ? [onMain(st.commits[i - 1]).sha] : [],
-        body: `${c.subject}\n\nCodecast-Session: ${c.session}`,
+        body: `${c.subject}\n\nSwarm-Session: ${c.session}`,
         whole: whole || !surface,
         files: files.map(fileStat),
         diff: files.map(fileDiff).join(""),

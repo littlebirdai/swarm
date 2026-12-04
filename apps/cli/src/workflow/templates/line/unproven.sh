@@ -6,9 +6,9 @@
 # when the hand left no output (it never spawned, or was killed).
 case $handoff in
   blocked|needs_context) ;;
-  *) cast task update $task_id -s open ;;
+  *) swarm task update $task_id -s open ;;
 esac
 note=$prove.output
 [ -n "$note" ] || note=$prove_line.output
 [ -n "$note" ] || note=$last_error
-cast task comment $task_id "Parked at prove: Prove wrote no proof, so the miss was neither shown nor ruled out. Rerun the flow once it can be shown.${note:+ What Prove tried: $note}" -t blocker
+swarm task comment $task_id "Parked at prove: Prove wrote no proof, so the miss was neither shown nor ruled out. Rerun the flow once it can be shown.${note:+ What Prove tried: $note}" -t blocker

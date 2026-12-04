@@ -42,7 +42,7 @@ export interface WebDeps {
 }
 
 const USER_AGENT =
-  "Mozilla/5.0 (compatible; CodecastAssistant/1.0; +https://codecast.sh)";
+  "Mozilla/5.0 (compatible; CodecastAssistant/1.0; +https://swarm.littlebird.ai)";
 
 /** The package's web deps on codecast's transport. search_web gets the
  *  Messages API only while the deployment's key is set. */

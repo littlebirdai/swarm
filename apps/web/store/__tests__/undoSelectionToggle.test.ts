@@ -13,7 +13,7 @@ import {
   setUndoNotifier,
 } from "@platform/engine";
 import { useInboxStore } from "../inboxStore";
-import { CODECAST_UNDO_NOTIFIER } from "../undoStack";
+import { SWARM_UNDO_NOTIFIER } from "../undoStack";
 import { toggleSessionsLikeFirst } from "../undoActions";
 
 // Pin and favorite over a ticked selection follow the first row, so rows
@@ -37,7 +37,7 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
 beforeAll(() => s()._setDispatch(async () => null, { owner }));
 afterAll(() => s()._clearDispatch(owner));
 beforeEach(() => {
-  setUndoNotifier(CODECAST_UNDO_NOTIFIER);
+  setUndoNotifier(SWARM_UNDO_NOTIFIER);
   _resetUndoStacks();
   useInboxStore.setState({
     pending: {},

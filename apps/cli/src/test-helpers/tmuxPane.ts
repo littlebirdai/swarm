@@ -1,7 +1,7 @@
 // Spawning one tmux pane, with the liveness check every spawner in the tests
 // and the bench needs.
 //
-// This is a LEAF: node builtins plus tmux.js, nothing else. `cast bench` reaches
+// This is a LEAF: node builtins plus tmux.js, nothing else. `swarm bench` reaches
 // it through bench/fixture.ts in the human's own CLI process, so a heavy import
 // here (daemon.js, bun:sqlite) or an import with a side effect
 // (isolatedTmuxServer.ts, which redirects TMUX_TMPDIR) would land in a real CLI

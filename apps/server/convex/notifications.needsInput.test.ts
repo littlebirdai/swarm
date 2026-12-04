@@ -524,12 +524,12 @@ describe("needs-input push — exclusions (mirrors the idle sound's guards)", ()
 });
 
 // The bar: a push means "a session YOU were driving is waiting on YOU". A turn
-// started by machinery — a peer session's cast send, a schedule injection —
+// started by machinery — a peer session's swarm send, a schedule injection —
 // parks the session idle without the user having asked anything.
 describe("needs-input push — only human-started turns clear the bar", () => {
   const now = Date.now();
 
-  test("a turn started by another session's cast send does not push", async () => {
+  test("a turn started by another session's swarm send does not push", async () => {
     const { ctx, tables } = settledIdleWorld({
       messages: [
         {

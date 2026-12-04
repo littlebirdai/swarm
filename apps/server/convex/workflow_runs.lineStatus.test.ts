@@ -202,7 +202,7 @@ describe("a run's end (LE16)", () => {
     const left = {
       ...node("merge", T0 + 13),
       result_preview:
-        "merge left to a person: merge is off for this flow; a person turns it on with cast role line --merge on",
+        "merge left to a person: merge is off for this flow; a person turns it on with swarm role line --merge on",
     };
     await end([
       ...lineNodes("decide", "ship", "push"),
@@ -514,7 +514,7 @@ describe("a person's status wins (LM3)", () => {
               label: "Judge wrong",
               shape: "parallelogram",
               type: "script",
-              script: "cast line dissolve",
+              script: "swarm line dissolve",
             },
           ],
           edges: [],

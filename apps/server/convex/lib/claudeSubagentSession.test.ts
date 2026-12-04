@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { isClaudeSubagentSessionId } from "./claudeSubagentSession";
 
-// 2026-10-07: a manual `cast sync` re-uploaded old subagent transcripts without
+// 2026-10-07: a manual `swarm sync` re-uploaded old subagent transcripts without
 // parent detection and 44 `agent-*` rows landed in the founder's inbox; three
 // warmup sidechains (`agent-<7 hex>`) sat in another user's. The id alone says
 // subagent, so createConversation marks it whatever the client sent.

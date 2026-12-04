@@ -61,7 +61,7 @@ export default defineConfig({
   },
   css: { postcss: here },
   define: {
-    __CODECAST_BUILD__: JSON.stringify({
+    __SWARM_BUILD__: JSON.stringify({
       sha: "preview",
       builtAt: "",
       mode: "preview",

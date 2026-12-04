@@ -50,7 +50,7 @@ import { POOL_MAX_SLOTS, clearDemand } from "./demand.js";
 import type { Workspace, WorkspaceState } from "../types.js";
 import { daemonGitArgs } from "../../daemon-git.js";
 
-const WORKTREES_DIR = ".codecast/worktrees";
+const WORKTREES_DIR = ".swarm/worktrees";
 
 let claimMutex: Promise<void> = Promise.resolve();
 
@@ -182,7 +182,7 @@ export async function maintainPool(
 }
 
 /**
- * Tear down every slot and forget the pool. `cast ws pool drain` and the
+ * Tear down every slot and forget the pool. `swarm ws pool drain` and the
  * teardown path use this to give the disk back without waiting for staleness.
  */
 export async function drainPool(repoRoot: string): Promise<number> {

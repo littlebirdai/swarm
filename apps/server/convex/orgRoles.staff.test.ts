@@ -310,7 +310,7 @@ describe("orgRoles.staff", () => {
       `<session-message from="unknown" name="Me">\n${seatingNote(role, "Acme")}\n</session-message>`,
     );
     expect(turns[0].content).toContain(
-      "You are now the Head of People of Acme (@head-of-people): https://codecast.sh/org/or-1.",
+      "You are now the Head of People of Acme (@head-of-people): https://swarm.littlebird.ai/org/or-1.",
     );
     expect(turns[0].content).toContain(
       "Nothing else changed: your memory, your handle, your chat and Slack bindings and this thread are as they were.",
@@ -321,7 +321,7 @@ describe("orgRoles.staff", () => {
         `${headOfPeopleOpening({ workspace: "Acme", person: "Me" })}\n\n`,
       ),
     ).toBe(true);
-    expect(turns[1].content.endsWith("\n\nRead `cast brief` now.")).toBe(true);
+    expect(turns[1].content.endsWith("\n\nRead `swarm brief` now.")).toBe(true);
 
     // The aliases keep working: the workspace anchor lookup still answers with
     // this row, and `@anchor` in chat now names the Head of People, never the bare bot.
@@ -1147,7 +1147,7 @@ describe("orgRoles.staff", () => {
         })
       ).already_existed,
     ).toBe(true);
-    // `cast anchor rm` on the row directly leaves a role pointing at a dead anchor: the seat is empty.
+    // `swarm anchor rm` on the row directly leaves a role pointing at a dead anchor: the seat is empty.
     tables.anchors.find((a) => a._id === "anchor-t")!.status = "decommissioned";
     const refilled = await performStaff(ctx, ME as any, {
       team_id: TEAM,
@@ -1176,7 +1176,7 @@ describe("orgRoles.staff", () => {
     expect(routine.originating_conversation_id).toBe("mine");
     expect(routine.schedule_type).toBe("recurring");
     expect(routine.interval_ms).toBe(3 * 86_400_000);
-    expect(routine.prompt).toContain("cast org review");
+    expect(routine.prompt).toContain("swarm org review");
     expect(routine.status).toBe("scheduled");
     // The first review runs at once, through the trigger itself.
     expect(routine.run_at).toBeLessThanOrEqual(Date.now());
@@ -1456,8 +1456,8 @@ describe("orgRoles.staff", () => {
     // Reviewing the structure is one job (org-staffing.md S26), run in the
     // seat's own thread: it starts no session, so a seat that does not start
     // work on its own still reviews.
-    expect(COMPANY_REVIEW_PROMPT).not.toContain("cast spawn");
-    expect(COMPANY_REVIEW_PROMPT).toContain("Run `cast org review`");
+    expect(COMPANY_REVIEW_PROMPT).not.toContain("swarm spawn");
+    expect(COMPANY_REVIEW_PROMPT).toContain("Run `swarm org review`");
     expect(COMPANY_REVIEW_PROMPT).toContain("in your own thread");
     const { ctx, tables } = world({ agent_task_revisions: [] });
     await performStaff(ctx, ME as any, {

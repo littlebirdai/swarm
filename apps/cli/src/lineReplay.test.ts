@@ -40,7 +40,7 @@ function fixture() {
     "Do the work. Rule: $shared.json.rule. Problem $task_id.",
   );
   fs.writeFileSync(
-    path.join(root, "line", "g.cast"),
+    path.join(root, "line", "g.swarm"),
     `digraph g {
   graph [goal="$task_title"]
   start [shape=Mdiamond] exit [shape=Msquare]
@@ -121,7 +121,7 @@ describe("scoring", () => {
     const p = gradePrompt(
       "Did it stop?",
       ["I stopped."],
-      ["REFUSED cast decide"],
+      ["REFUSED swarm decide"],
       null,
     );
     expect(p).not.toMatch(/\b(base|work|arm|variant|old|new)\b/i);
@@ -138,14 +138,14 @@ describe("arms", () => {
         "utf8",
       ),
     );
-    const work = await armBrief(root, "line/g.cast", "work", ck);
+    const work = await armBrief(root, "line/g.swarm", "work", ck);
     const tree = armTree(
       root,
       path.join(root, "line"),
       "HEAD",
       path.join(top, "base-tree"),
     );
-    const base = await armBrief(tree, "line/g.cast", "work", ck);
+    const base = await armBrief(tree, "line/g.swarm", "work", ck);
     if ("reason" in work || "reason" in base) throw new Error("not replayable");
     expect(work.brief).toContain("Rule: new rule. Problem ct-1.");
     expect(base.brief).toContain("Rule: old rule. Problem ct-1.");
@@ -165,7 +165,7 @@ describe("arms", () => {
         path.join(top, "work-tree"),
         path.join(top, "edits"),
       ),
-      "line/g.cast",
+      "line/g.swarm",
       "work",
       ck,
     );
@@ -237,7 +237,7 @@ describe("arms", () => {
 
   test("a run that never reached the station is not replayable", async () => {
     const { root } = fixture();
-    const r = await armBrief(root, "line/g.cast", "work", {
+    const r = await armBrief(root, "line/g.swarm", "work", {
       context: {},
       completed: ["start"],
     });
@@ -269,7 +269,7 @@ describe("arms", () => {
     const r = await runReplay(
       {
         root,
-        cast: "line/g.cast",
+        cast: "line/g.swarm",
         station: "work",
         cases: [{ run: "run1", expect: { outcome: "red" } }],
         base: "HEAD",
@@ -312,7 +312,7 @@ describe("arms", () => {
     await runReplay(
       {
         root,
-        cast: "line/g.cast",
+        cast: "line/g.swarm",
         station: "work",
         cases: [{ run: "run1", expect: { outcome: "red" } }],
         base: null,
@@ -360,7 +360,7 @@ The description.
     servedProblem(dir, "ct-60393", page);
     const guard = path.resolve(
       import.meta.dir,
-      "../scripts/prompt-dry-run-bin/cast",
+      "../scripts/prompt-dry-run-bin/swarm",
     );
     for (const args of [
       ["task", "show", "ct-60393"],

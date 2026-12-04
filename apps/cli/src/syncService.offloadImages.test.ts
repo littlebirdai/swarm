@@ -88,7 +88,7 @@ describe("SyncService.offloadImages", () => {
 
   it("reads Codex local image paths as bytes and reuses the uploaded object", async () => {
     const sync = makeService();
-    const dir = await mkdtemp(join(tmpdir(), "codecast-image-"));
+    const dir = await mkdtemp(join(tmpdir(), "swarm-image-"));
     const imagePath = join(dir, "capture.png");
     const bytes = Buffer.concat([PNG_SIGNATURE, Buffer.from("image-body")]);
     await writeFile(imagePath, bytes);
@@ -124,7 +124,7 @@ describe("SyncService.offloadImages", () => {
 
   it("drops an invalid local image instead of uploading its path or bytes", async () => {
     const sync = makeService();
-    const dir = await mkdtemp(join(tmpdir(), "codecast-image-"));
+    const dir = await mkdtemp(join(tmpdir(), "swarm-image-"));
     const imagePath = join(dir, "not-an-image.png");
     await writeFile(imagePath, imagePath);
     let uploads = 0;

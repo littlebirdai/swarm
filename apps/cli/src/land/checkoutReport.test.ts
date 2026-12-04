@@ -32,13 +32,13 @@ const tmp = (prefix: string) => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 let configDir: string;
 let savedDir: string | undefined;
 beforeAll(() => {
-  savedDir = process.env.CODECAST_DIR;
+  savedDir = process.env.SWARM_DIR;
   configDir = tmp("checkout-config-");
-  process.env.CODECAST_DIR = configDir;
+  process.env.SWARM_DIR = configDir;
 });
 afterAll(() => {
-  if (savedDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = savedDir;
+  if (savedDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = savedDir;
 });
 
 const MIN = 60_000;

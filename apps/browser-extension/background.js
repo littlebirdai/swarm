@@ -1,7 +1,7 @@
 /**
- * Codecast browser bridge: the MV3 service worker.
+ * Swarm browser bridge: the MV3 service worker.
  *
- * Connects OUT to the cast bridge host on localhost (an extension cannot
+ * Connects OUT to the swarm bridge host on localhost (an extension cannot
  * listen), proves it holds the token the human paired through the options
  * page and makes the host prove the same back (below), and executes the small
  * op set the cast CLI sends: tab management, chrome.debugger attach/detach,
@@ -208,7 +208,7 @@ function setStatus(state, detail) {
   // Deferred: setStatus can run while the worker is still evaluating, before the setup-page constants exist.
   if (changed) setTimeout(tellSetupPages, 0);
   chrome.action.setTitle({
-    title: `Codecast: ${state}${detail ? `, ${detail}` : ""}`,
+    title: `Swarm: ${state}${detail ? `, ${detail}` : ""}`,
   });
   // A global badge only when something is wrong, so "working" is quiet.
   if (state === "bad-token") {
@@ -222,7 +222,7 @@ function setStatus(state, detail) {
 /**
  * Retries after a drop: quick at first, then every 5 s for as long as the
  * worker lives. Never given up on: a host comes back whenever the next
- * `cast browser` command starts one, and the only way to be there when it
+ * `swarm browser` command starts one, and the only way to be there when it
  * does is to keep asking. The alarm covers the case where the worker itself
  * is gone.
  */
@@ -310,7 +310,7 @@ async function connect(trigger = "boot") {
   // its own key; the machine's shared token from before profiles, which the
   // host swaps for a key on this connection; or a one-time code from setup.
   // A migrated profile keeps the shared token for one case: a host from
-  // before profile keys (an older cast on this machine) refused its key; it
+  // before profile keys (an older swarm on this machine) refused its key; it
   // says hello the old way to that host only, never to one that knows keys,
   // so a revoked key cannot come back in through the token.
   const mode =
@@ -330,7 +330,7 @@ async function connect(trigger = "boot") {
   if (!mode) {
     setStatus(
       "no-config",
-      "not paired yet; run `cast browser extension setup` in a terminal",
+      "not paired yet; run `swarm browser extension setup` in a terminal",
     );
     return;
   }
@@ -466,7 +466,7 @@ async function connect(trigger = "boot") {
               sock.close(4401, "host could not prove the token");
               setStatus(
                 "bad-token",
-                "the host on that port could not prove it holds the token; run `cast browser extension setup` again",
+                "the host on that port could not prove it holds the token; run `swarm browser extension setup` again",
               );
             }
           })();
@@ -516,7 +516,7 @@ async function connect(trigger = "boot") {
         dropPairingCode();
         setStatus(
           "bad-code",
-          "the pairing code was not accepted (wrong, used or expired); run `cast browser extension setup` again",
+          "the pairing code was not accepted (wrong, used or expired); run `swarm browser extension setup` again",
         );
       } else {
         setStatus(
@@ -530,7 +530,7 @@ async function connect(trigger = "boot") {
     } else if (e.code === 4401) {
       setStatus(
         "bad-token",
-        "the host rejected the token; run `cast browser extension setup` again, it hands this extension the current token",
+        "the host rejected the token; run `swarm browser extension setup` again, it hands this extension the current token",
       );
     } else if (e.code === 4409) {
       // Paired in another Chrome profile too, and that one holds the bridge.
@@ -538,12 +538,12 @@ async function connect(trigger = "boot") {
       // other profile's extension is gone.
       setStatus(
         "standby",
-        "another Chrome profile's Codecast extension is connected; agents use that profile",
+        "another Chrome profile's Swarm extension is connected; agents use that profile",
       );
     } else {
       setStatus(
         "disconnected",
-        "the bridge host is not running; it starts with the next `cast browser` command in real mode",
+        "the bridge host is not running; it starts with the next `swarm browser` command in real mode",
       );
       scheduleRetry();
     }
@@ -792,7 +792,7 @@ chrome.runtime.onInstalled.addListener((details) => {
  * is already open (it sent the person to the store), it comes forward and
  * reloads so it reads the new install; otherwise it opens.
  */
-const SETUP_PAGE_URL = "https://codecast.sh/setup/browser";
+const SETUP_PAGE_URL = "https://swarm.littlebird.ai/setup/browser";
 async function showSetupPage() {
   try {
     const [tab] = await chrome.tabs.query({ url: `${SETUP_PAGE_URL}*` });
@@ -812,18 +812,18 @@ async function showSetupPage() {
 /**
  * The setup page asks the machine whether any profile is connected; only the
  * extension knows whether THIS profile is. It writes its state onto every
- * open setup page (codecast.sh and local dev hosts) so the page says Ready
+ * open setup page (swarm.littlebird.ai and local dev hosts) so the page says Ready
  * only when the profile it is open in can be driven, and offers Pair here
  * otherwise. A page can fake this about itself and nothing else.
  */
 const SETUP_PAGE_MATCHES = [
   `${SETUP_PAGE_URL}*`,
-  "https://codecast.sh/setup/*",
-  "https://local.codecast.sh/setup/*",
+  "https://swarm.littlebird.ai/setup/*",
+  "https://local.swarm.littlebird.ai/setup/*",
   "http://localhost/setup/*",
 ];
 function isSetupPageUrl(url) {
-  return /^(https:\/\/(local\.)?codecast\.sh|http:\/\/localhost(:\d+)?)\/setup\//.test(
+  return /^(https:\/\/(local\.)?swarm\.littlebird\.ai|http:\/\/localhost(:\d+)?)\/setup\//.test(
     url || "",
   );
 }
@@ -841,7 +841,7 @@ async function tellSetupPage(tabId) {
       func: (json) => {
         document.documentElement.dataset.codecastExtension = json;
         window.dispatchEvent(
-          new CustomEvent("codecast-extension", { detail: JSON.parse(json) }),
+          new CustomEvent("swarm-extension", { detail: JSON.parse(json) }),
         );
       },
     })
@@ -867,7 +867,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!ws) connect("keeper");
     return false;
   }
-  // The popup's and options page's Pair: the setup page pairs this profile through the Codecast app on this machine.
+  // The popup's and options page's Pair: the setup page pairs this profile through the Swarm app on this machine.
   if (msg && msg.op === "open-setup") {
     showSetupPage().then(() => sendResponse({ ok: true }));
     return true;
@@ -963,7 +963,7 @@ async function handle(m) {
     case "tabs.create": {
       await loadOwnership();
       const group = m.group || DEFAULT_CAST_GROUP;
-      // Into the window that already holds this group, so cast tabs stay
+      // Into the window that already holds this group, so swarm tabs stay
       // together instead of a second group appearing per window.
       const props = { url: m.url || "about:blank", active: !m.background };
       let t;
@@ -1694,7 +1694,7 @@ function borderSource(color) {
     // page already parsing when we attached hears the event instead. Storage
     // and DOM events are shared with the page's world; nothing else here is.
     // Same names as apps/cli/src/browser/observe.ts (agentTabStampSource).
-    try { sessionStorage.setItem("codecast-agent-tab", "1"); } catch {}
+    try { sessionStorage.setItem("swarm-agent-tab", "1"); } catch {}
     try { document.dispatchEvent(new Event("cast:driven")); } catch {}
     const LEASE_MS = ${LEASE_MS};
     globalThis.__castBeat = Date.now();
@@ -2109,7 +2109,7 @@ function paintBadge(tabId) {
   if (color)
     chrome.action.setBadgeBackgroundColor({ tabId, color }).catch(() => {});
   chrome.action
-    .setTitle({ tabId, title: `Codecast: ${title || status.state}` })
+    .setTitle({ tabId, title: `Swarm: ${title || status.state}` })
     .catch(() => {});
 }
 
@@ -2199,7 +2199,7 @@ function refreshTab(tabId) {
 // ------------------------------------------------------------- handoff
 
 /**
- * `cast browser handoff`: the CLI sends `Cast.handoff` over the tab's CDP
+ * `swarm browser handoff`: the CLI sends `Cast.handoff` over the tab's CDP
  * session and this worker answers it itself. The card waits until the human
  * clicks Continue (a trusted click in page.js, or the toolbar popup), the
  * timeout passes, or the CLI cancels. The tab's description carries
@@ -2392,7 +2392,7 @@ chrome.tabs
  * A tab an agent's page opened (window.open, a target=_blank link) belongs
  * with the agent: it becomes an agent tab, joins the opener's group, and the
  * host grants it to every session that holds the opener (the `opener` field
- * of its description), so `cast browser tabs` lists it there. If it took the
+ * of its description), so `swarm browser tabs` lists it there. If it took the
  * window's active tab from the human, they get their tab back; a popup window
  * that took focus gives it up. The opener comes from webNavigation: a tab's
  * own openerTabId names the window's active tab, not the background agent tab

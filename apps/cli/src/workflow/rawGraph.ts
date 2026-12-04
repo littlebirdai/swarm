@@ -455,7 +455,7 @@ export interface RawGraph {
   fills?: Map<string, RawGraph>;
   /** A variant's attributes for stations inside a segment (`review__review [...]`, or `review [guide=...]` on the segment), applied once the segment is expanded. */
   overrides?: Map<string, Record<string, Attr>>;
-  /** The edits the variant made (after=, before=, skip, when=, guide=), for the words `cast flow show` prints. */
+  /** The edits the variant made (after=, before=, skip, when=, guide=), for the words `swarm flow show` prints. */
   edits?: FlowEditChange[];
   /** Base stations the variant's skips took off the path. */
   pruned?: string[];

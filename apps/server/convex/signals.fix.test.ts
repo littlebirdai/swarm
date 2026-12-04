@@ -337,7 +337,7 @@ describe("a finding from after a dissolved problem's fix reopens it", () => {
     ).toMatchObject({ stamped: 0 });
   });
 
-  test("cast line dissolve keeps the fix time it is given", async () => {
+  test("swarm line dissolve keeps the fix time it is given", async () => {
     const { t, task } = await setup();
     const opened: any = await t.mutation(internal.signals.commit, {
       user_id: await t.run(

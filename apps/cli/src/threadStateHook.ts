@@ -3,7 +3,7 @@
 // statusHook.ts) so a real-shell regression test can run it without importing
 // the CLI entry point (which calls program.parse() on load).
 //
-// The stamp and mark files it reads are written by `cast state` — see
+// The stamp and mark files it reads are written by `swarm state` — see
 // stateCommand.ts (writeThreadStatePulse / clearThreadStatePulse).
 import {
   THREAD_STATE_NUDGE_MSGS,
@@ -71,12 +71,12 @@ if [ ! -f "$DIR/$SESSION_ID.json" ]; then
   RECRUIT="$DIR/recruited/$SESSION_ID"
   [ -f "$RECRUIT" ] && return 0
   : > "$RECRUIT"
-  MSG="You are ending your turn without declaring who acts next. Run cast state --status done|blocked|dormant with one line saying where this stands (done = delivered, blocked = a human must act, dormant = a machine wakes you — name the wake), then stop. It decides where this session files in the inbox. The pin is already on the human's screen: run the command and stop, with no reply text about it."
+  MSG="You are ending your turn without declaring who acts next. Run swarm state --status done|blocked|dormant with one line saying where this stands (done = delivered, blocked = a human must act, dormant = a machine wakes you — name the wake), then stop. It decides where this session files in the inbox. The pin is already on the human's screen: run the command and stop, with no reply text about it."
   printf '{"decision":"block","reason":"%s"}\\n' "$MSG"
   return 0
 fi
 
-# The mark holds "<baseline> [nudged]". \`cast state\` deletes it on every write,
+# The mark holds "<baseline> [nudged]". \`swarm state\` deletes it on every write,
 # so the first event after a write records where the thread stood, and the
 # nudge fires on the crossing only, never after. An agent that keeps its state
 # current is reminded again later; one that ignores this is not nagged twice.
@@ -98,7 +98,7 @@ SINCE=$((COUNT - BASE))
 [ "$EVENT" = "Stop" ] && [ "\${STOP_ACTIVE:-false}" = "true" ] && return 0
 
 echo "$BASE nudged" > "$MARK"
-MSG="Your pinned state is $SINCE messages old. Before you stop, update it with cast state (and --status if that changed) so it says where this stands now, or clear it. The pin is already on the human's screen: run the command and stop, with no reply text about it."
+MSG="Your pinned state is $SINCE messages old. Before you stop, update it with swarm state (and --status if that changed) so it says where this stands now, or clear it. The pin is already on the human's screen: run the command and stop, with no reply text about it."
 if [ "$EVENT" = "Stop" ]; then
   printf '{"decision":"block","reason":"%s"}\\n' "$MSG"
 else

@@ -308,7 +308,7 @@ export async function autoResumeSessionInner(
     return false;
   }
 
-  // Every caller lands here (delivery, kill & restart, `cast restart <id>`):
+  // Every caller lands here (delivery, kill & restart, `swarm restart <id>`):
   // a Workflow-tool agent transcript is never resumed as a session of its own.
   const workflowAgentTranscript =
     await workflowAgentTranscriptPathFor(sessionId);

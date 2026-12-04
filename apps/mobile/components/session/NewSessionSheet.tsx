@@ -162,12 +162,12 @@ const agentAccents: Record<AgentClientId, string> = {
 
 // Web's MODE_ITEMS (StableContextCards), verbatim: same four stops, same
 // wording, so the phone and desktop describe the injection identically. "auto"
-// stamps nothing — the machine's own `cast stable` setting decides.
+// stamps nothing — the machine's own `swarm stable` setting decides.
 const STABLE_MODES = [
   {
     key: "auto",
     label: "Auto",
-    title: "Use this machine's default (cast stable)",
+    title: "Use this machine's default (swarm stable)",
   },
   { key: "team", label: "Team", title: "Team's recent sessions (14d)" },
   { key: "solo", label: "Solo", title: "Your recent sessions (7d)" },
@@ -415,7 +415,7 @@ function NewSessionSheet({
   // default win, which is not the same as pinning it: stamping the machine
   // routing would have chosen anyway short-circuits at rung 1, skipping the rung
   // that prefers whichever online machine actually holds the checkout, and
-  // stamping stable_mode "auto" would override the machine's `cast stable`
+  // stamping stable_mode "auto" would override the machine's `swarm stable`
   // setting. Read at submit time because heartbeats can reorder the devices
   // between the pick and the send.
   const launchStampsForCreate = () => ({

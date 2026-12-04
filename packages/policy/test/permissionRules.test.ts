@@ -151,7 +151,7 @@ describe("rules keep only what the words name", () => {
     for (const f of [
       "/r/.git/hooks/pre-commit",
       "/r/.claude/settings.json",
-      "/r/sub/.codecast/x",
+      "/r/sub/.swarm/x",
     ]) {
       expect(
         evaluatePermission(

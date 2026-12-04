@@ -38,7 +38,7 @@ export type SecretKind = (typeof SECRET_KINDS)[number];
 export const SECRET_STATUSES = ["ready", "requested"] as const;
 export type SecretStatus = (typeof SECRET_STATUSES)[number];
 
-/** What `cast vault get|run|env|otp` and the browser read a secret for; each read records one. */
+/** What `swarm vault get|run|env|otp` and the browser read a secret for; each read records one. */
 export const SECRET_READ_PURPOSES = [
   "get",
   "run",
@@ -65,7 +65,7 @@ export const SECRET_EVENT_KINDS = [
   "approval_requested",
   "approved",
   "denied",
-  // The asking session took its approval decision back (cast decide cancel): nobody answered it.
+  // The asking session took its approval decision back (swarm decide cancel): nobody answered it.
   "withdrawn",
   "restored",
   "redaction_sync",
@@ -479,7 +479,7 @@ export function siteName(site: string): string {
 
 const SIGNIN_SUFFIX = "-signin";
 
-/** The name a saved sign-in for a site gets unless one is given (`github.com` -> `github-signin`, a site with no name of its own `site-signin`); "" for no site. The web suggests it and `cast vault save-signin` picks it. */
+/** The name a saved sign-in for a site gets unless one is given (`github.com` -> `github-signin`, a site with no name of its own `site-signin`); "" for no site. The web suggests it and `swarm vault save-signin` picks it. */
 export function signinName(site: string): string {
   if (!site.trim()) return "";
   const base = siteName(site)
@@ -1001,7 +1001,7 @@ export type SecretMeta = {
   requested_from_conversation?: string;
   request_why?: string;
   updated_by_name?: string;
-  /** A login with a 2FA seed (`cast vault otp` works). */
+  /** A login with a 2FA seed (`swarm vault otp` works). */
   has_otp?: boolean;
   /** An agent's read needs a person's approval per session. */
   ask_first?: boolean;
@@ -1171,7 +1171,7 @@ export function ambiguousSecretName(
     )
     .join(", ");
   const fix = opts.byNameOnly
-    ? "rename one of them (cast vault ls shows both), since this names a secret only by name"
+    ? "rename one of them (swarm vault ls shows both), since this names a secret only by name"
     : `name the one you mean by its short id, like ${rows[0].short_id}`;
   return `${name} is in ${rows.length} workspaces (${each}): ${fix}`;
 }
@@ -1216,7 +1216,7 @@ export const compareSecrets = (
  * with it uses it without a read, so its last read dates nothing (its first
  * use is always a read, so "never used" holds). Null when nothing needs a
  * look, and for requests, which have a section of their own. The web list
- * and detail and `cast vault ls|show` all say it this way.
+ * and detail and `swarm vault ls|show` all say it this way.
  */
 export function secretHealth(
   row: Pick<

@@ -1,11 +1,11 @@
 /**
- * Files a `cast` command wrote in a checkout for the agent session that ran it.
+ * Files a `swarm` command wrote in a checkout for the agent session that ran it.
  *
  * attribute.ts credits a session with the files its transcript shows it
  * writing: an Edit or Write call, a shell command that names the path. A cast
- * command that writes files itself (`cast flow edit` writes the project's flow
- * and its prompt files) shows only as `cast flow edit ...` in the transcript,
- * which names none of them, so those files came back unattributed and `cast
+ * command that writes files itself (`swarm flow edit` writes the project's flow
+ * and its prompt files) shows only as `swarm flow edit ...` in the transcript,
+ * which names none of them, so those files came back unattributed and `swarm
  * flow run` found no change of the session's. Such a command records what it
  * wrote here, under the session its environment names (sessionIdentity.ts),
  * and attributeEdits reads it beside the transcripts. Run from a person's
@@ -55,13 +55,13 @@ export function recordSessionWrites(
   } = {},
 ): SessionWrite[] {
   const env = opts.env ?? process.env;
-  // The session `cast flow run` will look for (its callingSession), else the one the environment names.
+  // The session `swarm flow run` will look for (its callingSession), else the one the environment names.
   const session = opts.session || sessionIdFromEnv(env);
   if (!session || !files.length) return [];
   const realRoot = realOrSelf(root);
   const at = opts.now ?? Date.now();
   const conversation =
-    env.CODECAST_CONVERSATION_ID ||
+    env.SWARM_CONVERSATION_ID ||
     (/^jx[a-z0-9]{7,}$/.test(session) ? session : undefined);
   const entries: SessionWrite[] = [];
   for (const f of files) {

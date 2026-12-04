@@ -1,4 +1,4 @@
-// How `cast fork` splits N directions between this thread and new branches.
+// How `swarm fork` splits N directions between this thread and new branches.
 //
 // Two or more directions describe a fan-out the human wants to see side by
 // side, and the session running the command is one of those threads: it takes

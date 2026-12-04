@@ -1,6 +1,6 @@
 // The render gallery (lib/renderGallery.ts) holds a row for every kind of thing
 // a transcript draws. This test fails when a renderer learns something the
-// gallery does not show: a new user-row kind, fence, tool family, `cast`
+// gallery does not show: a new user-row kind, fence, tool family, `swarm`
 // command card, system subtype or failure banner. Fix it by adding the row to
 // the gallery, not by loosening the test.
 import { describe, expect, test } from "bun:test";
@@ -178,7 +178,7 @@ describe("render gallery", () => {
     }
   });
 
-  test("runs a cast command of every card", () => {
+  test("runs a swarm command of every card", () => {
     const src = read("apps/web/components/conversation/blocks/castBlocks.tsx");
     const config = src.slice(
       src.indexOf("const getCategoryConfig"),
@@ -254,7 +254,7 @@ describe("render gallery", () => {
         })),
     );
     const edits = calls
-      .filter((c) => /^cast flow edit /.test(c.command))
+      .filter((c) => /^swarm flow edit /.test(c.command))
       .map((c) => editFromOutput(c.result));
     expect(edits.length).toBeGreaterThanOrEqual(2);
     expect(edits.every((e) => !!e?.edit.graph && !!e.diff)).toBe(true);
@@ -283,7 +283,7 @@ describe("render gallery", () => {
     expect(
       calls.some(
         (c) =>
-          c.command === "cast flow pipeline" &&
+          c.command === "swarm flow pipeline" &&
           pipelineCommandRepo(c.result, false) === repo,
       ),
     ).toBe(true);

@@ -17,7 +17,7 @@ import {
   type CastTab,
 } from "./pinnedTab.js";
 import { writeBridgeState } from "./bridge/host.js";
-import { CAST_TAB_GROUP } from "./bridge/protocol.js";
+import { SWARM_TAB_GROUP } from "./bridge/protocol.js";
 import { FakeExtension, testBridgeHost } from "./bridge/host.testutil.js";
 
 const TARGET = "2BE86883491FD502B8D986C164423006";
@@ -82,12 +82,12 @@ describe("pinnedTabBrowser", () => {
   let prevEnv: string | undefined;
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "pinned-tab-home-"));
-    prevEnv = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = home;
+    prevEnv = process.env.SWARM_DIR;
+    process.env.SWARM_DIR = home;
   });
   afterEach(() => {
-    if (prevEnv === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = prevEnv;
+    if (prevEnv === undefined) delete process.env.SWARM_DIR;
+    else process.env.SWARM_DIR = prevEnv;
     fs.rmSync(home, { recursive: true, force: true });
   });
 
@@ -104,7 +104,7 @@ describe("pinnedTabBrowser", () => {
         create: {
           url: "about:blank",
           background: true,
-          castGroup: CAST_TAB_GROUP,
+          castGroup: SWARM_TAB_GROUP,
         },
       });
     } finally {
@@ -120,7 +120,7 @@ describe("pinnedTabBrowser", () => {
 
   test("a plain session never pins into the bridge", async () => {
     writeBridgeState({ port: 47123, token: "tok" });
-    // No managed browser runs under this CODECAST_DIR, so there is nothing to
+    // No managed browser runs under this SWARM_DIR, so there is nothing to
     // pin into; the point is that the bridge is not offered instead.
     expect(await pinnedTabBrowser("env-abc")).toBeNull();
   });

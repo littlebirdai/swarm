@@ -102,8 +102,8 @@ const ALLOWED: ReadonlyArray<[string, string]> = [
   ],
   ["apps/web/lib/line/trialStopLedgers.ts", "Billed cap"],
 ];
-// A command name (`cast cap`) is not the word.
-const COMMAND = /cast cap\b/g;
+// A command name (`swarm cap`) is not the word.
+const COMMAND = /swarm cap\b/g;
 
 describe("the org's operating words are retired from what a person reads (S23)", () => {
   test("no string a person reads says trust stage, understand/decide/direct as a stage, cap, budget or allowance", () => {

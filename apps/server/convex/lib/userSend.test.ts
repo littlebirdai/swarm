@@ -38,7 +38,7 @@ describe("isUserMessageNoise", () => {
     ).toBe(false);
   });
 
-  test("drops cast send session messages", () => {
+  test("drops swarm send session messages", () => {
     expect(
       isUserMessageNoise(
         '<session-message from="jx7c6zk">\ntake the auth half\n</session-message>',

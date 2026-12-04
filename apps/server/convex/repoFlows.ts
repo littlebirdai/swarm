@@ -2,7 +2,7 @@
 // checkout_flows, packages/flows/src/repoFlows.ts). A checkout reports at session
 // start (cli workflow/repoFlowsReport.ts) only when its flows changed; the
 // web's Ship picker reads the row of the session's checkout and puts its flows
-// ahead of the shipped ones of the same slug, because that is what `cast flow
+// ahead of the shipped ones of the same slug, because that is what `swarm flow
 // run` runs there.
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
@@ -27,7 +27,7 @@ const repoFlowValidator = v.object({
   ),
 });
 
-/** How many flows one checkout may report: a `.codecast/flows` holds a few. */
+/** How many flows one checkout may report: a `.swarm/flows` holds a few. */
 const MAX_FLOWS = 40;
 /** A checkout not reported for this long is gone (a removed worktree): a report from its repository drops its row.
  *  A live checkout reports at least daily (repoFlowsReport.ts RESEND_MS). */

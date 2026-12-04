@@ -238,7 +238,7 @@ export const getInstallUrl = action({
             ? "Only a team admin can connect Slack for the team"
             : args.scope_type === "self"
               ? "Connect the team's Slack workspace first"
-              : "The workspace has no agent to connect: seat one first (cast org staff)",
+              : "The workspace has no agent to connect: seat one first (swarm org staff)",
       };
     }
     // The state names its initiator (user_id + scope). completeSlackInstall runs
@@ -644,7 +644,7 @@ export const resolveLinkContext = internalQuery({
       return {
         ok: false,
         error:
-          "The workspace has no agent to link: seat one first (cast org staff)",
+          "The workspace has no agent to link: seat one first (swarm org staff)",
       };
     const install = await installationForAnchor(ctx, anchor);
     return {
@@ -683,7 +683,7 @@ export const commitLinkChannel = internalMutation({
       return {
         ok: false,
         error:
-          "The workspace has no agent to link: seat one first (cast org staff)",
+          "The workspace has no agent to link: seat one first (swarm org staff)",
       };
     const existing = await channelRow(ctx, args.channel, args.workspace);
     if (existing) {
@@ -870,7 +870,7 @@ export function buildSlackAnchorWake(opts: {
     }),
     "",
     "Reply in this Slack thread by running:",
-    `  cast anchor say --channel ${opts.channel}${opts.thread ? ` --thread ${opts.thread}` : ""} "<your reply>"`,
+    `  swarm anchor say --channel ${opts.channel}${opts.thread ? ` --thread ${opts.thread}` : ""} "<your reply>"`,
   ].join("\n");
 }
 

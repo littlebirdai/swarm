@@ -476,7 +476,7 @@ describe("common", () => {
 
   test("a real day is captured from a fixture-shaped file, and only from one", () => {
     const dir = mkdtempSync(join(tmpdir(), "changes-capture-"));
-    const path = join(dir, "codecast-day.json");
+    const path = join(dir, "swarm-day.json");
     writeFileSync(
       path,
       JSON.stringify({
@@ -494,8 +494,8 @@ describe("common", () => {
     expect(got.asOf).toBe("2026-10-02T23:00:00.000Z");
     expect(got.subject).toEqual({
       kind: "changes-edition",
-      id: "codecast-day",
-      title: "changes-edition codecast-day",
+      id: "swarm-day",
+      title: "changes-edition swarm-day",
     });
     expect(() =>
       captureFromFile("changes-edition", "jx7c6zk:12", "forms", ["people"]),

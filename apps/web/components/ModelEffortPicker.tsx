@@ -48,7 +48,7 @@ import { MenuKeyCaps } from "./KeyboardShortcutsHelp";
 // fork, hand off).
 
 /**
- * The user's codecast-wide default model for one agent client, with a
+ * The user's swarm-wide default model for one agent client, with a
  * local-first setter. The default lives on the user row (users.default_models)
  * and is applied server-side by enqueueStartSession, so every new session
  * launches with an explicit model flag. The store's setDefaultModel action

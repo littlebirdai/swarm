@@ -24,7 +24,7 @@ const R2 = {
 
 const REVIEWER = {
   name: "review",
-  path: ".codecast/judges/review.md",
+  path: ".swarm/judges/review.md",
   version: "c".repeat(40),
   moment: "conversation",
   model: "claude-opus-5-5",
@@ -148,7 +148,7 @@ async function setup() {
     extractors: [
       {
         kind: "conversation",
-        path: ".codecast/moments/conversation.ts",
+        path: ".swarm/moments/conversation.ts",
         version: "b".repeat(40),
         quiet_ms: 5 * 60_000,
         timeout_ms: 30_000,
@@ -992,7 +992,7 @@ describe("agent reviews", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,
@@ -1011,7 +1011,7 @@ describe("agent reviews", () => {
       extractors: [
         {
           kind: "conversation",
-          path: ".codecast/moments/conversation.ts",
+          path: ".swarm/moments/conversation.ts",
           version: "b".repeat(40),
           quiet_ms: 0,
           timeout_ms: 30_000,

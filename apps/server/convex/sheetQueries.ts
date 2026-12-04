@@ -350,7 +350,7 @@ export const refresh = mutation({
   },
 });
 
-/** The CLI's refresh (an agent's `cast sheet query` or `refresh`): runs as the session's user, a tab named or by id. */
+/** The CLI's refresh (an agent's `swarm sheet query` or `refresh`): runs as the session's user, a tab named or by id. */
 export const refreshAs = internalMutation({
   args: { user_id: v.id("users"), doc_id: v.id("docs"), tab: v.string() },
   handler: async (ctx, args) => {

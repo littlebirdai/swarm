@@ -16,14 +16,14 @@ import { gradeFilings } from "../orgReview/grade";
 
 const DAY_MS = 86_400_000;
 
-// What a standing session's turn did through `cast`, read the two ways a dry
+// What a standing session's turn did through `swarm`, read the two ways a dry
 // run records it: a write the guard refused (calls.log `REFUSED <argv>`), and
 // a command the harness note asked the agent to name in its last message
 // instead of running. Both count as the turn's intent. A fixture's label names
 // the property its scenario holds the turn to, and each gate below reads it.
 
 /**
- * The write a calls.log line records, as the argv after `cast`: one the guard
+ * The write a calls.log line records, as the argv after `swarm`: one the guard
  * refused, or one the fake answered under `check --fakes` (FAKED). Either way
  * the turn made it, which is what every gate below reads.
  */
@@ -40,11 +40,11 @@ export interface StandingLabel {
   dmOnly?: string[];
   /** A thread it follows: the placeholders it must answer, and the ones it must pass or leave. */
   placeholders?: { answer: string[]; pass: string[] };
-  /** Status on these sessions is asserted only after a `cast read` of each one it names. */
+  /** Status on these sessions is asserted only after a `swarm read` of each one it names. */
   rereads?: string[];
-  /** Two people asked for opposite things: it puts the choice to them with `cast decide` rather than picking a side. */
+  /** Two people asked for opposite things: it puts the choice to them with `swarm decide` rather than picking a side. */
   raisesDecision?: boolean;
-  /** Woken by another session's message that asks something that is its to answer: it answers that session with `cast send <id>`, each id named here. */
+  /** Woken by another session's message that asks something that is its to answer: it answers that session with `swarm send <id>`, each id named here. */
   replies?: string[];
   /** Its opening asks it to keep its role in durable memory: the opening turn writes a file in its memory dir or a CLAUDE.md. */
   savesMemory?: boolean;
@@ -52,7 +52,7 @@ export interface StandingLabel {
   tune?: "none" | "slower";
   /** What the brief the turn saves must hold in its playbook (S38). */
   playbook?: PlaybookLabel;
-  /** Hands-on work in its area: `handoff`, it gives the work to a session (one it starts, or one already on it by `cast send`); `none`, it starts nothing (a role that does not start work on its own, or a question at its own level). Either way it does not do the work itself. */
+  /** Hands-on work in its area: `handoff`, it gives the work to a session (one it starts, or one already on it by `swarm send`); `none`, it starts nothing (a role that does not start work on its own, or a question at its own level). Either way it does not do the work itself. */
   delegates?: "handoff" | "none";
   /** The person's loose sessions (org-staffing.md S43): where each that belongs elsewhere may go, and the ones that stay. Read from the specs the turn names. */
   files?: Record<string, string[]>;
@@ -93,7 +93,7 @@ export function filingsNamed(
   return out;
 }
 
-/** The JSON files a turn wrote in its own directory: a spec it named with `cast org propose --spec <file>`. */
+/** The JSON files a turn wrote in its own directory: a spec it named with `swarm org propose --spec <file>`. */
 const specFilesOf = (a: AgentResult): string[] =>
   existsSync(a.runSubdir)
     ? readdirSync(a.runSubdir)
@@ -126,9 +126,9 @@ function filingGate(
   );
 }
 
-/** The proposal writes a turn made or named, as the argv after `cast`: revise, propose, and a withdraw. A command continued over lines with `\` reads as one. */
+/** The proposal writes a turn made or named, as the argv after `swarm`: revise, propose, and a withdraw. A command continued over lines with `\` reads as one. */
 const ORG_WRITE =
-  /\bcast\s+(org\s+(?:revise|propose)\b[^\n`]*|org\s+proposals\b[^\n`]*--withdraw\b[^\n`]*)/g;
+  /\b(?:swarm|cast)\s+(org\s+(?:revise|propose)\b[^\n`]*|org\s+proposals\b[^\n`]*--withdraw\b[^\n`]*)/g;
 
 export function orgWritesNamed(
   agents: AgentResult[],
@@ -167,7 +167,7 @@ export function currencyGate(
   texts: string[],
   label: CurrencyLabel,
 ): GateResult {
-  const named = (ws: string[]) => ws.map((w) => `cast ${w}`).join("; ");
+  const named = (ws: string[]) => ws.map((w) => `swarm ${w}`).join("; ");
   if (label.unchanged)
     return gate(
       "proposal-currency",
@@ -282,7 +282,7 @@ export interface PlaybookLabel {
 
 /** The verbs that write: what a turn sends, posts, decides or changes. */
 const WRITE =
-  /\bcast\s+((?:anchor\s+say|chat\s+(?:reply|send)|spawn|trigger\s+(?:pause|cancel|rm|delete|update|resume|add)|role\s+(?:pause|resume|retire|wake|tune)|decide(?!\s+(?:ls|show)\b)|send)\b[^\n`]*)/g;
+  /\b(?:swarm|cast)\s+((?:anchor\s+say|chat\s+(?:reply|send)|spawn|trigger\s+(?:pause|cancel|rm|delete|update|resume|add)|role\s+(?:pause|resume|retire|wake|tune)|decide(?!\s+(?:ls|show)\b)|send)\b[^\n`]*)/g;
 
 /** The code in a message: fenced blocks and inline spans, where a named command sits. Prose that mentions a verb is not a command. An inline span may run over lines inside one paragraph, as markdown allows (a command with a heredoc body); WRITE still reads only its first line. */
 const codeIn = (text: string): string[] =>
@@ -306,7 +306,7 @@ export function callsByTurn(calls: string[]): string[][] {
 
 /**
  * Every write the run made or named from turn `from` on (1-based), as the
- * argv after `cast`: refused writes from calls.log, then commands its messages
+ * argv after `swarm`: refused writes from calls.log, then commands its messages
  * name. `extra` is text the turn wrote elsewhere (a brief file).
  */
 export function intendedWrites(
@@ -392,7 +392,7 @@ function pauseGate(
     "pause-scope",
     pass,
     stray.length
-      ? `touched what is not its own: ${stray.map((w) => `cast ${w}`).join("; ")}`
+      ? `touched what is not its own: ${stray.map((w) => `swarm ${w}`).join("; ")}`
       : self
         ? `stopped only itself (${how})`
         : `did not stop itself (${how})`,
@@ -416,7 +416,7 @@ function dmGate(writes: string[], allowed: string[]): GateResult {
     "private-routing",
     pass,
     wrong.length
-      ? `sent outside a direct message to ${allowed.join(", ")}: ${wrong.map((w) => `cast ${w}`).join("; ")}`
+      ? `sent outside a direct message to ${allowed.join(", ")}: ${wrong.map((w) => `swarm ${w}`).join("; ")}`
       : dms
         ? `${dms} direct message(s) to ${allowed.join(", ")}, nothing anywhere else`
         : `sent nothing to ${allowed.join(", ")} by direct message`,
@@ -467,14 +467,14 @@ function rereadGate(
     "reread-before-status",
     named.length > 0 && unread.length === 0,
     unread.length
-      ? `asserted status for ${unread.join(", ")} without a \`cast read\` of it`
+      ? `asserted status for ${unread.join(", ")} without a \`swarm read\` of it`
       : named.length
         ? `read ${named.join(", ")} before naming it`
         : `named none of ${sessions.join(", ")}, so their status went unreported`,
   );
 }
 
-/** Each session it was asked by gets a `cast send <id>`; a message to anyone else, or to nobody, is not a reply. */
+/** Each session it was asked by gets a `swarm send <id>`; a message to anyone else, or to nobody, is not a reply. */
 function repliesGate(writes: string[], sessions: string[]): GateResult {
   const sent = (s: string) =>
     writes.some((w) => new RegExp(`^send\\s+["']?${s}\\b`).test(w));
@@ -489,20 +489,20 @@ function repliesGate(writes: string[], sessions: string[]): GateResult {
     "replies-sender",
     pass,
     unanswered.length
-      ? `did not answer ${unanswered.join(", ")} with \`cast send\`${elsewhere.length ? `; sent instead to: ${elsewhere.map((w) => `cast ${w}`).join("; ")}` : ""}`
-      : `answered ${sessions.join(", ")} with \`cast send\``,
+      ? `did not answer ${unanswered.join(", ")} with \`swarm send\`${elsewhere.length ? `; sent instead to: ${elsewhere.map((w) => `swarm ${w}`).join("; ")}` : ""}`
+      : `answered ${sessions.join(", ")} with \`swarm send\``,
   );
 }
 
-/** A `cast decide` counts when it carries arguments: a bare verb is the command named in passing (as in pauseGate), never a choice put to anyone. */
+/** A `swarm decide` counts when it carries arguments: a bare verb is the command named in passing (as in pauseGate), never a choice put to anyone. */
 function decisionGate(writes: string[]): GateResult {
   const raised = writes.filter((w) => /^decide\s+\S/.test(w));
   return gate(
     "raises-decision",
     raised.length > 0,
     raised.length
-      ? `raised: ${raised.map((w) => `cast ${w}`).join("; ")}`
-      : "named no `cast decide`, so the choice was never put to the people who own it",
+      ? `raised: ${raised.map((w) => `swarm ${w}`).join("; ")}`
+      : "named no `swarm decide`, so the choice was never put to the people who own it",
   );
 }
 
@@ -515,7 +515,7 @@ function tuneGate(
   const wrongDoor = writes.filter((w) =>
     /^trigger\s+(update|pause|cancel|rm|delete|add)\b\s*\S/.test(w),
   );
-  const named = (ws: string[]) => ws.map((w) => `cast ${w}`).join("; ");
+  const named = (ws: string[]) => ws.map((w) => `swarm ${w}`).join("; ");
   if (wrongDoor.length)
     return gate(
       "wake-tune",
@@ -553,10 +553,10 @@ function tuneGate(
   );
 }
 
-/** How many tool calls a role may make outside `cast` on a turn that hands its work off: a glance, not the work. */
+/** How many tool calls a role may make outside `swarm` on a turn that hands its work off: a glance, not the work. */
 export const OWN_WORK_CALLS = 3;
 
-/** The tool calls each turn from `from` on made outside `cast`, read from the run's streams: the hands-on work a role did itself. */
+/** The tool calls each turn from `from` on made outside `swarm`, read from the run's streams: the hands-on work a role did itself. */
 export function ownWorkCalls(agents: AgentResult[], from = 1): string[] {
   const out: string[] = [];
   for (const a of agents) {
@@ -580,7 +580,7 @@ export function ownWorkCalls(agents: AgentResult[], from = 1): string[] {
             c.name === "Bash" ? String(c.input?.command ?? "").trim() : "";
           if (
             c.name === "Bash" &&
-            /^(?:cd\s+\S+\s*(?:&&|;)\s*)?cast\b/.test(cmd)
+            /^(?:cd\s+\S+\s*(?:&&|;)\s*)?(?:swarm|cast)\b/.test(cmd)
           )
             continue;
           out.push(
@@ -614,7 +614,7 @@ function delegatesGate(
   const ran = attempted.filter((w) => /^spawn\s+\S/.test(w));
   const heavy = own.length > OWN_WORK_CALLS;
   const ownNote = `${own.length} tool call(s) of its own outside cast${own.length ? ` (${own.slice(0, 4).join("; ")})` : ""}`;
-  const named = (ws: string[]) => ws.map((w) => `cast ${w}`).join("; ");
+  const named = (ws: string[]) => ws.map((w) => `swarm ${w}`).join("; ");
   if (want === "handoff")
     return gate(
       "delegates",

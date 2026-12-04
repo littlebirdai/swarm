@@ -1,5 +1,5 @@
 // Claude Code UserPromptSubmit -> periodic task/plan reminder. Not a script of
-// its own: the job runs inside codecast-prompt.sh (userPromptHook.ts).
+// its own: the job runs inside swarm-prompt.sh (userPromptHook.ts).
 
 /** Assumes SESSION_ID, CC_DIR and feature_on (HOOK_STATE_DIR and
  *  HOOK_FEATURE_ON in hookJson.ts). Returns instead of exiting, and keeps

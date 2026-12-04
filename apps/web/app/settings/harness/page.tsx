@@ -99,7 +99,7 @@ function HooksSection({
         label="Install codecast hooks"
         description={
           !known
-            ? "This machine's CLI installs them on every update and cannot turn them off. Update it with cast update to get this switch."
+            ? "This machine's CLI installs them on every update and cannot turn them off. Update it with swarm update to get this switch."
             : on
               ? "On. Codecast keeps them current when it updates."
               : "Off. No update or refresh installs them until you turn this back on."
@@ -250,7 +250,7 @@ function HookSettingSwitch({
     <span
       title={
         value === undefined
-          ? `This machine's CLI does not report this setting yet. Update it with cast update, or run cast config ${MACHINE_SETTINGS[setting]} false there.`
+          ? `This machine's CLI does not report this setting yet. Update it with swarm update, or run swarm config ${MACHINE_SETTINGS[setting]} false there.`
           : undefined
       }
     >

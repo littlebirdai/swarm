@@ -16,7 +16,7 @@ import {
 } from "@platform/engine";
 import { useInboxStore } from "../inboxStore";
 import {
-  CODECAST_UNDO_NOTIFIER,
+  SWARM_UNDO_NOTIFIER,
   gestureToast,
   UNDO_QUIET_ACTION_CLASS,
   UNDO_RECEIPT_CLASS,
@@ -50,7 +50,7 @@ const undoToastFor = (title: string) =>
 describe("an undo toast targets its own entry", () => {
   beforeEach(() => {
     // Another file in the same run may have installed its own notifier.
-    setUndoNotifier(CODECAST_UNDO_NOTIFIER);
+    setUndoNotifier(SWARM_UNDO_NOTIFIER);
     _resetUndoStacks();
     useInboxStore.setState({
       pending: {},
@@ -120,7 +120,7 @@ describe("undo announcements", () => {
 
   beforeEach(() => {
     // Another file in the same run may have installed its own notifier.
-    setUndoNotifier(CODECAST_UNDO_NOTIFIER);
+    setUndoNotifier(SWARM_UNDO_NOTIFIER);
     _resetUndoStacks();
     undoTimeline.close();
     dismissed.mockClear();

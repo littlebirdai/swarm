@@ -1,7 +1,7 @@
 /**
  * Real-mode policy: sticky target precedence, tab ownership, and which tab a
  * caller may act on. File-backed, so each test runs against its own
- * CODECAST_DIR.
+ * SWARM_DIR.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -51,13 +51,13 @@ let prevEnv: string | undefined;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-real-test-"));
-  prevEnv = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  prevEnv = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
 });
 
 afterEach(() => {
-  if (prevEnv === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prevEnv;
+  if (prevEnv === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = prevEnv;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -207,7 +207,7 @@ describe("sticky target", () => {
       extensionSeenAt: Date.now(),
     });
     expect(withAdvancedClone(() => realModeHint("session:a"))).toContain(
-      "cast browser target real",
+      "swarm browser target real",
     );
     // A fresh session defaults to the real Chrome, so it needs no hint; neither does one that chose it.
     expect(realModeHint("session:b")).toBeNull();
@@ -262,7 +262,7 @@ describe("real tab claims under concurrency", () => {
       }`;
     const procs = claims.map((tabs) =>
       Bun.spawn([process.execPath, "-e", script(tabs)], {
-        env: { ...process.env, CODECAST_DIR: dir },
+        env: { ...process.env, SWARM_DIR: dir },
         stdin: "pipe",
         stdout: "pipe",
         stderr: "pipe",
@@ -746,12 +746,12 @@ describe("walledOffFromExtension", () => {
 describe("a remote host's browser", () => {
   let prevRemote: string | undefined;
   beforeEach(() => {
-    prevRemote = process.env.CODECAST_REMOTE_DEVICE;
-    process.env.CODECAST_REMOTE_DEVICE = "1";
+    prevRemote = process.env.SWARM_REMOTE_DEVICE;
+    process.env.SWARM_REMOTE_DEVICE = "1";
   });
   afterEach(() => {
-    if (prevRemote === undefined) delete process.env.CODECAST_REMOTE_DEVICE;
-    else process.env.CODECAST_REMOTE_DEVICE = prevRemote;
+    if (prevRemote === undefined) delete process.env.SWARM_REMOTE_DEVICE;
+    else process.env.SWARM_REMOTE_DEVICE = prevRemote;
   });
 
   test("a cloud host with no paired extension drives its own Chrome", () => {
@@ -761,7 +761,7 @@ describe("a remote host's browser", () => {
     expect(isPaneMode({ pane: true }, "s1")).toBe(false);
   });
 
-  describe("with the extension cast put in the host's own Chrome", () => {
+  describe("with the extension swarm put in the host's own Chrome", () => {
     const hostPaired = (extra: Partial<BridgeState> = {}) =>
       writeBridgeState({
         port: 41998,
@@ -772,13 +772,13 @@ describe("a remote host's browser", () => {
       });
     let prevOptOut: string | undefined;
     beforeEach(() => {
-      prevOptOut = process.env.CAST_BROWSER_HOST_EXTENSION;
-      delete process.env.CAST_BROWSER_HOST_EXTENSION;
+      prevOptOut = process.env.SWARM_BROWSER_HOST_EXTENSION;
+      delete process.env.SWARM_BROWSER_HOST_EXTENSION;
     });
     afterEach(() => {
       if (prevOptOut === undefined)
-        delete process.env.CAST_BROWSER_HOST_EXTENSION;
-      else process.env.CAST_BROWSER_HOST_EXTENSION = prevOptOut;
+        delete process.env.SWARM_BROWSER_HOST_EXTENSION;
+      else process.env.SWARM_BROWSER_HOST_EXTENSION = prevOptOut;
     });
 
     test("the host still owns its browser: the pairing is not a human's Chrome", () => {
@@ -812,9 +812,9 @@ describe("a remote host's browser", () => {
       expect(stickyTarget("s4")).toBe("clone");
     });
 
-    test("CAST_BROWSER_HOST_EXTENSION=0 keeps the host on CDP alone", async () => {
+    test("SWARM_BROWSER_HOST_EXTENSION=0 keeps the host on CDP alone", async () => {
       hostPaired({ hostPid: process.pid, extensionConnected: true });
-      process.env.CAST_BROWSER_HOST_EXTENSION = "0";
+      process.env.SWARM_BROWSER_HOST_EXTENSION = "0";
       await prepareHostChrome("open");
       expect(stickyTarget("s5")).toBe("clone");
     });

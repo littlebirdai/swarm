@@ -143,7 +143,7 @@ describe("the message names the row", () => {
     expect(parseAboutChange("plain words")).toBeNull();
   });
   test("the server's wrapper reads back as the person's words under the row", () => {
-    const wire = `<proposal-message proposal="op-12" change="3" from="Ashot">\nAbout op-12 change 3 ("Hire a Head of Platform, reporting to you"):\n\ngrowth is dead, drop it\n\n(Reply here; the org page shows this thread beside op-12. To change the proposal run \`cast org revise op-12 --remove 3\`.)\n</proposal-message>`;
+    const wire = `<proposal-message proposal="op-12" change="3" from="Ashot">\nAbout op-12 change 3 ("Hire a Head of Platform, reporting to you"):\n\ngrowth is dead, drop it\n\n(Reply here; the org page shows this thread beside op-12. To change the proposal run \`swarm org revise op-12 --remove 3\`.)\n</proposal-message>`;
     expect(parseProposalMessage(wire)).toEqual({
       proposal: "op-12",
       change: 3,

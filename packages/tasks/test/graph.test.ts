@@ -525,7 +525,7 @@ describe("parseBlockerRef", () => {
         pr_number: 42,
       },
     );
-    expect(p("https://codecast.sh/pr/codecast-sh/codecast/9")).toEqual({
+    expect(p("https://swarm.littlebird.ai/pr/codecast-sh/codecast/9")).toEqual({
       ok: true,
       kind: "pr_merged",
       repository: "codecast-sh/codecast",
@@ -1204,7 +1204,7 @@ describe("wait words and ids", () => {
       }),
     ).toBe("wabc");
     expect(failedWaitAdvice("ct-1", [closed])).toBe(
-      "remove it (cast task dep ct-1 --remove-blocked-by acme/api#6) or replace it (add the new wait with cast task dep ct-1 --blocked-by; a wait on the same target takes the failed one's place), or change the approach, and say on the task what you decided.",
+      "remove it (swarm task dep ct-1 --remove-blocked-by acme/api#6) or replace it (add the new wait with swarm task dep ct-1 --blocked-by; a wait on the same target takes the failed one's place), or change the approach, and say on the task what you decided.",
     );
   });
 

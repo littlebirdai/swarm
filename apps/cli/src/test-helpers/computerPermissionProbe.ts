@@ -126,7 +126,7 @@ export async function probeHelperPermissions(
   }
 
   throw new Error(
-    `cannot tell what \`codecast computer\` is granted over the ${route} route: ` +
+    `cannot tell what \`swarm computer\` is granted over the ${route} route: ` +
       `every probe failed to answer (${failures.join("; ")}). Failing instead of ` +
       `skipping — a suite that skips here reports 0 pass 0 fail and reads as ` +
       `green on a machine that is granted (ct-49883).`,

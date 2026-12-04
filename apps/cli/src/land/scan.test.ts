@@ -398,7 +398,7 @@ test("parseWorktreeList marks the first entry primary and drops prunable ones", 
 test("parseRawDiff drops nested worktrees and node_modules symlinks", () => {
   const z = "0".repeat(40),
     b = "b".repeat(40);
-  const out = `:000000 160000 ${z} ${b} A\t.codecast/worktrees/x\n:000000 120000 ${z} ${b} A\tnode_modules\n:000000 120000 ${z} ${b} A\tapps/web/node_modules\n:000000 120000 ${z} ${b} A\tlink\n`;
+  const out = `:000000 160000 ${z} ${b} A\t.swarm/worktrees/x\n:000000 120000 ${z} ${b} A\tnode_modules\n:000000 120000 ${z} ${b} A\tapps/web/node_modules\n:000000 120000 ${z} ${b} A\tlink\n`;
   expect(parseRawDiff(out).map((r) => r.path)).toEqual(["link"]);
 });
 
@@ -439,7 +439,7 @@ test("ownerOf matches by path or codecast worktree name; ownerIsLive needs an ac
   ];
   expect(ownerOf("/r/.claude/worktrees/agent-1", roster)?.short_id).toBe("a");
   expect(ownerOf("/r/.claude/worktrees/agent-10", roster)).toBeNull();
-  expect(ownerOf("/r/.codecast/worktrees/fix-x", roster)?.short_id).toBe("b");
+  expect(ownerOf("/r/.swarm/worktrees/fix-x", roster)?.short_id).toBe("b");
   expect(ownerIsLive(roster[0], NOW)).toBe(true);
   expect(ownerIsLive(roster[1], NOW)).toBe(false);
   expect(
@@ -576,13 +576,13 @@ describe("against a real repo", () => {
     expect(clearHold(released)).toBe(true);
     expect(readHold(released)).toBeNull();
     // An empty tree nested inside the live one stays with it.
-    const underLive = path.join(live, ".codecast", "worktrees", "under-live");
+    const underLive = path.join(live, ".swarm", "worktrees", "under-live");
     shAt(3 * day, root, "worktree", "add", "-q", "-b", "under-live", underLive);
     age(underLive, 3 * day);
     // Nested: an outer empty tree holding an inner one with work, which must keep the outer.
     const outer = wt("outer", 3 * day);
     age(outer, 3 * day);
-    const inner = path.join(outer, ".codecast", "worktrees", "inner");
+    const inner = path.join(outer, ".swarm", "worktrees", "inner");
     shAt(day, root, "worktree", "add", "-q", "-b", "inner", inner);
     write(path.join(inner, "inner.ts"), "i\n");
     age(inner, 1 * day);
@@ -676,7 +676,7 @@ describe("against a real repo", () => {
     expect(pruneTargets({ ...landScan, roster: "offline" }).go).toEqual([]);
 
     const restoreEnv = patchEnv({
-      CODECAST_DIR: path.join(dir, "codecast-home"),
+      SWARM_DIR: path.join(dir, "swarm-home"),
     });
     try {
       const r = await pruneTree(tree("stale"), root);

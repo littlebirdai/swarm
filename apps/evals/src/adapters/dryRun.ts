@@ -15,7 +15,7 @@ import type {
 } from "../surface";
 
 // Every model call an eval makes goes through apps/cli/scripts/
-// prompt-dry-run.ts (pl-810): a private config dir, no hooks, a guard `cast`,
+// prompt-dry-run.ts (pl-810): a private config dir, no hooks, a guard `swarm`,
 // and nothing reaching the founder's inbox. A call surface uses its --call
 // mode; an agent surface runs a full turn against a served world. --dry
 // returns canned output without spawning, so tests and wiring checks spend
@@ -26,12 +26,12 @@ const readJson = (path: string): any =>
 const readText = (path: string): string =>
   existsSync(path) ? readFileSync(path, "utf8") : "";
 
-// CODECAST_EVALS_ACCOUNT names a saved profile whose setup token every run
+// SWARM_EVALS_ACCOUNT names a saved profile whose setup token every run
 // spends (prompt-dry-run.ts --account). The machine login's access token is
 // copied at spawn and dies when another session refreshes it, so a long agent
 // run on it can end mid-turn with "OAuth token revoked"; a setup token cannot.
 async function harness(args: string[], cwd: string): Promise<number> {
-  const account = process.env.CODECAST_EVALS_ACCOUNT;
+  const account = process.env.SWARM_EVALS_ACCOUNT;
   const proc = Bun.spawn(
     [
       "bun",
@@ -293,16 +293,16 @@ export function loopTurnsOf(streamText: string): Record<string, number> {
 }
 
 /**
- * The real CLI's answer with no sign-in: what any `cast` the guard did not
+ * The real CLI's answer with no sign-in: what any `swarm` the guard did not
  * answer prints, because the harness gives the agent an empty state
  * directory. Matched as a whole line, so a file or transcript that merely
  * quotes the words is not a hit.
  */
 const REAL_CLI_SIGNED_OUT =
-  /^(?:Error: )?Not authenticated\. Run:? '?cast auth'?(?: first\.)?$/;
+  /^(?:Error: )?Not authenticated\. Run:? '?swarm auth'?(?: first\.)?$/;
 
 /**
- * The commands of a run whose `cast` reached the real CLI rather than the
+ * The commands of a run whose `swarm` reached the real CLI rather than the
  * guard, read from the stream: each tool result with the real CLI's signed-out
  * answer on a line of its own, named by the command that produced it. Such a
  * run read none of its world there and did something prod never would next,
@@ -433,7 +433,7 @@ export function readAgentRun(
         .map((o, i) => (o || i === 0 ? harnessFailure(o, exitCode) : undefined))
         .find(Boolean) ??
       (outside.length
-        ? `the agent's cast reached the real CLI outside the served world ${outside.length} time(s), first on: ${outside[0]!.slice(0, 200)}`
+        ? `the agent's swarm reached the real CLI outside the served world ${outside.length} time(s), first on: ${outside[0]!.slice(0, 200)}`
         : undefined),
     exitCode,
     model,

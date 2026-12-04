@@ -31,7 +31,7 @@ const original = (globalThis as any).window;
 
 function shell(bridge: Record<string, unknown> | null) {
   (globalThis as any).window =
-    bridge === null ? {} : { __CODECAST_ELECTRON__: bridge };
+    bridge === null ? {} : { __SWARM_ELECTRON__: bridge };
 }
 
 afterEach(() => {

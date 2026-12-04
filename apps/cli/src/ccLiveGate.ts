@@ -122,7 +122,7 @@ function notifyIfDrained(hadHolders: boolean): void {
 }
 
 /** A claude pane just started. `account` is the saved profile it was launched
- *  under, the same value accountSourcePrefix exports as CODECAST_CC_ACCOUNT. */
+ *  under, the same value accountSourcePrefix exports as SWARM_CC_ACCOUNT. */
 export function markClaudeSessionLive(id: string, account?: string): void {
   live.set(id, account ? { account } : {});
   void persist();

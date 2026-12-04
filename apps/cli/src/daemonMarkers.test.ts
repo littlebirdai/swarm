@@ -6,7 +6,7 @@
 // a config fact looks like a crash to a watchdog, which then revives it every
 // minute into the same failure.
 //
-// Every test drives an isolated CODECAST_DIR so the real ~/.codecast is never
+// Every test drives an isolated SWARM_DIR so the real ~/.swarm is never
 // read or written.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
@@ -36,14 +36,14 @@ let dir: string;
 let priorDir: string | undefined;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "codecast-markers-"));
-  priorDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-markers-"));
+  priorDir = process.env.SWARM_DIR;
+  process.env.SWARM_DIR = dir;
 });
 
 afterEach(() => {
-  if (priorDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = priorDir;
+  if (priorDir === undefined) delete process.env.SWARM_DIR;
+  else process.env.SWARM_DIR = priorDir;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -57,7 +57,7 @@ const marker = (over: Partial<HangMarker> = {}): HangMarker => ({
 });
 
 describe("hang marker file", () => {
-  test("every default path lands inside CODECAST_DIR", () => {
+  test("every default path lands inside SWARM_DIR", () => {
     expect(codecastDir()).toBe(dir);
     expect(hangMarkerPath()).toBe(path.join(dir, "daemon-hang.json"));
     expect(daemonExitStampPath()).toBe(path.join(dir, "daemon-exit.json"));
@@ -221,10 +221,8 @@ describe("exit 78: the daemon tells its supervisor not to restart it", () => {
     // The compiled `_watchdog` pass calls noRestartReason; the dev shell script
     // greps the file. Prove the shell pattern matches what the writer produces
     // rather than trusting a parser and a grep to agree by inspection.
-    writeDaemonExitStamp("Cannot create or write /x/.codecast: EACCES");
-    expect(noRestartReason()).toBe(
-      "Cannot create or write /x/.codecast: EACCES",
-    );
+    writeDaemonExitStamp("Cannot create or write /x/.swarm: EACCES");
+    expect(noRestartReason()).toBe("Cannot create or write /x/.swarm: EACCES");
     const grep = Bun.spawnSync([
       "grep",
       "-q",
@@ -239,7 +237,7 @@ describe("exit 78: the daemon tells its supervisor not to restart it", () => {
       daemonExitStampPath(),
     ]);
     expect(sed.stdout.toString().trim()).toBe(
-      "Cannot create or write /x/.codecast: EACCES",
+      "Cannot create or write /x/.swarm: EACCES",
     );
   });
 

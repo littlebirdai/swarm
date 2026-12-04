@@ -1,5 +1,5 @@
 /**
- * The laptop end of `cast computer --on laptop` (docs/architecture/computer-remote.md):
+ * The laptop end of `swarm computer --on laptop` (docs/architecture/computer-remote.md):
  * one cloud-host socket on the bridge's `/computer` face, served by an
  * ordinary local helper client. The helper socket never leaves this process:
  * each request is parsed, held to the person's grant and the method list,

@@ -15,7 +15,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { codecastPath } from "./codecastDir.js";
+import { codecastPath } from "./swarmDir.js";
 
 const GiB = 1024 ** 3;
 // Room for a run: a checkout with its installs is about 1.5 GB (Union's hosts held ~1.4 GB a worktree).
@@ -130,7 +130,7 @@ export function diskFullFailReason(
   return `${os.hostname()} ran out of disk (${fullWords(space)}): this is the machine's failure, not the problem's. The machine takes no line runs until its disk has room again${task ? `, and ${task} goes back to the line's queue` : ""}. ${error}`;
 }
 
-/** Put a problem whose run the machine failed back in the line's queue (`cast line requeue`): whether it went, and what the server said. */
+/** Put a problem whose run the machine failed back in the line's queue (`swarm line requeue`): whether it went, and what the server said. */
 export async function requeueAfterDiskFull(
   post: (route: string, body: Record<string, unknown>) => Promise<any>,
   task: string,

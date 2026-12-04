@@ -20,7 +20,7 @@ import { processSessionFile } from "./claude-transcript-pass.js";
 import { subagentParentSessionFromPath } from "./subagent-links.js";
 import type { SyncService, CreateConversationParams } from "./syncService.js";
 import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
-import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import { isolateCodecastDir } from "./test-helpers/swarmDir.js";
 import { strictStub } from "./test-helpers/strictStub.js";
 import { extractSidechain } from "./parser.js";
 import { getSyncRecord } from "./syncLedger.js";
@@ -389,7 +389,7 @@ describe("a session the server refuses is consumed, not retried", () => {
       createConversation: async () => {
         creates++;
         throw new Error(
-          "[Request ID: x] Server Error\nUncaught Error: Session moved to another account as jx74yqy; run `cast pull jx74yqy` to bring it back here",
+          "[Request ID: x] Server Error\nUncaught Error: Session moved to another account as jx74yqy; run `swarm pull jx74yqy` to bring it back here",
         );
       },
     });

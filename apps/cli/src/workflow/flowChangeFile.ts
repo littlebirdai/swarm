@@ -1,5 +1,5 @@
 // The change a flow's run works on, as its run directory holds it
-// (docs/architecture/flows.md FL4): written by `cast flow run` before the run
+// (docs/architecture/flows.md FL4): written by `swarm flow run` before the run
 // starts, read by the runner as the run's first variables. Kept apart from
 // flowChange.ts so the runner reads it without loading the freeze.
 import * as fs from "node:fs";
@@ -43,10 +43,10 @@ export type FrozenChange = {
   held: Array<{ path: string; why: string }>;
   /** A checkout's change: the session that wrote each file, which hears findings that name it. A file no session's edit names has no entry. */
   writers?: Record<string, { conversation: string; session: string }>;
-  /** The run works on another machine (`cast flow run --device`): the branch is on origin, and the run fetches it again
+  /** The run works on another machine (`swarm flow run --device`): the branch is on origin, and the run fetches it again
    *  after each fix rather than reading the subject's checkout, which is not on that machine. */
   pushed?: boolean;
-  /** The run a placed change belongs to (set on the run's machine), which `cast flow refreeze <run>` names. */
+  /** The run a placed change belongs to (set on the run's machine), which `swarm flow refreeze <run>` names. */
   run?: string;
 };
 
@@ -107,10 +107,10 @@ export function readFrozenChange(
 
 /** How the run takes the subject's fix back, as the briefs say it ($change_return): its edits, or the branch it names. */
 export function changeReturnWords(change: Partial<FrozenChange>): string {
-  // A placed run (cast flow run --device) cannot read the subject's checkout: the subject freezes its edits again itself,
+  // A placed run (swarm flow run --device) cannot read the subject's checkout: the subject freezes its edits again itself,
   // onto the run's branch without touching the shared tree, its index or HEAD, and pushes it for the run to fetch.
   if (change.pushed && change.source === "session")
-    return `This run works on another machine, so it cannot read your edits: when the fix is in place, run \`cast flow refreeze ${change.run ?? "<run id>"}\` in this checkout (it commits your edits to the run's branch ${change.branch} without switching or touching this tree, and pushes it), then end your turn; the run fetches the branch again`;
+    return `This run works on another machine, so it cannot read your edits: when the fix is in place, run \`swarm flow refreeze ${change.run ?? "<run id>"}\` in this checkout (it commits your edits to the run's branch ${change.branch} without switching or touching this tree, and pushes it), then end your turn; the run fetches the branch again`;
   if (change.pushed && change.source !== "pr")
     return `This run works on another machine: commit the fix to branch ${change.branch} in a checkout where that branch is checked out (its own worktree, never by switching a shared tree) and push it (git push origin ${change.branch}); when you end your turn the run fetches that branch again`;
   if (change.source === "pr")

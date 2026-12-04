@@ -1,4 +1,4 @@
-// The first message of a handed-off session (`cast handoff --to <agent>`,
+// The first message of a handed-off session (`swarm handoff --to <agent>`,
 // handoff.start). Pure and shared: the CLI prints it for --dry-run, the server
 // seeds the new session with it, and the web will show it in its picker, so
 // all three read the same text from one function.
@@ -97,34 +97,34 @@ function pushReadMore(
   lines.push("```bash");
   if (count <= 20) {
     lines.push(
-      `cast read ${id} 1:${Math.max(count, 1)}   # the whole transcript (N:M is a message window)`,
+      `swarm read ${id} 1:${Math.max(count, 1)}   # the whole transcript (N:M is a message window)`,
     );
   } else {
     lines.push(
-      `cast read ${id} 1:20   # the opening: goal and first decisions (N:M is a message window)`,
+      `swarm read ${id} 1:20   # the opening: goal and first decisions (N:M is a message window)`,
     );
     lines.push(
-      `cast read ${id} ${count - 19}:${count}   # the tail: latest work`,
+      `swarm read ${id} ${count - 19}:${count}   # the tail: latest work`,
     );
   }
   lines.push(
-    `cast read ${id} N:M --full   # full tool payloads; the only way to see a StructuredOutput return`,
+    `swarm read ${id} N:M --full   # full tool payloads; the only way to see a StructuredOutput return`,
   );
   lines.push(
-    `cast read ${id} --ask "<question>"   # an answer from ${recovery ? "this session's" : "the source"} transcript, with line citations`,
+    `swarm read ${id} --ask "<question>"   # an answer from ${recovery ? "this session's" : "the source"} transcript, with line citations`,
   );
   lines.push(
-    `cast search "<topic>"   # earlier sessions on the same work, this one included`,
+    `swarm search "<topic>"   # earlier sessions on the same work, this one included`,
   );
-  lines.push(`cast diff ${id}   # files changed, commits, tools used`);
-  lines.push(`cast state show ${id}   # the pinned state`);
+  lines.push(`swarm diff ${id}   # files changed, commits, tools used`);
+  lines.push(`swarm state show ${id}   # the pinned state`);
   if (source.task_short_id)
     lines.push(
-      `cast task context ${source.task_short_id}   # the bound task; this session is bound to it too`,
+      `swarm task context ${source.task_short_id}   # the bound task; this session is bound to it too`,
     );
   if (source.plan_short_id)
     lines.push(
-      `cast plan context ${source.plan_short_id}   # the bound plan; this session is bound to it too`,
+      `swarm plan context ${source.plan_short_id}   # the bound plan; this session is bound to it too`,
     );
   lines.push("```");
 }

@@ -1,7 +1,7 @@
 // A graph a session ran (flows doc "used in sessions", ct-69933): one row
 // per distinct graph per workspace, written by the run path the first time
 // a run reports it (flowLibrary.recordRunGraph): a Claude Code Workflow
-// script as the daemon traced it, or a .cast graph `cast workflow run` read
+// script as the daemon traced it, or a .cast graph `swarm workflow run` read
 // from a file. Who ran it, in which sessions and how often are the runs'
 // own facts, read through workflow_runs.by_workspace_graph; this row holds
 // the graph, the newest run's time as the shelf's sort key, and where it

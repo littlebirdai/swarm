@@ -17,7 +17,7 @@ import {
 } from "./builtinThemes";
 
 /** localStorage: `{ light: vars, dark: vars }` of the chosen theme, read by index.html. */
-export const COLOR_THEME_CACHE_KEY = "codecast-color-theme";
+export const COLOR_THEME_CACHE_KEY = "swarm-color-theme";
 /** The names of the variables last put on the root, so the next theme clears them. */
 const APPLIED_ATTR = "data-theme-vars";
 

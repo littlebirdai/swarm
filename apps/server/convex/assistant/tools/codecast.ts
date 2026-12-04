@@ -49,7 +49,7 @@ export const PERSON_APPROVED_TOOLS: ReadonlySet<string> = new Set([
  *  rules). A routine's prompt comes back later as the person's own words, and
  *  docs keep no old versions, so both always ask; appending to a doc and
  *  recall stay in the person's own workspace, so one rule covers the tool. */
-export const CODECAST_SCOPES: AllowScopes = {
+export const SWARM_SCOPES: AllowScopes = {
   schedule_routine: () => NEVER,
   write_doc: () => WHOLE_TOOL,
   replace_doc: () => NEVER,

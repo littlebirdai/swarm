@@ -1,4 +1,4 @@
-// Pure resolution logic for `cast blame` (blame.ts wraps these with db access;
+// Pure resolution logic for `swarm blame` (blame.ts wraps these with db access;
 // tests hit them directly with bun:test).
 //
 // Attribution model: the CLI runs `git blame --porcelain` locally and sends the

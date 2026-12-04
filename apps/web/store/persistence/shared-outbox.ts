@@ -43,7 +43,7 @@ export function watchSharedOutbox(
   if (typeof BroadcastChannel === "undefined" || typeof window === "undefined")
     return;
   active?.channel.close();
-  const channel = new BroadcastChannel(`codecast-outbox-v1:${principal}`);
+  const channel = new BroadcastChannel(`swarm-outbox-v1:${principal}`);
   const binding = { principal, channel, watcher };
   active = binding;
   channel.onmessage = ({ data }: MessageEvent<unknown>) => {
@@ -61,7 +61,7 @@ function postOutboxUpdate(principal: string, update: SharedOutboxUpdate) {
   if (typeof BroadcastChannel === "undefined" || typeof window === "undefined")
     return;
   try {
-    const channel = new BroadcastChannel(`codecast-outbox-v1:${principal}`);
+    const channel = new BroadcastChannel(`swarm-outbox-v1:${principal}`);
     try {
       channel.postMessage(update);
     } finally {

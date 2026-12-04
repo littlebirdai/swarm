@@ -78,7 +78,7 @@ describe("dormant background task refresh", () => {
     let warm: Promise<void> | undefined;
     const restoreEnv = patchEnv({
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     });
     try {
       fs.mkdirSync(project, { recursive: true });
@@ -117,7 +117,7 @@ describe("dormant background task refresh", () => {
     const file = path.join(project, `${id}.jsonl`);
     const restoreEnv = patchEnv({
       HOME: home,
-      CODECAST_DIR: path.join(home, ".codecast"),
+      SWARM_DIR: path.join(home, ".swarm"),
     });
     try {
       fs.mkdirSync(project, { recursive: true });

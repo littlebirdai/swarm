@@ -1,6 +1,6 @@
 // A chain is a run (the-line.md L7).
 //
-// `cast exec --chain` and `cast agent run` execute a chain (agent-definitions.md
+// `swarm exec --chain` and `swarm agent run` execute a chain (agent-definitions.md
 // D5) locally: each step's captured output feeds the next step's template.
 // Nothing about that execution changes here. What this module adds is the
 // record: the chain compiles to a linear workflow graph shaped exactly like
@@ -9,7 +9,7 @@
 // through `updateProgress`. A chain run then shows on /routines, on the task
 // page and in the scope feed like any other run.
 //
-// `cast exec -j N` records one run too: a `component` fanout, one box node per
+// `swarm exec -j N` records one run too: a `component` fanout, one box node per
 // input, a `tripleoctagon` fanin.
 //
 // Recording never blocks the work. When the backend cannot be reached the
@@ -153,7 +153,7 @@ export function compileChainWorkflow(
 }
 
 /**
- * L7: `cast exec -j N` as one run. A `component` fanout, one box node per
+ * L7: `swarm exec -j N` as one run. A `component` fanout, one box node per
  * input (`input-<n>`, prompt = the input, first line as the label), a
  * `tripleoctagon` fanin, then exit.
  */
@@ -210,7 +210,7 @@ export function renderDotSource(graph: WorkflowGraph): string {
 }
 
 /**
- * The `/cli/workflows/upsert` body: the same shape `cast workflow run` pushes
+ * The `/cli/workflows/upsert` body: the same shape `swarm workflow run` pushes
  * (index.ts, "Push workflow to Convex so the web UI can render it"), with the
  * L8 node attributes (`definition`, `reviewer`, `timeout`, `temperature`).
  */
@@ -258,14 +258,14 @@ export interface RecordedRun {
 
 /**
  * The reporter for a run that cannot be recorded (no sign in): every call is
- * a no-op and one note says why. `cast exec -j` needs no auth to run, so it
+ * a no-op and one note says why. `swarm exec -j` needs no auth to run, so it
  * keeps running and only the record is skipped.
  */
 export function unrecordedRun(
   reason: string,
   note?: (line: string) => void,
 ): RecordedRun {
-  note?.(`cast exec: run not recorded (${reason})`);
+  note?.(`swarm exec: run not recorded (${reason})`);
   return { runId: undefined, node: async () => {}, finish: async () => {} };
 }
 
@@ -283,7 +283,7 @@ export async function startRecordedRun(
   const noteOnce = (reason: string) => {
     if (noted) return;
     noted = true;
-    opts.note?.(`cast exec: run not recorded (${reason})`);
+    opts.note?.(`swarm exec: run not recorded (${reason})`);
   };
   const post = async (
     urlPath: string,

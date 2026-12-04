@@ -278,7 +278,7 @@ export function ObjectsPage({ prefix }: { prefix: string }) {
           No {(kind.plural ?? `${kind.title}s`).toLowerCase()} yet
           <CommandDisclosure
             label="For scripts"
-            text={`cast obj ${prefix} create "…"`}
+            text={`swarm obj ${prefix} create "…"`}
           />
         </div>
       ) : view === "board" && kind.statuses?.length ? (

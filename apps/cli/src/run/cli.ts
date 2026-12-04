@@ -50,7 +50,7 @@ import {
 } from "./client.js";
 import type { HostInfoWire, RunStateWire } from "./hostRunner.js";
 
-export const RUN_USAGE = `Usage: cast run [options] -- <command...>
+export const RUN_USAGE = `Usage: swarm run [options] -- <command...>
 
 Run one command on a cloud host against this checkout as it is now (uncommitted
 work included), stream its output here, copy back the outputs its [[run.jobs]]
@@ -58,13 +58,13 @@ entry declares, and exit with its exit code. The session stays where it is.
 stdin is not forwarded. Outputs come back from failed runs too (a test report
 is most useful then), never from cancelled or killed ones. A tracked output
 edited here during the run is kept, and the host's copy goes to
-~/.codecast/runs/<id>/outputs; a git-ignored output is written over, and one
+~/.swarm/runs/<id>/outputs; a git-ignored output is written over, and one
 the run no longer makes stays. Files git ignores (.env and the like) stay here.
 
 Options:
-  --host [id]          a registered host (cast remote hosts); default: the least loaded one that has room
+  --host [id]          a registered host (swarm remote hosts); default: the least loaded one that has room
   --max-wait <sec>     stop waiting after this long and exit 124; the run continues
-  --detach             print the run id once the host accepts it, and return (cast run wait brings its outputs back)
+  --detach             print the run id once the host accepts it, and return (swarm run wait brings its outputs back)
   --env KEY[=VALUE]    pass an environment variable (this machine's value when no =); kept with the run on the host for a day
   --max-upload-mb <n>  allow a bigger snapshot than [run] max_upload_mb (default 50)
   --queue-wait <sec>   how long the host may hold the run in its queue before exit 75 (default 600)
@@ -72,11 +72,11 @@ Options:
   -q, --quiet          no cast: progress lines (a hint line still prints)
 
 Commands (a command named like one of these goes after --):
-  cast run wait <id> [--max-wait <sec>]   follow a run again from its first line and exit with its code
-  cast run cancel <id>                    stop a run on its host
-  cast run show <id> [--json]             a run's state and where its time went
-  cast run ls [--json]                    this machine's recent runs
-  cast run hosts                          each host's free memory, load and running jobs
+  swarm run wait <id> [--max-wait <sec>]   follow a run again from its first line and exit with its code
+  swarm run cancel <id>                    stop a run on its host
+  swarm run show <id> [--json]             a run's state and where its time went
+  swarm run ls [--json]                    this machine's recent runs
+  swarm run hosts                          each host's free memory, load and running jobs
 
 Exit codes: the command's own, except 70 (the tool failed: a bad flag, host,
 transport, setup, out of memory, timeout), 75 (host busy, or outputs changed here during
@@ -112,7 +112,7 @@ const registeredHostId = (word: string) =>
   readHosts().some((h) => h.id === word);
 
 /**
- * cast run's own flags, up to `--` or the command's first word. `rest` and
+ * swarm run's own flags, up to `--` or the command's first word. `rest` and
  * `consumed` index the words as given, so the caller can put `--` exactly
  * there; `--flag=value` is read in place and the command's own `--x=y` is
  * never touched.
@@ -169,7 +169,7 @@ export function parseRunArgs(
         if (!isHostId(next))
           throw new InfraError(
             `no cloud host ${next} is registered`,
-            "cast remote hosts lists them",
+            "swarm remote hosts lists them",
             EXIT_INFRA,
           );
         flags.host = next;
@@ -209,14 +209,14 @@ export function parseRunArgs(
     else
       throw new InfraError(
         `unknown option ${a} (put the command after --)`,
-        "cast run --help lists the options",
+        "swarm run --help lists the options",
         EXIT_INFRA,
       );
   }
   return { flags, rest: args.slice(i), consumed: i };
 }
 
-/** A transport for a record or a host. CAST_RUN_LOCAL_HOST=<dir> stands a local directory in for the host (tests, e2e). */
+/** A transport for a record or a host. SWARM_RUN_LOCAL_HOST=<dir> stands a local directory in for the host (tests, e2e). */
 function transportFor(host: RunRecord["host"]): Transport {
   if (host.local) return localTransport(host.local, "local");
   // A record keeps the address it was submitted to; the registry knows where the host is now.
@@ -274,7 +274,7 @@ async function chooseHost(
   opts: { wake?: boolean } = {},
 ): Promise<Chosen> {
   const wake = opts.wake !== false;
-  const local = process.env.CAST_RUN_LOCAL_HOST;
+  const local = process.env.SWARM_RUN_LOCAL_HOST;
   if (local) {
     const host = {
       id: "local",
@@ -316,11 +316,11 @@ async function chooseHost(
     } catch (e) {
       throw new InfraError(
         (e as Error).message,
-        "cast remote hosts lists the registered hosts; the command did not start",
+        "swarm remote hosts lists the registered hosts; the command did not start",
       );
     }
   }
-  // Picking on its own, cast sends runs to Linux hosts (the default a cloud session gets); a Mac host is used when named.
+  // Picking on its own, swarm sends runs to Linux hosts (the default a cloud session gets); a Mac host is used when named.
   // A host reserved for one job (devices.reserved_for) takes runs only when named with --host.
   const cands = await dialable(
     (await openCloudHosts()).filter((h) => h.address && !isMacHost(h)),
@@ -404,7 +404,7 @@ async function chooseHost(
   } catch (e) {
     throw new InfraError(
       `no host can take the run: ${(e as Error).message}`,
-      "cast remote hosts shows each host; the command did not start",
+      "swarm remote hosts shows each host; the command did not start",
     );
   }
 }
@@ -432,7 +432,7 @@ async function mainAction(args: string[]): Promise<number> {
   }
   if (flags.json)
     throw new InfraError(
-      "--json is for cast run show and cast run ls; a run's output is the command's own",
+      "--json is for swarm run show and swarm run ls; a run's output is the command's own",
       undefined,
       EXIT_INFRA,
     );
@@ -464,7 +464,7 @@ async function mainAction(args: string[]): Promise<number> {
       ),
       ...(plan.notSent.length
         ? [
-            `not sent  ${plan.notSent.join(", ")} (git ignores them; [setup] copy does not apply to cast run)`,
+            `not sent  ${plan.notSent.join(", ")} (git ignores them; [setup] copy does not apply to swarm run)`,
           ]
         : []),
       `deps      ${plan.install.length ? `keyed by ${plan.spec.depsKey?.join(", ") || "the lockfiles"}, installed with ${plan.install.join(" && ")}` : "no install step"}`,
@@ -508,7 +508,7 @@ async function mainAction(args: string[]): Promise<number> {
     if (!runId && preparedId) dropRecord(preparedId);
     if (acceptedId)
       process.stderr.write(
-        `\n${formatHint(`run ${acceptedId} continues on the host; cast run wait ${acceptedId} follows it`)}\n`,
+        `\n${formatHint(`run ${acceptedId} continues on the host; swarm run wait ${acceptedId} follows it`)}\n`,
       );
     else if (runId) {
       await cancelUnconfirmed();
@@ -621,7 +621,7 @@ async function mainAction(args: string[]): Promise<number> {
     : undefined;
   if (left !== undefined && left <= 0) {
     process.stderr.write(
-      `${formatHint(`run ${rec.id} continues on the host; cast run wait ${rec.id} follows it again`)}\n`,
+      `${formatHint(`run ${rec.id} continues on the host; swarm run wait ${rec.id} follows it again`)}\n`,
     );
     return EXIT_WAIT_ELAPSED;
   }
@@ -639,7 +639,7 @@ function recordOrFail(id: string | undefined, extra: string[] = []): RunRecord {
   if (!rec)
     throw new InfraError(
       `no run ${id ?? "(no id)"} on this machine`,
-      "cast run ls lists this machine's runs",
+      "swarm run ls lists this machine's runs",
       EXIT_INFRA,
     );
   return rec;
@@ -853,13 +853,13 @@ async function subAction(verb: string, args: string[]): Promise<number> {
       interruptCancels: false,
     });
   }
-  throw new InfraError(`no cast run verb ${verb}`, undefined, EXIT_INFRA);
+  throw new InfraError(`no swarm run verb ${verb}`, undefined, EXIT_INFRA);
 }
 
 const VERBS = new Set(["wait", "cancel", "show", "ls", "hosts"]);
 
 /**
- * Put `--` between cast run's own flags and the command before commander
+ * Put `--` between swarm run's own flags and the command before commander
  * parses argv, so a flag of the command (`node --version`) never reaches the
  * program's own options. parseAsync reads process.argv after this runs.
  */
@@ -877,14 +877,14 @@ export function shieldCommandArgv(argv: string[]): void {
     argv.splice(at + 1, argv.length - at - 1, "--", ...args);
     return;
   }
-  // Already shielded only when `--` is what ended cast run's own flags; a `--` inside the command (git log -- path) is the command's.
+  // Already shielded only when `--` is what ended swarm run's own flags; a `--` inside the command (git log -- path) is the command's.
   if (parsed.rest.length && args[parsed.consumed - 1] !== "--")
     argv.splice(at + 1 + parsed.consumed, 0, "--");
 }
 
 let exitingNow: () => boolean = () => false;
 
-/** The words after `cast run` as typed, when the shield had to wrap them whole. */
+/** The words after `swarm run` as typed, when the shield had to wrap them whole. */
 let shieldedArgs: string[] | undefined;
 
 export function registerRunCommand(program: Command): void {

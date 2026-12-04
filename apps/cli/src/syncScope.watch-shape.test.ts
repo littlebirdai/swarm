@@ -12,7 +12,7 @@ import { isTranscriptFileInSyncScope } from "./reconciliation.js";
 // The startup/wake sweeps and reconciliation walk ~/.claude/projects with a bare
 // ".jsonl" rule, while the live watcher applies watchFilter. The gap synced a
 // dynamic-workflow run's journal.jsonl as a subagent conversation and left a
-// ledger row `cast status` reported as a stuck sync forever (2026-09-03).
+// ledger row `swarm status` reported as a stuck sync forever (2026-09-03).
 // Every gate now shares the watcher's shape rule.
 
 const uuid = "281e2ac7-683f-4812-94b7-21a25c8a730c";

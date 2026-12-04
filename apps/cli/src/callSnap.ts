@@ -1,4 +1,4 @@
-// `cast call snap`: a frame of a recorded call, at a transcript line or a time.
+// `swarm call snap`: a frame of a recorded call, at a transcript line or a time.
 //
 // An agent reading a call has the words but not what the room was looking
 // at: "this bit here", said over a shared screen, means nothing in a
@@ -6,10 +6,10 @@
 // servers, and this command turns a reference an agent already reads into a
 // picture it can open:
 //
-//   cast call snap cl-42:15        the moment line 15 was said
-//   cast call snap cl-42@12:34     12m34s into the call
-//   cast call snap cl-42:15-25     frames across those lines
-//   cast call snap cl-42           the call as it is right now, while recording
+//   swarm call snap cl-42:15        the moment line 15 was said
+//   swarm call snap cl-42@12:34     12m34s into the call
+//   swarm call snap cl-42:15-25     frames across those lines
+//   swarm call snap cl-42           the call as it is right now, while recording
 //
 // The work happens on this machine. The server answers with the call's files,
 // each with the wall clock of its own time 0 and a URL into the private
@@ -233,7 +233,7 @@ export type SnapTarget = {
   /** The view a pasted call page link was on (`view=screen:<identity>`):
    *  the screen the person was watching when they copied it. */
   view?: CallView;
-  /** `cl-42:12:34` reads as lines 12 to 34 (the way `cast call cl-42 12:34`
+  /** `cl-42:12:34` reads as lines 12 to 34 (the way `swarm call cl-42 12:34`
    *  prints them), but it is also how a person mistypes the time 12:34. Set
    *  when the pair is a valid time, so the answer can say which was meant. */
   alsoTime?: number;
@@ -289,8 +289,8 @@ function linkTime(url: string): string | null {
 
 /**
  * The moment a second argument names, joined onto the call the way prose
- * writes it, so `cast call snap cl-42 15` is `cl-42:15`. Lines take the rule
- * `cast call cl-42 15:25` prints by (`15`, `15-25`, `15:25` are lines); a
+ * writes it, so `swarm call snap cl-42 15` is `cl-42:15`. Lines take the rule
+ * `swarm call cl-42 15:25` prints by (`15`, `15-25`, `15:25` are lines); a
  * time is anything else parseSnapTime reads (`@12:34`, `754s`, `1:02:03`,
  * `12m34s`), and `now` is now.
  */
@@ -526,7 +526,7 @@ export function coveredParts(
  *  a second between two files is neither. */
 const atLeastASecond = ([a, b]: readonly [number, number]) => b - a >= 1000;
 
-/** What a call has on video, in call time, for `cast call <id>` (which
+/** What a call has on video, in call time, for `swarm call <id>` (which
  *  prints it with describeSpans). Empty when it has none. */
 export function callVideoSpans(
   recs: Pick<SnapRecordings, "recordings" | "call_started_at" | "server_now">,
@@ -569,7 +569,7 @@ export function nearestFilmedLine<
 
 /** The first and last transcript line filmed inside each span, by the same
  *  rule (lineFilmed), or null for a span no line falls in (a silent
- *  stretch). What lets `cast call <id>` say "video: lines 6-41" rather than
+ *  stretch). What lets `swarm call <id>` say "video: lines 6-41" rather than
  *  leave the reader to hold call times against the transcript. */
 export function spanLines(
   spans: readonly CallCoveredSpan[],
@@ -627,7 +627,7 @@ export function linesSpan(lines: readonly SnapSegment[]): {
   };
 }
 
-/** Each span's range snap (`cast call snap cl-42:6-21`) over the lines it
+/** Each span's range snap (`swarm call snap cl-42:6-21`) over the lines it
  *  filmed (spanLines), or null for a span no line falls in. Built with
  *  snapHint, so it is never a command that would be refused. A snap prefers
  *  a shared screen, so a room span with a share over the same stretch says
@@ -658,7 +658,7 @@ export function spanSnaps(
   });
 }
 
-/** The range snap `cast call <id>` offers: a shared screen's stretch before
+/** The range snap `swarm call <id>` offers: a shared screen's stretch before
  *  the room's, then the one holding the most lines. Null when no stretch
  *  filmed more than one line (one line is offered on its own). */
 export function bestSpanSnap(
@@ -681,7 +681,7 @@ export function bestSpanSnap(
 }
 
 /**
- * The snap command for what a `cast call` view shows, or null when no
+ * The snap command for what a `swarm call` view shows, or null when no
  * finished recording covers it: a moment (`atMs`), or lines (`seqs`, whose
  * own words span [fromMs, toMs]). Every view that offers a snap asks here,
  * so none offers one that would be refused.
@@ -696,7 +696,7 @@ export function snapHint(
   const done = spans.filter((s) => !s.pending);
   if ("atMs" in want) {
     return done.some((s) => s.fromMs <= want.atMs && want.atMs < s.toMs)
-      ? `cast call snap ${snapMomentRef(handle, want.atMs)}`
+      ? `swarm call snap ${snapMomentRef(handle, want.atMs)}`
       : null;
   }
   if (
@@ -706,7 +706,7 @@ export function snapHint(
     )
   )
     return null;
-  return `cast call snap ${callRefId(handle, { from_seq: want.from, to_seq: want.to })}`;
+  return `swarm call snap ${callRefId(handle, { from_seq: want.from, to_seq: want.to })}`;
 }
 
 const NO_PICTURE_WORDS = {
@@ -725,7 +725,7 @@ const NO_PICTURE_WORDS = {
 } as const;
 
 /**
- * What a `cast call` view says when snapHint offered nothing for the stretch
+ * What a `swarm call` view says when snapHint offered nothing for the stretch
  * it shows ([fromMs, toMs]; a moment is fromMs === toMs): that it was filmed
  * and is still saving, that it was not filmed and which recorded moment is
  * nearest, or that the call has no video at all. Null when there is nothing
@@ -754,7 +754,7 @@ export function noPictureNote(
   if (spans.some((s) => s.pending && s.fromMs < toMs && want.fromMs < s.toMs)) {
     return {
       note: `${words.saving}. Once Record is stopped and the file lands: `,
-      command: `cast call snap ${want.ref}`,
+      command: `swarm call snap ${want.ref}`,
       nearest: null,
     };
   }
@@ -772,7 +772,7 @@ export function noPictureNote(
     const nearest = snapMomentRef(handle, near);
     return {
       note: `Not recorded ${words.when}. Nearest recorded: `,
-      command: `cast call snap ${nearest}`,
+      command: `swarm call snap ${nearest}`,
       nearest,
     };
   }
@@ -1580,7 +1580,7 @@ export class SnapError extends Error {
 }
 
 /** The spans describeSpans prints, as data: a refusal's `recorded`, and the
- *  `video` of `cast call <id> --json`. */
+ *  `video` of `swarm call <id> --json`. */
 export function spanDetails(
   spans: readonly CallCoveredSpan[],
 ): SnapSpanDetail[] {
@@ -1963,7 +1963,7 @@ function nothingRecorded(
   all: SnapRecording[],
   lineHint: string,
 ): SnapError {
-  const words = `cast call ${handle}${lineHint}`;
+  const words = `swarm call ${handle}${lineHint}`;
   const details = { try: [words] };
   if (all.length > 0 && all.every((r) => r.status === "failed")) {
     const why = all.find((r) => r.error)?.error;
@@ -2013,8 +2013,8 @@ function nearestHint(
     ? callRefId(handle, { from_seq: line.seq, to_seq: line.seq })
     : null;
   return {
-    cmd: `cast call snap ${ref}${flag}`,
-    lineCmd: lineRef ? `cast call snap ${lineRef}${flag}` : null,
+    cmd: `swarm call snap ${ref}${flag}`,
+    lineCmd: lineRef ? `swarm call snap ${lineRef}${flag}` : null,
     details: { nearest: ref, ...(lineRef ? { nearest_line: lineRef } : {}) },
   };
 }
@@ -2039,7 +2039,7 @@ function refusalTail(
   ).filter((c): c is string => !!c);
   const tries = room ? [...hints, room] : hints;
   if (line === null) return { words: `${moment}${filmed}${drop}`, try: tries };
-  const own = `cast call ${handle} ${line}`;
+  const own = `swarm call ${handle} ${line}`;
   const warn = near.cmd
     ? ` That moment is not line ${line}: other words are being said there.`
     : "";
@@ -2071,7 +2071,7 @@ function noScreen(
       !s.pending &&
       (atMs === null || (s.fromMs <= atMs && atMs < s.toMs)),
   )
-    ? `cast call snap ${ref}`
+    ? `swarm call snap ${ref}`
     : null;
   const near = screens.length
     ? nearestHint(handle, screens, atMs, " --screen", segments)
@@ -2181,10 +2181,10 @@ function frameAt(
       `${handle} is still recording, and LiveKit uploads a recording's video only when Record is stopped or the huddle ends. ` +
         `${formatCallTime(atMs)} can be snapped once that happens. ` +
         (watch
-          ? `Until then only the live picture is there: cast call snap ${handle}`
+          ? `Until then only the live picture is there: swarm call snap ${handle}`
           : "Until then only someone in the call sees it, live."),
       {
-        ...(watch ? { try: [`cast call snap ${handle}`] } : {}),
+        ...(watch ? { try: [`swarm call snap ${handle}`] } : {}),
         recorded: spanDetails(spans),
       },
     );
@@ -2561,9 +2561,9 @@ export async function planSnap(input: PlanInput): Promise<SnapPlan> {
       }
       const at = nearestRecordedMs(spans, first.fromMs) ?? first.fromMs;
       const line = firstFilmedLine(spans, segments);
-      const atCmd = `cast call snap ${callRefId(handle, null, at)}`;
+      const atCmd = `swarm call snap ${callRefId(handle, null, at)}`;
       const lineCmd = line
-        ? `cast call snap ${callRefId(handle, { from_seq: line.seq, to_seq: line.seq })}`
+        ? `swarm call snap ${callRefId(handle, { from_seq: line.seq, to_seq: line.seq })}`
         : null;
       throw new SnapError(
         "not_live",
@@ -2613,7 +2613,7 @@ export async function planSnap(input: PlanInput): Promise<SnapPlan> {
         recs.call_started_at,
         recs.server_now,
       );
-      const roomNow = `cast call snap ${handle}`;
+      const roomNow = `swarm call snap ${handle}`;
       if (input.strictScreen && screenRecording) {
         throw new SnapError(
           "not_live",
@@ -2678,13 +2678,13 @@ export async function planSnap(input: PlanInput): Promise<SnapPlan> {
     throw new SnapError(
       "no_line",
       last > 0
-        ? `${handle} has no line ${moment.from === moment.to ? moment.from : `${moment.from}-${moment.to}`}; its lines run 1-${last}. See them with: cast call ${handle} --transcript`
-        : `${handle} has no transcript lines to point at. Name a time instead: cast call snap ${handle}@1:30`,
+        ? `${handle} has no line ${moment.from === moment.to ? moment.from : `${moment.from}-${moment.to}`}; its lines run 1-${last}. See them with: swarm call ${handle} --transcript`
+        : `${handle} has no transcript lines to point at. Name a time instead: swarm call snap ${handle}@1:30`,
       {
         try: [
           last > 0
-            ? `cast call ${handle} --transcript`
-            : `cast call snap ${handle}@1:30`,
+            ? `swarm call ${handle} --transcript`
+            : `swarm call snap ${handle}@1:30`,
         ],
       },
     );
@@ -3204,13 +3204,13 @@ async function cutFrame(
 
 /** The answer for a call the server did not return: none by that name, or
  *  none this account may read (the two are one answer, so a call's
- *  existence is not told to someone who cannot read it). `cast call` says
+ *  existence is not told to someone who cannot read it). `swarm call` says
  *  the same. */
 export function unreadableCall(call: string): SnapError {
   return new SnapError(
     "not_found",
-    `No call ${call} that you can read. \`cast calls\` lists the calls you can.`,
-    { try: ["cast calls"] },
+    `No call ${call} that you can read. \`swarm calls\` lists the calls you can.`,
+    { try: ["swarm calls"] },
   );
 }
 
@@ -3236,7 +3236,7 @@ async function asked<T>(what: Promise<T>): Promise<T> {
   }
 }
 
-/** Everything `cast call snap <target> [moment]` does short of printing. */
+/** Everything `swarm call snap <target> [moment]` does short of printing. */
 export async function snapCall(
   targetRaw: string | undefined,
   options: SnapOptions,
@@ -3256,8 +3256,8 @@ export async function snapCall(
     if (/\/share\/call\//i.test(shown)) {
       throw new SnapError(
         "bad_target",
-        `"${shown}" is a public share link, which does not name the call to snap. Use the call's own page link or its short id (cl-42); \`cast calls\` lists them.`,
-        { try: ["cast calls"] },
+        `"${shown}" is a public share link, which does not name the call to snap. Use the call's own page link or its short id (cl-42); \`swarm calls\` lists them.`,
+        { try: ["swarm calls"] },
       );
     }
     // A pasted link whose `t` is no time: name it, rather than the forms.
@@ -3283,7 +3283,7 @@ export async function snapCall(
         (timeRef
           ? ` For a time, write ${timeRef}: a colon names transcript lines, @ names a time.`
           : ""),
-      timeRef ? { try: [`cast call snap ${timeRef}`] } : {},
+      timeRef ? { try: [`swarm call snap ${timeRef}`] } : {},
     );
   }
   // `cl-42:12:34` (or `cl-42 12:34`) is lines 12 to 34 to the transcript
@@ -3298,7 +3298,7 @@ export async function snapCall(
     throw new SnapError(
       "ambiguous_moment",
       `"${shown}" could be lines ${target.moment.from}-${target.moment.to} or the time ${formatCallTime(target.alsoTime)}: write ${lines} for the lines, or ${time} for the time.`,
-      { try: [`cast call snap ${lines}`, `cast call snap ${time}`] },
+      { try: [`swarm call snap ${lines}`, `swarm call snap ${time}`] },
     );
   }
   if (options.screen && options.composite)
@@ -3327,11 +3327,11 @@ export async function snapCall(
     const short = /^\d+$/.test(target.call)
       ? `cl-${Number(target.call)}`
       : null;
-    if (short && err.details.try?.includes(`cast call ${short}`)) {
+    if (short && err.details.try?.includes(`swarm call ${short}`)) {
       throw new SnapError(err.code, err.message, {
         try: [
-          `cast call snap ${refOn(short)}`,
-          ...err.details.try.filter((t) => t !== `cast call ${short}`),
+          `swarm call snap ${refOn(short)}`,
+          ...err.details.try.filter((t) => t !== `swarm call ${short}`),
         ],
       });
     }
@@ -3386,7 +3386,7 @@ export async function snapCall(
       source,
       handle,
       ref: askedRef,
-      again: `cast call snap ${askedRef}${options.screen ? " --screen" : options.composite ? " --composite" : ""}`,
+      again: `swarm call snap ${askedRef}${options.screen ? " --screen" : options.composite ? " --composite" : ""}`,
       progress: deps.progress,
     });
     const notes = [...plan.notes];
@@ -3871,8 +3871,8 @@ export function formatSnapResult(res: SnapResult): string {
     out.push(
       fmt.muted(
         wide.kind === "screen"
-          ? `Text small? cast call snap ${res.target} --crop top-left, or ${tiles}.`
-          : `Text on a shared screen small? cast call snap ${res.target} ${tiles}, or --crop around the share.`,
+          ? `Text small? swarm call snap ${res.target} --crop top-left, or ${tiles}.`
+          : `Text on a shared screen small? swarm call snap ${res.target} ${tiles}, or --crop around the share.`,
       ),
     );
   }
@@ -3884,7 +3884,7 @@ export function formatSnapResult(res: SnapResult): string {
  *  within a few seconds), so words and picture are never read as one moment
  *  when they are not. The gap is measured from the end of the words, the
  *  last moment they and the moment shared. One phrasing for a frame's line
- *  and for `cast call cl-42@m:ss` in a silence. */
+ *  and for `swarm call cl-42@m:ss` in a silence. */
 export function saidBefore(
   seg: { t0: number; t1: number },
   atMs: number,
@@ -3972,7 +3972,7 @@ function citationWords(frames: readonly SnapFrameResult[]): string {
   );
 }
 
-/** `cast call snap`: run, print, and exit non-zero with a plain reason on
+/** `swarm call snap`: run, print, and exit non-zero with a plain reason on
  *  any refusal (as JSON with --json, so a script always reads JSON). */
 export async function runCallSnap(
   target: string | undefined,

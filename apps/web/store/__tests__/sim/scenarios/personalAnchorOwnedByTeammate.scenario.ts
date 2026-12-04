@@ -1,7 +1,7 @@
 // personalAnchorOwnedByTeammate (docs/architecture/multiplayer-sim-harness.md,
 // section 6): ada's personal standing session (private, persistent) is handed
 // to her teammate bo as a second owner (session_owners), through the mutation
-// `cast own` and the owners picker call. bo triages it from his own inbox: a
+// `swarm own` and the owners picker call. bo triages it from his own inbox: a
 // pin, then a kill. The server accepts both (dispatch lets every owner
 // triage), and bo's ack must retire bo's locks: once the clock passes the
 // settle window, INV-pending-locks fails any lock bo still holds.

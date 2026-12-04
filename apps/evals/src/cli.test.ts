@@ -18,7 +18,7 @@ import { freezeIdOf, runDirs, world, type World } from "./testWorld";
 setDefaultTimeout(120_000);
 
 const withHash = (w: World, patch: Record<string, unknown> = {}) => {
-  process.env.CODECAST_EVALS_HOME = w.home;
+  process.env.SWARM_EVALS_HOME = w.home;
   try {
     writeState({
       echo: {
@@ -27,7 +27,7 @@ const withHash = (w: World, patch: Record<string, unknown> = {}) => {
       },
     });
   } finally {
-    delete process.env.CODECAST_EVALS_HOME;
+    delete process.env.SWARM_EVALS_HOME;
   }
 };
 
@@ -265,7 +265,7 @@ describe("./evals", () => {
   });
 
   test("check skips a call surface whose model prod posts with thinking off, since the replay cannot send that request", () => {
-    process.env.CODECAST_EVALS_TEST_ECHO_MODEL = CALL_MODEL;
+    process.env.SWARM_EVALS_TEST_ECHO_MODEL = CALL_MODEL;
     try {
       const w = world();
       w.run("freeze", "create", "echo@fixture:a");
@@ -277,7 +277,7 @@ describe("./evals", () => {
       // A dry check proves wiring on canned output, so it still runs.
       expect(w.run("check", "echo", "--dry").out).not.toContain("skipped echo");
     } finally {
-      delete process.env.CODECAST_EVALS_TEST_ECHO_MODEL;
+      delete process.env.SWARM_EVALS_TEST_ECHO_MODEL;
     }
   });
 

@@ -291,7 +291,7 @@ test("a press that took something back arms the peek after the delay", async () 
 // onAppEditCommand. It must decline wherever the dispatcher declines the key.
 test("the desktop Edit menu's undo passes the dispatcher's focus guards", async () => {
   let edit: ((dir: "undo" | "redo") => void) | undefined;
-  (window as any).__CODECAST_ELECTRON__ = {
+  (window as any).__SWARM_ELECTRON__ = {
     onAppEditCommand: (cb: typeof edit) => {
       edit = cb;
       return () => {};
@@ -352,7 +352,7 @@ test("the desktop Edit menu's undo passes the dispatcher's focus guards", async 
     act(() => edit!("undo"));
     expect(undone).toBe(2);
   } finally {
-    delete (window as any).__CODECAST_ELECTRON__;
+    delete (window as any).__SWARM_ELECTRON__;
   }
 });
 

@@ -903,7 +903,7 @@ function ContextParkActions({ conversationId }: { conversationId?: string }) {
 // let them drop the key right here — sealed to the session's owner device and applied
 // by its daemon. The key leaves the browser only as ciphertext (encryptProviderKey).
 // Collapsed behind an "Add a key" toggle so the amber card stays uncluttered; falls
-// back to the `cast keys set` command when the device's daemon predates managed keys.
+// back to the `swarm keys set` command when the device's daemon predates managed keys.
 function ProviderKeyInlineEntry({
   errorMessage,
   conversationId,
@@ -977,7 +977,7 @@ function ProviderKeyInlineEntry({
             This machine&apos;s daemon predates managed keys — set it from a
             terminal:
           </span>
-          <CopyCommand command={`cast keys set ${provider}`} />
+          <CopyCommand command={`swarm keys set ${provider}`} />
         </div>
       ) : (
         <>

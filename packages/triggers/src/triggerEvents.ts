@@ -1,4 +1,4 @@
-// The vocabulary of `cast trigger add --on <event>`: one name per thing worth
+// The vocabulary of `swarm trigger add --on <event>`: one name per thing worth
 // waking for, and the filter each name arms.
 //
 // This lives here because three copies of it had already drifted. The CLI knew

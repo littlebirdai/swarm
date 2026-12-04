@@ -10,7 +10,7 @@ import {
   type ManifestSigningPolicy,
 } from "@platform/cli-kit/update";
 
-export const RELEASE_BASE_URL = "https://dl.codecast.sh";
+export const RELEASE_BASE_URL = "https://dl.swarm.littlebird.ai";
 
 /** The Apple team every darwin release is signed by (CI and the laptop path). */
 export const DARWIN_SIGNING_TEAM = "WRG9THCK9Q";

@@ -851,7 +851,7 @@ export const handsStartedBy = query({
     const out: HandStarted[] = [];
     for (const c of hands) {
       // The wrapped ctx.db.get widens to a union of every table, so the id
-      // cast alone does not narrow the RESULT — assert the doc type too, or
+      // swarm alone does not narrow the RESULT — assert the doc type too, or
       // reading task.short_id fails the deploy typecheck.
       const task = c.active_task_id
         ? ((await ctx.db.get(
@@ -2161,7 +2161,7 @@ export const scopeSummary = query({
 //
 // Never stored: computed from the same membership as the tree plus the scope's
 // tasks and plans (resolveScope / computeScopeSummary), the role's hands, the
-// decisions on its ladder, and today's spend against the caps: what `cast
+// decisions on its ladder, and today's spend against the caps: what `swarm
 // brief` prints.
 
 /** Since when a session has waited on a person, else null. The pin is when the
@@ -2643,7 +2643,7 @@ export const brief = query({
         standing_short_id: standing?.short_id ?? null,
         standing_conversation_id: standing?._id ?? null,
         checked_at: role.checked_at ?? null,
-        // The rooms it follows (agent-channels.md C1): `cast brief` reads
+        // The rooms it follows (agent-channels.md C1): `swarm brief` reads
         // their lines since `facts.changed_since` into the brief.
         follow_channel_ids: (role.follow_channel_ids ?? []).map(String),
         // `wake` is how the check runs as the role may tune it (S38): cadence, gate, focus, and why it last changed.
@@ -2663,7 +2663,7 @@ export const brief = query({
       facts,
       narrative: briefDoc?.content ?? "",
       brief_doc_id: role.brief_doc_id ?? null,
-      // What `cast brief edit` computed from this read sends back as its base.
+      // What `swarm brief edit` computed from this read sends back as its base.
       brief_revision: briefDoc
         ? docRevision(
             briefDoc.content,
@@ -2676,7 +2676,7 @@ export const brief = query({
   },
 });
 
-// org.analysisInputs (docs/architecture/org-init.md O1): the evidence `cast
+// org.analysisInputs (docs/architecture/org-init.md O1): the evidence `swarm
 // org init` reads. Lives in orgInit.ts with the apply path; re-exported here
 // so the CLI route and the web read it as org.*.
 // It is an action over three bounded query slices (orgInit.analysisPart);

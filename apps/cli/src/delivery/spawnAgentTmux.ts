@@ -61,7 +61,7 @@ const defaultTmux: TmuxRunner = async (args, opts) => {
 };
 
 export interface SpawnAgentTmuxDeps {
-  /** ~/.codecast/config.json (for agent flags etc.). */
+  /** ~/.swarm/config.json (for agent flags etc.). */
   config: Config | null;
   /** Structured logger from the daemon; level optional. */
   log: (msg: string, level?: "debug" | "info" | "warn" | "error") => void;

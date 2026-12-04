@@ -1,11 +1,11 @@
 /**
- * The host side of `cast run`: one self-contained function the laptop ships
+ * The host side of `swarm run`: one self-contained function the laptop ships
  * to the host as `(${hostRunnerMain})(process.argv.slice(2))` and runs with
  * the host's bun (run/client.ts). It must not reference anything outside its
  * own body, because only its source travels: node modules come from
  * `process.getBuiltinModule`, never an import, and no helper lives outside.
  *
- * State lives under ~/.codecast/run on the host (CAST_RUN_ROOT overrides it):
+ * State lives under ~/.swarm/run on the host (SWARM_RUN_ROOT overrides it):
  *   runs/<id>/     spec.json, state.json, log (framed stdout, stderr and
  *                  cast's own notes, in the order they happened), outputs.tgz
  *   slots/<repo>/  pooled git worktrees a run checks its snapshot out into
@@ -121,8 +121,8 @@ export async function hostRunnerMain(
   const PLATFORM = os.platform();
   const ARCH = os.arch();
   // The host's state directory, resolved here because this body cannot import codecastDir().
-  const STATE_DIR = path.join(os.homedir(), ".codecast");
-  const ROOT = process.env.CAST_RUN_ROOT || path.join(STATE_DIR, "run");
+  const STATE_DIR = path.join(os.homedir(), ".swarm");
+  const ROOT = process.env.SWARM_RUN_ROOT || path.join(STATE_DIR, "run");
   const RUNS = path.join(ROOT, "runs");
   const ID_RE = /^r[a-z0-9]{6,24}$/;
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -251,7 +251,7 @@ export async function hostRunnerMain(
     }
     return sh("sysctl", ["-n", "kern.boottime"]).out || "unknown";
   };
-  /** The run's log is frames of [stream: 1 stdout, 2 stderr, 3 cast note][u32 length][bytes], so a replay keeps the order. */
+  /** The run's log is frames of [stream: 1 stdout, 2 stderr, 3 swarm note][u32 length][bytes], so a replay keeps the order. */
   const logFds = new Map<string, number>();
   const frame = (id: string, stream: 1 | 2 | 3, data: Buffer | string) => {
     const body = typeof data === "string" ? Buffer.from(data) : data;
@@ -744,7 +744,7 @@ export async function hostRunnerMain(
         const freeSlots = metas.filter(
           ({ i }) => !active.some((a) => a.rk === rk && a.slot === i),
         );
-        // Slots that keep helpers alive (cast check's watchers) serve those jobs, and other jobs go elsewhere first.
+        // Slots that keep helpers alive (swarm check's watchers) serve those jobs, and other jobs go elsewhere first.
         const wantDaemons = !!spec.keepDaemons;
         const pick =
           freeSlots.find(({ m }) => m.depsKey && !!m.daemons === wantDaemons) ??
@@ -916,9 +916,9 @@ export async function hostRunnerMain(
       ...process.env,
       ...ports,
       ...spec.env,
-      CAST_RUN_ID: id,
-      CAST_RUN_LANE: String(lane),
-      CAST_RUN_CPUS: String(os.cpus().length),
+      SWARM_RUN_ID: id,
+      SWARM_RUN_LANE: String(lane),
+      SWARM_RUN_CPUS: String(os.cpus().length),
     };
     if (
       cp.spawnSync(
@@ -1068,7 +1068,7 @@ export async function hostRunnerMain(
       patch = {
         code: 70,
         reason: "timeout",
-        hint: `the run passed its ${spec.timeoutMin} min limit and was killed; raise timeout_min for this job in .codecast/workspace.toml`,
+        hint: `the run passed its ${spec.timeoutMin} min limit and was killed; raise timeout_min for this job in .swarm/workspace.toml`,
       };
     else if (spawnError === "ENOENT")
       patch = {
@@ -1474,11 +1474,11 @@ export async function hostRunnerMain(
     } satisfies HostInfoWire);
     return 0;
   }
-  process.stderr.write(`cast run host: unknown command ${cmd}\n`);
+  process.stderr.write(`swarm run host: unknown command ${cmd}\n`);
   return 2;
 }
 
 /** The program the host runs: the function's own source, called on argv. */
 export function hostRunnerSource(): string {
-  return `if (typeof process.getBuiltinModule !== "function") { process.stderr.write("cast run host: this host's bun (" + (process.versions.bun || "?") + ") is too old for cast run; upgrade it with: bun upgrade\\n"); process.exit(70); }\n(${hostRunnerMain.toString()})(process.argv.slice(2), { slots: (${runnerSlots.toString()}) }).then((c) => process.exit(c), (e) => { process.stderr.write("cast run host: " + (e && e.stack || e) + "\\n"); process.exit(70); });\n`;
+  return `if (typeof process.getBuiltinModule !== "function") { process.stderr.write("swarm run host: this host's bun (" + (process.versions.bun || "?") + ") is too old for swarm run; upgrade it with: bun upgrade\\n"); process.exit(70); }\n(${hostRunnerMain.toString()})(process.argv.slice(2), { slots: (${runnerSlots.toString()}) }).then((c) => process.exit(c), (e) => { process.stderr.write("swarm run host: " + (e && e.stack || e) + "\\n"); process.exit(70); });\n`;
 }

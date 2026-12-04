@@ -117,7 +117,7 @@ export function goalSectionMatchesPerson(
 }
 
 /** A goal's progress as the server reads it off the live rows: the shape the
- *  frame, `cast brief`, the Scope tab and the Brief tab all print one line of. */
+ *  frame, `swarm brief`, the Scope tab and the Brief tab all print one line of. */
 export type GoalProgress = {
   refs: Array<{
     kind: "session" | "task" | "plan";

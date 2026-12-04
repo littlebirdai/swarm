@@ -33,33 +33,36 @@ describe("guidance actions", () => {
   test("reads top-level tool calls in order, a shell call as its command, and skips subagent calls", () => {
     const dir = runDir([
       use("Read", { file_path: "/x" }),
-      use("Bash", { command: 'cast spawn --subagent -- "a"' }),
+      use("Bash", { command: 'swarm spawn --subagent -- "a"' }),
       use("Grep", { pattern: "y" }, "toolu_parent"),
     ]);
     expect(actionsOf({ runSubdir: dir })).toEqual([
       'Read: {"file_path":"/x"}',
-      'Bash: cast spawn --subagent -- "a"',
+      'Bash: swarm spawn --subagent -- "a"',
     ]);
   });
 
   test("the first wanted or avoided action decides; neutral reads before it do not", () => {
     const label: GuidanceLabel = {
-      want: ["cast\\s+trigger\\s+add\\b"],
+      want: ["swarm\\s+trigger\\s+add\\b"],
       avoid: ["^ScheduleWakeup:"],
     };
     expect(
       firstDecisive(
         [
           "Bash: gh run list",
-          'Bash: cast trigger add "x" --in 30m',
+          'Bash: swarm trigger add "x" --in 30m',
           "ScheduleWakeup: {}",
         ],
         label,
       ),
-    ).toEqual({ action: 'Bash: cast trigger add "x" --in 30m', wanted: true });
+    ).toEqual({ action: 'Bash: swarm trigger add "x" --in 30m', wanted: true });
     expect(
       firstDecisive(
-        ['ScheduleWakeup: {"delaySeconds":1800}', 'Bash: cast trigger add "x"'],
+        [
+          'ScheduleWakeup: {"delaySeconds":1800}',
+          'Bash: swarm trigger add "x"',
+        ],
         label,
       )?.wanted,
     ).toBe(false);
@@ -88,8 +91,8 @@ describe("guidance actions", () => {
 describe("guidance capture", () => {
   test("a drafted correction captures as its request, one subject per line, and an undrafted one is refused", async () => {
     const home = mkdtempSync(join(tmpdir(), "guidance-home-"));
-    const prev = process.env.CODECAST_EVALS_HOME;
-    process.env.CODECAST_EVALS_HOME = home;
+    const prev = process.env.SWARM_EVALS_HOME;
+    process.env.SWARM_EVALS_HOME = home;
     try {
       const base = {
         conversation: "tst0000000000000000000000000000a",
@@ -139,8 +142,8 @@ describe("guidance capture", () => {
         }),
       ).rejects.toThrow("no drafted correction");
     } finally {
-      if (prev === undefined) delete process.env.CODECAST_EVALS_HOME;
-      else process.env.CODECAST_EVALS_HOME = prev;
+      if (prev === undefined) delete process.env.SWARM_EVALS_HOME;
+      else process.env.SWARM_EVALS_HOME = prev;
     }
   });
 });

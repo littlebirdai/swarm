@@ -377,7 +377,7 @@ describe("placeInboxRow — bucket precedence", () => {
     expect(placeInboxRow(input({ isAnchor: true, pinned: true })).bucket).toBe(
       "hidden",
     );
-    // A `cast decide` in a standing session's own thread is how a lead raises
+    // A `swarm decide` in a standing session's own thread is how a lead raises
     // a choice (org-staffing.md S28): it files as a question like any row.
     expect(placeInboxRow(input({ isAnchor: true, asking: true })).bucket).toBe(
       "questions",

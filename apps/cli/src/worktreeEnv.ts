@@ -1,6 +1,6 @@
 /**
  * The per-worktree environment a session launched inside a codecast
- * worktree should see: the ports `cast ws acquire` allocated for it and the
+ * worktree should see: the ports `swarm ws acquire` allocated for it and the
  * worktree identity, read from the workspace state the acquire wrote.
  *
  * Until now a session got only AGENT_RESOURCE_INDEX and had to re-derive
@@ -13,13 +13,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-const WORKTREE_SEGMENT = "/.codecast/worktrees/";
+const WORKTREE_SEGMENT = "/.swarm/worktrees/";
 const KEEP =
-  /^(PORT_[A-Z0-9_]+|CODECAST_PORT_[A-Z0-9_]+|CODECAST_WORKTREE_(PATH|NAME)|CODECAST_BRANCH|CODECAST_RESOURCE_INDEX)$/;
-/** The reserved record `cast ws root` writes for the main checkout (workspace/lifecycle.ts ROOT_WORKSPACE_NAME). */
+  /^(PORT_[A-Z0-9_]+|SWARM_PORT_[A-Z0-9_]+|SWARM_WORKTREE_(PATH|NAME)|SWARM_BRANCH|SWARM_RESOURCE_INDEX)$/;
+/** The reserved record `swarm ws root` writes for the main checkout (workspace/lifecycle.ts ROOT_WORKSPACE_NAME). */
 const ROOT_WORKSPACE_NAME = "shared-checkout";
 
-/** The repo root and worktree name for a cwd inside `<repo>/.codecast/worktrees/<name>[/...]`. */
+/** The repo root and worktree name for a cwd inside `<repo>/.swarm/worktrees/<name>[/...]`. */
 export function locateWorktree(
   cwd: string,
 ): { repoRoot: string; name: string } | null {
@@ -47,7 +47,7 @@ export function locateRootWorkspace(
       exists(
         path.join(
           dir,
-          ".codecast",
+          ".swarm",
           "workspaces",
           ROOT_WORKSPACE_NAME,
           "state.json",
@@ -63,7 +63,7 @@ export function locateRootWorkspace(
 
 /**
  * The exported env of a worktree's workspace state, or {} when there is none.
- * A cwd inside `.codecast/worktrees/<x>` reads that worktree's state; any
+ * A cwd inside `.swarm/worktrees/<x>` reads that worktree's state; any
  * other cwd falls back to the main checkout's `shared-checkout` record when
  * one exists (and its recorded path is that root), so a shared cloud session
  * sees the same PORT_* / AGENT_RESOURCE_INDEX an isolated one does. The root
@@ -84,23 +84,17 @@ export function worktreeEnv(
   try {
     const state = JSON.parse(
       readFile(
-        path.join(
-          wt.repoRoot,
-          ".codecast",
-          "workspaces",
-          wt.name,
-          "state.json",
-        ),
+        path.join(wt.repoRoot, ".swarm", "workspaces", wt.name, "state.json"),
       ),
     );
     if (root && state?.path !== wt.repoRoot) return {};
     const env = (state?.env ?? {}) as Record<string, unknown>;
     const out: Record<string, string> = {};
-    if (!root && env.CODECAST_CLOUD_WORKSPACE === "1") {
+    if (!root && env.SWARM_CLOUD_WORKSPACE === "1") {
       out.BUN_INSTALL_GLOBAL_STORE = "0";
       out.BUN_INSTALL_CACHE_DIR = path.join(
         wt.repoRoot,
-        ".codecast",
+        ".swarm",
         "workspaces",
         wt.name,
         "bun-cache",
@@ -118,22 +112,22 @@ export function worktreeEnv(
         Number(port) <= 65535
       ) {
         out[`PORT_${name.toUpperCase()}`] = String(port);
-        out[`CODECAST_PORT_${name.toUpperCase()}`] = String(port);
+        out[`SWARM_PORT_${name.toUpperCase()}`] = String(port);
       }
     }
-    if (typeof state.name === "string") out.CODECAST_WORKTREE_NAME = state.name;
-    if (typeof state.path === "string") out.CODECAST_WORKTREE_PATH = state.path;
-    if (typeof state.branch === "string") out.CODECAST_BRANCH = state.branch;
+    if (typeof state.name === "string") out.SWARM_WORKTREE_NAME = state.name;
+    if (typeof state.path === "string") out.SWARM_WORKTREE_PATH = state.path;
+    if (typeof state.branch === "string") out.SWARM_BRANCH = state.branch;
     if (Number.isInteger(state.resourceIndex) && state.resourceIndex >= 0) {
-      out.CODECAST_RESOURCE_INDEX = String(state.resourceIndex);
+      out.SWARM_RESOURCE_INDEX = String(state.resourceIndex);
     }
     // The daemon's own name for the index, so a session placed in a worktree
     // it did not create (cloud) sees exactly what an --isolated session sees.
     if (
-      out.CODECAST_RESOURCE_INDEX !== undefined &&
-      /^\d+$/.test(out.CODECAST_RESOURCE_INDEX)
+      out.SWARM_RESOURCE_INDEX !== undefined &&
+      /^\d+$/.test(out.SWARM_RESOURCE_INDEX)
     ) {
-      out.AGENT_RESOURCE_INDEX = out.CODECAST_RESOURCE_INDEX;
+      out.AGENT_RESOURCE_INDEX = out.SWARM_RESOURCE_INDEX;
     }
     return out;
   } catch {

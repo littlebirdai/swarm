@@ -938,7 +938,7 @@ describe("org history remaining change kinds", () => {
       (await f.db.get(id)).sources ?? [];
     const link = {
       label: "the ads session",
-      href: "https://codecast.sh/conversation/jx7abcd",
+      href: "https://swarm.littlebird.ai/conversation/jx7abcd",
     };
     // A link keeps its label as the words said, and a codecast address reads as the object it opens.
     const said = { kind: "session", ref: "jx7abcd", quote: "the ads session" };
@@ -1088,7 +1088,7 @@ describe("org history remaining change kinds", () => {
         evidence: [
           {
             label: "Growth owns this",
-            href: "https://codecast.sh/calls/cl-42?turns=14",
+            href: "https://swarm.littlebird.ai/calls/cl-42?turns=14",
           },
         ],
       },
