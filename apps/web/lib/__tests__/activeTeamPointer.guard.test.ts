@@ -156,7 +156,7 @@ describe("active-team pointer", () => {
       "hooks/useConversationsWithError.ts",
       "hooks/useMentionQuery.ts",
       "hooks/useTeamFeed.ts",
-      "hooks/useSyncTeamMembers.ts",
+      "../../packages/client-hooks/src/use-sync-team-members.ts",
       "hooks/useSessionShipState.ts",
       "components/InviteModal.tsx",
     ];

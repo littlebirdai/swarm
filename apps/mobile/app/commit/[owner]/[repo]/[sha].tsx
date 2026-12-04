@@ -21,8 +21,8 @@ import {
   useSyncPullRequest,
   usePullRequest,
 } from "@codecast/web/hooks/useSyncTimeline";
-import { useSessionTrailer } from "@codecast/web/hooks/useSessionTrailer";
-import { useEnsureCommitFiles } from "@codecast/web/hooks/useEnsureCommitFiles";
+import { useSessionTrailer } from "@codecast/client-hooks/use-session-trailer";
+import { useEnsureCommitFiles } from "@codecast/client-hooks/use-ensure-commit-files";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { commitCarriesDiffs } from "@codecast/pull-requests/commitDiffs";
 import { PR_STATE_META, prStateKey } from "@codecast/web/lib/prView";

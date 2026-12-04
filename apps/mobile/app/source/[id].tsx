@@ -54,7 +54,7 @@ import {
   useSyncOpsSourceOpenGroups,
   useSyncOpsSources,
   useSyncOpsWatches,
-} from "@codecast/web/hooks/useSyncOps";
+} from "@codecast/client-hooks/use-sync-ops";
 import {
   sourceActivity,
   sourceHealth,

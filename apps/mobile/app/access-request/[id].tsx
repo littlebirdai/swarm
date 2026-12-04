@@ -13,7 +13,7 @@ import { themedStyles, useTheme } from "@/constants/Theme";
 import {
   accessRequestState,
   useParticipantRequest,
-} from "@codecast/web/hooks/use-participants";
+} from "@codecast/client-hooks/use-participants";
 import { RUNG_NAME } from "@codecast/team/access-request-ledger";
 
 export default function AccessRequestScreen() {

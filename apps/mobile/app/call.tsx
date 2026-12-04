@@ -43,7 +43,7 @@ import {
 import {
   useRoomTranscribeOff,
   useRoomWordsPublic,
-} from "@codecast/web/hooks/useRoomTranscribeOff";
+} from "@codecast/client-hooks/use-room-transcribe-off";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { formatCallTime } from "@codecast/entities";
 import { getLivekit } from "@/lib/calls/livekitNative";

@@ -18,7 +18,7 @@ import {
   roleFailoverBillsUnder,
   roleFailoverReasonWords,
 } from "@codecast/org/roleFailover";
-import { useRoleMoveBack } from "@codecast/web/hooks/useRoleMoveBack";
+import { useRoleMoveBack } from "@codecast/client-hooks/use-role-move-back";
 import { appAlert } from "@/lib/popups";
 
 export function RoleFailoverBanner({
