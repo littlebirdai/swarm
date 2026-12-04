@@ -31,11 +31,11 @@ import {
   useInitiativeUpdates,
   useSyncInitiatives,
   useSyncInitiativeUpdates,
-} from "@codecast/web/hooks/useInitiatives";
+} from "@codecast/client-hooks/use-initiatives";
 import {
   useMetricSeries,
   useSyncMetricSeries,
-} from "@codecast/web/hooks/useMetricSeries";
+} from "@codecast/client-hooks/use-metric-series";
 import {
   goalScopeProjectIds,
   initiativeEnded,

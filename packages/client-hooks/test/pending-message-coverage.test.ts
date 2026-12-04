@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   LOST_SEND_GRACE_MS,
   reconcilePendingMessageCoverage,
-} from "../pendingMessageCoverage";
+} from "../src/pending-message-coverage";
 
 const conversation = "a".repeat(32);
 const rows = (count: number) =>

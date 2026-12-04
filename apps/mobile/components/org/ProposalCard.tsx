@@ -21,7 +21,7 @@ import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { findEntityInStore } from "@codecast/client-models/live-entities";
-import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
+import { useSyncOrgProposal } from "@codecast/client-hooks/use-sync-org-proposals";
 import { useProposalChanges } from "@codecast/web/components/org/proposalHooks";
 import { batchSendWords } from "@codecast/web/lib/reviewActions";
 import { ledgerLines, newRolesLedger } from "@codecast/team/role-online";

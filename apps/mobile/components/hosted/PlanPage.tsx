@@ -32,12 +32,12 @@ import {
   workedTimes,
   type SupportWords,
 } from "@codecast/client-models/simple/lane";
-import { useBilling } from "@codecast/web/components/simple/billing";
+import { useBilling } from "@codecast/client-hooks/billing";
 import {
   planDay,
   usePlanFigures,
   usePlanMeter,
-} from "@codecast/web/components/simple/usePlanFigures";
+} from "@codecast/client-hooks/use-plan-figures";
 import { supportMailto } from "@codecast/inbox/site-links";
 import { Callout, HostedButton, HostedRow, Pill } from "./HostedUI";
 import { HOSTED_RADIUS_SM, useHostedTheme } from "./hostedTheme";

@@ -43,7 +43,7 @@ import { useScopeFeedStream } from "@codecast/web/hooks/useScopeFeedStream";
 import {
   useRoleBrief,
   type ScopeRef,
-} from "@codecast/web/hooks/useScopeQueries";
+} from "@codecast/client-hooks/use-scope-queries";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   FEED_NEUTRAL_TONE,

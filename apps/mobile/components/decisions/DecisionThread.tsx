@@ -27,7 +27,7 @@ import {
   useDecisionThread,
   useDecisionThreadReadAt,
   useDecisionThreadUnread,
-} from "@codecast/web/hooks/useDecisionThread";
+} from "@codecast/client-hooks/use-decision-thread";
 import { useWatchEffect } from "@codecast/client-hooks/use-watch-effect";
 import {
   commentAuthorName,

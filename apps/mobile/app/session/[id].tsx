@@ -260,8 +260,8 @@ import {
   hostedComposerWords,
   hostedLastExchange,
 } from "@codecast/client-models/hosted-composer";
-import { useAllowanceOut } from "@codecast/web/components/simple/usePlanFigures";
-import { hostedConnectionWords } from "@codecast/web/components/conversation/HostedConnection";
+import { useAllowanceOut } from "@codecast/client-hooks/use-plan-figures";
+import { hostedConnectionWords } from "@codecast/client-hooks/hosted-connection";
 import { useLinkDown } from "@/hooks/useLinkDown";
 import {
   answerNote,
@@ -270,7 +270,7 @@ import {
 import {
   useConversationApprovals,
   useConversationWorking,
-} from "@codecast/web/components/simple/useLane";
+} from "@codecast/client-hooks/use-lane";
 import {
   agentDisplayName,
   agentSupportsFork,
