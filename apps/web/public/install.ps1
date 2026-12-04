@@ -159,12 +159,12 @@ if ($LASTEXITCODE -ne 0) {
 # double quotes, so neither PowerShell nor a login shell re-parses the script.
 $wslHome = (& wsl.exe -e printenv HOME | Out-String).Trim()
 if ($wslHome -match '^/[A-Za-z0-9._/-]+$') {
-    $linkScript = 'T=$1/.local/bin/codecast; [ -x $T ] || exit 0; for n in swarm codecast; do L=/usr/local/bin/$n; case $(readlink $L 2>/dev/null) in */.local/bin/codecast) ln -sfn $T $L; continue;; esac; [ -e $L ] || [ -L $L ] || ln -s $T $L; done'
+    $linkScript = 'T=$1/.local/bin/swarm; [ -x $T ] || exit 0; for n in swarm; do L=/usr/local/bin/$n; case $(readlink $L 2>/dev/null) in */.local/bin/swarm|*/.local/bin/codecast) ln -sfn $T $L; continue;; esac; [ -e $L ] || [ -L $L ] || ln -s $T $L; done'
     & wsl.exe -u root -e sh -c $linkScript sh $wslHome
 }
 
 Write-Host ""
-Write-Host "codecast is installed inside WSL." -ForegroundColor Green
+Write-Host "swarm is installed inside WSL." -ForegroundColor Green
 Write-Host "Open a new WSL terminal (run: wsl) and use 'swarm' from there."
 & wsl.exe -e sh -c 'test -f ~/.swarm/config.json'
 if (-not $setupToken -and $LASTEXITCODE -ne 0) {

@@ -2,7 +2,7 @@
 
 Codecast is where your team sees, steers, and remembers every coding agent session — any agent, any machine.
 
-This package installs the `codecast` and `swarm` commands. It downloads the compiled binary for your platform from the matching [GitHub release](https://github.com/codecast-sh/codecast/releases) and verifies its SHA-256 checksum.
+This package installs the `swarm` command. It downloads the compiled binary for your platform from the matching [GitHub release](https://github.com/codecast-sh/codecast/releases) and verifies its SHA-256 checksum.
 
 ## Install
 

@@ -508,7 +508,7 @@ export function appSourceSnippets(
 ): { config: string; verify: string } {
   const verify = [
     `import codecastJson from "./codecast.json";`,
-    `import { createCodecastVerifier } from "@platform/analytics/swarm-verify";`,
+    `import { createCodecastVerifier } from "@platform/analytics/codecast-verify";`,
     ``,
     `const verifier = createCodecastVerifier({ config: codecastJson });`,
     ``,

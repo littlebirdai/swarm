@@ -71,9 +71,9 @@ for target in "${targets[@]}"; do
   echo "Building for $target..."
 
   if [[ "$target" == "windows-x64" ]]; then
-    outfile="$OUTPUT_DIR/codecast-$target.exe"
+    outfile="$OUTPUT_DIR/swarm-$target.exe"
   else
-    outfile="$OUTPUT_DIR/codecast-$target"
+    outfile="$OUTPUT_DIR/swarm-$target"
   fi
 
   bun scripts/build-with-native.ts src/main.ts --compile --target="bun-$target" --minify --sourcemap --outfile="$outfile"
@@ -93,8 +93,8 @@ if [[ "$SIGNING" == "true" ]]; then
   echo ""
   echo "Signing macOS binaries..."
   for target in darwin-arm64 darwin-x64; do
-    codesign --force --sign "$SWARM_SIGN_IDENTITY" --identifier ai.littlebird.swarm.cli --timestamp "$OUTPUT_DIR/codecast-$target"
-    echo "  signed codecast-$target"
+    codesign --force --sign "$SWARM_SIGN_IDENTITY" --identifier ai.littlebird.swarm.cli --timestamp "$OUTPUT_DIR/swarm-$target"
+    echo "  signed swarm-$target"
   done
 fi
 

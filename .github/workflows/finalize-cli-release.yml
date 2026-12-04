@@ -228,9 +228,9 @@ jobs:
             bash scripts/guard-no-src-shadow.sh
             for target in linux-arm64 linux-x64 windows-x64; do
               if [[ "$target" == "windows-x64" ]]; then
-                artifact="codecast-$target.exe"
+                artifact="swarm-$target.exe"
               else
-                artifact="codecast-$target"
+                artifact="swarm-$target"
               fi
               bun build src/index.ts \
                 --compile \

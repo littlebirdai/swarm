@@ -116,7 +116,7 @@ async function harness(
   exec?: ReturnType<typeof fakeExec>,
 ) {
   const sha = await sha256Hex(NEW);
-  const { fs, files } = memFs({ "/opt/codecast/codecast": "OLD" });
+  const { fs, files } = memFs({ "/opt/swarm/swarm": "OLD" });
   const calls: Call[] = [];
   const manifest = {
     version: "9.9.9",
@@ -136,7 +136,7 @@ async function harness(
     fetch,
     manifestSigning: TEST_SIGNING,
     fs,
-    execPath: "/opt/codecast/codecast",
+    execPath: "/opt/swarm/swarm",
     platform: "darwin",
     arch: "arm64",
     log: () => {},
@@ -147,7 +147,7 @@ async function harness(
     updater,
     calls,
     files,
-    installed: () => dec.decode(files.get("/opt/codecast/codecast")!),
+    installed: () => dec.decode(files.get("/opt/swarm/swarm")!),
   };
 }
 
@@ -465,7 +465,7 @@ describe("darwin code signature gate", () => {
   });
 
   it("refuses the swap through the real updater when the gate says no", async () => {
-    const { fs, files } = memFs({ "/opt/codecast/codecast": "OLD" });
+    const { fs, files } = memFs({ "/opt/swarm/swarm": "OLD" });
     const sha = await sha256Hex(NEW);
     const fetch = releaseFetch({
       version: "9.9.9",
@@ -483,7 +483,7 @@ describe("darwin code signature gate", () => {
       fetch,
       fs,
       manifestSigning: TEST_SIGNING,
-      execPath: "/opt/codecast/codecast",
+      execPath: "/opt/swarm/swarm",
       platform: "darwin",
       arch: "arm64",
       log: () => {},
@@ -492,13 +492,13 @@ describe("darwin code signature gate", () => {
       // running binary carries the foreign team.
       verifyPlatformSignature: makeDarwinSignatureCheck({
         platform: "darwin",
-        execPath: "/opt/codecast/codecast",
+        execPath: "/opt/swarm/swarm",
         spawn: fakeSpawn(
           new Proxy(
             {},
             {
               get: (_, file) =>
-                file === "/opt/codecast/codecast"
+                file === "/opt/swarm/swarm"
                   ? DARWIN_SIGNING_TEAM
                   : "EVIL123456",
             },
@@ -511,9 +511,9 @@ describe("darwin code signature gate", () => {
       success: false,
       error: "platform_signature_wrong_team",
     });
-    expect(dec.decode(files.get("/opt/codecast/codecast")!)).toBe("OLD");
+    expect(dec.decode(files.get("/opt/swarm/swarm")!)).toBe("OLD");
     expect(
-      [...files.keys()].filter((k) => k.startsWith("/opt/codecast/codecast.")),
+      [...files.keys()].filter((k) => k.startsWith("/opt/swarm/swarm.")),
     ).toEqual([]);
   });
 });

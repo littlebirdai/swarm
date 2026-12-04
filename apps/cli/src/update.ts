@@ -148,8 +148,7 @@ export function createCodecastUpdater(
     // Shown as "Downloading swarm v1.2.3..." — the name a human types, which is
     // what they are waiting on.
     productName: "swarm",
-    binaryName: "codecast",
-    aliasName: "swarm",
+    binaryName: "swarm",
     currentVersion: VERSION,
     releaseBaseUrl: RELEASE_BASE_URL,
     stateDir: CONFIG_DIR,

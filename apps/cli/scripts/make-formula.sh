@@ -45,7 +45,7 @@ class Codecast < Formula
   end
 
   test do
-    assert_equal version.to_s, shell_output("#{bin}/codecast --version").strip
+    assert_equal version.to_s, shell_output("#{bin}/swarm --version").strip
   end
 end
 EOF
