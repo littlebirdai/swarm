@@ -23167,7 +23167,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/lib/__tests__/inbox-projection-guards.guard.test.ts": {
-    "swarm/no-comments": 41
+    "swarm/no-comments": 40
   },
   "apps/web/lib/__tests__/inboxPlacementGuards.guard.test.ts": {
     "swarm/no-comments": 22
@@ -23580,102 +23580,6 @@
   "apps/web/lib/accountUsageChip.ts": {
     "swarm/no-comments": 7
   },
-  "apps/web/lib/acmeWorld/calls.ts": {
-    "swarm/no-comments": 17
-  },
-  "apps/web/lib/acmeWorld/changes.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/chatExtras.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/code.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/conversations.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/convexStub.ts": {
-    "swarm/no-comments": 18
-  },
-  "apps/web/lib/acmeWorld/decisions.ts": {
-    "swarm/no-comments": 20
-  },
-  "apps/web/lib/acmeWorld/docs.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/extras.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/web/lib/acmeWorld/faces.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/lib/acmeWorld/forks.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/inbox.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/integrations.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/machineSessions.ts": {
-    "swarm/no-comments": 31
-  },
-  "apps/web/lib/acmeWorld/machines.ts": {
-    "swarm/no-comments": 17
-  },
-  "apps/web/lib/acmeWorld/messaging.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/lib/acmeWorld/orgProposals.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/lib/acmeWorld/orgRoles.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/pages.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/parts.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/plans.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/lib/acmeWorld/pullRequests.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/recall.ts": {
-    "swarm/no-comments": 12
-  },
-  "apps/web/lib/acmeWorld/retriesPlan.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/search.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/seed.ts": {
-    "swarm/no-comments": 13
-  },
-  "apps/web/lib/acmeWorld/sharing.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/lib/acmeWorld/teamActivity.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/acmeWorld/teamSessions.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/acmeWorld/triggers.ts": {
-    "swarm/no-comments": 16
-  },
-  "apps/web/lib/acmeWorld/workflows.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/acmeWorld/world.ts": {
-    "swarm/no-comments": 38
-  },
   "apps/web/lib/agentColors.ts": {
     "swarm/no-comments": 11
   },
@@ -23846,9 +23750,6 @@
   },
   "apps/web/lib/calls/knockToasts.ts": {
     "swarm/no-comments": 44
-  },
-  "apps/web/lib/calls/liveRoomsPush.ts": {
-    "swarm/no-comments": 3
   },
   "apps/web/lib/calls/livekitMedia.ts": {
     "swarm/no-comments": 22
@@ -28282,6 +28183,9 @@
   "packages/client-store/src/live-artifacts-slice.ts": {
     "swarm/no-comments": 39
   },
+  "packages/client-store/src/live-rooms-push.ts": {
+    "swarm/no-comments": 3
+  },
   "packages/client-store/src/meeting-bots-slice.ts": {
     "swarm/no-comments": 20
   },
@@ -28692,6 +28596,102 @@
   },
   "packages/files/test/index.test.ts": {
     "swarm/no-comments": 2
+  },
+  "packages/fixtures-acme/src/calls.ts": {
+    "swarm/no-comments": 17
+  },
+  "packages/fixtures-acme/src/changes.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/chat-extras.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/code.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/conversations.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/convex-stub.ts": {
+    "swarm/no-comments": 18
+  },
+  "packages/fixtures-acme/src/decisions.ts": {
+    "swarm/no-comments": 20
+  },
+  "packages/fixtures-acme/src/docs.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/extras.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/fixtures-acme/src/faces.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/fixtures-acme/src/forks.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/inbox.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/integrations.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/machine-sessions.ts": {
+    "swarm/no-comments": 31
+  },
+  "packages/fixtures-acme/src/machines.ts": {
+    "swarm/no-comments": 17
+  },
+  "packages/fixtures-acme/src/messaging.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/fixtures-acme/src/org-proposals.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/fixtures-acme/src/org-roles.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/pages.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/parts.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/plans.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/fixtures-acme/src/pull-requests.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/recall.ts": {
+    "swarm/no-comments": 12
+  },
+  "packages/fixtures-acme/src/retries-plan.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/search.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/seed.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/fixtures-acme/src/sharing.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/fixtures-acme/src/team-activity.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/fixtures-acme/src/team-sessions.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/fixtures-acme/src/triggers.ts": {
+    "swarm/no-comments": 16
+  },
+  "packages/fixtures-acme/src/workflows.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/fixtures-acme/src/world.ts": {
+    "swarm/no-comments": 38
   },
   "packages/flows/src/flowEdit.ts": {
     "swarm/no-comments": 29

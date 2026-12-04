@@ -41,6 +41,7 @@ const PACKAGE_AREAS = [
   "ext-runner",
   "fence",
   "files",
+  "fixtures-acme",
   "flows",
   "goals",
   "hash",

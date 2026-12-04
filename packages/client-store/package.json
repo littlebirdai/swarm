@@ -87,6 +87,7 @@
     "./line-slice": "./src/line-slice.ts",
     "./line-workflow-slice": "./src/line-workflow-slice.ts",
     "./live-artifacts-slice": "./src/live-artifacts-slice.ts",
+    "./live-rooms-push": "./src/live-rooms-push.ts",
     "./meeting-bots-slice": "./src/meeting-bots-slice.ts",
     "./mutative-middleware": "./src/mutative-middleware.ts",
     "./ops-slice": "./src/ops-slice.ts",

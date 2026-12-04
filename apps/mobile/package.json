@@ -33,6 +33,7 @@
     "@codecast/docs": "workspace:*",
     "@codecast/entities": "workspace:*",
     "@codecast/files": "workspace:*",
+    "@codecast/fixtures-acme": "workspace:*",
     "@codecast/flows": "workspace:*",
     "@codecast/goals": "workspace:*",
     "@codecast/hosted-assistant": "workspace:*",
