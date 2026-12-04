@@ -1,33 +1,33 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { useSyncCore } from "@codecast/client-hooks/use-sync-core";
-import { usePendingMessageCoverage } from "@codecast/client-hooks/use-pending-message-coverage";
-import { useAdoptTimezone } from "@codecast/client-hooks/use-adopt-timezone";
-import { useSessionCommandResults } from "@codecast/client-hooks/use-session-commands";
-import { useSyncLandedReach } from "@codecast/client-hooks/use-session-ship-state";
-import { useSyncDevices } from "@codecast/client-hooks/use-sync-devices";
-import { useRecentProjectsFeed } from "@codecast/client-hooks/use-recent-projects-feed";
+import { useSyncCore } from "@swarm/client-hooks/use-sync-core";
+import { usePendingMessageCoverage } from "@swarm/client-hooks/use-pending-message-coverage";
+import { useAdoptTimezone } from "@swarm/client-hooks/use-adopt-timezone";
+import { useSessionCommandResults } from "@swarm/client-hooks/use-session-commands";
+import { useSyncLandedReach } from "@swarm/client-hooks/use-session-ship-state";
+import { useSyncDevices } from "@swarm/client-hooks/use-sync-devices";
+import { useRecentProjectsFeed } from "@swarm/client-hooks/use-recent-projects-feed";
 import {
   setTriggerFeedArgs,
   useSyncTriggers,
-} from "@codecast/client-hooks/use-sync-triggers";
-import { useSyncTeams } from "@codecast/client-hooks/use-sync-teams";
-import { useSyncTeamMembers } from "@codecast/client-hooks/use-sync-team-members";
-import { useChatChannelsSync } from "@codecast/client-hooks/use-chat-sync";
-import { ChatPrefetchFeeder } from "@codecast/client-hooks/use-chat-prefetch";
-import { useCallBaseFeeds } from "@codecast/client-hooks/use-call-base-feeds";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { activeTeamIdOf } from "@codecast/team/active-team";
+} from "@swarm/client-hooks/use-sync-triggers";
+import { useSyncTeams } from "@swarm/client-hooks/use-sync-teams";
+import { useSyncTeamMembers } from "@swarm/client-hooks/use-sync-team-members";
+import { useChatChannelsSync } from "@swarm/client-hooks/use-chat-sync";
+import { ChatPrefetchFeeder } from "@swarm/client-hooks/use-chat-prefetch";
+import { useCallBaseFeeds } from "@swarm/client-hooks/use-call-base-feeds";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { activeTeamIdOf } from "@swarm/team/active-team";
 import { useSyncWorkspaceData } from "@/hooks/useSyncWorkspaceData";
-import { useSyncSecrets } from "@codecast/client-hooks/use-sync-secrets";
-import { useFetchUserSkillsOnce } from "@codecast/client-hooks/use-sync-user-skills";
-import { emitSyncWake } from "@codecast/client-hooks/sync-wake";
+import { useSyncSecrets } from "@swarm/client-hooks/use-sync-secrets";
+import { useFetchUserSkillsOnce } from "@swarm/client-hooks/use-sync-user-skills";
+import { emitSyncWake } from "@swarm/client-hooks/sync-wake";
 import {
   flushPersistence,
   loadSplitRows,
   persistSplitRows,
 } from "@/lib/store-persistence-mobile";
-import { setSplitPersistence } from "@codecast/client-hooks/use-split-query";
+import { setSplitPersistence } from "@swarm/client-hooks/use-split-query";
 import { bootMark } from "@/lib/bootProfile";
 
 // The split inbox queries keep their rows in the SQLite cache across launches

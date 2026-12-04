@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { findModelOption } from "@codecast/agent-clients/agentClients";
+import { findModelOption } from "@swarm/agent-clients/agentClients";
 import {
   assertApprovalLaunchFlags,
   buildLaunchArgs,

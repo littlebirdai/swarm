@@ -5,7 +5,7 @@ import {
   parseStartedDeliveryPermit,
   type ReadyBinding,
   type StartedDeliveryPermit,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import type { RuntimeDriver } from "./driver.js";
 import type { RuntimeStartRequest } from "./types.js";

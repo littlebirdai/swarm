@@ -33,7 +33,7 @@ import {
 import {
   CAPABILITY_KINDS,
   type CapabilityKind,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 
 // fromConvexAgentType is the single convex-spelling -> daemon-spelling translation.
 // The daemon launch/resume mutations (users.startSession, conversations.switchSessionAgent,

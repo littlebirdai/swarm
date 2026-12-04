@@ -1,1 +1,1 @@
-export * from "@codecast/render/session-message";
+export * from "@swarm/render/session-message";

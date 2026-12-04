@@ -19,8 +19,8 @@ import { useDeferredCache } from "./use-deferred-cache";
 // break the run); they sit in mySendSearch.
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { MySendRow } from "@codecast/convex/convex/userSends";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { MySendRow } from "@swarm/convex/convex/userSends";
 import { useInboxStore } from "../store/inboxStore";
 import { MAX_CACHED_MY_SENDS } from "../store/cacheRetention";
 import { applyCollectionFeed, useSyncCollection } from "./useSyncCollection";

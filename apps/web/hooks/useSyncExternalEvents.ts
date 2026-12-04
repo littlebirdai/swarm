@@ -6,7 +6,7 @@
 // guard enforces that). Mount the team feeder once, on the sync host; mount a
 // scoped feeder wherever that scope is open.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 import { activeTeamIdOf } from "../lib/activeTeam";
 import { useSyncCollection, entityIdArgs } from "./useSyncCollection";

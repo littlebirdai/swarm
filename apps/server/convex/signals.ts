@@ -25,7 +25,7 @@
 // cause.issue_key; a merged key's rows carry merged_into, which is how the
 // old key keeps resolving.
 import { ConvexError, v } from "convex/values";
-import { isExpectationId } from "@codecast/line/expectations";
+import { isExpectationId } from "@swarm/line/expectations";
 import {
   action,
   internalAction,
@@ -57,17 +57,17 @@ import {
 import { noticeCauseReopened } from "./lineNotices";
 import { titleSimilarity } from "./taskMining";
 import { callModel } from "./lib/anthropic";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   SIGNAL_KINDS,
   type SignalKind,
-} from "@codecast/signals/signalFingerprint";
+} from "@swarm/signals/signalFingerprint";
 import {
   LINE_SIGNAL_CAP,
   LINE_SIGNAL_WINDOW_MS,
   lineProfileContentKey,
   lineProfileUnchanged,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import {
   lineFinderValidator,
   lineProfileFactsValidator,
@@ -108,11 +108,8 @@ import {
 export { attachJudgeRequest, parseAttachJudgeReply, type CauseCandidate };
 import { redirectDependents } from "./taskLinks";
 import { byUser } from "./lib/taskHistory";
-import {
-  JUDGE_CASE_SOURCE,
-  isJudgeProblem,
-} from "@codecast/judges/judgeReview";
-import { ASK_LINE, personAskDue } from "@codecast/decisions/personAsk";
+import { JUDGE_CASE_SOURCE, isJudgeProblem } from "@swarm/judges/judgeReview";
+import { ASK_LINE, personAskDue } from "@swarm/decisions/personAsk";
 
 export { SIGNAL_KINDS, type SignalKind };
 export type SignalAttach =

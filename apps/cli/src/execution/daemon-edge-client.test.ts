@@ -10,12 +10,12 @@ import type {
   EdgeSteerPermit,
   EdgeSteerRecovery,
   EdgeTransport,
-} from "@codecast/edge-client";
+} from "@swarm/edge-client";
 import type {
   PermitsNextRequest,
   PermitsNextResponse,
   TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import hello from "../../../../packages/edge-contract/test/fixtures/hello.json";
 import { createDaemonEdgeClient } from "./daemon-edge-client.js";
 import { daemonSteerJournal } from "./daemon-steer-journal.js";

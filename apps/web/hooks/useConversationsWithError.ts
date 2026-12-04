@@ -1,9 +1,9 @@
 import { useRef, useState, useCallback, useEffect } from "react";
 import { useQuery } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { persistentToast } from "../lib/persistentToast";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 
 type ConversationResult = ReturnType<

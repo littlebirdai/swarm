@@ -1,13 +1,13 @@
 import { expect } from "bun:test";
 import { on, once } from "node:events";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import {
   parseRelayServerFrame,
   RELAY_MAX_FRAME_BYTES,
   RELAY_MAX_TERMINAL_FRAME_BYTES,
   type RelayHubGrant,
   type RelayServerFrame,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import * as Effect from "effect/Effect";
 import WebSocket from "ws";
 import { mintTestToken } from "../test/mint-token";

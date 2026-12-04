@@ -15,7 +15,7 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
-import { parseCodeThreadRootKey } from "@codecast/comments";
+import { parseCodeThreadRootKey } from "@swarm/comments";
 import type {
   ThreadInboxRow,
   ThreadKind,

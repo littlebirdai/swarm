@@ -2,8 +2,8 @@
 // introduces them (a sheet, a hover card, the role page's header, a summary):
 // what they answer for, and the facts, Serves and Carried by those make.
 import { useMemo } from "react";
-import { personRefOf, type OrgObjectKind } from "@codecast/entities";
-import type { InitiativeRow } from "@codecast/goals/initiative";
+import { personRefOf, type OrgObjectKind } from "@swarm/entities";
+import type { InitiativeRow } from "@swarm/goals/initiative";
 import { useInboxStore } from "../../../store/inboxStore";
 import { type ProjectItem } from "../../../store/slices/plans-projects-slice";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";

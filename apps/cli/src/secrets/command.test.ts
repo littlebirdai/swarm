@@ -1,13 +1,13 @@
 // `cast vault` on the wire: what each verb posts, what it prints, and that a
 // value never reaches argv, a request it did not need, or error output.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { useCliHarness } from "../externalDataCli.testHarness.js";
 import { clearWorkspaceCache } from "../resolveWorkspace.js";
-import type { SecretMeta } from "@codecast/secrets/secrets";
+import type { SecretMeta } from "@swarm/secrets/secrets";
 
 const VALUE = "sk_test_51HXabcdefghijklmnopqrstuvwxyz";
 const TEAMS = { teams: [{ _id: "t1", name: "Acme" }], active_team_id: "t1" };
@@ -95,7 +95,7 @@ describe("cast vault on the wire", () => {
 
   test("every place that teaches get hands the value to stdin, and names $(…) only to forbid it: ps shows argv to other local users", async () => {
     const { VAULT_SNIPPET, VAULT_REFERENCE } =
-      await import("@codecast/snippets/snippets");
+      await import("@swarm/snippets/snippets");
     const { commandGroup } = await import("../commandGroups.js");
     await h.run("get", "--help").catch(() => {});
     expect(VAULT_SNIPPET).toContain("Never print one or put it in argv");
@@ -113,7 +113,7 @@ describe("cast vault on the wire", () => {
   });
 
   test("the guide says a 2FA code is fine to read, how to use it, and that run and [vault] never provide one", async () => {
-    const { VAULT_REFERENCE } = await import("@codecast/snippets/snippets");
+    const { VAULT_REFERENCE } = await import("@swarm/snippets/snippets");
     const otp = VAULT_REFERENCE.split(/\n\n/).find((s) =>
       s.includes("comes only from `cast vault otp"),
     )!;
@@ -504,7 +504,7 @@ describe("cast vault on the wire", () => {
   });
 
   test("otp prints the code for a known seed at this moment, and its seconds left on stderr off a terminal too", async () => {
-    const { totp } = await import("@codecast/secrets/secrets");
+    const { totp } = await import("@swarm/secrets/secrets");
     h.answer = () => ({
       secrets: [
         {

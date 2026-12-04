@@ -25,7 +25,7 @@ export const orgRoleTables = {
     // (orgInit.roleByRef), while a role holding the handle now always wins.
     previous_handles: v.optional(v.array(v.string())),
     // The person like name the role wears (S30), chosen by a person; absent
-    // rows wear the character name of their face (@codecast/org/orgIdentity
+    // rows wear the character name of their face (@swarm/org/orgIdentity
     // roleIdentity). Every surface reads the name through it.
     given_name: v.optional(v.string()),
     // Set on an Executive Assistant, the person's right hand (S30): what it reaches.
@@ -112,7 +112,7 @@ export const orgRoleTables = {
         cards: v.optional(v.number()),
         // The line's start switch (learning-loop.md LL5): true while the line of
         // the project this role leads starts problems on its own, up to `cards`
-        // at a time. Unset reads as off (@codecast/org/roleAutonomy.lineStartsOn).
+        // at a time. Unset reads as off (@swarm/org/roleAutonomy.lineStartsOn).
         line_on: v.optional(v.boolean()),
       }),
     ),
@@ -220,7 +220,7 @@ export const orgRoleTables = {
     // one keeps its scope inside this role's, and a scope edit, a move or an
     // undo that breaks that is refused. Off (absent) unless a person turns it
     // on: the org is open by default (2026-10-22). Read through
-    // @codecast/org/orgLead keepsReportsInside.
+    // @swarm/org/orgLead keepsReportsInside.
     keeps_reports_inside: v.optional(v.boolean()),
     // Knowledge handoff when an area moves (org-staffing.md S32). On the
     // RECEIVING role: which role it succeeded for which project or plan, so
@@ -338,10 +338,10 @@ export const orgRoleTables = {
         }),
       ),
     ),
-    // The face (org-staffing.md S13): a key from @codecast/org/orgAvatars;
+    // The face (org-staffing.md S13): a key from @swarm/org/orgAvatars;
     // absent rows draw the default for their handle.
     avatar: v.optional(v.string()),
-    // The practical face (S13, @codecast/org/roleIcon): a drawn icon of
+    // The practical face (S13, @swarm/org/roleIcon): a drawn icon of
     // what the role looks after, as validated shapes. Every role wears both
     // faces; each viewer's setting picks one. Absent until drawn (the hire
     // schedules roleIcons.generateForRole); readers fall back to the monogram.

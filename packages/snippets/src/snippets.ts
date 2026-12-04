@@ -30,11 +30,11 @@ import {
   WORKFLOW_SNIPPET,
   WORKFLOW_SNIPPET_END,
 } from "./snippetsWorkflow";
-import { manifestHash } from "@codecast/capabilities/capabilities";
-import { ASSIGNEE_MEANS } from "@codecast/org/orgAssignee";
-import { agentSetupPageUrl } from "@codecast/capabilities/agentToolSetup";
-import { BROWSER_EXTENSION_STORE_URL } from "@codecast/browser/browserExtension";
-import { MESSAGING_POLICIES } from "@codecast/messages/messagingPolicy";
+import { manifestHash } from "@swarm/capabilities/capabilities";
+import { ASSIGNEE_MEANS } from "@swarm/org/orgAssignee";
+import { agentSetupPageUrl } from "@swarm/capabilities/agentToolSetup";
+import { BROWSER_EXTENSION_STORE_URL } from "@swarm/browser/browserExtension";
+import { MESSAGING_POLICIES } from "@swarm/messages/messagingPolicy";
 
 export type SnippetCategory =
   | "context"

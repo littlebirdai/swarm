@@ -15,7 +15,7 @@ import {
 import {
   snippetAvailableForTeams,
   teamFeatureEnabled,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 
 const ALICE = "user-alice" as any;
 const BOB = "user-bob" as any;

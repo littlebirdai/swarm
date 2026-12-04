@@ -1,6 +1,6 @@
 "use client";
 
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../../store/inboxStore";
 import { SsoSettingsPanel } from "../../../components/settings/SsoSettingsPanel";
 

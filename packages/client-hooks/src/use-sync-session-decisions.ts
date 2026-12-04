@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useSyncCollection } from "./use-sync-collection";

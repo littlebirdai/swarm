@@ -25,7 +25,7 @@ import { isThreadsPin, readPins } from "../../lib/sidebarPins";
 import { supersededChannelId } from "../../hooks/useChatSync";
 import { memberAvatarUrl } from "../../lib/liveEntities";
 import { SlackLogo } from "../SlackLogo";
-import { MIRROR_STATE_LABEL } from "@codecast/convex/convex/lib/slackMirror";
+import { MIRROR_STATE_LABEL } from "@swarm/convex/convex/lib/slackMirror";
 import "./chat.css";
 import { teamMembersOf } from "../../lib/activeTeam";
 

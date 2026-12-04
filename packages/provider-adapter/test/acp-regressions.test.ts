@@ -9,8 +9,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { it } from "@codecast/effect-kit/effect/testing";
-import { waitFor } from "@codecast/test-helpers/waitFor";
+import { it } from "@swarm/effect-kit/effect/testing";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";

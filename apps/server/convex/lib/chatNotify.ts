@@ -8,7 +8,7 @@ import {
   channelMemberIds,
   isRestricted,
 } from "../chatAccess";
-import { isSilentAgentRow, isThreadMuted } from "@codecast/chat";
+import { isSilentAgentRow, isThreadMuted } from "@swarm/chat";
 import { teamRoster } from "./mentionResolve";
 import { isDesktopActivePresence } from "../pushRouter";
 import { HERE_PRESENCE_MS, notifyLevelAllows } from "../chatText";

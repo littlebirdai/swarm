@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/ghost-sweep";
+export * from "@swarm/client-models/ghost-sweep";

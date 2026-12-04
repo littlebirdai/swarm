@@ -16,14 +16,14 @@
 // Data source is the per-user agentTasks.webList subscription (deduped by
 // Convex across the badge, the strip, and /schedules) — never the store.
 
-import type { InboxSession } from "@codecast/client-store/inbox-store";
+import type { InboxSession } from "@swarm/client-store/inbox-store";
 import {
   classifySession,
   isSessionHardBlocked,
   isSessionHidden,
-} from "@codecast/client-store/inbox/utils/session-classify";
-import { isMachineDeliveredMessage } from "@codecast/render/session-message";
-import { readableTimes } from "@codecast/triggers/trigger-cadence";
+} from "@swarm/client-store/inbox/utils/session-classify";
+import { isMachineDeliveredMessage } from "@swarm/render/session-message";
+import { readableTimes } from "@swarm/triggers/trigger-cadence";
 import type { WallCadence } from "@platform/assistant/cadence";
 
 export const ARMED_STATUSES = new Set(["scheduled", "running", "paused"]);
@@ -367,12 +367,12 @@ export interface TriggerRow {
 
 // Freshness lives in packages/sessions/src/loopState — the server classifier and
 // this roster must agree on when a loop stops being a live standing intent.
-import { isLoopFresh } from "@codecast/sessions/loopState";
+import { isLoopFresh } from "@swarm/sessions/loopState";
 export {
   LOOP_OVERDUE_GRACE_MS,
   LOOP_WAKING_TTL_MS,
   isLoopFresh,
-} from "@codecast/sessions/loopState";
+} from "@swarm/sessions/loopState";
 
 export type LoopStateLike = NonNullable<InboxSession["loop_state"]>;
 

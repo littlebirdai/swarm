@@ -6,14 +6,14 @@ import {
   canReadConnector,
   secretFor,
   type ModManifest,
-} from "@codecast/mods/mods";
+} from "@swarm/mods/mods";
 import { appCall } from "./sources/app";
 import { reachesMod } from "./modLocal";
 import { decryptModSecret } from "./modSecrets";
 import { guardedFetch } from "./lib/guardedFetch";
 import { heldKeysFor } from "./lib/accessKeys";
 import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
-import { authorizeExtensionCall } from "@codecast/mods/ext-grants";
+import { authorizeExtensionCall } from "@swarm/mods/ext-grants";
 import type { Id } from "./_generated/dataModel";
 import { extRunRelayConfig, signExtRunToken } from "./lib/extRunToken";
 

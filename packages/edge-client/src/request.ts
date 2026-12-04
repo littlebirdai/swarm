@@ -13,7 +13,7 @@ import type {
   ReleaseResponse,
   RenewResponse,
   EdgeParseResult,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { currentTimeMillis, monotonicTimeNanos } from "effect/Clock";
 import { toMillis } from "effect/Duration";
 import * as Effect from "effect/Effect";

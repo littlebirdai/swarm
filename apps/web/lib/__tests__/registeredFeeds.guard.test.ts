@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { checkRatchet, codeOnly } from "@codecast/ratchet";
+import { checkRatchet, codeOnly } from "@swarm/ratchet";
 import { join } from "node:path";
 import { REGISTERED_FEEDS } from "../../store/clientSyncRegistry";
 

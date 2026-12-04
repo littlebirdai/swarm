@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useTrackedStore, isConvexId } from "../store/inboxStore";
 import {

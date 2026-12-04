@@ -1,8 +1,8 @@
 // Every memory in a sortable table.
 
 import { useMemo, useState } from "react";
-import { MEMORY_REACH, type MemoryNote } from "@codecast/memory";
-import { formatRelative } from "@codecast/time";
+import { MEMORY_REACH, type MemoryNote } from "@swarm/memory";
+import { formatRelative } from "@swarm/time";
 import { formatBytes } from "./memoryView";
 import { ReachBadge, TypeBadge } from "./parts";
 

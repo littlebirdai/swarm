@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useRouter } from "next/navigation";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { AvatarImg } from "../../../lib/avatarCache";
 import { Input } from "../../../components/ui/input";
@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../components/ui/dialog";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../../store/inboxStore";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
 import {

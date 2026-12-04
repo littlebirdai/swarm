@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ConversationTerminalSplit as OwnerTerminalSplit } from "./ConversationTerminal";
 import { TeamTerminal } from "./team-terminal";
 

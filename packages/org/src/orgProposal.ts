@@ -20,16 +20,16 @@ import { autonomyOn, trustForSwitch } from "./roleAutonomy";
 import {
   INITIATIVE_METRICS_MAX,
   INITIATIVE_RECORD_MAX,
-} from "@codecast/goals/initiative";
-import { metricWindowNoiseError } from "@codecast/goals/metricStanding";
+} from "@swarm/goals/initiative";
+import { metricWindowNoiseError } from "@swarm/goals/metricStanding";
 import { everyWords } from "./rolePlaybook";
 export { everyWords } from "./rolePlaybook";
-import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@codecast/flows/lineSlug";
+import { DEFAULT_LINE_SLUG, LINE_SLUG_RE } from "@swarm/flows/lineSlug";
 export {
   DEFAULT_LINE_SLUG,
   LINE_SLUG_RE,
   lineSlugOf,
-} from "@codecast/flows/lineSlug";
+} from "@swarm/flows/lineSlug";
 import { andList } from "./orgProposalReply";
 export {
   andList,

@@ -9,7 +9,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { buildMod } from "./build.js";
 import { scaffoldFiles } from "./scaffold.js";
-import type { FrameToHost, HostToFrame } from "@codecast/mods/mods";
+import type { FrameToHost, HostToFrame } from "@swarm/mods/mods";
 
 const dirs: string[] = [];
 afterAll(() => {

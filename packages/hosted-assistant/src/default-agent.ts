@@ -11,7 +11,7 @@ import {
   fromConvexAgentType,
   toConvexAgentType,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { HOSTED_AGENT_TYPE } from "./assistant";
 
 /** The developer default when nothing else decides. */

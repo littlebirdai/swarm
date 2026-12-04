@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/team",
+  "name": "@swarm/team",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -27,9 +27,9 @@
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
-    "@codecast/policy": "workspace:*",
-    "@codecast/time": "workspace:*",
-    "@codecast/usage": "workspace:*",
+    "@swarm/policy": "workspace:*",
+    "@swarm/time": "workspace:*",
+    "@swarm/usage": "workspace:*",
     "@platform/flags": "file:../../platform/packages/flags"
   }
 }

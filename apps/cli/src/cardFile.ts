@@ -5,17 +5,17 @@
 // exits, so a runner can carry on without the card.
 import * as fs from "fs";
 import * as path from "path";
-import { validateChangeCard, type ChangeCard } from "@codecast/line/changeCard";
+import { validateChangeCard, type ChangeCard } from "@swarm/line/changeCard";
 import {
   isProposalCard,
   validateProposalCard,
   type ProposalCard,
-} from "@codecast/line/proposalCard";
+} from "@swarm/line/proposalCard";
 import {
   isJudgeFixCard,
   validateJudgeFixCard,
   type JudgeFixCard,
-} from "@codecast/judges/judgeFix";
+} from "@swarm/judges/judgeFix";
 
 function readJsonFile(file: string): { raw: unknown } | { error: string } {
   try {

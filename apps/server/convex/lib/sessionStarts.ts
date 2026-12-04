@@ -7,7 +7,7 @@
 // the visibility rule's answer (teamVisibleConvTeam), so a session made
 // private leaves its team's count at once.
 
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isConversationSafetyBlocked } from "../conversationSafety";

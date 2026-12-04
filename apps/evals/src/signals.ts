@@ -5,8 +5,8 @@ import {
   evalsBatchRef,
   type BisectState,
   type Candidate,
-} from "@codecast/evals-api/evalsApi";
-import { evalsSignalFingerprint } from "@codecast/signals/signalFingerprint";
+} from "@swarm/evals-api/evalsApi";
+import { evalsSignalFingerprint } from "@swarm/signals/signalFingerprint";
 
 // The eval finder (docs/architecture/the-line-end-to-end.md LE3): what `check
 // --signal` files through `cast signal add` once a run set is graded. A

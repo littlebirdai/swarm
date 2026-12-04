@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import { DecisionStepperContext } from "../../hooks/useDecisionQueue";

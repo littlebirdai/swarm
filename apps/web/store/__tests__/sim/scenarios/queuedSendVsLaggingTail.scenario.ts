@@ -9,7 +9,7 @@
 //
 // Sweep seed 157409 also fails INV-sessions-mine on a generated anchor (ct-56054).
 
-import { stripPastedContent } from "@codecast/messages/machineMessages";
+import { stripPastedContent } from "@swarm/messages/machineMessages";
 import { mergeUnconfirmedMessages } from "../../../../hooks/use-conversation-messages";
 import { scenario, type ScenarioWorld } from "../dsl";
 import { windowContext } from "../invariants";

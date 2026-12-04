@@ -12,13 +12,13 @@ import { act } from "react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { JSDOM } from "jsdom";
-import { formatUsd } from "@codecast/line/changeCardHtml";
+import { formatUsd } from "@swarm/line/changeCardHtml";
 import {
   EVALS_ROUTE_KEYS,
   matchEvalsRoute,
   runRowProblems,
   type EvalsRouteKey,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 import { evalsFixtureWorld, fixtureWorldNow } from "../__fixtures__/world";
@@ -331,7 +331,7 @@ describe("the store", () => {
   it("caches an answer by its request and moves the area when the child crashes mid-session", async () => {
     // The wiring the area's provider (CodecastEvalsProvider) hands its client: the store's cache and its failure rule.
     const client = createEvalsClient<
-      import("@codecast/evals-api/evalsApi").EvalsRoutes
+      import("@swarm/evals-api/evalsApi").EvalsRoutes
     >({
       transport: () => useEvalsStore.getState().transport,
       cache: evalsResourceCache,

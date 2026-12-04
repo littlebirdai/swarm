@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/utils/session-rank";
+export * from "@swarm/client-store/inbox/utils/session-rank";

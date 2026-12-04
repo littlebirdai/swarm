@@ -8,14 +8,14 @@
 // lines with their pictures. While the server is still reading the words the
 // delivery waits; a recording that is never transcribed still goes, with what
 // it has.
-import { CODECAST_BASE_URL } from "@codecast/entities";
+import { CODECAST_BASE_URL } from "@swarm/entities";
 import {
   framedLines,
   lineMomentMs,
   parseScreenRecordingMessage,
   screenRecordingBrief,
   type BriefSegment,
-} from "@codecast/calls/screenRecording";
+} from "@swarm/calls/screenRecording";
 
 /** How long a delivery waits on the server's transcription before sending
  *  what it has. Whisper reads a few minutes of speech in well under this. */

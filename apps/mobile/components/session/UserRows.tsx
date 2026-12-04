@@ -13,8 +13,8 @@ import { AnsiText } from "@/components/CodeText";
 import { codeFont } from "@/constants/fonts";
 import { EntityPill } from "@/components/EntityPill";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
-import { mobileRelativeTime } from "@codecast/render/mobileSessionStyle";
-import type { SessionHandoffPrompt } from "@codecast/messages/session-handoff";
+import { mobileRelativeTime } from "@swarm/render/mobileSessionStyle";
+import type { SessionHandoffPrompt } from "@swarm/messages/session-handoff";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 

@@ -1,4 +1,4 @@
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type {
   CodexLaunchFacts,
   Delivery,
@@ -9,7 +9,7 @@ import type {
   RuntimeTransport,
   StartedDeliveryPermit,
   StructuredFailure,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 
 export interface EnsureBindingRequest {
   target: ExecutionTargetSpec;

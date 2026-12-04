@@ -3,11 +3,11 @@
 // a PostHog insight.
 import { useMemo, useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   parseAppManifest,
   type AppReader,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 import { useOpsApp, useOpsGroups, useSyncOpsApp } from "../../hooks/useSyncOps";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { MetricChart } from "./MetricChart";

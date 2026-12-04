@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { formatVaultReady } from "@codecast/secrets/vaultMessages";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { formatVaultReady } from "@swarm/secrets/vaultMessages";
 import { classifyUserRows, pairCommandExpansions } from "../userRowKinds";
 
 let ts = 1;

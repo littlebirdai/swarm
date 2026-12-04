@@ -2,11 +2,8 @@
 // /share/card/<token>: someone's week with coding agents, the card itself and
 // the way to make your own. The same picture the link unfurls to.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
-import {
-  WEEK_CARD_INSTALL,
-  WEEK_CARD_SITE_URL,
-} from "@codecast/usage/weeklyCard";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { WEEK_CARD_INSTALL, WEEK_CARD_SITE_URL } from "@swarm/usage/weeklyCard";
 import { WeekCardFrame } from "../../../../components/weeklyCard/WeekCardFrame";
 import { SharedObjectPage } from "../../SharedObjectPage";
 

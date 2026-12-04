@@ -1,1 +1,1 @@
-export * from "@codecast/inbox/ui-pref-defaults";
+export * from "@swarm/inbox/ui-pref-defaults";

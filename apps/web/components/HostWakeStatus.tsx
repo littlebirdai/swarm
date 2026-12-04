@@ -9,7 +9,7 @@ import { WAKE_STEPS, wakeElapsed } from "../lib/hostWake";
 import {
   RUN_LIMIT_HOLD_MINUTES,
   WAKE_PHASES,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import type { HostWake } from "../hooks/useHostWake";
 import { StatusDot } from "./StatusDot";
 import { TopbarChip } from "./TopbarButton";

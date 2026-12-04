@@ -1,10 +1,10 @@
-import type { Doc } from "@codecast/convex/convex/_generated/dataModel";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { COMPANY_REVIEW_TITLE } from "@codecast/org/orgReview";
+import type { Doc } from "@swarm/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { COMPANY_REVIEW_TITLE } from "@swarm/org/orgReview";
 import { afterEach, spyOn, test } from "bun:test";
 import assert from "node:assert/strict";
 import { act } from "react";
-import { testFaker } from "@codecast/test-helpers/faker";
+import { testFaker } from "@swarm/test-helpers/faker";
 import { expectAbsent, expectPresent } from "../../../test-helpers/domExpect";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";

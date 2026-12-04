@@ -1,1 +1,1 @@
-export * from "@codecast/fixtures-acme/machine-sessions";
+export * from "@swarm/fixtures-acme/machine-sessions";

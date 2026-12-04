@@ -13,17 +13,17 @@ import * as Haptics from "expo-haptics";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { formatRelativeTime } from "@/components/session-item";
 import { MemberSkeleton } from "@/components/SkeletonLoader";
-import { channelDisplayName } from "@codecast/client-models/chat-views";
-import { MIRROR_STATE_LABEL } from "@codecast/convex/convex/lib/slackMirror";
-import { useChatRail } from "@codecast/client-hooks/use-chat-sync";
+import { channelDisplayName } from "@swarm/client-models/chat-views";
+import { MIRROR_STATE_LABEL } from "@swarm/convex/convex/lib/slackMirror";
+import { useChatRail } from "@swarm/client-hooks/use-chat-sync";
 import {
   isChatRailLive,
   subscribeChatRailLive,
-} from "@codecast/client-models/chat-live";
+} from "@swarm/client-models/chat-live";
 import {
   useInboxStore,
   type ChatRailChannel,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import { SlackLogo } from "@/components/SlackLogo";
 import { ChatAvatar } from "./MessageRow";
 import {
@@ -36,7 +36,7 @@ import {
   huddleWith as huddleWithPerson,
   liveRoomOf,
 } from "./personActions";
-import { isPerson } from "@codecast/team/memberKind";
+import { isPerson } from "@swarm/team/memberKind";
 import { showActionSheet } from "@/lib/popups";
 
 // The Chat tab's home list: live huddles first, then channels, then direct

@@ -3,10 +3,10 @@
 // one is working. Every surface paints from the store: the inbox feeders
 // (useSyncCore) bring the conversations and the decision queue.
 import { useMemo } from "react";
-import type { InboxSession } from "@codecast/client-store/inbox-store";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
+import type { InboxSession } from "@swarm/client-store/inbox-store";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
 import { useCollectionRows } from "./use-collection-rows";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useNowWhen } from "./use-now-when";
 import {
   conversationState,
@@ -14,7 +14,7 @@ import {
   isLaneConversation,
   isOpenApproval,
   oldestFirst,
-} from "@codecast/client-models/simple/lane";
+} from "@swarm/client-models/simple/lane";
 
 const laneWhere = (row: InboxSession) => isLaneConversation(row as any);
 // The fields these readers render. Anything else (heartbeats, lease stamps)

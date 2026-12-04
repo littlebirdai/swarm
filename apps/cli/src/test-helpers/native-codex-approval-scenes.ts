@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { codexHookListRefusal } from "@codecast/provider-adapter";
+import { codexHookListRefusal } from "@swarm/provider-adapter";
 import { checkCodexApprovalRules } from "../execution/codex-approval-rules";
 import { shellArg } from "../shellQuote";
 

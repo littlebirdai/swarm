@@ -8,13 +8,10 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { sourceFilingScope } from "./ingestScope";
 import { sha256Hex } from "./hash";
 import { runModelCall, type CallScope } from "../modelCalls";
-import type {
-  ModelCallResult,
-  ModelCallSpec,
-} from "@codecast/judges/modelCall";
+import type { ModelCallResult, ModelCallSpec } from "@swarm/judges/modelCall";
 import { momentEvidence, reembedFinding } from "../findingGroups";
 import { newOnResample, type Ruling } from "../judgeRetire";
-import type { MomentRecord, MomentWindow } from "@codecast/ingest/moments";
+import type { MomentRecord, MomentWindow } from "@swarm/ingest/moments";
 import {
   briefAt,
   evidenceMessage,
@@ -33,7 +30,7 @@ import {
   type JudgeHandoff,
   type JudgeRuling,
   type JudgeSpec,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 
 /** A moment being judged: its row, its source, the judges of its kind. */
 export type Finishing = {

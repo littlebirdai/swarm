@@ -1,5 +1,5 @@
-import { isRunLog } from "@codecast/inbox/inboxMembership";
-import { SYSTEM_MESSAGE_PREFIXES } from "@codecast/render/conversation-processor";
+import { isRunLog } from "@swarm/inbox/inboxMembership";
+import { SYSTEM_MESSAGE_PREFIXES } from "@swarm/render/conversation-processor";
 
 export type FilterableSession = {
   title?: string | null;

@@ -43,11 +43,11 @@ import {
 } from "./presenceState";
 import { authorizeRoom, liveMembers } from "./callRooms";
 import { roomSeatClass, type SeatClass } from "./lib/callSeats";
-import { normalizeTeamTaskStatuses } from "@codecast/tasks/statuses";
+import { normalizeTeamTaskStatuses } from "@swarm/tasks/statuses";
 import {
   DEFAULT_TEAM_FEATURES,
   teamFeatureEnabled,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 import { readLocalViewRevision } from "./localFirstCommands";
 import { bumpWindow } from "./ipRateLimit";
 import { emailProven, workDomain } from "./lib/workDomain";

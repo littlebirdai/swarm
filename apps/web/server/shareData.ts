@@ -1,16 +1,16 @@
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../../apps/server/convex/_generated/api.js";
 import { cleanNotificationBody } from "../lib/notificationText";
-import { sharePath, type SharedObjectKind } from "@codecast/entities";
+import { sharePath, type SharedObjectKind } from "@swarm/entities";
 import { CONVEX_URL } from "./convexUrl";
 import {
   GUEST_LINK_REFUSAL_TEXT,
   guestJoinPath,
   guestNoticeSentence,
   type GuestLinkRefusal,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import { meetingTitle } from "../lib/calls/roomGuests";
-import { weekRangeLabel, type WeekCardStats } from "@codecast/usage/weeklyCard";
+import { weekRangeLabel, type WeekCardStats } from "@swarm/usage/weeklyCard";
 
 /**
  * The server's view of shared objects: one Convex client, one query per share

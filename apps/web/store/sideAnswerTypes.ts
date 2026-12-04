@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/side-answer-types";
+export * from "@swarm/client-store/side-answer-types";

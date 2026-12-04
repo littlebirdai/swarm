@@ -9,18 +9,18 @@
 // be returned here. Keeping that invariant at the source means no client has to
 // re-filter by role (a guard that has been silently dropped by refactors twice).
 
-import { AGENT_SWITCH_NOTICE_PREFIX } from "@codecast/agent-clients/agentSwitch";
+import { AGENT_SWITCH_NOTICE_PREFIX } from "@swarm/agent-clients/agentSwitch";
 import {
   isAgentContextMessage,
   isBootstrapPrompt,
   isCompactionSummaryMessage,
   isPollResponsePayload,
   isTurnInterruptionNotice,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import {
   MACHINE_SWITCH_NOTICE_PREFIX,
   MACHINE_MOVE_NOTICE_PREFIX,
-} from "@codecast/machines/machineSwitch";
+} from "@swarm/machines/machineSwitch";
 
 export type FilterableMessage = {
   _id: string;

@@ -3,7 +3,7 @@ import {
   sessionMachine,
   type SessionFact,
   type SessionState,
-} from "@codecast/session-contract";
+} from "@swarm/session-contract";
 import {
   ambiguous,
   applyFacts,

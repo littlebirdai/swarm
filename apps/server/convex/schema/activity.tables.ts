@@ -107,7 +107,7 @@ export const activityTables = {
     .index("by_user_day", ["user_id", "day_start"])
     .index("by_user_team_day", ["user_id", "team_id", "day_start"]),
 
-  // A person's week with coding agents (@codecast/usage/weeklyCard): one row
+  // A person's week with coding agents (@swarm/usage/weeklyCard): one row
   // per (user, local Monday). `stats` is built by weeklyCards.generate and
   // never holds a title, prompt, path or teammate; project names ride in it
   // but reach the public page only with show_projects. share_token is the

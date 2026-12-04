@@ -2,14 +2,14 @@ import {
   describeWorkerHealth,
   readDegradedWorkers,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 import { useMemo } from "react";
 import { View as RNView, StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 
 /**
  * Device awareness for the phone. A session runs on exactly one device; these

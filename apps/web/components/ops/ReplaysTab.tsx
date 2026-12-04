@@ -47,9 +47,9 @@ import {
   type ReplayPeopleSort,
   type ReplayPerson,
   type ReplaySort,
-} from "@codecast/replay/list";
-import { formatReplayTime } from "@codecast/replay/events";
-import { routeOf } from "@codecast/replay/issues";
+} from "@swarm/replay/list";
+import { formatReplayTime } from "@swarm/replay/events";
+import { routeOf } from "@swarm/replay/issues";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import {

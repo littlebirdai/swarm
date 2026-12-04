@@ -1,1 +1,1 @@
-export * from "@codecast/ingest/issue-lanes";
+export * from "@swarm/ingest/issue-lanes";

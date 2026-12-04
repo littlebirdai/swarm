@@ -1,5 +1,5 @@
-import { repositoryFromRemote } from "@codecast/capabilities/capabilityScopes";
-import { parseGitHubLocationUrl } from "@codecast/entities";
+import { repositoryFromRemote } from "@swarm/capabilities/capabilityScopes";
+import { parseGitHubLocationUrl } from "@swarm/entities";
 import {
   formatLineHash,
   parseLineHash,

@@ -13,11 +13,11 @@ import {
   type Palette,
 } from "@/constants/Theme";
 import { Mono, uiFace } from "@/constants/fonts";
-import { relTimeShort } from "@codecast/time";
-import { formatReplayTime, urlPath } from "@codecast/replay/events";
-import { personLabel } from "@codecast/replay/list";
-import { routeOf } from "@codecast/replay/issues";
-import type { OpsGroup, OpsReplay } from "@codecast/ingest/ops-types";
+import { relTimeShort } from "@swarm/time";
+import { formatReplayTime, urlPath } from "@swarm/replay/events";
+import { personLabel } from "@swarm/replay/list";
+import { routeOf } from "@swarm/replay/issues";
+import type { OpsGroup, OpsReplay } from "@swarm/ingest/ops-types";
 
 type IconName = React.ComponentProps<typeof FontAwesome>["name"];
 

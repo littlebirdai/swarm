@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ChangeCard } from "@codecast/line/changeCard";
+import type { ChangeCard } from "@swarm/line/changeCard";
 import {
   cardAsRead,
   emptyWords,

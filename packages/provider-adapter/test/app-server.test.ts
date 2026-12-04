@@ -3,12 +3,9 @@ import { appServerCase } from "./app-server-fixture";
 import { expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  parseCanonicalEvent,
-  parseMessageDelta,
-} from "@codecast/edge-contract";
-import { it } from "@codecast/effect-kit/effect/testing";
-import { providerConformance } from "@codecast/provider-contract/test";
+import { parseCanonicalEvent, parseMessageDelta } from "@swarm/edge-contract";
+import { it } from "@swarm/effect-kit/effect/testing";
+import { providerConformance } from "@swarm/provider-contract/test";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";

@@ -14,11 +14,11 @@ import { RemovedScopeRow } from "@/components/removed-scope-row";
 import { useOpenScopeRow } from "@/hooks/use-open-scope-row";
 
 import { ShareControl } from "../../../components/ShareControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { ProjectAbout } from "./ProjectAbout";
 import { useMemo, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../../store/inboxStore";
 import { isConvexId } from "../../../lib/entityLinks";
 import { useSyncTasks } from "../../../hooks/useSyncTasks";
@@ -77,7 +77,7 @@ import {
 } from "../../../components/initiatives/IntentHeader";
 import { useWorkspaceFeature } from "../../../lib/teamFeatures";
 import { projectStatusOf } from "../../../lib/projectStatus";
-import { projectTaskCounts } from "@codecast/tasks";
+import { projectTaskCounts } from "@swarm/tasks";
 import { TaskHrefProvider } from "../../../lib/taskHrefContext";
 import { findEntityInStore } from "../../../lib/liveEntities";
 import { PageHeader } from "../../../components/ui/page-header";

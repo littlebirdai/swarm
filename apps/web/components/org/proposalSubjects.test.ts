@@ -7,12 +7,12 @@
 // web adapter: the befores it hands over, the faces, the grouping.
 // Run: bun test components/org/proposalSubjects.test.ts
 import { describe, expect, test } from "bun:test";
-import type { OrgAppliedDiffRow } from "@codecast/org/orgChange";
+import type { OrgAppliedDiffRow } from "@swarm/org/orgChange";
 import {
   changeWords,
   type ChangeField,
   type FieldText,
-} from "@codecast/org/orgChangeWords";
+} from "@swarm/org/orgChangeWords";
 import { ORG_FIXTURE } from "./orgFixture";
 import {
   ORG_RECORDS_FIXTURE_LIVE,

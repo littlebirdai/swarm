@@ -16,7 +16,7 @@ import {
   type GoalsBrief,
   type GroundCauseInput,
   type GroundFields,
-} from "@codecast/goals/goalsBrief";
+} from "@swarm/goals/goalsBrief";
 import { castJson } from "../../adapters/cast";
 import { toConvoMessages } from "../../adapters/convo";
 import { gate, type Captured, type SurfaceImpl } from "../../surface";

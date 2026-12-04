@@ -5,8 +5,8 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import type { NoticeKind } from "@swarm/hosted-assistant/assistant";
 import type { InboxSession } from "../../store/inboxStore";
 import type { PlacedInbox } from "../../store/inbox/view/placement-model";
 import { getProjectName } from "../../store/inbox/utils/project-paths";

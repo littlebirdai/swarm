@@ -10,8 +10,8 @@ import {
   policyBlockedMessage,
   type RestrictionKey,
   type TeamPolicy,
-} from "@codecast/policy/managedPolicy";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/policy/managedPolicy";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import type { Device } from "./device-row";
 
 export type { RestrictionKey };

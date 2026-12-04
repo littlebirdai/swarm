@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { TaskRow } from "@codecast/client-models/trigger-tasks";
+import type { TaskRow } from "@swarm/client-models/trigger-tasks";
 import { closeDetail, killReview, reviewedKill } from "./sessionVerbs";
 
 // The real clock: a Kill review reads the session at the moment it is pressed.

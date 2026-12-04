@@ -13,11 +13,11 @@
 import {
   sessionProjectId,
   type SessionProjectRow,
-} from "@codecast/sessions/sessionProject";
+} from "@swarm/sessions/sessionProject";
 import {
   deviceDisplayName,
   type DeviceNameSource,
-} from "@codecast/machines/deviceName";
+} from "@swarm/machines/deviceName";
 import { makeCollectionSig } from "./wake-sig";
 
 export const WORK_PROJECT_CHIP_PREFIX = "pj:";

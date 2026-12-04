@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import {
   parseRelayServerFrame,
   RELAY_MAX_FRAME_BYTES,
   type RelayGrantClaims,
-} from "@codecast/relay-contract";
-import { TokenVerifier } from "@codecast/relay/effect";
+} from "@swarm/relay-contract";
+import { TokenVerifier } from "@swarm/relay/effect";
 import * as Effect from "effect/Effect";
 import { readConfig } from "./config";
 import { startRelayServer } from "./server";

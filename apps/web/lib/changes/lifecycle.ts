@@ -1,1 +1,1 @@
-export * from "@codecast/line/change-lifecycle";
+export * from "@swarm/line/change-lifecycle";

@@ -4,11 +4,11 @@ import type {
   DeliveryStartRequest,
   PermitsNextRequest,
   TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   ProviderRecoverOutcome,
   SupervisorBus,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Effect from "effect/Effect";
 import {
   DeliveryError,

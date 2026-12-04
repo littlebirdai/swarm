@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/hosted-kick";
+export * from "@swarm/client-models/hosted-kick";

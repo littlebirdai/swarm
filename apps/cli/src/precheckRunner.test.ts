@@ -3,7 +3,7 @@
 // never answers is a skip too rather than a stalled trigger.
 
 import { describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import {
   chmodSync,
   mkdirSync,
@@ -19,7 +19,7 @@ import { pollUntil } from "./test-helpers/pollUntil.js";
 import {
   triggerPrecheckPassed,
   describeTriggerPrecheckFailure,
-} from "@codecast/triggers/triggerPrecheck";
+} from "@swarm/triggers/triggerPrecheck";
 
 function withCwd(run: (cwd: string) => Promise<void>): () => Promise<void> {
   return async () => {

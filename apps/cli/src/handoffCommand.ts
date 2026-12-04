@@ -11,8 +11,8 @@ import {
   parseExecutionAgentClientId,
   toConvexAgentType,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { describeAgentRun } from "@codecast/messages/handoffPrompt";
+} from "@swarm/agent-clients/agentClients";
+import { describeAgentRun } from "@swarm/messages/handoffPrompt";
 
 export interface HandoffFlags {
   to?: string;

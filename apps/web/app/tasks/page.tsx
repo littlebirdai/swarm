@@ -11,7 +11,7 @@ import {
   usePathname,
 } from "next/navigation";
 import { useInboxStore, TaskViewPrefs } from "../../store/inboxStore";
-import { resolveAssigneeInfo } from "@codecast/org/live-entities";
+import { resolveAssigneeInfo } from "@swarm/org/live-entities";
 import { type TaskItem } from "../../store/slices/tasks-slice";
 import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import {
@@ -23,7 +23,7 @@ import { useSyncTasks } from "../../hooks/useSyncTasks";
 import { TaskDetailContent } from "./[id]/page";
 import { DetailSplitLayout } from "../../components/DetailSplitLayout";
 import { dragCarriesPane } from "../../lib/stage";
-import { chainAssignees, sameAssigneeInfo } from "@codecast/org/orgAssignee";
+import { chainAssignees, sameAssigneeInfo } from "@swarm/org/orgAssignee";
 import { useOrgRoles } from "../../hooks/useOrgRoles";
 import { useRolesAndPeopleOptions } from "../../hooks/useRolesAndPeopleOptions";
 import { useInitiatives } from "../../hooks/useInitiatives";
@@ -68,7 +68,7 @@ import {
   taskStatusOf,
   useTeamTaskStatusList,
 } from "../../lib/taskStatuses";
-import type { TeamTaskStatus } from "@codecast/tasks/statuses";
+import type { TeamTaskStatus } from "@swarm/tasks/statuses";
 import { IssueLink } from "../../components/tasks/IssueLink";
 import { useSyncRuns } from "../../hooks/useSyncRuns";
 import { toast } from "sonner";
@@ -80,7 +80,7 @@ import {
   prefsForSaving,
   VIEW_ID_KEY,
 } from "../../lib/savedViews";
-import { buildTaskTree, taskFamilyIndex } from "@codecast/tasks";
+import { buildTaskTree, taskFamilyIndex } from "@swarm/tasks";
 import {
   applyTaskDrop,
   closeTaskWithGuard,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { CheckoutRow } from "@codecast/machines/checkouts";
+import type { CheckoutRow } from "@swarm/machines/checkouts";
 import {
   checkoutsPage,
   checkoutsSummary,

@@ -5,7 +5,7 @@ import { v } from "convex/values";
 import { enqueueStartSession, resolveOwnerDevice } from "./devices";
 import { cloudSeedArg } from "./cloudPlacement";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { forkSeedClientId } from "@codecast/sessions/forkSeed";
+import { forkSeedClientId } from "@swarm/sessions/forkSeed";
 import { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { enqueuePendingMessage } from "./pendingMessages";
@@ -16,7 +16,7 @@ import {
   canSessionBecomeAgent,
   agentForksFromAnyMessage,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { canOwnerOrTeamAccess, resolveCreationPrivacy } from "./privacy";
 import { previewText } from "./lib/conversationChildHelpers";
 import { conversationForShareToken } from "./lib/share-link-life.rules";
@@ -174,7 +174,7 @@ export const forkFromMessage = mutation({
     // row (sibling branches otherwise all read "Fork: <parent title>") and is
     // queued to the branch as the human's own next turn: raw text, no sender,
     // stamped with a fork-seed client_id so the web can mark it (see
-    // @codecast/sessions/forkSeed). Enqueued in this same transaction
+    // @swarm/sessions/forkSeed). Enqueued in this same transaction
     // so a retried fork can never seed twice or create a branch nobody seeds.
     direction: v.optional(v.string()),
     target_agent_type: v.optional(

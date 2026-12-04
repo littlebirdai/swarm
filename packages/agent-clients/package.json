@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/agent-clients",
+  "name": "@swarm/agent-clients",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -28,7 +28,7 @@
     "./api-error-badge": "./src/api-error-badge.ts"
   },
   "dependencies": {
-    "@codecast/capabilities": "workspace:*"
+    "@swarm/capabilities": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

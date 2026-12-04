@@ -12,12 +12,9 @@
 import * as Accordion from "@radix-ui/react-accordion";
 import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { isoWeekOf, weekDates, weekMonday } from "@codecast/changes/week";
-import { normalizeRepository } from "@codecast/pull-requests/prRefs";
-import {
-  localDate,
-  normalizeTimezone,
-} from "@codecast/convex/convex/lib/teamDay";
+import { isoWeekOf, weekDates, weekMonday } from "@swarm/changes/week";
+import { normalizeRepository } from "@swarm/pull-requests/prRefs";
+import { localDate, normalizeTimezone } from "@swarm/convex/convex/lib/teamDay";
 import {
   ChangesChunkFeed,
   recentWindow,
@@ -32,8 +29,8 @@ import {
 } from "../../hooks/useSyncChanges";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useRepositories } from "../../hooks/useRepoBrowse";
 import { useTeamRosterIdentity } from "../../hooks/useTeamRoster";
 import { useTabActive } from "../../hooks/usePagePresence";

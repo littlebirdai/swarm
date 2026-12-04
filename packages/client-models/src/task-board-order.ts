@@ -2,7 +2,7 @@ import {
   TASK_STATUS_CATEGORIES,
   type TaskStatusCategory,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 
 const BOARD_CATEGORY_ORDER: readonly TaskStatusCategory[] =
   TASK_STATUS_CATEGORIES;

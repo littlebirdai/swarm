@@ -8,8 +8,8 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { memberHandle } from "@codecast/chat";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { memberHandle } from "@swarm/chat";
 import { Text } from "@/components/Themed";
 import {
   Spacing,
@@ -21,14 +21,14 @@ import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { RelativeTime } from "@/components/RelativeTime";
 import { ChatComposerBar } from "@/components/chat/ChatComposerBar";
 import type { MentionCandidate } from "@/components/chat/MentionStrip";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
 import {
   useDecisionThread,
   useDecisionThreadReadAt,
   useDecisionThreadUnread,
-} from "@codecast/client-hooks/use-decision-thread";
-import { useWatchEffect } from "@codecast/client-hooks/use-watch-effect";
+} from "@swarm/client-hooks/use-decision-thread";
+import { useWatchEffect } from "@swarm/client-hooks/use-watch-effect";
 import {
   commentAuthorName,
   firstUnreadIndex,
@@ -36,15 +36,15 @@ import {
   isThreadResolved,
   withImages,
   type Comment,
-} from "@codecast/comments/comment-thread";
+} from "@swarm/comments/comment-thread";
 import {
   askDecisionSession,
   decisionThreadComments,
   markDecisionThreadRead,
   newDecisionCommentId,
   sendDecisionComment,
-} from "@codecast/client-models/decision-thread";
-import { teamMembersOf } from "@codecast/team/active-team";
+} from "@swarm/client-models/decision-thread";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 const api = _api as any;
 

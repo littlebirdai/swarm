@@ -1,9 +1,9 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { act } from "react";
-import { testFaker } from "@codecast/test-helpers/faker";
+import { testFaker } from "@swarm/test-helpers/faker";
 import type { LocalFolder } from "../../../lib/fsBrowse";
 import { flushSyncPublishes } from "../../../store/syncTransaction";
 import { webBuilders } from "../../../test-helpers/builders";

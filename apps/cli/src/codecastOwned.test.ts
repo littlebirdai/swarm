@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { HARNESS_HOOKS } from "@codecast/agent-clients/harnessHooks";
+import { HARNESS_HOOKS } from "@swarm/agent-clients/harnessHooks";
 import { BUNDLED_SKILLS } from "./bundledSkills";
 import {
   CODECAST_HOOK_SCRIPTS,

@@ -8,7 +8,7 @@
 //
 // A click anywhere on the card opens the role: its sheet inside the Org
 // screen, its address anywhere else.
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useLineTree } from "../org/lines/lineTree";
 import { HoverCard } from "../ui/HoverCard";

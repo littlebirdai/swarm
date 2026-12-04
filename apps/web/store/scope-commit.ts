@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-commit";
+export * from "@swarm/client-store/scope-commit";

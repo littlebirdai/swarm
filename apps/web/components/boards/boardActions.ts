@@ -2,8 +2,8 @@
 // plan, image upload, and the clipboard format. Canvas writes still go
 // through the live handle so they sync, undo and show to everyone.
 import { toast } from "sonner";
-import { newElementKey, type ArtifactOp } from "@codecast/artifacts";
-import { parsePublishedPageUrl } from "@codecast/entities";
+import { newElementKey, type ArtifactOp } from "@swarm/artifacts";
+import { parsePublishedPageUrl } from "@swarm/entities";
 import {
   BOARD_DEFAULT_SIZE,
   clearOffset,
@@ -17,11 +17,11 @@ import {
   cloneOps,
   unionBox,
   type Pt,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import { useInboxStore } from "../../store/inboxStore";
 import { createTaskAndAdopt } from "../../lib/taskActions";
 import { uploadBlobToStorage } from "../../lib/uploadBlob";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { BoardEl, BoardLive } from "./boardTypes";
 
 /** A sticky's text as a task: first line is the title, the rest the description. */

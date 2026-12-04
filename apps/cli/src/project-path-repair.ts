@@ -4,7 +4,7 @@ import type { SyncService } from "./syncService.js";
 import type { Config } from "./config/types.js";
 import { log } from "./daemon-log.js";
 import { DAEMON_GIT_SHELL } from "./daemon-git.js";
-import { worktreeOfPath } from "@codecast/machines/worktrees";
+import { worktreeOfPath } from "@swarm/machines/worktrees";
 import { transcriptScopeRefusal, isTestArtifactPath } from "./syncScope.js";
 import { sessionFileIndexStores } from "./session-file-index.js";
 import { walkEntryBatches } from "./fsWalk.js";

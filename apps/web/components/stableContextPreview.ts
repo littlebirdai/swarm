@@ -1,8 +1,8 @@
 import {
   isExcludedStableItem,
   type StableContextItem,
-} from "@codecast/snippets/stableContext";
-import { type StableMode } from "@codecast/snippets/snippets";
+} from "@swarm/snippets/stableContext";
+import { type StableMode } from "@swarm/snippets/snippets";
 
 function stableContextLimit(mode: Exclude<StableMode, "off">): number {
   return mode === "team" ? 15 : 10;

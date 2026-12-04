@@ -11,7 +11,7 @@ import {
   type ArmedTriggerKind,
 } from "../dormancy";
 import { internalMutation } from "../functions";
-import { runParentOf } from "@codecast/triggers/triggerLifecycle";
+import { runParentOf } from "@swarm/triggers/triggerLifecycle";
 import { hostedHomeStamp } from "../assistant/routines";
 import { nextCadenceRun } from "@platform/assistant/cadence";
 import { getDocumentSize, v } from "convex/values";

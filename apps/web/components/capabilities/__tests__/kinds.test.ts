@@ -15,7 +15,7 @@ import {
   EXECUTION_SURFACES,
   requiresExplicitConsent,
   type ExecutionSurface,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 import {
   confidenceFromSurfaces,
   confidenceFromKind,

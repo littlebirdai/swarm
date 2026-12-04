@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   DispatchNotWiredError,
   StaleDispatchBindingError,
-} from "@codecast/client-store/mutative-middleware";
+} from "@swarm/client-store/mutative-middleware";
 import { mobileCreateFailureDisposition } from "./durableCreatePolicy";
 
 describe("mobile create failure policy", () => {

@@ -1,7 +1,7 @@
 // `unverifiable` must never buy a teardown.
 //
 // The daemon has three answers to "is this agent still there?" — live,
-// unverifiable, exited (@codecast/sessions/liveness) — and only
+// unverifiable, exited (@swarm/sessions/liveness) — and only
 // `exited` may authorize a kill, a reap, a pane rebuild or a "completed" stamp.
 // The failure this prevents is the oldest one in the file: a tmux probe times
 // out, a `ps` read breaks, a machine stops answering, and code that treats
@@ -28,17 +28,17 @@
 // teardown decision, and a stale entry (a file that no longer compares) fails
 // the guard too. ct-49557.
 
-import { walkSources } from "@codecast/test-helpers/walkSources";
+import { walkSources } from "@swarm/test-helpers/walkSources";
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import {
   LIVENESS_VERDICTS,
   authorizesTeardown,
   confineToOwningDevice,
-} from "@codecast/sessions/liveness";
+} from "@swarm/sessions/liveness";
 import "./daemon.js";
 import {
   shouldMarkSessionCompleted,

@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/deploys",
+  "name": "@swarm/deploys",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -16,9 +16,9 @@
     "./pipeline": "./src/pipeline.ts"
   },
   "dependencies": {
-    "@codecast/flows": "workspace:*",
-    "@codecast/org": "workspace:*",
-    "@codecast/time": "workspace:*"
+    "@swarm/flows": "workspace:*",
+    "@swarm/org": "workspace:*",
+    "@swarm/time": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

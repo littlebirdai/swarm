@@ -13,19 +13,19 @@ import {
   MAX_SYNC_HEAD_SCOPES,
   readScopeHeads,
 } from "../../../hooks/sync-heads";
-import { isSessionOwner } from "@codecast/convex/convex/sessionOwners";
-import { parseChatMentionClientId } from "@codecast/convex/convex/lib/chatWakeIds";
+import { isSessionOwner } from "@swarm/convex/convex/sessionOwners";
+import { parseChatMentionClientId } from "@swarm/convex/convex/lib/chatWakeIds";
 import {
   CHURN_ONLY_FIELDS,
   PAYLOAD_DENYLIST,
-} from "@codecast/convex/convex/syncLog";
-import type { SimBackend } from "@codecast/convex/convex/simBackend.testing";
-import { canonical } from "@codecast/org/orgChange";
+} from "@swarm/convex/convex/syncLog";
+import type { SimBackend } from "@swarm/convex/convex/simBackend.testing";
+import { canonical } from "@swarm/org/orgChange";
 import {
   REGISTERED_FEEDS,
   REPLICATION_CLASSIFICATION,
 } from "../../clientSyncRegistry";
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import type { FailureContext } from "./report";
 import type { SimLabels } from "./labels";
 import type { SimStore } from "./realm";

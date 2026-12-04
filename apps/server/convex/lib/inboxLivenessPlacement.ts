@@ -6,15 +6,12 @@ import {
   type InboxBucket,
   type InboxPlacement,
   type SessionActivity,
-} from "@codecast/inbox/inboxProjection";
-import {
-  rollupParentIdOf,
-  isStackedAsk,
-} from "@codecast/inbox/inboxMembership";
-import { BLOCKED_BANNER_KINDS } from "@codecast/agent-clients/apiErrorBanner";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+} from "@swarm/inbox/inboxProjection";
+import { rollupParentIdOf, isStackedAsk } from "@swarm/inbox/inboxMembership";
+import { BLOCKED_BANNER_KINDS } from "@swarm/agent-clients/apiErrorBanner";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { Id } from "../_generated/dataModel";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   trustedAgentStatus,
   subagentIsProducing,
@@ -129,7 +126,7 @@ export type InboxOverlayRow = LivenessFields &
 // every incoming sessions row before its merge. The list itself lives in the
 // shared module (sync-convergence C1) so the client's strip list is the same
 // constant; re-exported for existing importers.
-export { INBOX_PROJECTION_FIELDS } from "@codecast/inbox/inboxFields";
+export { INBOX_PROJECTION_FIELDS } from "@swarm/inbox/inboxFields";
 
 // Convex env kill switch for the digest compare (sync-convergence C8): with
 // `npx convex env set INBOX_DIGEST_DISABLED 1` every overlay payload carries

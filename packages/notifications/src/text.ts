@@ -1,14 +1,14 @@
-import { entityMentionRegex } from "@codecast/entities";
+import { entityMentionRegex } from "@swarm/entities";
 import {
   ANSI_RE,
   stripMachineText,
   stripMarkdown,
-} from "@codecast/messages/plainText";
+} from "@swarm/messages/plainText";
 
 export {
   cleanNotificationBody,
   stripMarkdown,
-} from "@codecast/messages/plainText";
+} from "@swarm/messages/plainText";
 
 /**
  * A session's last_message_preview is a raw transcript slice, so it can carry

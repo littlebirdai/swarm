@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-buckets";
+export * from "@swarm/client-hooks/use-sync-buckets";

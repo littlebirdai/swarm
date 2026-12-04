@@ -1,7 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v, type ObjectType } from "convex/values";
-import { isHumanOrigin } from "@codecast/tasks";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { isHumanOrigin } from "@swarm/tasks";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import type { Id } from "./_generated/dataModel";
 import { mutation, type MutationCtx } from "./functions";
 import { verifyApiToken } from "./apiTokens";

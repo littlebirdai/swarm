@@ -5,12 +5,9 @@ import { join } from "node:path";
 import {
   OWNED_RUNTIMES,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
-import {
-  MIN_PROVIDER_VERSIONS,
-  claudeSendUuid,
-} from "@codecast/provider-adapter";
-import type { DeliveryReceiptJournal } from "@codecast/provider-contract";
+} from "@swarm/agent-clients/executionBinding";
+import { MIN_PROVIDER_VERSIONS, claudeSendUuid } from "@swarm/provider-adapter";
+import type { DeliveryReceiptJournal } from "@swarm/provider-contract";
 import { parseClaudeArgs } from "../claudeSdk/options.js";
 import { checkOwnedVersion, versionStamp } from "./owned-agent-version.js";
 import {

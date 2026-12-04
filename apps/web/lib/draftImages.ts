@@ -9,7 +9,7 @@ export type PastedImage = {
   uploading: boolean;
 };
 
-import type { DraftImageRow } from "@codecast/chat/pending-uploads";
+import type { DraftImageRow } from "@swarm/chat/pending-uploads";
 
 export type { DraftImageRow };
 

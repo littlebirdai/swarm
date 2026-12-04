@@ -23,11 +23,11 @@ import {
   useQuery,
 } from "convex/react";
 import { getDevicePushToken } from "./devicePushToken";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   clearProtectedInboxMemory,
   useInboxStore,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import {
   openPrincipalOutbox,
   purgeLocalCache,

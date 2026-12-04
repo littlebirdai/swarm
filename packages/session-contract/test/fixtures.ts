@@ -1,12 +1,12 @@
 import type {
   CanonicalEvent,
   DeliveryStartRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   sessionMachine,
   type SessionFact,
   type SessionState,
-} from "@codecast/session-contract";
+} from "@swarm/session-contract";
 
 type EventKind = CanonicalEvent["kind"];
 type EventBody = {

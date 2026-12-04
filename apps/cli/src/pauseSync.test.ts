@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 
 describe("Pause sync environment variable", () => {
   let restoreEnv: (() => void) | undefined;

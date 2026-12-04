@@ -37,10 +37,10 @@ import {
   artifactSpec,
   type ArtifactElement,
   type ArtifactType,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 import { useInboxStore } from "../../store/inboxStore";
 import { ShareControl } from "../ShareControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { PresenceFacepile, type PresenceFace } from "../PresenceFacepile";
 import { AppLoader } from "../AppLoader";
 import { ErrorBoundary } from "../ErrorBoundary";
@@ -89,7 +89,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { duplicateLiveArtifact } from "../../lib/createLiveArtifact";
 import { Button } from "../ui/button";
 import { toast } from "sonner";

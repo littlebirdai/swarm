@@ -18,8 +18,8 @@ import {
   emptyEvidence,
   snippetAround,
   stripWrapperTags,
-} from "@codecast/search/terms";
-import type { SessionQuery } from "@codecast/search/sessionQuery";
+} from "@swarm/search/terms";
+import type { SessionQuery } from "@swarm/search/sessionQuery";
 import {
   narrowByOperators,
   type OperatorCandidate,

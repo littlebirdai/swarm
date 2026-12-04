@@ -4,7 +4,7 @@ import { SlotActions } from "../workspace/Slot";
 import { useInboxStore } from "../../store/inboxStore";
 import { selectCommentRailOpen } from "../../store/slices/workspace-slice";
 import { useDiffViewerStore } from "../../store/diffViewerStore";
-import { getRelativePath } from "@codecast/render/format";
+import { getRelativePath } from "@swarm/render/format";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { isConvexId } from "../../lib/entityLinks";
 import { cleanContent } from "../../lib/conversationProcessor";

@@ -19,8 +19,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
-import { MIN_PROVIDER_VERSIONS } from "@codecast/provider-adapter";
-import type { StartSpec } from "@codecast/provider-contract";
+import { MIN_PROVIDER_VERSIONS } from "@swarm/provider-adapter";
+import type { StartSpec } from "@swarm/provider-contract";
 import { deviceId } from "../remote/device.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { OWNED_CLAUDE_PROVIDER } from "./claude-owned-profile.js";

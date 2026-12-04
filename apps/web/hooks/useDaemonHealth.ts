@@ -2,9 +2,9 @@ import {
   readDegradedWorkers,
   workerHealthFields,
   type WorkerHealthFields,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 import { useMemo, useSyncExternalStore } from "react";
-import { PRESENCE_BUCKET_MS } from "@codecast/convex/convex/presenceState";
+import { PRESENCE_BUCKET_MS } from "@swarm/convex/convex/presenceState";
 import { useInboxStore } from "../store/inboxStore";
 
 const ONE_MIN_MS = 60 * 1000;

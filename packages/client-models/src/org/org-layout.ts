@@ -14,12 +14,12 @@ import type {
   OrgTree,
   OrgParentRef,
   StateCounts,
-} from "@codecast/org/org-types";
+} from "@swarm/org/org-types";
 import type {
   OrgChangeKind,
   OrgChangeStatus,
-} from "@codecast/org/org-staffing-types";
-import type { OrgRoleSeat } from "@codecast/org/orgProposal";
+} from "@swarm/org/org-staffing-types";
+import type { OrgRoleSeat } from "@swarm/org/orgProposal";
 import { roleTenureChip, stateWords } from "./org-meta";
 import type { ZoomLevel } from "./org-zoom-level";
 import {

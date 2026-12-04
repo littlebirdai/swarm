@@ -7,7 +7,7 @@ import {
   type RunnerHostAdapters,
   type RunnerLimits,
   type RunRequest,
-} from "@codecast/ext-runner/effect";
+} from "@swarm/ext-runner/effect";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
@@ -287,7 +287,7 @@ const json = (status: number, body: unknown) => Response.json(body, { status });
 export class ExtRunRoute extends Context.Service<
   ExtRunRoute,
   { handle(request: Request): Effect.Effect<Response> }
->()("@codecast/relay-app/ExtRunRoute") {
+>()("@swarm/relay-app/ExtRunRoute") {
   static layer(options: ExtRunRouteOptions) {
     return Layer.effect(
       ExtRunRoute,

@@ -4,10 +4,10 @@
 // shots (apps/mobile/lib/storeShots/seed.ts) and the web docs shots
 // (../docsShots). Mobile's Metro reaches this file, so imports stay relative.
 
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { placeInboxRows } from "@codecast/client-store/inbox/view/place-inbox-rows";
-import { sessionPlacement } from "@codecast/client-store/inbox/utils/session-classify";
-import { stampRoster } from "@codecast/team/active-team";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { placeInboxRows } from "@swarm/client-store/inbox/view/place-inbox-rows";
+import { sessionPlacement } from "@swarm/client-store/inbox/utils/session-classify";
+import { stampRoster } from "@swarm/team/active-team";
 import { ACME_PARTS } from "./parts";
 import {
   API_TRANSCRIPT,

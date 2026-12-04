@@ -1,5 +1,5 @@
-import { decideApproval } from "@codecast/policy/approval-decision";
-import { validApprovalFormContent } from "@codecast/policy/approval-form";
+import { decideApproval } from "@swarm/policy/approval-decision";
+import { validApprovalFormContent } from "@swarm/policy/approval-form";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../functions";
 import { findClaim } from "./claims";

@@ -3,7 +3,7 @@
 // Settings › Managed devices: the active team's MDM setup, its enrolled Macs
 // and the policy they carry (components/settings/ManagedDevicesEditor). Team
 // admins only; the nav shows the section to no one else.
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../../store/inboxStore";
 import { ManagedDevicesPanel } from "../../../components/settings/ManagedDevicesEditor";
 

@@ -13,7 +13,7 @@ import type {
   VaultOpResponse,
   VaultWriteResponse,
   VaultWsEvent,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 import {
   getTerminalEndpoint,
   loopbackWsUrl,

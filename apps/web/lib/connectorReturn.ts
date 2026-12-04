@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/connector-return";
+export * from "@swarm/client-models/connector-return";

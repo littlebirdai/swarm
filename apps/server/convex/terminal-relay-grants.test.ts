@@ -3,7 +3,7 @@ import {
   DEVICE_BOUND_TOKEN_PREFIX,
   presentToken,
 } from "@platform/auth/tokenFormat";
-import { parseRelayGrantClaims } from "@codecast/relay-contract";
+import { parseRelayGrantClaims } from "@swarm/relay-contract";
 import { api } from "./_generated/api";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

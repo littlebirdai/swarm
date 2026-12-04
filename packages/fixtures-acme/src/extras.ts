@@ -5,7 +5,7 @@
 // store the way server rows do), seeded straight into the store otherwise.
 // Mobile's Metro reaches this file, so imports stay relative.
 
-import { applyLiveRoomsPush } from "@codecast/client-store/live-rooms-push";
+import { applyLiveRoomsPush } from "@swarm/client-store/live-rooms-push";
 import { HOUR, LIVE_ROOMS, MIN, PEOPLE, SESSIONS, TEAM_ID, cid } from "./world";
 
 /* ── Machines ──────────────────────────────────────────────────────────── */

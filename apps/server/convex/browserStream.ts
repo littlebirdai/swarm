@@ -26,7 +26,7 @@ import {
   BROWSER_RELAY_STREAMER_STALE_MS,
   isValidBrowserStreamKey,
   type StreamBrowserArgs,
-} from "@codecast/browser/browserStream";
+} from "@swarm/browser/browserStream";
 
 async function findRow(ctx: any, userId: any, device_id: string, key: string) {
   return await ctx.db

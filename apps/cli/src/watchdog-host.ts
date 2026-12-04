@@ -1,7 +1,7 @@
 import type { DaemonState } from "./transcript-pass-state.js";
 import type { ClaudeSessionInfo } from "./daemon-commands/dependencies.js";
 import type { ClaudeSdkBackend } from "./claudeSdk/backend.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import type { TurnClaimRecovery } from "./turnClaims.js";
 import type { WalkFile, WalkOptions } from "./fsWalk.js";
 import type { SyncService } from "./syncService.js";

@@ -9,12 +9,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Phone, Video } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   callExcerptHref,
   callLinkHow,
   callLinkHref,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { isConvexId } from "../../lib/entityLinks";
 import { excerptLabel } from "../../lib/calls/excerptLabel";

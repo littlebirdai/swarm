@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-scope-queries";
+export * from "@swarm/client-hooks/use-scope-queries";

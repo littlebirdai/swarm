@@ -4,7 +4,7 @@
 // (transcripts.webSearchCalls). Drawn by components/calls/CallSearch.
 
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useDebounce } from "./useDebounce";
 import { useInboxStore } from "../store/inboxStore";

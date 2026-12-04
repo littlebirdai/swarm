@@ -19,10 +19,10 @@ import {
   type SecretPayload,
   type SecretVersionMeta,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
-import type { EntityFixture } from "@codecast/client-models/entity-fixture";
+} from "@swarm/secrets/secrets";
+import type { EntityFixture } from "@swarm/client-models/entity-fixture";
 import type { VaultScope } from "./use-sync-secrets";
-import { stagedSwap, type Swap } from "@codecast/secrets/vault-model";
+import { stagedSwap, type Swap } from "@swarm/secrets/vault-model";
 
 const HOUR = DAY_MS / 24;
 const ME = "Sample Person";

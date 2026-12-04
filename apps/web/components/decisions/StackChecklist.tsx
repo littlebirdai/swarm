@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";
+import { decisionAnswerLabel } from "@swarm/decisions/decisionAnswers";
 import {
   ArrowDown,
   ArrowUp,

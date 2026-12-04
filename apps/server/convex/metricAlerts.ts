@@ -27,7 +27,7 @@ import {
   appendDeliveries,
   type AlertDelivery,
   type AlertDeliveryKind,
-} from "@codecast/ingest/metricMonitor";
+} from "@swarm/ingest/metricMonitor";
 
 const HOUR_MS = 3600_000;
 /** Fix sessions an alert may start on its own, per workspace per hour. */

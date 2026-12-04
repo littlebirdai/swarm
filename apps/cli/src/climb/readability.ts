@@ -8,13 +8,13 @@
 import {
   CLIMB_EXPERIMENT_MAX_WEEKS,
   experimentWeeks,
-} from "@codecast/goals/climb";
+} from "@swarm/goals/climb";
 import {
   formatSeriesValue,
   metricReadings,
   type MetricReading,
-} from "@codecast/goals/initiative";
-import { MDE_WEEKS, mdeWords } from "@codecast/goals/metricStanding";
+} from "@swarm/goals/initiative";
+import { MDE_WEEKS, mdeWords } from "@swarm/goals/metricStanding";
 import { liveSeries } from "../initiativeCommand.js";
 
 export type Readability = {

@@ -4,13 +4,13 @@ import { join } from "path";
 import { computeInboxSessions } from "./lib/inboxCompute";
 import { computeSessionsLiveness } from "./lib/inboxLivenessState";
 import { INBOX_LIVENESS_FIELDS, INBOX_FAST_FIELDS } from "./lib/inboxMaps";
-import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
+import { INBOX_FACT_FIELDS } from "@swarm/inbox/inboxFields";
 import {
   INBOX_WINDOW_CAPS,
   inboxEpoch,
   selectWorkingSet,
   WORKING_SET_RECENCY_MS,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import { makeFakeDb } from "./testDb";
 
 // FROZEN CONTRACTS for deployed binaries (sync-convergence C9). Mobile builds
@@ -364,7 +364,7 @@ describe("one visibility rule, one selection (sync-convergence C4)", () => {
     const src = readFileSync(join(import.meta.dir, "inboxFilters.ts"), "utf8");
     expect(src).not.toContain("export function shouldShowInInbox");
     expect(src).toMatch(
-      /export \{[^}]*shouldShowInInbox[^}]*\} from "@codecast\/inbox\/inboxProjection"/,
+      /export \{[^}]*shouldShowInInbox[^}]*\} from "@swarm\/inbox\/inboxProjection"/,
     );
     const inboxMaps = readFileSync(
       join(import.meta.dir, "lib/inboxMaps.ts"),

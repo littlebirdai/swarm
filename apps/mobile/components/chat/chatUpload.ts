@@ -13,7 +13,7 @@ import { Linking } from "react-native";
 import type { ConvexReactClient } from "convex/react";
 import { uploadUriToStorage } from "@/lib/uploadToStorage";
 import { optionalNative } from "@/lib/optionalNative";
-import { pendingImageUploads } from "@codecast/chat/pending-uploads";
+import { pendingImageUploads } from "@swarm/chat/pending-uploads";
 import { appAlert, showActionSheet } from "@/lib/popups";
 import type { ComposerImage } from "@/components/session/MessageComposer";
 

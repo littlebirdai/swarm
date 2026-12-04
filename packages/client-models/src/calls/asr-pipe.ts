@@ -30,14 +30,14 @@
 // A huddle never calls finish until hangup. gpt-live-transcribe only emits a
 // completed line after `input_audio_buffer.commit`, so `speech_stopped` is
 // that commit. The previous model closed turns on VAD by itself.
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { openWebSocket } from "../open-web-socket";
 import {
   LIVE_TRANSCRIBE_MODEL,
   isUnexpectedTranscript,
   localTranscribeLanguages,
   normalizeTranscribeLanguages,
-} from "@codecast/calls/transcribeLanguage";
+} from "@swarm/calls/transcribeLanguage";
 
 type AsrConvexHandle = {
   action: (fn: any, args: any) => Promise<any>;

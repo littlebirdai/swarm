@@ -7,7 +7,7 @@ import {
   isActiveTask,
   subtaskProgressOf,
   taskDepth,
-} from "@codecast/tasks";
+} from "@swarm/tasks";
 import { useInboxStore } from "../../store/inboxStore";
 import { type TaskDetail } from "../../store/slices/tasks-slice";
 import { taskChildren } from "../../lib/subtaskTally";

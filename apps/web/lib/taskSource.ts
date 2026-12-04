@@ -1,4 +1,4 @@
-import { isActiveTask, isOnHumanBoard } from "@codecast/tasks";
+import { isActiveTask, isOnHumanBoard } from "@swarm/tasks";
 
 /** The Source value of the Huddles view: tasks pulled from a call. */
 export const CALLS_SOURCE = "calls";

@@ -19,8 +19,8 @@ import {
   toolPathFromInput,
   toolSummary as sharedToolSummary,
   BROWSER_BATCH_TOOL,
-} from "@codecast/render/toolCall";
-import { formatToolName } from "@codecast/render/toolNames";
+} from "@swarm/render/toolCall";
+import { formatToolName } from "@swarm/render/toolNames";
 import {
   isAskTool,
   isEditTool,
@@ -30,13 +30,13 @@ import {
   isShellTool,
   isTodoTool,
   isWriteTool,
-} from "@codecast/render/toolKinds";
+} from "@swarm/render/toolKinds";
 import {
   shortenUrl,
   stripLineNumbers,
   truncateStr,
   getRelativePath,
-} from "@codecast/render/format";
+} from "@swarm/render/format";
 import { useFullWidthExpand } from "../../../hooks/useFullWidthExpand";
 import { useDiffViewerStore } from "../../../store/diffViewerStore";
 import { editStringsFromInput } from "../../../lib/fileChangeExtractor";
@@ -45,10 +45,10 @@ import {
   parseWorkflowLaunch,
 } from "../../../lib/workflowLaunch";
 import { DiffView } from "../../DiffView";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
 import { WorkflowRunNodes } from "../../WorkflowRunNodes";
 import { wfStatusMeta, wfFmtTokens } from "../../../lib/workflowRun";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   toggleBrowserWatch,
   useBrowserWatchOpen,
@@ -56,8 +56,8 @@ import {
 import { MarkdownRenderer } from "../../tools/MarkdownRenderer";
 import { isMarkdownFile, isPlanFile } from "../../../lib/markdownFiles";
 import { EntityObjectCard } from "../../EntityObjectCard";
-import { callFrameSeenRef } from "@codecast/calls/callRecordings";
-import { replayFrameSeenRef } from "@codecast/replay/replayPlayer";
+import { callFrameSeenRef } from "@swarm/calls/callRecordings";
+import { replayFrameSeenRef } from "@swarm/replay/replayPlayer";
 import { entityRemarkPlugins } from "../../../lib/remarkEntityIds";
 import {
   MESSAGE_MD_COMPONENTS,

@@ -7,7 +7,7 @@ import { diffLines } from "diff";
 import type {
   PatchHunk,
   PatchLine,
-} from "@codecast/convex/convex/fileChanges/patchParser";
+} from "@swarm/convex/convex/fileChanges/patchParser";
 
 export type DiffRow =
   | { kind: "line"; type: PatchLine["type"]; content: string; num?: number }

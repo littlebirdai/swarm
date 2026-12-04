@@ -17,7 +17,7 @@ import {
   lineFenceGuide,
   lineFenceHint,
   LINE_WIDGETS,
-} from "@codecast/line/lineChat";
+} from "@swarm/line/lineChat";
 import { askCore } from "./decisionThread";
 
 // A conversation with a project's line (line-workspace.md LW4): a session of

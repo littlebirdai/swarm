@@ -22,7 +22,7 @@ import {
 } from "../../lib/repoTransport";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { UndoReach } from "../undo/UndoTimeline";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "../../hooks/useSyncCollection";
 import { useIsSyncHost } from "../../hooks/use-sync-role";
 

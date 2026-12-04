@@ -23,7 +23,7 @@ const {
   OS_PERMISSION_KINDS: KINDS,
   authorizationStatusToReadiness,
   mediaStatusToReadiness,
-} = require("@codecast/desktop-contract/os-permissions");
+} = require("@swarm/desktop-contract/os-permissions");
 
 // A missing binary (a non-mac host, a build that skipped it) reads as
 // unknown — never nag on unknown — rather than a boot crash.

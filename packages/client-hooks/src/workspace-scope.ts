@@ -1,6 +1,6 @@
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 
-export * from "@codecast/team/workspace-scope";
+export * from "@swarm/team/workspace-scope";
 
 /** A workspace key as the args a scoped Convex query takes: a team's id, or personal. */
 export function scopeArgsOf(

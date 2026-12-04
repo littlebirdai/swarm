@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import { isParkedDispatchError } from "@codecast/client-store/mutative-middleware";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
+import { isParkedDispatchError } from "@swarm/client-store/mutative-middleware";
 import { useWatchEffect } from "./use-watch-effect";
 import { useCoarseNow } from "./use-coarse-now";
 import { useConversationCommands } from "./use-session-commands";
@@ -13,7 +13,7 @@ import {
   sessionCommandStartedAt,
   sessionCommandTimedOut,
   type SessionCommandRow,
-} from "@codecast/client-models/session-commands";
+} from "@swarm/client-models/session-commands";
 
 // How long the "restored" confirmation stays up before clearing to idle.
 const RESTART_RESTORED_LINGER_MS = 5_000;

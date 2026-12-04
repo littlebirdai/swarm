@@ -9,7 +9,7 @@ import {
   OBJECT_SHORT_ID_RE,
   objectStatusIsDone,
   type ModObjectKind,
-} from "@codecast/mods/mods";
+} from "@swarm/mods/mods";
 import { webBaseUrl } from "./config/readLocalConfig.js";
 
 function fail(message: string): never {

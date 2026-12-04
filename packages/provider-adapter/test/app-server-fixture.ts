@@ -15,11 +15,11 @@ import type {
   AnswerRequest,
   InterruptRequest,
   SteerRequest,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import type {
   ProviderEffect,
   ProviderFixture,
-} from "@codecast/provider-contract/test";
+} from "@swarm/provider-contract/test";
 import {
   createProviderAdapter,
   type ProviderOwnedSession,

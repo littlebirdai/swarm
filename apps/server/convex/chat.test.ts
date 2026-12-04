@@ -44,8 +44,8 @@ import {
   updateChannel,
 } from "./chat";
 import schema from "./schema";
-import { dmKeyFor, dmOtherIds } from "@codecast/chat";
-import { isMachineDeliveredMessage } from "@codecast/messages/machineMessages";
+import { dmKeyFor, dmOtherIds } from "@swarm/chat";
+import { isMachineDeliveredMessage } from "@swarm/messages/machineMessages";
 import {
   listMine,
   markAllRead,

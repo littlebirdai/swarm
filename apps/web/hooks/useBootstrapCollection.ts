@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-bootstrap-collection";
+export * from "@swarm/client-hooks/use-bootstrap-collection";

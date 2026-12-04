@@ -1,5 +1,5 @@
 import { makeFunctionReference } from "convex/server";
-import type { ParkingInterlockResult } from "@codecast/edge-contract";
+import type { ParkingInterlockResult } from "@swarm/edge-contract";
 import { execFileAsync } from "./proc.js";
 import { getSubtreePids, indexProcessChildren } from "./resourceMonitor.js";
 import type { SyncService } from "./syncService.js";

@@ -5,7 +5,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { StartSpec } from "@codecast/provider-contract";
+import type { StartSpec } from "@swarm/provider-contract";
 import type { SyncService } from "../syncService";
 import {
   claudeHookDecision,

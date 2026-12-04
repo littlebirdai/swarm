@@ -1,4 +1,4 @@
-import { normalizeInitiativeRef } from "@codecast/goals/initiative";
+import { normalizeInitiativeRef } from "@swarm/goals/initiative";
 import type { Id } from "../_generated/dataModel";
 import { canAccessInitiative } from "./access";
 import { notFound } from "./auth";

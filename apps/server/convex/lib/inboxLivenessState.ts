@@ -15,7 +15,7 @@ import {
   type InboxBucket,
   type InboxPlacement,
   type InboxProjection,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import { Id } from "../_generated/dataModel";
 import {
   shouldShowInInbox,

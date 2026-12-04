@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 
 let Editor: typeof import("@tiptap/core").Editor;
 let createBaseExtensions: typeof import("./editorExtensions").createBaseExtensions;
-let toMarkdown: typeof import("@codecast/convex/convex/docSync").toMarkdown;
+let toMarkdown: typeof import("@swarm/convex/convex/docSync").toMarkdown;
 
 beforeAll(async () => {
   const { JSDOM } = await import("jsdom");
@@ -26,7 +26,7 @@ beforeAll(async () => {
   }
   ({ Editor } = await import("@tiptap/core"));
   ({ createBaseExtensions } = await import("./editorExtensions"));
-  ({ toMarkdown } = await import("@codecast/convex/convex/docSync"));
+  ({ toMarkdown } = await import("@swarm/convex/convex/docSync"));
 }, 120_000);
 
 const make = (markdown: string) =>

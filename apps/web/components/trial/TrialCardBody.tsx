@@ -3,8 +3,8 @@
 // or a bare gate, with its answers. /trial and the /line Inbox both draw this,
 // each with its own header around it.
 import { useMemo } from "react";
-import { findingConversation } from "@codecast/judges/judges";
-import { verdictOfOption } from "@codecast/line/changeCard";
+import { findingConversation } from "@swarm/judges/judges";
+import { verdictOfOption } from "@swarm/line/changeCard";
 import type { TrialCardRow } from "../../hooks/useSyncTrial";
 import {
   useSyncSignals,
@@ -47,8 +47,8 @@ import {
   proposalAsRead,
   proposalCase,
 } from "../../lib/trialEvidence";
-import { receivedWords } from "@codecast/ingest/moments";
-import { PROPOSAL_VERDICT_KEY } from "@codecast/line/proposalCard";
+import { receivedWords } from "@swarm/ingest/moments";
+import { PROPOSAL_VERDICT_KEY } from "@swarm/line/proposalCard";
 import { problemListName } from "../../lib/line/problemTable";
 import { trialWords } from "../../lib/line/fixDecision";
 

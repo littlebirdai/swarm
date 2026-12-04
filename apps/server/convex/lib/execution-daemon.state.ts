@@ -3,8 +3,8 @@ import { isConversationSafetyBlocked } from "../conversationSafety";
 import { mintExecutionEpoch } from "./owned-epoch.state";
 import { isConversationExecutionStopped } from "./sessionStarts";
 import { startApprovalRun } from "./approval-run.state";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
+import { ownedRuntimeHandle } from "@swarm/agent-clients/executionBinding";
 import {
   authorizeMoveBinding,
   type MoveBindingCredential,

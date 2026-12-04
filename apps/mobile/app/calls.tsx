@@ -16,18 +16,15 @@ import { useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { isRecRoomKey, callLength } from "@codecast/calls/callRoomKeys";
-import {
-  useCallList,
-  useCallPlaces,
-} from "@codecast/client-hooks/use-sync-calls";
-import { isCallLive } from "@codecast/calls/call-status";
+import { isRecRoomKey, callLength } from "@swarm/calls/callRoomKeys";
+import { useCallList, useCallPlaces } from "@swarm/client-hooks/use-sync-calls";
+import { isCallLive } from "@swarm/calls/call-status";
 import {
   callTitle,
   type CallPlace,
-} from "@codecast/client-models/calls/room-labels";
-import { firstName } from "@codecast/calls/speakers";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/client-models/calls/room-labels";
+import { firstName } from "@swarm/calls/speakers";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import { RelativeTime } from "@/components/RelativeTime";
 import {

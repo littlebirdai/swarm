@@ -1,9 +1,9 @@
 import { useShallow } from "zustand/react/shallow";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
 import {
   useInboxStore,
   type InboxSession,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import { useNowWhen } from "./use-now-when";
 
 // A leaf (no sonner, no DOM) so the phone's session screen reads the same

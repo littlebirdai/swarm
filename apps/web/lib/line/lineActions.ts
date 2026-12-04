@@ -15,7 +15,7 @@ import {
   lineSubject,
   type LineCauseFields,
 } from "./lineCause";
-import { argumentOf, backTimes } from "@codecast/line/causeHistory";
+import { argumentOf, backTimes } from "@swarm/line/causeHistory";
 
 // ── tries ───────────────────────────────────────────────────────────────────
 

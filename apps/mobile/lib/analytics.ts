@@ -19,14 +19,11 @@ import {
   track,
 } from "@platform/analytics/native";
 import { setAnalyticsSink } from "@platform/analytics/sink";
-import {
-  CODECAST_EVENTS,
-  POSTHOG_REPLAY_SAMPLE_RATE,
-} from "@codecast/analytics";
-import { MOBILE_EVENTS } from "@codecast/analytics/mobile-events";
-import { teamsHoldRegulatedData } from "@codecast/policy/managedPolicy";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { watchRegulatedData } from "@codecast/client-models/regulated-data";
+import { CODECAST_EVENTS, POSTHOG_REPLAY_SAMPLE_RATE } from "@swarm/analytics";
+import { MOBILE_EVENTS } from "@swarm/analytics/mobile-events";
+import { teamsHoldRegulatedData } from "@swarm/policy/managedPolicy";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { watchRegulatedData } from "@swarm/client-models/regulated-data";
 
 setAnalyticsSink({
   track: (event, properties) =>

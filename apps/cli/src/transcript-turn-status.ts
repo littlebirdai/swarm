@@ -1,11 +1,11 @@
-import { isLocalCommandLine } from "@codecast/agent-clients/apiErrorBanner";
+import { isLocalCommandLine } from "@swarm/agent-clients/apiErrorBanner";
 import { readThreadStateStamp } from "./threadStateStamp.js";
 import {
   DECLARED_VERDICT_STATUSES,
   type AgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import type { SessionFileInfo } from "./daemon-commands/dependencies.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import {
   classifyOpencodeTranscriptTail,
   classifyPiTranscriptTail,

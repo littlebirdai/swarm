@@ -8,15 +8,15 @@
 // roster to those fields under a signature, so a heartbeat costs nothing and a
 // rename/avatar change still re-renders.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   roleOfUser,
   type IdentityPrefs,
   type RoleRows,
-} from "@codecast/client-models/session-identity";
+} from "@swarm/client-models/session-identity";
 import { useIdentityPrefs } from "./use-identity-prefs";
-import { roleRowsOf, roleRowsSig } from "@codecast/client-models/role-rows";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { roleRowsOf, roleRowsSig } from "@swarm/client-models/role-rows";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 export type RosterIdentity = {
   _id: string;

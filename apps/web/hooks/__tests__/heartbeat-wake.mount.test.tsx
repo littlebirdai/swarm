@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Profiler, act } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
 import { useLiveWatchRows } from "../use-live-watch-rows";
 import type { InboxSession } from "../../store/inboxStore";
 import { useConversationMessages } from "../use-conversation-messages";

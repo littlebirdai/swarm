@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MEDIA_ORIGIN } from "@codecast/pages/castPlayer";
+import { MEDIA_ORIGIN } from "@swarm/pages/castPlayer";
 import {
   FALLBACK_CONVEX_URL,
   convexOrigin,

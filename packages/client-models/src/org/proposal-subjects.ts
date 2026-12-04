@@ -6,8 +6,8 @@
 // web adapter: which changes belong together, what each field read as before
 // (the live record while a change waits, the stamp once applied, nothing for
 // another workspace) and the faces drawn beside a value.
-import type { InitiativeRow } from "@codecast/goals/initiative";
-import type { OrgAppliedDiffRow } from "@codecast/org/orgChange";
+import type { InitiativeRow } from "@swarm/goals/initiative";
+import type { OrgAppliedDiffRow } from "@swarm/org/orgChange";
 import {
   changeWords,
   fieldMoves,
@@ -18,7 +18,7 @@ import {
   type ChangeWordsCtx,
   type FieldRef,
   type FieldText,
-} from "@codecast/org/orgChangeWords";
+} from "@swarm/org/orgChangeWords";
 import {
   andList,
   editedOrgChange,
@@ -35,14 +35,14 @@ import {
   type OrgEvidenceLink,
   type OrgPriority,
   type OrgRecordGroup,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   refMatches,
   refResolves,
   type OrgGhostOptions,
 } from "./org-ghosts-for";
-import type { OrgProposalChange } from "@codecast/org/org-staffing-types";
-import type { OrgParentRef, OrgRole, OrgTree } from "@codecast/org/org-types";
+import type { OrgProposalChange } from "@swarm/org/org-staffing-types";
+import type { OrgParentRef, OrgRole, OrgTree } from "@swarm/org/org-types";
 import {
   partyFace,
   proposalChangeRows,

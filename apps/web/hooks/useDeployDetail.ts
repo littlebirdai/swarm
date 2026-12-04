@@ -4,8 +4,8 @@ import { useDeferredCache } from "./use-deferred-cache";
 // deploy and read back from the store. A teamDeploys row carries only their
 // counts (lib/detailRows: list rows are thin). The reader pins its row against
 // the collection's cap.
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { DeployView } from "@codecast/line/deploys";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { DeployView } from "@swarm/line/deploys";
 import { useInboxStore } from "../store/inboxStore";
 import { cachedAt, pinDetailRows } from "../lib/detail-rows";
 import { useSyncCollection } from "./useSyncCollection";

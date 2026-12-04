@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { checkRatchet, codeOnly } from "@codecast/ratchet";
+import { checkRatchet, codeOnly } from "@swarm/ratchet";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -28,7 +28,7 @@ const PIN = 0;
 // A type-only statement (`import type`, `export type`) is erased at build and
 // carries no code into the bundle, so it never counts.
 const IMPORT_RE =
-  /\b(?:import|export)\s+(?!type\b)[^;]*?\bfrom\s+["']@codecast\/convex\/convex\/([^"']+)["']/g;
+  /\b(?:import|export)\s+(?!type\b)[^;]*?\bfrom\s+["']@swarm\/convex\/convex\/([^"']+)["']/g;
 /** `export const x = query({`, `= mutation({`, `= internalAction({`, `= httpAction(`. */
 const DEFINES_FN_RE =
   /\b(?:internal)?(?:[Qq]uery|[Mm]utation|[Aa]ction)\s*\(\s*\{/;
@@ -87,12 +87,12 @@ describe("convex function modules stay out of the web bundle", () => {
     expect(convexModuleDefinesFunctions("wakeCost")).toBe(false);
     expect(
       countServerImports(
-        `import { FOLLOW_RENEW_MS } from "@codecast/convex/convex/follow";`,
+        `import { FOLLOW_RENEW_MS } from "@swarm/convex/convex/follow";`,
       ),
     ).toBe(1);
     expect(
       countServerImports(
-        `import type { WhiskReturnPath } from "@codecast/convex/convex/whisk";`,
+        `import type { WhiskReturnPath } from "@swarm/convex/convex/whisk";`,
       ),
     ).toBe(0);
   });

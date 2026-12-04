@@ -32,12 +32,12 @@ import { trustOf } from "./lib/orgCaps";
 import {
   isToolResultCarrier,
   parseUserMessage,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import {
   compareVersions,
   type OrgTemplate,
-} from "@codecast/org-templates/orgTemplateManifest";
-import { readiness } from "@codecast/org-templates/orgTemplateState";
+} from "@swarm/org-templates/orgTemplateManifest";
+import { readiness } from "@swarm/org-templates/orgTemplateState";
 import {
   LEARNING,
   canaryVerdict,
@@ -54,8 +54,8 @@ import {
   type LearningDigest,
   type Redirect,
   type WorkspaceFacts,
-} from "@codecast/org-templates/orgTemplateLearning";
-import { parsePlaybook } from "@codecast/org/rolePlaybook";
+} from "@swarm/org-templates/orgTemplateLearning";
+import { parsePlaybook } from "@swarm/org/rolePlaybook";
 import {
   CODECAST_TEMPLATE_ACCESS,
   callerWorkspace,

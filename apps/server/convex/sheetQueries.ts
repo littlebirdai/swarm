@@ -25,12 +25,12 @@ import {
   queryTabOps,
   tabByName,
   type TabQuery,
-} from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/sheets";
 import {
   DEFAULT_TASK_STATUS_NAMES,
   TASK_STATUS_CATEGORIES,
   isTaskStatusCategory,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 
 const THROTTLE_MS = 20_000;
 const DEFAULT_LIMIT = 300;

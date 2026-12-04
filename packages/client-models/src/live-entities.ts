@@ -28,19 +28,19 @@ import {
   parseReplayRef,
   parseRepoObjectId,
   type EntityType,
-} from "@codecast/entities";
-import { docRelatesToTask } from "@codecast/tasks/relatedDocs";
-import { lookup } from "@codecast/entities/short-id-lookup";
-import { isForeignSession, type Member } from "@codecast/org/live-entities";
-import type { AvatarKey } from "@codecast/org/orgAvatars";
+} from "@swarm/entities";
+import { docRelatesToTask } from "@swarm/tasks/relatedDocs";
+import { lookup } from "@swarm/entities/short-id-lookup";
+import { isForeignSession, type Member } from "@swarm/org/live-entities";
+import type { AvatarKey } from "@swarm/org/orgAvatars";
 import { roleAuthorOf, type IdentityPrefs } from "./session-identity";
-import { deployMatchesRef } from "@codecast/line/deploy-pill";
-import { teamMembersOf } from "@codecast/team/active-team";
-import type { SessionRoleSnapshot } from "@codecast/client-store/inbox-store";
+import { deployMatchesRef } from "@swarm/line/deploy-pill";
+import { teamMembersOf } from "@swarm/team/active-team";
+import type { SessionRoleSnapshot } from "@swarm/client-store/inbox-store";
 
 export { lookup };
 
-export * from "@codecast/org/live-entities";
+export * from "@swarm/org/live-entities";
 
 /** `face` is set for a role's standing session: the role's avatar key, drawn
  *  as its face (RoleAvatar) rather than an image url. */

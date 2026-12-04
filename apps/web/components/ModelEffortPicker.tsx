@@ -7,13 +7,13 @@ import {
   findModelOption,
   launchRailOptions,
   liveRailOptions,
-} from "@codecast/agent-clients/agentClients";
-import { cloudAgentProviderForLaunch } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/agentClients";
+import { cloudAgentProviderForLaunch } from "@swarm/agent-clients/cloudAgents";
 import {
   isDynamicModelKey,
   dynamicModelOption,
   type ModelOption,
-} from "@codecast/agent-clients/modelOptions";
+} from "@swarm/agent-clients/modelOptions";
 import { useDynamicModels } from "../hooks/useDynamicModels";
 import {
   DropdownMenu,
@@ -26,7 +26,7 @@ import {
 import { useInboxStore } from "../store/inboxStore";
 import { useLiveSessionMeta } from "../hooks/useLiveSessionMeta";
 import { useAgentDefinitions } from "../hooks/useSyncAgentDefinitions";
-import { toConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { toConvexAgentType } from "@swarm/agent-clients/agentClients";
 import {
   modelOptionKey,
   modelFitsAgent,

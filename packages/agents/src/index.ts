@@ -48,9 +48,9 @@ import {
 import {
   type AgentClientId,
   parseExecutionAgentClientId,
-} from "@codecast/agent-clients/agentClients";
-import { splitFrontmatter } from "@codecast/docs";
-import { parseYamlSubset, toStringList } from "@codecast/vault/parseNote";
+} from "@swarm/agent-clients/agentClients";
+import { splitFrontmatter } from "@swarm/docs";
+import { parseYamlSubset, toStringList } from "@swarm/vault/parseNote";
 
 function frontmatterRecord(front: string): Record<string, unknown> {
   const lines = front.split("\n");

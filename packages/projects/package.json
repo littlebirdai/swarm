@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/projects",
+  "name": "@swarm/projects",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -14,7 +14,7 @@
     "./projectRef": "./src/projectRef.ts"
   },
   "dependencies": {
-    "@codecast/fence": "workspace:*"
+    "@swarm/fence": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

@@ -20,7 +20,7 @@ import {
 } from "./orgInit";
 import { readGoalCandidates, readStatedGoals } from "./orgSaid";
 import type { AskModel } from "./lib/statedGoals";
-import { orgProposalBlock } from "@codecast/org/orgProposal";
+import { orgProposalBlock } from "@swarm/org/orgProposal";
 import { charterText, giveCharter } from "./roleCharter.testkit";
 
 const ME = "u".repeat(31) + "m"; // team admin, caller

@@ -14,7 +14,7 @@ import {
   parseReleaseResponse,
   parseRenewResponse,
   parseTakeoverAckResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { Service } from "effect/Context";
 import * as Effect from "effect/Effect";
 import { effect } from "effect/Layer";
@@ -36,7 +36,7 @@ export {
 export class EdgeClient extends Service<
   EdgeClient,
   ReturnType<typeof makeService>
->()("@codecast/edge-client/EdgeClient") {
+>()("@swarm/edge-client/EdgeClient") {
   static layer(options: EdgeClientOptions) {
     return effect(
       EdgeClient,

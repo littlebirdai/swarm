@@ -15,7 +15,7 @@ import type {
   FreezeResponse,
   RunResponse,
   RunRow,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { evalsFixtureWorld } from "./world";
 
 export interface RunFixtureCase {

@@ -10,7 +10,7 @@ import {
   launchDispatchedSession,
   launchFencedSuccessor,
 } from "./lib/fenced-session-launch.state";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import {
   dispatchParticipant,
   dispatchSteerComposer,
@@ -28,8 +28,8 @@ import { requestTargetDeployCore } from "./deployTargetRequest";
 import { noteWriteCause } from "./lifecycleEvents";
 import { addWaitCore, removeWaitCore, type AddWaitInput } from "./taskWaits";
 import { relateCore } from "./taskLinks";
-import { normalizeCharacterFields } from "@codecast/org/sessionCharacter";
-import type { CodeAnchorText } from "@codecast/comments";
+import { normalizeCharacterFields } from "@swarm/org/sessionCharacter";
+import type { CodeAnchorText } from "@swarm/comments";
 import {
   answerRefusal,
   guardClientResolution,
@@ -45,7 +45,7 @@ import {
 } from "./decisionHandoff";
 import { applyAreasCore } from "./decisionAreas";
 import { shareOutCore } from "./decisionShareOut";
-import type { AreaAssignment } from "@codecast/decisions/decisionAreas";
+import type { AreaAssignment } from "@swarm/decisions/decisionAreas";
 import {
   createStackWithCore,
   removeFromStackCore,
@@ -100,8 +100,8 @@ import { cancelBot, requestBot } from "./meetingBots";
 import { disconnectCore } from "./mcpAuth";
 import { MCP_BROKER_SIDE_EFFECTS } from "./lib/mcpBrokerDispatch";
 import { setJoinAllFor, setMeetingChoiceFor } from "./lib/meetingCalendarCore";
-import type { DeviceSnippetChange } from "@codecast/agent-clients/harnessHooks";
-import type { ProviderKeyCommand } from "@codecast/provider-keys/providerKeyCrypto";
+import type { DeviceSnippetChange } from "@swarm/agent-clients/harnessHooks";
+import type { ProviderKeyCommand } from "@swarm/provider-keys/providerKeyCrypto";
 import { upsertBinding } from "./capabilityBindings";
 import { Id } from "./_generated/dataModel";
 import { checkRateLimit } from "./rateLimit";
@@ -126,23 +126,23 @@ import {
   fromConvexAgentType,
   type ConvexAgentType,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   recordingPressStale,
   recordingPressStaleWords,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   checkoutInUseMessage,
   normalizeCloudWorkspace,
   posixRepoBasename,
-} from "@codecast/cloud-hosts/cloudWorkspace";
+} from "@swarm/cloud-hosts/cloudWorkspace";
 import {
   applyHideTransition,
   hideBudgetLeft,
   noteGestureRows,
 } from "./cleanup";
 import { closeSetsAsideOnServer } from "./lib/closeAside";
-import { isClosePatch } from "@codecast/inbox/closedSession";
+import { isClosePatch } from "@swarm/inbox/closedSession";
 import { stampBrowserPaneOfferHandled } from "./conversationProjects";
 import { writeShareLink } from "./conversationSharing";
 import { requestAdoptAs, dismissAdoptFailureAs } from "./sessionAdopt";
@@ -161,7 +161,7 @@ import { reactivateTasksCanceledOnKill } from "./lib/agentTaskRows";
 import { canAccessDoc } from "./docs";
 import { requireArtifactEditor } from "./lib/liveArtifactAccess";
 import { applyAsWebUser } from "./liveArtifacts";
-import { docTypeChangeAllowed } from "@codecast/docs";
+import { docTypeChangeAllowed } from "@swarm/docs";
 import { startHostedConversationFor } from "./assistant/entry";
 import { castMachinesEnabledFor, startOnCastMachine } from "./castMachines";
 import {
@@ -189,11 +189,11 @@ import {
   performSetCloudAutoscale,
   performSetLocalMirror,
 } from "./cloud";
-import type { CloudHostAction } from "@codecast/cloud-hosts/cloudHostReport";
+import type { CloudHostAction } from "@swarm/cloud-hosts/cloudHostReport";
 import type {
   LocalMirrorMode,
   MirrorResolve,
-} from "@codecast/cloud-hosts/localMirror";
+} from "@swarm/cloud-hosts/localMirror";
 import {
   effectiveStartFrom,
   parkOnCloudHost,
@@ -294,11 +294,11 @@ import {
   handThreadToSession,
   handableThread,
 } from "./chatHandoff";
-import { DISPATCHABLE_CONVERSATION_FIELDS } from "@codecast/sessions/conversationFields";
+import { DISPATCHABLE_CONVERSATION_FIELDS } from "@swarm/sessions/conversationFields";
 import {
   CLOUD_SESSION_SOURCES,
   type CloudSessionSource,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import { claimProjectDefaultSession, readableProject } from "./sessionProjects";
 import { insertProject } from "./projects";
 
@@ -4549,7 +4549,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
   // Trigger verbs (store triggerAction / deleteTrigger). The client flipped
   // the agent_tasks row on its draft; these run the real mutations, which own
   // leases, rescheduling and the run-now kick.
-  // runNow may carry a focus for that one run (@codecast/org/orgReview); the other verbs ignore it.
+  // runNow may carry a focus for that one run (@swarm/org/orgReview); the other verbs ignore it.
   triggerAction: async (
     ctx,
     userId,

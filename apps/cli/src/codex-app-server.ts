@@ -4,8 +4,8 @@ import * as os from "os";
 import * as path from "path";
 import { spawn, type ChildProcess } from "./proc.js";
 import * as readline from "readline";
-import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
-import { type CodexTurnError } from "@codecast/agent-clients/apiErrorBanner";
+import { STABLE_ENV_MODE } from "@swarm/snippets/stableContext";
+import { type CodexTurnError } from "@swarm/agent-clients/apiErrorBanner";
 import { codexTurnErrorMessage } from "./codexTurnError.js";
 import { agentSpawnPath } from "./agentSpawnPath.js";
 import { threadItemsToMessages } from "./codex-thread-messages.js";
@@ -16,7 +16,7 @@ export {
 import { withWorktreeConfig } from "./worktreeEnv.js";
 import type { ParsedMessage } from "./parser.js";
 
-import type { EdgeJson } from "@codecast/edge-contract";
+import type { EdgeJson } from "@swarm/edge-contract";
 
 export type SandboxMode =
   | "read-only"
@@ -1011,7 +1011,7 @@ export class CodexAppServer extends EventEmitter {
     params: object,
     answer: EdgeJson,
   ) {
-    const { appServerWireAnswer } = await import("@codecast/provider-adapter");
+    const { appServerWireAnswer } = await import("@swarm/provider-adapter");
     const result = await appServerWireAnswer(method, params, answer);
     this.writeMessage(
       result

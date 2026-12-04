@@ -4,8 +4,8 @@ import {
 } from "../test-helpers/execution-boot.testkit";
 import { filesCopied } from "../test-helpers/move-files.testkit";
 import { expect, test } from "bun:test";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

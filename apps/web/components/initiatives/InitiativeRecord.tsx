@@ -43,13 +43,13 @@ import {
   type InitiativeRecordList,
   type InitiativeRow,
   type IntentSource,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   formatTargetDay,
   targetDayOf,
   targetDayPassed,
   targetDayStamp,
-} from "@codecast/time";
+} from "@swarm/time";
 import { useInboxStore } from "../../store/inboxStore";
 import type { InitiativeRecordOp } from "../../store/initiativeRecord";
 import { HEALTH_COLOR, INITIATIVE_ACCENT } from "../../lib/initiativeColors";

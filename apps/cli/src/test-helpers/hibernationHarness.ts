@@ -5,7 +5,7 @@ import {
   DECLARED_VERDICT_STATUSES,
   MID_TURN_AGENT_STATUSES,
   SETTLE_VERDICT_STATUSES,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import * as policy from "../hibernation.js";
 import * as memoryParking from "../memory-parking.js";
 import { functionBlock } from "./sourceRegion.js";

@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { act, type ReactNode } from "react";
 import { webBuilders } from "../../test-helpers/builders";

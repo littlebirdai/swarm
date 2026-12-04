@@ -32,7 +32,7 @@ import { Database } from "bun:sqlite";
 import {
   AGENT_CLIENTS,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   writeShimScript,
   cleanupShimScript,

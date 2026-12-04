@@ -28,10 +28,7 @@ import {
   Workflow,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import {
-  snippetBySlug,
-  type SnippetCategory,
-} from "@codecast/snippets/snippets";
+import { snippetBySlug, type SnippetCategory } from "@swarm/snippets/snippets";
 
 const ICONS: Record<string, LucideIcon> = {
   stable: Layers,

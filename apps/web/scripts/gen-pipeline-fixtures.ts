@@ -17,7 +17,7 @@ import {
   flowNodeAttrOf,
   foldFlow,
   type FlowNodeIn,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import { readDeployTargets } from "../../../apps/cli/src/workspace/deployTargetsFile";
 import { shipSpec } from "../../../apps/cli/src/land/shipCheckout";
 import {
@@ -25,7 +25,7 @@ import {
   LINE_DEPLOY_STEPS,
   type LineDeployProfile,
   type LineDeployStep,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 import type {
   Pipeline,
   PipelineFlow,

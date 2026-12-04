@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/liveness-hold";
+export * from "@swarm/client-models/liveness-hold";

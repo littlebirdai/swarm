@@ -5,7 +5,7 @@ import { useCollectionRows } from "../../hooks/useCollectionRows";
 import { useActiveWorkspaceKey } from "../../hooks/useWorkspaceCollection";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { OpsView } from "./opsPaths";
 import { fitTabs } from "./tabFit";
 

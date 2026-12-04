@@ -10,11 +10,11 @@ import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { AlertTriangle, Loader2, MessageSquareLock } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   BACKFILL_WINDOWS,
   type BackfillWindow,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import { SlackLogo } from "../SlackLogo";
 import { useSlackConnect } from "../../hooks/useSlackConnect";
 import { Switch } from "../ui/switch";

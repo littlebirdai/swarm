@@ -7,7 +7,7 @@
 // plain shell) and whenever the server chose not to inline — both fall back to
 // the live query exactly as before.
 
-import type { SharedObjectKind } from "@codecast/entities";
+import type { SharedObjectKind } from "@swarm/entities";
 
 export type SharePreloadKind = SharedObjectKind;
 

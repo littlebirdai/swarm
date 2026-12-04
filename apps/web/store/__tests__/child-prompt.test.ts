@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { shouldShowInInbox } from "@codecast/inbox/inboxProjection";
+import { shouldShowInInbox } from "@swarm/inbox/inboxProjection";
 import {
   childPromptLabel,
   resolveChildPromptForParent,

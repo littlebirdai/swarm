@@ -1,13 +1,13 @@
 import {
   ANTIGRAVITY_MARK_PATH,
   MUSE_MARK_PATH,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import { CodexIcon, GrokIcon } from "./BrandIcons";
 import { LogoMark } from "./Logo";
 import {
   agentDisplayName,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 /** `mono` drops the brand colour so the glyph takes the colour around it
  *  (currentColor): the session mark draws it in its workspace's ink. */

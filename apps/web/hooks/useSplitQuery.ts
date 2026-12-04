@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-split-query";
+export * from "@swarm/client-hooks/use-split-query";

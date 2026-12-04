@@ -9,8 +9,8 @@ import { SCOPE, useCliHarness } from "./externalDataCli.testHarness.js";
 import {
   VENDOR_CONVERTER_VERSION,
   needsVendorImport,
-} from "@codecast/replay/replay";
-import { REPLAY_FRAME_LIMITS } from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replay";
+import { REPLAY_FRAME_LIMITS } from "@swarm/replay/replayPlayer";
 import {
   recordingJsonRow,
   recordingMatches,

@@ -13,7 +13,7 @@ import {
   ListTree,
   Plus,
 } from "lucide-react";
-import { PLANS } from "@codecast/hosted-assistant/assistant";
+import { PLANS } from "@swarm/hosted-assistant/assistant";
 import {
   SettingsBadge,
   SettingsCallout,

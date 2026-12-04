@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/pending-draft-writes";
+export * from "@swarm/client-models/pending-draft-writes";

@@ -20,7 +20,7 @@ import {
   type AppWatch,
   type JsonSchema,
 } from "../src/appConnector";
-import { validateIngestBatch } from "@codecast/ingest/ingest";
+import { validateIngestBatch } from "@swarm/ingest/ingest";
 
 const manifest = {
   name: "Union",

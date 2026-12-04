@@ -1,12 +1,12 @@
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import {
   type MachineCandidate,
   pathOnMyMachines,
-} from "@codecast/machines/machine-picker";
+} from "@swarm/machines/machine-picker";
 import {
   type FolderActivity,
   FOLDER_ACTIVE_WINDOW_MS,
-} from "@codecast/inbox/rail-folder-filter";
+} from "@swarm/inbox/rail-folder-filter";
 import type { InboxSession } from "../../inbox-store";
 import type { BucketAssignmentItem } from "../../slices/buckets-and-reads-slice";
 import {

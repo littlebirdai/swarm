@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-recent-projects-feed";
+export * from "@swarm/client-hooks/use-recent-projects-feed";

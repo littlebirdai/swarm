@@ -15,7 +15,7 @@ import {
   costParts,
   costUsd,
   honestChecks,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 import {
   overlapNote,
   reachSince,

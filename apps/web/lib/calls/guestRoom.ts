@@ -17,7 +17,7 @@ import {
   callParticipantKind,
   isRoomMachineryKind,
   type CallParticipantKind,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import {
   huddleRoomOptions,
   micConstraints,

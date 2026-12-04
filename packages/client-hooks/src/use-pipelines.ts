@@ -11,7 +11,7 @@ import {
   type PipelineRow,
 } from "./use-sync-pipelines";
 import { useWorkspacesCollection } from "./use-workspace-collection";
-import { activeTeamIdOf } from "@codecast/team/active-team";
+import { activeTeamIdOf } from "@swarm/team/active-team";
 import { useCoarseNow } from "./use-coarse-now";
 import {
   pendingEdits,
@@ -19,11 +19,11 @@ import {
   pipelineModel,
   type PipelineModel,
   type PipelineRun,
-} from "@codecast/client-models/line/pipeline-model";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
+} from "@swarm/client-models/line/pipeline-model";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { repositoryKeyOfRemote } from "@swarm/capabilities/capabilityScopes";
 import { sessionRemoteOf } from "./use-repo-flows";
-import type { Pipeline } from "@codecast/client-models/line/pipeline-types";
+import type { Pipeline } from "@swarm/client-models/line/pipeline-types";
 
 const teamOf = (workspace: string | null | undefined) =>
   workspace?.startsWith("team:") ? workspace.slice(5) : null;

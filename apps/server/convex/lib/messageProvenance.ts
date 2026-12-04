@@ -19,13 +19,13 @@
 // context and attachments the composer folded in, and blocks pasted at the
 // terminal, are not.
 import type { Doc } from "../_generated/dataModel";
-import { canonicalSlashCommand } from "@codecast/agent-clients/slashCommand";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
+import { canonicalSlashCommand } from "@swarm/agent-clients/slashCommand";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
 import {
   stripMentionContext,
   stripPastedContent,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import { stickyPromptContent } from "../../../../apps/web/lib/stickyPrompt";
 import {
   cleanUserMessage,

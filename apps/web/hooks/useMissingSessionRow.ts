@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-missing-session-row";
+export * from "@swarm/client-hooks/use-missing-session-row";

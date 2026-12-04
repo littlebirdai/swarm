@@ -1,4 +1,4 @@
-import { waitFor } from "@codecast/test-helpers/waitFor";
+import { waitFor } from "@swarm/test-helpers/waitFor";
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";

@@ -7,7 +7,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../store/inboxStore";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";

@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { Database } from "bun:sqlite";
-import {
-  HEARTBEAT_INTERVAL_MS,
-  heartbeatTick,
-} from "@codecast/transcript-ingest";
+import { HEARTBEAT_INTERVAL_MS, heartbeatTick } from "@swarm/transcript-ingest";
 import { readTranscriptIngest } from "../ingest-client.js";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const until = (check: () => boolean) =>

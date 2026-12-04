@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/faces/face-state";
+export * from "@swarm/client-models/faces/face-state";

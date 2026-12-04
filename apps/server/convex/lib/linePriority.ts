@@ -10,4 +10,4 @@ export {
   barWords,
   type Severity,
   type FlowBar,
-} from "@codecast/line/linePriority";
+} from "@swarm/line/linePriority";

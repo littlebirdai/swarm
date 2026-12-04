@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-session-pages";
+export * from "@swarm/client-hooks/use-session-pages";

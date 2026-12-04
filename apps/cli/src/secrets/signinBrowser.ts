@@ -38,7 +38,7 @@ import {
   type SecretNeedsApproval,
   type SigninCookie,
   type SigninPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { exitForApproval, isNeedsApproval } from "./approval.js";
 import {
   accountHint,

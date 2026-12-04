@@ -34,7 +34,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { brandArtifactHtml } from "@codecast/convex/convex/artifactPages";
+import { brandArtifactHtml } from "@swarm/convex/convex/artifactPages";
 import { PAGE } from "../app/(marketing)/heroFly/fixtures/publish";
 
 const OUT = join(import.meta.dir, "..", "public", "hero", "page.html");

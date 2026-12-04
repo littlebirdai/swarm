@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-conversation-comments-sync";
+export * from "@swarm/client-hooks/use-conversation-comments-sync";

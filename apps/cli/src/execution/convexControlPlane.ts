@@ -8,7 +8,7 @@ import {
   type ReadyBinding,
   type StartedDeliveryPermit,
   type StructuredFailure,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type {
   ExecutionControlMutationName,
   ExecutionControlQueryName,

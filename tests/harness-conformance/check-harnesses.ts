@@ -9,7 +9,7 @@ import {
   type ConformanceScenario,
   type ConformanceTarget,
   type ScenarioResult,
-} from "@codecast/provider-adapter/conformance";
+} from "@swarm/provider-adapter/conformance";
 
 const defaults: Record<
   ConformanceAdapter,

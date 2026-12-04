@@ -7,7 +7,7 @@ import {
   type TakeoverAckRequest,
   type TakeoverAckResponse,
   type TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { findClaim, grantSteerTakeover, takeoverForTurn } from "../claims";

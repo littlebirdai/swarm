@@ -3,11 +3,8 @@
  * joins, Mine against the viewer, one group picked by its name, and the row a link points at surviving every filter.
  */
 import { describe, expect, test } from "bun:test";
-import type {
-  CheckoutRow,
-  CheckoutSession,
-} from "@codecast/machines/checkouts";
-import type { QueueCommit } from "@codecast/deploys/deployTargets";
+import type { CheckoutRow, CheckoutSession } from "@swarm/machines/checkouts";
+import type { QueueCommit } from "@swarm/deploys/deployTargets";
 import { assemble, type ChangePullRequest } from "../assemble";
 import { changeLifecycle, type ChangeTone, type Lifecycle } from "../lifecycle";
 import {

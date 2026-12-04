@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/org-lens";
+export * from "@swarm/client-store/org-lens";

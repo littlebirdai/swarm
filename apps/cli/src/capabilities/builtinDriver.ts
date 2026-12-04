@@ -12,7 +12,7 @@
 // install-or-refresh; a slug with no entry is left exactly as it is (the user
 // may have installed it by hand and never bound it — not ours to touch).
 
-import { snippetBySlug } from "@codecast/snippets/snippets";
+import { snippetBySlug } from "@swarm/snippets/snippets";
 import {
   cutOwnedSections,
   getSnippetTargets,
@@ -20,7 +20,7 @@ import {
   writeOwnedSection,
 } from "../snippets.js";
 import * as fs from "fs";
-import type { DesiredState } from "@codecast/capabilities/capabilities";
+import type { DesiredState } from "@swarm/capabilities/capabilities";
 
 export interface BuiltinApplyOutcome {
   installed: string[];

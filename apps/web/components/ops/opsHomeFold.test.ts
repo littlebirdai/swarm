@@ -103,9 +103,8 @@ test("the home lists the folded pair once, with no phone number in its title", (
 });
 
 test("request ids name no cause: one function's errors fold into one row titled without them, two functions never fold", async () => {
-  const { dropRequestIds } =
-    await import("@codecast/signals/signalFingerprint");
-  const { errorTitle } = await import("@codecast/ingest/ingest");
+  const { dropRequestIds } = await import("@swarm/signals/signalFingerprint");
+  const { errorTitle } = await import("@swarm/ingest/ingest");
   const convex = (id: string, fn: string, rid: string, count: number) =>
     group({
       _id: id,

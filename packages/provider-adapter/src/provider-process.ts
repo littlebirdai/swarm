@@ -4,7 +4,7 @@ import {
   processIdentity,
 } from "./process-identity";
 import { existsSync } from "node:fs";
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
 import { hasInterruptsOnly } from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Deferred from "effect/Deferred";
@@ -14,7 +14,7 @@ import * as Result from "effect/Result";
 import * as Queue from "effect/Queue";
 import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
-import type { CloseOutcome } from "@codecast/provider-contract";
+import type { CloseOutcome } from "@swarm/provider-contract";
 
 import {
   closed,

@@ -5,8 +5,8 @@
 // surface asks for every row it shows in ONE call: the server scans the
 // workspace's sessions once for all of them (orgInit.previewTakeovers).
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { takeoverPhrase } from "@codecast/org/orgProposal";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { takeoverPhrase } from "@swarm/org/orgProposal";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 
 /** `seat`: the session the role will be seated on, which therefore never

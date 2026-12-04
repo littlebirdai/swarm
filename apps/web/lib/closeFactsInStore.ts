@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/close-facts-in-store";
+export * from "@swarm/client-models/close-facts-in-store";

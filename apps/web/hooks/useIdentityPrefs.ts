@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-identity-prefs";
+export * from "@swarm/client-hooks/use-identity-prefs";

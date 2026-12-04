@@ -214,7 +214,7 @@ test("runtime shutdown retains the edge lease when provider cleanup is unconfirm
     const promptId = f.promptMessages[0]?.toolCalls?.[0]?.id;
     if (!promptId) throw new Error("Expected the published question ID");
     const pilot = f.pilot.pilotFor(f.pilotRequest) as unknown as {
-      session: import("@codecast/provider-adapter").ProviderOwnedSession;
+      session: import("@swarm/provider-adapter").ProviderOwnedSession;
     };
     const confirm = spyOn(pilot.session, "processGone").mockReturnValue(false);
     denyCleanup = true;

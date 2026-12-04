@@ -1,6 +1,6 @@
 import type { OutboxEntry, PendingEntry } from "@platform/engine";
 import type { Patch } from "mutative";
-import type { CacheEpoch } from "@codecast/persistence/sqlite/cache-epoch";
+import type { CacheEpoch } from "@swarm/persistence/sqlite/cache-epoch";
 import type { CacheStorage } from "./persistence/cache-storage";
 import type { ScopeRecords } from "./scope-commit";
 import type { ScopeReplicaDisk } from "./scope-replica-hydrate";

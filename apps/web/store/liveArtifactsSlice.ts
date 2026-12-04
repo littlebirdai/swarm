@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/live-artifacts-slice";
+export * from "@swarm/client-store/live-artifacts-slice";

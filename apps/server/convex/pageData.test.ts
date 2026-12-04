@@ -22,7 +22,7 @@ import {
   parseRefresh,
   pageUsesData,
   capResult,
-} from "@codecast/pages/pageData";
+} from "@swarm/pages/pageData";
 
 const router = httpRouter();
 router.route({ pathPrefix: "/cli/a/", method: "GET", handler: serve });

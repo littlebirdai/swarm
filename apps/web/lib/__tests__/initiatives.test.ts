@@ -7,7 +7,7 @@ import {
   FIXTURE_PROJECTS,
   FIXTURE_TASKS,
 } from "../../components/initiatives/initiativeFixture";
-import { projectTaskCounts } from "@codecast/tasks";
+import { projectTaskCounts } from "@swarm/tasks";
 import {
   goalScopeInitiativeIds,
   goalScopeProjectIds,

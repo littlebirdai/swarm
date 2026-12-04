@@ -6,7 +6,7 @@ import {
   PHASE_ORDER,
   guessPhase,
   type LinePhaseKey,
-} from "@codecast/flows/linePhases";
+} from "@swarm/flows/linePhases";
 import type { LineRunModel, LineVisit } from "./line-model";
 
 export const STAGE_WORDS: Record<LinePhaseKey, string> = {

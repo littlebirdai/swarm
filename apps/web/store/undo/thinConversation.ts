@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/undo/thin-conversation";
+export * from "@swarm/client-store/undo/thin-conversation";

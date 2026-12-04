@@ -22,7 +22,7 @@ import {
   VENDORS,
   vendorUncoveredMessage,
   type ContentVendor,
-} from "@codecast/policy/vendorCoverage";
+} from "@swarm/policy/vendorCoverage";
 import { vendorRefusalFromDb } from "./vendorGuard";
 import { callModelMetered, createBatch, postMessages } from "./anthropic";
 import { openaiFetch } from "./openai";

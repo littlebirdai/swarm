@@ -14,11 +14,11 @@ import {
   checkLabel,
   checkOutcome,
   type CheckOutcome,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 
-// The phone reads a check's outcome from here, as it always has; the rule lives in @codecast/pull-requests/prRefs.
+// The phone reads a check's outcome from here, as it always has; the rule lives in @swarm/pull-requests/prRefs.
 export { checkOutcome, type CheckOutcome };
-import type { CodeAnchorText } from "@codecast/comments";
+import type { CodeAnchorText } from "@swarm/comments";
 import {
   diffLineKey,
   normalizeDiffSide,

@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-sync-managed-sessions";
+export * from "@swarm/client-hooks/use-sync-managed-sessions";

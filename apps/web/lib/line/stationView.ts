@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/station-view";
+export * from "@swarm/client-models/line/station-view";

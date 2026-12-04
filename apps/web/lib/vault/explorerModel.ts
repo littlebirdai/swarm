@@ -8,7 +8,7 @@ import {
   isVaultIgnoredPath,
   isVaultMarkdownPath,
   type VaultFileEntry,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 
 export type VaultSortMode =
   | "name-asc"

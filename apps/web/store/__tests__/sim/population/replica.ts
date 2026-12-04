@@ -1,10 +1,10 @@
 import type { PlatformStoreInternals } from "@platform/engine";
 import { getFunctionName } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   SimBackend,
   SimClient,
-} from "@codecast/convex/convex/simBackend.testing";
+} from "@swarm/convex/convex/simBackend.testing";
 import {
   MAX_SYNC_HEAD_SCOPES,
   readScopeHeads,

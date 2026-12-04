@@ -1,4 +1,4 @@
-import { isVideoSrc, MEDIA_ORIGIN } from "@codecast/pages/castPlayer";
+import { isVideoSrc, MEDIA_ORIGIN } from "@swarm/pages/castPlayer";
 
 export const FALLBACK_CONVEX_URL = "https://convex.codecast.sh";
 

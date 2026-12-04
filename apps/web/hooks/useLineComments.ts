@@ -6,7 +6,7 @@
 // grouping, the optimistic write and the resolve control live here once.
 import { useCallback, useMemo, useState } from "react";
 import { useMutation } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useCurrentUser } from "./useCurrentUser";
 import { useInboxStore } from "../store/inboxStore";
 import {
@@ -16,7 +16,7 @@ import {
   type CodeCommentRow,
 } from "../lib/prView";
 import { diffLineKey, type DiffLineAnchor } from "../lib/patchParser";
-import type { CodeAnchorText } from "@codecast/comments";
+import type { CodeAnchorText } from "@swarm/comments";
 
 const api = _api as any;
 

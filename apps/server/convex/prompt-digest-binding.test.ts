@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { PROMPT_DIGEST_PATTERN } from "@codecast/edge-contract";
+import { PROMPT_DIGEST_PATTERN } from "@swarm/edge-contract";
 import type { FunctionArgs } from "convex/server";
 import type { Doc } from "./_generated/dataModel";
 import {

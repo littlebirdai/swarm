@@ -8,8 +8,8 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { KeyRound } from "lucide-react";
-import { fingerprint } from "@codecast/secrets/secrets";
-import type { FoundSecret } from "@codecast/secrets/secretShapes";
+import { fingerprint } from "@swarm/secrets/secrets";
+import type { FoundSecret } from "@swarm/secrets/secretShapes";
 import { KeyCap } from "../KeyCap";
 import { useSecrets, useVaultScope } from "../../hooks/useSyncSecrets";
 import { ScopePicker } from "./AddSecretDialog";

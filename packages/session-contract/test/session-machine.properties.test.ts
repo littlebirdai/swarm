@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
-import { classifyWorkState } from "@codecast/inbox/inboxProjection";
+import { classifyWorkState } from "@swarm/inbox/inboxProjection";
 import {
   sessionMachine,
   type SessionFact,
   type SessionState,
-} from "@codecast/session-contract";
-import { testFaker } from "@codecast/test-helpers/faker";
+} from "@swarm/session-contract";
+import { testFaker } from "@swarm/test-helpers/faker";
 import {
   ambiguous,
   applyFacts,

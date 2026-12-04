@@ -18,8 +18,8 @@
 import type {
   ChatMessageRow,
   ChatRailRow,
-} from "@codecast/client-store/chat-slice";
-import { isConvexId } from "@codecast/entities";
+} from "@swarm/client-store/chat-slice";
+import { isConvexId } from "@swarm/entities";
 
 export type ChatPrefetchTarget = {
   kind: "channel" | "thread" | "message";

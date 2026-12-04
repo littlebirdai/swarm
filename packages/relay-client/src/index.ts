@@ -8,7 +8,7 @@ import {
   RELAY_PROTOCOL_VERSION as v,
   type RelayClientFrame,
   type RelayHub,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { hubKey, observations, type RelayHandler } from "./observations";
 
 export type { RelayEvent, RelayHandler, RelaySignal } from "./observations";

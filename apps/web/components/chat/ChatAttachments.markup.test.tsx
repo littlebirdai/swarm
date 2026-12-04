@@ -1,5 +1,5 @@
 import { test, expect, spyOn, afterEach } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { ChatAttachments } from "./ChatAttachments";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { DeployReach, TargetReach } from "@codecast/deploys/deployReach";
+import type { DeployReach, TargetReach } from "@swarm/deploys/deployReach";
 import {
   isDormant,
   prDeployRows,

@@ -4,11 +4,11 @@
 // itself, shared with the phone, is billing.ts.
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import type { WalletSummary } from "@codecast/convex/convex/lib/wallet";
+import type { WalletSummary } from "@swarm/convex/convex/lib/wallet";
 import {
   BILLING_RETURN,
   billingReturnOutcome,
-} from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/assistant";
 import { useMountEffect } from "../../hooks/useMountEffect";
 import {
   BILLING_RETURN_PATIENCE_MS,

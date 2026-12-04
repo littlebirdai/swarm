@@ -21,7 +21,7 @@ import {
   setSyncServiceForTests,
   trackSessionPaneForTests,
 } from "./hibernation-park.js";
-import type { MachineSupervisor } from "@codecast/edge-supervisor";
+import type { MachineSupervisor } from "@swarm/edge-supervisor";
 import { sampleParkingMemory } from "./memory-parking.js";
 import { buildShimScript } from "./test-helpers/fakeClaudeShim.js";
 import { strictStub } from "./test-helpers/strictStub.js";

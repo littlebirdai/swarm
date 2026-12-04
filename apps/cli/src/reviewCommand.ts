@@ -26,7 +26,7 @@ import {
   type AnchorPlacement,
   type CodeAnchorText,
   type SendOutcome,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import {
   captureLocalAnchor,
   placeComments,

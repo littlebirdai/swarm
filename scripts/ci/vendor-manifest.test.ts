@@ -96,7 +96,7 @@ async function fixture(): Promise<{ root: string; script: string }> {
     join(root, "packages/app/package.json"),
     JSON.stringify(
       {
-        name: "@codecast/app",
+        name: "@swarm/app",
         dependencies: { "@platform/foo": "file:../../platform/packages/foo" },
       },
       null,
@@ -173,7 +173,7 @@ describe("--check-manifest", () => {
       join(root, "packages/app/package.json"),
       JSON.stringify(
         {
-          name: "@codecast/app",
+          name: "@swarm/app",
           dependencies: {
             "@platform/foo": "file:../../platform/packages/foo",
             "@platform/bar": "file:../../platform/packages/bar",
@@ -213,7 +213,7 @@ describe("--check-manifest", () => {
       join(root, "packages/app/package.json"),
       JSON.stringify(
         {
-          name: "@codecast/app",
+          name: "@swarm/app",
           dependencies: { "@platform/foo": "file:~/src/platform/packages/foo" },
         },
         null,
@@ -235,7 +235,7 @@ describe("--check-manifest", () => {
       join(root, "packages/app/package.json"),
       JSON.stringify(
         {
-          name: "@codecast/app",
+          name: "@swarm/app",
           dependencies: { "@platform/foo": "file:../../platform/packages/foo" },
           peerDependenciesMeta: { "@platform/foo": { optional: true } },
         },
@@ -253,7 +253,7 @@ describe("--check-manifest", () => {
       join(root, "packages/app/package.json"),
       JSON.stringify(
         {
-          name: "@codecast/app",
+          name: "@swarm/app",
           dependencies: { "@platform/bar": "file:../../platform/packages/foo" },
         },
         null,

@@ -27,7 +27,7 @@ import {
 import {
   fromConvexAgentType,
   toConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { scheduleLiveActivityRefresh } from "./liveActivityRefresh";
 import { resolveTeamForPath } from "../privacy";
 import { requestOwnedResume } from "./fenced-session-resume.state";

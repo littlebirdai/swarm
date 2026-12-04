@@ -1,1 +1,1 @@
-export * from "@codecast/line/deploy-record";
+export * from "@swarm/line/deploy-record";

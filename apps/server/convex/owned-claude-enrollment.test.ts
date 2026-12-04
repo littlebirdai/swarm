@@ -7,8 +7,8 @@ import { expect, test } from "bun:test";
 import {
   OWNED_RUNTIMES,
   type OwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+} from "@swarm/agent-clients/executionBinding";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { asUser, countDatabaseReads } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {

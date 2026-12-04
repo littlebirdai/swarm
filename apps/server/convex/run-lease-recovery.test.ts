@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { parsePermitsNextResponse } from "@codecast/edge-contract";
+import { parsePermitsNextResponse } from "@swarm/edge-contract";
 import {
   boot,
   leaseMs,

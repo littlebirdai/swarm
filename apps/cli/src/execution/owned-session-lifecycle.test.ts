@@ -290,7 +290,7 @@ test("coordinator stops without quarantining when publishReady returns conversat
     await import("./local-journal.js");
   const { ExecutionCoordinatorError } = await import("./types.js");
   const { FENCED_EXECUTION_PROTOCOL_VERSION, FENCED_RUNTIME_CAPABILITIES } =
-    await import("@codecast/agent-clients/executionBinding");
+    await import("@swarm/agent-clients/executionBinding");
 
   const stopped: string[] = [];
   const quarantined: string[] = [];
@@ -380,7 +380,7 @@ test("runtime-rail skips a stopped non-owned fenced item and still processes rem
   const { InMemoryExecutionOperationJournal } =
     await import("./local-journal.js");
   const { FENCED_EXECUTION_PROTOCOL_VERSION, FENCED_RUNTIME_CAPABILITIES } =
-    await import("@codecast/agent-clients/executionBinding");
+    await import("@swarm/agent-clients/executionBinding");
 
   const started: string[] = [];
   const runtime = new DaemonExecutionRuntime({

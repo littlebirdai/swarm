@@ -9,12 +9,12 @@
 // only `user_id`, so the author's name and face come from `teamMembers` every
 // time — which is what makes a renamed teammate rename everywhere at once.
 
-import { MIRROR_STATE_LABEL } from "@codecast/convex/convex/lib/slackMirror";
-import { isConvexId } from "@codecast/entities";
+import { MIRROR_STATE_LABEL } from "@swarm/convex/convex/lib/slackMirror";
+import { isConvexId } from "@swarm/entities";
 import { memberAvatarUrl, memberDisplayName } from "./live-entities";
 import { compareMembersByPresence } from "./presence/member-presence";
-import type { ChatMessageRow } from "@codecast/client-store/chat-slice";
-import { foldReactions } from "@codecast/client-store/chat-selectors";
+import type { ChatMessageRow } from "@swarm/client-store/chat-slice";
+import { foldReactions } from "@swarm/client-store/chat-selectors";
 
 export { foldReactions };
 import type { IdentityRow } from "./session-identity";
@@ -24,18 +24,18 @@ import {
   type ChatChannelView,
   type ChatMessageView,
   type ChatReaction,
-} from "@codecast/client-store/chat-types";
-import { botHandle } from "@codecast/convex/convex/chatText";
-import { chatRoomKey } from "@codecast/calls/callRoomKeys";
-import { titleLine } from "@codecast/messages/machineMessages";
+} from "@swarm/client-store/chat-types";
+import { botHandle } from "@swarm/convex/convex/chatText";
+import { chatRoomKey } from "@swarm/calls/callRoomKeys";
+import { titleLine } from "@swarm/messages/machineMessages";
 import {
   dmOtherIds,
   isClosedAgentPlaceholder,
   isSessionPartyId,
   mentionUserIds,
   threadFaceKey,
-} from "@codecast/chat";
-import { isAgentMember, isPerson } from "@codecast/team/memberKind";
+} from "@swarm/chat";
+import { isAgentMember, isPerson } from "@swarm/team/memberKind";
 
 export type ChatMember = {
   _id: string;

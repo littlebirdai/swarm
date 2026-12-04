@@ -1,12 +1,12 @@
 import { useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import type {
   ParticipantAccess,
   ParticipantRequest,
-} from "@codecast/client-store/steer-composer-state";
+} from "@swarm/client-store/steer-composer-state";
 import { entityIdArgs, useSyncCollection } from "./use-sync-collection";
 
 export type SendLevel =

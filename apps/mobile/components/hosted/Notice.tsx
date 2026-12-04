@@ -15,16 +15,16 @@ import {
   NOTICE_TONE,
   noticeMove,
   noticeWords,
-} from "@codecast/hosted-assistant/hosted-notice";
-import { sendToSession } from "@codecast/client-models/send-to-session";
-import { useUpgradesOpen } from "@codecast/client-hooks/billing";
-import { useThinkingAvailable } from "@codecast/client-hooks/assistant-promise";
-import { PENDING_HOSTED_GRACE_MS } from "@codecast/render/pending-send";
-import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
+} from "@swarm/hosted-assistant/hosted-notice";
+import { sendToSession } from "@swarm/client-models/send-to-session";
+import { useUpgradesOpen } from "@swarm/client-hooks/billing";
+import { useThinkingAvailable } from "@swarm/client-hooks/assistant-promise";
+import { PENDING_HOSTED_GRACE_MS } from "@swarm/render/pending-send";
+import type { NoticeKind } from "@swarm/hosted-assistant/assistant";
 import {
   EMAIL_PROOF_DIGITS,
   useEmailProof,
-} from "@codecast/client-hooks/use-email-proof";
+} from "@swarm/client-hooks/use-email-proof";
 import { useHostedTheme, HOSTED_RADIUS_SM } from "./hostedTheme";
 
 export function HostedNoticeRow({

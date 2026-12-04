@@ -33,20 +33,20 @@ import type {
   ShellProcessGone,
   VoiceMirror,
   VoiceOpenPayload,
-} from "@codecast/desktop-contract/bridge";
+} from "@swarm/desktop-contract/bridge";
 import {
   normalizeCallWindowSize,
   type CallSize,
   type CallWindowSizeRequest,
   type LegacyFloatSize,
   type VoiceWindowShape,
-} from "@codecast/desktop-contract/call-window-policy";
-import type { ShortcutKey } from "@codecast/desktop-contract/shortcuts";
+} from "@swarm/desktop-contract/call-window-policy";
+import type { ShortcutKey } from "@swarm/desktop-contract/shortcuts";
 import {
   BROWSER_PANE_CAPABILITIES_CHANNEL,
   BROWSER_PANE_CHANNEL,
   SHARE_CURSORS_CHANNEL,
-} from "@codecast/desktop-contract/channels";
+} from "@swarm/desktop-contract/channels";
 import { followWindowIdle } from "./idleAnimationPause";
 
 declare global {

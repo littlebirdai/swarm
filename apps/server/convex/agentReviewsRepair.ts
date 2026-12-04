@@ -9,13 +9,13 @@ import type { Doc } from "./_generated/dataModel";
 import { sourceFilingScope } from "./lib/ingestScope";
 import { retireSignals } from "./judgeRetire";
 import { embedFinding } from "./findingGroups";
-import { firstSentence } from "@codecast/judges/judges";
+import { firstSentence } from "@swarm/judges/judges";
 import {
   agentFindingSignal,
   agentSimilarText,
   parseAgentFindings,
   type AgentFinding,
-} from "@codecast/judges/agentJudges";
+} from "@swarm/judges/agentJudges";
 
 /**
  * Findings an agent judge filed while no line profile let its source open

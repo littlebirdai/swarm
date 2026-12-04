@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-revocation-disk";
+export * from "@swarm/client-store/scope-revocation-disk";

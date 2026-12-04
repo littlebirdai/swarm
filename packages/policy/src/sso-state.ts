@@ -1,7 +1,4 @@
-import {
-  internalHostRefusal,
-  isIpLiteral,
-} from "@codecast/network/internalHost";
+import { internalHostRefusal, isIpLiteral } from "@swarm/network/internalHost";
 import { isFreeMailDomain } from "./free-mail";
 
 export const SSO_PHASES = [

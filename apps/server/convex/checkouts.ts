@@ -12,13 +12,13 @@ import { workspaceGrantsAccess } from "./lib/accessKeys";
 import { normalizeRepository } from "./lib/gitRefs";
 import { findDeployTeam } from "./changesDeploy";
 import { teamKey } from "./deployTargetsCi";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
 import {
   checkoutHash,
   withPageAsks,
   type CheckoutPageAsk,
   type CheckoutReport,
-} from "@codecast/machines/checkouts";
+} from "@swarm/machines/checkouts";
 
 /** The most a single checkout's report may weigh (its lists are capped by the daemon). */
 export const CHECKOUT_REPORT_MAX_BYTES = 64 * 1024;

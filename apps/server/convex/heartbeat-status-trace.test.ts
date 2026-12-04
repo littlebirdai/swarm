@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
 import { api } from "./_generated/api";
 import { TASK_LEASE_MS } from "./lib/claims";
 import {

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { approvesPersonsAct } from "@codecast/decisions/commandRun";
+import { approvesPersonsAct } from "@swarm/decisions/commandRun";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -21,33 +21,33 @@ import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { QueueChip, askingSessionLine } from "@/components/decisions/QueueMeta";
 import { openLink } from "@/lib/links";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   rosterEscalationTargets,
   type DecisionAnswerInput,
   type SessionDecisionItem,
-} from "@codecast/client-store/slices/decisions-slice";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
-import { useDecisionQueue } from "@codecast/client-hooks/use-decision-queue";
-import { decisionQueueItems } from "@codecast/client-store/decision-queue";
-import { useDecisionDraft } from "@codecast/client-hooks/use-decision-draft";
+} from "@swarm/client-store/slices/decisions-slice";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
+import { useDecisionQueue } from "@swarm/client-hooks/use-decision-queue";
+import { decisionQueueItems } from "@swarm/client-store/decision-queue";
+import { useDecisionDraft } from "@swarm/client-hooks/use-decision-draft";
 import {
   useSyncDecisionDetail,
   useDecisionDetail,
-} from "@codecast/client-hooks/use-sync-decision-detail";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import type { AnswerDraft } from "@codecast/client-models/decision-answer";
+} from "@swarm/client-hooks/use-sync-decision-detail";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import type { AnswerDraft } from "@swarm/client-models/decision-answer";
 import {
   AnswerButton,
   AnswerControls,
   appAnswerLook,
 } from "@/components/decisions/AnswerControls";
-import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";
+import { decisionAnswerLabel } from "@swarm/decisions/decisionAnswers";
 
 import { DecisionThread } from "@/components/decisions/DecisionThread";
 import { useDecisionAnswer } from "@/components/decisions/DecisionCard";
-import { pageShareUrl } from "@codecast/entities";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { pageShareUrl } from "@swarm/entities";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 // One `cast decide` at a time. The queue (useDecisionQueue) is the same model
 // web's stepper walks; this screen shows the decision named in the route and,

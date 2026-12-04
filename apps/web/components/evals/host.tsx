@@ -18,7 +18,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FolderOpen, RotateCcw } from "lucide-react";
-import type { RunResponse } from "@codecast/evals-api/evalsApi";
+import type { RunResponse } from "@swarm/evals-api/evalsApi";
 import { runCommands } from "@platform/evals/client";
 import {
   EvalsProvider,
@@ -29,7 +29,7 @@ import {
   type ExamplePairExample,
 } from "@platform/evals/react";
 import { toast } from "sonner";
-import { SESSION_TRAILER_KEY, splitSessionTrailer } from "@codecast/blame";
+import { SESSION_TRAILER_KEY, splitSessionTrailer } from "@swarm/blame";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { landOn } from "../../hooks/useDiffAddress";
 import { useTabActive, useTabVisible } from "../../hooks/usePagePresence";

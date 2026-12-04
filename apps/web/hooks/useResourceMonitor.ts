@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-resource-monitor";
+export * from "@swarm/client-hooks/use-resource-monitor";

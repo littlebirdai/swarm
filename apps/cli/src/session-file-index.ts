@@ -10,7 +10,7 @@ import {
   walkDirsSync,
 } from "./fsWalk.js";
 import type { SessionFileInfo } from "./daemon-commands/dependencies.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import * as path from "path";
 import { claudeProjectsDirs } from "./claudeConfigDirs.js";
 import { TRAILING_UUID_JSONL_RE } from "./codexSessionMeta.js";

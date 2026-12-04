@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/chat-wake-sigs";
+export * from "@swarm/client-models/chat-wake-sigs";

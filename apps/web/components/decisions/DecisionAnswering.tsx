@@ -12,12 +12,12 @@ import {
 } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { AlertTriangle, ShieldCheck, Undo2 } from "lucide-react";
-import { autonomyOn } from "@codecast/org/roleAutonomy";
-import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { autonomyOn } from "@swarm/org/roleAutonomy";
+import { advisoryAnswerOpen } from "@swarm/inbox/inboxMembership";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 import {
   answersForOthers,

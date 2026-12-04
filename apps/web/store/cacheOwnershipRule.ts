@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/cache-ownership-rule";
+export * from "@swarm/persistence/cache-ownership-rule";

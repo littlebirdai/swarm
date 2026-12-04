@@ -12,7 +12,7 @@ import {
   type ImportTable,
   type PaletteColor,
   type Rect,
-} from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/sheets";
 import { PALETTE_HEX } from "./exportFile";
 
 export type ImportedTable = ImportTable;

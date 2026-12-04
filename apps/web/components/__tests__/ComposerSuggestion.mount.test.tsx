@@ -17,7 +17,7 @@ const restoreGlobals = replaceGlobals({
 
 // The ghost's one control: a Tab cap that puts the reply in the box.
 const real = await import("../../hooks/useComposerSuggestion");
-mock.module("@codecast/client-hooks/use-composer-suggestion", () => ({
+mock.module("@swarm/client-hooks/use-composer-suggestion", () => ({
   ...real,
   useComposerSuggestion: () => ({
     text: "add the regression test first",

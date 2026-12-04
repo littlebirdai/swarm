@@ -4,8 +4,8 @@ import path from "node:path";
 import {
   EDGE_PROTOCOL_VERSION as v,
   type CanonicalEvent,
-} from "@codecast/edge-contract";
-import type { ClaimGrant } from "@codecast/edge-client";
+} from "@swarm/edge-contract";
+import type { ClaimGrant } from "@swarm/edge-client";
 import { atomicWriteFile } from "../atomicWrite.js";
 
 type End = Extract<CanonicalEvent, { kind: "terminal.ended" }>;

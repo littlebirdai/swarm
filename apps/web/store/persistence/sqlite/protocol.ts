@@ -5,8 +5,8 @@ import type {
 } from "../../scope-commit";
 import type { Patch } from "mutative";
 import type { CachedConversation } from "../storage";
-import type { CachedDocDetailRef } from "@codecast/persistence/cached-rows";
-import type { CacheEpoch } from "@codecast/persistence/sqlite/cache-epoch";
+import type { CachedDocDetailRef } from "@swarm/persistence/cached-rows";
+import type { CacheEpoch } from "@swarm/persistence/sqlite/cache-epoch";
 
 export const SQLITE_WORKER_TIMEOUT_MS = 2500;
 export const SQLITE_LOCK_PREFIX = "codecast-sqlite-lock";

@@ -1,6 +1,6 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { useAuthGate } from "@platform/auth/web";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMountEffect } from "../../../hooks/useMountEffect";

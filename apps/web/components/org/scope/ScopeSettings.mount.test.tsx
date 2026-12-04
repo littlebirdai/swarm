@@ -1,5 +1,5 @@
 import { expectAbsent } from "../../../test-helpers/domExpect";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { act } from "react";

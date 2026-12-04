@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import {
   agentForksFromAnyMessage,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { foldHostedRetries, type RetryFoldRow } from "../../lib/hostedNotice";
 import {
   pickFeatureMoment,

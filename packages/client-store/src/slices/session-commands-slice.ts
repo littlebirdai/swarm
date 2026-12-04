@@ -1,10 +1,10 @@
 import type { InboxStoreState } from "../inbox-store";
 import { asyncAction, sync } from "../mutative-middleware";
 import { stampSessionCommand } from "../session-command-stamp";
-import type { RewindFilesOp } from "@codecast/daemon/rewindFiles";
+import type { RewindFilesOp } from "@swarm/daemon/rewindFiles";
 import { stageSessionReconfigure } from "../session-reconfigure";
 import { draftQueuedRow } from "./message-send-slice";
-import { cloudAgentProviderOfConversation } from "@codecast/agent-clients/cloudAgents";
+import { cloudAgentProviderOfConversation } from "@swarm/agent-clients/cloudAgents";
 import { isInterruptControlMessage } from "../inbox-overlays";
 import { lastTimelineMessage, appendOptimisticMessage } from "./messages-slice";
 

@@ -6,10 +6,7 @@ import { join } from "node:path";
 import { mock } from "bun:test";
 import { replaceGlobals } from "../../../../test-helpers/globals";
 import { closeDomWindow } from "../../../../test-helpers/domGlobals";
-import {
-  CARD_DECISION_OPTIONS,
-  type ChangeCard,
-} from "@codecast/line/changeCard";
+import { CARD_DECISION_OPTIONS, type ChangeCard } from "@swarm/line/changeCard";
 import {
   openFixDecisionFor,
   openFixDecisions,

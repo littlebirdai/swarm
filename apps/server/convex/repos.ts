@@ -73,12 +73,12 @@ import {
   BLAME_ALGORITHM_VERSION,
   contentLinesToMatch,
   overlapLinesBySha,
-} from "@codecast/blame";
+} from "@swarm/blame";
 import {
   WORKTREES_KIND,
   mergeWorktreesPayload,
   type WorktreesPayload,
-} from "@codecast/machines/worktrees";
+} from "@swarm/machines/worktrees";
 import { localCommitFiles } from "./lib/localCommitFiles";
 import { markCommitDirty } from "./lib/changesDirty";
 import { teamRepositories } from "./lib/teamRepositories";
@@ -516,7 +516,7 @@ const LOCAL_KINDS = new Set([
 ]);
 
 /**
- * A checkout's worktrees row (@codecast/machines/worktrees). Every
+ * A checkout's worktrees row (@swarm/machines/worktrees). Every
  * other kind is a fact about the repository, so checkouts agree and share one
  * row. This one is a fact about a machine, so the server keys it: `ref` is the
  * publisher and `path` the checkout root, and two checkouts never overwrite

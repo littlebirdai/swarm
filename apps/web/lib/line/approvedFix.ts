@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/approved-fix";
+export * from "@swarm/client-models/line/approved-fix";

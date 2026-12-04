@@ -62,8 +62,8 @@ describe("evals data stays out of the persisted store layer", () => {
   }
 
   it("catches an evals type imported into inboxStore", () => {
-    const planted = `import type { RunRow } from "@codecast/evals-api/evalsApi";\n${read(`${CLIENT_STORE}/inbox-store.ts`)}`;
-    expect(evalsImports(planted)).toEqual(["1: @codecast/evals-api/evalsApi"]);
+    const planted = `import type { RunRow } from "@swarm/evals-api/evalsApi";\n${read(`${CLIENT_STORE}/inbox-store.ts`)}`;
+    expect(evalsImports(planted)).toEqual(["1: @swarm/evals-api/evalsApi"]);
   });
 
   it("catches the evals store, client and components however they are reached", () => {

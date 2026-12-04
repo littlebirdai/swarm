@@ -46,7 +46,7 @@ function installStubs(fetchImpl?: (url: string, init: any) => any) {
 }
 
 const { mutateOnUnload } = await import("../keepaliveMutation");
-const { api } = await import("@codecast/convex/convex/_generated/api");
+const { api } = await import("@swarm/convex/convex/_generated/api");
 
 describe("mutateOnUnload", () => {
   beforeEach(() => {

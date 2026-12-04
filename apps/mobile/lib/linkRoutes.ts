@@ -20,13 +20,13 @@ import {
   sharePath,
   isAppHost,
   type EntityType,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import {
   laneRedirectTarget,
   pageAliasTarget,
-} from "@codecast/client-models/lane-redirect";
-import { settingsPathFor } from "@codecast/inbox/settings-sections";
-import { notificationHref } from "@codecast/notifications/types";
+} from "@swarm/client-models/lane-redirect";
+import { settingsPathFor } from "@swarm/inbox/settings-sections";
+import { notificationHref } from "@swarm/notifications/types";
 import { isMobileSettingsSection } from "./settingsSections";
 
 /**

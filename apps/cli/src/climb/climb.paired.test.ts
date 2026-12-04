@@ -5,7 +5,7 @@
 // third climb read +0.0037 with a paired 95% interval of ±0.0021, moving 19
 // of 691 cases by about 0.17.
 import { describe, expect, test } from "bun:test";
-import { levelCanSee, levelNoise } from "@codecast/goals/climb";
+import { levelCanSee, levelNoise } from "@swarm/goals/climb";
 import { movedHistory, pairedTerms } from "./noise";
 
 // 691 cases spread like real moments (a P(yes) from 0.25 to 0.75), each base run identical, as a cached grader makes them.

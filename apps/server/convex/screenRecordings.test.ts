@@ -2,7 +2,7 @@ import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.test
 // A screen recording is a message in a session, stored as a recording call:
 // whoever can read the session can read it, the team's call sharing never
 // reaches it, and it stays out of the call history.
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";

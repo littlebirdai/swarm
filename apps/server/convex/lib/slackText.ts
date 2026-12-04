@@ -9,12 +9,12 @@ import {
   emojiToShortcode,
   replaceShortcodes,
   shortcodeToEmoji,
-} from "@codecast/chat";
-import { parseLinkPreviewUrl } from "@codecast/entities";
+} from "@swarm/chat";
+import { parseLinkPreviewUrl } from "@swarm/entities";
 
 export { emojiToShortcode, shortcodeToEmoji };
 
-// Emoji shortcodes live in @codecast/chat (the full Slack/iamcal set).
+// Emoji shortcodes live in @swarm/chat (the full Slack/iamcal set).
 // slackToMarkdown calls replaceShortcodes after the other mrkdwn rules.
 
 // ── Entities and code protection ─────────────────────────────────────────────

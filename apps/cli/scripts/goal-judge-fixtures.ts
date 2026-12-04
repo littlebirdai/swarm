@@ -6,7 +6,7 @@ import {
   formatGoalMessage,
   type GoalEvidenceMessage,
   type GoalVerdictKind,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 
 export interface GoalJudgeFixture {
   name: string;

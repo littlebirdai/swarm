@@ -10,11 +10,11 @@ import {
 // Real Convex handlers over dozens of rows, hundreds of steps through the
 // multiplayer sim: seconds on an idle machine, minutes on a loaded one.
 setDefaultTimeout(300_000);
-import { _resetChildAuqProbeCacheForTests } from "@codecast/convex/convex/inboxLiveness";
+import { _resetChildAuqProbeCacheForTests } from "@swarm/convex/convex/inboxLiveness";
 import {
   INBOX_PROJECTION_VERSION,
   inboxEpoch,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import { useInboxStore, type InboxSession } from "../inboxStore";
 import { projectReplicaInbox } from "../inbox/view/placement-model";
 import {

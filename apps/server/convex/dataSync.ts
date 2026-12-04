@@ -14,7 +14,7 @@ import {
   DATA_SYNC_PAGE,
   dataFolderProblem,
   dataRelProblem,
-} from "@codecast/machines/dataSync";
+} from "@swarm/machines/dataSync";
 
 async function requireUser(
   ctx: { db: any },

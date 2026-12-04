@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/user-row-kinds";
+export * from "@swarm/client-models/user-row-kinds";

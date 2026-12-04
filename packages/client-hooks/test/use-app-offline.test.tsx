@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ConvexProvider, type ConvexReactClient } from "convex/react";
-import { WEBSOCKET_HANDSHAKE_TIMEOUT_MS } from "@codecast/network";
+import { WEBSOCKET_HANDSHAKE_TIMEOUT_MS } from "@swarm/network";
 
 import { ClientRuntimeProvider, type ClientRuntime } from "../src/runtime";
 import {

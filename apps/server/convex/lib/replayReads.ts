@@ -22,8 +22,8 @@ import {
   REPLAY_SORTS,
   type ReplayMatch,
   type ReplayPeopleSort,
-} from "@codecast/replay/list";
-import { currentTimelineText } from "@codecast/replay/timeline";
+} from "@swarm/replay/list";
+import { currentTimelineText } from "@swarm/replay/timeline";
 
 type Db = { db: any };
 

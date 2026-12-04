@@ -3,7 +3,7 @@
 `createEdgeClient({ transport })` runs hello, heartbeat, claim, renew, and
 release. Each method accepts an optional abort signal. Expected failures
 return a plain result with a stack that includes the caller. Unexpected
-failures reject the Promise. Use `@codecast/edge-client/effect` to compose
+failures reject the Promise. Use `@swarm/edge-client/effect` to compose
 the service and its layer in an Effect program.
 
 Pass the versioned endpoint base to `createHttpEdgeTransport`. The transport

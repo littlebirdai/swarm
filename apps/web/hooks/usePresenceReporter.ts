@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { useConvexAuth, useMutation } from "convex/react";
 import { usePathname } from "next/navigation";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { INPUT_ACTIVE_MS } from "@codecast/convex/convex/presenceState";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { INPUT_ACTIVE_MS } from "@swarm/convex/convex/presenceState";
 import {
   getIdleMs,
   installDesktopInputTracker,

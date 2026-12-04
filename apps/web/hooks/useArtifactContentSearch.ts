@@ -3,7 +3,7 @@
 // the words that matched, for the row. Results are the answer to one query
 // string, not synced data: they live here for as long as the query does.
 import { useCallback, useMemo, useRef, useState } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useDebounce } from "./useDebounce";
 

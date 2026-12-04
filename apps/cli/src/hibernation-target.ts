@@ -39,7 +39,7 @@ import {
 } from "./sessionProcessMatcher.js";
 import { SyncService } from "./syncService.js";
 import { yieldScanBatch } from "./scanBatch.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { log, logConvexFailure } from "./daemon-log.js";
 import {
   sessionFileIndexReady,

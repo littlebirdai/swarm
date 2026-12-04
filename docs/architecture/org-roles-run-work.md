@@ -93,7 +93,7 @@ argument of `orgRoles.update`, `setScope`, `setProjectLead` and `create`
 (`--leave-sessions` on `cast role scope` and `cast role create`).
 `orgInit.takeoverPreview` is the dry count before accept. It takes every row a
 page shows in one call and scans the workspace's sessions once for all of
-them; `@codecast/org/orgProposal.orgChangeTakeover` says which changes take over
+them; `@swarm/org/orgProposal.orgChangeTakeover` says which changes take over
 and what to ask, and `takeoverPhrase` there writes the sentence before and
 after. On the web the count and the edit are one component
 (`components/org/TakeoverEdit`): on the proposal's asks and rows, in the hire
@@ -234,7 +234,7 @@ default board hides a task an agent filed for itself, because that is one
 session's bookkeeping. A task a role holds is not that: whatever created it,
 it shows on the default board, under the role on the Assignee and Chain axes,
 with no change of Source. This is the existing board rule and not a new one:
-`isOnHumanBoard` (`@codecast/tasks`, read by web and mobile) puts any
+`isOnHumanBoard` (`@swarm/tasks`, read by web and mobile) puts any
 task with an assignee on the board, and a role is an assignee. An agent filed
 task with no assignee stays hidden as today. Ledger tasks (W8, type `ledger`)
 stay off the board whoever holds them; that exclusion is W8's to write, in
@@ -254,7 +254,7 @@ and a guard test pins both. A read (`--assignee`, `--chain`) names what a
 task holds, so a retired role's tasks can still be listed by its id or
 handle. Retiring a role hands its open tasks to whoever it reported to
 (`tasks.handOpenTasksUpChain`, told as any assignment is); a retired role
-stays in the chain it reported to (`@codecast/org/orgAssignee` `chainParentOf`,
+stays in the chain it reported to (`@swarm/org/orgAssignee` `chainParentOf`,
 the one parent step the server, the board's Chain axis and its filter walk),
 so whatever it still holds is read under the same person. A hand's second
 `task start` reaches the role whether or not the session is still bound to

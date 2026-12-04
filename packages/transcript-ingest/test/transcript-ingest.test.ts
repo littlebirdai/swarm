@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { expect, test } from "bun:test";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import { TranscriptIngest, SupervisorBus } from "../src/effect";
 import { transcriptIngestServiceLayer } from "../src/service-layer";

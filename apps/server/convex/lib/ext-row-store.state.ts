@@ -9,14 +9,14 @@ import {
 } from "./accessKeys";
 import { canAccessConversation } from "./access";
 import { grantRowFor, grantStateOf } from "./extGrantRows";
-import { authorizeExtensionCall } from "@codecast/mods/ext-grants";
+import { authorizeExtensionCall } from "@swarm/mods/ext-grants";
 import {
   extCollectionCapability,
   projectExtRowKeys,
   validateExtCollection,
   validateExtRowFields,
   type ExtCollectionDecl,
-} from "@codecast/mods/ext-collections";
+} from "@swarm/mods/ext-collections";
 import type { Doc, Id } from "../_generated/dataModel";
 
 const TITLE_MAX = 500;

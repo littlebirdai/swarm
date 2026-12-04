@@ -3,12 +3,12 @@ import { v } from "convex/values";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import { PATCHABLE_CONVERSATION_FIELDS } from "@codecast/sessions/conversationFields";
-import { normalizeCharacterFields } from "@codecast/org/sessionCharacter";
+import { PATCHABLE_CONVERSATION_FIELDS } from "@swarm/sessions/conversationFields";
+import { normalizeCharacterFields } from "@swarm/org/sessionCharacter";
 import { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { pinCapExceeded, PIN_CAP_ERROR } from "./inboxProjection";
-import { normalizePaneUrl } from "@codecast/browser/browserPaneOffer";
+import { normalizePaneUrl } from "@swarm/browser/browserPaneOffer";
 import { canOwnerOrTeamAccess } from "./privacy";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 

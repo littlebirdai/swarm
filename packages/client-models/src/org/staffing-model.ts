@@ -7,8 +7,8 @@ import {
   AREA_STATUS_WORDS,
   type AreaStatus,
   type RoleArea,
-} from "@codecast/org/orgAreas";
-import type { QueueItem } from "@codecast/client-store/decision-queue";
+} from "@swarm/org/orgAreas";
+import type { QueueItem } from "@swarm/client-store/decision-queue";
 import {
   ORG_SYNC_KINDS,
   describeTenure,
@@ -16,11 +16,11 @@ import {
   isOrgChangeDecidable,
   orderOrgChanges,
   type OrgTenureSpec,
-} from "@codecast/org/orgProposal";
-import { avatarOf } from "@codecast/org/orgAvatars";
+} from "@swarm/org/orgProposal";
+import { avatarOf } from "@swarm/org/orgAvatars";
 import { CHECK_CADENCES, cadenceLabel } from "../cadence";
 export { CHECK_CADENCES, cadenceLabel };
-import type { OrgParentRef, OrgRole, OrgTree } from "@codecast/org/org-types";
+import type { OrgParentRef, OrgRole, OrgTree } from "@swarm/org/org-types";
 import { parentNodeId } from "./org-layout";
 import { CHANGE_KIND_META, kindLabel } from "./org-meta";
 import {
@@ -33,7 +33,7 @@ import {
   type OrgProposalChange,
   type OrgProposalListRow,
   type OrgProposalRow,
-} from "@codecast/org/org-staffing-types";
+} from "@swarm/org/org-staffing-types";
 
 // ---------------------------------------------------------------- the head of people
 

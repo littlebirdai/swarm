@@ -1,12 +1,12 @@
 import {
   formatScheduledTask,
   type WaitingSession,
-} from "@codecast/messages/machineMessages";
-import type { RoleCard } from "@codecast/org/roleCard";
-import type { AreaChange } from "@codecast/org/orgAreas";
-import { orgReviewFocusOf } from "@codecast/org/orgReview";
-import { fenceForeignText } from "@codecast/fence/fence";
-import { roleFocusBlock } from "@codecast/org/rolePlaybook";
+} from "@swarm/messages/machineMessages";
+import type { RoleCard } from "@swarm/org/roleCard";
+import type { AreaChange } from "@swarm/org/orgAreas";
+import { orgReviewFocusOf } from "@swarm/org/orgReview";
+import { fenceForeignText } from "@swarm/fence/fence";
+import { roleFocusBlock } from "@swarm/org/rolePlaybook";
 
 // Appended to a trigger run's frame when its session is stashed: the agent
 // must know nobody is watching, and that declaring its state is its only way
@@ -155,7 +155,7 @@ export function triggerRunFrame(
       body: task.prompt ?? "",
     });
   }
-  // A focus a person gave this run (@codecast/org/orgReview) leads the body: the run is
+  // A focus a person gave this run (@swarm/org/orgReview) leads the body: the run is
   // the routine's, narrowed, so the routine's own words still follow.
   const focus = orgReviewFocusOf(task.requested_run_focus);
   // A role's own focus for its check (org-staffing.md S38) follows the

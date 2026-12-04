@@ -1,11 +1,11 @@
 import * as path from "path";
 import * as fs from "fs";
-import type { WorkerHealth } from "@codecast/machines/worker-health";
+import type { WorkerHealth } from "@swarm/machines/worker-health";
 import type { LoopFreezeState } from "./loopFreezeState.js";
 import type { FleetCounts } from "./fleetCounts.js";
 import type { HangMarker } from "./daemonMarkers.js";
 import type { BootPacingTier } from "./bootPacing.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import type {
   PermissionMode,
   StartedSessionInfo,

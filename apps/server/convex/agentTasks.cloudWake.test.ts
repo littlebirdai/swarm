@@ -1,7 +1,7 @@
 import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { getFunctionName } from "convex/server";
-import { triggerLifecycleInstructions } from "@codecast/triggers/triggerLifecycle";
+import { triggerLifecycleInstructions } from "@swarm/triggers/triggerLifecycle";
 import {
   claimTask,
   completeTaskRun,

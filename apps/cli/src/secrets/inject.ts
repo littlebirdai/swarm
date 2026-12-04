@@ -18,7 +18,7 @@ import {
   type LoginPayload,
   type SecretKind,
   type SecretPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { shellQuote } from "../shellQuote.js";
 
 /** One secret as /cli/vault/read returns it. */

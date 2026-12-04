@@ -12,14 +12,14 @@ import type {
   WatchDirection,
   WatchKind,
 } from "./ingest";
-import type { ReplayBackfill, ReplayProvider } from "@codecast/replay/replay";
+import type { ReplayBackfill, ReplayProvider } from "@swarm/replay/replay";
 import type { AlertDelivery, AlertNotify } from "./metricMonitor";
 import type {
   ReplayEnvKey,
   ReplayFacts,
   ReplayPerson,
   ReplayShape,
-} from "@codecast/replay/list";
+} from "@swarm/replay/list";
 
 export type OpsSource = {
   _id: string;
@@ -239,9 +239,7 @@ export type OpsReplay = {
   converter_version?: number | null;
   vendor_refresh_after?: number | null;
   /** Why the vendor is waited out until vendor_refresh_after (shared VENDOR_REFRESH_WHYS). Absent from an older backend. */
-  vendor_refresh_why?:
-    | import("@codecast/replay/replay").VendorRefreshWhy
-    | null;
+  vendor_refresh_why?: import("@swarm/replay/replay").VendorRefreshWhy | null;
   updated_at: number;
 };
 

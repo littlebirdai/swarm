@@ -1,4 +1,4 @@
-// The MCP registry fetch loop. Parsing lives in @codecast/capabilities/mcpRegistry so Convex's catalog refresh reads the same bytes with the
+// The MCP registry fetch loop. Parsing lives in @swarm/capabilities/mcpRegistry so Convex's catalog refresh reads the same bytes with the
 // same function; this file is the network half only.
 
 import { cliFetchRead } from "../cliHttp.js";
@@ -13,14 +13,14 @@ export {
   type McpRegistryPage,
   type McpRegistryServer,
   type McpServerSurface,
-} from "@codecast/capabilities/mcpRegistry";
+} from "@swarm/capabilities/mcpRegistry";
 import {
   MCP_REGISTRY_BASE_URL,
   parseRegistryPage,
   parseRegistryDetail,
   type McpRegistryPage,
   type McpRegistryServer,
-} from "@codecast/capabilities/mcpRegistry";
+} from "@swarm/capabilities/mcpRegistry";
 
 /* --------------------------------------------------------------------------
  * Fetching

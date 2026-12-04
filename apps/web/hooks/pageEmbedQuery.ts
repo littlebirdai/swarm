@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/page-embed-query";
+export * from "@swarm/client-hooks/page-embed-query";

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { act } from "react";
 import { _resetUndoStacks, performUndo } from "@platform/engine";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { flushSyncPublishes } from "../../store/syncTransaction";
 import { hideInvalidatedDetails } from "../../store/doc-detail-authority";

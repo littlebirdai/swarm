@@ -17,13 +17,13 @@ import { v } from "convex/values";
 import {
   HOSTED_AGENT_TYPE,
   ROUTINE_SHOWS_UP,
-} from "@codecast/hosted-assistant/assistant";
-import { isActiveTask, isAssistantTask, isOnHumanBoard } from "@codecast/tasks";
+} from "@swarm/hosted-assistant/assistant";
+import { isActiveTask, isAssistantTask, isOnHumanBoard } from "@swarm/tasks";
 import {
   isTerminalTaskStatus,
   TASK_PRIORITIES,
   TASK_STATUS_CATEGORIES,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 import { internalMutation, internalQuery } from "../../functions";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { scopedFetch } from "../../data";

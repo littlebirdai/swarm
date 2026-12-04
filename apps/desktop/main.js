@@ -89,7 +89,7 @@ const {
   placeRoute,
   isDesktopApp,
   DESKTOP_APPS,
-} = require("@codecast/desktop-contract/app-windows");
+} = require("@swarm/desktop-contract/app-windows");
 const {
   shouldHideCallWindow,
   callWindowChrome,
@@ -100,7 +100,7 @@ const {
   isCallSize,
   normalizeCallWindowSize,
   callWindowTitle,
-} = require("@codecast/desktop-contract/call-window-policy");
+} = require("@swarm/desktop-contract/call-window-policy");
 const {
   mergeMeetingDetect,
   meetingAppList,
@@ -108,7 +108,7 @@ const {
   detectMeetingApps,
   startedApps,
   decideOffer,
-} = require("@codecast/desktop-contract/meeting-detector");
+} = require("@swarm/desktop-contract/meeting-detector");
 const { mergeAgentDock, placeAgentDock } = require("./agentDock");
 const {
   createOsPermissions,
@@ -229,12 +229,12 @@ const {
   DEFAULT_SHORTCUTS,
   mergeShortcuts,
   diffOverrides,
-} = require("@codecast/desktop-contract/shortcuts");
+} = require("@swarm/desktop-contract/shortcuts");
 const {
   AGENT_DOCK_CHANNEL_PREFIX,
   agentDockChannel,
   appChannel,
-} = require("@codecast/desktop-contract/channels");
+} = require("@swarm/desktop-contract/channels");
 const dockChannel = (verb) => appChannel(agentDockChannel(verb));
 
 let mainWindow = null;

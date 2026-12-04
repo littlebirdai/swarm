@@ -2,7 +2,7 @@
 // /share/run/<token>: a workflow run: its goal, its phases and every agent
 // step with how it ended.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { fmtDuration } from "../../../../components/triggerCadence";
 import {
   Callout,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseReaderQuery, readMetricAnswer } from "@codecast/ingest/ingest";
+import { parseReaderQuery, readMetricAnswer } from "@swarm/ingest/ingest";
 import {
   formatSeriesValue,
   metricLine,
@@ -10,12 +10,12 @@ import {
   paceWords,
   parseMetricSpec,
   type MetricSeries,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import {
   METRIC_CLIMB_GUIDANCE,
   experimentDue,
   parsePlaybook,
-} from "@codecast/org/rolePlaybook";
+} from "@swarm/org/rolePlaybook";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 9, 27, 12);

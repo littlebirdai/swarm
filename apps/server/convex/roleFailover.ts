@@ -20,8 +20,8 @@ import {
   cloudHostBootable,
   deviceWakesOnUse,
   isReservedDevice,
-} from "@codecast/cloud-hosts/cloudPlacement";
-import { chainHeadOf } from "@codecast/org/orgAssignee";
+} from "@swarm/cloud-hosts/cloudPlacement";
+import { chainHeadOf } from "@swarm/org/orgAssignee";
 import {
   ROLE_FAILOVER_QUIET_MS,
   moveBackRefusal,
@@ -30,7 +30,7 @@ import {
   roleMoveBackState,
   type RoleFailover,
   type RoleFailoverReason,
-} from "@codecast/org/roleFailover";
+} from "@swarm/org/roleFailover";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { LOOP_FREEZE_ALERT_MS } from "./daemonLogs";
 import { getSystemConfig } from "./systemConfig";

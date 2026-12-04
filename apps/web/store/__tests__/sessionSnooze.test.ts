@@ -5,7 +5,7 @@ import { placeSections } from "./placeTestHarness";
 import {
   SESSION_SNOOZE_CHOICES,
   sessionSnoozeUntil,
-} from "@codecast/sessions/sessionSnooze";
+} from "@swarm/sessions/sessionSnooze";
 
 const now = Math.floor(Date.now() / 60_000) * 60_000;
 const id = "s".repeat(32);

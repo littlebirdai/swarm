@@ -1,7 +1,7 @@
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
 import { useCallback } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { repoBrowseKey, repoViewerScope } from "../lib/repoBrowseCache";
 import { useQueryNoThrow } from "./useQueryNoThrow";

@@ -27,8 +27,8 @@ import {
   type SessionRef,
   type UnplacedInputs,
 } from "./lib/orgCoverage";
-import { isOpenPlan, openPlansOf } from "@codecast/goals/openPlans";
-import { isActiveTask, isOnProjectBoard } from "@codecast/tasks";
+import { isOpenPlan, openPlansOf } from "@swarm/goals/openPlans";
+import { isActiveTask, isOnProjectBoard } from "@swarm/tasks";
 import { planDriver, sessionRefs, taskSession } from "./lib/planDriver";
 import { canAccessPlan, canAccessTask } from "./lib/access";
 

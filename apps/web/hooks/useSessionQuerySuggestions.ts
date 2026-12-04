@@ -5,12 +5,12 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   applySessionQueryCompletion,
   sessionQueryCompletion,
   type SessionQueryCompletion,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 import { useInboxStore } from "../store/inboxStore";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { teamMembersOf } from "../lib/activeTeam";

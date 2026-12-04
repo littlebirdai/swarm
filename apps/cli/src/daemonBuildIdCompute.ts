@@ -268,7 +268,7 @@ export function computeDaemonBuildId(repoRoot = findRepoRoot()): BuildIdResult {
         else external.add(spec);
         continue;
       }
-      if (spec.startsWith("@codecast/")) {
+      if (spec.startsWith("@swarm/")) {
         const target = resolveLibrary(spec);
         const resolved = target && resolveSource(target);
         if (resolved) queue.push(resolved);

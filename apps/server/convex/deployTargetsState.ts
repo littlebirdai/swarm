@@ -15,10 +15,10 @@ import {
   commitTouchesTarget,
   groupQueueBySession,
   type QueueCommit,
-} from "@codecast/deploys/deployTargets";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
-import { liveDeployOf, type DeployPushSummary } from "@codecast/line/deploys";
-import type { TargetDevPush } from "@codecast/deploys/deployTargets";
+} from "@swarm/deploys/deployTargets";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
+import { liveDeployOf, type DeployPushSummary } from "@swarm/line/deploys";
+import type { TargetDevPush } from "@swarm/deploys/deployTargets";
 
 const DAY = 86_400_000;
 /** Commits on main read for one target's queue. */

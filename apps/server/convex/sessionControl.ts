@@ -13,8 +13,8 @@ import {
   unparkForMove,
 } from "./cloudPlacement";
 import { cloudStartFromArg, cloudWorkspaceValidator } from "./cloudPlacement";
-import { agentTypeChangeRefusal } from "@codecast/agent-clients/agentClients";
-import { cloudPlacementFor } from "@codecast/cloud-hosts/cloudPlacement";
+import { agentTypeChangeRefusal } from "@swarm/agent-clients/agentClients";
+import { cloudPlacementFor } from "@swarm/cloud-hosts/cloudPlacement";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Doc } from "./_generated/dataModel";
 import { requireSessionCommandTarget } from "./daemonCommandUtils";
@@ -24,7 +24,7 @@ import {
   modelAgentKey,
   fromConvexAgentType,
   canSessionBecomeAgent,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import { isSessionOwner } from "./sessionOwners";
 import { resolveTeamForPath } from "./privacy";
 import { advanceCommentsAccessRevision } from "./commentViewWrites";

@@ -308,7 +308,7 @@ Currently 5 visible tabs: Inbox, Tasks, Team, Notifications, Settings. Adding Pl
 
 ### Shared Code Opportunity
 
-The mobile app already imports from `@codecast/web/store/inboxStore`. Additional sharing opportunities:
+The mobile app already imports from `@swarm/web/store/inboxStore`. Additional sharing opportunities:
 
 - Entity reference parsing logic
 - Session categorization (`categorizeSessions`)

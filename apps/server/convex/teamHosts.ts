@@ -12,12 +12,12 @@ import { mintSetupToken, splitPresentedToken } from "@platform/auth/convex";
 import {
   cpuBusy,
   type MachineResourceSnapshot,
-} from "@codecast/machines/systemResources";
+} from "@swarm/machines/systemResources";
 import {
   TEAM_HOST_JOIN_STALE_MS,
   isLinuxUserName,
   pickLinuxUser,
-} from "@codecast/machines/teamHosts";
+} from "@swarm/machines/teamHosts";
 import { mutation, query } from "./functions";
 import { requireUserOrToken } from "./lib/auth";
 import { verifyApiToken } from "./apiTokens";

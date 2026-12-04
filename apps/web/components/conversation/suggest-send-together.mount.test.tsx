@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { RelayPresenceProvider } from "../relay-presence-provider";
 import { useInboxStore } from "../../store/inboxStore";
 import { mountWeb } from "../../test-helpers/mountWeb";

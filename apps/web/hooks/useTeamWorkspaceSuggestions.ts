@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQueryNoThrow } from "./useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import type { TeamVisibility } from "../lib/team/visibilityLevels";
 
 export type SuggestedWorkspace = {

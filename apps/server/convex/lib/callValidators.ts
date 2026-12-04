@@ -5,13 +5,13 @@ import { v } from "convex/values";
 import {
   CALL_GUEST_LEFT_REASONS,
   CALL_GUEST_STATUSES,
-} from "@codecast/calls/callGuests";
+} from "@swarm/calls/callGuests";
 import {
   CALL_RECORDING_ERROR_KINDS,
   CALL_RECORDING_KINDS,
   CALL_RECORDING_STATUSES,
   CALL_RECORDING_STOP_REASONS,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 
 export const callRecordingKindValidator = v.union(
   ...CALL_RECORDING_KINDS.map((k) => v.literal(k)),

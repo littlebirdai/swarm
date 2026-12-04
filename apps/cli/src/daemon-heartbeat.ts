@@ -5,7 +5,7 @@ import { BOOT_ID } from "./command-claims.js";
 import {
   CLOUD_SESSION_SOURCES,
   cloudSessionSyncOn,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import { lastSentAgentStatus } from "./turn-markers.js";
 import * as fs from "fs";
 import * as os from "os";
@@ -45,8 +45,8 @@ import { getCodexAccountsHeartbeatPayload } from "./codexAccounts.js";
 import { localTailnetAsync, selfTailnet } from "./cloud/tailnet.js";
 import { performUpdate, installChannel } from "./update.js";
 import { hasTmux } from "./tmux.js";
-import type { CloudSessionSource } from "@codecast/agent-clients/cloudSessionSync";
-import type { HeartbeatTeamPolicy } from "@codecast/policy/managedPolicy";
+import type { CloudSessionSource } from "@swarm/agent-clients/cloudSessionSync";
+import type { HeartbeatTeamPolicy } from "@swarm/policy/managedPolicy";
 import { teamHostHeartbeat } from "./hosts/teamMarker.js";
 import { resolveSiteUrl } from "./config/types.js";
 import {
@@ -146,7 +146,7 @@ export async function runSelfUpdate(why: string, at?: number): Promise<void> {
 
 let heartbeatTailnet:
   | ReturnType<
-      typeof import("@codecast/machines/peerTransport").heartbeatTailnetField
+      typeof import("@swarm/machines/peerTransport").heartbeatTailnetField
     >
   | undefined;
 
@@ -218,7 +218,7 @@ export async function sendHeartbeat(): Promise<void> {
     // A slow tailscaled never holds the beat: past the wait this beat says
     // nothing about the tailnet and the call fills the cache for the next one.
     const { heartbeatTailnetField, reportedPeerTailnet } =
-      await import("@codecast/machines/peerTransport");
+      await import("@swarm/machines/peerTransport");
     heartbeatTailnet ??= heartbeatTailnetField();
     const tailnet = await heartbeatTailnet(
       localTailnetAsync().then((status) =>

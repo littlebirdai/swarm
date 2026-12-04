@@ -34,7 +34,7 @@ import {
   type RunFileResponse,
   type RunRow,
   type RunRowStatus,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { makeRng } from "@platform/evals/analysis";
 import {
   evalsCalls,
@@ -56,7 +56,7 @@ import {
   type AnyRouteHandler,
   type RouteHandler,
 } from "@platform/evals/query";
-import { sessionTrailerValue } from "@codecast/blame";
+import { sessionTrailerValue } from "@swarm/blame";
 import {
   type Batch,
   DAY,

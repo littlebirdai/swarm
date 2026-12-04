@@ -13,7 +13,7 @@ import { useState } from "react";
 import {
   CLOUD_HOST_SIZES,
   type CloudHostSize,
-} from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudHostReport";
 import { useInboxStore } from "../../store/inboxStore";
 import {
   SwitchReview,

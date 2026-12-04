@@ -9,15 +9,15 @@
 // silent retry loop stops flapping the shared websocket (1011).
 
 import { useMemo, useState } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   parseSessionQuery,
   sessionQuerySearches,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 import { rememberedResult, useQueryNoThrow } from "./use-query-no-throw";
 import { useWatchEffect } from "./use-watch-effect";
 import { mergeSearchRows } from "./instant-session-search";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 
 export function useRemoteSearch(
   query: string,

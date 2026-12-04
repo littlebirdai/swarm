@@ -6,7 +6,7 @@ import * as path from "node:path";
 import {
   FENCED_RUNTIME_CAPABILITIES,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   EXECUTION_JOURNAL_SCHEMA_VERSION,
   ExecutionJournalCorruptError,

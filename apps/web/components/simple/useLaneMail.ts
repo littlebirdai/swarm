@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-lane-mail";
+export * from "@swarm/client-hooks/use-lane-mail";

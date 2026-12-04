@@ -1,28 +1,28 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   useInboxStore,
   isConvexId,
   ensureHydrated,
   type InboxSession,
-} from "@codecast/client-store/inbox-store";
-import { sessionRowFromConversation } from "@codecast/client-store/slices/session-seed-slice";
+} from "@swarm/client-store/inbox-store";
+import { sessionRowFromConversation } from "@swarm/client-store/slices/session-seed-slice";
 import {
   visualOrderViewSig,
   inboxMemberRows,
-} from "@codecast/client-store/inbox/view/inbox-visual-order";
-import { placeInboxRows } from "@codecast/client-store/inbox/view/place-inbox-rows";
-import { sessionStructuralSig } from "@codecast/client-store/inbox/state/wake-signatures";
+} from "@swarm/client-store/inbox/view/inbox-visual-order";
+import { placeInboxRows } from "@swarm/client-store/inbox/view/place-inbox-rows";
+import { sessionStructuralSig } from "@swarm/client-store/inbox/state/wake-signatures";
 import {
   hasEvictableMessagesOverBudget,
   MESSAGE_CACHE_BUDGET_BYTES,
   messageWarmState,
-} from "@codecast/client-store/store-eviction";
-import { makeCollectionSig } from "@codecast/client-store/wake-sig";
+} from "@swarm/client-store/store-eviction";
+import { makeCollectionSig } from "@swarm/client-store/wake-sig";
 import { getClientHooksRuntime } from "./runtime";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
 import { shareTokenArg } from "./share-token-scope";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 
 // Background warming of inbox conversations so opening one is instant.
 //

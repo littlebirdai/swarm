@@ -1,4 +1,4 @@
-import { isStackedAsk } from "@codecast/inbox/inboxMembership";
+import { isStackedAsk } from "@swarm/inbox/inboxMembership";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader } from "../_generated/server";
 

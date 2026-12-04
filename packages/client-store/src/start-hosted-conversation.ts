@@ -9,7 +9,7 @@
 // queues it in the same transaction and the two reconcile. The compose popup
 // reaches the same create through its own stub (ComposeView).
 // Relative imports only: mobile reaches this file.
-import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_AGENT_TYPE } from "@swarm/hosted-assistant/assistant";
 import { useInboxStore } from "./inbox-store";
 import { isRefusedDispatchError } from "./mutative-middleware";
 

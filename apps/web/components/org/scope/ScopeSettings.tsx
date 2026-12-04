@@ -14,16 +14,16 @@ import {
   fallbackProfiles,
   nextPressuredReset,
   switchUsagePercent,
-} from "@codecast/usage/usageLimits";
+} from "@swarm/usage/usageLimits";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
 import { Avatar } from "../../tasks/TaskCommentStream";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../../store/inboxStore";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { useWorkflows } from "../../../hooks/useSyncWorkflows";
 import { lineOptions } from "./lineBoard";
-import { lineSlugOf } from "@codecast/flows/lineSlug";
-import { DAILY_CAP_KEYS } from "@codecast/org/orgCapacity";
+import { lineSlugOf } from "@swarm/flows/lineSlug";
+import { DAILY_CAP_KEYS } from "@swarm/org/orgCapacity";
 import { useLineForks } from "../../../hooks/useLineForks";
 import { lineSettingsHref } from "../../../lib/lineSettings";
 import { flowHref } from "../../../lib/line/lineWorkspaceUrl";
@@ -52,7 +52,7 @@ import {
   autonomyOn,
   autonomySentence,
   trustForSwitch,
-} from "@codecast/org/roleAutonomy";
+} from "@swarm/org/roleAutonomy";
 import { isHeadOfPeopleRole } from "../orgStaffingTypes";
 import { useRootAgent } from "../../../hooks/useSyncAnchors";
 import { SlackConnect } from "../../anchor/SlackConnect";

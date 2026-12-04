@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/tsconfig",
+  "name": "@swarm/tsconfig",
   "private": true,
   "exports": {
     "./base.json": "./base.json",

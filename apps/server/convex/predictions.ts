@@ -14,11 +14,8 @@ import { v } from "convex/values";
 import { internalMutation } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import {
-  metricNumber,
-  type InitiativeMetric,
-} from "@codecast/goals/initiative";
-import { deltaPhrase, expandCases, pairedDelta } from "@codecast/goals/envs";
+import { metricNumber, type InitiativeMetric } from "@swarm/goals/initiative";
+import { deltaPhrase, expandCases, pairedDelta } from "@swarm/goals/envs";
 import {
   judgeEnvPrediction,
   judgePrediction,
@@ -34,7 +31,7 @@ import {
   type PredictedEffect,
   type RealisedEffect,
   type WindowPoint,
-} from "@codecast/goals/predictedEffect";
+} from "@swarm/goals/predictedEffect";
 import { readSeries } from "./lib/metricPoints";
 import { watchIn } from "./lib/metricSeries";
 import { patchTask } from "./lib/taskWrite";

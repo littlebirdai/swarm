@@ -59,14 +59,14 @@ import {
   isRecordingFilming,
   recordingCooling,
   shareIncludesVideo,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   callSpeakerName,
   guestIdFromIdentity,
   guestIdentity,
   isGuestPresent,
-} from "@codecast/calls/callGuests";
-import { callRefId } from "@codecast/entities";
+} from "@swarm/calls/callGuests";
+import { callRefId } from "@swarm/entities";
 import { verifyApiToken } from "./apiTokens";
 import { sha256Hex } from "./lib/hash";
 import {

@@ -1,4 +1,4 @@
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
 import { expect, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

@@ -19,29 +19,26 @@ import {
   inWorkingSet,
   isWorkingSetWindow,
   type WorkingSetWindow,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import {
   anyOverlayActive,
   collectInboxOverlayDeps,
   isOverlayAffected,
   type InboxOverlayState,
-} from "@codecast/client-store/inbox-overlays";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { placeInboxRows } from "@codecast/client-store/inbox/view/place-inbox-rows";
+} from "@swarm/client-store/inbox-overlays";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { placeInboxRows } from "@swarm/client-store/inbox/view/place-inbox-rows";
 import {
   projectReplicaInbox,
   type PlaceInboxState,
-} from "@codecast/client-store/inbox/view/placement-model";
-import { type SessionsProjectionSlot } from "@codecast/client-store/inbox/state/held-overlay-facts";
+} from "@swarm/client-store/inbox/view/placement-model";
+import { type SessionsProjectionSlot } from "@swarm/client-store/inbox/state/held-overlay-facts";
 import {
   lastSyncApplyMono,
   monotonicNow,
   syncInflightCount,
-} from "@codecast/client-store/sync-activity";
-import type {
-  CodecastEventName,
-  CodecastEventProps,
-} from "@codecast/analytics";
+} from "@swarm/client-store/sync-activity";
+import type { CodecastEventName, CodecastEventProps } from "@swarm/analytics";
 
 // Simulation tracing is a bun only switch. The browser has no `process`, and
 // a bare read threw inside the compare tick, so the tick that should heal a

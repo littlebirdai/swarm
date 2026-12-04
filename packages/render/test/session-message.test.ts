@@ -20,8 +20,8 @@ import {
   chatWakePlace,
   chatWakeAction,
 } from "../src/session-message";
-import { formatHuddleSummaryTag } from "@codecast/calls/huddleDigest";
-import { formatUserMessage } from "@codecast/messages/machineMessages";
+import { formatHuddleSummaryTag } from "@swarm/calls/huddleDigest";
+import { formatUserMessage } from "@swarm/messages/machineMessages";
 
 // A real inter-agent broadcast as the multi-agent harness delivers it: a lead-in line, one
 // or more <teammate-message> blocks (the second a JSON status event), and the trailing

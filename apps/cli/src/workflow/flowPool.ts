@@ -11,17 +11,14 @@ import {
   foldFlow,
   flowPathWords,
   type PoolFlowSummary,
-} from "@codecast/flows/flowPool";
+} from "@swarm/flows/flowPool";
 import {
   graphExtends,
   parseWorkflowSource,
   validateWorkflow,
 } from "./parser.js";
 import { BUILTIN_WORKFLOW_TEMPLATES } from "./templates.js";
-import {
-  DEFAULT_LINE_SLUG,
-  DEFAULT_STEPS_LABEL,
-} from "@codecast/flows/lineSlug";
+import { DEFAULT_LINE_SLUG, DEFAULT_STEPS_LABEL } from "@swarm/flows/lineSlug";
 import type { WorkflowGraph } from "./types.js";
 import { defaultFlowsCache, writeTeamFlowIndex } from "./teamFlowIndex.js";
 

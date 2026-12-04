@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/view/inbox-grouping";
+export * from "@swarm/client-store/inbox/view/inbox-grouping";

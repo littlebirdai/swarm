@@ -55,7 +55,7 @@ import type {
   OverviewResponse,
   RunRow,
   SurfaceResponse,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 
 // ── The clock ───────────────────────────────────────────────────────────────
 

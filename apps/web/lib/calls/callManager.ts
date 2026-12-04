@@ -33,7 +33,7 @@ import {
   Track,
   createAudioAnalyser,
 } from "livekit-client";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { useInboxStore } from "../../store/inboxStore";
 import { mutateOnUnload } from "../keepaliveMutation";
@@ -78,12 +78,9 @@ import {
   takePrewarmedRoom,
   warmRoomPublishesMic,
 } from "./roomPrewarm";
-import {
-  CALL_HEARTBEAT_MS,
-  seatAnswersRing,
-} from "@codecast/calls/callRoomKeys";
-import { localTranscribeLanguages } from "@codecast/calls/transcribeLanguage";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { CALL_HEARTBEAT_MS, seatAnswersRing } from "@swarm/calls/callRoomKeys";
+import { localTranscribeLanguages } from "@swarm/calls/transcribeLanguage";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import {
   hasCallPanel,
   isCallPanelWindow,

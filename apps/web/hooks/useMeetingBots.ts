@@ -3,7 +3,7 @@
 // meeting link field reads the store. Per view, so it never gates on the
 // sync host: it mounts only while the calls page shows the field.
 import { useCallback } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 import { useCoarseNow } from "./useCoarseNow";

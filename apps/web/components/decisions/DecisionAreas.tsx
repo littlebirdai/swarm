@@ -11,14 +11,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAction, useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Shuffle, SquarePen } from "lucide-react";
 import {
   areasText,
   takesDecisions,
   type AreaAssignment,
-} from "@codecast/decisions/decisionAreas";
+} from "@swarm/decisions/decisionAreas";
 import { useInboxStore } from "../../store/inboxStore";
 import {
   Dialog,

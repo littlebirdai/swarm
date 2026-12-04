@@ -20,26 +20,20 @@ import {
   accessStampFor,
   authorizedFor,
   heldKeysFor,
-} from "@codecast/convex/convex/lib/accessKeys";
-import {
-  agentPosterKey,
-  hourBucket,
-} from "@codecast/convex/convex/lib/chatQuota";
+} from "@swarm/convex/convex/lib/accessKeys";
+import { agentPosterKey, hourBucket } from "@swarm/convex/convex/lib/chatQuota";
 import {
   parseChatMentionClientId,
   parseChatRelayClientId,
-} from "@codecast/convex/convex/lib/chatWakeIds";
-import { armedTriggerKindFor } from "@codecast/convex/convex/dormancy";
-import { visibleAnchorsForUser } from "@codecast/convex/convex/anchors";
+} from "@swarm/convex/convex/lib/chatWakeIds";
+import { armedTriggerKindFor } from "@swarm/convex/convex/dormancy";
+import { visibleAnchorsForUser } from "@swarm/convex/convex/anchors";
 import {
   MENTION_WAKES_PER_SENDER_HOUR,
   MENTION_WAKES_PER_TARGET_HOUR,
-} from "@codecast/convex/convex/chat";
-import { canonical } from "@codecast/org/orgChange";
-import {
-  INBOX_FACT_FIELDS,
-  isInboxRowField,
-} from "@codecast/inbox/inboxFields";
+} from "@swarm/convex/convex/chat";
+import { canonical } from "@swarm/org/orgChange";
+import { INBOX_FACT_FIELDS, isInboxRowField } from "@swarm/inbox/inboxFields";
 import { snapshotEntries } from "@platform/engine";
 import { useInboxStore } from "../../inboxStore";
 import { placeInboxRows } from "../../inbox/view/place-inbox-rows";
@@ -48,8 +42,8 @@ import {
   REPLICATED_STORE_KEYS,
   isReplicatedCollectionKey,
 } from "../../clientSyncRegistry";
-import { isConvexId } from "@codecast/entities";
-import { inWorkspace } from "@codecast/team/workspace-scope";
+import { isConvexId } from "@swarm/entities";
+import { inWorkspace } from "@swarm/team/workspace-scope";
 import { activeWorkspaceKeyOf } from "../../../hooks/useWorkspaceCollection";
 import {
   applyEntityIds,

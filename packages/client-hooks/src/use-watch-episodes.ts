@@ -9,9 +9,9 @@ import {
   episodeSummary,
   type Episode,
   type TransitionRow,
-} from "@codecast/ingest/metric-events";
-import { regressedAt } from "@codecast/ingest/issues-model";
-import type { OpsEvent, OpsGroup, OpsWatch } from "@codecast/ingest/ops-types";
+} from "@swarm/ingest/metric-events";
+import { regressedAt } from "@swarm/ingest/issues-model";
+import type { OpsEvent, OpsGroup, OpsWatch } from "@swarm/ingest/ops-types";
 
 /** The transitions the monitor announced on a group, oldest first. */
 export function announcedTransitions(

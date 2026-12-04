@@ -34,7 +34,7 @@ import {
   setActionChords,
   type KeyBindingOverride,
   type KeyConflict,
-} from "@codecast/keyboard/keyBindings";
+} from "@swarm/keyboard/keyBindings";
 import { cn } from "../../../lib/utils";
 import { modernButton, modernChip } from "../../../components/ui/modernLook";
 

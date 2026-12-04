@@ -12,9 +12,9 @@ import {
   type MachineResourceSnapshot,
   type ResourceIncident,
   type ResourcePoint,
-} from "@codecast/machines/systemResources";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
-import { isUnattendedConversation } from "@codecast/sessions/unattended";
+} from "@swarm/machines/systemResources";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
+import { isUnattendedConversation } from "@swarm/sessions/unattended";
 import { emitNotification } from "./notificationRouter";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";

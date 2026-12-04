@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-replication-lifecycle";
+export * from "@swarm/client-store/scope-replication-lifecycle";

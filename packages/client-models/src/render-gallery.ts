@@ -10,19 +10,19 @@
 // follows them when they change. Pure and free of the `@/` alias: the phone's
 // bundle and tests import it.
 
-import { buildThreadHandoff } from "@codecast/convex/convex/chatWakePrompts";
-import { RUN_OPTION, runResultText } from "@codecast/decisions/commandRun";
-import { formatGoalMessage } from "@codecast/messages/sessionGoal";
-import { composeContextRecoveryPrompt } from "@codecast/messages/handoffPrompt";
-import { formatAgentSwitchNotice } from "@codecast/agent-clients/agentSwitch";
+import { buildThreadHandoff } from "@swarm/convex/convex/chatWakePrompts";
+import { RUN_OPTION, runResultText } from "@swarm/decisions/commandRun";
+import { formatGoalMessage } from "@swarm/messages/sessionGoal";
+import { composeContextRecoveryPrompt } from "@swarm/messages/handoffPrompt";
+import { formatAgentSwitchNotice } from "@swarm/agent-clients/agentSwitch";
 import {
   LIMIT_BANNER_PREFIX,
   SAFETY_BANNER_PREFIX,
   THROTTLE_BANNER_PREFIX,
   CLIENT_ERROR_BANNER_PREFIX,
-} from "@codecast/agent-clients/apiErrorBanner";
-import { formatDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { formatVaultReady } from "@codecast/secrets/vaultMessages";
+} from "@swarm/agent-clients/apiErrorBanner";
+import { formatDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { formatVaultReady } from "@swarm/secrets/vaultMessages";
 import {
   formatScheduledTask,
   formatSessionMessage,
@@ -30,20 +30,20 @@ import {
   MID_WORK_REVIVE_MESSAGE,
   MOVE_INTERRUPT_MESSAGE,
   wrapMentionContext,
-} from "@codecast/messages/machineMessages";
-import { CLOUD_AGENT_ACTION_SUBTYPE } from "@codecast/agent-clients/cloudAgents";
-import { formatHuddleSummaryTag } from "@codecast/calls/huddleDigest";
+} from "@swarm/messages/machineMessages";
+import { CLOUD_AGENT_ACTION_SUBTYPE } from "@swarm/agent-clients/cloudAgents";
+import { formatHuddleSummaryTag } from "@swarm/calls/huddleDigest";
 import {
   formatScreenRecordingMessage,
   screenRecordingBrief,
-} from "@codecast/calls/screenRecording";
-import { formatMachineSwitchNotice } from "@codecast/machines/machineSwitch";
+} from "@swarm/calls/screenRecording";
+import { formatMachineSwitchNotice } from "@swarm/machines/machineSwitch";
 import {
   DELIVERY_FAILED_SUBTYPE,
   formatDeliveryFailedNotice,
-} from "@codecast/sessions/deliveryFailed";
-import { formatJointMessage } from "@codecast/messages/jointMessage";
-import { LINE_FENCE_LANG } from "@codecast/line/lineChat";
+} from "@swarm/sessions/deliveryFailed";
+import { formatJointMessage } from "@swarm/messages/jointMessage";
+import { LINE_FENCE_LANG } from "@swarm/line/lineChat";
 import { FLOW_FENCE_LANG } from "./line/flow-fence";
 import {
   EDIT_ADD,
@@ -63,7 +63,7 @@ import {
 } from "./render-gallery-flows";
 
 export { GALLERY_FLOW };
-import { CONVERSATION_FENCE_LANG } from "@codecast/sessions/conversation-fence";
+import { CONVERSATION_FENCE_LANG } from "@swarm/sessions/conversation-fence";
 import { DIFF_FENCE } from "./cast-diff";
 
 /** Every gallery row's id starts with this, so a loader can replace an earlier copy. */

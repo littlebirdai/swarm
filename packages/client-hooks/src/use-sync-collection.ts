@@ -26,9 +26,9 @@
 import { useCallback, useRef } from "react";
 import type { FunctionArgs, FunctionReference } from "convex/server";
 import { getFunctionName } from "convex/server";
-import { captureError } from "@codecast/analytics/track";
-import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import type { SyncOpts } from "@codecast/client-store/inbox-store";
+import { captureError } from "@swarm/analytics/track";
+import { useInboxStore, isConvexId } from "@swarm/client-store/inbox-store";
+import type { SyncOpts } from "@swarm/client-store/inbox-store";
 import { useConvexSync } from "./use-convex-sync";
 import { useServerAuthSettled } from "./use-server-auth-settled";
 import { useQueryNoThrow } from "./use-query-no-throw";

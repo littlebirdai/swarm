@@ -1,4 +1,4 @@
-import type { InboxSession } from "@codecast/client-store/inbox-store";
+import type { InboxSession } from "@swarm/client-store/inbox-store";
 
 export type ProjectRow = {
   _id: string;

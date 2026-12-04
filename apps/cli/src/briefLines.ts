@@ -4,20 +4,20 @@
 // carries its handoff status and review verdict.
 import { unplacedLines } from "./orgUnplacedLines.js";
 import { c } from "./colors.js";
-import { goalStateLine, type GoalProgress } from "@codecast/org/roleGoals";
-import { isWholeWorkspaceRole } from "@codecast/org/orgLead";
-import { usedOf } from "@codecast/org/orgCapacity";
-import { roleIdentity } from "@codecast/org/orgIdentity";
-import { autonomyOn, autonomyWords } from "@codecast/org/roleAutonomy";
-import { formatDateSmart, formatShortDate, relTimeShort } from "@codecast/time";
-import { metricClimbLines } from "@codecast/org/rolePlaybook";
+import { goalStateLine, type GoalProgress } from "@swarm/org/roleGoals";
+import { isWholeWorkspaceRole } from "@swarm/org/orgLead";
+import { usedOf } from "@swarm/org/orgCapacity";
+import { roleIdentity } from "@swarm/org/orgIdentity";
+import { autonomyOn, autonomyWords } from "@swarm/org/roleAutonomy";
+import { formatDateSmart, formatShortDate, relTimeShort } from "@swarm/time";
+import { metricClimbLines } from "@swarm/org/rolePlaybook";
 import {
   WAKE_TUNE_HINT,
   playbookGuideLines,
   roleWakeOf,
   wakeWords,
   type RoleWake,
-} from "@codecast/org/rolePlaybook";
+} from "@swarm/org/rolePlaybook";
 
 /** A role in one line, as every `cast role` and `cast brief` read heads it. */
 export function roleLine(r: any): string {

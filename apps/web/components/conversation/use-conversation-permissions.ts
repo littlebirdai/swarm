@@ -1,5 +1,5 @@
 import { useContext, useMemo } from "react";
-import { isAskTool } from "@codecast/render/toolKinds";
+import { isAskTool } from "@swarm/render/toolKinds";
 import { isConvexId } from "../../store/inboxStore";
 import { viewerCommandsSession } from "../../store/inbox/utils/session-classify";
 import type { TeamProposalRole } from "../../hooks/useTeamProposals";

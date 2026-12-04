@@ -8,7 +8,7 @@ import {
   isSessionActivityFresh,
   type InboxBucket,
   type SessionActivity,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import { Doc, Id } from "./_generated/dataModel";
 import {
   classifyRetirement,

@@ -24,12 +24,12 @@ import {
   APPROVE_FOR_SESSION,
   SECRET_APPROVAL_TTL_MS,
   isPresenceRequired,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { seedPresence } from "./passkeys.testkit";
 import {
   formatVaultDeclined,
   parseVaultReady,
-} from "@codecast/secrets/vaultMessages";
+} from "@swarm/secrets/vaultMessages";
 import { isHumanOnlyCategory } from "./lib/decisionCategory";
 
 setDefaultTimeout(60_000);

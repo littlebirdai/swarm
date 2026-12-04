@@ -31,8 +31,8 @@ import {
   REPLAY_FRAME_LIMITS,
   REPLAY_PLAYER_ORIGIN,
   parseReplayPlayerUrl,
-} from "@codecast/replay/replayPlayer";
-import { REPLAY_LIMITS } from "@codecast/replay/replay";
+} from "@swarm/replay/replayPlayer";
+import { REPLAY_LIMITS } from "@swarm/replay/replay";
 
 const h = (fn: any) => fn._handler;
 const NOW = Date.now();

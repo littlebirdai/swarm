@@ -14,7 +14,7 @@ import type {
   ClaudeSessionInfo,
   ResumeOptions,
 } from "./daemon-commands/dependencies.js";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
 import { resumeSessionCache } from "./resume-state.js";
 import {
   startedSessionTmux,
@@ -23,7 +23,7 @@ import {
 import { sessionSocketName, sessionServerSockets } from "./tmuxRoute.js";
 import { resumeShortId } from "./resumeCommand.js";
 import { matchesTmuxConversation } from "./tmuxSessionLookup.js";
-import { authorizesTeardown } from "@codecast/sessions/liveness";
+import { authorizesTeardown } from "@swarm/sessions/liveness";
 import { shortId } from "./sessionProcessMatcher.js";
 import { deviceId, isRemoteDevice } from "./remote/device.js";
 import { resumeHost } from "./resume-host.js";

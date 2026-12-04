@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/provider-key-crypto";
+export * from "@swarm/client-models/provider-key-crypto";

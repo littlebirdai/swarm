@@ -50,7 +50,7 @@ import {
   RoomEvent,
   Track,
 } from "livekit-client";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../store/inboxStore";
 import { huddleRoomOptions } from "./livekitMedia";
 import { readJoinPrefs } from "./joinPrefs";

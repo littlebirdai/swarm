@@ -1,7 +1,7 @@
 import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { decommissionAnchorRow } from "./anchors";
-import { sessionMachine } from "@codecast/session-contract";
+import { sessionMachine } from "@swarm/session-contract";
 import { settleRunConversation } from "./agentTasks";
 import { applyFileSession } from "./lib/orgSessionFiling";
 import { api, internal } from "./_generated/api";

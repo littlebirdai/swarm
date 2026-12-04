@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-ack-assignment";
+export * from "@swarm/client-hooks/use-ack-assignment";

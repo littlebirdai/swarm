@@ -1,9 +1,6 @@
-import {
-  typeTones,
-  type NotificationTone,
-} from "@codecast/notifications/types";
+import { typeTones, type NotificationTone } from "@swarm/notifications/types";
 
-export * from "@codecast/notifications/types";
+export * from "@swarm/notifications/types";
 
 const toneClasses: Record<NotificationTone, string> = {
   green: "text-sol-green",

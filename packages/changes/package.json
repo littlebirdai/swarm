@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/changes",
+  "name": "@swarm/changes",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -23,7 +23,7 @@
     "./week": "./src/week.ts"
   },
   "dependencies": {
-    "@codecast/hash": "workspace:*",
+    "@swarm/hash": "workspace:*",
     "@platform/evals": "file:../../platform/packages/evals"
   },
   "devDependencies": {

@@ -16,7 +16,7 @@ import {
   type IngestUser,
   type Transition,
   errorTitle,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   checkFingerprint,
   errorCulprit,
@@ -25,9 +25,9 @@ import {
   jobFingerprint,
   metricFingerprint,
   sdkErrorFingerprint,
-} from "@codecast/signals/signalFingerprint";
-import type { ReplayIssue } from "@codecast/replay/issues";
-import { utcDayKey } from "@codecast/line/flowMap";
+} from "@swarm/signals/signalFingerprint";
+import type { ReplayIssue } from "@swarm/replay/issues";
+import { utcDayKey } from "@swarm/line/flowMap";
 
 export const HOUR_MS = 3600_000;
 const TRAILING_HOURS = 24;

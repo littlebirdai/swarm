@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LogIn, ShieldOff, Terminal } from "lucide-react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { bridge } from "../lib/desktop";
 import { useInboxStore } from "../store/inboxStore";
 import { copyToClipboard } from "../lib/utils";

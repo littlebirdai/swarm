@@ -14,7 +14,7 @@ import {
   findingKey,
   findingSignal,
   type JudgeFinding,
-} from "@codecast/judges/judges";
+} from "@swarm/judges/judges";
 import {
   BEFORE_LINE,
   CLOSED_WITH,
@@ -26,7 +26,7 @@ import { insertTaskComment } from "./lib/taskComments";
 import { moveTaskStatus } from "./lib/taskTransitions";
 import { refreshCauseDescription } from "./signals";
 import { latestExpectations } from "./lib/expectationsApply";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import { judgeInputs } from "./momentsSchema";
 import { fold, findingStanding, type StandingRun } from "./lib/findingStanding";
 export {

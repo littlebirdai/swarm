@@ -29,7 +29,7 @@
 // costs that one machine a column, never the page.
 //
 // The vocabulary — kinds, sources, scopes, surfaces, the manifest and its hash
-// — is imported from `@codecast/capabilities/capabilities`, never copied. Four runtimes
+// — is imported from `@swarm/capabilities/capabilities`, never copied. Four runtimes
 // have to agree byte for byte on those, and the shared module is the agreement.
 // The one remaining duplicate is the fleet fold below, and it carries its own
 // consolidation note.
@@ -50,7 +50,7 @@ import {
   type InstalledEntry,
   type ObservedScope,
   isWellFormedCapabilitySlug,
-} from "@codecast/capabilities/capabilities";
+} from "@swarm/capabilities/capabilities";
 import { internalMutation, mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import { verifyApiToken } from "./apiTokens";
@@ -1336,7 +1336,7 @@ export const webList = query({
 /**
  * CONSOLIDATION NOTE, and it is the first thing to fix after this ships.
  *
- * The canonical fleet fold is in `@codecast/capabilities/fleetDiff`.
+ * The canonical fleet fold is in `@swarm/capabilities/fleetDiff`.
  * Compare the two folds before using the shared fold here.
  *
  * THE TWO ALREADY DISAGREE, in one place, and the merge has to resolve it before

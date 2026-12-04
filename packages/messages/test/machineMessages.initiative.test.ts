@@ -3,7 +3,7 @@ import {
   formatScheduledTask,
   parseScheduledTask,
 } from "../src/machineMessages";
-import { roleCardInitiativeLine, type RoleCard } from "@codecast/org/roleCard";
+import { roleCardInitiativeLine, type RoleCard } from "@swarm/org/roleCard";
 
 describe("the role card carries what the area serves", () => {
   test("the frame writes and reads the initiatives with their chain and metric lines", () => {

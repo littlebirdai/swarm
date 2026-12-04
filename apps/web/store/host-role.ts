@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/host-role";
+export * from "@swarm/client-store/host-role";

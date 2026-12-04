@@ -44,7 +44,7 @@ import {
   validateTranscriptIngest,
   ingestMessageTitle,
 } from "./workers/ingest-client.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import {
   isInterruptControlMessage,
   resolveTurnEndStatus,

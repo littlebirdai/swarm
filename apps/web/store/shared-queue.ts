@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/shared-queue";
+export * from "@swarm/client-store/shared-queue";

@@ -12,8 +12,8 @@ import Link from "next/link";
 import {
   pickAnsweredDecision,
   type DecisionAnswerMessage,
-} from "@codecast/decisions/decisionAnswers";
-import { api } from "@codecast/convex/convex/_generated/api";
+} from "@swarm/decisions/decisionAnswers";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 import type { SessionDecisionItem } from "../store/slices/decisions-slice";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";

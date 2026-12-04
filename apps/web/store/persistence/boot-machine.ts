@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/persistence/boot-machine";
+export * from "@swarm/client-store/persistence/boot-machine";

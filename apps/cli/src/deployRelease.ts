@@ -11,10 +11,7 @@
 // same path as a target's Deploy button, so each one shows on the Deploys page
 // with its steps. Nothing here names a project's tools.
 
-import {
-  releaseOrder,
-  type DeployTarget,
-} from "@codecast/deploys/deployTargets";
+import { releaseOrder, type DeployTarget } from "@swarm/deploys/deployTargets";
 import {
   holds,
   targetState,

@@ -8,8 +8,8 @@
 // phone reads it once per signed-in launch (useFetchUserSkillsOnce) and keeps
 // it on disk between launches, so a reconnect never downloads it again.
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { applyCollectionFeed, useSyncCollection } from "./use-sync-collection";
 import { useServerAuthSettled } from "./use-server-auth-settled";
 import { useWatchEffect } from "./use-watch-effect";

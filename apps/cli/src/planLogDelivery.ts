@@ -13,8 +13,8 @@ import {
   FOREIGN_TEXT_CAPS,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
-import { foreignProse } from "@codecast/tasks/planForeignText";
+} from "@swarm/fence/fence";
+import { foreignProse } from "@swarm/tasks/planForeignText";
 import { apiPost, type PublishDeps } from "./castApi.js";
 import { fmt } from "./colors.js";
 import { execFileSync } from "./proc.js";

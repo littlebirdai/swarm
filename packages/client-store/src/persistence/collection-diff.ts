@@ -1,7 +1,7 @@
-import { noteSnapshotSync as noteCollectionSnapshot } from "@codecast/persistence/collection-diff";
+import { noteSnapshotSync as noteCollectionSnapshot } from "@swarm/persistence/collection-diff";
 import { WEB_COLLECTION_KEYS } from "../client-sync-registry";
 
-export * from "@codecast/persistence/collection-diff";
+export * from "@swarm/persistence/collection-diff";
 
 export function noteSnapshotSync(
   key: string,

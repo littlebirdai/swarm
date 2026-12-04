@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
-import { sessionMachine } from "@codecast/session-contract";
+import { sessionMachine } from "@swarm/session-contract";
 import { api } from "./_generated/api";
 import { provisionStandingAgent } from "./anchors";
 import { reviveConversationOnDelivery } from "./pendingMessageWrites";

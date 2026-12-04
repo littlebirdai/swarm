@@ -29,11 +29,11 @@ import {
   metricTrends,
   type InitiativeMetric,
   type InitiativeRow,
-} from "@codecast/goals/initiative";
+} from "@swarm/goals/initiative";
 import { useMetricSeries } from "../../hooks/useMetricSeries";
 import { MetricsEditor } from "../initiatives/MetricsEditor";
-import { objectHref } from "@codecast/entities";
-import { targetDayOf, targetDayStamp } from "@codecast/time";
+import { objectHref } from "@swarm/entities";
+import { targetDayOf, targetDayStamp } from "@swarm/time";
 import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 import { undoAsOne } from "../../store/undoActions";
 import { quoted } from "../../store/undo/labels";

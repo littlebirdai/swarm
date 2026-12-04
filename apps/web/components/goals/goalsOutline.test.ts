@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { InitiativeRow } from "@codecast/goals/initiative";
+import type { InitiativeRow } from "@swarm/goals/initiative";
 import { byListOrder } from "../../lib/initiatives";
 import {
   canPlace,

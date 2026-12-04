@@ -1,17 +1,17 @@
 // The phone layer of the Acme world: seeds it through the shared seed
-// (@codecast/fixtures-acme/seed), then adds what only the phone has (the
+// (@swarm/fixtures-acme/seed), then adds what only the phone has (the
 // heavy perf account, the huddle and Lock Screen probes). Runs once at boot in
 // store shots mode (./flag), after the SQLite cache has hydrated so the cache
 // cannot merge stale rows over it.
 
-import { deriveLiveActivityState } from "@codecast/sessions/liveActivity";
-import { placeAcmeInbox, seedAcmeWorld } from "@codecast/fixtures-acme/seed";
+import { deriveLiveActivityState } from "@swarm/sessions/liveActivity";
+import { placeAcmeInbox, seedAcmeWorld } from "@swarm/fixtures-acme/seed";
 import {
   ASK,
   HUDDLE_PARTICIPANTS,
   HUDDLE_ROOM,
   INBOX,
-} from "@codecast/fixtures-acme/world";
+} from "@swarm/fixtures-acme/world";
 import { liveActivityNative } from "../../modules/codecast-live-activity";
 import { seedHeavy } from "./heavy";
 

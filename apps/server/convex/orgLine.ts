@@ -7,16 +7,16 @@ import {
   query,
 } from "./functions";
 import { internal } from "./_generated/api";
-import { isWholeWorkspaceRole } from "@codecast/org/orgLead";
-import { lineStartsOn } from "@codecast/org/roleAutonomy";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { isUnblocked } from "@codecast/tasks/graph";
+import { isWholeWorkspaceRole } from "@swarm/org/orgLead";
+import { lineStartsOn } from "@swarm/org/roleAutonomy";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { isUnblocked } from "@swarm/tasks/graph";
 import { readinessLookups } from "./lib/taskGraph";
 import type { Id } from "./_generated/dataModel";
 import { resolveScope } from "./org";
 import { capsFor, countersFor, utcDay } from "./lib/orgCaps";
 import { flowAdmits, flowHands, liveFlowFor, planLiveFlow } from "./liveFlows";
-import { atCap } from "@codecast/org/orgCapacity";
+import { atCap } from "@swarm/org/orgCapacity";
 import { recordHandStart } from "./spawn";
 import { retainSessionCreator } from "./sessionLaunch";
 import { insertTaskComment } from "./lib/taskComments";
@@ -53,9 +53,9 @@ import {
   userCanAccessRole,
 } from "./lib/orgAccess";
 import { taskWork } from "./lib/orgOwnership";
-import { ownerOf, projectLeadOf } from "@codecast/org/orgLead";
-import { chainHeadOf } from "@codecast/org/orgAssignee";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { ownerOf, projectLeadOf } from "@swarm/org/orgLead";
+import { chainHeadOf } from "@swarm/org/orgAssignee";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { byStartOrder, startValue } from "./lib/linePriority";
 import { getAuthenticatedUserId } from "./pendingMessages";
 import { accessJudgeFor, canAccessTask } from "./lib/access";

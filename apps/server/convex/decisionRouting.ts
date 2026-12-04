@@ -10,13 +10,13 @@
 // askCore calls routeByArea once; the owner it names becomes the decision's
 // one person asked, and is told through noticeAreaOwner.
 import type { Doc, Id } from "./_generated/dataModel";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   areaPool,
   pickAreaOwner,
   takesDecisions,
   type AreaMember,
-} from "@codecast/decisions/decisionAreas";
+} from "@swarm/decisions/decisionAreas";
 import { isProtectedCategory } from "./lib/decisionCategory";
 import { sessionWork, taskWork } from "./lib/orgOwnership";
 import { emitNotification } from "./notificationRouter";

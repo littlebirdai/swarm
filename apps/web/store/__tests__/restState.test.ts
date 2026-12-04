@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { STATUS_TRUST_TTL_MS } from "@codecast/sessions/agentStatus";
+import { STATUS_TRUST_TTL_MS } from "@swarm/sessions/agentStatus";
 import { type InboxSession } from "../inboxStore";
 import { classifySession } from "../inbox/utils/session-classify";
 import { orderSections, placeSections } from "./placeTestHarness";

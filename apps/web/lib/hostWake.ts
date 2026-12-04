@@ -17,8 +17,8 @@ import {
   isWakePhase,
   type CloudHostReport,
   type WakePhase,
-} from "@codecast/cloud-hosts/cloudHostReport";
-import { deviceWakesOnUse } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/cloud-hosts/cloudHostReport";
+import { deviceWakesOnUse } from "@swarm/cloud-hosts/cloudPlacement";
 import type { DaemonHealth } from "../hooks/useDaemonHealth";
 
 export type HostWakeStage =

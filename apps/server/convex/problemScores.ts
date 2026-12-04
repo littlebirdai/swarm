@@ -46,7 +46,7 @@ import {
   sampleFindings,
   spentToday,
   type ProblemFamily,
-} from "@codecast/line/problemScore";
+} from "@swarm/line/problemScore";
 
 const ASSIGN_CHUNK = 250;
 /**

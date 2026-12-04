@@ -91,7 +91,7 @@ worked before.
 
 `packages/shared/encryption/` deletes entirely: `aes.ts`, `base64.ts`,
 `deriveKey.ts`, `hmac_sha512.ts`, `text.ts`, `index.ts` and its README. Every
-`@codecast/shared/encryption` import becomes `@platform/crypto`. Nothing else
+`@swarm/shared/encryption` import becomes `@platform/crypto`. Nothing else
 changes: the signatures match, the format matches, and every ciphertext codecast
 has already stored opens the same way.
 

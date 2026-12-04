@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { SHORTCUTS } from "@codecast/keyboard/shortcutCatalog";
+import { SHORTCUTS } from "@swarm/keyboard/shortcutCatalog";
 
 const WEB = join(import.meta.dir, "..");
 const ROOTS = ["app", "components", "hooks", "lib", "shortcuts", "src", "tips"];

@@ -29,8 +29,8 @@ import * as path from "path";
 import { CachedJsonStore } from "../cachedJsonStore.js";
 import { chunkMessagesBySize } from "../transcript-batches.js";
 import { cliFetch } from "../cliHttp.js";
-import { mapLimit } from "@codecast/async";
-import { parseNote } from "@codecast/vault/parseNote";
+import { mapLimit } from "@swarm/async";
+import { parseNote } from "@swarm/vault/parseNote";
 import { registeredVaults } from "./vaultRegistry.js";
 import {
   VAULT_MIRROR_MAX_BODY_BYTES,
@@ -38,12 +38,12 @@ import {
   type VaultMirrorNote,
   type VaultMirrorUpsertRequest,
   type VaultMirrorUpsertResponse,
-} from "@codecast/vault/vaultMirror";
+} from "@swarm/vault/vaultMirror";
 import {
   isVaultMarkdownPath,
   type VaultFileEntry,
   type VaultInfo,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 import {
   isVaultDocumentPath,
   resolveVaultPath,
@@ -176,7 +176,7 @@ export function httpMirrorTransport(
  * I/O so the metadata mapping is testable on a string, and so there is exactly
  * one place that decides what a mirrored note looks like.
  *
- * The parser is @codecast/vault's — the SAME one the browser's index
+ * The parser is @swarm/vault's — the SAME one the browser's index
  * worker runs. Two parsers would mean the remote reader's link graph silently
  * disagreeing with the local one.
  */

@@ -15,7 +15,7 @@
 // components/ops/ReplayPlayerFrame.tsx.
 import { useCallback, useRef, useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   REPLAY_HOST_SOURCE,
   REPLAY_PLAYER_ORIGIN,
@@ -23,7 +23,7 @@ import {
   type ReplayHostMessage,
   type ReplayPlayerLink,
   type ReplayPlayerMessage,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { useWatchEffect } from "./useWatchEffect";
 
 export type ReplayPlayerLinkState =

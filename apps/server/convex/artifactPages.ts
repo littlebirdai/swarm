@@ -28,8 +28,8 @@ import { ARTIFACT_COMMENT_SUBMIT_SCRIPT } from "./lib/artifact-comment-submit.sc
 import {
   PAGE_AGENT_LABELS,
   PAGE_AGENT_PICKUP_MS,
-} from "@codecast/pages/pageAgent";
-import { PAGE_GATE_SIGNAL } from "@codecast/render/pageTheme";
+} from "@swarm/pages/pageAgent";
+import { PAGE_GATE_SIGNAL } from "@swarm/render/pageTheme";
 export { escAttr, escHtml };
 
 // Every icon we inject is built here, and its size rides in an INLINE STYLE,

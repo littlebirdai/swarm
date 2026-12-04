@@ -52,8 +52,8 @@ import {
   unclaimedLine,
   withTaskClaimToken,
 } from "./taskClaim.js";
-import { ASSIGNEE_MEANS } from "@codecast/org/orgAssignee";
-import { usedOf } from "@codecast/org/orgCapacity";
+import { ASSIGNEE_MEANS } from "@swarm/org/orgAssignee";
+import { usedOf } from "@swarm/org/orgCapacity";
 import {
   chatSendOrigin,
   sessionIdFromEnv,
@@ -65,7 +65,7 @@ import {
   autonomySentence,
   lineStartsOn,
   switchFromStageWord,
-} from "@codecast/org/roleAutonomy";
+} from "@swarm/org/roleAutonomy";
 import open from "open";
 import * as fs from "fs";
 import { selfExecInfo } from "./selfExec.js";
@@ -85,7 +85,7 @@ import {
   buildConversationUrl,
 } from "./conversationRef.js";
 import { matchProject, looksLikeConvexId } from "./projectRef.js";
-import { groundUpdateBody } from "@codecast/goals/goalsBrief";
+import { groundUpdateBody } from "@swarm/goals/goalsBrief";
 import {
   SOURCE_NEEDED,
   answerWrite,
@@ -119,12 +119,9 @@ import {
   metricTrends,
   parseMetricSpec,
   type IntentSource,
-} from "@codecast/goals/initiative";
-import { metricWindowNoiseError } from "@codecast/goals/metricStanding";
-import {
-  ORG_CONTEXT_GUIDANCE,
-  orgWhereLines,
-} from "@codecast/messages/orgWhere";
+} from "@swarm/goals/initiative";
+import { metricWindowNoiseError } from "@swarm/goals/metricStanding";
+import { ORG_CONTEXT_GUIDANCE, orgWhereLines } from "@swarm/messages/orgWhere";
 import {
   parseEntityUrl,
   buildEntityUrl,
@@ -135,70 +132,67 @@ import {
   parseCallRef,
   callRefId,
   formatCallTime,
-} from "@codecast/entities";
+} from "@swarm/entities";
 import {
   SNIPPET_CATALOG,
   snippetBySlug,
   snippetSection,
   type SnippetSection,
   allSnippetSlugs,
-} from "@codecast/snippets/snippets";
-import { type VaultInfo } from "@codecast/vault/vaultProtocol";
+} from "@swarm/snippets/snippets";
+import { type VaultInfo } from "@swarm/vault/vaultProtocol";
 import {
   callLinkHow,
   callAnchorHref,
   callPathRef,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 import {
   inlineForeignText,
   fenceForeignText,
   FOREIGN_TEXT_CAPS,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 import {
   fromConvexAgentType,
   toConvexAgentType,
   LOCAL_AGENT_CLIENTS,
-} from "@codecast/agent-clients/agentClients";
-import { callDisplayTitle, callLength } from "@codecast/calls/callRoomKeys";
-import { segmentAt } from "@codecast/calls/callRecordings";
-import { normalizeGuestName } from "@codecast/calls/callGuests";
+} from "@swarm/agent-clients/agentClients";
+import { callDisplayTitle, callLength } from "@swarm/calls/callRoomKeys";
+import { segmentAt } from "@swarm/calls/callRecordings";
+import { normalizeGuestName } from "@swarm/calls/callGuests";
 import {
   TRIGGER_EVENT_NAMES,
   describeEventScope,
   type TriggerScopeFilter,
-} from "@codecast/triggers/triggerEvents";
+} from "@swarm/triggers/triggerEvents";
 import {
   teamFeaturesForSnippet,
   TEAM_FEATURES,
-} from "@codecast/policy/teamFeatures";
-import type { TeamFeatureKey } from "@codecast/policy/teamFeatures";
-import { cliErrorMessage } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/policy/teamFeatures";
+import type { TeamFeatureKey } from "@swarm/policy/teamFeatures";
+import { cliErrorMessage } from "@swarm/convex-errors/convexErrors";
 import {
   PROVIDER_KEYS,
   getProviderKeySpec,
   maskProviderKey,
-} from "@codecast/provider-keys/providerKeys";
+} from "@swarm/provider-keys/providerKeys";
 import type {
   ExcludedSelf,
   SearchPartial,
   SessionPresence,
 } from "./formatter.js";
-import { buildTaskTree } from "@codecast/tasks";
+import { buildTaskTree } from "@swarm/tasks";
 import {
   referenceGuidance,
   foreignProse,
   renderFencedPlanRecord,
   renderFencedPlanTasks,
-} from "@codecast/tasks/planForeignText";
-import { renderFencedTaskRecord } from "@codecast/tasks/foreignText";
-import {
-  isTerminalTaskStatus,
-  TASK_PRIORITIES,
-} from "@codecast/tasks/statuses";
-import { openBlockerLabels } from "@codecast/tasks/planVerdicts";
-import { parkingLine } from "@codecast/tasks/resume";
-import { READY_MEANS } from "@codecast/tasks/graph";
-import { STALE_TASK_DAYS, STALE_TASK_WORDS } from "@codecast/tasks/frontier";
+} from "@swarm/tasks/planForeignText";
+import { renderFencedTaskRecord } from "@swarm/tasks/foreignText";
+import { isTerminalTaskStatus, TASK_PRIORITIES } from "@swarm/tasks/statuses";
+import { openBlockerLabels } from "@swarm/tasks/planVerdicts";
+import { parkingLine } from "@swarm/tasks/resume";
+import { READY_MEANS } from "@swarm/tasks/graph";
+import { STALE_TASK_DAYS, STALE_TASK_WORDS } from "@swarm/tasks/frontier";
 import { buildEventFilter, narrowingWithoutOn } from "./triggerEventFilter.js";
 import {
   describeDatesFull,
@@ -208,15 +202,15 @@ import {
   parseEndDate,
   parseRelativeDate,
   wasEdited,
-} from "@codecast/time";
-import { SESSION_QUERY_OPERATORS } from "@codecast/search/sessionQuery";
+} from "@swarm/time";
+import { SESSION_QUERY_OPERATORS } from "@swarm/search/sessionQuery";
 import {
   describeShareSpan,
   formatDateRange,
   formatSessionCount,
   summarizeShareImpact,
   type PathShareSummary,
-} from "@codecast/team";
+} from "@swarm/team";
 import { cliFetch, cliFetchRead, cliSearchRequest } from "./cliHttp.js";
 import type { OrgTarget } from "./orgTarget.js";
 import { registerOrgInitCommands } from "./orgInit.js";
@@ -266,19 +260,19 @@ import {
   renderAccountUsage,
   renderUsageReport,
 } from "./usageCommand.js";
-import { recoveryModeOf, type RecoveryMode } from "@codecast/usage/usageLimits";
-import { titleLine } from "@codecast/messages/machineMessages";
+import { recoveryModeOf, type RecoveryMode } from "@swarm/usage/usageLimits";
+import { titleLine } from "@swarm/messages/machineMessages";
 import {
   TRIGGER_PRECHECK_MODES,
   triggerPrecheckMode,
   type TriggerPrecheckMode,
-} from "@codecast/triggers/triggerPrecheck";
-import { agentDisplayName } from "@codecast/agent-clients/agentClients";
-import { CHEAP_MODEL } from "@codecast/agent-clients/modelOptions";
-import { normalizeSubagentCaps } from "@codecast/agent-clients/subagentFleet";
+} from "@swarm/triggers/triggerPrecheck";
+import { agentDisplayName } from "@swarm/agent-clients/agentClients";
+import { CHEAP_MODEL } from "@swarm/agent-clients/modelOptions";
+import { normalizeSubagentCaps } from "@swarm/agent-clients/subagentFleet";
 /** Parallel agents for plan orchestrate and autopilot when no --max is given and no subagent cap is configured (0 = no limit is not a wave size). */
 const ORCHESTRATE_DEFAULT_MAX = 3;
-import type { CumulativeChange } from "@codecast/diff";
+import type { CumulativeChange } from "@swarm/diff";
 import { writeThreadStatePulse } from "./threadStateStamp.js";
 import { AuthServer } from "./authServer.js";
 import {
@@ -295,7 +289,7 @@ import {
   roleLine,
   standingSessionLine,
 } from "./briefLines.js";
-import { wakeWords } from "@codecast/org/rolePlaybook";
+import { wakeWords } from "@swarm/org/rolePlaybook";
 import {
   parkedNote,
   planReadiness,
@@ -323,8 +317,8 @@ import {
   writerOf,
   type GraphDeps,
 } from "./taskGraphCommands.js";
-import type { PlanStep } from "@codecast/tasks/planSteps";
-import { TASK_STATUS_CATEGORIES } from "@codecast/tasks/statuses";
+import type { PlanStep } from "@swarm/tasks/planSteps";
+import { TASK_STATUS_CATEGORIES } from "@swarm/tasks/statuses";
 import {
   ensureTmux,
   tryInstallTmux,
@@ -543,7 +537,7 @@ import {
   snippetPolicyRefusal,
   writeEffectivePolicyFile,
 } from "./config/managedPolicy.js";
-import { removedDeviceMessage } from "@codecast/policy/managedPolicy";
+import { removedDeviceMessage } from "@swarm/policy/managedPolicy";
 import {
   readProviderKeyStore,
   writeProviderKeyStore,
@@ -963,8 +957,8 @@ interface DetectedAgent {
 }
 
 interface DaemonState {
-  workerPoolHealth?: import("@codecast/machines/worker-health").WorkerHealth;
-  probeHealth?: import("@codecast/machines/worker-health").WorkerHealth;
+  workerPoolHealth?: import("@swarm/machines/worker-health").WorkerHealth;
+  probeHealth?: import("@swarm/machines/worker-health").WorkerHealth;
   connected?: boolean;
   lastSyncTime?: number;
   pendingQueueSize?: number;
@@ -3028,7 +3022,7 @@ async function shareProjectWithTeam(
 }
 
 // Every codecast-owned section in an agent instruction file is described by
-// the shared catalog (@codecast/snippets/snippets.ts — one table with
+// the shared catalog (@swarm/snippets/snippets.ts — one table with
 // the slugs, config keys, specs and bodies) and installed by ONE algorithm
 // (`installSectionToTargets`, ./snippets.ts).
 //
@@ -9435,8 +9429,7 @@ program
       }
       const { formatSearchResults, formatSearchSessions } =
         await import("./formatter.js");
-      const { parseSessionQuery } =
-        await import("@codecast/search/sessionQuery");
+      const { parseSessionQuery } = await import("@swarm/search/sessionQuery");
       const text = parseSessionQuery(query).text;
       console.log(
         options.sessions
@@ -11922,8 +11915,7 @@ program
         conversationId === undefined || conversationId === "self"
           ? await resolveConversationFullId(config, undefined)
           : parseConversationRef(conversationId).conversationId;
-      const { explainAskFailure } =
-        await import("@codecast/sessions/sessionAsk");
+      const { explainAskFailure } = await import("@swarm/sessions/sessionAsk");
       // A long session takes minutes to read whole; say so before the wait, so
       // a caller's own timeout does not kill the answer it is waiting for.
       const size = await tryCliPost("/cli/read", {
@@ -12076,7 +12068,7 @@ program
           end_line: endLine,
         });
         const { countMatches, parseSearchTerms } =
-          await import("@codecast/search");
+          await import("@swarm/search");
         const terms = parseSearchTerms(grep);
         const has = (t: unknown) =>
           typeof t === "string" && countMatches(t, terms) > 0;
@@ -18750,7 +18742,7 @@ function parsePrecheckMode(value: string): TriggerPrecheckMode {
   return value as TriggerPrecheckMode;
 }
 
-/** The shared duration grammar (@codecast/time), undefined for input it refuses. */
+/** The shared duration grammar (@swarm/time), undefined for input it refuses. */
 function parseDuration(input: string): number | undefined {
   try {
     return parseSharedDuration(input);
@@ -19666,7 +19658,7 @@ roleGroup
   )
   .option(
     "--avatar <key>",
-    "A face from the set (see @codecast/org/orgAvatars); default: a stable one from the handle",
+    "A face from the set (see @swarm/org/orgAvatars); default: a stable one from the handle",
   )
   .option("--model <model>", "Model for the standing session")
   .option(
@@ -20251,8 +20243,7 @@ roleGroup
     const role_id = await resolveRoleId(handle, options.team);
     const raw = options.grant === "-" ? readStdinBody() : options.grant;
     const authority = raw ? JSON.parse(raw) : [];
-    const { orgAuthorityGrantsError } =
-      await import("@codecast/org/orgProposal");
+    const { orgAuthorityGrantsError } = await import("@swarm/org/orgProposal");
     const invalid = orgAuthorityGrantsError(authority);
     if (invalid) {
       console.error(`--grant: ${invalid}`);
@@ -20558,7 +20549,7 @@ briefCmd
       role_id = self.role_id;
     }
     const { briefBudget, briefBudgetWords, briefOverBudgetMessage } =
-      await import("@codecast/org/rolePlaybook");
+      await import("@swarm/org/rolePlaybook");
     let content = text ?? "";
     let replaced = 0;
     // The revision the new narrative was computed from: the read just below
@@ -25350,7 +25341,7 @@ async function printTaskShow(
     );
   if (t.predicted && want("details")) {
     const { predictionWords, PREDICTION_VERDICT_WORDS } =
-      await import("@codecast/goals/predictedEffect");
+      await import("@swarm/goals/predictedEffect");
     const w = predictionWords(t.predicted, t.realised ?? null, null);
     console.log(
       `  ${c.dim}Predicts: ${w.said}${t.realised ? `; ${PREDICTION_VERDICT_WORDS[t.realised.verdict as keyof typeof PREDICTION_VERDICT_WORDS]}: ${w.reading}` : ""} :: ${t.predicted.basis}${c.reset}`,
@@ -25606,7 +25597,7 @@ work
       parseHandoffStatus,
     } = await import("./taskClaim.js");
     const { pageSlugFromRef } = await import("./publishCommand.js");
-    const { parseChangeGuide } = await import("@codecast/ship/changeGuide");
+    const { parseChangeGuide } = await import("@swarm/ship/changeGuide");
     const { guideDiffReader } = await import("./changeGuideDiff.js");
     let input!: Parameters<typeof buildTaskHandoffBody>[2];
     let body!: Record<string, any>;
@@ -25943,7 +25934,7 @@ work
       // A server older than the status aliases refuses `cancelled` whole; send the category it means.
       const message = err instanceof Error ? err.message : String(err);
       const { taskStatusAlias, invalidTaskStatusMessage } =
-        await import("@codecast/tasks/statuses");
+        await import("@swarm/tasks/statuses");
       const refused = body.status && /Invalid task status/.test(message);
       const alias = refused ? taskStatusAlias(body.status) : undefined;
       if (!alias) {
@@ -28312,7 +28303,7 @@ doc
     const sawBody = () =>
       noteDocRevisions(docLedgerSession(), "/cli/docs/get", { id }, result);
     if (options.clean || options.final) {
-      const { stripDrafting } = await import("@codecast/docs/drafting");
+      const { stripDrafting } = await import("@swarm/docs/drafting");
       result.content = stripDrafting(result.content || "", {
         dropGhosts: !!options.final,
       });
@@ -32755,7 +32746,7 @@ workflow
     if (!options.dryRun && apiToken) {
       // Push workflow to Convex so the web UI can render it. A repo's line
       // goes under its own slug, never over the row a role's sweep runs.
-      const { repoLineSlug } = await import("@codecast/line/lineProfile");
+      const { repoLineSlug } = await import("@swarm/line/lineProfile");
       const repoKey = () => {
         const dir = resolved.dir || projectPath;
         const remote = spawnSync(

@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/tab-safe-path";
+export * from "@swarm/client-models/tab-safe-path";

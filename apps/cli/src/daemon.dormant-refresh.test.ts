@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,12 +7,12 @@ import {
   deriveLiveAt,
   placeProjectableRow,
   type ProjectableInboxRow,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 import {
   DORMANT_CLAIM_TTL_MS,
   HEARTBEAT_ALIVE_MS,
   STATUS_TRUST_TTL_MS,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import {
   acquireSessionProcessOwnership,
   resetSessionFileIndexForTests,

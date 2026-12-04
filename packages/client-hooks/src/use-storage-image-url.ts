@@ -18,7 +18,7 @@
 
 import { useConvex } from "convex/react";
 import { useReducer } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { imageBytes } from "./image-byte-cache";
 
 import { useWatchEffect } from "./use-watch-effect";

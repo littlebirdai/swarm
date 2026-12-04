@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
-import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
+import type { CloudPlacementProgress } from "@swarm/cloud-hosts/cloudPlacementProgress";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

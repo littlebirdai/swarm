@@ -1,4 +1,4 @@
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import * as fs from "fs";
 import * as path from "path";
 import { execFileAsync as _execFileAsync, spawn } from "./proc.js";

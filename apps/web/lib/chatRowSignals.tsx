@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { MIRROR_STATE_LABEL } from "@codecast/convex/convex/lib/slackMirror";
+import { MIRROR_STATE_LABEL } from "@swarm/convex/convex/lib/slackMirror";
 import { SlackLogo } from "../components/SlackLogo";
 import { NavCount } from "../components/sidebar/navPrimitives";
 import type { ChatRailChannel } from "../store/chatSlice";

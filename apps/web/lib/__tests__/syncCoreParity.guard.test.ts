@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { codeLines as codeLinesOf } from "@codecast/test-helpers/codeLines";
+import { codeLines as codeLinesOf } from "@swarm/test-helpers/codeLines";
 import { MOBILE_ROOT, WEB_ROOT, walkSources } from "./sourceWalk";
 
 const HOOKS_SRC = join(WEB_ROOT, "../../packages/client-hooks/src");
@@ -279,7 +279,7 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
       seen.add(rel);
       const dir = join(rel, "..");
       for (const m of src.matchAll(
-        /from\s+["'](?:(\.\.?\/[^"']+)|@codecast\/client-store\/([^"']+)|@codecast\/client-hooks\/([^"']+)|@codecast\/client-models\/([^"']+))["']/g,
+        /from\s+["'](?:(\.\.?\/[^"']+)|@swarm\/client-store\/([^"']+)|@swarm\/client-hooks\/([^"']+)|@swarm\/client-models\/([^"']+))["']/g,
       )) {
         const base = (
           m[1]

@@ -35,7 +35,7 @@ import {
   CLOUD_SESSION_SOURCES,
   cloudSessionSyncOn,
   cloudSessionSyncSettings,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import { CURSOR_MODEL_OPTIONS } from "../src/modelOptions";
 
 describe("cloud agent providers", () => {

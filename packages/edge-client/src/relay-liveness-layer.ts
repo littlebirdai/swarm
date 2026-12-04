@@ -4,16 +4,16 @@ import {
   parseRelayGrantResponse,
   type HelloRequest,
   type RelayGrantRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   createRelayClient,
   type RelayClientOptions,
-} from "@codecast/relay-client";
+} from "@swarm/relay-client";
 import {
   RELAY_MAX_GRANTS_PER_TOKEN,
   RELAY_MAX_HUBS_PER_CONNECTION,
   RELAY_PROTOCOL_VERSION,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import { Clock } from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -1,9 +1,9 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { inlineForeignText } from "@codecast/fence/fence";
-import { isActiveTask, subtaskProgressOf } from "@codecast/tasks";
-import { docRelatesToTask } from "@codecast/tasks/relatedDocs";
-import { resolveTaskStatus } from "@codecast/tasks/statuses";
+import { inlineForeignText } from "@swarm/fence/fence";
+import { isActiveTask, subtaskProgressOf } from "@swarm/tasks";
+import { docRelatesToTask } from "@swarm/tasks/relatedDocs";
+import { resolveTaskStatus } from "@swarm/tasks/statuses";
 import type { Id } from "./_generated/dataModel";
 import { query } from "./functions";
 import { verifyApiToken } from "./apiTokens";

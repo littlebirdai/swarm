@@ -20,13 +20,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { cleanUserMessage } from "@codecast/render/session-message";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { showsBlockedBadge } from "@codecast/client-store/inbox/utils/session-classify";
-import { apiErrorBadge } from "@codecast/agent-clients/api-error-badge";
-import { resolveImageThumbs } from "@codecast/inbox/ui-pref-defaults";
-import { useAckAssignment } from "@codecast/client-hooks/use-ack-assignment";
-import { threadStateView } from "@codecast/sessions/thread-state-view";
+import { cleanUserMessage } from "@swarm/render/session-message";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { showsBlockedBadge } from "@swarm/client-store/inbox/utils/session-classify";
+import { apiErrorBadge } from "@swarm/agent-clients/api-error-badge";
+import { resolveImageThumbs } from "@swarm/inbox/ui-pref-defaults";
+import { useAckAssignment } from "@swarm/client-hooks/use-ack-assignment";
+import { threadStateView } from "@swarm/sessions/thread-state-view";
 import { gestureHandler } from "@/lib/gestureHandler";
 import { sessionRowPropsEqual } from "@/lib/session-row-equal";
 import * as Haptics from "expo-haptics";
@@ -36,13 +36,13 @@ import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {
   MOBILE_PULSE,
   MOBILE_SESSION_STYLE,
-} from "@codecast/render/mobileSessionStyle";
+} from "@swarm/render/mobileSessionStyle";
 import { AgentLogoSvg } from "@/components/AgentLogo";
 import { ImageViewer } from "@/components/chat/ImageViewer";
 import {
   IdentityPrefsOverride,
   useIdentityPrefs,
-} from "@codecast/client-hooks/use-identity-prefs";
+} from "@swarm/client-hooks/use-identity-prefs";
 import {
   MobileIdentityFace,
   MobileSessionIdentityLine,
@@ -100,8 +100,8 @@ export type SessionData = {
 };
 
 export * from "@/components/sessionFormat";
-import { useSessionShip } from "@codecast/client-hooks/use-session-ship-state";
-import type { SessionShip } from "@codecast/client-models/ship/session-ship";
+import { useSessionShip } from "@swarm/client-hooks/use-session-ship-state";
+import type { SessionShip } from "@swarm/client-models/ship/session-ship";
 import {
   formatRelativeTime,
   sessionTitle,

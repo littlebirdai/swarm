@@ -7,7 +7,7 @@ import {
   type TranscriptAppendRequest,
   type TranscriptAppendResult,
   type TranscriptAppendWrite,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Deferred from "effect/Deferred";
@@ -146,7 +146,7 @@ export class TranscriptUplink extends Context.Service<
     ): Effect.Effect<void, TranscriptUplinkError>;
     ready: Effect.Effect<void, TranscriptUplinkError>;
   }
->()("@codecast/edge-client/TranscriptUplink") {
+>()("@swarm/edge-client/TranscriptUplink") {
   static layer(options: TranscriptUplinkOptions) {
     return Layer.effect(
       TranscriptUplink,

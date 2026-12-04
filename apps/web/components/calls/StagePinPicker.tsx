@@ -4,8 +4,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Pin, Plus, Sheet, SquareKanban } from "lucide-react";
 import { toast } from "sonner";
-import { parseStagePinRef } from "@codecast/calls/stagePins";
-import type { ArtifactType } from "@codecast/artifacts";
+import { parseStagePinRef } from "@swarm/calls/stagePins";
+import type { ArtifactType } from "@swarm/artifacts";
 import { useInboxStore } from "../../store/inboxStore";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";
 import { usePressOutside } from "../../hooks/usePressOutside";

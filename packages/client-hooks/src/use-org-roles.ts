@@ -11,10 +11,10 @@
 // that is not guaranteed to follow the org page; it reads roles and seats
 // without scanning a session, which is all this hook needs.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
-import type { OrgRole, OrgTree } from "@codecast/org/org-types";
-import { roleIconSig } from "@codecast/client-models/session-identity";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
+import type { OrgRole, OrgTree } from "@swarm/org/org-types";
+import { roleIconSig } from "@swarm/client-models/session-identity";
 
 export type OrgWorkspace = OrgTree["workspace"];
 
@@ -28,7 +28,7 @@ export function orgRolesSig(tree: OrgTree | null | undefined): string {
   // ownership menu's role list, the role pill): without it a face change lands
   // in the tree and nothing repaints.
   // The scope's projects and the parent role are in it because the project
-  // lead is read from them (@codecast/org/orgLead): a role that gains a
+  // lead is read from them (@swarm/org/orgLead): a role that gains a
   // project, or moves under another role, can change who leads. Both change
   // on a person's edit, never on a heartbeat. The parent is there for a person
   // too: the task board's Chain axis nests a role under whoever it reports to

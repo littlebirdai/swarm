@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import twColors from "tailwindcss/colors";
-import { THEME_COLOR_TOKENS } from "@codecast/mods/theme";
+import { THEME_COLOR_TOKENS } from "@swarm/mods/theme";
 import { hexToHslTriplet, themeVars } from "./themeVars";
 import { ACCENT_SCALES, SCALES, SHADES, scaleVar } from "./scales";
 

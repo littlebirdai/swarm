@@ -2,7 +2,7 @@ import {
   HEALTHY_WORKER_HEALTH,
   STARTING_WORKER_HEALTH,
   type WorkerHealth,
-} from "@codecast/machines/worker-health";
+} from "@swarm/machines/worker-health";
 
 type Stage =
   | "unconfigured"

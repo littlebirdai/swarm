@@ -9,17 +9,17 @@ import {
   Linking,
   useWindowDimensions,
 } from "react-native";
-import { useStorageImageUrl } from "@codecast/client-hooks/use-storage-image-url";
+import { useStorageImageUrl } from "@swarm/client-hooks/use-storage-image-url";
 import {
   attachmentKind,
   type ChatAttachmentKind,
   type ChatMessageView,
-} from "@codecast/client-store/chat-types";
-import type { ChatMessageRow } from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/chat-types";
+import type { ChatMessageRow } from "@swarm/client-store/inbox-store";
 import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import { TYPE_SCALE } from "@codecast/render/typeScale";
+import { TYPE_SCALE } from "@swarm/render/typeScale";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import {
   MessageLongPressContext,
@@ -32,7 +32,7 @@ import {
   MobileIdentityFace,
   MobileSessionIdentityLine,
 } from "@/components/identity";
-import type { IdentityRow } from "@codecast/client-models/session-identity";
+import type { IdentityRow } from "@swarm/client-models/session-identity";
 
 // One chat message on mobile. The same rules as the web row, in RN idiom:
 // a fixed avatar gutter that keeps its width when a message is grouped under

@@ -16,7 +16,7 @@ import {
   type StructuredRecord,
   type StructuredSection,
   type StructuredTone,
-} from "@codecast/render/structuredResult";
+} from "@swarm/render/structuredResult";
 
 type ThemeT = ReturnType<typeof useTheme>;
 

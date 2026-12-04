@@ -18,7 +18,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { X, RotateCw } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useTabActive } from "../../hooks/usePagePresence";
 import { deviceDisplayName } from "../DeviceBadge";

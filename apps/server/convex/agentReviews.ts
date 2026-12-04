@@ -46,7 +46,7 @@ import { liveBodyKey, readKeptBody, readKeptJson } from "./lib/momentBody";
 import { putChunk } from "./lib/replayChunks";
 import { retireSignals } from "./judgeRetire";
 import { embedFinding, momentEvidence } from "./findingGroups";
-import { firstSentence } from "@codecast/judges/judges";
+import { firstSentence } from "@swarm/judges/judges";
 import { recordMomentEvents } from "./moments";
 import {
   AGENT_FINDINGS_TURN,
@@ -57,8 +57,8 @@ import {
   parseAgentFindings,
   type AgentFinding,
   type ReviewTranscript,
-} from "@codecast/judges/agentJudges";
-import { MOMENT_KIND } from "@codecast/ingest/moments";
+} from "@swarm/judges/agentJudges";
+import { MOMENT_KIND } from "@swarm/ingest/moments";
 
 /** A lease the machine has not renewed in this long goes back to the queue. */
 const LEASE_MS = 10 * 60_000;

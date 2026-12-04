@@ -1,1 +1,1 @@
-export * from "@codecast/calls/huddle-presence";
+export * from "@swarm/calls/huddle-presence";

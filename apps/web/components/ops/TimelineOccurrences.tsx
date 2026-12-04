@@ -14,8 +14,8 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { replayRefId } from "@codecast/replay/replayPlayer";
-import { formatCallTime } from "@codecast/entities";
+import { replayRefId } from "@swarm/replay/replayPlayer";
+import { formatCallTime } from "@swarm/entities";
 import { useOpsReplay, useSyncOpsReplay } from "../../hooks/useSyncOps";
 import { replayOffset } from "./issuesModel";
 import { ReplayMomentEmbed } from "./ReplayMomentEmbed";

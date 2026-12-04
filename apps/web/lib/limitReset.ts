@@ -1,4 +1,4 @@
-import { formatCountdown } from "@codecast/usage/usageLimits";
+import { formatCountdown } from "@swarm/usage/usageLimits";
 
 // The parts of a usage-limit banner the parked-session card renders. Claude
 // Code prints one line ("You've hit your weekly limit · resets 7am (UTC)") and

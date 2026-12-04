@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/cause-heading";
+export * from "@swarm/client-models/line/cause-heading";

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type {
   DeliveryReceiptJournal,
   DeliveryReceiptRecord,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 
 export function journalAt(directory: string): DeliveryReceiptJournal {
   const path = join(directory, "delivery-receipts.jsonl");

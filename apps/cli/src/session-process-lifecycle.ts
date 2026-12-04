@@ -1,7 +1,7 @@
 import type {
   SessionProcessFacade,
   SessionProcessHost,
-} from "@codecast/session-process";
+} from "@swarm/session-process";
 
 export type SessionProcessLifecycleDeps = {
   load: (host: SessionProcessHost) => Promise<SessionProcessFacade>;

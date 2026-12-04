@@ -9,7 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AvatarImg } from "../lib/avatarCache";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { LoadingSkeleton } from "./LoadingSkeleton";
 import { EmptyState } from "./EmptyState";
 import { Spinner } from "./ui/spinner";
@@ -57,7 +57,7 @@ import { useSaveTeamSetup } from "../lib/team/saveTeamSetup";
 import { TeamFindableNudge } from "./team/TeamFindableNudge";
 import { toast } from "sonner";
 import type { CSSProperties } from "react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 // The team-tinted card and accent text used by the share nudge below.
 import "./team/teamFlow.css";
 

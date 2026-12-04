@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { toConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { toConvexAgentType } from "@swarm/agent-clients/agentClients";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

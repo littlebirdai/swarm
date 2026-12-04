@@ -10,7 +10,7 @@ import { useMutation } from "convex/react";
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Check, Search } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { SlackLogo } from "../SlackLogo";
 import { CommentAvatar } from "../comments/CommentAvatar";
 import { useTrackedStore } from "../../store/inboxStore";
@@ -20,7 +20,7 @@ import { memberAvatarUrl } from "../../lib/liveEntities";
 import { memberListSig } from "../../hooks/useTeamRoster";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import "./chat.css";
-import { peopleOf } from "@codecast/team/memberKind";
+import { peopleOf } from "@swarm/team/memberKind";
 import { teamMembersOf } from "../../lib/activeTeam";
 
 type Person = {

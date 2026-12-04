@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { codeLines } from "@codecast/test-helpers/codeLines";
+import { codeLines } from "@swarm/test-helpers/codeLines";
 import { walkSources, WEB_ROOT, MOBILE_ROOT } from "./sourceWalk";
 
 // One agent at the root (docs/architecture/org-staffing.md S22): the word

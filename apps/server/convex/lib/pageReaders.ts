@@ -17,18 +17,15 @@
 // page.
 
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  PAGE_DATA_LIMITS,
-  type PageDataReader,
-} from "@codecast/pages/pageData";
-import { isOnHumanBoard } from "@codecast/tasks";
+import { PAGE_DATA_LIMITS, type PageDataReader } from "@swarm/pages/pageData";
+import { isOnHumanBoard } from "@swarm/tasks";
 import { parseWorkspaceKey } from "./accessKeys";
 import { fetchUserUsageDays, seesTeamSpend } from "./usageDaily";
 import { resolveWorkspaceProject } from "./projectRef";
 import { sourceByRef } from "./ingestScope";
 import { cachedManifest } from "../sources/app";
-import { dashboard as dashboardData } from "@codecast/artifacts";
-import { readSheetRange } from "@codecast/artifacts/sheet";
+import { dashboard as dashboardData } from "@swarm/artifacts";
+import { readSheetRange } from "@swarm/artifacts/sheet";
 
 const { sheetTable } = dashboardData;
 

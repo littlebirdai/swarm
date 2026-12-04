@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
-import type { ClaimGrant } from "@codecast/edge-client";
-import type { TokenDelta } from "@codecast/edge-client/relay-liveness";
-import type { CanonicalEvent, MessageDelta } from "@codecast/edge-contract";
-import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import type { ReadyBinding } from "@swarm/agent-clients/executionBinding";
+import type { ClaimGrant } from "@swarm/edge-client";
+import type { TokenDelta } from "@swarm/edge-client/relay-liveness";
+import type { CanonicalEvent, MessageDelta } from "@swarm/edge-contract";
+import type { ProviderOwnedSession } from "@swarm/provider-adapter";
 import { writeOwnedPilotEvents } from "./codex-pilot-cleanup.js";
 import type { CodexPilotDelivery } from "./codex-pilot-delivery.js";
 import { CodexPilotDisplay } from "./codex-pilot-display.js";

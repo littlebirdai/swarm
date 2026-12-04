@@ -1,8 +1,8 @@
 import {
   collectionStorage as codecastCollectionStorage,
   type CollectionRules,
-} from "@codecast/persistence/sqlite/collections";
-import { isDetailPinned } from "@codecast/inbox/detail-rows";
+} from "@swarm/persistence/sqlite/collections";
+import { isDetailPinned } from "@swarm/inbox/detail-rows";
 import { COLLECTION_RETENTION } from "../../cacheRetention";
 import {
   collectionRowHydrator,

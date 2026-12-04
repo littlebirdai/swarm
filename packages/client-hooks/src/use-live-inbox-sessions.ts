@@ -1,23 +1,23 @@
 import { useCallback, useState } from "react";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useConvex } from "convex/react";
 import {
   useInboxStore,
   InboxSession,
   isConvexId,
-} from "@codecast/client-store/inbox-store";
-import { claimsViewer } from "@codecast/client-store/inbox/utils/session-classify";
+} from "@swarm/client-store/inbox-store";
+import { claimsViewer } from "@swarm/client-store/inbox/utils/session-classify";
 import { settleDisownClaims } from "./sync-feed-rows";
 export { settleDisownClaims } from "./sync-feed-rows";
-import { coverInboxSnapshot } from "@codecast/client-models/inbox-replay-lane";
+import { coverInboxSnapshot } from "@swarm/client-models/inbox-replay-lane";
 import { useInboxRecovery } from "./use-inbox-recovery";
 import { useServerAuthenticated } from "./use-server-auth-settled";
 import { useIsSyncHost } from "./use-sync-role";
 import { useWatchEffect } from "./use-watch-effect";
-import { markInboxAuthoritative } from "@codecast/client-store/inbox-authority";
-import { liveInboxWindowIds } from "@codecast/client-store/inbox/view/inbox-membership";
-import { whenInputQuiet } from "@codecast/client-models/input-quiet";
+import { markInboxAuthoritative } from "@swarm/client-store/inbox-authority";
+import { liveInboxWindowIds } from "@swarm/client-store/inbox/view/inbox-membership";
+import { whenInputQuiet } from "@swarm/client-models/input-quiet";
 
 // Record the live (recent) id set, change-guarded so an identical payload doesn't
 // re-render every subscriber (or touch IDB). "Old" = cached top-level sessions

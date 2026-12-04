@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import type { ClientSyncStoreKey } from "@codecast/client-store/client-sync-registry";
-import type { detailReadPosition } from "@codecast/client-store/doc-detail-cache";
+import type { ClientSyncStoreKey } from "@swarm/client-store/client-sync-registry";
+import type { detailReadPosition } from "@swarm/client-store/doc-detail-cache";
 import type { ConvexReactClient } from "convex/react";
-import type { PresenceAction, PresenceGrant } from "@codecast/secrets/secrets";
+import type { PresenceAction, PresenceGrant } from "@swarm/secrets/secrets";
 
 export type Reachability = {
   isOnline(): boolean;

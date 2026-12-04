@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
-import { stripTitleHeading } from "@codecast/docs";
+import { stripTitleHeading } from "@swarm/docs";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import Link from "next/link";
 import { FileText, ArrowUpRight } from "lucide-react";
 import { MarkdownBlocks } from "./tools/MarkdownRenderer";

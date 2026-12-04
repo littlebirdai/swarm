@@ -32,16 +32,16 @@ import {
   keepReasonLabel,
   needsVendorImport,
   type ReplayEvent,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 import { ExternalLink, Play } from "lucide-react";
 import {
   activeMsOf,
   isAnonymous,
   personKey,
   personLabel,
-} from "@codecast/replay/list";
-import { formatReplayTime } from "@codecast/replay/events";
-import { routeOf } from "@codecast/replay/issues";
+} from "@swarm/replay/list";
+import { formatReplayTime } from "@swarm/replay/events";
+import { routeOf } from "@swarm/replay/issues";
 import {
   detailGone,
   useOpsReplay,

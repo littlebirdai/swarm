@@ -2,7 +2,7 @@
 // `cast goals` renders for the ground node. Active initiatives with their
 // metrics and scoreboard, and the charter of every live project that has one
 // or that an active initiative carries. The rendering is
-// @codecast/goals/goalsBrief; this only gathers, in one workspace. With a
+// @swarm/goals/goalsBrief; this only gathers, in one workspace. With a
 // project (line-profile.md LP1) it gathers that project's charter and the
 // active initiatives that carry it, and nothing else.
 import { v } from "convex/values";
@@ -11,22 +11,19 @@ import {
   type GoalReadTarget,
   type GoalsBrief,
   type GoalsBriefProject,
-} from "@codecast/goals/goalsBrief";
+} from "@swarm/goals/goalsBrief";
 import {
   detectsWords,
   type PredictionTarget,
-} from "@codecast/goals/predictedEffect";
+} from "@swarm/goals/predictedEffect";
 import {
   DEFAULT_READ_SPAN_MS,
   envSense,
   metricSense,
   recentAttempts,
 } from "./lib/predictionTargets";
-import type {
-  InitiativeMetric,
-  MetricSeries,
-} from "@codecast/goals/initiative";
-import { metricDenominatorRef } from "@codecast/goals/metricStanding";
+import type { InitiativeMetric, MetricSeries } from "@swarm/goals/initiative";
+import { metricDenominatorRef } from "@swarm/goals/metricStanding";
 import { query } from "./functions";
 import { verifyApiToken } from "./apiTokens";
 import { createWorkContext, scopedFetch } from "./data";

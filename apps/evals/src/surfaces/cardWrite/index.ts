@@ -21,12 +21,12 @@ import {
 } from "../../../../../apps/cli/src/workflow/runner";
 import { parseWorkflowSource } from "../../../../../apps/cli/src/workflow/parser";
 import { BUILTIN_WORKFLOW_TEMPLATES } from "../../../../../apps/cli/src/workflow/templates";
-import { inlineForeignText } from "@codecast/fence/fence";
+import { inlineForeignText } from "@swarm/fence/fence";
 import {
   CHANGE_VERDICTS,
   validateChangeCard,
   type ChangeCard,
-} from "@codecast/line/changeCard";
+} from "@swarm/line/changeCard";
 import { REPO_ROOT } from "../../paths";
 import { writeServedRead } from "../../served";
 import {

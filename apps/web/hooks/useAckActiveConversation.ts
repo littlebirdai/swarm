@@ -17,7 +17,7 @@
 import {
   sessionActivityAt,
   shouldAcknowledge,
-} from "@codecast/sessions/sessionRead";
+} from "@swarm/sessions/sessionRead";
 import { useInboxStore } from "../store/inboxStore";
 import { sessionActivityFacts } from "../store/inbox/state/session-reads";
 import { usePagePresence } from "./usePagePresence";

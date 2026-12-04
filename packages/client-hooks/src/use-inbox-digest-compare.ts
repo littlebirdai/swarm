@@ -1,14 +1,14 @@
 import { useWatchEffect } from "./use-watch-effect";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   createInboxDigestComparer,
   createInboxDigestDevHandle,
   INBOX_COMPARE_TICK_MS,
   type InboxDigestComparer,
   type InboxDigestComparerIO,
-} from "@codecast/client-models/inbox-digest-compare";
+} from "@swarm/client-models/inbox-digest-compare";
 import { syncMetaKey } from "./reconcile-crawl";
 import {
   applyMineLivenessPayload,
@@ -16,7 +16,7 @@ import {
 } from "./use-sync-inbox-sessions";
 import { batchGet } from "./use-sync-change-feed";
 import { subscribeCoarseTick } from "./use-coarse-now";
-import { track } from "@codecast/analytics/track";
+import { track } from "@swarm/analytics/track";
 import { getClientHooksRuntime } from "./runtime";
 
 // The anti-entropy loop's mount (sync-convergence C6/C7): one comparer per

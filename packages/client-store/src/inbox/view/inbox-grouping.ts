@@ -7,20 +7,20 @@ import {
   sessionWorkState,
   orchestrationGroupLabelOf,
 } from "../utils/session-classify";
-import { isOrphanOrSubagent } from "@codecast/inbox/inboxMembership";
+import { isOrphanOrSubagent } from "@swarm/inbox/inboxMembership";
 import {
   type InboxBucket,
   inboxSortTimeOfRow,
   inboxEpoch,
-} from "@codecast/inbox/inboxProjection";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/inbox/inboxProjection";
+import type { WorkState } from "@swarm/sessions/workState";
 import {
   type PlanStanding,
   type PlanMember,
   derivePlanState,
   PLAN_STATE_RANK,
   PLAN_MOVING_MS,
-} from "@codecast/tasks/planState";
+} from "@swarm/tasks/planState";
 
 export const byPinThenActivity = (a: InboxSession, b: InboxSession) =>
   Number(!!b.is_pinned) - Number(!!a.is_pinned) ||

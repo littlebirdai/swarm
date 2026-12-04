@@ -4,7 +4,7 @@
 // order of PRECEDENCE; the phrase is the row's one statement of state. Pure:
 // the caller hands in what the store knows about each problem (its need, its
 // failure, its task row), so the reading of a need has one home (lineNeeds).
-import type { LinePhaseKey } from "@codecast/flows/linePhases";
+import type { LinePhaseKey } from "@swarm/flows/linePhases";
 import { ageShort, type LineCauseTask } from "../line-flow";
 import type { CauseHistory } from "./cause-history";
 import type { LineIssue } from "./line-model";
@@ -23,7 +23,7 @@ import {
 } from "./problem-page";
 import type { UnderBar } from "./flow-bar";
 import { neverShipped } from "./timeline";
-import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { CARD_GATE_NODE_ID } from "@swarm/line/changeCard";
 import { handoffOutcome, plainOutcome } from "./step-work";
 
 export type StatusKey =

@@ -16,7 +16,7 @@
 // that one read (holdHealth below), so a second surface costs nothing.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore, isConvexId } from "../store/inboxStore";
 import { useFeederError } from "./useSyncCollection";
 import { isMissingFunctionError } from "./useSyncOrgTree";

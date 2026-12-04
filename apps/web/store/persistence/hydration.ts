@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/persistence/hydration";
+export * from "@swarm/client-store/persistence/hydration";

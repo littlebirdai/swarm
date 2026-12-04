@@ -46,8 +46,8 @@ import {
   type SignalInput,
 } from "./signals";
 import { runModelCall } from "./modelCalls";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { isExpectationId } from "@codecast/line/expectations";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
+import { isExpectationId } from "@swarm/line/expectations";
 import { latestExpectations } from "./lib/expectationsApply";
 import { leadRoleOf } from "./lineCause";
 import {
@@ -56,7 +56,7 @@ import {
   startRoleRun,
   type LineLoads,
 } from "./orgLine";
-import { lineStartsOn } from "@codecast/org/roleAutonomy";
+import { lineStartsOn } from "@swarm/org/roleAutonomy";
 import { isLiveRunStatus } from "./workflow_runs";
 import {
   caseDetail,
@@ -69,7 +69,7 @@ import {
   JUDGE_REVIEW_ATTEMPTS,
   JUDGE_REVIEW_GRAPH,
   type DiagnosisAnswer,
-} from "@codecast/judges/judgeReview";
+} from "@swarm/judges/judgeReview";
 
 type Review = NonNullable<Doc<"signals">["judge_review"]>;
 type Trigger = Review["trigger"];

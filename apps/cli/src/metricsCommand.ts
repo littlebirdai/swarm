@@ -29,9 +29,9 @@ import {
   sparkline,
 } from "./externalDataCli.js";
 import { stdinText } from "./sendBody.js";
-import { formatDuration, parseDuration } from "@codecast/time";
-import type { WatchDirection, WatchKind } from "@codecast/ingest/ingest";
-import { formatSeriesValue } from "@codecast/goals/initiative";
+import { formatDuration, parseDuration } from "@swarm/time";
+import type { WatchDirection, WatchKind } from "@swarm/ingest/ingest";
+import { formatSeriesValue } from "@swarm/goals/initiative";
 
 export interface WatchRow {
   _id: string;

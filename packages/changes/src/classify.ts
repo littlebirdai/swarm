@@ -349,7 +349,7 @@ const TAG = /^(.*?)[-_/@]?v?(\d+(?:\.\d+){1,3}(?:[-+][0-9a-z.+-]+)?)$/i;
 
 /**
  * A pushed tag read as a release (spec 7.3): `v1.2.3`, `cli-v1.1.163`,
- * `desktop/1.1.123`, `@codecast/cli@1.2.3`. The name before the version picks
+ * `desktop/1.1.123`, `@swarm/cli@1.2.3`. The name before the version picks
  * the surface the way a release commit's scope does. A tag with no version
  * (`latest`, `nightly`) is a moving pointer, not a release, and reads as null.
  */

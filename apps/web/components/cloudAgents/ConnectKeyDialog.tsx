@@ -16,8 +16,8 @@ import { ExternalLink } from "lucide-react";
 import {
   CLOUD_AGENT_PROVIDERS,
   type CloudAgentProviderId,
-} from "@codecast/agent-clients/cloudAgents";
-import { getProviderKeySpec } from "@codecast/provider-keys/providerKeys";
+} from "@swarm/agent-clients/cloudAgents";
+import { getProviderKeySpec } from "@swarm/provider-keys/providerKeys";
 import { useVerifiedKeySubmit } from "../../lib/useProviderKeyCommand";
 import { Spinner, Step } from "../MintTokenDialog";
 import { Button } from "../ui/button";

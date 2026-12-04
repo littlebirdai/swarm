@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/mutative-middleware";
+export * from "@swarm/client-store/mutative-middleware";

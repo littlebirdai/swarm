@@ -1,7 +1,7 @@
 // The reviews of the app's other consequential switches and acts, as data
 // (ConsequentialSwitch SwitchLedger). Each is built from what its surface has
 // on hand, and every row is a label and a value a glance takes in.
-import type { SwitchLedger } from "@codecast/team/switch-ledger";
+import type { SwitchLedger } from "@swarm/team/switch-ledger";
 export { openAccountLedger } from "./account-ledgers";
 import {
   MERGES_NEVER,
@@ -31,7 +31,7 @@ const areaOf = (projects: string[]) =>
       ? projects.join(", ")
       : `${projects.length} projects`;
 
-/** A role's own switch (@codecast/org/roleAutonomy): it starts work and answers decisions in its area. */
+/** A role's own switch (@swarm/org/roleAutonomy): it starts work and answers decisions in its area. */
 export function roleAutonomyLedger(r: {
   name: string;
   handle: string;

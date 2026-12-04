@@ -6,8 +6,8 @@ import { convexTest } from "convex-test";
 import schema from "./schema";
 import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";
-import { sendArrival } from "@codecast/messages/sendArrival";
-import { sessionMessageIntentOf } from "@codecast/messages/machineMessages";
+import { sendArrival } from "@swarm/messages/sendArrival";
+import { sessionMessageIntentOf } from "@swarm/messages/machineMessages";
 
 setDefaultTimeout(60_000);
 
@@ -510,7 +510,7 @@ describe("sendArrival", () => {
 describe("a sender name with > keeps the intent readable", () => {
   test("the opening tag is read attribute by attribute", async () => {
     const { formatSessionMessage } =
-      await import("@codecast/messages/machineMessages");
+      await import("@swarm/messages/machineMessages");
     expect(
       sessionMessageIntentOf(
         formatSessionMessage("jx7send", "x", { name: "a>b", intent: "done" }),

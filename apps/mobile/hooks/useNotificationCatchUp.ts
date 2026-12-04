@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import * as Notifications from "expo-notifications";
 import { AppState } from "react-native";
 import { useConvex } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { CONVEX_URL } from "@/lib/convex";
 import { useAuth } from "@/lib/auth";
 import { openSqliteCatchUpStorage } from "@/lib/sqlite-catch-up-storage";
@@ -16,7 +16,7 @@ import {
   readPushStamp,
   recordDelivered,
   saveWatermark,
-} from "@codecast/notifications/catch-up";
+} from "@swarm/notifications/catch-up";
 
 // Recovers the pushes that arrived while this phone was unreachable (ct-49553).
 // A push is not a message queue: the server ships it once and forgets it, so a

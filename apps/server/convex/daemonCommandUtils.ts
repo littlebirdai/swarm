@@ -15,12 +15,12 @@ import {
 } from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import type { Doc, Id } from "./_generated/dataModel";
-import { commandsSession } from "@codecast/inbox/inboxProjection";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { commandsSession } from "@swarm/inbox/inboxProjection";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import {
   ACTIVE_AGENT_STATUSES,
   MID_TURN_AGENT_STATUSES,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { enqueuePendingMessage, releaseQueuedForUser } from "./pendingMessages";
 import { parkOnCloudHost } from "./cloudPlacement";
 

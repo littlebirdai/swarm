@@ -5,7 +5,7 @@ import {
   peerLinkState,
   tailnetShortName,
   type PeerLinkState,
-} from "@codecast/machines/peerTransport";
+} from "@swarm/machines/peerTransport";
 import { useInboxStore } from "../../store/inboxStore";
 import { localDeviceIdOf } from "../../hooks/useLocalDeviceId";
 import { cmpVersions } from "../../lib/desktopFloor";

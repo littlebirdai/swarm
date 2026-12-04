@@ -8,8 +8,8 @@ import {
   groupMessagesByConversation,
   originMatch,
 } from "./searchCore";
-import { relevanceTier } from "@codecast/search/terms";
-import { parseSessionQuery } from "@codecast/search/sessionQuery";
+import { relevanceTier } from "@swarm/search/terms";
+import { parseSessionQuery } from "@swarm/search/sessionQuery";
 import { formatSlugAsTitle } from "./lib/conversationBasics";
 import {
   type SearchCandidate,

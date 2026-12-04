@@ -1,7 +1,7 @@
 import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { makeFakeDb } from "./testDb";
 import {
   performAcceptUpgrade,
@@ -25,7 +25,7 @@ import {
   performWriteLoaderCharter,
   refuseHiredRowFromWire,
 } from "./orgTemplates";
-import { templateLoaderPrompt } from "@codecast/org-templates/orgTemplateManifest";
+import { templateLoaderPrompt } from "@swarm/org-templates/orgTemplateManifest";
 import { applyOrgChange } from "./orgInit";
 import { charterText, giveCharter } from "./roleCharter.testkit";
 

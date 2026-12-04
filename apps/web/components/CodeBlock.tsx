@@ -10,7 +10,7 @@ import {
   SEARCH_MARK_ATTR,
   SEARCH_MARK_CLASS,
 } from "../lib/rehypeSearchHighlight";
-import { parseSearchTerms } from "@codecast/search";
+import { parseSearchTerms } from "@swarm/search";
 
 interface CodeBlockProps {
   code: string;

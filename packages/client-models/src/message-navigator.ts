@@ -4,11 +4,11 @@
 // the iOS session screen, so it must stay free of DOM and React imports. The
 // session title lookup is injected because each platform has its own store.
 
-import { isTurnInterruptionNotice } from "@codecast/messages/machineMessages";
+import { isTurnInterruptionNotice } from "@swarm/messages/machineMessages";
 import {
   isCommandMessage,
   cleanContent,
-} from "@codecast/render/conversation-processor";
+} from "@swarm/render/conversation-processor";
 import {
   isStickyEligible,
   stickyPromptContent,
@@ -19,20 +19,20 @@ import {
   parseMachineDeliveredMessage,
   isBareNudge,
   type MachineDeliveredKind,
-} from "@codecast/render/session-message";
+} from "@swarm/render/session-message";
 import {
   NAV_ROW_SNIPPET_CHARS,
   stripContextTags,
   filterUserMessages,
   type FilterableMessage,
-} from "@codecast/convex/convex/userMessagesFilter";
+} from "@swarm/convex/convex/userMessagesFilter";
 import type { PromptImage } from "./message-preview";
-import { formatShortDate } from "@codecast/time";
+import { formatShortDate } from "@swarm/time";
 import { directUserOf } from "./conversation/classify";
 import {
   resolveMessageSender,
   type SenderContext,
-} from "@codecast/messages/message-sender";
+} from "@swarm/messages/message-sender";
 
 export { isStickyEligible, stickyPromptContent, stickyEligibleIds };
 

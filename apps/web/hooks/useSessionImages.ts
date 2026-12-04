@@ -10,8 +10,8 @@ import {
 import { isRemoteImageSrc } from "../lib/trustedImageOrigins";
 import { shareTokenArg } from "../lib/shareTokenScope";
 import { useMutation } from "convex/react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   interleaveGalleryPages,
   type GalleryImage,

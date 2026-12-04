@@ -22,8 +22,8 @@ import {
   flowGraphAttr,
   publishableFlowSource,
   withGraphAttrs,
-} from "@codecast/flows/flowPool";
-import { LINE_SLUG_RE } from "@codecast/flows/lineSlug";
+} from "@swarm/flows/flowPool";
+import { LINE_SLUG_RE } from "@swarm/flows/lineSlug";
 import { createDataContext } from "./data";
 import {
   isTeamMember,

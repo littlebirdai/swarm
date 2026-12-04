@@ -30,7 +30,7 @@ import type {
   SdkPermissionRequest,
   SdkTurnError,
 } from "./protocol.js";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 
 export interface ClaudeSdkBackendDeps {
   log: (line: string) => void;

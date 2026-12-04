@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/pipeline-types";
+export * from "@swarm/client-models/line/pipeline-types";

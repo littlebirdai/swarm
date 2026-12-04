@@ -34,13 +34,13 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   BACKFILL_WINDOWS,
   DIRECTION_ARROW,
   LINK_DEFAULTS,
   type BackfillWindow,
-} from "@codecast/convex/convex/lib/slackMirror";
+} from "@swarm/convex/convex/lib/slackMirror";
 import { SlackLogo } from "../SlackLogo";
 import { SlackWorkspacePicker } from "./SlackWorkspacePicker";
 import { SlackPeopleDialog } from "./SlackPeopleDialog";

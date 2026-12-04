@@ -9,7 +9,7 @@ import type {
   ThemeMode,
   ThemePalette,
   ThemeToken,
-} from "@codecast/mods/theme";
+} from "@swarm/mods/theme";
 import {
   ACCENT_MIX,
   ACCENT_SCALES,

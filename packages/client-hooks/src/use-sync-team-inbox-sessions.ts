@@ -1,13 +1,13 @@
 import { useCallback, useMemo } from "react";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useSplitQueryNoThrow } from "./use-split-query";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   useInboxStore,
   InboxSession,
   isConvexId,
-} from "@codecast/client-store/inbox-store";
+} from "@swarm/client-store/inbox-store";
 import { useConvexSync } from "./use-convex-sync";
 import { useInboxRecovery } from "./use-inbox-recovery";
 import { useIsSyncHost } from "./use-sync-role";

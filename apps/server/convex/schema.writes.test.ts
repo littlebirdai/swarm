@@ -1,6 +1,6 @@
 import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
-import { OWNED_AGENTS } from "@codecast/agent-clients/executionBinding";
+import { OWNED_AGENTS } from "@swarm/agent-clients/executionBinding";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { defineSchema } from "convex/server";
 import { convexTest } from "convex-test";

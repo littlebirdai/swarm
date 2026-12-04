@@ -8,8 +8,8 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { FEATURE_EXPLAINERS } from "@codecast/snippets/featureExplainers";
-import { type SnippetDescriptor } from "@codecast/snippets/snippets";
+import { FEATURE_EXPLAINERS } from "@swarm/snippets/featureExplainers";
+import { type SnippetDescriptor } from "@swarm/snippets/snippets";
 import {
   Dialog,
   DialogContent,

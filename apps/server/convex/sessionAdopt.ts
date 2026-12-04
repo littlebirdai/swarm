@@ -1,15 +1,15 @@
-import { toConvexAgentType } from "@codecast/agent-clients/agentClients";
+import { toConvexAgentType } from "@swarm/agent-clients/agentClients";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
   OWNED_RUNTIMES,
   isOwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+} from "@swarm/agent-clients/executionBinding";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import {
   transitionWatchAdopt,
   type WatchAdoptResult,
-} from "@codecast/sessions/watch-adopt-state";
+} from "@swarm/sessions/watch-adopt-state";
 import { v, ConvexError } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";

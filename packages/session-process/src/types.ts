@@ -1,4 +1,4 @@
-import type { HandlerLimits } from "@codecast/edge-supervisor";
+import type { HandlerLimits } from "@swarm/edge-supervisor";
 
 export type SessionProcessLogLevel = "info" | "warn" | "debug" | "error";
 

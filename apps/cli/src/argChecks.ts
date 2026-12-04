@@ -7,8 +7,8 @@ import { InvalidArgumentError } from "commander";
 import {
   normalizeWorkStateFilter,
   WORK_STATE_FILTERS,
-} from "@codecast/sessions/workState";
-import { inferEntityTypeFromShortId } from "@codecast/entities";
+} from "@swarm/sessions/workState";
+import { inferEntityTypeFromShortId } from "@swarm/entities";
 import { verbTypoNextStep } from "./commandSuggestion.js";
 
 /** Where an agent finds a session id: appended to every "no such session" line. */

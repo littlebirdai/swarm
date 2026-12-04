@@ -1,10 +1,10 @@
-import { makeFacade } from "@codecast/effect-kit/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import type {
   DeliveryReceiptJournal,
   DeliveryReceiptRecord,
   ProviderIdentity,
   StartSpec,
-} from "@codecast/provider-contract";
+} from "@swarm/provider-contract";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import * as Effect from "effect/Effect";

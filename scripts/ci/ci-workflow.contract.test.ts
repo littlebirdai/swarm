@@ -408,13 +408,13 @@ describe("matrices", () => {
     build: [
       [
         "matrix.target == 'web'",
-        'BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@codecast/web',
+        'BUILD_NODE_VERSION="$(node --version)" bunx turbo run build:check --filter=@swarm/web',
       ],
       [
         "matrix.target == 'other'",
         'bun build scripts/precompress.mjs scripts/carry-assets.mjs scripts/prerender.mjs scripts/indexnow.mjs ../../scripts/ci/verify-telemetry-key.mjs --target=node --packages=external --outdir="$RUNNER_TEMP/web-build-scripts"',
       ],
-      ["matrix.target == 'other'", "bun run build --filter='!@codecast/web'"],
+      ["matrix.target == 'other'", "bun run build --filter='!@swarm/web'"],
     ],
     typecheck: [
       [undefined, "bun scripts/ci/typecheck.ts ${{ matrix.programs }}"],

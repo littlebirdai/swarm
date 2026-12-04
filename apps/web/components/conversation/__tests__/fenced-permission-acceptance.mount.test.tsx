@@ -4,7 +4,7 @@ import {
   pendingApprovalCard,
   pendingApprovalCardDigest,
 } from "../../../test-helpers/pending-approval-card";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { PermissionStack, PermissionStackView } from "../../permission-card";
 import { ModernPermissionStack } from "../ModernPermissionStack";
 import { mountWeb } from "../../../test-helpers/mountWeb";

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useWatchEffect } from "./useWatchEffect";
 import { useMutation, useQueries } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { startOfDay, type PathShareSummary } from "../lib/team/shareImpact";
 
 // The server answers at most twelve folders per query.

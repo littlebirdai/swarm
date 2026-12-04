@@ -2,7 +2,7 @@ import { useChatScopeViewTarget } from "../../hooks/use-scope-view-target";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { ArrowUpRight, CornerDownRight } from "lucide-react";
-import { dmKeyFor } from "@codecast/chat";
+import { dmKeyFor } from "@swarm/chat";
 import { useInboxStore, type ChatMessageRow } from "../../store/inboxStore";
 import { findDmChannelId } from "../../store/chatSlice";
 import {

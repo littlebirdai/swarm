@@ -2,11 +2,11 @@ import {
   BATON_CONVERTED_START_REASON,
   matchesExpected,
   type PermitsNextRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import {
   SupervisorBus,
   type ProviderDeliverOutcome,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import { TaggedError } from "effect/Data";
@@ -102,7 +102,7 @@ export class Delivery extends Context.Service<
       options?: DrainOptions,
     ): Effect.Effect<DeliveryStepOutcome, DeliveryError>;
   }
->()("@codecast/delivery/Delivery") {
+>()("@swarm/delivery/Delivery") {
   static layer(options: DeliveryOptions = {}) {
     const maxPermitsPerDrain = options.maxPermitsPerDrain ?? 1024;
     const baseRetryMs = options.baseRetryMs ?? 250;

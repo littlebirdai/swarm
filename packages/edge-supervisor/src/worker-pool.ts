@@ -81,7 +81,7 @@ export class WorkerPool extends Context.Service<
     drain(): Effect.Effect<void>;
     stop(): Effect.Effect<void>;
   }
->()("@codecast/edge-supervisor/WorkerPool") {}
+>()("@swarm/edge-supervisor/WorkerPool") {}
 
 const monotonicMillis = Effect.map(
   Clock.monotonicTimeNanos,

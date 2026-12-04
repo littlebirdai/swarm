@@ -30,7 +30,7 @@ import {
   type EventsAppendResponse,
   type HeartbeatResponse,
   type HelloResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type { FunctionArgs, HttpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";

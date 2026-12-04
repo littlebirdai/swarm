@@ -12,15 +12,15 @@ import { join, resolve } from "node:path";
 import {
   FENCED_RUNTIME_CAPABILITIES,
   type ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
   type DeliverySettleRequest,
   type PermitsNextResponse,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type { AccountLifecycleGate } from "../accountLifecycleGate.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { DeliveryEchoLedger } from "../deliveryEchoLedger.js";
 import { strictStub } from "../test-helpers/strictStub.js";

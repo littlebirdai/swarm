@@ -7,9 +7,9 @@
 import { useCallback, useRef, useState } from "react";
 import { useConvex } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { formatScreenRecordingMessage } from "@codecast/calls/screenRecording";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
+import { formatScreenRecordingMessage } from "@swarm/calls/screenRecording";
 
 export type AttachedRecording = {
   file: File;

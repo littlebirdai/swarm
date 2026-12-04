@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-revocation-gate";
+export * from "@swarm/client-store/scope-revocation-gate";

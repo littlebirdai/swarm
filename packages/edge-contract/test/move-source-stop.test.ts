@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import * as edge from "@codecast/edge-contract";
+import * as edge from "@swarm/edge-contract";
 import { expectParseError } from "./assertions";
 import stopped from "./fixtures/move.source-stopped.json";
 

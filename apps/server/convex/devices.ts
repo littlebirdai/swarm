@@ -9,7 +9,7 @@ import {
   type FreshLaunch,
   type OwnedEnrollmentOutcome,
 } from "./lib/fenced-session-launch.state";
-import { workerHealthFields } from "@codecast/machines/worker-health";
+import { workerHealthFields } from "@swarm/machines/worker-health";
 import { selectWorkerHealth } from "./lib/worker-health.validators";
 import {
   clearClaimCheckpoint,
@@ -36,27 +36,27 @@ import {
 import { selfUpdateBlocked } from "./lib/deviceUpdate";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import {
   cloudAgentProviderOfSession,
   isCloudAgentActionName,
   isCloudAgentLoginState,
   type CloudAgentLoginStateName,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   settingsAfterSnippet,
   stableModeOf,
   type DeviceSnippetChange,
-} from "@codecast/agent-clients/harnessHooks";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/agent-clients/harnessHooks";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
 import {
   managedIdsAfter,
   type ProviderKeyCommand,
-} from "@codecast/provider-keys/providerKeyCrypto";
+} from "@swarm/provider-keys/providerKeyCrypto";
 import {
   isAgentSetupTool,
   type AgentToolSetupStatus,
-} from "@codecast/capabilities/agentToolSetup";
+} from "@swarm/capabilities/agentToolSetup";
 import { verifyApiToken } from "./apiTokens";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -78,7 +78,7 @@ import {
   shareATeam,
 } from "./privacy";
 import { isSessionOwner } from "./sessionOwners";
-import { type DeviceNameSource } from "@codecast/machines/deviceName";
+import { type DeviceNameSource } from "@swarm/machines/deviceName";
 import {
   isTeamMachineFor,
   listTeamMachines,

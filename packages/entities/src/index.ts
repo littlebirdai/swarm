@@ -13,23 +13,23 @@
  * 32-char ids: their table was simply never registered here.
  */
 
-import { isPrivateHost } from "@codecast/browser/browserPaneOffer";
+import { isPrivateHost } from "@swarm/browser/browserPaneOffer";
 import {
   callAnchorHref,
   callFrameHref,
   parseCallMomentParam,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 import {
   CALL_TIME_SOURCE,
   formatCallTime,
   parseCallTime,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   parseReplayRef,
   replayRefId,
   type ReplayRef,
-} from "@codecast/replay/replayPlayer";
-import { parseReplayT, replayTParam } from "@codecast/replay/events";
+} from "@swarm/replay/replayPlayer";
+import { parseReplayT, replayTParam } from "@swarm/replay/events";
 
 export type EntityType =
   | "task"
@@ -872,7 +872,7 @@ export function parseGitHubLocationUrl(
 export const CALL_TURNS_REF_SOURCE = "(?:cl-\\d+|[a-z0-9]{32}):\\d+(?:-\\d+)?";
 
 /** A time into a call (`754s`, `12:34`, `1:02:03`) and its reader live in
- *  @codecast/calls/callRecordings, beside the clock that writes it. */
+ *  @swarm/calls/callRecordings, beside the clock that writes it. */
 export { CALL_TIME_SOURCE, parseCallTime };
 
 /** A moment of a call, as prose writes it: `cl-42@12:34`. */
@@ -885,7 +885,7 @@ export type CallRef = {
   at_ms?: number;
 };
 
-/** The player clock for a time into a call (@codecast/calls/callRecordings holds
+/** The player clock for a time into a call (@swarm/calls/callRecordings holds
  *  it, beside the spans it names). */
 export { formatCallTime };
 

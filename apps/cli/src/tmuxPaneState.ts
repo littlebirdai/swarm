@@ -4,10 +4,10 @@
  * agents raise on their own before or between turns.
  */
 
-import { isClaudeAutoContinueLine } from "@codecast/agent-clients/apiErrorBanner";
-import { localAgentClient } from "@codecast/agent-clients/agentClients";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import { isClaudeAutoContinueLine } from "@swarm/agent-clients/apiErrorBanner";
+import { localAgentClient } from "@swarm/agent-clients/agentClients";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 import {
   isComposerRow,
   limitDialogOnPane,

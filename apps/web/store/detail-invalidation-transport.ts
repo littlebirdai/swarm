@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/detail-invalidation-transport";
+export * from "@swarm/client-store/detail-invalidation-transport";

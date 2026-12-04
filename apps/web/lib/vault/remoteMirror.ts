@@ -9,8 +9,8 @@
 // belong to the machine that owns the files.
 
 import type { ConvexReactClient } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { VaultFileEntry, VaultInfo } from "@codecast/vault/vaultProtocol";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { VaultFileEntry, VaultInfo } from "@swarm/vault/vaultProtocol";
 
 export interface RemoteVault extends VaultInfo {
   device_id: string;

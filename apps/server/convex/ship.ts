@@ -26,9 +26,9 @@ import { resolveTaskGitContext } from "./lib/taskLaunch";
 import { answerCore } from "./sessionDecisions";
 import { roleOfRun } from "./lib/actor";
 import { roleMergeAllowance } from "./lib/regretRead";
-import { repositoryFromRemote } from "@codecast/capabilities/capabilityScopes";
-import { normalizeSubagentCaps } from "@codecast/agent-clients/subagentFleet";
-import { cardVerdictIndexes } from "@codecast/line/changeCard";
+import { repositoryFromRemote } from "@swarm/capabilities/capabilityScopes";
+import { normalizeSubagentCaps } from "@swarm/agent-clients/subagentFleet";
+import { cardVerdictIndexes } from "@swarm/line/changeCard";
 import {
   SHIP_DEFAULT_MERGE,
   resolveShipPlan,
@@ -38,7 +38,7 @@ import {
   type ShipProfileFacts,
   type ShipTarget,
   type ShipTargetKind,
-} from "@codecast/ship/shipPlan";
+} from "@swarm/ship/shipPlan";
 
 type Ctx = { db: any; scheduler?: any };
 

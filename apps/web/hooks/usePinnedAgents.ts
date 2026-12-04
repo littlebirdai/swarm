@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-pinned-agents";
+export * from "@swarm/client-hooks/use-pinned-agents";

@@ -29,8 +29,8 @@ import {
   writeSweep,
   handRoleTriggersToRunner,
 } from "./lib/agentTaskRows";
-import { HEAD_OF_PEOPLE_JOB } from "@codecast/org/headOfPeoplePrompt";
-import { defaultAvatarFor, isAvatarKey } from "@codecast/org/orgAvatars";
+import { HEAD_OF_PEOPLE_JOB } from "@swarm/org/headOfPeoplePrompt";
+import { defaultAvatarFor, isAvatarKey } from "@swarm/org/orgAvatars";
 import {
   andList,
   orgAuthorityGrantsError,
@@ -38,12 +38,12 @@ import {
   orgEveryToMs,
   orgTenureError,
   type OrgAuthorityGrant,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 import {
   DEFAULT_LINE_SLUG,
   LINE_SLUG_RE,
   lineSlugOf,
-} from "@codecast/flows/lineSlug";
+} from "@swarm/flows/lineSlug";
 import {
   WAKE_TUNE,
   briefBudget,
@@ -52,17 +52,17 @@ import {
   roleWakeOf,
   wakeTuneRefusal,
   type RoleWake,
-} from "@codecast/org/rolePlaybook";
-import { intervalMs } from "@codecast/org-templates/orgTemplateManifest";
+} from "@swarm/org/rolePlaybook";
+import { intervalMs } from "@swarm/org-templates/orgTemplateManifest";
 import {
   EXECUTIVE_ASSISTANT_HANDLE,
   EXECUTIVE_ASSISTANT_NAME,
   leadScopeChange,
   type AssistantReach,
-} from "@codecast/org/orgLead";
-import { EXECUTIVE_ASSISTANT_JOB } from "@codecast/org/executiveAssistantPrompt";
-import { roleIdentity } from "@codecast/org/orgIdentity";
-import { cleanCharacterName } from "@codecast/org/sessionCharacter";
+} from "@swarm/org/orgLead";
+import { EXECUTIVE_ASSISTANT_JOB } from "@swarm/org/executiveAssistantPrompt";
+import { roleIdentity } from "@swarm/org/orgIdentity";
+import { cleanCharacterName } from "@swarm/org/sessionCharacter";
 import { v } from "convex/values";
 import { requireWorkspaceFeature } from "./lib/teamFeatureGuard";
 import { Id, type Doc } from "./_generated/dataModel";
@@ -166,14 +166,14 @@ import {
   resolveRestartTarget,
 } from "./lib/sessionRestartHelpers";
 import { performSetThreadState } from "./sessionThreadState";
-import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
+import { isBootstrapPrompt } from "@swarm/messages/machineMessages";
 import {
   normalizeThreadState,
   parseThreadStateStatus,
-} from "@codecast/sessions/threadState";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/threadState";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { siteUrl } from "./lib/siteUrl";
-import { movedFields, type OrgLogFields } from "@codecast/org/orgChange";
+import { movedFields, type OrgLogFields } from "@swarm/org/orgChange";
 import {
   labelsOf,
   noteOrgChange,
@@ -219,7 +219,7 @@ import {
   defaultTrustFor,
   switchFromStageWord,
   trustForSwitch,
-} from "@codecast/org/roleAutonomy";
+} from "@swarm/org/roleAutonomy";
 
 // Org roles: named seats in the reporting structure (docs/architecture/
 // org-roles.md S1, S2, S5). A role has no standing session in this slice; it is
@@ -647,7 +647,7 @@ export function normalizeAvatar(
   if (!trimmed) return defaultAvatarFor(handle);
   if (!isAvatarKey(trimmed))
     throw new Error(
-      `"${trimmed}" is not an avatar key (see @codecast/org/orgAvatars)`,
+      `"${trimmed}" is not an avatar key (see @swarm/org/orgAvatars)`,
     );
   return trimmed;
 }

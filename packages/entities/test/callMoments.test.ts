@@ -16,7 +16,7 @@ import {
   callMomentHref,
   parseCallMomentParam,
   parseCallViewParam,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 
 const FULL = "k57abcdefghijklmnopqrstuvwxyz012";
 

@@ -9,7 +9,7 @@ import type {
   SecretMeta,
   SigninCookie,
   SigninPayload,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   bridgeBrowserConn,
   applyVaultSignin,

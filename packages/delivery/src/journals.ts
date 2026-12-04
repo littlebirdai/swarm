@@ -3,11 +3,11 @@ import {
   type DeliveryStartRequest,
   type PermitsNextRequest,
   type TakeoverFence,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type {
   BusRequestError,
   BusValidationError,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 import { TaggedError } from "effect/Data";
 import * as Effect from "effect/Effect";
 import type {

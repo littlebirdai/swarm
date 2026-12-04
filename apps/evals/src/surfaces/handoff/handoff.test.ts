@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { composeHandoffPrompt } from "@codecast/messages/handoffPrompt";
+import { composeHandoffPrompt } from "@swarm/messages/handoffPrompt";
 import {
   handoffBriefInput,
   handoffBriefRequest,

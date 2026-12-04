@@ -33,7 +33,7 @@ import {
   type NavigatorAuthorship,
   type NavigatorRow,
   type NavigatorTick,
-} from "@codecast/client-models/message-navigator";
+} from "@swarm/client-models/message-navigator";
 import { AuthorFace, useAuthorToneColor } from "./AuthorFace";
 
 export const TICK_RAIL_WIDTH = 12;

@@ -11,12 +11,12 @@
 import { v } from "convex/values";
 import { query } from "./functions";
 import type { Id } from "./_generated/dataModel";
-import { isWholeWorkspaceRole, ownerOf } from "@codecast/org/orgLead";
+import { isWholeWorkspaceRole, ownerOf } from "@swarm/org/orgLead";
 import type {
   OrgChatRoom,
   OrgSeatHow,
   OrgWhere,
-} from "@codecast/messages/orgWhere";
+} from "@swarm/messages/orgWhere";
 import { getAuthenticatedUserId } from "./pendingMessages";
 import { computeOrgRoles, requireWorkspaceCaller } from "./org";
 import { roleCardOf } from "./agentTasks";

@@ -3,7 +3,7 @@
 // this module calls exactly that and nothing else.
 //
 // - Every request carries codecast's signature (lib/codecastSigning.ts,
-//   @codecast/connectors/codecastSignature), naming the source and its
+//   @swarm/connectors/codecastSignature), naming the source and its
 //   workspace, so an app verifies codecast with no shared secret. A
 //   connection may also hold a bearer secret, for apps that prefer one.
 // - The manifest is fetched with the connection's credential, checked by
@@ -26,7 +26,7 @@
 // - Watches poll a declared reader and fold its rows into check or job groups
 //   through ingest.applyBatch, so transitions fire like any other source.
 //
-// The pure rules live in @codecast/connectors/appConnector, where the
+// The pure rules live in @swarm/connectors/appConnector, where the
 // CLI and web read them too.
 import { v } from "convex/values";
 import {
@@ -58,8 +58,8 @@ import { resolveSessionConversation } from "../lib/access";
 import { forbidden, invalidScope, requireUser } from "../lib/auth";
 import { siteUrl } from "../lib/siteUrl";
 import { sha256Hex } from "../lib/hash";
-import { INGEST_LIMITS, validateIngestBatch } from "@codecast/ingest/ingest";
-import { parseDuration } from "@codecast/time";
+import { INGEST_LIMITS, validateIngestBatch } from "@swarm/ingest/ingest";
+import { parseDuration } from "@swarm/time";
 import {
   APP_LIMITS,
   activeGrant,
@@ -79,7 +79,7 @@ import {
   type AppManifest,
   type AppReader,
   type AppWatch,
-} from "@codecast/connectors/appConnector";
+} from "@swarm/connectors/appConnector";
 
 export type RunCtx = {
   runQuery: (ref: any, args: any) => Promise<any>;

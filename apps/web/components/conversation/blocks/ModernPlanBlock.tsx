@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { Bookmark, ClipboardList, Copy, Forward, Link2 } from "lucide-react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { copyToClipboard } from "../../../lib/utils";
 import { entityRemarkPlugins } from "../../../lib/remarkEntityIds";
 import {

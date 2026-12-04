@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-replicated-key-groups";
+export * from "@swarm/client-hooks/use-replicated-key-groups";

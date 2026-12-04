@@ -10,25 +10,25 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { useAction, useConvex } from "convex/react";
 import { useClientRuntime } from "./runtime";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import {
   payloadFingerprint,
   type SecretMeta,
   type SecretPayload,
   type SecretVersionMeta,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import {
   fillRequest,
   isStaged,
   stagedSwap,
   vaultFailure,
-} from "@codecast/secrets/vault-model";
+} from "@swarm/secrets/vault-model";
 import { useSampleVault, type SampleVault } from "./sample-vault";
 import { useSyncCollection } from "./use-sync-collection";
 import { useWorkspacesCollection } from "./use-workspace-collection";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { syncMetaKey } from "@codecast/inbox/sync-meta-keys";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { syncMetaKey } from "@swarm/inbox/sync-meta-keys";
 import { useWatchEffect } from "./use-watch-effect";
 import { useSwitchWorkspace } from "./use-switch-workspace";
 

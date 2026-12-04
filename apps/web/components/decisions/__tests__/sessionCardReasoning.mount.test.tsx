@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { expect, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import type { QueueItem } from "../../../lib/decisionQueue";

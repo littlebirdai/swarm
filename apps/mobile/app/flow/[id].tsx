@@ -39,44 +39,41 @@ import {
   objectStyles,
 } from "@/components/objects/ObjectParts";
 import { FlowRunCard, WHO } from "@/components/session/FlowCard";
-import { flowSlugOf, flowRefOf } from "@codecast/entities";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { flowSlugOf, flowRefOf } from "@swarm/entities";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
 import {
   useFlowLibrary,
   type FlowRun,
-} from "@codecast/client-hooks/use-flow-library";
+} from "@swarm/client-hooks/use-flow-library";
 import {
   useSyncPoolFlows,
   useTeamDefaultFlowSlug,
   useWorkflowRun,
-} from "@codecast/client-hooks/use-sync-workflows";
-import { useSyncRuns } from "@codecast/client-hooks/use-sync-runs";
-import { useSyncTeamShipFeeds } from "@codecast/client-hooks/use-session-ship-state";
-import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
-import { compactAge } from "@codecast/sessions/thread-state-view";
-import {
-  flowBySlug,
-  type AppFlow,
-} from "@codecast/client-models/line/flow-pool";
-import { defaultFlowOf, takesSessionChange } from "@codecast/flows/flowPool";
+} from "@swarm/client-hooks/use-sync-workflows";
+import { useSyncRuns } from "@swarm/client-hooks/use-sync-runs";
+import { useSyncTeamShipFeeds } from "@swarm/client-hooks/use-session-ship-state";
+import { useActiveWorkspaceKey } from "@swarm/client-hooks/use-workspace-collection";
+import { compactAge } from "@swarm/sessions/thread-state-view";
+import { flowBySlug, type AppFlow } from "@swarm/client-models/line/flow-pool";
+import { defaultFlowOf, takesSessionChange } from "@swarm/flows/flowPool";
 import {
   changesAnything,
   libraryEntry,
-} from "@codecast/client-models/line/flow-library";
+} from "@swarm/client-models/line/flow-library";
 import {
   flowDiagram,
   routeTail,
   type DiagramStep,
   type SideRoute,
-} from "@codecast/client-models/line/flow-diagram";
+} from "@swarm/client-models/line/flow-diagram";
 import {
   flowRunState,
   type FlowRunTone,
-} from "@codecast/client-models/line/flow-fence";
-import { useFlowStations } from "@codecast/client-hooks/line/flow-stations";
-import { stationView } from "@codecast/client-models/line/station-view";
-import { journeyOf, journeyWords, readableWhy } from "@codecast/ship/journey";
-import { useJourneyViewer } from "@codecast/client-hooks/use-journey-viewer";
+} from "@swarm/client-models/line/flow-fence";
+import { useFlowStations } from "@swarm/client-hooks/line/flow-stations";
+import { stationView } from "@swarm/client-models/line/station-view";
+import { journeyOf, journeyWords, readableWhy } from "@swarm/ship/journey";
+import { useJourneyViewer } from "@swarm/client-hooks/use-journey-viewer";
 
 type Tone = FlowRunTone;
 const RUNS_FEED = { limit: 200 };

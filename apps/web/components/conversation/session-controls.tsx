@@ -1,6 +1,6 @@
 import { LogoIcon } from "../Logo";
 import { FolderSyncControl } from "./FolderSyncControl";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { usePolicyRefusal } from "../../lib/managedPolicy";
 import { useSyncTeamMachines } from "../../hooks/useSyncTeamMachines";
 import { myMembership } from "../../lib/teamMachines";
@@ -27,7 +27,7 @@ import {
   isHostedAgentType,
   modelOptionKey,
   type ConvexAgentType,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   cloudAgentLaunch,
   cloudAgentLaunchKey,
@@ -35,8 +35,8 @@ import {
   cloudAgentProvidersFor,
   type CloudAgentLaunch,
   type CloudAgentProviderSpec,
-} from "@codecast/agent-clients/cloudAgents";
-import { compareMachineChips } from "@codecast/machines/deviceName";
+} from "@swarm/agent-clients/cloudAgents";
+import { compareMachineChips } from "@swarm/machines/deviceName";
 import { useLiveSessionMeta } from "../../hooks/useLiveSessionMeta";
 import { commitModelChange } from "../../lib/modelSwitchWeb";
 import { useCloudAgentStatus } from "../cloudAgents/machine";
@@ -60,7 +60,7 @@ import {
   useLaunchModel,
 } from "../ModelEffortPicker";
 import { useConvex, useConvexAuth } from "convex/react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
+import { api as _typedApi } from "@swarm/convex/convex/_generated/api";
 import {
   buildProjectPathOptions,
   inferHomeDir,

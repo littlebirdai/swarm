@@ -5,7 +5,7 @@ import type {
   MessageDelta,
   Observed,
   PaneInstance,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import type { ProviderCapability, ProviderOffer } from "./capabilities";
 
 export { negotiateCapabilities } from "./capabilities";
@@ -57,7 +57,7 @@ export interface SessionScope {
   readonly afterSeq: number;
 }
 
-export type { PaneInstance } from "@codecast/edge-contract";
+export type { PaneInstance } from "@swarm/edge-contract";
 
 export interface ObserveSpec extends SessionScope {
   readonly transcript: string;

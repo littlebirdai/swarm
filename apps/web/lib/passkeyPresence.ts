@@ -13,7 +13,7 @@
 // /confirm page in the system browser and waits on the challenge instead.
 // An agent's tab may not set one up (lib/agentTabGuard).
 
-import { approvesPersonsAct } from "@codecast/decisions/commandRun";
+import { approvesPersonsAct } from "@swarm/decisions/commandRun";
 import { useCallback, useMemo } from "react";
 import { useConvex } from "convex/react";
 import type { ConvexReactClient } from "convex/react";
@@ -22,13 +22,13 @@ import {
   startAuthentication,
   startRegistration,
 } from "@simplewebauthn/browser";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   NOT_CONFIRMED,
   isPresenceRequired,
   type PresenceAction,
   type PresenceGrant,
-} from "@codecast/secrets/secrets";
+} from "@swarm/secrets/secrets";
 import { isAgentDrivenTab } from "./desktopHandoff";
 import { isDesktopShell, openExternalUrl } from "./desktop";
 import { PERSON_ONLY } from "./agentTabGuard";

@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { TaskCost } from "@codecast/convex/convex/taskCost";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { TaskCost } from "@swarm/convex/convex/taskCost";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { scopeArgsOf } from "../lib/workspaceScope";
 

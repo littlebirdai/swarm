@@ -2,9 +2,9 @@ import {
   EDGE_PROTOCOL_VERSION,
   parseTranscriptAppendResponse,
   type TranscriptAppendReceipt,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { hashToken, verifyDeviceApiToken } from "@platform/auth/convex";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import type { MutationCtx } from "../../_generated/server";
 import { writeMessageBatch, type MessageBatch } from "../../messages";
 

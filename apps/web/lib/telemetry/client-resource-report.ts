@@ -1,4 +1,4 @@
-import type { CodecastEventProps } from "@codecast/analytics";
+import type { CodecastEventProps } from "@swarm/analytics";
 import type { StorageTimingSample } from "../../store/persistence/timing-samples";
 
 type Report = CodecastEventProps<"client_resource_report">;

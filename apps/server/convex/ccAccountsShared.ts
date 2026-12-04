@@ -9,7 +9,7 @@ import type { Doc } from "./_generated/dataModel";
 import {
   blockedKindsForAgent,
   UNREVIVABLE_BANNER_KINDS,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import {
   fallbackProfiles,
   isUsageExhausted,
@@ -26,10 +26,10 @@ import {
   type UsageStanding,
   type RecoveryMode,
   type CcUsage,
-} from "@codecast/usage/usageLimits";
-import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
+} from "@swarm/usage/usageLimits";
+import { isReservedDevice } from "@swarm/cloud-hosts/cloudPlacement";
 
-// The usage snapshot type and its predicates live in @codecast/usage/usageLimits
+// The usage snapshot type and its predicates live in @swarm/usage/usageLimits
 // (the CLI reads them too); re-exported here so existing web/convex imports keep
 // one path.
 export {

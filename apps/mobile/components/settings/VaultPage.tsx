@@ -12,14 +12,14 @@ import {
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
-import { type SecretKind, type SecretMeta } from "@codecast/secrets/secrets";
+import { type SecretKind, type SecretMeta } from "@swarm/secrets/secrets";
 import {
   useFillRequest,
   useLinkedSecret,
   useSecretHistory,
   useSecrets,
   useVaultScope,
-} from "@codecast/client-hooks/use-sync-secrets";
+} from "@swarm/client-hooks/use-sync-secrets";
 import {
   EMPTY_DRAFT,
   EVENT_TONE,
@@ -30,7 +30,7 @@ import {
   isStub,
   whereUsed,
   type ValueDraft,
-} from "@codecast/secrets/vault-model";
+} from "@swarm/secrets/vault-model";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { EntityPill } from "@/components/EntityPill";
 import { formatRelativeTime } from "@/components/sessionFormat";

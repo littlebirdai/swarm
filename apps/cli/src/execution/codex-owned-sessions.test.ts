@@ -1,10 +1,10 @@
 import { OwnedPilotLeaseRenewal } from "./codex-pilot-cleanup.js";
 import { expect, spyOn, test } from "bun:test";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { parkingMemoryRoots, sampleParkingMemory } from "../memory-parking.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 
 test("a registered boot owns two Codex sessions and leaves an unmarked session on the legacy driver", async () => {
@@ -204,8 +204,8 @@ test.each(["online", "offline"])(
 
 function cleanupHandles(pilot: CodexOwnedPilot) {
   return pilot as unknown as {
-    session: import("@codecast/provider-adapter").ProviderOwnedSession;
-    adapter: import("@codecast/provider-adapter").ProviderAdapterClient;
+    session: import("@swarm/provider-adapter").ProviderOwnedSession;
+    adapter: import("@swarm/provider-adapter").ProviderAdapterClient;
     delivery: { clearImages(): Promise<void> };
   };
 }

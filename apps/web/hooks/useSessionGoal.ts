@@ -1,8 +1,8 @@
 // A session's goal (convex sessionGoals.ts): fed per conversation while it is
 // open, read from the store. The newest row is the session's goal.
 import { useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import type { SessionGoal } from "@codecast/messages/sessionGoal";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import type { SessionGoal } from "@swarm/messages/sessionGoal";
 import { entityIdArgs, useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 

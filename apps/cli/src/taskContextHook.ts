@@ -19,13 +19,13 @@ import {
   formatTaskResume,
   formatTaskResumeUnavailable,
   type TaskResumeContext,
-} from "@codecast/tasks/resume";
-import { restoresTaskContext } from "@codecast/tasks/resumeSources";
+} from "@swarm/tasks/resume";
+import { restoresTaskContext } from "@swarm/tasks/resumeSources";
 import {
   fitProjectContextBlock,
   utf8Bytes,
   type ProjectContext,
-} from "@codecast/projects/projectContext";
+} from "@swarm/projects/projectContext";
 import { readTaskPulseFor } from "./taskPulse.js";
 import { checkoutWords } from "./checkoutWords.js";
 import {

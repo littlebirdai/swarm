@@ -5,7 +5,7 @@ import {
   type OAuthProviderId,
   type ProviderButton,
 } from "@platform/auth/web";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { bridge } from "../lib/desktop";
 import { markOAuthStarted } from "../lib/oauthReturn";

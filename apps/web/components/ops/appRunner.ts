@@ -1,7 +1,7 @@
 // The calls an app source's board makes as the person: a reader, an action,
 // and a fresh read of the manifest, through sources/app.
 import { useAction } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 
 const api = _api as any;
 

@@ -22,7 +22,7 @@ import {
   taskCommentsRow,
   thinPullRequestRow,
   pullRequestDetailRow,
-} from "@codecast/inbox/detail-rows";
+} from "@swarm/inbox/detail-rows";
 import { evictDetailRows } from "../store-eviction";
 import { sync } from "../mutative-middleware";
 import { applySyncRecord, applySyncPatch } from "../sync-protocol";

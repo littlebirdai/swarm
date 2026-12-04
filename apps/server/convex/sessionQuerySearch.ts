@@ -16,8 +16,8 @@
 
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
-import type { SessionQuery } from "@codecast/search/sessionQuery";
+import { extractRepoFromRemoteUrl } from "@swarm/pull-requests/prRefs";
+import type { SessionQuery } from "@swarm/search/sessionQuery";
 import {
   newResolveCaches,
   resolveCommitSessions,

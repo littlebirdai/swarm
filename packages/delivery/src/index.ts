@@ -2,8 +2,8 @@ import {
   SupervisorBus,
   sharedBusLayer,
   type SupervisorBusHandle,
-} from "@codecast/edge-supervisor/effect";
-import { makeFacade } from "@codecast/effect-kit/effect";
+} from "@swarm/edge-supervisor/effect";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import { Delivery } from "./effect";
 import { deliveryServiceLayer } from "./service-layer";

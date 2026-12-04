@@ -12,7 +12,7 @@ import { ExternalLink, Eye, EyeOff, Lock } from "lucide-react";
 import {
   tokenCreateUrl,
   type AppDescriptor,
-} from "@codecast/connectors/appDescriptors";
+} from "@swarm/connectors/appDescriptors";
 import { QuietButton } from "./parts";
 
 /**

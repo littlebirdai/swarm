@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/recording-press";
+export * from "@swarm/client-hooks/recording-press";

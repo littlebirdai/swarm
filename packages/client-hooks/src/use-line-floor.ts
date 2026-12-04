@@ -3,9 +3,9 @@
 // the same feeders and count the same roll-up. Which project is in view is the
 // caller's (useLineProjectId reads the address).
 import { useScopeViewTarget } from "./use-scope-view-target";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { SessionDecisionItem } from "@codecast/client-store/slices/decisions-slice";
-import { type TaskItem } from "@codecast/client-store/slices/tasks-slice";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { SessionDecisionItem } from "@swarm/client-store/slices/decisions-slice";
+import { type TaskItem } from "@swarm/client-store/slices/tasks-slice";
 import {
   useActiveWorkspaceKey,
   useWorkspaceCollection,
@@ -16,7 +16,7 @@ import { useSyncRuns, useWorkspaceRuns } from "./use-sync-runs";
 import { useSyncSignals, useWorkspaceSignals } from "./use-sync-signals";
 import { useCoarseNow } from "./use-coarse-now";
 import { useSyncProjectTasks, useSyncTaskThreads } from "./use-sync-tasks";
-import { withTaskComments } from "@codecast/inbox/detail-rows";
+import { withTaskComments } from "@swarm/inbox/detail-rows";
 import { useSyncWorkspaceProjects } from "./use-sync-projects";
 import {
   isCause,
@@ -24,8 +24,8 @@ import {
   type LineCauseTask,
   type LineFlowRun,
   type LineProject,
-} from "@codecast/client-models/line-flow";
-import { lineRollup } from "@codecast/client-models/line-rollup";
+} from "@swarm/client-models/line-flow";
+import { lineRollup } from "@swarm/client-models/line-rollup";
 import { useLineAdmissions } from "./use-line-admission";
 import { useSharedMemos } from "./use-shared-memos";
 

@@ -7,7 +7,7 @@ import {
   raisedLimits,
   trialRunLimit,
 } from "../trialStopLedgers";
-import { failedAtStation } from "@codecast/line/causeHistory";
+import { failedAtStation } from "@swarm/line/causeHistory";
 
 describe("a stopped trial run's acts", () => {
   test("a new approach is one run from main that carries the station's report", () => {

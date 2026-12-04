@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-subscription-candidates";
+export * from "@swarm/client-store/scope-subscription-candidates";

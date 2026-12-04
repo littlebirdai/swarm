@@ -4,8 +4,8 @@
 // from the team's deploy records (live in dp-N, deploy failed), so a session
 // whose commits went out without a flow still says it made it out. Pure:
 // hooks/useSessionShipState reads it over the store.
-import { segmentTopOf } from "@codecast/flows/flowPool";
-import type { DeployReach, ReachState } from "@codecast/deploys/deployReach";
+import { segmentTopOf } from "@swarm/flows/flowPool";
+import type { DeployReach, ReachState } from "@swarm/deploys/deployReach";
 import { sessionsOf, type TeamDeployRow } from "../deploys/targets";
 import {
   canAnswer,
@@ -17,7 +17,7 @@ import {
   landedSha as mergedSha,
   type GateDecision,
   type TargetState,
-} from "@codecast/ship/journey";
+} from "@swarm/ship/journey";
 
 export type ShipTone =
   | "working"

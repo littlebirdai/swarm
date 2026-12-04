@@ -7,7 +7,7 @@ import {
   searchFieldsOf,
   type ParsedTerms,
 } from "../searchCore";
-import { addEvidence, emptyEvidence } from "@codecast/search/terms";
+import { addEvidence, emptyEvidence } from "@swarm/search/terms";
 import {
   messageSearchTier,
   type SearchCandidate,

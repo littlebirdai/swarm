@@ -47,12 +47,12 @@ import {
 import { touchThread } from "./threadReads";
 import { UNREAD_CAP } from "./chatText";
 import { resolveActor } from "./lib/actor";
-import { lineFenceHint } from "@codecast/line/lineChat";
+import { lineFenceHint } from "@swarm/line/lineChat";
 import {
   formatDecisionDiscussion,
   isToolResultCarrier,
   parseDecisionDiscussion,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 
 type Ctx = { db: any; scheduler?: any };
 type DecisionRow = Doc<"session_decisions">;

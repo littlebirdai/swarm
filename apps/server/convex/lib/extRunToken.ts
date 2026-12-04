@@ -1,7 +1,7 @@
 import {
   base64urlDecode,
   base64urlEncode,
-} from "@codecast/connectors/codecastSignature";
+} from "@swarm/connectors/codecastSignature";
 
 export const EXT_RUN_PURPOSE = "ext-run";
 export const EXT_RUN_TOKEN_TTL_MS = 60_000;

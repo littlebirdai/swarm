@@ -168,8 +168,8 @@ import {
   type CapabilityBinding,
   type DesiredState,
   type ExecutionSurface,
-} from "@codecast/capabilities/capabilities";
-import { resolveCapabilities } from "@codecast/agent-clients/capabilityResolver";
+} from "@swarm/capabilities/capabilities";
+import { resolveCapabilities } from "@swarm/agent-clients/capabilityResolver";
 import { applyBuiltins } from "./builtinDriver.js";
 import { deviceId as localDeviceId } from "../remote/device.js";
 import { currentProjectScopeKey } from "./equip.js";

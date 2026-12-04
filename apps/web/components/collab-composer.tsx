@@ -1,6 +1,6 @@
 "use client";
 
-import { withoutSecrets } from "@codecast/secrets/secretShapes";
+import { withoutSecrets } from "@swarm/secrets/secretShapes";
 import {
   memo,
   useCallback,
@@ -18,8 +18,8 @@ import {
   type SendLevel,
 } from "../hooks/use-participants";
 import { useMutation, useConvexAuth } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   Send,
   GitFork,

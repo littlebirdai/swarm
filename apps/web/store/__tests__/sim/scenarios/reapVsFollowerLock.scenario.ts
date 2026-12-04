@@ -10,7 +10,7 @@
 // replicated write) in any order with its acknowledgement, and must hold the
 // follower's locks and nothing more (ct-56048).
 
-import { EMPTY_CONVERSATION_GRACE_MS } from "@codecast/convex/convex/cleanup";
+import { EMPTY_CONVERSATION_GRACE_MS } from "@swarm/convex/convex/cleanup";
 import { scenario } from "../dsl";
 
 scenario({ name: "reapVsFollowerLock" }, async (w) => {

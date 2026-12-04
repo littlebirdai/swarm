@@ -7,7 +7,7 @@ import {
 import {
   DEFAULT_LABELS,
   peekLabelColor,
-} from "@codecast/client-hooks/label-colors";
+} from "@swarm/client-hooks/label-colors";
 import { labelHexColor } from "./labelColors";
 
 describe("labelHexColor", () => {

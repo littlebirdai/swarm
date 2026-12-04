@@ -49,15 +49,15 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { agentFaceIdentity } from "@codecast/calls/callRoomKeys";
+import { agentFaceIdentity } from "@swarm/calls/callRoomKeys";
 import {
   agentSpokenNames,
   huddleVoiceAskHeader,
   huddleVoiceInstructions,
-} from "@codecast/calls/transcriptChunk";
-import { AVATAR_KEYS } from "@codecast/org/orgAvatars";
-import { characterOf } from "@codecast/org/sessionCharacter";
-import { spokenAgentLine } from "@codecast/messages/plainText";
+} from "@swarm/calls/transcriptChunk";
+import { AVATAR_KEYS } from "@swarm/org/orgAvatars";
+import { characterOf } from "@swarm/org/sessionCharacter";
+import { spokenAgentLine } from "@swarm/messages/plainText";
 import { signLivekitJwt } from "./lib/livekitJwt";
 import { timingSafeEqualHex } from "./lib/hmac";
 import { teamHasFeature } from "./lib/teamFeatureGuard";

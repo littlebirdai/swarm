@@ -15,7 +15,7 @@ import {
   useConversationMessages,
   type Message,
 } from "../../hooks/use-conversation-messages";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { classifyUserMessage, stripSystemTags } from "./classify";
 import type { Message as ConvMessage, UserMessageKind } from "./types";
 import { AssistantBlock, UserPrompt } from "./blocks/turnBlocks";

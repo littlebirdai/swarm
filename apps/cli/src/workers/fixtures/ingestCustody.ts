@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { InvalidateSync } from "../../invalidateSync.js";
-import { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import { readTranscriptIngest } from "../ingest-client.js";
 const deferred = () => {
   let resolve!: () => void;

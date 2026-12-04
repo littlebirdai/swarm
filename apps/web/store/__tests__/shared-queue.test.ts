@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
+import { parseJointMessage } from "@swarm/messages/jointMessage";
 import {
   inFlightPending,
   serverPendingBubbles,
-} from "@codecast/messages/pending-banner";
+} from "@swarm/messages/pending-banner";
 import {
   canSteer,
   heldQueueRowsOf,

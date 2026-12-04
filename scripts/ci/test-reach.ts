@@ -11,7 +11,7 @@
 // every change. Tree-wide tests (`*.guard.test.*`, `*.ratchet.test.*`) run
 // there too, whatever they reach, because they read source trees by design.
 //
-// Resolution needs no `bun install`: workspace packages (`@codecast/*`) resolve
+// Resolution needs no `bun install`: workspace packages (`@swarm/*`) resolve
 // through their package.json, `@platform/*` counts as the platform area without
 // being walked, and npm packages are not followed.
 //

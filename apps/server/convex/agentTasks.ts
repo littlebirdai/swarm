@@ -10,7 +10,7 @@ import {
   renewTriggerLease,
 } from "./lib/daemon-claims.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { isClosedSession } from "@swarm/inbox/closedSession";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
@@ -39,10 +39,7 @@ import {
   type EventFilter,
   type PendingEvent,
 } from "./lib/eventFilterValidator";
-import {
-  PENDING_EVENTS_CAP,
-  sourceFilterAdmits,
-} from "@codecast/ingest/ingest";
+import { PENDING_EVENTS_CAP, sourceFilterAdmits } from "@swarm/ingest/ingest";
 import {
   canAccessConversation,
   canAccessProject,
@@ -56,35 +53,35 @@ import {
   getCloudWakeHostForConversation,
 } from "./cloudWake";
 import { enqueueServerMessage, reachableRole } from "./pendingMessages";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   runOwnerWakeOf,
   runParentOf,
   runResultThreadOf,
   triggerRunFrame,
   type RunOutcome,
-} from "@codecast/triggers/triggerLifecycle";
+} from "@swarm/triggers/triggerLifecycle";
 import {
   formatScheduledTask,
   type WaitingSession,
-} from "@codecast/messages/machineMessages";
-import { normalizeThreadState } from "@codecast/sessions/threadState";
-import { type RoleCard } from "@codecast/org/roleCard";
+} from "@swarm/messages/machineMessages";
+import { normalizeThreadState } from "@swarm/sessions/threadState";
+import { type RoleCard } from "@swarm/org/roleCard";
 import {
   triggerFiringSource,
   triggerFiringContinues,
   TRIGGER_PRECHECK_MESSAGE_CHARS,
-} from "@codecast/triggers/triggerPrecheck";
+} from "@swarm/triggers/triggerPrecheck";
 import {
   isChatTriggerEvent,
   isPageTriggerEvent,
   projectChannelRefusal,
-} from "@codecast/triggers/triggerEvents";
-import type { AreaChange } from "@codecast/org/orgAreas";
+} from "@swarm/triggers/triggerEvents";
+import type { AreaChange } from "@swarm/org/orgAreas";
 import {
   isOrgReviewFocusKey,
   type OrgReviewFocusKey,
-} from "@codecast/org/orgReview";
+} from "@swarm/org/orgReview";
 import {
   findRoleEventTrigger,
   ROLE_NEEDS_INPUT_SPEC,
@@ -122,7 +119,7 @@ import {
 import { nextCadenceRun } from "@platform/assistant/cadence";
 import { startHostedConversationFor } from "./assistant/start";
 import { workspaceHasFeature } from "./lib/teamFeatureGuard";
-import { HOSTED_TITLE_MAX_CHARS } from "@codecast/hosted-assistant/assistant";
+import { HOSTED_TITLE_MAX_CHARS } from "@swarm/hosted-assistant/assistant";
 import { isSpawnedWorker } from "./lib/workerSettleTrigger";
 import { roleCharterOf } from "./lib/roleCharter";
 import {

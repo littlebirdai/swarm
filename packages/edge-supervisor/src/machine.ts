@@ -1,12 +1,9 @@
 import {
   createHttpEdgeTransport,
   type EdgeTransport,
-} from "@codecast/edge-client";
-import { EdgeClient, EdgeVersionRejected } from "@codecast/edge-client/effect";
-import {
-  EDGE_PROTOCOL_VERSION,
-  type HelloRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-client";
+import { EdgeClient, EdgeVersionRejected } from "@swarm/edge-client/effect";
+import { EDGE_PROTOCOL_VERSION, type HelloRequest } from "@swarm/edge-contract";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -17,7 +14,7 @@ import type {
   MemoryBrakeSample,
   StartDecision,
   StartRequest,
-} from "@codecast/machines/memory-brake";
+} from "@swarm/machines/memory-brake";
 import { HeartbeatFlush, type HeartbeatFlushHost } from "./heartbeat-flush";
 import {
   DEFAULT_RESTART_LIMIT,
@@ -70,7 +67,7 @@ export class Machine extends Context.Service<
     observeHostMemory(sample: MemoryBrakeSample): Effect.Effect<void>;
     decideStart(request: StartRequest): Effect.Effect<StartDecision>;
   }
->()("@codecast/edge-supervisor/Machine") {}
+>()("@swarm/edge-supervisor/Machine") {}
 
 type ParkingPolicy = {
   budget: number | undefined;

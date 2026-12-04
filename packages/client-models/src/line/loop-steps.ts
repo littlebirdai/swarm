@@ -39,11 +39,11 @@
 // Labels: a codecast judge's decision is a judge_runs row; a product judge's is
 // the finding (a signals row); a grouping decision is the same finding at the
 // "group" step. The label store keys them by (subject id, step id).
-import { isExpectationId, type Expectation } from "@codecast/line/expectations";
-import type { JudgeFinding } from "@codecast/judges/judges";
-import type { LineFinderDecl } from "@codecast/line/lineProfile";
+import { isExpectationId, type Expectation } from "@swarm/line/expectations";
+import type { JudgeFinding } from "@swarm/judges/judges";
+import type { LineFinderDecl } from "@swarm/line/lineProfile";
 import { DAY, WEEK, perDay, type LineSignal } from "../line-flow";
-import type { LabelVerdict } from "@codecast/line/line-labels";
+import type { LabelVerdict } from "@swarm/line/line-labels";
 import { judgeName, sourceName } from "./source-names";
 
 // ── what it reads ────────────────────────────────────────────────────────────

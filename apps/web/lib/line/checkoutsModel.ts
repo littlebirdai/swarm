@@ -14,7 +14,7 @@ import {
   type CheckoutSession,
   type CheckoutSessionState,
   type CheckoutTold,
-} from "@codecast/machines/checkouts";
+} from "@swarm/machines/checkouts";
 import { spanWords } from "./pipelineModel";
 
 export type CheckoutSessionView = {

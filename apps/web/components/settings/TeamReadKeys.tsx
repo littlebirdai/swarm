@@ -15,13 +15,13 @@ import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
 import { toast } from "sonner";
 import { ChevronRight, KeyRound } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   MAX_LIVE_TEAM_READ_KEYS,
   TEAM_READ_KEY_EXPIRY_DAYS,
   type TeamReadKeyExpiryDays,
-} from "@codecast/convex/convex/lib/teamReadKey";
+} from "@swarm/convex/convex/lib/teamReadKey";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { SettingsSection } from "./ui";

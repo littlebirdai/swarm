@@ -14,7 +14,7 @@ Work directly in the main checkout. Other sessions may have uncommitted work in 
 To add a library, use the steps below.
 
 1. Make a directory under `packages/` with a `package.json`.
-2. Set `name` to `@codecast/<name>`.
+2. Set `name` to `@swarm/<name>`.
 3. Set `exports` or `main` to the entry point.
 4. Put the source in `src/` and the tests in `test/`.
 5. Extend `../tsconfig/library.json` in the library's `tsconfig.json`.
@@ -84,9 +84,9 @@ retry limits and delays.
 Expose services and layers on the package's `/effect` subpath for use inside the
 Effect zone. When plain callers need the package, expose a Promise facade at
 the package root with plain TypeScript inputs and outputs. Use `makeFacade`
-from `@codecast/effect-kit/effect` to run calls on one `ManagedRuntime`, forward
+from `@swarm/effect-kit/effect` to run calls on one `ManagedRuntime`, forward
 each caller's abort signal, and release layer resources on disposal. Use
-`it.effect` from `@codecast/effect-kit/effect/testing` for scoped Bun tests with
+`it.effect` from `@swarm/effect-kit/effect/testing` for scoped Bun tests with
 `TestClock`.
 
 ## Lint
@@ -217,7 +217,7 @@ Most people use codecast through the app (web, desktop, phone), not the CLI. Use
 
 ### Where the store lives
 
-The shared store is the library `@codecast/client-store` (`packages/client-store/src/`). The web app and the phone app both use it. The files at the old `apps/web/store/*` paths re-export the library, so existing imports continue to work. Change the store in the library, not in the re-export files.
+The shared store is the library `@swarm/client-store` (`packages/client-store/src/`). The web app and the phone app both use it. The files at the old `apps/web/store/*` paths re-export the library, so existing imports continue to work. Change the store in the library, not in the re-export files.
 
 The library contains no platform code: no web app import, no `import.meta`, no browser storage driver and no Effect. `packages/client-store/test/source-boundary.test.ts` enforces this. The store reads two platform adapters:
 

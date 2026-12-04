@@ -4,7 +4,7 @@ import {
   ADD_MESSAGES_BATCH_SIZE,
   chunkMessagesBySize,
 } from "./transcript-batches.js";
-import * as transcriptWrite from "@codecast/transcript-ingest/write";
+import * as transcriptWrite from "@swarm/transcript-ingest/write";
 import * as deadline from "./workers/ingestDeadline.js";
 import { ConvexHttpClient, ConvexClient } from "convex/browser";
 import {
@@ -13,7 +13,7 @@ import {
 } from "./writeBudgetBackoff.js";
 // The rule engine is 25 KB the command tree never runs; the two calls that
 // bound a rule request load it on first use.
-import { recoveringWebSocket } from "@codecast/network";
+import { recoveringWebSocket } from "@swarm/network";
 import { readFile, stat } from "node:fs/promises";
 import * as os from "node:os";
 import * as nodePath from "node:path";
@@ -38,17 +38,17 @@ import { currentTranscriptDeadline } from "./workers/ingestDeadline.js";
 import type {
   TriggerFiringSource,
   TriggerPrecheckResult,
-} from "@codecast/triggers/triggerPrecheck";
-import type { OpenTaskReport } from "@codecast/sessions/openTasks";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
-import { withoutDeliveryId } from "@codecast/messages/machineMessages";
-import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/triggers/triggerPrecheck";
+import type { OpenTaskReport } from "@swarm/sessions/openTasks";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
+import { withoutDeliveryId } from "@swarm/messages/machineMessages";
+import { argumentValidationProblem } from "@swarm/convex-errors/convexErrors";
 import type { DeliveryEchoLedger } from "./deliveryEchoLedger.js";
 import {
   MAX_USER_FILE_SIZE,
   fileBasename,
   mediaTypeForFile,
-} from "@codecast/files";
+} from "@swarm/files";
 import type { SyncFile } from "./userFiles.js";
 import { callFrameAtPath, referenceCallFrames } from "./callFrameRefs.js";
 import type { SessionErrorOptions } from "./execution/codex-pilot-cleanup.js";
@@ -349,7 +349,7 @@ const ECHO_IDS_RECHECK_MS = 10 * 60_000;
 export class SyncService {
   /** Stores the snapshot; the answer names the sessions a person put at background priority on this machine. */
   async reportMachineResources(
-    snapshot: import("@codecast/machines/systemResources").MachineResourceSnapshot,
+    snapshot: import("@swarm/machines/systemResources").MachineResourceSnapshot,
   ): Promise<
     | { background_sessions?: string[]; unattended_sessions?: string[] }
     | undefined

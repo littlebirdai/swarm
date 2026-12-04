@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/provider-adapter",
+  "name": "@swarm/provider-adapter",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -15,14 +15,14 @@
     "./conformance": "./src/conformance.ts"
   },
   "dependencies": {
-    "@codecast/edge-contract": "workspace:*",
-    "@codecast/effect-kit": "workspace:*",
-    "@codecast/provider-contract": "workspace:*",
-    "@codecast/secrets": "workspace:*",
+    "@swarm/edge-contract": "workspace:*",
+    "@swarm/effect-kit": "workspace:*",
+    "@swarm/provider-contract": "workspace:*",
+    "@swarm/secrets": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@codecast/session-contract": "workspace:*",
-    "@codecast/test-helpers": "workspace:*"
+    "@swarm/session-contract": "workspace:*",
+    "@swarm/test-helpers": "workspace:*"
   }
 }

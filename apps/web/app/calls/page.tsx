@@ -21,10 +21,10 @@ import { useContext, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { DocTypeMark } from "../../components/docs/DocTypeMark";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { ShareControl } from "../../components/ShareControl";
 import { KeyCap } from "../../components/KeyCap";
-import { policyTeamOf } from "@codecast/policy/managedPolicy";
+import { policyTeamOf } from "@swarm/policy/managedPolicy";
 import { GuestInvite } from "../../components/calls/GuestDoor";
 import { GuestTag, ParticipantTag } from "../../components/calls/GuestTag";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
@@ -45,19 +45,19 @@ import {
   parseCallShareParam,
   parseCallViewParam,
   type CallView,
-} from "@codecast/calls/callLinks";
+} from "@swarm/calls/callLinks";
 import {
   CALL_LINK_REFUSED_WORDS,
   lineFrameMs,
   lineSeekMs,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   isMeetRoomKey,
   isRecRoomKey,
   isRoomlessKey,
-} from "@codecast/calls/callRoomKeys";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { callRefId } from "@codecast/entities";
+} from "@swarm/calls/callRoomKeys";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
+import { callRefId } from "@swarm/entities";
 import { joinCall } from "../../lib/calls/callManager";
 import { callTitle, type CallPlace } from "../../lib/calls/roomLabels";
 import { isConvexId, useInboxStore, useMyUserId } from "../../store/inboxStore";
@@ -135,7 +135,7 @@ import {
   fmtCallLength,
   speakerColor,
 } from "../../components/calls/speakers";
-import { formatCallTime } from "@codecast/entities";
+import { formatCallTime } from "@swarm/entities";
 import { CallSessionChips } from "../../components/calls/CallSessionChips";
 import { CallFollowThrough } from "../../components/calls/CallFollowThrough";
 import { useMutation } from "convex/react";

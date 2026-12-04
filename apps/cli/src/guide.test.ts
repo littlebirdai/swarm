@@ -16,7 +16,7 @@ import {
   guideText,
   guideTopics,
   snippetBySlug,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { DAEMON_BUILD_ID } from "./daemonBuildId.js";
 import { getVersion } from "./update.js";
 import { guideHeader, guidePayload, unknownTopicMessage } from "./guide.js";

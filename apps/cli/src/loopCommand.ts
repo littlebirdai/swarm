@@ -14,7 +14,7 @@ import {
   GOAL_MAX_STALLS,
   goalObjectiveProblem,
   type SessionGoal,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 
 const STATE_WORD: Record<SessionGoal["status"], string> = {
   active: "running",

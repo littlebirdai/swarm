@@ -7,7 +7,7 @@ import {
   cloudAgentProviderForKey,
   type CloudAgentProviderId,
   type CloudAgentProviderSpec,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import { ConnectCodexDialog } from "./ConnectCodexDialog";
 import { ConnectKeyDialog, type KeyProviderId } from "./ConnectKeyDialog";
 

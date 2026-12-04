@@ -9,10 +9,10 @@ import {
   permissionHint,
   refreshOsPermissions,
 } from "../osPermissions";
-import { callParticipantKind } from "@codecast/calls/callGuests";
+import { callParticipantKind } from "@swarm/calls/callGuests";
 import { isMediaDenial } from "./mediaDenial";
 import { noteDevices } from "./deviceRank";
-import type { GuestMedia } from "@codecast/client-models/calls/room-guests";
+import type { GuestMedia } from "@swarm/client-models/calls/room-guests";
 
 // ── track fan-out to React ────────────────────────────────────────────────
 // One tile per VIDEO TRACK, not per participant: a person can have a camera

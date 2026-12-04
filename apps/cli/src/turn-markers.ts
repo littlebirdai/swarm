@@ -1,10 +1,10 @@
 import {
   ACTIVE_AGENT_STATUSES,
   DECLARED_VERDICT_STATUSES,
-} from "@codecast/sessions/agentStatus";
-import type { HeartbeatLogEntry } from "@codecast/edge-supervisor";
+} from "@swarm/sessions/agentStatus";
+import type { HeartbeatLogEntry } from "@swarm/edge-supervisor";
 import { type InvalidateSyncOptions } from "./invalidateSync.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { turnStartedAt } from "./transcript-turn-status.js";
 
 // Coalesce a streaming agent's rapid JSONL appends into fewer, fatter addMessages

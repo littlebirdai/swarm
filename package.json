@@ -1,5 +1,5 @@
 {
-  "name": "codecast",
+  "name": "swarm",
   "private": true,
   "license": "MIT",
   "packageManager": "bun@1.4.4",
@@ -11,7 +11,7 @@
   "scripts": {
     "start": "cd apps/web && bun run start",
     "dev": "./dev.sh",
-    "build": "TURBO_TELEMETRY_DISABLED=1 turbo run build --filter='!@codecast/electron' --filter='!mobile'",
+    "build": "TURBO_TELEMETRY_DISABLED=1 turbo run build --filter='!@swarm/electron' --filter='!mobile'",
     "format": "oxfmt .",
     "format:check": "oxfmt . --check",
     "lint": "bun scripts/lint.ts",
@@ -31,7 +31,7 @@
     "typescript": "^5.7.2"
   },
   "dependencies": {
-    "@codecast/web": "workspace:*",
+    "@swarm/web": "workspace:*",
     "convex": "^1.31.6"
   },
   "overrides": {

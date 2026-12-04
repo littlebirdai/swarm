@@ -1,6 +1,6 @@
 # Relay wire contract v1
 
-`@codecast/relay-contract` defines JSON text frames for the WebSocket relay.
+`@swarm/relay-contract` defines JSON text frames for the WebSocket relay.
 It uses standard JavaScript and has zero dependencies.
 
 The relay carries transient display data and stores no durable data. The

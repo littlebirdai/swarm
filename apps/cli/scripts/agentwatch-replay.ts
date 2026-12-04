@@ -67,11 +67,8 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { spawnSync } from "node:child_process";
-import {
-  DEFAULT_QUIET_MS,
-  parseExtractorHeader,
-} from "@codecast/ingest/moments";
-import { INGEST_LIMITS } from "@codecast/ingest/ingest";
+import { DEFAULT_QUIET_MS, parseExtractorHeader } from "@swarm/ingest/moments";
+import { INGEST_LIMITS } from "@swarm/ingest/ingest";
 import { resolveSiteUrl } from "../src/config/types.ts";
 
 const { values: a } = parseArgs({

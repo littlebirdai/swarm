@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { useMutation } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import {
   Link as LinkIcon,
   Link2,
@@ -40,11 +40,11 @@ import {
   type PageHeight,
 } from "../lib/pageFramePool";
 import { useTheme } from "./ThemeProvider";
-import { linkPreviewStale } from "@codecast/convex/convex/lib/linkPreviewMeta";
+import { linkPreviewStale } from "@swarm/convex/convex/lib/linkPreviewMeta";
 import {
   PAGE_GATE_MESSAGE,
   PAGE_HEIGHT_MESSAGE,
-} from "@codecast/render/pageTheme";
+} from "@swarm/render/pageTheme";
 import { useEventListener } from "../hooks/useEventListener";
 import { useFrameTheme } from "../hooks/useFrameTheme";
 import { usePageNotes } from "../hooks/usePageNotes";
@@ -56,7 +56,7 @@ import {
 import { useOpenLinkedSession } from "../hooks/useOpenLinkedSession";
 import { useInboxStore } from "../store/inboxStore";
 import { MessageIdentity } from "../lib/conversationBlockContexts";
-import { PAGE_AGENT_LABELS } from "@codecast/pages/pageAgent";
+import { PAGE_AGENT_LABELS } from "@swarm/pages/pageAgent";
 import { useNativeBrowserPane } from "../hooks/useNativeBrowserPane";
 import { copyToClipboard } from "../lib/utils";
 import { isDesktop } from "../lib/desktop";

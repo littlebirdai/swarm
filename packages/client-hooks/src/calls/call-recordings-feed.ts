@@ -5,24 +5,24 @@
 // and Metro cannot read it; this one is store and Convex only, and keeps off
 // the `@/` alias, which means the mobile app on the phone.
 import { useMemo, useRef } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   callRecordingUrlWindow,
   type CallRecordingKind,
   type CallRecordingStatus,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   useInboxStore,
   useTrackedStore,
-} from "@codecast/client-store/inbox-store";
-import { syncTransaction } from "@codecast/client-store/sync-transaction";
+} from "@swarm/client-store/inbox-store";
+import { syncTransaction } from "@swarm/client-store/sync-transaction";
 import { useFeederError } from "../use-sync-collection";
 import { useConvexSync } from "../use-convex-sync";
 import { useServerAuthSettled } from "../use-server-auth-settled";
 import { useCollectionRows } from "../use-collection-rows";
 import { useQueryNoThrow } from "../use-query-no-throw";
 import { useNowWhen } from "../use-now-when";
-import { keepCallFrames } from "@codecast/client-models/calls/moment-frames";
+import { keepCallFrames } from "@swarm/client-models/calls/moment-frames";
 
 // ── A call's files ───────────────────────────────────────────────────────
 

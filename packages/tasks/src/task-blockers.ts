@@ -11,9 +11,9 @@ import {
   type WaitTone,
 } from "./graph";
 import { isTerminalTaskStatus } from "./statuses";
-import { truncateEntityLabel } from "@codecast/entities";
-import { lookup } from "@codecast/entities/short-id-lookup";
-import { workspaceKeyOfRow } from "@codecast/team/workspace-scope";
+import { truncateEntityLabel } from "@swarm/entities";
+import { lookup } from "@swarm/entities/short-id-lookup";
+import { workspaceKeyOfRow } from "@swarm/team/workspace-scope";
 
 // The task graph (docs/architecture/task-graph.md TG1) read from the store.
 // The store does not hold every task a blocker or parent names (the bootstrap

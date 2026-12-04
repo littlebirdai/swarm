@@ -10,7 +10,7 @@ import {
   agentDisplayName,
   findModelOption,
   modelOptionKey,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 
 /** First line of every in-place switch notice. Historical rows match this too. */
 export const AGENT_SWITCH_NOTICE_PREFIX = "[codecast] Now using";

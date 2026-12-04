@@ -3,13 +3,13 @@ import type { PendingEntry } from "../../sync-protocol";
 import {
   INBOX_FACT_FIELDS,
   INBOX_PROJECTION_FIELDS,
-} from "@codecast/inbox/inboxFields";
+} from "@swarm/inbox/inboxFields";
 import type {
   InboxBucket,
   InboxTally,
   InboxTruncation,
-} from "@codecast/inbox/inboxProjection";
-import type { WorkState } from "@codecast/sessions/workState";
+} from "@swarm/inbox/inboxProjection";
+import type { WorkState } from "@swarm/sessions/workState";
 
 export type InboxProjectionStamp = {
   bucket: InboxBucket;

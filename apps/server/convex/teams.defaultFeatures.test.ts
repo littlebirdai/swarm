@@ -3,10 +3,7 @@
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
-import {
-  TEAM_FEATURES,
-  teamFeatureEnabled,
-} from "@codecast/policy/teamFeatures";
+import { TEAM_FEATURES, teamFeatureEnabled } from "@swarm/policy/teamFeatures";
 
 setDefaultTimeout(60_000);
 

@@ -1,8 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  REFERENCES_SNIPPET,
-  SNIPPET_CATALOG,
-} from "@codecast/snippets/snippets";
+import { REFERENCES_SNIPPET, SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 import { findOwnedSections } from "@platform/snippets";
 import {
   credentialContentReason,

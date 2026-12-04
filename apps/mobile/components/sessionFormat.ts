@@ -1,13 +1,13 @@
 // Pure helpers for naming and colouring a session row, shared by the inbox,
 // search and the long-press sheet. session-item.tsx re-exports them.
 import { Theme } from "@/constants/Theme";
-import { agentStatusAt } from "@codecast/inbox/session-liveness";
+import { agentStatusAt } from "@swarm/inbox/session-liveness";
 import {
   agentDisplayName,
   isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { MOBILE_AGENT_TINT } from "@codecast/render/mobileSessionStyle";
-import { conversationTitle } from "@codecast/client-models/simple/lane";
+} from "@swarm/agent-clients/agentClients";
+import { MOBILE_AGENT_TINT } from "@swarm/render/mobileSessionStyle";
+import { conversationTitle } from "@swarm/client-models/simple/lane";
 import type { SessionData } from "@/components/session-item";
 
 export function formatRelativeTime(timestamp: number): string {

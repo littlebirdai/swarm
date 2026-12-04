@@ -3,7 +3,7 @@
 import {
   routineState,
   type RoutineReadiness,
-} from "@codecast/org-templates/orgTemplateReadiness";
+} from "@swarm/org-templates/orgTemplateReadiness";
 
 export type RoutineRow = {
   id: string;

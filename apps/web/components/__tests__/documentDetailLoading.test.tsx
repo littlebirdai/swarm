@@ -1,5 +1,5 @@
 import { expectAbsent, expectPresent } from "../../test-helpers/domExpect";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { describe, expect, test } from "bun:test";
 import type { ComponentProps } from "react";
 import { webBuilders } from "../../test-helpers/builders";

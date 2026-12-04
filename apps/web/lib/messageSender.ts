@@ -1,1 +1,1 @@
-export * from "@codecast/messages/message-sender";
+export * from "@swarm/messages/message-sender";

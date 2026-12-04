@@ -1,7 +1,7 @@
 import {
   openSupervisorBus,
   type SupervisorBusHandle,
-} from "@codecast/edge-supervisor/effect";
+} from "@swarm/edge-supervisor/effect";
 
 export async function withSharedBus<T extends { dispose(): Promise<void> }>(
   create: (bus: SupervisorBusHandle) => Promise<T>,

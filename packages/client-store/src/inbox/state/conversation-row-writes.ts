@@ -1,4 +1,4 @@
-import { isInboxRowField } from "@codecast/inbox/inboxFields";
+import { isInboxRowField } from "@swarm/inbox/inboxFields";
 
 export function patchConversationRows(
   draft: { sessions: any; conversations: any; feedConversations?: any },

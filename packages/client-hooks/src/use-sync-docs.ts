@@ -1,5 +1,5 @@
 import { useDeferredCache } from "./use-deferred-cache";
-import { noteDeferredDocEdit } from "@codecast/client-store/deferred-cache-policy";
+import { noteDeferredDocEdit } from "@swarm/client-store/deferred-cache-policy";
 import {
   acceptRecoveryFeed,
   canHydrateDetail,
@@ -11,8 +11,8 @@ import {
   reportCompleteDocCrawl,
   subscribeDetailInvalidations,
   retainDocDetailReader,
-} from "@codecast/client-store/doc-detail-cache";
-import { pinDetailRows } from "@codecast/inbox/detail-rows";
+} from "@swarm/client-store/doc-detail-cache";
+import { pinDetailRows } from "@swarm/inbox/detail-rows";
 import { useServerAuthenticated } from "./use-server-auth-settled";
 import {
   useSyncExternalStore,
@@ -23,10 +23,10 @@ import {
 } from "react";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { isStubDoc } from "@codecast/client-models/live/live-stub";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { type DocDetail } from "@codecast/client-store/slices/docs-slice";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { isStubDoc } from "@swarm/client-models/live/live-stub";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { type DocDetail } from "@swarm/client-store/slices/docs-slice";
 import { useConvexSync } from "./use-convex-sync";
 import { useBootstrapCollection } from "./use-bootstrap-collection";
 import {
@@ -35,8 +35,8 @@ import {
   runReconcileCrawl,
   syncMetaKey,
 } from "./reconcile-crawl";
-import { track } from "@codecast/analytics/track";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { track } from "@swarm/analytics/track";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   useWorkspaceArgs,
   type WorkspaceArgs as StoreWorkspaceArgs,
@@ -46,7 +46,7 @@ import { useMountEffect } from "./use-mount-effect";
 import {
   conversationProjectRoot,
   knownCheckoutRoots,
-} from "@codecast/convex/convex/projectPaths";
+} from "@swarm/convex/convex/projectPaths";
 import { useWatchEffect } from "./use-watch-effect";
 import { useReplicatedKeyGroups } from "./use-replicated-key-groups";
 

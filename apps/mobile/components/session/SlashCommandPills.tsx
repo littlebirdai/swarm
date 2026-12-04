@@ -6,14 +6,14 @@ import { useMemo } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import { themedStyles } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useUserSkills } from "@codecast/client-hooks/use-sync-user-skills";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { useUserSkills } from "@swarm/client-hooks/use-sync-user-skills";
 import {
   applySlashSkill,
   matchSlashSkills,
   resolveSessionSkills,
   slashQueryAt,
-} from "@codecast/client-models/session-skills";
+} from "@swarm/client-models/session-skills";
 
 export function SlashCommandPills({
   conversationId,

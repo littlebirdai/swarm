@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/label-colors";
+export * from "@swarm/client-hooks/label-colors";

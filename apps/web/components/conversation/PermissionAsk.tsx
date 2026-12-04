@@ -18,8 +18,8 @@ import {
 import {
   permissionRecord,
   type PermissionOutcome,
-} from "@codecast/decisions/commandRun";
-import type { DecisionAnswerMessage } from "@codecast/decisions/decisionAnswers";
+} from "@swarm/decisions/commandRun";
+import type { DecisionAnswerMessage } from "@swarm/decisions/decisionAnswers";
 import { HostedApprovalBody } from "./HostedApprovalCard";
 import { RunFallbackLine } from "../decisions/RunFallbackLine";
 import { useDecisionAnswer } from "../../hooks/useDecisionAnswer";

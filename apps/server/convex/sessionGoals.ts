@@ -41,7 +41,7 @@ import { performSetThreadState } from "./sessionThreadState";
 import { runModelCall, type CallScope } from "./modelCalls";
 import { callModelMetered, parseJsonBlock } from "./lib/anthropic";
 import { clearThreadState } from "./lib/sessionStatusWriter";
-import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { ACTIVE_AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import {
   GOAL_IDLE_LIMIT_MS,
   GOAL_MAX_ROUNDS,
@@ -61,7 +61,7 @@ import {
   stepGoal,
   usedToolsSinceLastGoalMessage,
   type GoalVerdict,
-} from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/sessionGoal";
 
 /** The judge's model. Graded by apps/cli/scripts/goal-judge-eval.ts. */
 export const GOAL_JUDGE_MODEL = "claude-haiku-5-5";

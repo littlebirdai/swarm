@@ -23,7 +23,7 @@
  * Kept pure, and out of the component, so the ladder is testable.
  */
 
-import { THIS_DEVICE } from "@codecast/sessions/newSessionDefaults";
+import { THIS_DEVICE } from "@swarm/sessions/newSessionDefaults";
 import {
   cloudHostBootable,
   deviceServesPath,
@@ -32,8 +32,8 @@ import {
   machineGoneQuiet,
   machineOutOfService,
   platformCanOpenPath,
-} from "@codecast/cloud-hosts/cloudPlacement";
-import { type CloudHostReport } from "@codecast/cloud-hosts/cloudHostReport";
+} from "@swarm/cloud-hosts/cloudPlacement";
+import { type CloudHostReport } from "@swarm/cloud-hosts/cloudHostReport";
 
 export type MachineCandidate = {
   device_id: string;

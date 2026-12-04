@@ -9,7 +9,7 @@ import {
   type LocalFolder,
 } from "../../../lib/fsBrowse";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
@@ -19,7 +19,7 @@ import {
   CLOUD_SESSION_SOURCES,
   cloudSessionSyncSettings,
   type CloudSessionSource,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import {
   GitBranch,
   Folder,
@@ -29,7 +29,7 @@ import {
   RefreshCw,
   Terminal,
 } from "lucide-react";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import {
   Dialog,
   DialogContent,
@@ -62,7 +62,7 @@ import {
   planSyncChange,
   type SyncChange,
   type SyncSettings,
-} from "@codecast/team/syncPlan";
+} from "@swarm/team/syncPlan";
 import { useShareSummaries } from "../../../hooks/useShareSummaries";
 import {
   describeMappingScope,
@@ -298,7 +298,7 @@ export default function SyncPage() {
     }
   };
 
-  // The daemon's own reading of the lists (@codecast/team/syncPlan).
+  // The daemon's own reading of the lists (@swarm/team/syncPlan).
   const isSynced = (path: string): boolean =>
     !!syncSettings && isFolderSyncing(syncSettings, path);
 

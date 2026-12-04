@@ -1,4 +1,4 @@
-import type { Expected, PromptOpened } from "@codecast/edge-contract";
+import type { Expected, PromptOpened } from "@swarm/edge-contract";
 
 export type Person = "ana" | "ben" | "visitor";
 export type TurnExpected = Extract<Expected, { kind: "turn" }>;

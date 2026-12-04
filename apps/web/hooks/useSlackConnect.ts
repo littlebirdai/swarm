@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { useAction } from "convex/react";
 import { captureException } from "@sentry/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { openExternalUrl } from "../lib/desktop";
 
 /** "self": the person's own token. "team": the workspace install itself (an

@@ -4,18 +4,15 @@ import type { Doc } from "./_generated/dataModel";
 // Single source of truth for the "agent is actively producing" set and the
 // stale-status trust TTL. Re-exported so existing `from "./inboxFilters"`
 // importers (incl. the tests) keep working unchanged.
-import {
-  isSessionIdle,
-  isUnservedSession,
-} from "@codecast/inbox/inboxProjection";
+import { isSessionIdle, isUnservedSession } from "@swarm/inbox/inboxProjection";
 import {
   ACTIVE_AGENT_STATUSES,
   TRUST_DECAYING_STATUSES,
   DECLARED_VERDICT_STATUSES,
   STATUS_TRUST_TTL_MS,
   AGENT_IDLE_GRACE_MS,
-} from "@codecast/sessions/agentStatus";
-import { WORK_STATES, type WorkState } from "@codecast/sessions/workState";
+} from "@swarm/sessions/agentStatus";
+import { WORK_STATES, type WorkState } from "@swarm/sessions/workState";
 
 export {
   ACTIVE_AGENT_STATUSES,
@@ -24,7 +21,7 @@ export {
   WORK_STATES,
   type WorkState,
 };
-// The work-state classifier lives in @codecast/inbox/inboxProjection
+// The work-state classifier lives in @swarm/inbox/inboxProjection
 // (the ONE placement function the liveness overlay, the CLI inbox and every
 // client share — sync-convergence C3). Re-exported so existing importers keep
 // working unchanged.
@@ -32,13 +29,13 @@ export {
   classifyWorkState,
   DEAD_AGENT_STATUSES,
   type WorkStateInput,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 
 export type ConversationDoc = Doc<"conversations">;
 
 // The pure inbox visibility rule (subagent/orphan drop, noise titles, killed
 // unless pinned, completed-and-blank) lives in
-// @codecast/inbox/inboxProjection — ONE implementation serves the
+// @swarm/inbox/inboxProjection — ONE implementation serves the
 // server scan and every replica's working-set selection (sync-convergence C4).
 // Re-exported so existing `from "./inboxFilters"` importers keep working.
 export {
@@ -47,11 +44,11 @@ export {
   isOrphanOrSubagent,
   isAdoptedChild,
   isRunLog,
-} from "@codecast/inbox/inboxMembership";
-export { shouldShowInInbox } from "@codecast/inbox/inboxProjection";
-import { shouldShowInInbox } from "@codecast/inbox/inboxProjection";
-import { isNestedIdentity, isRunLog } from "@codecast/inbox/inboxMembership";
-import { isCompactionSummaryMessage } from "@codecast/messages/machineMessages";
+} from "@swarm/inbox/inboxMembership";
+export { shouldShowInInbox } from "@swarm/inbox/inboxProjection";
+import { shouldShowInInbox } from "@swarm/inbox/inboxProjection";
+import { isNestedIdentity, isRunLog } from "@swarm/inbox/inboxMembership";
+import { isCompactionSummaryMessage } from "@swarm/messages/machineMessages";
 
 // The three DISTINCT ways a session leaves the active inbox. They were reported
 // as a single "dismissed" figure back when kill was an event rather than a
@@ -175,12 +172,12 @@ export function isViableInboxParent(
   return shouldShowInInbox(parent);
 }
 
-// AGENT_IDLE_GRACE_MS (re-exported above) lives in @codecast/sessions/agentStatus:
+// AGENT_IDLE_GRACE_MS (re-exported above) lives in @swarm/sessions/agentStatus:
 // the anti-flicker grace before a finished agent is treated as idle, shared
 // with the web client's statusless-row sweep so both sides settle a quiet
 // session on the same clock.
 
-// STATUS_TRUST_TTL_MS (imported from @codecast/sessions/agentStatus): how long a
+// STATUS_TRUST_TTL_MS (imported from @swarm/sessions/agentStatus): how long a
 // daemon-reported "active" status is trusted with no new synced activity. When
 // the daemon loses a turn's idle transition (a dropped Stop hook, Codex's
 // sleep-killed idle timer) it re-asserts the last "working" on every heartbeat,
@@ -223,7 +220,7 @@ export function nextAgentStatusOnAddMessages(
 // message — and append-only sync never un-syncs it, leaving a stale "Please
 // run /login" card on a session that actually recovered. We detect these so
 // the server can supersede them once a genuine turn follows. The classifier
-// lives in @codecast/agent-clients/apiErrorBanner as the single source of truth shared
+// lives in @swarm/agent-clients/apiErrorBanner as the single source of truth shared
 // with the web client's ApiErrorCard rendering.
 export {
   isApiErrorBanner,
@@ -232,13 +229,13 @@ export {
   blockedContinueClientId,
   BLOCKED_BANNER_KINDS,
   CONTINUE_BANNER_KINDS,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 import {
   isApiErrorBanner as isApiErrorBannerFn,
   classifyApiErrorBanner,
   isLocalCommandLine,
   isNoResponseStub,
-} from "@codecast/agent-clients/apiErrorBanner";
+} from "@swarm/agent-clients/apiErrorBanner";
 
 // Decides what an addMessages batch should do about stale API-error banners.
 //   - "supersede": a real turn arrived; delete banner(s) that precede it and
@@ -483,14 +480,14 @@ export function subagentIsProducing(input: {
 }
 
 // The stamp-currency rules (the user's dormant gesture, the settle verdict)
-// live in @codecast/inbox/inboxProjection — the shared row placement
+// live in @swarm/inbox/inboxProjection — the shared row placement
 // needs them, and one rule must decide "does this stamp still describe the row"
 // on every surface. Re-exported for existing importers.
 export {
   userRestOf,
   userRestStampOf,
   isSettleVerdictCurrent,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 
 // The `--state` filter vocabulary lives in packages/sessions/src/workState.ts so the
 // CLI rejects a value the server would ignore. Re-exported for existing importers.
@@ -498,7 +495,7 @@ export {
   normalizeWorkStateFilter,
   WORK_STATE_FILTERS,
   type WorkStateFilter,
-} from "@codecast/sessions/workState";
+} from "@swarm/sessions/workState";
 
 // The "waiting" flavor behind a needs_input verdict — the server mirror of the
 // web's waitingSoundKey kind (useSyncInboxSessions), so the needs-input push
@@ -544,8 +541,8 @@ export const ROUTE_UP_STALL_GRACE_MS = 2 * 60_000;
 export {
   isSessionIdle,
   type SessionIdleInput,
-} from "@codecast/inbox/inboxProjection";
+} from "@swarm/inbox/inboxProjection";
 export {
   HEARTBEAT_ALIVE_MS,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";

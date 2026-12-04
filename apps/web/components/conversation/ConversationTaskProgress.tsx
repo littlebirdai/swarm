@@ -9,7 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { computeConversationTaskStats } from "@codecast/sessions/taskStats";
+import { computeConversationTaskStats } from "@swarm/sessions/taskStats";
 import { useInboxStore } from "../../store/inboxStore";
 import { DropdownMenuItem } from "../ui/dropdown-menu";
 

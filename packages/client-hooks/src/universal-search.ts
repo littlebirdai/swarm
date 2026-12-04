@@ -5,9 +5,9 @@
 import {
   collapseSameTitle,
   matchScore,
-} from "@codecast/client-models/mention-ranking";
+} from "@swarm/client-models/mention-ranking";
 import { inActiveWorkspace } from "./workspace-scope";
-import { isActiveTask, isOnHumanBoard } from "@codecast/tasks";
+import { isActiveTask, isOnHumanBoard } from "@swarm/tasks";
 
 // One matcher for tasks/docs/plans over the globally-synced mention index.
 // Reuses matchScore() (exact > prefix > substring, every typed word required

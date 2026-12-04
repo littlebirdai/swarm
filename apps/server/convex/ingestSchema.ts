@@ -24,13 +24,13 @@ import {
   TRANSITIONS,
   WATCH_DIRECTIONS,
   WATCH_KINDS,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   REPLAY_BACKFILL_STATUSES,
   REPLAY_BACKFILL_WINDOWS,
   REPLAY_PROVIDERS,
   VENDOR_REFRESH_WHYS,
-} from "@codecast/replay/replay";
+} from "@swarm/replay/replay";
 
 // The literal lists derive from the shared contract, the way openTaskValidator does, so the two cannot drift.
 const literals = <T extends string>(values: readonly T[]) =>
@@ -799,7 +799,7 @@ export const ingestTables = {
     source_points: v.optional(
       v.array(v.object({ at: v.number(), value: v.number() })),
     ),
-    /** The definition the watch's values are read under (@codecast/goals/metricStanding MetricDefinition): the version a reader last answered or a person declared, when it was set, and the time it covers from (untagged values read earlier are an older definition). */
+    /** The definition the watch's values are read under (@swarm/goals/metricStanding MetricDefinition): the version a reader last answered or a person declared, when it was set, and the time it covers from (untagged values read earlier are an older definition). */
     version: v.optional(v.string()),
     version_at: v.optional(v.number()),
     version_since: v.optional(v.number()),

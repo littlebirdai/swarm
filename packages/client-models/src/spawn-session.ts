@@ -5,8 +5,8 @@
 // the dispatch outbox, and a parked dispatch redelivers on its own. The error
 // toast's "Just fix" and the org page's "Propose an org now" both go through
 // here, so there is one spawn route from the web.
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { isParkedDispatchError } from "@codecast/client-store/mutative-middleware";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { isParkedDispatchError } from "@swarm/client-store/mutative-middleware";
 
 export type SpawnSessionInput = {
   prompt: string;

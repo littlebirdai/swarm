@@ -4,7 +4,7 @@ import {
   elementBounds,
   unionBox,
   type Box,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import type { BoardEl } from "./boardTypes";
 
 /** Draw order: frames under everything, then by z, ties by key. */

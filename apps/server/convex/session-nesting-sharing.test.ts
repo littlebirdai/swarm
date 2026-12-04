@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
+import { TURN_STARTER_PROJECTION_VERSION } from "@swarm/session-contract/turn-projection";
 import { makeFakeDb } from "./testDb";
 import { checkConversationAccess } from "./privacy";
 import { participantStanding } from "./lib/participant-access.rules";

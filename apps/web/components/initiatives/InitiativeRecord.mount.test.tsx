@@ -1,7 +1,7 @@
 import { afterEach, spyOn, test } from "bun:test";
 import assert from "node:assert/strict";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { InitiativeRow } from "@codecast/goals/initiative";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { InitiativeRow } from "@swarm/goals/initiative";
 import { act, Fragment, useState } from "react";
 import { useInboxStore } from "../../store/inboxStore";
 import { webBuilders } from "../../test-helpers/builders";

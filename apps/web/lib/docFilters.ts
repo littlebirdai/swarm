@@ -1,4 +1,4 @@
-import { conversationProjectRoot } from "@codecast/convex/convex/projectPaths";
+import { conversationProjectRoot } from "@swarm/convex/convex/projectPaths";
 
 type ProjectBackedDoc = {
   project_path?: string | null;

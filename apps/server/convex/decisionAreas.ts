@@ -32,7 +32,7 @@ import { CHEAP_MODEL } from "./lib/anthropic";
 import { syncDecisionInbox } from "./lib/decisionInbox";
 import { withdrawCore } from "./sessionDecisions";
 import { allRolesInBoundary } from "./lib/orgAccess";
-import { projectLeadOf } from "@codecast/org/orgLead";
+import { projectLeadOf } from "@swarm/org/orgLead";
 import {
   AREAS_CARD_LEAVE,
   AREAS_CARD_QUESTION,
@@ -48,7 +48,7 @@ import {
   type AreaSignal,
   type AreasRosterMember,
   type AreasRosterProject,
-} from "@codecast/decisions/decisionAreas";
+} from "@swarm/decisions/decisionAreas";
 
 type Ctx = { db: any; scheduler?: any };
 

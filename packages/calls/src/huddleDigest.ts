@@ -15,7 +15,7 @@
 import {
   describeClockSpans,
   parseClockSpans,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 
 export const HUDDLE_DIGEST_CLIENT_ID_PREFIX = "call-digest:";
 

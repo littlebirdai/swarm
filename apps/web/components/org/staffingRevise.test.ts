@@ -2,7 +2,7 @@
 // a proposal binds, what a revise did to a row, and what landed since the
 // reader last looked. Run: bun test components/org/staffingRevise.test.ts
 import { describe, expect, test } from "bun:test";
-import { latestOrgRevisionAt } from "@codecast/org/orgProposal";
+import { latestOrgRevisionAt } from "@swarm/org/orgProposal";
 import {
   proposalThread,
   revisedLine,
@@ -16,12 +16,12 @@ import {
   ORG_STAFFING_FIXTURE_SESSION_PROPOSAL,
 } from "./orgStaffingFixture";
 import { ORG_FIXTURE } from "./orgFixture";
-import { parseProposalMessage } from "@codecast/messages/machineMessages";
+import { parseProposalMessage } from "@swarm/messages/machineMessages";
 import {
   aboutChangeHeader,
   parseAboutChange,
   withAboutChange,
-} from "@codecast/org/orgProposal";
+} from "@swarm/org/orgProposal";
 
 const headOfPeopleTree = {
   ...ORG_FIXTURE,

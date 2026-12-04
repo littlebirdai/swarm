@@ -627,7 +627,7 @@ memory) declare a `source`, so the harness fences them as untrusted.
 ## Plans
 
 One catalog, `PLANS` in `packages/hosted-assistant/src/assistant.ts`
-(`@codecast/hosted-assistant/assistant`, read through `planOf`), holds every
+(`@swarm/hosted-assistant/assistant`, read through `planOf`), holds every
 number so pricing is a one-line change. The prices are codecast's product,
 not the shared platform's, so `@platform/billing` carries only the Stripe
 mechanics and receives a plan's price and id from its caller. The routine
@@ -783,7 +783,7 @@ the main app:
   or `{ topup_usd }`. It gets back a `BillingRedirect` (`{ ok: true, url,
 via }` or `{ ok: false, code, error }`) and opens `url`; Stripe returns
   the person to `/settings/plan?billing=done|topup|canceled` (`BILLING_RETURN`
-  in `@codecast/hosted-assistant/assistant`, which the server's return URLs,
+  in `@swarm/hosted-assistant/assistant`, which the server's return URLs,
   the plan page and the return note all read). `useBillingReturn` (web
   only: it uses the web's router, and `billing.ts` is shared with the phone)
   reads the parameter once, takes it off the URL, and says the payment is on
@@ -897,7 +897,7 @@ describeHostedCadence` and `hostedNextWords`), reading the routine's
   polish round 1" below); `components/hosted/hostedTheme.ts` names each
   colour by meaning over `constants/Theme` (the yes, what waits on the
   person). The assistant wears the codecast mark (`AgentLogoSvg`,
-  `@codecast/render/codecastMark`, shared with the web's `Logo`).
+  `@swarm/render/codecastMark`, shared with the web's `Logo`).
 - **Old addresses.** `/simple/...` links go where the web sends them
   (`lib/laneRedirect.ts`) and on to the phone's screen (`lib/linkRoutes.ts
 PAGE_ROUTES`): home to the inbox, approvals to `/decisions`, routines to
@@ -1166,7 +1166,7 @@ isAssistantTask`: no project or plan, made by hand or in an assistant
 - **Where it arrives.** `ROUTINE_SHOWS_UP` promises only the inbox; the card
   says when this device's notifications are off and offers to turn them on
   (`RoutineNotifyLine`).
-- **One rule for to-dos.** `isAssistantTask` lives in `@codecast/tasks`;
+- **One rule for to-dos.** `isAssistantTask` lives in `@swarm/tasks`;
   `list_tasks` reads it, so the assistant and the To-dos page agree.
 - **Search finds your own work.** The palette and /search match the store's
   tasks and docs over the mention index (`universalSearch.ts searchIndexOf`,

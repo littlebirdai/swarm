@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { expect, test } from "bun:test";
 import { act, type ReactElement } from "react";
 import { useInboxStore } from "../../../store/inboxStore";

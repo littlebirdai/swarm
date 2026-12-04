@@ -1,5 +1,5 @@
 import { installSignedInPrincipal } from "../__tests__/fixtures/signedInPrincipal";
-import { CODECAST_EVENTS } from "@codecast/analytics";
+import { CODECAST_EVENTS } from "@swarm/analytics";
 import { validateEvent } from "@platform/analytics/catalog";
 import { expect, spyOn, test } from "bun:test";
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";

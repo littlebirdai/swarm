@@ -2,7 +2,7 @@
 // the messages from a cut on, and where that cut falls. Pure, so the rules
 // test without React.
 
-import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
+import { isBootstrapPrompt } from "@swarm/messages/machineMessages";
 
 export type WindowedConversation = {
   messages?: Array<{ timestamp: number; role?: string; content?: unknown }>;
@@ -39,7 +39,7 @@ export function windowConversationSince<T extends WindowedConversation>(
 }
 
 /** The provisioning prompt, known by its own first line: the ONE shared
- *  recogniser (isBootstrapPrompt, @codecast/messages/machineMessages), which the
+ *  recogniser (isBootstrapPrompt, @swarm/messages/machineMessages), which the
  *  inbox card's preview and the sticky prompt header also consult, applied to
  *  a message object here. */
 export function isBootstrapMessage(

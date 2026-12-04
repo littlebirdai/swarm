@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/instant-session-search";
+export * from "@swarm/client-hooks/instant-session-search";

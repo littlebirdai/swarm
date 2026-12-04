@@ -29,20 +29,20 @@ import {
   listedModels,
   modelAgentKey,
   type AgentClientId,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   validateAgentChain,
   validateAgentDefinition,
   type AgentChainSpec,
   type AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import {
   isAgentChainFile,
   parseAgentChainFile,
   parseAgentDefinitionFile,
   serializeAgentChainFile,
   serializeAgentDefinitionFile,
-} from "@codecast/agents";
+} from "@swarm/agents";
 import { useInboxStore } from "../../../store/inboxStore";
 import {
   useAgentChains,

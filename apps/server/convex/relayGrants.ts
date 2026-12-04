@@ -1,22 +1,19 @@
 import {
   base64urlDecode,
   base64urlEncode,
-} from "@codecast/connectors/codecastSignature";
+} from "@swarm/connectors/codecastSignature";
 import {
   RELAY_GRANT_VERSION,
   RELAY_MAX_GRANTS_PER_TOKEN,
   type RelayGrantClaims,
-} from "@codecast/relay-contract";
-import {
-  EDGE_PROTOCOL_VERSION,
-  isRelayGrantUrl,
-} from "@codecast/edge-contract";
+} from "@swarm/relay-contract";
+import { EDGE_PROTOCOL_VERSION, isRelayGrantUrl } from "@swarm/edge-contract";
 import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./functions";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { currentClaim } from "./lib/edge/runLease";
 import { presenceIdentity } from "./lib/presenceIdentity";
 import {

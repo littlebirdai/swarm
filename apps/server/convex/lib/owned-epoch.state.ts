@@ -1,4 +1,4 @@
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { isConversationSafetyBlocked } from "../conversationSafety";
 import {
   authorizeMoveBinding,

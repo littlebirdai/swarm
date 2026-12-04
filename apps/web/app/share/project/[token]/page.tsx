@@ -1,7 +1,7 @@
 "use client";
 // /share/project/<token>: a project's charter and the work filed under it.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   fmtDay,
   Bullets,

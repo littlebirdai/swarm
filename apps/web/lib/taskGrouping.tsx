@@ -26,7 +26,7 @@ import {
   Flag,
   Phone,
 } from "lucide-react";
-import type { InitiativeRow } from "@codecast/goals/initiative";
+import type { InitiativeRow } from "@swarm/goals/initiative";
 import { byListOrder } from "./initiatives";
 import { objectHref } from "./entityLinks";
 import {
@@ -34,7 +34,7 @@ import {
   OwnerChip,
 } from "../components/initiatives/InitiativeAtoms";
 import { INITIATIVE_ACCENT } from "./initiativeColors";
-import { isRoleAssignee, type AssigneeInfo } from "@codecast/org/orgAssignee";
+import { isRoleAssignee, type AssigneeInfo } from "@swarm/org/orgAssignee";
 import type { TaskItem } from "../store/slices/tasks-slice";
 import type { ProjectItem } from "../store/slices/plans-projects-slice";
 import type { ListGroup } from "../components/GenericListView";
@@ -50,7 +50,7 @@ import {
 import {
   DEFAULT_TASK_STATUSES,
   type TeamTaskStatus,
-} from "@codecast/tasks/statuses";
+} from "@swarm/tasks/statuses";
 import { resolveAssigneeInfo, assigneeLabelOf } from "./liveEntities";
 import { arrangeChain, type ChainNode } from "./taskChain";
 import { AssigneeFace } from "../components/identity/AssigneeFace";

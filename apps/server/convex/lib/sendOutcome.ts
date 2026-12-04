@@ -4,8 +4,8 @@ import { heartbeatsFor } from "./sessionHeartbeat";
 import {
   HEARTBEAT_ALIVE_MS,
   MID_TURN_AGENT_STATUSES,
-} from "@codecast/sessions/agentStatus";
-import type { SendWaiting } from "@codecast/comments";
+} from "@swarm/sessions/agentStatus";
+import type { SendWaiting } from "@swarm/comments";
 import type { Id } from "../_generated/dataModel";
 
 /**

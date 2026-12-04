@@ -5,7 +5,7 @@
 import {
   nextMonitorState,
   type MonitorDirection,
-} from "@codecast/ingest/metricMonitor";
+} from "@swarm/ingest/metricMonitor";
 import type { Pt } from "./metricModel";
 
 export type AlertRuleDraft = {

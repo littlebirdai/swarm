@@ -11,10 +11,7 @@ import { afterEach, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  authorizesTeardown,
-  verdictFromProbe,
-} from "@codecast/sessions/liveness";
+import { authorizesTeardown, verdictFromProbe } from "@swarm/sessions/liveness";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
 import {
   TurnClaimLedger,

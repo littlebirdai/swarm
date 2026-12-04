@@ -25,7 +25,7 @@ import {
 import {
   resolveAgentLaunch,
   type AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
+} from "@swarm/agents/agentDefinitions";
 import { precheckFingerprint, runTriggerPrecheck } from "./precheckRunner.js";
 import { buildTriggerFrame } from "./triggerFrame.js";
 import {
@@ -36,12 +36,12 @@ import {
   triggerPrecheckApplies,
   triggerPrecheckMode,
   TRIGGER_PRECHECK_STATE_ENV,
-} from "@codecast/triggers/triggerPrecheck";
+} from "@swarm/triggers/triggerPrecheck";
 import {
   precheckMessageBlock,
   triggerLifecycleInstructions,
   STASHED_RUN_NOTE,
-} from "@codecast/triggers/triggerLifecycle";
+} from "@swarm/triggers/triggerLifecycle";
 
 import { resolveCastInvocation } from "./castInvocation.js";
 import { shellArg } from "./shellQuote.js";

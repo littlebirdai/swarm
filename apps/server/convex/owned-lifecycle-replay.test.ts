@@ -8,13 +8,13 @@ import {
   setSystemTime,
   test,
 } from "bun:test";
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import {
   parseCommandsNextResponse,
   parsePermitsNextResponse,
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import traces from "./owned-lifecycle-traces.fixture.json";
 import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import {

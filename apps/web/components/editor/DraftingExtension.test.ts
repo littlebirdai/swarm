@@ -7,8 +7,8 @@ import { beforeAll, describe, expect, test } from "bun:test";
 let Editor: typeof import("@tiptap/core").Editor;
 let createBaseExtensions: typeof import("./editorExtensions").createBaseExtensions;
 let D: typeof import("./DraftingExtension");
-let toMarkdown: typeof import("@codecast/convex/convex/docSync").toMarkdown;
-let shared: typeof import("@codecast/docs");
+let toMarkdown: typeof import("@swarm/convex/convex/docSync").toMarkdown;
+let shared: typeof import("@swarm/docs");
 
 beforeAll(async () => {
   const { JSDOM } = await import("jsdom");
@@ -30,8 +30,8 @@ beforeAll(async () => {
   ({ Editor } = await import("@tiptap/core"));
   ({ createBaseExtensions } = await import("./editorExtensions"));
   D = await import("./DraftingExtension");
-  ({ toMarkdown } = await import("@codecast/convex/convex/docSync"));
-  shared = await import("@codecast/docs");
+  ({ toMarkdown } = await import("@swarm/convex/convex/docSync"));
+  shared = await import("@swarm/docs");
 }, 120_000);
 
 function make(markdown: string) {

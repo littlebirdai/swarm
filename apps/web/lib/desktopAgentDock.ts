@@ -1,4 +1,4 @@
-import { agentDockChannel } from "@codecast/desktop-contract/channels";
+import { agentDockChannel } from "@swarm/desktop-contract/channels";
 import { AGENT_DOCK_RELEASED, bridge, isElectron } from "./desktop";
 
 export { AGENT_DOCK_RELEASED };

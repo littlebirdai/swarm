@@ -1,11 +1,11 @@
 import { Fragment, type ReactNode } from "react";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import {
   isMidWorkReviveNotice,
   isMoveInterruptNotice,
-} from "@codecast/messages/machineMessages";
-import { isForkSeedClientId } from "@codecast/sessions/forkSeed";
-import { goalFrameLine, goalMessageBody } from "@codecast/messages/sessionGoal";
+} from "@swarm/messages/machineMessages";
+import { isForkSeedClientId } from "@swarm/sessions/forkSeed";
+import { goalFrameLine, goalMessageBody } from "@swarm/messages/sessionGoal";
 import { SessionHandoffCard } from "../../components/conversation/SessionHandoff";
 import {
   ApprovalAnswerLine,

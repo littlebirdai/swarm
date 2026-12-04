@@ -3,10 +3,10 @@ import {
   WAIT_STATES,
   type TaskWait,
   type WaitTarget,
-} from "@codecast/tasks/graph";
+} from "@swarm/tasks/graph";
 
 // One entry of tasks.waits (task-graph.md TG2), mirroring TaskWait in
-// @codecast/tasks/graph.ts: a union on `kind` so a PR wait always
+// @swarm/tasks/graph.ts: a union on `kind` so a PR wait always
 // carries its repository and number, a decision wait its sd-N, a time wait
 // its `at`. The schema field and every mutation that writes waits use these.
 

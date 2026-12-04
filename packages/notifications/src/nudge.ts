@@ -8,7 +8,7 @@
 // a day, and agent or work-item notifications never cut a snooze short — they
 // arrive constantly in a busy team and would make the banner permanent.
 
-import type { PermissionReadiness } from "@codecast/desktop-contract/os-permissions";
+import type { PermissionReadiness } from "@swarm/desktop-contract/os-permissions";
 
 export const NUDGE_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
 // A person's missed message re-surfaces a snoozed nudge only once the snooze

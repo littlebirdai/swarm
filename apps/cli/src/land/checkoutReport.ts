@@ -17,7 +17,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { formatSessionMessage } from "@codecast/messages/machineMessages";
+import { formatSessionMessage } from "@swarm/messages/machineMessages";
 import {
   CHECKOUT_IDLE_MS,
   CHECKOUT_PATHS_MAX,
@@ -30,7 +30,7 @@ import {
   type CheckoutReport,
   type CheckoutSession,
   type CheckoutTold,
-} from "@codecast/machines/checkouts";
+} from "@swarm/machines/checkouts";
 import { defaultConfigDir } from "../config/configDir.js";
 import { gitTry } from "../wipSnapshot.js";
 import { attributeEdits, isMidTurn, type Attribution } from "./attribute.js";

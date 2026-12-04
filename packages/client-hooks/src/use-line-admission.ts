@@ -10,24 +10,24 @@
 // count (orgLine.queue), an enrichment that may be late or missing.
 import { useCallback, useMemo } from "react";
 import { useSharedMemos } from "./use-shared-memos";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { DEFAULT_LINE_CARDS_CAP } from "@codecast/org/orgCapacity";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { DEFAULT_LINE_CARDS_CAP } from "@swarm/org/orgCapacity";
 import {
   autonomyOn,
   lineStartsOn,
   trustForSwitch,
-} from "@codecast/org/roleAutonomy";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+} from "@swarm/org/roleAutonomy";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useSyncOrgTreeFeeder } from "./use-sync-org-tree";
-import { rolesOnProject } from "@codecast/line/line-stations";
+import { rolesOnProject } from "@swarm/line/line-stations";
 import {
   NO_PROJECT,
   NO_PROJECT_ADMISSION,
   type LineAdmission,
-} from "@codecast/client-models/line-flow";
-import type { OrgRole } from "@codecast/org/org-types";
-import { windowOrgTree } from "@codecast/client-store/org-slice";
+} from "@swarm/client-models/line-flow";
+import type { OrgRole } from "@swarm/org/org-types";
+import { windowOrgTree } from "@swarm/client-store/org-slice";
 
 /** The role that starts a project's line: of the roles whose area holds it,
  *  an active one whose line is on first, then one whose own switch is on,

@@ -1,4 +1,4 @@
-# @codecast/persistence
+# @swarm/persistence
 
 This package holds the Codecast cache rules that do not depend on a platform.
 Web uses it now. Mobile will use it when the phone app moves to SQLite.

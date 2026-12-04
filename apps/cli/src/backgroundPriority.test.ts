@@ -4,7 +4,7 @@ import {
   setBackgroundSessions,
   setGovernorBackground,
 } from "./backgroundPriority";
-import type { ResourceProcess } from "@codecast/machines/systemResources";
+import type { ResourceProcess } from "@swarm/machines/systemResources";
 
 const proc = (
   pid: number,

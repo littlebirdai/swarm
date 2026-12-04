@@ -1,7 +1,7 @@
 import type { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
-import { formatTaskCommentMessage } from "@codecast/messages/machineMessages";
-import { extractMentionHandles } from "@codecast/chat";
+import { formatTaskCommentMessage } from "@swarm/messages/machineMessages";
+import { extractMentionHandles } from "@swarm/chat";
 import {
   canSendProductMessage,
   enqueueServerMessage,

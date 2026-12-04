@@ -9,7 +9,7 @@
 // number, a GitHub or codecast URL, or nothing at all. Nothing means "the PR
 // this session is bound to", and failing that "the PR for the branch I am
 // standing on". The parsing is shared with the server
-// (@codecast/pull-requests/prRefs); the resolution is the server's, so one rule decides what a bare 123
+// (@swarm/pull-requests/prRefs); the resolution is the server's, so one rule decides what a bare 123
 // means no matter who asks.
 //
 // Same deps pattern as stateCommand.ts / publish.ts: index.ts hands in config
@@ -21,23 +21,20 @@ import open from "open";
 import { apiPost, type PublishDeps } from "./castApi.js";
 import { readStdinBody, stdinText } from "./sendBody.js";
 import { readTaskPulseFor } from "./taskPulse.js";
-import {
-  changeGuideMarkdown,
-  type ChangeGuide,
-} from "@codecast/ship/changeGuide";
+import { changeGuideMarkdown, type ChangeGuide } from "@swarm/ship/changeGuide";
 import { fmt, c, icons } from "./colors.js";
 import {
   parsePrRef,
   extractRepoFromRemoteUrl,
   codecastPrUrl,
   checkLabel,
-} from "@codecast/pull-requests/prRefs";
+} from "@swarm/pull-requests/prRefs";
 import { commandGroup } from "./commandGroups.js";
 import {
   placementLabel,
   type AnchorPlacement,
   type CodeAnchorText,
-} from "@codecast/comments";
+} from "@swarm/comments";
 import {
   captureLocalAnchor,
   placeComments,

@@ -8,7 +8,7 @@
 import {
   THREAD_STATE_NUDGE_MSGS,
   THREAD_STATE_RECRUIT_MSGS,
-} from "@codecast/sessions/threadState";
+} from "@swarm/sessions/threadState";
 import {
   HOOK_FEATURE_ON,
   HOOK_FIELDS_READ,

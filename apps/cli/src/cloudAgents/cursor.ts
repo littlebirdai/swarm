@@ -18,7 +18,7 @@
 import {
   CLOUD_AGENT_PROVIDERS,
   isCloudAgentId,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   CloudApiError,
   cloudApiVerdict,

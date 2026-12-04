@@ -11,7 +11,7 @@ import path from "node:path";
 import {
   SIGNAL_KINDS,
   type SignalKind,
-} from "@codecast/signals/signalFingerprint";
+} from "@swarm/signals/signalFingerprint";
 import {
   LINE_DEPLOY_KEYS,
   LINE_DEPLOY_STEPS,
@@ -19,7 +19,7 @@ import {
   normalizeDeployTarget,
   normalizeRoleHandle,
   type LineDeployTrigger,
-} from "@codecast/deploys/lineDeploy";
+} from "@swarm/deploys/lineDeploy";
 import {
   CAPS_KEYS,
   CODECAST_PRINCIPLES,
@@ -37,7 +37,7 @@ import {
   type LineFinderGroup,
   type LineProfile,
   type LineValueSource,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 
 export {
   LINE_PROFILE_REL_PATH,

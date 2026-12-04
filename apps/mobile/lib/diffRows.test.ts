@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseCastDiff } from "@codecast/client-models/cast-diff";
+import { parseCastDiff } from "@swarm/client-models/cast-diff";
 import { diffRows, diffStats, editHunk } from "./diffRows";
 
 const file = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);

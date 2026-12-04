@@ -43,8 +43,8 @@ import {
   commitTouchesTarget,
   readJsonLive,
   type DeployLiveReader,
-} from "@codecast/deploys/deployTargets";
-import { liveDeployOf } from "@codecast/line/deploys";
+} from "@swarm/deploys/deployTargets";
+import { liveDeployOf } from "@swarm/line/deploys";
 import {
   checkSuiteCi,
   ciOf,

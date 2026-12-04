@@ -36,11 +36,11 @@ import * as path from "node:path";
 import {
   callFrameSeenRef,
   callFrameSeenText,
-} from "@codecast/calls/callRecordings";
+} from "@swarm/calls/callRecordings";
 import {
   replayFrameSeenRef,
   replayFrameSeenText,
-} from "@codecast/replay/replayPlayer";
+} from "@swarm/replay/replayPlayer";
 import { codecastDir, homeDir } from "./codecastDir.js";
 
 export type CallFrameEntry = {

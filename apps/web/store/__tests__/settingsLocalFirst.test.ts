@@ -9,7 +9,7 @@ import {
 import {
   settingsDataKey,
   TEAM_SCOPED_SETTINGS,
-} from "@codecast/inbox/settings-data";
+} from "@swarm/inbox/settings-data";
 import { COLLECTION_RETENTION } from "../cacheRetention";
 
 describe("settings local cache", () => {

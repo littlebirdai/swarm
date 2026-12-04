@@ -1,6 +1,6 @@
 import { StyleSheet, View as RNView } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useTypingMembers } from "@codecast/client-hooks/use-chat-typing";
+import { useTypingMembers } from "@swarm/client-hooks/use-chat-typing";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 
 // "Samvit is typing…" above the composer: web's own watcher (one subscription

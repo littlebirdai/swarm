@@ -3,7 +3,7 @@ import { ConvexError } from "convex/values";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { reportSignupConversion } from "../../../lib/googleAds";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useState, Suspense, useRef } from "react";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useSearchParams, useRouter } from "next/navigation";

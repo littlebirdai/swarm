@@ -1,19 +1,19 @@
 import type {
   OwnedAgent,
   ReadyBinding,
-} from "@codecast/agent-clients/executionBinding";
+} from "@swarm/agent-clients/executionBinding";
 import type {
   ProviderAdapterClient,
   ProviderAdapterOptions,
   ProviderOwnedSession,
   RawProviderFrame,
-} from "@codecast/provider-adapter";
+} from "@swarm/provider-adapter";
 import type {
   DeliveryReceiptJournal,
   ResumeSpec,
   StartSpec,
-} from "@codecast/provider-contract";
-import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
+} from "@swarm/provider-contract";
+import { STABLE_ENV_MODE } from "@swarm/snippets/stableContext";
 import type { OwnedAccount } from "./provider-env.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
 import type { SyncService } from "../syncService";
@@ -50,7 +50,7 @@ export async function openOwnedProvider(
   adapter: ProviderAdapterClient;
   session: ProviderOwnedSession;
 }> {
-  const { createProviderAdapter } = await import("@codecast/provider-adapter");
+  const { createProviderAdapter } = await import("@swarm/provider-adapter");
   if (options.onProcessSpawn) {
     const { prepareOwnedProcess } = await import("./owned-worktree.js");
     await prepareOwnedProcess(spec.session, spec.run);
@@ -136,7 +136,7 @@ async function ownedApprovalOptions(input: {
       ? await serveOwnedApprovalHook(hookAgent, sync, spec, checkpoint, token)
       : undefined);
   const { ACP_PROFILES, isAcpProviderAgent } =
-    await import("@codecast/provider-adapter");
+    await import("@swarm/provider-adapter");
   return {
     hook,
     options: {

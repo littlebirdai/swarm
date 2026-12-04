@@ -5,14 +5,14 @@
 // IDs the queue shows and the filters both columns share ride the same
 // address (show=, mine=, group=), so a link opens the page as its sender saw
 // it.
-import type { QueueCommit } from "@codecast/deploys/deployTargets";
-import type { DeployReach, ReachState } from "@codecast/deploys/deployReach";
-import { prNumberOf } from "@codecast/changes/cluster";
+import type { QueueCommit } from "@swarm/deploys/deployTargets";
+import type { DeployReach, ReachState } from "@swarm/deploys/deployReach";
+import { prNumberOf } from "@swarm/changes/cluster";
 import {
   deploysOf,
   type DeployTargetRow,
   type TeamDeployRow,
-} from "@codecast/client-models/deploys/targets";
+} from "@swarm/client-models/deploys/targets";
 import {
   PICKABLE_GROUPS,
   type ChangeGroupId,

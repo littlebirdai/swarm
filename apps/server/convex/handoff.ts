@@ -47,10 +47,10 @@ import {
   CONTEXT_RECOVERY_COOLDOWN_MS,
   describeAgentRun,
   type RecoveryMessage,
-} from "@codecast/messages/handoffPrompt";
-import { isCompactionSummaryMessage } from "@codecast/messages/machineMessages";
-import { normalizeThreadState } from "@codecast/sessions/threadState";
-import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
+} from "@swarm/messages/handoffPrompt";
+import { isCompactionSummaryMessage } from "@swarm/messages/machineMessages";
+import { normalizeThreadState } from "@swarm/sessions/threadState";
+import { fromConvexAgentType } from "@swarm/agent-clients/agentClients";
 
 export const HANDOFF_MODEL = CHEAP_MODEL;
 // Transcript budget for the brief: the opening (goal) and the tail (latest

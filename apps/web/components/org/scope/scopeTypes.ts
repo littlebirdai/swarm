@@ -1,1 +1,1 @@
-export * from "@codecast/org/scope-types";
+export * from "@swarm/org/scope-types";

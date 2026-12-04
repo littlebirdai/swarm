@@ -11,16 +11,16 @@ import {
   cleanContent,
   isSystemMessage,
   commandExpansionName,
-} from "@codecast/render/conversation-processor";
+} from "@swarm/render/conversation-processor";
 import {
   cleanUserMessage,
   isBareNudge,
   isSpawnedTaskPrompt,
   vaultReadyName,
-} from "@codecast/render/session-message";
-import { isTurnInterruptionNotice } from "@codecast/messages/machineMessages";
-import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
-import { LRUCache } from "@codecast/render/lru-cache";
+} from "@swarm/render/session-message";
+import { isTurnInterruptionNotice } from "@swarm/messages/machineMessages";
+import { parseDecisionAnswer } from "@swarm/decisions/decisionAnswers";
+import { LRUCache } from "@swarm/render/lru-cache";
 
 // A slash command ("/model opus") and `!` bash mode are the human talking to
 // their client, not to the agent. Both are stored as tag soup

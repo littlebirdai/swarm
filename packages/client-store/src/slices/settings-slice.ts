@@ -1,22 +1,22 @@
-import { pinnableAgentIds } from "@codecast/agent-clients/agentPins";
+import { pinnableAgentIds } from "@swarm/agent-clients/agentPins";
 import {
   CLOUD_SESSION_SOURCES,
   type CloudSessionSource,
-} from "@codecast/agent-clients/cloudSessionSync";
+} from "@swarm/agent-clients/cloudSessionSync";
 import type {
   AgentChainSpec,
   AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
-import { formatCapabilitySlug } from "@codecast/capabilities/capabilities";
-import { permissionRuleKey } from "@codecast/policy/permissionRules";
+} from "@swarm/agents/agentDefinitions";
+import { formatCapabilitySlug } from "@swarm/capabilities/capabilities";
+import { permissionRuleKey } from "@swarm/policy/permissionRules";
 import {
   cleanSecretEdit,
   type SecretMeta,
   type SecretMetaEdit,
-} from "@codecast/secrets/secrets";
-import { planSyncChange } from "@codecast/team/syncPlan";
-import { mergeNotificationSettingsPatch } from "@codecast/notifications/types";
-import { activeWorkspaceKey } from "@codecast/team/workspace-scope";
+} from "@swarm/secrets/secrets";
+import { planSyncChange } from "@swarm/team/syncPlan";
+import { mergeNotificationSettingsPatch } from "@swarm/notifications/types";
+import { activeWorkspaceKey } from "@swarm/team/workspace-scope";
 import { REGISTRY_SYNC_OPTS } from "../client-sync-registry";
 import { action, asyncAction, sync } from "../mutative-middleware";
 import type { PendingEntry } from "../sync-protocol";

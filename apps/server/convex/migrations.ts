@@ -14,7 +14,7 @@ import {
 import { performReparentSession } from "./sessionOwnership";
 import { rolesInBoundary } from "./lib/orgAccess";
 import { sessionWork } from "./lib/orgOwnership";
-import { ownsWork } from "@codecast/org/orgLead";
+import { ownsWork } from "@swarm/org/orgLead";
 import { roleSubject, withOrgChange } from "./lib/orgChangeLog";
 import { isHandBriefing } from "./spawn";
 import { isOrphanOrSubagent } from "./inboxFilters";

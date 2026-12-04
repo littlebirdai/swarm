@@ -59,9 +59,9 @@ import {
   type NoticeKind,
   type PlanSpec,
   type TurnReason,
-} from "@codecast/hosted-assistant/assistant";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { type AgentStatus } from "@codecast/sessions/agentStatus";
+} from "@swarm/hosted-assistant/assistant";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { type AgentStatus } from "@swarm/sessions/agentStatus";
 import {
   internalAction,
   internalMutation,

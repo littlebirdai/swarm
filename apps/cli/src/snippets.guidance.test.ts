@@ -18,7 +18,7 @@ import {
   stampSectionBody,
   stripSnippetStamp,
   stubSectionBody,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import { guidanceSectionStatus } from "./snippets.js";
 
 const calls = snippetBySlug("calls")!;

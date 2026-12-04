@@ -4,8 +4,8 @@
 // paint them on the first frame from the store.
 import { useCallback, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useConvexSync } from "./use-convex-sync";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import { useRecentProjectsFeed } from "./use-recent-projects-feed";
@@ -14,11 +14,11 @@ import {
   recentProjectPathsFromSessionKeys,
   recentProjectSessionKey,
   type RecentProject,
-} from "@codecast/machines/recent-project-paths";
+} from "@swarm/machines/recent-project-paths";
 import {
   resolveScopedProjects,
   type MachineCandidate,
-} from "@codecast/machines/machine-picker";
+} from "@swarm/machines/machine-picker";
 
 const NO_KEYS: string[] = [];
 

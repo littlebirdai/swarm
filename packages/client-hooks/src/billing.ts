@@ -7,12 +7,12 @@
 // they are not.
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type {
   BillingRedirect,
   BillingStatus,
-} from "@codecast/convex/convex/billing";
-import type { PlanId } from "@codecast/hosted-assistant/assistant";
+} from "@swarm/convex/convex/billing";
+import type { PlanId } from "@swarm/hosted-assistant/assistant";
 import { useQueryNoThrow } from "./use-query-no-throw";
 
 /** A plan to subscribe to, or a top-up in one of `TOPUP.amounts_usd`. Where

@@ -1,11 +1,11 @@
 import path from "node:path";
-import type { ClaimGrant } from "@codecast/edge-client";
+import type { ClaimGrant } from "@swarm/edge-client";
 import {
   EDGE_PROTOCOL_VERSION as v,
   parseEventsAppendResponse,
   type CanonicalEvent,
   type EdgeParseResult,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 import { defaultConfigDir } from "../config/configDir.js";
 import {
   createTerminalEventWriter,

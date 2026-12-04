@@ -9,7 +9,7 @@ import {
   inlineForeignText,
   capForeignText,
   fenceNonce,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 
 export type ProjectMemoryItem = { id: string; title: string; gist: string };
 

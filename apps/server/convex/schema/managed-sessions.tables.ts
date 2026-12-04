@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { AGENT_STATUSES } from "@swarm/sessions/agentStatus";
 import { openTaskValidator } from "../lib/openTasksValidator";
 import { roleIconValidator } from "../lib/roleIconValidator";
 

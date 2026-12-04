@@ -13,14 +13,14 @@ function sources(dir: string): string[] {
 }
 
 const FORBIDDEN: [string, RegExp][] = [
-  ["a web app import", /from\s+["'](?:@\/|@codecast\/web\b|(?:\.\.\/)+apps\/)/],
-  ["a self import", /from\s+["']@codecast\/client-models\b/],
+  ["a web app import", /from\s+["'](?:@\/|@swarm\/web\b|(?:\.\.\/)+apps\/)/],
+  ["a self import", /from\s+["']@swarm\/client-models\b/],
   [
     "a React import",
     /from\s+["'](?:react|react-dom|react-native)(?:\/[^"']*)?["']/,
   ],
   ["an icon library", /from\s+["']lucide-react["']/],
-  ["a client hook", /from\s+["']@codecast\/client-hooks\b/],
+  ["a client hook", /from\s+["']@swarm\/client-hooks\b/],
   ["import.meta", /\bimport\.meta\b/],
   ["Effect", /from\s+["']effect(?:\/|["'])/],
   ["browser storage", /\b(?:localStorage|sessionStorage)\b/],

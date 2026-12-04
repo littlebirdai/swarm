@@ -9,7 +9,7 @@ import {
   runResultText,
   MAX_RUN_OUTPUT,
 } from "../src/commandRun";
-import { APPROVE_FOR_SESSION } from "@codecast/secrets/secrets";
+import { APPROVE_FOR_SESSION } from "@swarm/secrets/secrets";
 import {
   formatDecisionAnswer,
   parseDecisionAnswer,

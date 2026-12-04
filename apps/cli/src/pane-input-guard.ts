@@ -1,5 +1,5 @@
 import { type ProcRow, descendantRows } from "./processTable.js";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 import { isRecognizedAgentComm } from "./sessionProcessMatcher.js";
 import { redactSecrets } from "./redact.js";
 import { TerminalHoldError } from "./terminalHold.js";

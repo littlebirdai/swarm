@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/calls/room-guests";
+export * from "@swarm/client-models/calls/room-guests";

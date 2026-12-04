@@ -1,4 +1,4 @@
-import { isBrokerCapability } from "@codecast/connectors/mcp-broker-upstream";
+import { isBrokerCapability } from "@swarm/connectors/mcp-broker-upstream";
 
 export const BROKER_ROUTE_PREFIX = "/cli/mcp-broker";
 const RENEW_MARGIN_MS = 60_000;

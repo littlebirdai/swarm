@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import { internalAddressRefusal } from "@codecast/network/internalHost";
+import { internalAddressRefusal } from "@swarm/network/internalHost";
 
 export type HostLookup = (hostname: string) => Promise<readonly string[]>;
 

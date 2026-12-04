@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/org/org-ghosts-for";
+export * from "@swarm/client-models/org/org-ghosts-for";

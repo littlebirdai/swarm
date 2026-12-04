@@ -9,8 +9,8 @@
 // for routing; reads compare `workspace` only.
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { ENV_LEVELS, ENV_SPLITS } from "@codecast/goals/envs";
-import { CASE_SET_SPLITS } from "@codecast/goals/envCases";
+import { ENV_LEVELS, ENV_SPLITS } from "@swarm/goals/envs";
+import { CASE_SET_SPLITS } from "@swarm/goals/envCases";
 
 const literals = <T extends string>(values: readonly T[]) =>
   v.union(...values.map((value) => v.literal(value)));
@@ -61,7 +61,7 @@ export const envTables = {
     cases_version: v.optional(v.string()),
     /** The same, as held attempts filed before dev sets were recorded: read-only, never written. */
     held_version: v.optional(v.string()),
-    // Filing in pages (@codecast/goals/envs compactCasePages): the client's key for
+    // Filing in pages (@swarm/goals/envs compactCasePages): the client's key for
     // this filing, so a retried record answers with the attempt it made; one
     // fingerprint per page of cases; and how many pages are written.
     client_key: v.optional(v.string()),

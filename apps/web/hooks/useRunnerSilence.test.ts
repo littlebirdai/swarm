@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEVICE_ONLINE_MS } from "@codecast/convex/convex/deviceRouting";
+import { DEVICE_ONLINE_MS } from "@swarm/convex/convex/deviceRouting";
 import { runnerSilenceAt } from "./useRunnerSilence";
 
 const NOW = 1_800_000_000_000;

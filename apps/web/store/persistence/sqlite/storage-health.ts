@@ -2,7 +2,7 @@ import type { ConnectionState } from "./connection-machine";
 import type {
   CacheError,
   JournalError,
-} from "@codecast/client-store/store-persistence";
+} from "@swarm/client-store/store-persistence";
 
 export type { CacheError, JournalError };
 

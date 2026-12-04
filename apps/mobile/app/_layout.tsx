@@ -51,8 +51,8 @@ import {
 } from "@/constants/fonts";
 import { resolveMobileLook } from "@/lib/mobileLook";
 import { ensureModernFaces } from "@/lib/modernFaces";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { followServerUiKey } from "@codecast/client-store/slices/client-state-slice";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { followServerUiKey } from "@swarm/client-store/slices/client-state-slice";
 import { convex } from "@/lib/convex";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { TextSizeProvider } from "@/hooks/useTextSize";
@@ -60,7 +60,7 @@ import { convexAuthStorageKey } from "@/lib/cachePrincipal";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { noteRouteSegments } from "@/lib/tabNavigation";
 import { useLiveActivity } from "@/hooks/useLiveActivity";
-import { useViewerIdentity } from "@codecast/client-hooks/use-team-roster";
+import { useViewerIdentity } from "@swarm/client-hooks/use-team-roster";
 import {
   initAnalytics,
   identifyUser,
@@ -83,9 +83,9 @@ import {
   startForegroundResume,
 } from "@/lib/foregroundResume";
 import * as Font from "expo-font";
-import { setTaskErrorReporter } from "@codecast/client-models/task-actions";
+import { setTaskErrorReporter } from "@swarm/client-models/task-actions";
 import { StoreSyncBridge } from "@/components/StoreSyncBridge";
-import { ClientRuntimeProvider } from "@codecast/client-hooks/runtime";
+import { ClientRuntimeProvider } from "@swarm/client-hooks/runtime";
 import { mobileClientRuntime } from "@/lib/client-hooks-runtime-mobile";
 import { appAlert } from "@/lib/popups";
 

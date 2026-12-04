@@ -2,7 +2,7 @@
 
 import { autoUpdateLock, useDevicePolicy } from "../../../lib/managedPolicy";
 import { Cpu, RefreshCw } from "lucide-react";
-import { selfUpdateBlocked } from "@codecast/convex/convex/lib/deviceUpdate";
+import { selfUpdateBlocked } from "@swarm/convex/convex/lib/deviceUpdate";
 import { useInboxStore } from "../../../store/inboxStore";
 import { Switch } from "../../../components/ui/switch";
 import { Button } from "../../../components/ui/button";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { getFunctionName } from "convex/server";
 import { act } from "react";
 import { useInboxStore } from "../../store/inboxStore";

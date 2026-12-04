@@ -53,7 +53,7 @@ mock.module("convex/react", () => ({
   }),
 }));
 const authState = await import("../../hooks/useServerAuthSettled");
-mock.module("@codecast/client-hooks/use-server-auth-settled", () => ({
+mock.module("@swarm/client-hooks/use-server-auth-settled", () => ({
   ...authState,
   useServerAuthSettled: () => true,
   useServerIdentityLost: () => false,

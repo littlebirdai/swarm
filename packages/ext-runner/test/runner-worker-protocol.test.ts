@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { fileURLToPath } from "node:url";
-import { it } from "@codecast/effect-kit/effect/testing";
+import { it } from "@swarm/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import { runSandboxed } from "../src/sandbox";
 import { makeWorkerPool, sandboxSpawnSpec } from "../src/worker-pool";

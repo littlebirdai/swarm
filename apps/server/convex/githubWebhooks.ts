@@ -48,8 +48,8 @@ import {
 } from "./deployTargetsCi";
 import { markCommitDirty } from "./lib/changesDirty";
 import { claimDrain, releaseDrain, renewDrain } from "./lib/drainMarker";
-import { checkLabel, repositoryOwner } from "@codecast/pull-requests/prRefs";
-import { parseReleaseTag } from "@codecast/changes/classify";
+import { checkLabel, repositoryOwner } from "@swarm/pull-requests/prRefs";
+import { parseReleaseTag } from "@swarm/changes/classify";
 import {
   patchPullRequest,
   firePrTrigger as fireTrigger,
@@ -75,7 +75,7 @@ import {
   shortSha,
 } from "./lib/gitRefs";
 import { committedSessionIds } from "./lib/prSessions";
-import { anchorFromDiffHunk } from "@codecast/comments";
+import { anchorFromDiffHunk } from "@swarm/comments";
 
 const MERGE_STATE_DELAY_MS = 15 * 1000;
 // A finished check changes whether GitHub will let the branch merge, but it

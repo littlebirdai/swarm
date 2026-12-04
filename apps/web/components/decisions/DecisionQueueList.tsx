@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ShortId } from "../ShortId";
 import Link from "next/link";
 import { toast } from "sonner";
-import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";
+import { decisionAnswerLabel } from "@swarm/decisions/decisionAnswers";
 import {
   ChevronDown,
   ChevronRight,
@@ -52,7 +52,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { QueueEmpty, type LastClosed } from "./QueueEmpty";
 import { cardOutcome, settledAgo } from "./ChangeCardView";
 
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { FeatureUpsell } from "../agentFeatures/FeatureUpsell";
 import { modernButton } from "../ui/modernLook";
 const api = _api as any;

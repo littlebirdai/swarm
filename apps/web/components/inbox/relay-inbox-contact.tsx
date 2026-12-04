@@ -1,7 +1,7 @@
 import { BrowserPaneOfferGlyph } from "../browser/BrowserPaneOfferChip";
 import { useContext, useState } from "react";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
+import { HEARTBEAT_ALIVE_MS } from "@swarm/sessions/agentStatus";
 import { RelayPresenceContext } from "../../lib/relay-presence-context";
 import { isSessionKilled } from "../../lib/sessionRetirement";
 import { useWatchEffect } from "../../hooks/useWatchEffect";

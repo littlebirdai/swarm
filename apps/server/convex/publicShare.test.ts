@@ -1,7 +1,7 @@
 import { seedChatChannel } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
-import { CALL_LINK_REFUSED_WORDS } from "@codecast/calls/callRecordings";
-import { channelRoomKey } from "@codecast/calls/callRoomKeys";
+import { CALL_LINK_REFUSED_WORDS } from "@swarm/calls/callRecordings";
+import { channelRoomKey } from "@swarm/calls/callRoomKeys";
 import { serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { api, internal } from "./_generated/api";

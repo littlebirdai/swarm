@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { pending } from "../../test-helpers/testConvex";
 import { Profiler, act, useRef } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useLiveComposerControl } from "../../hooks/use-live-composer-control";
 import { useInboxStore } from "../../store/inboxStore";
 import { mountWeb } from "../../test-helpers/mountWeb";

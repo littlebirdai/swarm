@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { CI_FLAG_VARS, CI_PRESENCE_VARS } from "@platform/analytics";
 import { internal } from "./_generated/api";
 import { serverTest } from "../test-helpers/database.testkit";

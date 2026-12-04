@@ -2,7 +2,7 @@ import {
   groupAlive,
   osBootId,
   processIdentity,
-} from "@codecast/provider-adapter/process-identity";
+} from "@swarm/provider-adapter/process-identity";
 import { deviceId } from "../remote/device.js";
 import * as fs from "node:fs";
 import * as path from "node:path";

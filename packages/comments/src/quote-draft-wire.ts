@@ -9,7 +9,7 @@
 //
 // Pure: no store import, so the store's own writers can use it.
 
-import { isConvexId } from "@codecast/entities";
+import { isConvexId } from "@swarm/entities";
 import type { PendingComment } from "./quote-format";
 
 /** The server's shape for one quote (convex quoteDrafts.quoteDraftValidator). */

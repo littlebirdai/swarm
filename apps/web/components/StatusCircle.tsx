@@ -8,7 +8,7 @@
  * (`currentColor`), so callers style it exactly like a lucide icon.
  */
 import { forwardRef, type SVGProps } from "react";
-import type { TaskStatusCategory } from "@codecast/tasks/statuses";
+import type { TaskStatusCategory } from "@swarm/tasks/statuses";
 
 export type StatusCircleProps = Omit<SVGProps<SVGSVGElement>, "fill"> & {
   category: TaskStatusCategory;

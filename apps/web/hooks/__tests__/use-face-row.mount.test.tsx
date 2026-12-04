@@ -3,7 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 import {
   CALL_HEARTBEAT_MS,
   CALL_MEMBER_STALE_MS,
-} from "@codecast/calls/callRoomKeys";
+} from "@swarm/calls/callRoomKeys";
 import { act } from "react";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { FIXTURE_TEAM, withTeamRoster } from "../../test-helpers/teamRoster";

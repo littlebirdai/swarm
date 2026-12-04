@@ -121,7 +121,7 @@ export const JOB_AREAS: Record<string, Area[]> = {
     "packages",
     "platform",
   ],
-  // The shell requires @platform/desktop and @codecast/desktop-contract.
+  // The shell requires @platform/desktop and @swarm/desktop-contract.
   "test-electron": ["electron", "platform"],
   "test-cli-worker-windows": ["cli", "packages", "platform", "extension"],
 };

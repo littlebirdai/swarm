@@ -20,7 +20,7 @@ import schema from "./schema";
 import { allModules } from "./testModules.testkit";
 import { performRepairRoleChecks } from "./roleCheckRepair";
 import { findRoleRoutineInAnyStatus, roleRoutineFor } from "./lib/orgRoutine";
-import { checkFaultOf } from "@codecast/org/orgAreas";
+import { checkFaultOf } from "@swarm/org/orgAreas";
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {

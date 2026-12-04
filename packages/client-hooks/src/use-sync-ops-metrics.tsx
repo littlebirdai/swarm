@@ -3,11 +3,11 @@
 // readers the Metrics views paint from. The watch row's own newest values
 // paint first; an answer for the window replaces them when it lands.
 import { useCallback, useMemo } from "react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
 import { useOpsScope } from "./use-sync-ops";
-import { type MetricRange } from "@codecast/ingest/metric-model";
+import { type MetricRange } from "@swarm/ingest/metric-model";
 import {
   CARD_BUCKETS,
   changeRange,
@@ -16,7 +16,7 @@ import {
   seriesKey,
   type OpsWatchSeries,
   type SeriesSpec,
-} from "@codecast/ingest/metric-series";
+} from "@swarm/ingest/metric-series";
 
 const api = _api as any;
 

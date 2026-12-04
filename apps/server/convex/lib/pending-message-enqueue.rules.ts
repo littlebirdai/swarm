@@ -1,8 +1,8 @@
 import { isConversationExecutionStopped } from "./sessionStarts";
 import { bindingHasBatonCapability } from "./edge/baton-capabilities.rules";
-import type { WakeCause } from "@codecast/hosted-assistant/assistant";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
+import type { WakeCause } from "@swarm/hosted-assistant/assistant";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
+import { TURN_STARTER_PROJECTION_VERSION } from "@swarm/session-contract/turn-projection";
 import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";

@@ -1,8 +1,8 @@
-import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@swarm/agent-clients/executionBinding";
 import {
   HEARTBEAT_ALIVE_MS,
   trustedAgentStatus,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { heartbeatOf } from "./lib/sessionHeartbeat";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";

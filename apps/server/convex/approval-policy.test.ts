@@ -7,7 +7,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { shellRequest } from "@codecast/policy/permissionRules";
+import { shellRequest } from "@swarm/policy/permissionRules";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import {
   approvalCardId,

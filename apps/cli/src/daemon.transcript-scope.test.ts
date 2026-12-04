@@ -6,7 +6,7 @@
 // all use.
 
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { patchEnv } from "@codecast/test-helpers/patchEnv";
+import { patchEnv } from "@swarm/test-helpers/patchEnv";
 import { Database } from "bun:sqlite";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -23,7 +23,7 @@ import { processTranscriptDeltaSession } from "./delta-transcript-pass.js";
 import { opencodeDbPath } from "./opencodeStorage.js";
 import { setPosition } from "./positionTracker.js";
 import type { Config } from "./config/types.js";
-import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import type { SyncService } from "./syncService.js";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 import { strictStub } from "./test-helpers/strictStub.js";

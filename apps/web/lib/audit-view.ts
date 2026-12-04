@@ -1,7 +1,7 @@
 import {
   AUTHORITY_EVENT_KINDS,
   type AuthorityEventKind,
-} from "@codecast/convex/convex/lib/authorityEvents";
+} from "@swarm/convex/convex/lib/authorityEvents";
 
 export { AUTHORITY_EVENT_KINDS, type AuthorityEventKind };
 

@@ -49,9 +49,9 @@ export interface StackRow {
   updated_at: number;
 }
 
-// The one duration grammar lives in @codecast/time, so the stack policy, grants
+// The one duration grammar lives in @swarm/time, so the stack policy, grants
 // and app connector watches read "24h" the same way.
-import { parseDuration, formatDuration } from "@codecast/time";
+import { parseDuration, formatDuration } from "@swarm/time";
 import {
   countOption,
   unknownVerbError,

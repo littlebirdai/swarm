@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/inbox-warm";
+export * from "@swarm/client-hooks/inbox-warm";

@@ -1,4 +1,4 @@
-import type { OpenTaskKind } from "@codecast/sessions/openTasks";
+import type { OpenTaskKind } from "@swarm/sessions/openTasks";
 
 // A background Agent's id follows its launch notice; its completion is a
 // task-notification under that id, like the others.

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { startExtHost, type ExtHostClient } from "@codecast/ext-host";
+import { startExtHost, type ExtHostClient } from "@swarm/ext-host";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { createModLifecycle } from "./mod-lifecycle.js";
 

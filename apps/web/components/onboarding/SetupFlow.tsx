@@ -16,11 +16,11 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { toast } from "sonner";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { Input } from "../ui/input";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";

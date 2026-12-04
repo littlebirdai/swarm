@@ -30,7 +30,7 @@ for (const f of execSync("git ls-files '*package.json'", { cwd: ROOT })
   if (!f || f.includes("node_modules") || f.startsWith("platform/")) continue;
   try {
     const j = JSON.parse(readFileSync(join(ROOT, f), "utf8"));
-    if (j.name?.startsWith("@codecast/")) pkgDirs[j.name] = dirname(f);
+    if (j.name?.startsWith("@swarm/")) pkgDirs[j.name] = dirname(f);
   } catch {}
 }
 
@@ -63,11 +63,11 @@ function resolveSpec(from: string, spec: string): string | null {
     const p = relative(ROOT, resolve(ROOT, dirname(from), spec));
     return tryFile(p.replace(/\.(js|ts)$/, "")) ?? tryFile(p);
   }
-  if (spec === "@codecast/shared" || spec.startsWith("@codecast/shared/")) {
+  if (spec === "@swarm/shared" || spec.startsWith("@swarm/shared/")) {
     const sub =
-      spec === "@codecast/shared"
+      spec === "@swarm/shared"
         ? "."
-        : "./" + spec.slice("@codecast/shared/".length);
+        : "./" + spec.slice("@swarm/shared/".length);
     const tgt = exportsMap[sub];
     if (tgt) return join("packages/shared", tgt);
     const f = tryFile(join("packages/shared", sub));
@@ -88,7 +88,7 @@ for (const f of files) {
     continue;
   }
   if (
-    !src.includes("@codecast/shared") &&
+    !src.includes("@swarm/shared") &&
     !(
       f.startsWith("packages/shared/") &&
       /from\s+['"]\.|import\(['"]\.|require\(['"]\./.test(src)

@@ -15,10 +15,10 @@
  * present on disk at a given moment.
  */
 
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
-import type { VaultInfo } from "@codecast/vault/vaultProtocol";
-import type { CloudSessionSyncField } from "@codecast/agent-clients/cloudSessionSync";
-import type { HeartbeatTeamPolicy } from "@codecast/policy/managedPolicy";
+import type { AgentClientId } from "@swarm/agent-clients/agentClients";
+import type { VaultInfo } from "@swarm/vault/vaultProtocol";
+import type { CloudSessionSyncField } from "@swarm/agent-clients/cloudSessionSync";
+import type { HeartbeatTeamPolicy } from "@swarm/policy/managedPolicy";
 import { policyRefusal } from "./managedPolicy.js";
 
 /** Per-client extra default CLI params (flag name → value), keyed by client id. */
@@ -132,7 +132,7 @@ export interface Config extends CloudSessionSyncSettings {
   desktop_auto_update?: boolean;
 
   // --- Harness ---
-  // Codecast's Claude Code hooks (HARNESS_HOOKS in @codecast/agent-clients/harnessHooks).
+  // Codecast's Claude Code hooks (HARNESS_HOOKS in @swarm/agent-clients/harnessHooks).
   // Unset means on. False removes them and keeps every refresh from putting
   // them back (harnessHooksInstall.ts).
   hooks_enabled?: boolean;

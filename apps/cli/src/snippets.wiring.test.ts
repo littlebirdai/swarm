@@ -23,7 +23,7 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { SNIPPET_CATALOG } from "@codecast/snippets/snippets";
+import { SNIPPET_CATALOG } from "@swarm/snippets/snippets";
 
 const indexSource = fs.readFileSync(
   path.join(import.meta.dir, "index.ts"),

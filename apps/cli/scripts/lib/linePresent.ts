@@ -14,11 +14,8 @@ import {
 } from "../../src/decideCommand.ts";
 import { parseWorkflowFile } from "../../src/workflow/parser.ts";
 import { stationBrief } from "../../src/workflow/runner.ts";
-import { parseProductViewRef } from "@codecast/connectors/productView";
-import {
-  PAGE_HEIGHT_MESSAGE,
-  injectPageTheme,
-} from "@codecast/render/pageTheme";
+import { parseProductViewRef } from "@swarm/connectors/productView";
+import { PAGE_HEIGHT_MESSAGE, injectPageTheme } from "@swarm/render/pageTheme";
 
 // ─── Checkpoints ──────────────────────────────────────────
 

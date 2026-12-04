@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/limit-continue";
+export * from "@swarm/client-models/limit-continue";

@@ -8,7 +8,7 @@ the tab strip, a mention in chat, the org chart and a decision card.
 
 ## S1. What a character is
 
-A character is a pair: `avatar` (a key from `@codecast/org/orgAvatars`)
+A character is a pair: `avatar` (a key from `@swarm/org/orgAvatars`)
 and `name` (up to 24 characters, one line). Both live on the conversation:
 
 ```

@@ -18,7 +18,7 @@
 //             screen share asks per use): nothing to set up
 //
 // The desktop shell reads the OS (apps/desktop/osPermissions.js), and the
-// kinds and the vocabulary are @codecast/desktop-contract/os-permissions; a
+// kinds and the vocabulary are @swarm/desktop-contract/os-permissions; a
 // browser reads its own permission model. The registry, the store/hook
 // (hooks/useOsPermissions.ts), the row (components/permissions/PermissionRow)
 // and the first-run dialog are the only places that know the difference.
@@ -33,7 +33,7 @@ import {
   type OsPermissionKind,
   type PermissionMap,
   type PermissionReadiness,
-} from "@codecast/desktop-contract/os-permissions";
+} from "@swarm/desktop-contract/os-permissions";
 import { bridge, isElectron } from "./desktop";
 
 export { COMPUTER_PERMISSION_KINDS, OS_PERMISSION_KINDS };

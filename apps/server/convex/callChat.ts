@@ -33,17 +33,17 @@ import {
   huddleChatLineHeader,
   isAskDelivery,
   isHuddlePass,
-} from "@codecast/calls/transcriptChunk";
+} from "@swarm/calls/transcriptChunk";
 import {
   isToolResultCarrier,
   reportedWorkIds,
-} from "@codecast/messages/machineMessages";
+} from "@swarm/messages/machineMessages";
 import {
   isMeetRoomKey,
   isRecRoomKey,
   isRoomlessKey,
-} from "@codecast/calls/callRoomKeys";
-import { characterOf } from "@codecast/org/sessionCharacter";
+} from "@swarm/calls/callRoomKeys";
+import { characterOf } from "@swarm/org/sessionCharacter";
 import { authorizeRoom, canReadRoomlessCall } from "./callRooms";
 import { MAX_ATTACHMENTS } from "./chatText";
 import { chatAttachmentValidator } from "./lib/chatAttachment";

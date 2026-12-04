@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
-import type { CanonicalEvent } from "@codecast/edge-contract";
-import { testFaker } from "@codecast/test-helpers/faker";
-import { sessionMachine } from "@codecast/session-contract";
+import type { CanonicalEvent } from "@swarm/edge-contract";
+import { testFaker } from "@swarm/test-helpers/faker";
+import { sessionMachine } from "@swarm/session-contract";
 import {
   projectTurn,
   TURN_PROJECTION_VERSION,
   TURN_STARTER_PROJECTION_VERSION,
   type TurnProjection,
-} from "@codecast/session-contract/turn-projection";
+} from "@swarm/session-contract/turn-projection";
 import { ready, scope, request } from "./fixtures";
 
 type Payload<K extends CanonicalEvent["kind"] = CanonicalEvent["kind"]> =

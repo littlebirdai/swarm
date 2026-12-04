@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { OWNED_AGENTS } from "@codecast/agent-clients/executionBinding";
-import type { AttachedFileRef } from "@codecast/daemon/fileAttachment";
+import { OWNED_AGENTS } from "@swarm/agent-clients/executionBinding";
+import type { AttachedFileRef } from "@swarm/daemon/fileAttachment";
 import {
   createCodexOwnedPilot,
   type CodexOwnedPilot,

@@ -22,7 +22,7 @@ import {
   artifactSpec,
   artifactView,
   type ArtifactElement,
-} from "@codecast/artifacts";
+} from "@swarm/artifacts";
 import {
   useLiveComments,
   useLiveElement,

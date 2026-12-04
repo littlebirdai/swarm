@@ -31,7 +31,7 @@ import {
 } from "react";
 import { useAction } from "convex/react";
 import { AppWindow, ArrowUpRight, ChevronDown } from "lucide-react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import {
   PRODUCT_VIEW_HOST_SOURCE,
@@ -40,7 +40,7 @@ import {
   parseProductViewMessage,
   type ProductViewHostMessage,
   type ProductViewRef,
-} from "@codecast/connectors/productView";
+} from "@swarm/connectors/productView";
 import { useInboxStore } from "../../../store/inboxStore";
 import { useActiveWorkspaceKey } from "../../../hooks/useWorkspaceCollection";
 import { useNearViewport } from "../../../hooks/useNearViewport";

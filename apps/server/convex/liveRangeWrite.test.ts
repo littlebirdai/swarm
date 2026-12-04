@@ -15,8 +15,8 @@ import {
   toElement,
   type ArtifactOp,
   type ElementState,
-} from "@codecast/artifacts/core";
-import { buildModel, sortOps, workbookFor } from "@codecast/artifacts/sheets";
+} from "@swarm/artifacts/core";
+import { buildModel, sortOps, workbookFor } from "@swarm/artifacts/sheets";
 
 setDefaultTimeout(240_000);
 

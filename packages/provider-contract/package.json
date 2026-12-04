@@ -1,5 +1,5 @@
 {
-  "name": "@codecast/provider-contract",
+  "name": "@swarm/provider-contract",
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
@@ -13,6 +13,6 @@
     "./test": "./test/conformance.ts"
   },
   "dependencies": {
-    "@codecast/edge-contract": "workspace:*"
+    "@swarm/edge-contract": "workspace:*"
   }
 }

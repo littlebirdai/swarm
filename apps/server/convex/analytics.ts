@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { createServerAnalytics } from "@platform/analytics/server";
-import { CODECAST_EVENTS, TELEMETRY_DISABLED_VAR } from "@codecast/analytics";
+import { CODECAST_EVENTS, TELEMETRY_DISABLED_VAR } from "@swarm/analytics";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 

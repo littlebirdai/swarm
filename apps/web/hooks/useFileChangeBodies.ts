@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useWatchEffect } from "./useWatchEffect";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { shareTokenArg } from "../lib/shareTokenScope";
 import { isConvexId } from "../store/inboxStore";
 import {
@@ -19,7 +19,7 @@ const BATCH_KEYS = 200;
 
 /**
  * Fill the diff viewer's body cache for `needed` (the changes a fold reads,
- * @codecast/diff selectFoldInputs), one batch at a time: each answer lands in the
+ * @swarm/diff selectFoldInputs), one batch at a time: each answer lands in the
  * store, the next render asks for what is still missing, and the loop ends
  * when nothing is. Changes the server cannot answer for are marked missing
  * so they never block the batch after them.

@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/scope-view-transport";
+export * from "@swarm/client-store/scope-view-transport";

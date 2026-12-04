@@ -7,7 +7,7 @@ import type {
   BisectPlan,
   BisectState,
   Candidate,
-} from "@codecast/evals-api/evalsApi";
+} from "@swarm/evals-api/evalsApi";
 import { fmt } from "@platform/cli-kit/colors";
 import { formatCost } from "@platform/cli-kit/format";
 import { isBisectLive } from "@platform/evals/analysis";

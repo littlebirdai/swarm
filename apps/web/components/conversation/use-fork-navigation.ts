@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { Virtualizer } from "@tanstack/react-virtual";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useMessageSelection } from "../../hooks/useMessageSelection";
 import { usePaneShortcutAction } from "../../shortcuts";

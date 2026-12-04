@@ -36,19 +36,19 @@ import {
   themedStyles,
   useTheme,
 } from "@/constants/Theme";
-import { TYPE_SCALE } from "@codecast/render/typeScale";
-import { MOBILE_SESSION_STYLE as S } from "@codecast/render/mobileSessionStyle";
+import { TYPE_SCALE } from "@swarm/render/typeScale";
+import { MOBILE_SESSION_STYLE as S } from "@swarm/render/mobileSessionStyle";
 import { mixColor } from "@/lib/solColor";
 import { GestureHandlerRootView, NativePressable } from "@/lib/gestureHandler";
 import { PulsingDot } from "@/components/session-item";
 import { ImageGallery } from "@/components/ImageGallery";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { OptimisticImage } from "@codecast/client-store/slices/messages-slice";
-import { awaitUpload, releaseUpload } from "@codecast/chat/pending-uploads";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { OptimisticImage } from "@swarm/client-store/slices/messages-slice";
+import { awaitUpload, releaseUpload } from "@swarm/chat/pending-uploads";
 import {
   insertImagePlaceholder,
   dropImagePlaceholder,
-} from "@codecast/render/image-placeholder";
+} from "@swarm/render/image-placeholder";
 import {
   startUpload,
   forgetUpload,
@@ -64,7 +64,7 @@ import {
   type BegunRecording,
   type PickedRecording,
 } from "@/lib/screenRecordingSend";
-import { formatCallTime } from "@codecast/calls/callRecordings";
+import { formatCallTime } from "@swarm/calls/callRecordings";
 import type { useComposerField } from "@/lib/composerField";
 import { appAlert } from "@/lib/popups";
 

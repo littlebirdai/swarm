@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
-import { CLIENT_ERROR_BANNER_PREFIX } from "@codecast/agent-clients/apiErrorBanner";
-import { cloudAgentCardOf } from "@codecast/agent-clients/cloudAgents";
+import { CLIENT_ERROR_BANNER_PREFIX } from "@swarm/agent-clients/apiErrorBanner";
+import { cloudAgentCardOf } from "@swarm/agent-clients/cloudAgents";
 import { parseMirrorTranscriptFile } from "../parser.js";
 import { cloudApiErrorOf, CloudApiError } from "./http.js";
 import { execFileSync } from "child_process";
 import {
   CLOUD_AGENT_ACTION_SUBTYPE,
   CLOUD_AGENT_PROVIDERS,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import { readTranscriptIngest } from "../workers/ingest-client.js";
 import {
   buildCodexCloudTranscript,

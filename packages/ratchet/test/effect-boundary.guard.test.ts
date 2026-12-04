@@ -77,7 +77,7 @@ function manifestRootEntries(dir: string, manifest: Manifest): string[] {
 }
 
 function forbiddenDependency(name: string): boolean {
-  return name === "effect" || name === "@codecast/effect-kit";
+  return name === "effect" || name === "@swarm/effect-kit";
 }
 
 function manifestViolations(path: string, manifest: Manifest): string[] {
@@ -100,7 +100,7 @@ function manifestViolations(path: string, manifest: Manifest): string[] {
       if (
         forbiddenDependency(name) ||
         (typeof version === "string" &&
-          /^npm:(?:effect|@codecast\/effect-kit)(?:@|$)/.test(version))
+          /^npm:(?:effect|@swarm\/effect-kit)(?:@|$)/.test(version))
       ) {
         violations.push(
           `${path} ${kind}: ${name} is restricted to Effect-zone packages`,
@@ -281,10 +281,10 @@ test.each([
 ])("rejects Effect packages in %s outside the zone", (kind) => {
   const manifest = {
     [kind]: kind.startsWith("bundle")
-      ? ["effect", "@codecast/effect-kit"]
+      ? ["effect", "@swarm/effect-kit"]
       : {
           effect: "catalog:",
-          "@codecast/effect-kit": "workspace:*",
+          "@swarm/effect-kit": "workspace:*",
           disguised: "npm:effect@4.1.5",
         },
   };
@@ -344,7 +344,7 @@ test("a zone application without a package entry has no declarations to check", 
   const dir = mkdtempSync(join(tmpdir(), "effect-app-"));
   try {
     expect(
-      manifestRootEntries(dir, { name: "@codecast/relay", private: true }),
+      manifestRootEntries(dir, { name: "@swarm/relay", private: true }),
     ).toEqual([]);
   } finally {
     rmSync(dir, { recursive: true, force: true });

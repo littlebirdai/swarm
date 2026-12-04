@@ -4,7 +4,7 @@ import {
   findModelOption,
   listedModels,
   modelOptionKey,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   CLOUD_AGENT_PROVIDERS,
   cloudAgentCardText,
@@ -18,7 +18,7 @@ import {
   cloudAgentChangedProblem,
   cloudAgentLimitProblem,
   cloudAgentProblemInfo,
-} from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/cloudAgents";
 import {
   CLIENT_ERROR_BANNER_PREFIX,
   classifyApiErrorBanner,

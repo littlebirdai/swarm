@@ -1,7 +1,7 @@
 import "./test-store-persistence";
 import { beforeEach, expect, test } from "bun:test";
 import { _resetUndoStacks, getUndoHistory } from "@platform/engine";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import {
   dismissUndoBar,
   holdKill,

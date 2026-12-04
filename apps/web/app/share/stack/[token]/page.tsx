@@ -2,7 +2,7 @@
 // /share/stack/<token>: a stack of decisions taken together, each with its
 // options and outcome.
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import {
   Pill,
   Section,

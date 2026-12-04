@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/external-events";
+export * from "@swarm/client-models/external-events";

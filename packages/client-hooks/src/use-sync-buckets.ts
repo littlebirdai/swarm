@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useQueryNoThrow } from "./use-query-no-throw";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { api as _api } from "@swarm/convex/convex/_generated/api";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
 import { useConvexSync } from "./use-convex-sync";
 
 const api = _api as any;

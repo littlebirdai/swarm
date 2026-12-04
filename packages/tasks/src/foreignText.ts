@@ -23,7 +23,7 @@ import {
   escapeForeignControlChars,
   fenceForeignText,
   inlineForeignText,
-} from "@codecast/fence/fence";
+} from "@swarm/fence/fence";
 
 export type ForeignTaskComment = {
   author?: string | null;

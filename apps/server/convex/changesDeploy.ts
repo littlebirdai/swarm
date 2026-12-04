@@ -19,14 +19,14 @@ import { isTeamMember, requireTeamMembership } from "./lib/access";
 import { commitUrl, normalizeRepository, shortSha } from "./lib/gitRefs";
 import { recordExternalEvent } from "./externalEvents";
 import { resolveTeamForRepository } from "./githubWebhooks";
-import { parseOwnerRepo } from "@codecast/pull-requests/prRefs";
+import { parseOwnerRepo } from "@swarm/pull-requests/prRefs";
 import { recordDeployMarker } from "./deploys";
 import { latestLiveDeploy } from "./lib/deployRows";
 import { recordDevPush } from "./lib/devPushes";
 import { adderOf, targetPushes } from "./lib/droppedWork";
 import { sameSha } from "./deployCarries";
 import { devPushedOver } from "./deployTargetsState";
-import { normalizeDeployTarget, type AddedBy } from "@codecast/line/deploys";
+import { normalizeDeployTarget, type AddedBy } from "@swarm/line/deploys";
 
 const SURFACE = /^[a-z][a-z0-9-]{0,31}$/;
 const SHA = /^[0-9a-f]{7,40}$/;

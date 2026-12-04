@@ -15,13 +15,13 @@
 import { v } from "convex/values";
 import { query } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
-import { isoWeekOf, weekMonday } from "@codecast/changes/week";
+import { isoWeekOf, weekMonday } from "@swarm/changes/week";
 import {
   latestShips,
   waitingStories,
   withoutShadowedReleases,
-} from "@codecast/changes/surfaces";
-import { type ShipEvent } from "@codecast/changes/types";
+} from "@swarm/changes/surfaces";
+import { type ShipEvent } from "@swarm/changes/types";
 import { getUserOrToken } from "./lib/auth";
 import { isTeamMember } from "./lib/access";
 import { teamHasFeature } from "./lib/teamFeatureGuard";

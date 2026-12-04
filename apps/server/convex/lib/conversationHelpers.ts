@@ -1,6 +1,6 @@
 import { sanitizeConvexObjectKeys } from "./convexFieldNames";
 import { type QueryCtx, type MutationCtx } from "../functions";
-import { titleLine } from "@codecast/messages/machineMessages";
+import { titleLine } from "@swarm/messages/machineMessages";
 import { resolveConversationRefRanked } from "../conversationSessionLookup";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Doc, Id } from "../_generated/dataModel";

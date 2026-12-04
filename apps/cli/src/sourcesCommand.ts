@@ -47,11 +47,8 @@ import {
   eventNameRows,
   type EventNameCounts,
   type SourceProvider,
-} from "@codecast/ingest/ingest";
-import {
-  replayBackfillLine,
-  type ReplayBackfill,
-} from "@codecast/replay/replay";
+} from "@swarm/ingest/ingest";
+import { replayBackfillLine, type ReplayBackfill } from "@swarm/replay/replay";
 
 export interface SourceRow {
   _id: string;

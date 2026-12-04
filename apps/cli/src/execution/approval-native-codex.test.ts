@@ -15,7 +15,7 @@ import { createInterface } from "node:readline";
 import {
   codexApprovalHook,
   codexHookListRefusal,
-} from "@codecast/provider-adapter";
+} from "@swarm/provider-adapter";
 import { shellArg } from "../shellQuote";
 
 import { nativeCodexStream } from "../test-helpers/native-codex-stream";

@@ -1,4 +1,4 @@
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { noteInputForTests } from "../../lib/inputQuiet";
 import { fakeLockManager } from "../../test-helpers/fake-lock-manager";

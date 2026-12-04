@@ -5,7 +5,7 @@
 // PostHog one cannot be picked twice. When the list cannot be read, the error
 // shows and the form falls back to typing the slug or id.
 import { Check, Loader2 } from "lucide-react";
-import type { VendorProject } from "@codecast/convex/convex/sources/vendorProjects";
+import type { VendorProject } from "@swarm/convex/convex/sources/vendorProjects";
 import { useVendorProjects } from "./useVendorProjects";
 import "./connectSheet.css";
 

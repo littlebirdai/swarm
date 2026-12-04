@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { predictionWords } from "@codecast/goals/predictedEffect";
-import { targetDayStamp } from "@codecast/time";
-import { metricReadings, metricTrends } from "@codecast/goals/initiative";
+import { predictionWords } from "@swarm/goals/predictedEffect";
+import { targetDayStamp } from "@swarm/time";
+import { metricReadings, metricTrends } from "@swarm/goals/initiative";
 import {
   SOURCE_NEEDED,
   answerWrite,

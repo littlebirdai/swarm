@@ -1,13 +1,13 @@
 import { createChildPromptSelector } from "../../store/child-prompt-index";
 import { awaitingOkIds } from "../../lib/decisionQueue";
-import { childAskingAt } from "@codecast/inbox/inboxProjection";
+import { childAskingAt } from "@swarm/inbox/inboxProjection";
 import React, { useCallback, useMemo, useRef, memo } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { toast } from "sonner";
-import { withSafetyBlock } from "@codecast/agent-clients/apiErrorBanner";
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { withSafetyBlock } from "@swarm/agent-clients/apiErrorBanner";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { hostedStopOf } from "../../lib/hostedNotice";
 import { imageBytes } from "../../lib/imageByteCache";
 import { compressImage } from "../../lib/compressImage";
@@ -41,7 +41,7 @@ import {
 import { convBucketMap } from "../../store/inbox/state/bucket-lookup";
 import { getProjectName } from "../../store/inbox/utils/project-paths";
 import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
-import { promptTitle } from "@codecast/hosted-assistant/assistant";
+import { promptTitle } from "@swarm/hosted-assistant/assistant";
 import { useNowWhen } from "../../hooks/useCoarseNow";
 import { latestRestartRow, restartPending } from "../../lib/session-commands";
 import { useAckAssignment } from "../../hooks/useAckAssignment";

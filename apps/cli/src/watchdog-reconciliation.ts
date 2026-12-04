@@ -23,8 +23,8 @@ import {
   type SyncRecord,
 } from "./syncLedger.js";
 import { SyncService } from "./syncService.js";
-import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
-import { type RetryQueue } from "@codecast/transcript-ingest/retry-queue";
+import type { TranscriptWatcherHandoffHost } from "@swarm/transcript-ingest";
+import { type RetryQueue } from "@swarm/transcript-ingest/retry-queue";
 import {
   isTranscriptFileInSyncScope,
   performReconciliation,

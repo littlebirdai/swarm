@@ -2,7 +2,7 @@ import path from "node:path";
 import {
   isValidPaneTarget,
   PANE_INPUT_CHUNK_BYTES,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import { tmuxRunAsync } from "../tmux.js";
 
 export const WATCH_PANE_IDENTITY =

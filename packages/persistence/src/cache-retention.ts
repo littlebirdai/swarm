@@ -1,5 +1,5 @@
-import { WORKING_SET_RECENCY_MS } from "@codecast/inbox/inboxProjection";
-import { isConvexId } from "@codecast/entities";
+import { WORKING_SET_RECENCY_MS } from "@swarm/inbox/inboxProjection";
+import { isConvexId } from "@swarm/entities";
 import { partitionCacheRetention } from "@platform/engine";
 
 // The message page the server sends on open (useConversationMessages' snapshot

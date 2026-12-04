@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { act, type ReactElement } from "react";
 import { expectAbsent, expectPresent } from "../test-helpers/domExpect";
 import { expectEmptyMount } from "../test-helpers/expectEmptyMount";

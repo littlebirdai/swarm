@@ -1,5 +1,5 @@
-import { api } from "@codecast/convex/convex/_generated/api";
-import { LINK_DEFAULTS } from "@codecast/convex/convex/lib/slackMirror";
+import { api } from "@swarm/convex/convex/_generated/api";
+import { LINK_DEFAULTS } from "@swarm/convex/convex/lib/slackMirror";
 import * as Sentry from "@sentry/react";
 import { expect, spyOn, test } from "bun:test";
 import type { FunctionReturnType } from "convex/server";

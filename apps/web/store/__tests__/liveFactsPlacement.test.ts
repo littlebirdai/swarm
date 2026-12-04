@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import {
   INBOX_PROJECTION_VERSION,
   inboxEpoch,
-} from "@codecast/inbox/inboxProjection";
-import { AGENT_IDLE_GRACE_MS } from "@codecast/sessions/agentStatus";
+} from "@swarm/inbox/inboxProjection";
+import { AGENT_IDLE_GRACE_MS } from "@swarm/sessions/agentStatus";
 import { type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
@@ -13,7 +13,7 @@ import {
   projectReplicaInbox,
   type PlaceInboxState,
 } from "../inbox/view/placement-model";
-import { sessionLiveAt } from "@codecast/inbox/session-liveness";
+import { sessionLiveAt } from "@swarm/inbox/session-liveness";
 
 // The replica places a row from its replicated FACTS at its own clock
 // (ct-47609, sync-convergence C2): the same shared derivation the server ran

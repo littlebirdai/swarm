@@ -11,11 +11,11 @@ import {
   SNIPPET_CATALOG,
   type SnippetDescriptor,
   type DeviceSnippetSettings,
-} from "@codecast/snippets/snippets";
+} from "@swarm/snippets/snippets";
 import {
   snippetAvailableForTeams,
   type TeamFeatures,
-} from "@codecast/policy/teamFeatures";
+} from "@swarm/policy/teamFeatures";
 
 export const SNIPPET_INTRO_PREFIX = "snippet_intro_" as const;
 

@@ -6,10 +6,10 @@ import {
   registerFixtureBoot,
 } from "../test-helpers/execution-boot.testkit";
 import { requestOwnedRunStop } from "./lib/execution-binding.state";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { STEER_BATON_CAPABILITY } from "@swarm/edge-contract";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./lib/execution-binding.validators";
 import { expect, test } from "bun:test";
-import type { OwnedAgent } from "@codecast/agent-clients/executionBinding";
+import type { OwnedAgent } from "@swarm/agent-clients/executionBinding";
 import {
   asUser,
   requireFixture,

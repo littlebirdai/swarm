@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import {
   parseSessionQuery,
   sessionQuerySearches,
-} from "@codecast/search/sessionQuery";
+} from "@swarm/search/sessionQuery";
 import { useWatchEffect } from "./use-watch-effect";
 import { useRemoteSearch } from "./use-remote-search";
 import { useObjectSearch, type ObjectGroup } from "./use-object-search";

@@ -11,7 +11,7 @@ import {
   findModelOption,
   type AgentClientId,
   localAgentClient,
-} from "@codecast/agent-clients/agentClients";
+} from "@swarm/agent-clients/agentClients";
 import {
   CLAUDE_EFFORT_LEVELS,
   CODEX_EFFORT_LEVELS,
@@ -19,8 +19,8 @@ import {
   MUSE_EFFORT_LEVELS,
   ANTIGRAVITY_EFFORT_LEVELS,
   PI_EFFORT_LEVELS,
-} from "@codecast/agent-clients/modelOptions";
-import { cloudAgentModel } from "@codecast/agent-clients/cloudAgents";
+} from "@swarm/agent-clients/modelOptions";
+import { cloudAgentModel } from "@swarm/agent-clients/cloudAgents";
 import { getAgentArgs, type Config } from "./config/types.js";
 import { stableClaudeBinary } from "./stableClaudeBinary.js";
 import { shellArg } from "./shellQuote.js";

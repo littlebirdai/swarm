@@ -4,10 +4,10 @@
 // of a second team being made beside it. Asking sends the admins a request.
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { Users } from "lucide-react";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 
 export function DomainTeams() {

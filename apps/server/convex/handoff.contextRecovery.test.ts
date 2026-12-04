@@ -19,7 +19,7 @@ import {
   composeContextRecoveryPrompt,
   CONTEXT_RECOVERY_COOLDOWN_MS,
   CONTEXT_RECOVERY_DELAY_MS,
-} from "@codecast/messages/handoffPrompt";
+} from "@swarm/messages/handoffPrompt";
 
 const USER = "users_owner";
 const CONV = "conversations_full";

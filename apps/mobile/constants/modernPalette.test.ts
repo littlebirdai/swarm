@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { DEFAULT_THEME } from "@codecast/inbox/builtin-themes";
-import { THEME_COLOR_TOKENS } from "@codecast/mods/theme";
+import { DEFAULT_THEME } from "@swarm/inbox/builtin-themes";
+import { THEME_COLOR_TOKENS } from "@swarm/mods/theme";
 import { ModernPalettes } from "./modernPalette";
 import { mixHex } from "@platform/design/palettes";
 

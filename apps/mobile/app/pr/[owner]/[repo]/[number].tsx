@@ -15,18 +15,18 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { repoObjectGitHubUrl } from "@codecast/entities";
-import { checkLabel } from "@codecast/pull-requests/prRefs";
+import { repoObjectGitHubUrl } from "@swarm/entities";
+import { checkLabel } from "@swarm/pull-requests/prRefs";
 import {
   useSyncPullRequest,
   usePullRequest,
-} from "@codecast/client-hooks/use-sync-timeline";
-import { usePRDetails } from "@codecast/client-hooks/use-pr-details";
-import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
+} from "@swarm/client-hooks/use-sync-timeline";
+import { usePRDetails } from "@swarm/client-hooks/use-pr-details";
+import { useQueryNoThrow } from "@swarm/client-hooks/use-query-no-throw";
 import {
   accentVar,
   type ExternalEventAccent,
-} from "@codecast/client-models/external-events";
+} from "@swarm/client-models/external-events";
 import {
   CHECK_OUTCOME_ACCENT,
   PR_STATE_META,
@@ -38,9 +38,9 @@ import {
   prStateKey,
   reviewDecisionMeta,
   type PrCheck,
-} from "@codecast/client-models/pr-view";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { api } from "@codecast/convex/convex/_generated/api";
+} from "@swarm/client-models/pr-view";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,
@@ -51,17 +51,17 @@ import {
 import { solColor } from "@/lib/solColor";
 import { formatRelativeTime } from "@/components/session-item";
 import Feather from "@expo/vector-icons/Feather";
-import { useDeployReach } from "@codecast/client-hooks/use-deploy-reach";
-import { useDeployTargets } from "@codecast/client-hooks/use-sync-deploy-targets";
-import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { repoObjectId } from "@codecast/entities";
-import { REACH_LOOK, deployAgo } from "@codecast/line/deploy-pill";
+import { useDeployReach } from "@swarm/client-hooks/use-deploy-reach";
+import { useDeployTargets } from "@swarm/client-hooks/use-sync-deploy-targets";
+import { useCoarseNow } from "@swarm/client-hooks/use-coarse-now";
+import { repoObjectId } from "@swarm/entities";
+import { REACH_LOOK, deployAgo } from "@swarm/line/deploy-pill";
 import {
   prDeployRows,
   prReachHeadline,
   prRowLine,
   prRowParts,
-} from "@codecast/client-models/deploys/pr-deploy";
+} from "@swarm/client-models/deploys/pr-deploy";
 import {
   REACH_ICON,
   toneColor,

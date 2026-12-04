@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/replicated-ephemeral-keys";
+export * from "@swarm/client-store/replicated-ephemeral-keys";

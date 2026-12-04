@@ -24,8 +24,8 @@ import {
   type TaskWait,
   type TitledTaskBlocker,
   type WaitLabelOptions,
-} from "@codecast/tasks/graph";
-import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
+} from "@swarm/tasks/graph";
+import { isTerminalTaskStatus } from "@swarm/tasks/statuses";
 import {
   numberedWaveError,
   parseStepLines,
@@ -33,9 +33,9 @@ import {
   stepsFromWaves,
   templateSteps,
   type PlanStep,
-} from "@codecast/tasks/planSteps";
-import { parkingLine } from "@codecast/tasks/resume";
-import { localTimeZone } from "@codecast/time";
+} from "@swarm/tasks/planSteps";
+import { parkingLine } from "@swarm/tasks/resume";
+import { localTimeZone } from "@swarm/time";
 import { checkoutRepository, checkoutWords } from "./checkoutWords.js";
 import { c, fmt } from "./colors.js";
 import { shellEscapeForSh as shq } from "./supervision.js";

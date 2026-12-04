@@ -1,12 +1,12 @@
 import { freemem, totalmem } from "node:os";
-import { EDGE_PROTOCOL_VERSION } from "@codecast/edge-contract";
-import { makeFacade } from "@codecast/effect-kit/effect";
+import { EDGE_PROTOCOL_VERSION } from "@swarm/edge-contract";
+import { makeFacade } from "@swarm/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import type {
   MemoryBrakeSample,
   StartDecision,
   StartRequest,
-} from "@codecast/machines/memory-brake";
+} from "@swarm/machines/memory-brake";
 import { Machine, MachineLive, type MachineOptions } from "./machine";
 
 export type {
@@ -37,7 +37,7 @@ export type {
   MemoryBrakeSample,
   StartDecision,
   StartRequest,
-} from "@codecast/machines/memory-brake";
+} from "@swarm/machines/memory-brake";
 export {
   DEFAULT_WORKER_POOL_CONFIG,
   startWorkerPool,

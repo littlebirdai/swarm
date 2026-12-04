@@ -279,7 +279,7 @@ Filters run client-side over store rows and are instant. Repo (single select), a
 
 ## 7. Generation pipeline
 
-All generation lives in a new module `apps/server/convex/changes.ts` (functions) with pure logic in `packages/changes/src/`, exported as `@codecast/changes` (imported by both Convex and web). Building runs inside an internal action that calls small paged internal queries, so the 1s user-JS and 16 MiB caps never apply to clustering.
+All generation lives in a new module `apps/server/convex/changes.ts` (functions) with pure logic in `packages/changes/src/`, exported as `@swarm/changes` (imported by both Convex and web). Building runs inside an internal action that calls small paged internal queries, so the 1s user-JS and 16 MiB caps never apply to clustering.
 
 ### 7.1 Layer 0: facts (deterministic, free)
 
@@ -517,7 +517,7 @@ Work: add `change_stories`, `change_story_inputs`, `change_dirty`; reshape `dige
 Accept: `cast check convex` green; `admin_mergeUser` test passes with a team digest row; `teamDay.test.ts` covers UTC fallback and DST boundaries.
 
 **T2. Shared layer 0 logic.** Depends on nothing.
-Files: `packages/changes/src/{classify,dedupe,cluster,surfaces,risks,keys,headline}.ts` and tests, exported as `@codecast/changes`.
+Files: `packages/changes/src/{classify,dedupe,cluster,surfaces,risks,keys,headline}.ts` and tests, exported as `@swarm/changes`.
 Work: pure functions for the release regex and burst grouping, dedupe, area, conventional parse, clustering (a, b, c), release assignment, risk signals, `story_key` and `inputs_hash`.
 Accept: unit tests on fixtures copied from the 10-02 codecast day (scrubbed): the two rebase pairs collapse; the three release commits form one burst with restamp folded in; the 5-area ci commit `e7d2da040` splits into area slices (the line-pages commit `0de614861` touches only `packages/web`); a Littlebird-shaped 760-commit fixture clusters in under 200ms.
 

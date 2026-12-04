@@ -12,7 +12,7 @@ import {
   processesStartedOutside,
   summarizeProcesses,
 } from "./systemResources";
-import type { ResourceProcess } from "@codecast/machines/systemResources";
+import type { ResourceProcess } from "@swarm/machines/systemResources";
 
 const procargs = (args: string[], env: string[]) => {
   const body = Buffer.from(

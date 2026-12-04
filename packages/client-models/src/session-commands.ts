@@ -5,14 +5,14 @@
 // in-flight state, progress and outcome from these rows, and a command a dead
 // daemon never answers expires here, at read time, from when it was asked.
 
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import type { AccountSwitchArgs } from "@codecast/client-store/slices/devices-slice";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import type { AccountSwitchArgs } from "@swarm/client-store/slices/devices-slice";
 import {
   isParkedDispatchError,
   isRefusedDispatchError,
-} from "@codecast/client-store/mutative-middleware";
-import { MACHINE_SWITCH_TIMEOUT_MS } from "@codecast/machines/machine-account-switch";
+} from "@swarm/client-store/mutative-middleware";
+import { MACHINE_SWITCH_TIMEOUT_MS } from "@swarm/machines/machine-account-switch";
 import { dispatchRefusalReason } from "./dispatch-refusal";
 
 export type SessionCommandKind =

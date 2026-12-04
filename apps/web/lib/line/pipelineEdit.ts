@@ -1,1 +1,1 @@
-export * from "@codecast/client-models/line/pipeline-edit";
+export * from "@swarm/client-models/line/pipeline-edit";

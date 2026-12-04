@@ -3,7 +3,7 @@ import { internalAction, internalQuery } from "./functions";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { brokerCredential, callBrokerUpstream } from "./lib/mcpBrokerUpstream";
-import { brokerUpstreamTools } from "@codecast/connectors/mcp-broker-upstream";
+import { brokerUpstreamTools } from "@swarm/connectors/mcp-broker-upstream";
 
 export const installationRow = internalQuery({
   args: { installation_id: v.id("app_installations") },

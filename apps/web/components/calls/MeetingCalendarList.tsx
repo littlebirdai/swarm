@@ -1,6 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { Switch } from "../ui/switch";
 import { useConnectGesture } from "../../lib/integrations";
 import { useInboxStore } from "../../store/inboxStore";

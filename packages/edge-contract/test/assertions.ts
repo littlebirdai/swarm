@@ -3,7 +3,7 @@ import {
   EdgeParseError,
   type EdgeParseErrorCode,
   type EdgeParseResult,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 export function expectParsed(result: EdgeParseResult<unknown>, value: unknown) {
   expect(result).toEqual({ ok: true, value });
 }

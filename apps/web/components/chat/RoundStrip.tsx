@@ -14,7 +14,7 @@ import {
   type ChatRound,
   type RoundMember,
   type RoundMemberState,
-} from "@codecast/chat";
+} from "@swarm/chat";
 import { useInboxStore } from "../../store/inboxStore";
 import { objectHref } from "../../lib/entityLinks";
 import "./chat.css";

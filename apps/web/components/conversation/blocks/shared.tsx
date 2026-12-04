@@ -1,7 +1,7 @@
-import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isHostedAgentType } from "@swarm/agent-clients/agentClients";
 import { useState } from "react";
 import { AvatarImg } from "../../../lib/avatarCache";
-import { type NestedStepOutcome } from "@codecast/render/toolCall";
+import { type NestedStepOutcome } from "@swarm/render/toolCall";
 import { toast } from "sonner";
 import { AgentTypeIcon } from "../../AgentTypeIcon";
 import { CodexIcon as CodexMark, GrokIcon as GrokMark } from "../../BrandIcons";

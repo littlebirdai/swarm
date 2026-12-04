@@ -1,5 +1,5 @@
 import type { ImageSourcePropType } from "react-native";
-import type { AvatarKey } from "@codecast/org/orgAvatars";
+import type { AvatarKey } from "@swarm/org/orgAvatars";
 import bear from "../assets/images/avatars/bear.webp";
 import crane from "../assets/images/avatars/crane.webp";
 import elephant from "../assets/images/avatars/elephant.webp";

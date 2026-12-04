@@ -1,1 +1,1 @@
-export * from "@codecast/fixtures-acme/team-activity";
+export * from "@swarm/fixtures-acme/team-activity";

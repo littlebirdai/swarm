@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { act, type ReactElement } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { replaceGlobals } from "../../../../test-helpers/globals";
 import { mountWeb } from "../../../../test-helpers/mountWeb";
 import {

@@ -33,7 +33,7 @@ import {
 import {
   isVaultMarkdownPath,
   isVaultAssetPath,
-} from "@codecast/vault/vaultProtocol";
+} from "@swarm/vault/vaultProtocol";
 import {
   canRevealLocally,
   fileManagerName,

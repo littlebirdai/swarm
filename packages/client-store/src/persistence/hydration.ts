@@ -1,4 +1,4 @@
-import type { BootPhase } from "@codecast/persistence/timing-samples";
+import type { BootPhase } from "@swarm/persistence/timing-samples";
 
 // True while the boot loader applies the disk cache to the store. Every writer
 // skips disk while it is set, or hydration would write back what it just read.

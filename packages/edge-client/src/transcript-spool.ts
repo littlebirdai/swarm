@@ -4,7 +4,7 @@ import {
   parseTranscriptSpoolRequest,
   TRANSCRIPT_APPEND_MAX_BYTES,
   type TranscriptAppendRequest,
-} from "@codecast/edge-contract";
+} from "@swarm/edge-contract";
 
 export interface TranscriptSpool {
   readonly path?: string;

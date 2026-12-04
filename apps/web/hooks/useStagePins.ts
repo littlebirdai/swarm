@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ParticipantTile } from "../lib/calls/callMedia";
 import { navigateMainWindow } from "../lib/desktop";
 import { pinShare, type StagePinActions } from "../lib/calls/stagePins";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
 

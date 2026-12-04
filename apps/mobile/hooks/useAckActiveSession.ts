@@ -14,9 +14,9 @@ import { useCallback } from "react";
 import {
   sessionActivityAt,
   shouldAcknowledge,
-} from "@codecast/sessions/sessionRead";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { sessionActivityFacts } from "@codecast/client-store/inbox/state/session-reads";
+} from "@swarm/sessions/sessionRead";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { sessionActivityFacts } from "@swarm/client-store/inbox/state/session-reads";
 
 export function useAckActiveSession(
   conversationId: string | null | undefined,

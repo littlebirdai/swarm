@@ -13,7 +13,7 @@ import {
   roleFailoverReasonWords,
   type MoveBackState,
   type RoleFailover,
-} from "@codecast/org/roleFailover";
+} from "@swarm/org/roleFailover";
 import { useRoleMoveBack } from "../../hooks/useRoleMoveBack";
 import { cn } from "../../lib/utils";
 import { OrgButton } from "./OrgButton";

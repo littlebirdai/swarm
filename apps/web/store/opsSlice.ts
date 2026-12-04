@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/ops-slice";
+export * from "@swarm/client-store/ops-slice";

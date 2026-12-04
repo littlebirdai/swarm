@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { useAction } from "convex/react";
-import { captureError } from "@codecast/analytics/track";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { captureError } from "@swarm/analytics/track";
+import { api } from "@swarm/convex/convex/_generated/api";
+import type { Id } from "@swarm/convex/convex/_generated/dataModel";
 import { useWatchEffect } from "./use-watch-effect";
 
 export type PRDetailsRead = {

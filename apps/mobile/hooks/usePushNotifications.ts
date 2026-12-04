@@ -4,7 +4,7 @@ import * as Device from "expo-device";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useRouter } from "expo-router";
 import { chatPushIsOnScreen } from "@/lib/chatFocus";
 import { useNotificationCatchUp } from "@/hooks/useNotificationCatchUp";
@@ -23,8 +23,8 @@ import {
   CALL_PUSH_TYPE_RING,
   parseCallRingPush,
   parseRecordingSummaryPush,
-} from "@codecast/calls/callPush";
-import { CALL_GUEST_WAITING_PUSH_TYPE } from "@codecast/calls/callGuests";
+} from "@swarm/calls/callPush";
+import { CALL_GUEST_WAITING_PUSH_TYPE } from "@swarm/calls/callGuests";
 
 // Dev-only, for simulator e2e harnesses driven over the Hermes inspector: this
 // device's Expo push token, without registering it anywhere (simulators never

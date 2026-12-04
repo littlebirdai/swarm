@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/compose-slice";
+export * from "@swarm/client-store/compose-slice";

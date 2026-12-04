@@ -1,1 +1,1 @@
-export * from "@codecast/client-store/inbox/utils/manual-ordering";
+export * from "@swarm/client-store/inbox/utils/manual-ordering";

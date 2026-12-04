@@ -29,7 +29,7 @@ import type {
   GroupStatus,
   SourceProvider,
   SourceStatus,
-} from "@codecast/ingest/ingest";
+} from "@swarm/ingest/ingest";
 import {
   accentSoft,
   accentVar,

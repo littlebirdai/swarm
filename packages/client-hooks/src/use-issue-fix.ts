@@ -2,9 +2,9 @@
 // and the plan they make, and who resolved it, in words. The Fix card, the
 // issue page and a metric page read these.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { sessionAwakeAt } from "@codecast/inbox/session-liveness";
-import { memberDisplayName } from "@codecast/client-models/live-entities";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { sessionAwakeAt } from "@swarm/inbox/session-liveness";
+import { memberDisplayName } from "@swarm/client-models/live-entities";
 import {
   fixPlan,
   resolverWords,
@@ -12,9 +12,9 @@ import {
   type FixSessionFact,
   type FixStage,
   type Resolver,
-} from "@codecast/ingest/issues-model";
-import type { OpsGroup } from "@codecast/ingest/ops-types";
-import { teamMembersOf } from "@codecast/team/active-team";
+} from "@swarm/ingest/issues-model";
+import type { OpsGroup } from "@swarm/ingest/ops-types";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 export type TaskRow = {
   _id: string;

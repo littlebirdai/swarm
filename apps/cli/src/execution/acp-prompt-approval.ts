@@ -1,4 +1,4 @@
-import type { AppServerPromptDetails } from "@codecast/provider-adapter";
+import type { AppServerPromptDetails } from "@swarm/provider-adapter";
 import type { SyncService } from "../syncService.js";
 import { decideClaudePrompt } from "./approval-decision-client.js";
 

@@ -1,9 +1,9 @@
 import { ClaudeSdkBackend } from "../claudeSdk/backend.js";
 import { stepTimer } from "../stepTimer.js";
-import { type AgentClientId } from "@codecast/agent-clients/agentClients";
-import { type StableLaunchPrefs } from "@codecast/snippets/stableContext";
-import { type ResourceProcess } from "@codecast/machines/systemResources";
-import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+import { type AgentClientId } from "@swarm/agent-clients/agentClients";
+import { type StableLaunchPrefs } from "@swarm/snippets/stableContext";
+import { type ResourceProcess } from "@swarm/machines/systemResources";
+import { type AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 
 import { AccountLifecycleGate } from "../accountLifecycleGate.js";
 import { type PersistedCodexThread } from "../codexTurnRecovery.js";
@@ -19,7 +19,7 @@ import {
 import { type FenceKind } from "../configFence.js";
 import { type TmuxLiveState } from "../tmuxPaneState.js";
 import { CloudAgentRegistry } from "../cloudAgents/index.js";
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
 import { type Config } from "../config/types.js";
 import { MintFlowControl } from "../mintFlowControl.js";
 import { type ProviderKeyVerifier } from "../providerKeyCrypto.js";
@@ -59,7 +59,7 @@ export interface RemoteLog {
   timestamp: number;
 }
 
-// AgentStatus is imported from @codecast/sessions/agentStatus (the single source of
+// AgentStatus is imported from @swarm/sessions/agentStatus (the single source of
 // truth). The old local union here was missing "starting", which would have made
 // a CLI-first status addition throw on every heartbeatBatch validation and mark
 // live sessions dead fleet-wide.

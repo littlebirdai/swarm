@@ -301,7 +301,7 @@ export async function checkDiskVersionMismatch(): Promise<void> {
       ),
     );
     if (
-      pkg.name !== "@codecast/cli" ||
+      pkg.name !== "@swarm/cli" ||
       typeof pkg.version !== "string" ||
       !/^\d+\.\d+\.\d+$/.test(pkg.version)
     )

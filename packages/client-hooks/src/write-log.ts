@@ -14,7 +14,7 @@
 // from an effect, a timer, a sync handler or an outbox replay, and keeps a
 // short stack so the writer can be named.
 
-import { windowFlavor } from "@codecast/client-store/view-nav";
+import { windowFlavor } from "@swarm/client-store/view-nav";
 
 export type WriteEvent = {
   ts: number;

@@ -26,13 +26,13 @@ import {
 } from "../../lib/chatViews";
 import { ringInto } from "../../lib/calls/callManager";
 import { requestHuddleStart } from "../../lib/calls/huddleStart";
-import { MAX_ROOM_MEMBERS, dmRoomKey } from "@codecast/calls/callRoomKeys";
+import { MAX_ROOM_MEMBERS, dmRoomKey } from "@swarm/calls/callRoomKeys";
 import { memberAvatarUrl } from "../../lib/liveEntities";
 import type { ChatChannelView } from "./chatTypes";
 import "./chat.css";
 
 import { useWatchEffect } from "../../hooks/useWatchEffect";
-import { isPerson } from "@codecast/team/memberKind";
+import { isPerson } from "@swarm/team/memberKind";
 import { teamMembersOf } from "../../lib/activeTeam";
 
 // New message / new huddle.

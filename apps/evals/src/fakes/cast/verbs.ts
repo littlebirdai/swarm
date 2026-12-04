@@ -1,10 +1,10 @@
-import { parseChangeGuide } from "@codecast/ship/changeGuide";
+import { parseChangeGuide } from "@swarm/ship/changeGuide";
 
 import {
   briefBudget,
   briefBudgetWords,
   briefOverBudgetMessage,
-} from "@codecast/org/rolePlaybook";
+} from "@swarm/org/rolePlaybook";
 
 import { patchBriefNarrative } from "../../../../../apps/cli/src/briefLines";
 import { parseFindings } from "../../../../../apps/cli/src/reviewFindings";

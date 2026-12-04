@@ -1,9 +1,6 @@
-import {
-  ExtRunner,
-  type RunnerHostAdapters,
-} from "@codecast/ext-runner/effect";
-import { RELAY_MAX_TERMINAL_FRAME_BYTES } from "@codecast/relay-contract";
-import { Relay, type RelayConnection } from "@codecast/relay/effect";
+import { ExtRunner, type RunnerHostAdapters } from "@swarm/ext-runner/effect";
+import { RELAY_MAX_TERMINAL_FRAME_BYTES } from "@swarm/relay-contract";
+import { Relay, type RelayConnection } from "@swarm/relay/effect";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

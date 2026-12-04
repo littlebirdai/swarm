@@ -10,11 +10,7 @@ import {
   PauseCircle,
   XCircle,
 } from "lucide-react";
-import {
-  DOC_TYPES,
-  DOC_TYPE_LABELS,
-  RETYPABLE_DOC_TYPES,
-} from "@codecast/docs";
+import { DOC_TYPES, DOC_TYPE_LABELS, RETYPABLE_DOC_TYPES } from "@swarm/docs";
 
 // The one place status/priority/type vocabularies live. The command palette's
 // drill-in submenus and the right-click context menus both render from these

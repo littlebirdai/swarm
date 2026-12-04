@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { useAction } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { X } from "lucide-react";
 import type { ArtifactRow } from "./ArtifactCard";

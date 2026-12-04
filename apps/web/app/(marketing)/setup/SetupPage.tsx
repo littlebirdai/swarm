@@ -9,8 +9,8 @@ import {
   agentSetupPagePath,
   isAgentSetupTool,
   type AgentSetupTool,
-} from "@codecast/capabilities/agentToolSetup";
-import { deviceDisplayName } from "@codecast/machines/deviceName";
+} from "@swarm/capabilities/agentToolSetup";
+import { deviceDisplayName } from "@swarm/machines/deviceName";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { useDevices, type Device } from "@/components/DeviceBadge";
 import { useLocalDeviceId } from "@/hooks/useLocalDeviceId";

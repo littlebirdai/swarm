@@ -2,8 +2,8 @@ import {
   type MachineCandidate,
   pathOnMyMachines,
   savedDefaultProject,
-} from "@codecast/machines/machine-picker";
-import { projectRootOf } from "@codecast/machines/recent-project-paths";
+} from "@swarm/machines/machine-picker";
+import { projectRootOf } from "@swarm/machines/recent-project-paths";
 import type { InboxSession } from "../../inbox-store";
 import { projectAxisNoun } from "../../work-projects";
 

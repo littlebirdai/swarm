@@ -36,7 +36,7 @@ import {
   type NavigatorAuthor,
   type NavigatorAuthorship,
   type NavigatorRow,
-} from "@codecast/client-models/message-navigator";
+} from "@swarm/client-models/message-navigator";
 import { AuthorFace } from "./AuthorFace";
 import { Mono } from "../../constants/fonts";
 import {

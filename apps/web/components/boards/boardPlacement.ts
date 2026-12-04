@@ -8,7 +8,7 @@ import {
   elementBounds,
   elementBox,
   type Box,
-} from "@codecast/artifacts/board";
+} from "@swarm/artifacts/board";
 import type { BoardEl } from "./boardTypes";
 
 const GAP = 24;

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { TERMINAL_MAX_INPUT_BYTES } from "@codecast/relay-contract";
+import { TERMINAL_MAX_INPUT_BYTES } from "@swarm/relay-contract";
 import {
   connectRemotePane,
   REMOTE_PANE_ERRORS,
   type RemotePaneFrame,
 } from "../terminal/remotePane";
-import { hexToBytes } from "@codecast/daemon/terminalStream";
+import { hexToBytes } from "@swarm/daemon/terminalStream";
 import { getFunctionName } from "convex/server";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

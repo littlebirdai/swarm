@@ -1,12 +1,12 @@
-// Pure patch parsing now lives in @codecast/convex so it can be shared with the
+// Pure patch parsing now lives in @swarm/convex so it can be shared with the
 // server-side file-change materializer. This module re-exports it and keeps the
 // web-only presentation helper (getFileStatus) local.
-export { parsePatch } from "@codecast/convex/convex/fileChanges/patchParser";
+export { parsePatch } from "@swarm/convex/convex/fileChanges/patchParser";
 export type {
   PatchHunk,
   PatchLine,
   ParsedPatch,
-} from "@codecast/convex/convex/fileChanges/patchParser";
+} from "@swarm/convex/convex/fileChanges/patchParser";
 
 export function getFileStatus(status: string): {
   label: string;

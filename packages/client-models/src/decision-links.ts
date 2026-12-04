@@ -1,9 +1,9 @@
-import { flowName } from "@codecast/flows/flowPool";
+import { flowName } from "@swarm/flows/flowPool";
 import type {
   DecisionDetailItem,
   SessionDecisionItem,
-} from "@codecast/client-store/slices/decisions-slice";
-import { inViewerQueue } from "@codecast/client-store/decision-queue";
+} from "@swarm/client-store/slices/decisions-slice";
+import { inViewerQueue } from "@swarm/client-store/decision-queue";
 
 // The route of a decision's document page: its short id when it has one.
 export function decisionHref(

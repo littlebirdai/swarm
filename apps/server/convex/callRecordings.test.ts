@@ -24,9 +24,9 @@ import {
   isRecordingFilming,
   locateCallMoment,
   recordingStoppedItselfWords,
-} from "@codecast/calls/callRecordings";
-import { dmRoomKey } from "@codecast/calls/callRoomKeys";
-import { guestIdentity } from "@codecast/calls/callGuests";
+} from "@swarm/calls/callRecordings";
+import { dmRoomKey } from "@swarm/calls/callRoomKeys";
+import { guestIdentity } from "@swarm/calls/callGuests";
 import schema from "./schema";
 import { hashToken } from "./apiTokens";
 import { sha256Hex } from "./lib/hash";

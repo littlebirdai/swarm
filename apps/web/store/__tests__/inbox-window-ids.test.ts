@@ -1,5 +1,5 @@
 import { expect, jest, test } from "bun:test";
-import { INBOX_WINDOW_CAPS } from "@codecast/inbox/inboxProjection";
+import { INBOX_WINDOW_CAPS } from "@swarm/inbox/inboxProjection";
 import { webBuilders } from "../../test-helpers/builders";
 import { useInboxStore, type InboxSession } from "../inboxStore";
 import { trackInboxWindow } from "../../hooks/useLiveInboxSessions";

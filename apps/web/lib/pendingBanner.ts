@@ -1,1 +1,1 @@
-export * from "@codecast/messages/pending-banner";
+export * from "@swarm/messages/pending-banner";

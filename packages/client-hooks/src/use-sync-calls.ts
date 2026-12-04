@@ -1,13 +1,13 @@
 import { useMemo } from "react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { entityIdArgs, useSyncCollection } from "./use-sync-collection";
 import { useCollectionRows } from "./use-collection-rows";
-import { isConvexId, useInboxStore } from "@codecast/client-store/inbox-store";
+import { isConvexId, useInboxStore } from "@swarm/client-store/inbox-store";
 import { useQueryNoThrow } from "./use-query-no-throw";
 import {
   callNeedsPlace,
   type CallPlace,
-} from "@codecast/client-models/calls/room-labels";
+} from "@swarm/client-models/calls/room-labels";
 
 // The viewer's calls and recordings, local first: transcripts.webListCalls
 // feeds `callList` and transcripts.webGetCall feeds `callDetails` (both

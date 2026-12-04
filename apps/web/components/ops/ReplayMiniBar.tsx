@@ -9,8 +9,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Pause, Play } from "lucide-react";
-import { REPLAY_PLAYER_SPEEDS } from "@codecast/replay/replayPlayer";
-import { formatReplayTime } from "@codecast/replay/events";
+import { REPLAY_PLAYER_SPEEDS } from "@swarm/replay/replayPlayer";
+import { formatReplayTime } from "@swarm/replay/events";
 import "./replays.css";
 
 const SPEEDS = REPLAY_PLAYER_SPEEDS.filter(

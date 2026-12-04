@@ -147,22 +147,22 @@ import {
   type AgentClientId,
   type AgentPaneReadiness,
   type PaneTerminalModes,
-} from "@codecast/agent-clients/agentClients";
-import { RESUME_BURST_SPACING_MS } from "@codecast/usage/usageLimits";
+} from "@swarm/agent-clients/agentClients";
+import { RESUME_BURST_SPACING_MS } from "@swarm/usage/usageLimits";
 
 import {
   STABLE_ENV_CONVERSATION_ID,
   type StableLaunchPrefs,
-} from "@codecast/snippets/stableContext";
+} from "@swarm/snippets/stableContext";
 
-import { isHomeDirectoryPath } from "@codecast/machines/machineSwitch";
-import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
+import { isHomeDirectoryPath } from "@swarm/machines/machineSwitch";
+import { type AgentDefinitionSpec } from "@swarm/agents/agentDefinitions";
 
 import {
   ACTIVE_AGENT_STATUSES,
   MID_TURN_AGENT_STATUSES,
-} from "@codecast/sessions/agentStatus";
-import { verdictFromProbe } from "@codecast/sessions/liveness";
+} from "@swarm/sessions/agentStatus";
+import { verdictFromProbe } from "@swarm/sessions/liveness";
 
 import { downloadAttachedFile } from "./attachedFileDownload.js";
 
@@ -335,7 +335,7 @@ import { registerAppServerSpawnTracking } from "./tmuxSpawns.js";
 import type {
   HeartbeatFlushHost,
   HeartbeatSessionPayload,
-} from "@codecast/edge-supervisor";
+} from "@swarm/edge-supervisor";
 import { createEdgeMachineCoordinator } from "./heartbeat-flush.js";
 
 import {
@@ -568,13 +568,13 @@ import { SyncService, type ConversationLifecycle } from "./syncService.js";
 import type {
   HookClaimEntry,
   SessionProcessFacade,
-} from "@codecast/session-process";
+} from "@swarm/session-process";
 import {
   ensureSessionProcessOrExit,
   startSessionProcessLifecycle,
 } from "./session-process-lifecycle.js";
-import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
-import { startTranscriptUplink } from "@codecast/transcript-ingest/write";
+import type { TranscriptWatcherHandoffHost } from "@swarm/transcript-ingest";
+import { startTranscriptUplink } from "@swarm/transcript-ingest/write";
 import {
   closeSharedSupervisorBus,
   loadSupervisor,
@@ -584,14 +584,14 @@ import { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js
 import type { DaemonBootParts } from "./daemon-boot-parts.js";
 import { createBootStop } from "./daemon-boot-stop.js";
 import { redactSecrets, maskToken } from "./redact.js";
-import { SECRET_PAYLOAD_MAX } from "@codecast/secrets/secrets";
+import { SECRET_PAYLOAD_MAX } from "@swarm/secrets/secrets";
 import { localTailnetAsync, selfTailnet } from "./cloud/tailnet.js";
-import { RUN_TIMEOUT_MS } from "@codecast/decisions/commandRun";
+import { RUN_TIMEOUT_MS } from "@swarm/decisions/commandRun";
 import { personEnv } from "./sessionIdentity.js";
 import {
   flushRetryQueueForShutdown,
   type RetryQueue,
-} from "@codecast/transcript-ingest/retry-queue";
+} from "@swarm/transcript-ingest/retry-queue";
 import { isSessionRefusal } from "./session-refusal.js";
 import { isPidAlive } from "./pidAlive.js";
 import { cursorDbOpenPath } from "./cursorDbPath.js";
@@ -611,7 +611,7 @@ import {
   watchDirFilter,
   watchFilter,
 } from "./syncScope.js";
-import { folderOnThisMachine } from "@codecast/team/folderLists";
+import { folderOnThisMachine } from "@swarm/team/folderLists";
 import { parseOrphanProcessIdentity } from "./orphanProcessIdentity.js";
 import { TaskScheduler } from "./taskScheduler.js";
 import {
@@ -746,8 +746,8 @@ import {
   approvalToolFence,
 } from "./launchCommand.js";
 
-import type { AgentStatus } from "@codecast/sessions/agentStatus";
-import type { LivenessVerdict } from "@codecast/sessions/liveness";
+import type { AgentStatus } from "@swarm/sessions/agentStatus";
+import type { LivenessVerdict } from "@swarm/sessions/liveness";
 
 import { planGatedSnippets } from "./gatedSnippets";
 
@@ -2336,11 +2336,10 @@ let conversationCacheRef: ConversationCache | null = null;
 
 const sessionProcessLifecycle = startSessionProcessLifecycle({
   load: (host) =>
-    import("@codecast/session-process").then(
-      ({ createSessionProcessService }) =>
-        sharedSupervisorBus().then((bus) =>
-          createSessionProcessService({ bus, host }),
-        ),
+    import("@swarm/session-process").then(({ createSessionProcessService }) =>
+      sharedSupervisorBus().then((bus) =>
+        createSessionProcessService({ bus, host }),
+      ),
     ),
   log,
   logError,
@@ -3531,8 +3530,7 @@ async function sdkDefinitionFlags(
   // Loaded inside the one command that launches from a definition (boot graph guard).
   const { definitionLaunchFlags, describeDropped } =
     await import("./agentLaunch.js");
-  const { resolveAgentLaunch } =
-    await import("@codecast/agents/agentDefinitions");
+  const { resolveAgentLaunch } = await import("@swarm/agents/agentDefinitions");
   const flags = definitionLaunchFlags(
     resolveAgentLaunch(def, { agent: "claude" }, "claude"),
     "claude",
@@ -9437,7 +9435,7 @@ async function main(): Promise<void> {
         openTranscriptUplink(syncTarget, opts),
       ),
     openRoute: (opening) =>
-      import("@codecast/transcript-ingest").then(
+      import("@swarm/transcript-ingest").then(
         async ({ openTranscriptUplinkRoute }) =>
           openTranscriptUplinkRoute(await sharedSupervisorBus(), opening),
       ),
@@ -9648,7 +9646,7 @@ async function main(): Promise<void> {
   void sendHeartbeat().catch(() => {});
   const ingestLifecycle = startTranscriptIngestLifecycle({
     load: (host) =>
-      import("@codecast/transcript-ingest").then(
+      import("@swarm/transcript-ingest").then(
         ({ createTranscriptIngestService }) =>
           sharedSupervisorBus().then((bus) =>
             createTranscriptIngestService({ bus, host }),
@@ -10422,7 +10420,7 @@ async function main(): Promise<void> {
     });
   });
 
-  const transcriptRetry = await import("@codecast/transcript-ingest").then(
+  const transcriptRetry = await import("@swarm/transcript-ingest").then(
     ({ startTranscriptRetry }) =>
       startTranscriptRetry({
         queue: {

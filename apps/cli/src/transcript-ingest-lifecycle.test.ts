@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type {
   TranscriptIngestFacade,
   TranscriptWatcherHandoffHost,
-} from "@codecast/transcript-ingest";
+} from "@swarm/transcript-ingest";
 import { pollUntil } from "./test-helpers/pollUntil.js";
 import { strictStub } from "./test-helpers/strictStub.js";
 import {

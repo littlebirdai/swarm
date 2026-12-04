@@ -5,7 +5,7 @@ import {
   hibernationCandidate,
   hibernationResultCounts,
 } from "../../lib/hibernation";
-import { sessionCommandOutcome } from "@codecast/sessions/hibernation";
+import { sessionCommandOutcome } from "@swarm/sessions/hibernation";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import {
@@ -14,7 +14,7 @@ import {
 } from "../../components/consequential/ConsequentialSwitch";
 import { killSessionsLedger } from "../../components/consequential/ledgers";
 import { useQuery, useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@swarm/convex/convex/_generated/api";
 import { useInboxStore } from "../../store/inboxStore";
 import { useTriggerKillNotice } from "../../hooks/useTriggerKillNotice";
 import {
@@ -32,7 +32,7 @@ import { deriveTriageFlags } from "./triageFlags";
 import {
   ACTIVE_AGENT_STATUSES,
   HEARTBEAT_ALIVE_MS,
-} from "@codecast/sessions/agentStatus";
+} from "@swarm/sessions/agentStatus";
 import { PageFrame, PageHeader } from "../../components/ui/page-header";
 import { SessionsLegacyHeader } from "./SessionsLegacyHeader";
 import { Button } from "../../components/ui/button";

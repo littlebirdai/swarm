@@ -6,7 +6,7 @@
 import type {
   LineProfileEdit,
   PublishedLineProfile,
-} from "@codecast/line/lineProfile";
+} from "@swarm/line/lineProfile";
 import {
   commandNote,
   editForField,

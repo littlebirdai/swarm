@@ -1,1 +1,1 @@
-export * from "@codecast/client-hooks/use-participants";
+export * from "@swarm/client-hooks/use-participants";

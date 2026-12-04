@@ -3,11 +3,11 @@ import { ConvexError, v } from "convex/values";
 import {
   terminalViewerPublish,
   type RelayGrantClaims,
-} from "@codecast/relay-contract";
+} from "@swarm/relay-contract";
 import {
   PANE_COMMAND_DEBOUNCE_MS,
   isValidPaneTarget,
-} from "@codecast/daemon/terminalStream";
+} from "@swarm/daemon/terminalStream";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { internalMutation, mutation } from "./functions";

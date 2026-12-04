@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { contentHash } from "@codecast/diff";
+import { contentHash } from "@swarm/diff";
 import {
   hasReviewBase,
   isSeen,

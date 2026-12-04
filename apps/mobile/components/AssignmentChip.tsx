@@ -19,14 +19,14 @@ import {
   useOwnerCandidates,
   pickRoster,
   type OwnersApi,
-} from "@codecast/client-hooks/use-owners";
+} from "@swarm/client-hooks/use-owners";
 import {
   useStoreOwnersEnv,
   useSessionRoleFacts,
-} from "@codecast/client-hooks/use-owners-store-env";
-import { useSyncOrgTreeFeeder } from "@codecast/client-hooks/use-sync-org-tree";
-import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { requestSessionMove } from "@codecast/client-models/session-commands";
+} from "@swarm/client-hooks/use-owners-store-env";
+import { useSyncOrgTreeFeeder } from "@swarm/client-hooks/use-sync-org-tree";
+import { useInboxStore } from "@swarm/client-store/inbox-store";
+import { requestSessionMove } from "@swarm/client-models/session-commands";
 import {
   Theme,
   Spacing,
@@ -44,8 +44,8 @@ import {
   relativeSeen,
   type Device,
 } from "./DevicesSection";
-import { isPerson } from "@codecast/team/memberKind";
-import { teamMembersOf } from "@codecast/team/active-team";
+import { isPerson } from "@swarm/team/memberKind";
+import { teamMembersOf } from "@swarm/team/active-team";
 
 /**
  * The unified assignment control for a session — mobile twin of the web's

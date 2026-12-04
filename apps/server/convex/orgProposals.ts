@@ -5,7 +5,7 @@ import {
   type OrgBatchHead,
 } from "./lib/orgChangeLog";
 import { releaseOf, visibleTemplate } from "./orgTemplates";
-import { missingRequired } from "@codecast/org-templates/orgTemplateManifest";
+import { missingRequired } from "@swarm/org-templates/orgTemplateManifest";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 import { mutation, query, internalMutation } from "./functions";
 import { internalAction, internalQuery } from "./_generated/server";
@@ -33,7 +33,7 @@ import {
 } from "./orgInit";
 import { roleStartsOnItsOwn } from "./lib/orgCaps";
 import { filesOnlyOwnSessions } from "./lib/orgSessionFiling";
-import { STABILITY } from "@codecast/org/orgCapacity";
+import { STABILITY } from "@swarm/org/orgCapacity";
 import { performProvisionRole, rolesInBoundary } from "./orgRoles";
 import { setInboxStatus } from "./sessionDecisions";
 import { scheduleDecisionSettle } from "./taskWaits";
@@ -72,9 +72,9 @@ import {
   orgRecordRedundancyErrors,
   ORG_SESSION_KINDS,
   roleActedOn,
-} from "@codecast/org/orgProposal";
-import { orgAppliedDiff } from "@codecast/org/orgChange";
-import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
+} from "@swarm/org/orgProposal";
+import { orgAppliedDiff } from "@swarm/org/orgChange";
+import { humanizeConvexError } from "@swarm/convex-errors/convexErrors";
 import { roleCharterOf } from "./lib/roleCharter";
 
 // Staffing proposals (docs/architecture/org-staffing.md S4): a set of changes

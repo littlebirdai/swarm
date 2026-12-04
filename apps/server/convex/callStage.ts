@@ -23,14 +23,14 @@ import {
   stagePinRowId,
   STAGE_PIN_LIMIT,
   type StagePinTarget,
-} from "@codecast/calls/stagePins";
+} from "@swarm/calls/stagePins";
 import { liveSeat, readRoomState } from "./callRooms";
 import { liveTranscriptFor, postEvent } from "./callChat";
 import { canAccessDoc } from "./lib/access";
 import { verifyApiToken } from "./apiTokens";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { createDocAs } from "./docs";
-import { characterOf } from "@codecast/org/sessionCharacter";
+import { characterOf } from "@swarm/org/sessionCharacter";
 
 type PinRow = Doc<"call_stage_pins">;
 
