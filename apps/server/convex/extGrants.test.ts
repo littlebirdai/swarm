@@ -210,7 +210,7 @@ describe("extension grants in a personal workspace", () => {
         capabilities: [],
         collections: [{ ...CARDS, prefix: "ct" }],
       }),
-    ).rejects.toThrow("prefix codecast already uses");
+    ).rejects.toThrow("prefix swarm already uses");
     expect(await grantRow(t, target.workspace)).toBeNull();
   });
 });

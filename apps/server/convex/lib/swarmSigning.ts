@@ -1,9 +1,3 @@
-// Swarm's signing key, on swarm's side only (external-data.md X8,
-// "Signed requests"). `SWARM_SIGNING_KEY` is a Convex deployment env var
-// holding one private Ed25519 JWK, or a JSON array of them: the first signs,
-// every one is published at /.well-known/swarm-keys.json. Generate one with
-// `bun apps/server/scripts/swarm-signing-key.ts`. The scheme itself is
-// @swarm/connectors/swarmSignature. A leaf with no Convex imports.
 import {
   SWARM_SIGNING_KEY_ENV,
   parseSigningKeys,
@@ -19,7 +13,6 @@ export const SIGNING_NOT_CONFIGURED = `Request signing not configured (${SWARM_S
 let cache: { raw: string; keys: SwarmJwk[] | null; error?: string } | null =
   null;
 
-/** The configured keys, null when the env var is unset, or why it does not parse. */
 export function signingKeys(): { keys: SwarmJwk[] | null; error?: string } {
   const raw = process.env[SWARM_SIGNING_KEY_ENV]?.trim() ?? "";
   if (cache?.raw === raw) return cache;
@@ -31,12 +24,10 @@ export function signingKeys(): { keys: SwarmJwk[] | null; error?: string } {
   return cache;
 }
 
-/** The public key set swarm publishes (empty when signing is not configured). */
 export function publishedKeys(): SwarmJwks {
   return publicJwks(signingKeys().keys ?? []);
 }
 
-/** The signature headers for one connector request, or why it cannot be signed. */
 export async function signatureHeaders(
   req: SignInput,
 ): Promise<

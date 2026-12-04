@@ -244,7 +244,7 @@ real_bin() {
   # Process substitution, not a here-string: a here-string needs a temp file,
   # which the run's sandbox refuses.
   IFS=: read -ra dirs < <(printf '%s\n' "$PATH")
-  for dir in "${dirs[@]}"; do [ "$dir" = "$here" ] && continue; [ -x "$dir/cast" ] && { printf '%s' "$dir/cast"; return 0; }; done
+  for dir in "${dirs[@]}"; do [ "$dir" = "$here" ] && continue; [ -x "$dir/swarm" ] && { printf '%s' "$dir/swarm"; return 0; }; done
   echo "dry run: no real swarm on PATH for a read" >&2; exit 1
 }
 # A read, run with the state directory the launching shell had (the run's own
@@ -270,7 +270,7 @@ real() {
     # The harness made $dir; mkdir -p would probe parents the sandbox hides.
     [ -d "$dir" ] || mkdir "$dir" 2>/dev/null
     printf '%s\0' "$@" | curl -sS --max-time 900 -o "$reply" -H "X-Dry-Run-Call: $CALL_ID" --data-binary @- "$DRY_RUN_BROKER" \
-      || { rm -f "$reply"; echo "dry run: the harness that runs this run's live reads is gone, so 'cast $ARGV' reaches nothing" >&2; exit 1; }
+      || { rm -f "$reply"; echo "dry run: the harness that runs this run's live reads is gone, so 'swarm $ARGV' reaches nothing" >&2; exit 1; }
     code="$(sed -n 1p "$reply" | tr -dc 0-9)"; n="$(sed -n 2p "$reply" | tr -dc 0-9)"
     [ "${n:-0}" -gt 0 ] && tail -n +3 "$reply" | head -c "$n" >&2
     tail -n +3 "$reply" | tail -c "+$(( ${n:-0} + 1 ))" > "$dir/$key.out"
@@ -398,7 +398,7 @@ fi
 if is_read "$@"; then
   if frozen "$@"; then
     mark UNSERVED
-    echo "dry run: 'cast $ARGV' is frozen for this replay and was not captured" >&2; exit 1
+    echo "dry run: 'swarm $ARGV' is frozen for this replay and was not captured" >&2; exit 1
   fi
   real "$@"
 fi
@@ -409,15 +409,15 @@ if hit="$(unknown_command)"; then
   if [ "$word" = help ] && [ -n "$group" ]; then show_help $group; fi
   mark UNKNOWN
   echo "error: unknown command '$word'" >&2
-  echo "Run 'cast${group:+ $group} --help' for the list of commands." >&2
+  echo "Run 'swarm${group:+ $group} --help' for the list of commands." >&2
   exit 1
 fi
 mark REFUSED
 case "${1:-}" in
   vault|secrets) echo "dry run: 'swarm ${1}' is refused inside a replay: no secret, and no secret's name, reaches a replayed agent" >&2 ;;
-  task|project|plan|doc|initiative|trigger|anchor|role|org) echo "dry run: 'cast $ARGV' would write, and is refused" >&2 ;;
+  task|project|plan|doc|initiative|trigger|anchor|role|org) echo "dry run: 'swarm $ARGV' would write, and is refused" >&2 ;;
   state) echo "dry run: swarm state is refused" >&2 ;;
-  read) echo "dry run: 'cast $ARGV' is refused: --ack marks the session read; read the session without it" >&2 ;;
-  *) echo "dry run: 'cast $ARGV' is refused; write what you would post to the file the briefing names" >&2 ;;
+  read) echo "dry run: 'swarm $ARGV' is refused: --ack marks the session read; read the session without it" >&2 ;;
+  *) echo "dry run: 'swarm $ARGV' is refused; write what you would post to the file the briefing names" >&2 ;;
 esac
 exit 1

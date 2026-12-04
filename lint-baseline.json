@@ -10619,9 +10619,6 @@
   "apps/server/convex/lib/swarmMachineAws.ts": {
     "swarm/no-comments": 10
   },
-  "apps/server/convex/lib/swarmSigning.ts": {
-    "swarm/no-comments": 9
-  },
   "apps/server/convex/lib/switchCommands.ts": {
     "swarm/no-comments": 78
   },

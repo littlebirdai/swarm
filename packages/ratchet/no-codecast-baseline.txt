@@ -538,7 +538,7 @@ apps/cli/src/opencodeStorage.test.ts 4
 apps/cli/src/opencodeStorage.ts 2
 apps/cli/src/orgTemplate.test.ts 6
 apps/cli/src/orgTemplate.ts 6
-apps/cli/src/orgTemplateArtifact.v2.test.ts 3
+apps/cli/src/orgTemplateArtifact.v2.test.ts 2
 apps/cli/src/orgTemplateRun.ts 7
 apps/cli/src/orgTemplateTools.ts 5
 apps/cli/src/orphan-reap-policy.ts 11
@@ -743,7 +743,6 @@ apps/cli/src/workflow/teamFlowIndex.ts 2
 apps/cli/src/workflow/templates.offline-transitions.test.ts 2
 apps/cli/src/workflow/templates.offline.test.ts 5
 apps/cli/src/workflow/templates.test.ts 18
-apps/cli/src/workflow/templates/line.swarm 2
 apps/cli/src/workflow/types.ts 1
 apps/cli/src/workflow/variantEdits.e2e.test.ts 2
 apps/cli/src/workspace/backends/mac-mini.ts 2
@@ -896,7 +895,6 @@ apps/server/convex/commits.repositoryCase.test.ts 10
 apps/server/convex/dataSyncSchema.ts 1
 apps/server/convex/decisions.touching.test.ts 2
 apps/server/convex/deployTargets.ts 2
-apps/server/convex/extGrants.test.ts 1
 apps/server/convex/externalEvents.repositoryCase.test.ts 6
 apps/server/convex/githubApi.reviewThreads.test.ts 8
 apps/server/convex/githubApp.repositoryCase.test.ts 16
@@ -1056,7 +1054,6 @@ apps/web/components/__tests__/TabBar.bootstrap.mount.test.tsx 1
 apps/web/components/__tests__/TeamDomainBanner.mount.test.tsx 2
 apps/web/components/__tests__/TeamShareNudge.mount.test.tsx 1
 apps/web/components/__tests__/browserHandoffToast.test.tsx 2
-apps/web/components/__tests__/composerGateSendBatch.mount.test.tsx 2
 apps/web/components/__tests__/fixtures/chatToastAuthors.tsx 1
 apps/web/components/__tests__/fixtures/prHeaderShepherd.tsx 2
 apps/web/components/__tests__/frameBackend.mount.test.tsx 2

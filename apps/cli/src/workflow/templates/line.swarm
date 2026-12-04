@@ -4,7 +4,7 @@
 //
 //   swarm workflow run line.swarm --task ct-x [--review-backend codex]
 //
-// Every agent node is a codecast session (backend=session) started
+// Every agent node is a swarm session (backend=session) started
 // unattended (L4) and reads only what its prompt names (P7). Each prompt
 // lives in its own file under line/ (`prompt="@line/<node>.md"`); a builtin
 // run reads them inlined by templates.ts, a run of this file reads them from
@@ -151,7 +151,7 @@ digraph line {
     script="wt=\"$(swarm ws path $worktree)\"; [ -n \"$wt\" ] && cd \"$wt\" || exit 1; swarm card build --task $task_id --dir $run_dir --base $default_branch --json; exit 0"]
 
   // The presenting station: the gate below names it as its asker, so it reads
-  // codecast's base presenter (workflow/presenter.md) with this prompt as the
+  // swarm's base presenter (workflow/presenter.md) with this prompt as the
   // line's addendum, and posts the decision a person answers as its own.
   card_write [label="Present", shape=tab, backend=session, agent=claude, max_visits=2, prompt="@line/card_write.md"]
 

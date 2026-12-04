@@ -51,6 +51,7 @@ const NOT_INSTRUCTIONS: Record<string, readonly string[]> = {
   "agent-comms.md": ["hold", "claim"],
   // The team vault's CLI is still being built (pl-941); the entry goes when `swarm vault` lands.
   "vault.md": ["vault"],
+  "release-signing.md": ["release manifest signing"],
 };
 
 /** The leading words of every `cast ...` in a doc: inline code, and lines of a
@@ -58,11 +59,25 @@ const NOT_INSTRUCTIONS: Record<string, readonly string[]> = {
  *  depth the CLI has. */
 function castMentions(markdown: string): string[] {
   const out: string[] = [];
-  for (const m of markdown.matchAll(
-    /(?:`|^\s*(?:\$ )?)(?:swarm|cast) ([a-z][\w-]*(?: [a-z][\w-]*)*)/gm,
-  )) {
-    out.push(m[1].split(" ").slice(0, 3).join(" "));
+  const codeBlock = /^```[^\n]*\n([\s\S]*?)^```/gm;
+  let last = 0;
+  const scanInline = (prose: string) => {
+    for (const m of prose.matchAll(
+      /`(?:swarm|cast) ([a-z][\w-]*(?: [a-z][\w-]*)*)/g,
+    )) {
+      out.push(m[1].split(" ").slice(0, 3).join(" "));
+    }
+  };
+  for (const block of markdown.matchAll(codeBlock)) {
+    scanInline(markdown.slice(last, block.index));
+    last = block.index + block[0].length;
+    for (const m of block[1].matchAll(
+      /^\s*(?:\$ )?(?:swarm|cast) ([a-z][\w-]*(?: [a-z][\w-]*)*)/gm,
+    )) {
+      out.push(m[1].split(" ").slice(0, 3).join(" "));
+    }
   }
+  scanInline(markdown.slice(last));
   return out;
 }
 

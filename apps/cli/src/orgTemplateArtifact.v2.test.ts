@@ -426,7 +426,7 @@ describe("manifest v2 validation", () => {
           r.learn.review = "nobody";
         }),
       ),
-    ).toThrow(/codecast or publisher/);
+    ).toThrow(/swarm or publisher/);
     expect(() =>
       validateTemplate(
         withoutKey(v2(), (r) => {

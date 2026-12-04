@@ -210,7 +210,8 @@ export async function reconcileRecord(): Promise<void> {
         const argvs = split
           ? split.flatMap((words: string[]) => {
               const at = words.findIndex(
-                (w) => w === "swarm" || w.endsWith("/cast"),
+                (w) =>
+                  w === "swarm" || w.endsWith("/swarm") || w.endsWith("/cast"),
               );
               return at < 0 ? [] : [words.slice(at + 1)];
             })

@@ -189,7 +189,11 @@ function violations(file: string, source: string): string[] {
 function* productionFiles(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory() && !skip.has(entry.name))
+    if (
+      entry.isDirectory() &&
+      !skip.has(entry.name) &&
+      !entry.name.startsWith(".")
+    )
       yield* productionFiles(path);
     else if (
       entry.isFile() &&
