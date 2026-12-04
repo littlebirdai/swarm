@@ -72,11 +72,7 @@ import {
 } from "@codecast/web/lib/line/flowFence";
 import { useFlowStations } from "@codecast/web/lib/line/flowStations";
 import { stationView } from "@codecast/web/lib/line/stationView";
-import {
-  journeyOf,
-  journeyWords,
-  readableWhy,
-} from "@codecast/web/lib/ship/journey";
+import { journeyOf, journeyWords, readableWhy } from "@codecast/ship/journey";
 import { useJourneyViewer } from "@codecast/web/hooks/useJourneyViewer";
 
 type Tone = FlowRunTone;

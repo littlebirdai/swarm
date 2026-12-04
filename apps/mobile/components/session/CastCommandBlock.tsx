@@ -28,8 +28,8 @@ import { decideOutputId } from "@codecast/web/components/conversation/classify";
 import {
   flowCommandTarget,
   pipelineCommandRepo,
-} from "@codecast/web/lib/line/flowCommandOutput";
-import { editFromOutput } from "@codecast/web/lib/line/flowEditFence";
+} from "@codecast/line/flow-command-output";
+import { editFromOutput } from "@codecast/line/flow-edit-fence";
 import {
   FlowCard,
   FlowEditCard,

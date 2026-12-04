@@ -676,7 +676,6 @@ apps/web/lib/mods/host.ts 1100
 apps/web/lib/renderGallery.ts 1800
 apps/web/lib/reviewActions.test.ts 1050
 apps/web/lib/ship/__tests__/journey.test.ts 1450
-apps/web/lib/ship/journey.ts 1300
 apps/web/perf/harness.tsx 1050
 apps/web/scripts/react-compiler-report.ts 1300
 apps/web/src/App.tsx 2250
@@ -766,6 +765,7 @@ packages/replay/src/rrweb.ts 850
 packages/replay/test/replay.test.ts 1350
 packages/secrets/src/secrets.ts 1300
 packages/secrets/test/secrets.test.ts 850
+packages/ship/src/journey.ts 1300
 packages/snippets/src/snippets.ts 2050
 packages/tasks/src/graph.ts 1300
 packages/tasks/test/graph.test.ts 1300

@@ -46,7 +46,7 @@ import {
   type JourneyStage,
   type JourneyWait,
   type StageState,
-} from "@codecast/web/lib/ship/journey";
+} from "@codecast/ship/journey";
 import type { FlowEdit } from "@codecast/flows/flowEdit";
 import {
   asGitDiff,

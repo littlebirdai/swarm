@@ -33,7 +33,7 @@ import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
 import { MobileIdentityFace } from "@/components/identity";
 import { useMessageLongPress } from "@/components/MessageLongPress";
 import { deployTitle } from "@codecast/line/deploy-words";
-import { repoObjectTitle } from "@codecast/web/lib/repoObjects";
+import { repoObjectTitle } from "@codecast/pull-requests/repo-objects";
 import {
   deployPillState,
   deployPillSuffix,
@@ -42,7 +42,7 @@ import {
   runRefKey,
   type DeployPillState,
   type DeployTone,
-} from "@codecast/web/lib/deploys/deployPill";
+} from "@codecast/line/deploy-pill";
 import { useRefLifecycle } from "@codecast/web/hooks/useRefLifecycle";
 import { ChangeWords } from "@/components/ChangeText";
 import { useNowWhen } from "@codecast/client-hooks/use-now-when";

@@ -35,7 +35,11 @@
     "./line-cause": "./src/line-cause.ts",
     "./line-labels": "./src/line-labels.ts",
     "./line-stations": "./src/line-stations.ts",
-    "./expectation-views": "./src/expectation-views.ts"
+    "./expectation-views": "./src/expectation-views.ts",
+    "./flow-command-output": "./src/flow-command-output.ts",
+    "./flow-edit-fence": "./src/flow-edit-fence.ts",
+    "./deploy-pill": "./src/deploy-pill.ts",
+    "./change-lifecycle": "./src/change-lifecycle.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
