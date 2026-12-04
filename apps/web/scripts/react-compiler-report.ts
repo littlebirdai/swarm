@@ -528,7 +528,12 @@ function load(file: string): FileInfo | null {
                 ? spec.imported.name
                 : spec.imported.value;
               info.imports.set(spec.local.name, { from, name: imported });
-              if (imported === "store" && /store\/inboxStore\.ts$/.test(from))
+              if (
+                imported === "store" &&
+                /(?:store\/inboxStore|client-store\/src\/inbox-store)\.ts$/.test(
+                  from,
+                )
+              )
                 storeProxy.add(spec.local.name);
             } else if (t.isImportDefaultSpecifier(spec))
               info.imports.set(spec.local.name, { from, name: "default" });
@@ -860,7 +865,10 @@ for (const file of targets) {
     [...info.imports]
       .filter(
         ([, imp]) =>
-          imp.name === "store" && /store\/inboxStore\.ts$/.test(imp.from),
+          imp.name === "store" &&
+          /(?:store\/inboxStore|client-store\/src\/inbox-store)\.ts$/.test(
+            imp.from,
+          ),
       )
       .map(([local]) => local),
   );

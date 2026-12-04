@@ -27,6 +27,7 @@ const FORBIDDEN = [
   /^lib\/calls\/callManager\.ts$/,
   /^src\/compat\/next-navigation\.ts$/,
 ];
+const FORBIDDEN_PACKAGES = [/^@codecast\/client-store(?:\/|$)/];
 
 const IMPORT_RE =
   /(?:^|[\s;])(?:import|export)\s+(type\s+)?(?:[^'"]*?\sfrom\s+)?["']([^"']+)["']/g;
@@ -64,6 +65,10 @@ function walk(entry: string): Map<string, string[]> {
     for (const m of src.matchAll(IMPORT_RE)) {
       if (m[1]) continue; // `import type` erases
       const spec = m[2];
+      if (FORBIDDEN_PACKAGES.some((re) => re.test(spec))) {
+        if (!seen.has(spec)) seen.set(spec, [...seen.get(file)!, spec]);
+        continue;
+      }
       const target = resolveSpec(file, spec);
       if (!target || seen.has(target)) continue;
       seen.set(target, [...seen.get(file)!, rel(target)]);
@@ -80,7 +85,10 @@ function rel(p: string): string {
 function leaks(entry: string): string[] {
   const out: string[] = [];
   for (const [file, chain] of walk(join(WEB, entry))) {
-    if (FORBIDDEN.some((re) => re.test(rel(file))))
+    if (
+      FORBIDDEN_PACKAGES.some((re) => re.test(file)) ||
+      FORBIDDEN.some((re) => re.test(rel(file)))
+    )
       out.push(chain.join(" -> "));
   }
   return out;

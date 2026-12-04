@@ -17,7 +17,7 @@ The contract:
 
 1. Export one component with an explicit props interface. Pass the exact data and callbacks the feature reads; avoid passing the whole view state object.
 2. Keep render inputs, store reads, and behavior unchanged when moving code out of `apps/web/components/conversation-view.tsx`.
-3. Do not add new store subscriptions on per-keystroke or high-churn paths. Preserve each moved hook's wake signatures (`apps/web/store/wakeSig.ts`).
+3. Do not add new store subscriptions on per-keystroke or high-churn paths. Preserve each moved hook's wake signatures (`packages/client-store/src/wake-sig.ts`).
 4. Keep React Compiler status unchanged. Because `apps/web/plugins/reactCompiler.ts` compiles `components/conversation/`, run `cd apps/web && bun ./scripts/react-compiler-report.ts <file>` on every new file (running `apps/web/scripts/react-compiler-report.ts` from the repo root misses the Babel plugin). Every moved component must compile with no flagged render-time reads or opt out with `"use no memo"` and state the reason here, because code comments are forbidden.
 
 ## React Compiler opt-outs

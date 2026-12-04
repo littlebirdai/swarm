@@ -201,7 +201,10 @@ describe("updateClientUI stamped view keys", () => {
 describe("PER_DEVICE_UI_KEYS", () => {
   it("names keys that exist on ClientUI", async () => {
     const src = await Bun.file(
-      new URL("../slices/client-state-slice.ts", import.meta.url),
+      new URL(
+        "../../../../packages/client-store/src/slices/client-state-slice.ts",
+        import.meta.url,
+      ),
     ).text();
     const block = src.match(/export type ClientUI = \{([\s\S]*?)\n\};/);
     expect(block).toBeTruthy();

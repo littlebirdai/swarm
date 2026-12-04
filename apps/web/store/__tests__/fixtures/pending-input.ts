@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import { expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";

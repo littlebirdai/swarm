@@ -8,7 +8,7 @@ import { join } from "node:path";
 // dialog at all, and "doc" had no branch anywhere, so New → Doc did nothing.
 const read = (rel: string) =>
   readFileSync(join(import.meta.dir, "..", rel), "utf8");
-const store = read("store/inboxStore.ts");
+const store = read("../../packages/client-store/src/inbox-store.ts");
 const layout = read("components/DashboardLayout.tsx");
 // The host and its dialogs live beside the shell; the shell mounts it.
 const hosts = read("components/shell/ShellHosts.tsx");

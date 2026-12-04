@@ -17,7 +17,7 @@ import { chapter as conversation } from "./conversation.chapter";
 const NOW = Date.UTC(2026, 8, 30, 12);
 const web = path.resolve(import.meta.dir, "../../../..");
 const repo = path.resolve(web, "../..");
-const STORE = path.join(web, "store/inboxStore.ts");
+const STORE = path.join(web, "../../packages/client-store/src/inbox-store.ts");
 
 const OWN = ["inbox.chapter.ts", "inbox.tsx", "inbox.motion.ts"]
   .map((f) => path.join(import.meta.dir, f))

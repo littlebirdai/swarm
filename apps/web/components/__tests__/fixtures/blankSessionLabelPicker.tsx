@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import assert from "node:assert/strict";
 import { mock } from "bun:test";
 import { JSDOM } from "jsdom";

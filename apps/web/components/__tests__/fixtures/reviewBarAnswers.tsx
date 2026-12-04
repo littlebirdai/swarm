@@ -5,6 +5,7 @@
 // Edit in input shows only with quotes; a row's x undoes what it stands for;
 // a row's click scrolls to its entry on the card and flashes it.
 // Run through components/__tests__/reviewBarAnswers.mount.test.ts.
+import "../../../test-helpers/store-persistence";
 import { afterAll, expect, test } from "bun:test";
 import { act } from "react";
 import { JSDOM } from "jsdom";

@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import { afterAll, expect, mock, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";

@@ -10,7 +10,12 @@ const once = <T>(load: () => Promise<T>) => {
 };
 
 const withStoreRuntime = <T>(load: () => Promise<T>) =>
-  once(() => import("../lib/store-runtime-web").then(load));
+  once(() =>
+    Promise.all([
+      import("../lib/store-runtime-web"),
+      import("../lib/store-persistence-web"),
+    ]).then(load),
+  );
 
 export const loadFlowsPage = withStoreRuntime(() => import("@/app/flows/page"));
 export const loadFlowSettingsPage = withStoreRuntime(

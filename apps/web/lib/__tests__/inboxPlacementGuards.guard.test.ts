@@ -44,6 +44,7 @@ describe("the deleted classifiers stay deleted (placeInboxRows is the chokepoint
         "src",
         "shortcuts",
         "tips",
+        "../../packages/client-store/src",
       ]),
     ).toEqual([]);
   }, 120_000);
@@ -57,7 +58,10 @@ describe("the deleted classifiers stay deleted (placeInboxRows is the chokepoint
   test("the chokepoint itself exists and exports the placed sections", () => {
     const store = ["place-inbox-rows.ts", "placement-model.ts"]
       .map((file) =>
-        readFileSync(join(WEB_ROOT, "store", "inbox", "view", file), "utf8"),
+        readFileSync(
+          join(WEB_ROOT, "../../packages/client-store/src/inbox/view", file),
+          "utf8",
+        ),
       )
       .join("\n");
     expect(store).toContain("export function placeInboxRows(");

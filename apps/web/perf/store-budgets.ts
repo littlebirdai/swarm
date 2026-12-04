@@ -7,6 +7,7 @@ import {
   installSignedInPrincipal,
   TEST_PRINCIPAL,
 } from "../store/__tests__/fixtures/signedInPrincipal";
+import "../lib/store-persistence-web";
 import { COLLECTION_RETENTION } from "../store/cacheRetention";
 import { REGISTERED_COLLECTION_KEYS } from "../store/clientSyncRegistry";
 import { deployDetailRows } from "../hooks/useDeployDetail";

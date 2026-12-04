@@ -17,36 +17,36 @@ cache alone.
    the timed cache holds 2,000 rows, while boot retention over full history
    keeps 2,001 because the check makes the merge relevant again.
    `apps/web/store/persistence/retention.ts`,
-   `apps/web/store/cacheRetention.ts:314`,
-   `apps/web/store/cacheRetention.ts:344`,
-   `apps/web/store/cacheRetention.ts:369`,
+   `packages/client-store/src/cache-retention.ts:314`,
+   `packages/client-store/src/cache-retention.ts:344`,
+   `packages/client-store/src/cache-retention.ts:369`,
    `apps/web/components/activity/useActivityItems.ts:119`.
 2. **An open document can lose its body.** The boot rule keeps 200 recent
    document details at most, plus explicit pins and optimistic IDs. The detail
    hook records a recency stamp. It does not pin the row while the reader is
    mounted. Document details also use `syncRecord`, outside the
    `syncTable` cap for the keys in `DETAIL_ROW_CAPS`.
-   `apps/web/store/cacheRetention.ts:123`,
+   `packages/client-store/src/cache-retention.ts:123`,
    `apps/web/hooks/use-sync-docs.ts:324`,
    `apps/web/lib/detail-rows.ts:57`,
-   `apps/web/store/inboxStore.ts:17423`,
-   `apps/web/store/inboxStore.ts:17770`.
+   `packages/client-store/src/inbox-store.ts:17423`,
+   `packages/client-store/src/inbox-store.ts:17770`.
 3. **A host removal has no cause on the wire.** The host sends the same row
    patches to persistence and replication. Followers receive a single
    `removes` list. The follower protects pinned details even if the removal
    came from the server. On disk, the existing detail eviction helper adds its
    IDs to the same ledger that authorizes snapshot drops.
-   `apps/web/store/sync-replication.ts:617`,
-   `apps/web/store/sync-replication.ts:524`,
-   `apps/web/store/inboxStore.ts:13343`,
-   `apps/web/store/idb-collection-diff.ts:65`.
+   `packages/client-store/src/sync-replication.ts:617`,
+   `packages/client-store/src/sync-replication.ts:524`,
+   `packages/client-store/src/inbox-store.ts:13343`,
+   `packages/client-store/src/persistence/collection-diff.ts:65`.
 4. **Followers add their own rows.** Followers skip global feeds but run
    per-view queries. A follower can add a document body or scoped Git events
    the host never holds. A host-only sweep leaves those rows in the follower.
    `docs/architecture/sync-host.md:25`,
    `apps/web/hooks/use-sync-docs.ts:324`,
    `apps/web/hooks/useSyncExternalEvents.ts:39`,
-   `apps/web/store/clientSyncRegistry.ts:1603`.
+   `packages/client-store/src/client-sync-registry.ts:1603`.
 
 ## Which rows stay resident
 
@@ -74,7 +74,7 @@ cache alone.
   `apps/web/lib/detail-rows.ts:80`,
   `apps/web/lib/detail-rows.ts:100`,
   `apps/web/hooks/useConvexSync.ts:54`,
-  `apps/web/store/inboxStore.ts:22248`.
+  `packages/client-store/src/inbox-store.ts:22248`.
 - **Give Activity an authoritative Git outcome feed.** Compute history-dependent
   pull request outcomes, session ties, and commit counts from server history.
   Git events leave `workspace` unset, and PR events can lack
@@ -139,11 +139,11 @@ cache alone.
   500 inactive outcomes per window and protect the current page.
   Keep task and decision outcomes and the live `pr_status` overlay derived
   from current store rows. The Git feed supplies only history-dependent facts.
-  `apps/web/store/clientSyncRegistry.ts:137`,
-  `apps/web/store/client-sync-registry.scope.ts:7`,
-  `apps/web/store/clientSyncRegistry.ts:2459`,
-  `apps/web/store/clientSyncRegistry.ts:2489`,
-  `apps/web/store/clientSyncRegistry.ts:2826`,
+  `packages/client-store/src/client-sync-registry.ts:137`,
+  `packages/client-store/src/client-sync-registry.scope.ts:7`,
+  `packages/client-store/src/client-sync-registry.ts:2459`,
+  `packages/client-store/src/client-sync-registry.ts:2489`,
+  `packages/client-store/src/client-sync-registry.ts:2826`,
   `apps/web/hooks/useWorkspaceCollection.ts:177`,
   `apps/web/components/activity/useActivityItems.ts:100`,
   `apps/web/components/activity/useActivityItems.ts:219`,
@@ -157,8 +157,8 @@ cache alone.
   and task views can fetch their own rows before that collection enters the
   timed sweep. A sparse delta only adds or updates rows. Advance a history
   page boundary from a complete page response.
-  `apps/web/store/cacheRetention.ts:216`,
-  `apps/web/store/clientSyncRegistry.ts:1597`.
+  `packages/client-store/src/cache-retention.ts:216`,
+  `packages/client-store/src/client-sync-registry.ts:1597`.
 
 ## Eviction and deletion
 
@@ -189,9 +189,9 @@ row. It creates no pending exclude, so `deleteAllowed` can refuse the IndexedDB
 delete. An evicted row produces no memory patch at all. A follower's
 `dropDocDetail` is a sync write, so that operation does not ask the host to
 invalidate its copy.
-`apps/web/store/clientSyncRegistry.ts:374`,
-`apps/web/store/inboxStore.ts:17846`,
-`apps/web/store/idb-collection-diff.ts:132`,
+`packages/client-store/src/client-sync-registry.ts:374`,
+`packages/client-store/src/inbox-store.ts:17846`,
+`packages/client-store/src/persistence/collection-diff.ts:132`,
 `apps/web/store/persistence/sqlite/worker-client.ts`,
 `apps/web/hooks/use-sync-docs.ts:346`.
 
@@ -207,7 +207,7 @@ unknown. Never authorize a delete from a partial crawl, loading state, or
 absence from a capped replication snapshot.
 `apps/web/hooks/use-sync-docs.ts:240`,
 `apps/web/hooks/use-sync-docs.ts:262`,
-`apps/web/store/inboxStore.ts:20789`.
+`packages/client-store/src/inbox-store.ts:20789`.
 
 Give the host a dedicated delete path that accepts those authorized IDs even
 if neither the in-memory row nor a diff exists. Delete by ID in IndexedDB
@@ -245,10 +245,10 @@ log cannot cover the gap, drop unverified `docDetails` rows from memory,
 including pinned rows. Refill them from current authoritative query results.
 This recovery drop grants no disk delete. A snapshot omission alone grants
 no delete.
-`apps/web/store/storage-transport.ts:15`,
+`packages/client-store/src/storage-transport.ts:15`,
 `platform/packages/engine/src/replication.ts:19`,
-`apps/web/store/sync-replication.ts:524`,
-`apps/web/store/inboxStore.ts:13343`.
+`packages/client-store/src/sync-replication.ts:524`,
+`packages/client-store/src/inbox-store.ts:13343`.
 
 ### Disk reclamation
 
@@ -271,9 +271,9 @@ idempotent and let a fresh feed or open view restore the row. Before
 reclamation ships, protect a document that an active follower has open with
 a renewable pin that expires if the window disappears.
 `apps/web/store/persistence/sqlite/worker-client.ts`,
-`apps/web/store/clientSyncRegistry.ts:2360`,
+`packages/client-store/src/client-sync-registry.ts:2360`,
 `apps/web/store/persistence/sqlite/patch-payload.ts`,
-`apps/web/store/sync-replication.ts:328`,
+`packages/client-store/src/sync-replication.ts:328`,
 `docs/architecture/sync-host.md:157`.
 
 ## Per-window caps
@@ -295,7 +295,7 @@ sequence and gap recovery rules. In the sync simulation, check sequence
 convergence and equal values for common resident rows. Permit different
 resident sets only for capped keys. Check that an authoritative removal still
 clears every window.
-`apps/web/store/storage-transport.ts:137`,
+`packages/client-store/src/storage-transport.ts:137`,
 `docs/architecture/sync-host.md:74`,
 `docs/architecture/sync-host.md:186`,
 `docs/architecture/sync-host.md:217`.

@@ -1,0 +1,2807 @@
+import {
+  CONVERSATION_SYNC_COLLECTIONS,
+  PENDING_PERMISSION_SYNC,
+} from "./client-sync-registry.conversations";
+import { CHAT_SYNC_COLLECTIONS } from "./client-sync-registry.chat";
+import { LINE_SYNC_COLLECTIONS } from "./client-sync-registry-line";
+import { OPS_SYNC_COLLECTIONS } from "./client-sync-registry.ops";
+import { LIVE_SYNC_COLLECTIONS } from "./client-sync-registry.live";
+import { DATA_SYNC_COLLECTIONS } from "./client-sync-registry.data";
+import { ORG_SYNC_COLLECTIONS } from "./client-sync-registry.org";
+import { POOL_SYNC_COLLECTIONS } from "./client-sync-registry.pool";
+import * as collabRegistry from "./client-sync-registry.collab";
+import { MOVE_SYNC_COLLECTIONS } from "./client-sync-registry.moves";
+import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
+import { DATA_SCOPE } from "./client-sync-registry.scope";
+import { thinPullRequestRow, thinTaskRow } from "@codecast/inbox/detail-rows";
+export {
+  DATA_SCOPE,
+  EPHEMERAL_SLOT_SCOPE,
+  SCOPED_READ_KEYS,
+  type DataScope,
+} from "./client-sync-registry.scope";
+
+export type PersistenceKind = "collection" | "meta";
+export type DispatchTableKind = "collection" | "singleton";
+export type HydrationPhase = "critical" | "deferred";
+export type HydrationMerge = "shape" | "fill";
+
+// The data-only subset of inboxStore's SyncOpts. Registered here so ONE entry
+// is the whole registration of a synced collection: how it syncs, how it
+// persists, how it hydrates, how it's indexed on disk. Store-internal opts
+// (transforms, merge functions, normalize) stay in inboxStore's SYNC_REGISTRY,
+// which spreads these defaults first and overrides per key.
+export type RegistrySyncOpts = {
+  kind?: "collection" | "singleton" | "list" | "scalar";
+  // A localFirst list's row identity, the field its locks name a row by
+  // (default `_id`). Set it when an optimistic row carries a stub `_id` but
+  // shares a natural key with the server row (a bookmark's message_id).
+  rowKey?: string;
+  // Delta overlay: absence in a payload means "unchanged", never "deleted".
+  // Right for every windowed/paged list channel; wrong for a query that
+  // returns the COMPLETE visible set (there, absence means removed).
+  isDelta?: boolean;
+  // Optimistic stubs carry this field with their own stub id; the server row
+  // that arrives with the same value supersedes the stub.
+  altKey?: string;
+  keepSelected?: string;
+  ignoreFields?: string[];
+  // Server-joined object fields (recomputed without a scalar change on the
+  // row) the identity reuse compares by content — see the engine's SyncOpts.
+  deepFields?: string[];
+  preserveFields?: string[];
+};
+
+export type ClientSyncRegistryEntry = {
+  persistence?: {
+    kind: PersistenceKind;
+    key: string;
+    perWindow?: boolean;
+    idKind?: "convex" | "synthetic";
+    // Web stores this meta key as rows. Native still uses the meta namespace.
+    webRows?: boolean;
+    // A collection's liveness fields: server-derived counters and clocks
+    // that move on every message, model call or heartbeat. A row whose
+    // change touches only these reaches disk on the slow liveness flush
+    // (idbCache), not once per change.
+    liveFields?: readonly string[];
+    // A meta key's liveFields may be dotted paths into nested rows
+    // ("people.counts"), and its list rows are matched in any order by this
+    // field: one for every list, or one per list path ({ people: "user_id" }),
+    // `_id` where none is named.
+    rowKey?: string | Readonly<Record<string, string>>;
+  };
+  // How the collection syncs (see RegistrySyncOpts). Omit for meta keys.
+  sync?: RegistrySyncOpts;
+  // The Convex queries that FEED this key ("agentTasks.webList"). Registering
+  // one is a promise that components render from the store, not from the
+  // query: a source-level test fails any component/app file that subscribes
+  // to a registered feed directly. Only the sync hook may.
+  feeds?: readonly string[];
+  // Convex modules whose public mutations write the server rows this key
+  // mirrors, beyond the modules of its feeds ("teams", "orgSplit"). A
+  // localFirst key declares feeds or writers: the store-action guard
+  // (lib/__tests__/store-action-mutations.guard.test.ts) reads both, and fails a
+  // surface that calls such a mutation past the store action owning the write.
+  writtenBy?: readonly string[];
+  // Boot hydration is automatic for every persisted key — registering a
+  // persistence entry IS the permission to load AND save. This field only
+  // tunes it, never gates it:
+  //   phase "critical" (default) — applied in the first hydrate pass, before
+  //     first paint; "deferred" — applied a tick later (heavy list-view data).
+  //   merge "shape" (default) — objects union (cache as floor, live wins
+  //     per key), arrays fill only an empty slot, scalars replace; "fill" —
+  //     only lands while the store slot is still null (live-synced singletons
+  //     a stale cache must never clobber).
+  //   "manual" — the hydration block consumes the cached value with bespoke
+  //     logic (excluded from the derived apply lists).
+  hydration?:
+    | { phase?: HydrationPhase; merge?: HydrationMerge; onRead?: true }
+    | "manual";
+  localFirst?: boolean;
+  dispatchTable?: {
+    table: string;
+    kind: DispatchTableKind;
+    // When set, ONLY these fields dispatch — for a store key that is a
+    // client-side projection of another table (sessions → conversations),
+    // where most fields are server-derived enrichment that must never be
+    // patched back, but a few user-gesture fields are real server state.
+    fields?: readonly string[];
+  };
+  dispatchFieldTable?: string;
+  // Per-row validity for a persisted collection. Rows failing this are dropped
+  // (and removed from disk) at cache hydration and refused by detail-record
+  // writes. Guards against foreign documents persisted under the wrong
+  // collection — e.g. a conversation once stored as a task by a table-blind
+  // webGetTaskDetail lingers in the never-pruned cache forever as a phantom
+  // task that 404s when opened.
+  validRow?: (row: any) => boolean;
+  // Whether a held row belongs in a LIST of this collection. The list channels
+  // drop soft-deleted rows on the server, but the sync log and the byIds
+  // fetch deliver them with their soft-delete stamp (an archived doc carries
+  // archived_at), because the undo's tombstone check and the row's own page
+  // need that state. Enumeration (useWorkspaceCollection) applies this rule,
+  // so every list reader hides such a row while the store keeps it.
+  listed?: (row: any) => boolean;
+  // Fields on a localFirst collection that auto pending protection must skip
+  // (see RegistryEntry.unprotectedFields in @platform/engine). For an
+  // append-stream field the optimistic local value contains stub content the
+  // server echo can never match, so a field lock would freeze it forever;
+  // the optimistic write renders until the server's authoritative set
+  // reconciles it. Stale locks on these fields are dropped at hydration.
+  unprotectedFields?: readonly string[];
+  // Trim a persisted row as it is hydrated into memory. The list channels for a
+  // collection may have shipped fields an older client version cached forever
+  // (docs once carried full `content` — 115MB in memory / 125MB on disk for
+  // 14k docs), and this is the one place every cached row passes through. The
+  // trimmed row replaces the cached one on the next natural persist.
+  hydrateRow?: (row: any, ctx: { pending: Record<string, any> }) => any;
+};
+
+export const CLIENT_SYNC_REGISTRY = {
+  relayInboxCards: { sync: {} },
+  relayInboxContacts: { sync: {}, feeds: ["relayGrants.inboxTargets"] },
+  relayViewerPresence: {
+    sync: {},
+    feeds: ["relayGrants.viewerTarget", "relayGrants.viewerIdentities"],
+  },
+  repoBrowse: {
+    persistence: {
+      kind: "collection",
+      key: "repoBrowse",
+      idKind: "synthetic",
+      perWindow: true,
+    },
+    sync: { isDelta: true, deepFields: ["value"] },
+    feeds: [
+      "repos.listRepositories",
+      "repos.getBranches",
+      "repos.getBranchDetails",
+      "repos.getMeta",
+      "repos.getTags",
+      "repos.getReadme",
+      "repos.getTree",
+      "repos.getBlob",
+      "repos.getBlame",
+      "repos.getLastCommits",
+      "repos.getCompare",
+      "repos.getSearch",
+      "repos.getLog",
+      "repos.getPulls",
+    ],
+  },
+  repoBrowseAccess: {
+    persistence: {
+      kind: "collection",
+      key: "repoBrowseAccess",
+      idKind: "synthetic",
+      perWindow: true,
+    },
+    sync: { isDelta: true },
+    feeds: ["repos.canBrowse"],
+  },
+  settingsData: {
+    persistence: {
+      kind: "collection",
+      key: "settingsData",
+      idKind: "synthetic",
+    },
+    sync: { isDelta: true, deepFields: ["value"] },
+    feeds: [
+      "users.getRecentProjectsWithGitInfo",
+      "githubApp.listInstallations",
+      "devices.listAgentBoxes",
+      "mcpAuth.oauthStatus",
+    ],
+  },
+  ...CONVERSATION_SYNC_COLLECTIONS,
+  tasks: {
+    writtenBy: [
+      "taskComments",
+      "taskCreate",
+      "taskDeps",
+      "taskExecution",
+      "taskFrontier",
+      "taskLinks",
+      "taskSpawn",
+      "taskUpdate",
+      "taskWaits",
+      "taskWebUpdate",
+    ],
+    persistence: { kind: "collection", key: "tasks", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // The comment stream is append-only and reconciled wholesale by the
+    // detail query: addTaskComment renders its optimistic row instantly, and
+    // the server's full set (which includes the real comment) replaces it. A
+    // field lock here could never retire — the temp-id stub never matches the
+    // server echo — and would freeze the stream at its optimistic snapshot.
+    // The stream lives in taskComments now; `comments` stays listed so a lock
+    // an older build persisted on the row keeps expiring (cacheRetention).
+    // `waits` likewise: addWait paints a stub the echo never equals (the
+    // server stamps created_at, resolves a bare #42, may meet it at once),
+    // and a lock would hide every later settle of the wait.
+    unprotectedFields: ["comments", "waits"],
+    // `cause` is rewritten by passes that leave updated_at alone (problem
+    // scores and families, titles, names, merges), so a row whose scalars are
+    // unchanged must still compare it by content or those writes are dropped.
+    sync: { deepFields: ["cause"] },
+    // Real tasks always carry a ct- short_id (required by schema, asserted by
+    // webGetTaskDetail's lookup guard). Conversations masquerading as tasks
+    // carry a session short id (jx…) or none. A non-array `comments` is a row
+    // poisoned by a pre-fix pending lock (a lone comment object re-asserted as
+    // the whole field — crashed the Threads page); dropping it at hydration
+    // lets the live sync re-fill the row clean.
+    validRow: (row: any) =>
+      typeof row?.short_id === "string" &&
+      row.short_id.startsWith("ct-") &&
+      (row.comments === undefined || Array.isArray(row.comments)),
+    // `tasks` is the THIN list: a task's comments live in taskComments, held
+    // only for the tasks a surface opened (lib/detailRows). Rows cached by a
+    // build that kept the thread on the row shed it here.
+    hydrateRow: thinTaskRow,
+  },
+  // A task's comment thread, keyed by the task's id: the half of the thin
+  // split above that a task's page, an inline thread and the line's problem
+  // list read. A row exists only for a task one of them opened; the store
+  // keeps a held row current from every push that carries the thread
+  // (inboxStore DETAIL_SPLITS), and `as_of` against the task row's
+  // last_comment_at says when it has fallen behind. NOT localFirst:
+  // addTaskComment paints its optimistic comment here and the server's full
+  // set replaces it, so a lock could never retire. Bounded at hydration by
+  // last-open recency (cacheRetention).
+  taskComments: {
+    persistence: { kind: "collection", key: "taskComments", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: false,
+    validRow: (row: any) => Array.isArray(row?.comments),
+    // The thread is the row: compared by content, or a new comment on a row
+    // whose stamps did not move would be dropped.
+    sync: { isDelta: true, deepFields: ["comments"] },
+    feeds: ["taskMining.webGetTaskDetail"],
+  },
+  capabilityBindings: {
+    writtenBy: ["capabilityBindings"],
+    persistence: {
+      kind: "collection",
+      key: "capabilityBindings",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    validRow: (row: any) =>
+      typeof row?.capability_slug === "string" &&
+      typeof row?.scope_kind === "string",
+    // An optimistic stub keyed by client_key is superseded by the server row
+    // carrying the same client_key — the tasks convention.
+    sync: { altKey: "client_key" },
+  },
+  capabilityState: {
+    persistence: {
+      kind: "collection",
+      key: "capabilityState",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    // NOT localFirst, and that is the design: the mirror is server truth about
+    // machines' disks — there is no optimistic write to protect, and pending
+    // machinery would only delay the honest answer. See store/capabilities.ts's
+    // header for the full argument.
+    localFirst: false,
+    validRow: (row: any) =>
+      typeof row?.device_id === "string" && typeof row?.client === "string",
+    // A COLLECTION keyed by server _id: rows are (device, client, scope)
+    // tuples; a singleton would make every device's report clobber the fleet.
+    sync: {},
+  },
+  // The kit (docs/architecture/team-kit.md): every item in the viewer's
+  // workspaces, team and personal. Delta feed; a removed item arrives with
+  // `removed_at` rather than vanishing. A web "Share" writes a stub carrying
+  // the item's slug, superseded by the real row when it publishes.
+  teamKitItems: {
+    persistence: { kind: "collection", key: "teamKitItems", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    validRow: (row: any) =>
+      typeof row?.slug === "string" && typeof row?.workspace === "string",
+    sync: { isDelta: true, altKey: "slug" },
+    feeds: ["teamKit.webListTeamKitItems"],
+  },
+  // What codecast changed in each device's agent harness (CLAUDE.md, hooks,
+  // ~/.claude/settings.json), for Settings > Harness. Server truth about a
+  // machine's disk, so not localFirst. Delta: the feed is scoped to the device
+  // on screen, and switching devices must not wipe the other one's cached
+  // history. Rows never change once written.
+  harnessChanges: {
+    persistence: {
+      kind: "collection",
+      key: "harnessChanges",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: false,
+    feeds: ["harnessChanges.listForDevice"],
+    validRow: (row: any) =>
+      typeof row?.device_id === "string" && typeof row?.at === "number",
+    sync: { isDelta: true },
+  },
+  docs: {
+    writtenBy: ["docs"],
+    persistence: { kind: "collection", key: "docs", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // A board, sheet or dashboard opens at once from a placeholder row keyed by its client_key
+    // (lib/createLiveArtifact); the server's row carries the same key and supersedes it.
+    sync: { isDelta: true, altKey: "client_key" },
+    // An archived doc arrives through the sync log with archived_at set; it
+    // stays held (undo, its own page) but leaves every docs list.
+    listed: (row: any) => !row?.archived_at,
+    // `docs` is the THIN list: bodies live in docDetails (the doc page) and in
+    // live webGet queries (embeds, pills). Drop a body a past channel cached —
+    // unless it is an unsynced local edit still under a pending field lock.
+    hydrateRow: (row: any, { pending }: { pending: Record<string, any> }) => {
+      if (
+        row?.content === undefined &&
+        row?.entries === undefined &&
+        row?.embedding === undefined
+      )
+        return row;
+      if (pending[`docs:${row._id}:content`]) return row;
+      const { content: _c, entries: _e, embedding: _m, ...rest } = row;
+      return rest;
+    },
+  },
+  // Doc bodies + detail joins, keyed by doc id — the local-first half of the
+  // thin-list split above: `docs` rows shed their bodies, so this cache is
+  // what lets a doc PAGE paint synchronously after a reload instead of
+  // spinning on webGetDocDetail. Fed by the detail query on open and by the
+  // recent-page body prefetch (useSyncDocs); bounded at hydration by
+  // partitionDocDetailRetention (last-open LRU), so it holds what the user
+  // reads, never the corpus. NOT localFirst: writes to real doc fields ride
+  // the `docs` collection (updateDoc), which owns the pending locks — this is
+  // a paint cache the live detail query reconciles.
+  docDetails: {
+    persistence: { kind: "collection", key: "docDetails", idKind: "convex" },
+    hydration: { phase: "deferred", onRead: true },
+    localFirst: false,
+    feeds: ["taskMining.webGetDocDetail"],
+    // The detail query spreads the whole doc row, which includes the vector
+    // embedding — dead weight for rendering; shed it on the way in.
+    hydrateRow: (row: any) => {
+      if (row?.embedding === undefined) return row;
+      const { embedding: _m, ...rest } = row;
+      return rest;
+    },
+  },
+  ...ORG_SYNC_COLLECTIONS,
+  ...POOL_SYNC_COLLECTIONS,
+  // The decision queue (cast decide). Answering is local-first: the action
+  // flips status on the draft and the resolution fields ride the generic
+  // patch rail to the session_decisions table. Everything structural
+  // (question, options, context) is server-owned and stays undispatchable.
+  // The one home of every decision row: the viewer's queue (listForUser) and
+  // the team's open line decisions the Line page reads (listOpenForLines),
+  // and every decision of the workspace the Decisions page's Team view reads
+  // (listForTeam), each feed pruning only its own rows (hooks/useSyncSessionDecisions);
+  // `in_queue` marks the viewer's own, which the queue surfaces read.
+  sessionDecisions: {
+    writtenBy: ["sessionDecisions"],
+    feeds: [
+      "sessionDecisions.listForUser",
+      "sessionDecisions.listOpenForLines",
+      "decisionTeamList.listForTeam",
+    ],
+    // The Team feed's stamp survives the queue feed's push of the same row, so the row stays in the Team view.
+    sync: { preserveFields: ["team_workspace"] },
+    persistence: {
+      kind: "collection",
+      key: "sessionDecisions",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    dispatchTable: {
+      table: "session_decisions",
+      kind: "collection",
+      fields: [
+        "status",
+        "answer_index",
+        "answer_text",
+        "answer_json",
+        "resolved_at",
+      ],
+    },
+  },
+  // A session's goal (convex sessionGoals.ts, packages/messages/src/sessionGoal.ts):
+  // the newest goal row of each open session, fed per conversation while it
+  // is open, so delta. The pill above the composer reads it. localFirst: /goal
+  // paints a stub keyed by client_key that the server row supersedes, and
+  // pause, resume and clear flip the row before their named side effects land.
+  sessionGoals: {
+    persistence: { kind: "collection", key: "sessionGoals", idKind: "convex" },
+    sync: { isDelta: true, altKey: "client_key" },
+    localFirst: true,
+    feeds: ["sessionGoals.forConversation"],
+    writtenBy: ["sessionGoals"],
+  },
+  // The composer's suggested reply (convex composerSuggestions.ts): one row
+  // per conversation, its owner's only, fed while the conversation is open,
+  // so delta. The ghost in the empty composer reads it (hooks/useComposerSuggestion).
+  // Only the server writes it.
+  composerSuggestions: {
+    persistence: {
+      kind: "collection",
+      key: "composerSuggestions",
+      idKind: "convex",
+    },
+    sync: { isDelta: true },
+    feeds: ["composerSuggestions.forConversation"],
+  },
+  // Decision stacks (D5): the viewer's open stacks with their progress. The
+  // list is the complete visible set, so a snapshot; every stack verb is a
+  // named mutation and the row echoes back through this feed.
+  // localFirst: reorder, remove and "group into a stack" flip the draft and
+  // ride named dispatch side effects (reorderStack / removeFromStack /
+  // createStackWith); the create stub is keyed by client_key so the server
+  // row supersedes it through altKey.
+  decisionStacks: {
+    persistence: {
+      kind: "collection",
+      key: "decisionStacks",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: { altKey: "client_key" },
+    feeds: ["decisionStacks.listStacks"],
+  },
+  // The person's weekly cards (convex weeklyCards.ts), newest weeks first. A
+  // snapshot: listMine is the complete set. localFirst: what a card shows and
+  // its share link flip on the draft (setWeeklyCardOptions, setObjectShareLink
+  // "card") and ride named dispatch side effects.
+  weeklyCards: {
+    persistence: { kind: "collection", key: "weeklyCards", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    feeds: ["weeklyCards.listMine"],
+  },
+  // "Handled without you": decisions a role answered under a grant in the
+  // last 14 days, with the role and grant for disagree / reopen. Snapshot.
+  handledDecisions: {
+    persistence: {
+      kind: "collection",
+      key: "handledDecisions",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    feeds: ["sessionDecisions.listHandledByRoles"],
+  },
+  // The decision document page's context (doc body, task, stack, ladder,
+  // people, grant offer), one row per decision viewed or open. Delta: each
+  // feed sends its own rows and must not evict the others. Every field but _id is an
+  // object, and a row whose scalars match keeps its old identity, so each is
+  // compared by content: otherwise a pass, an escalation or an answer that
+  // lands while the page is cached never reaches it.
+  decisionDetails: {
+    persistence: {
+      kind: "collection",
+      key: "decisionDetails",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: {
+      isDelta: true,
+      deepFields: [
+        "decision",
+        "doc",
+        "task",
+        "stack",
+        "ladder",
+        "asked_users",
+        "holder_role",
+        "grant_offer",
+        "grant",
+        "superseded",
+      ],
+    },
+    // getWithDocMany: the sync host keeps every open decision's context cached (useSyncOpenDecisionDetails).
+    feeds: ["sessionDecisions.getWithDoc", "sessionDecisions.getWithDocMany"],
+  },
+  // A decision's team thread (decisionThread.thread, store/decisionThreadTypes.ts).
+  // decisionThreads: who the thread talks to, one row per decision viewed.
+  // decisionComments: every entry, keyed by its review_comments id. Delta:
+  // each surface feeds its own decision and must not evict the others. A
+  // comment paints from its stub, keyed by the client id it was sent with,
+  // until the server row carrying that client id supersedes it.
+  decisionThreads: {
+    persistence: {
+      kind: "collection",
+      key: "decisionThreads",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    // Only the owner moves on a row, so it compares by content.
+    sync: { isDelta: true, deepFields: ["owner"] },
+    feeds: ["decisionThread.thread"],
+  },
+  decisionComments: {
+    persistence: {
+      kind: "collection",
+      key: "decisionComments",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: {
+      isDelta: true,
+      altKey: "client_id",
+      deepFields: ["event_to_names"],
+    },
+    // Edit, delete and resolve paint here first and are held until the echo.
+    localFirst: true,
+    feeds: ["decisionThread.thread"],
+  },
+  // Side answers (`/btw` in a conversation's composer, convex/sideAnswers.ts):
+  // the viewer's own questions about a conversation and the cheap model's
+  // answers, shown in the Ask panel and never in the transcript. Delta: each
+  // open conversation feeds its own rows and must not evict the others'. A
+  // question paints from its stub, keyed by the client id it was sent with,
+  // until the server row carrying that client id supersedes it.
+  sideAnswers: {
+    persistence: { kind: "collection", key: "sideAnswers", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, altKey: "client_id" },
+    feeds: ["sideAnswers.listForConversation"],
+  },
+  // Task evidence (the-line.md L6): the one object taskEvidence.get computes
+  // for a task (pages by station, docs, images, files, PR, verdict), one row
+  // per task viewed, keyed by the task's Convex id. Delta: each task page
+  // feeds its own row and must not evict the others.
+  // One Ship control (docs/architecture/ship.md): per thing Ship can be
+  // pressed on, the plan a press runs now and the latest run. Keyed by the
+  // target ("task:<id>", "conversation:<id>", "pull_request:<id>").
+  shipTargets: {
+    persistence: {
+      kind: "collection",
+      key: "shipTargets",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["ship.forTarget"],
+  },
+  taskEvidence: {
+    persistence: { kind: "collection", key: "taskEvidence", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["taskEvidence.get"],
+  },
+  // The newest model-written change guide per pull request (prGuides.forPr),
+  // keyed by the pull request's Convex id. Delta: each PR page feeds its own
+  // row and must not evict the others.
+  prGuides: {
+    persistence: { kind: "collection", key: "prGuides", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["prGuides.forPr"],
+  },
+  // A project's expectations (the-line-model.md LM5; line-map.md LX3): the
+  // forProject view (the current document, its history, the open proposals
+  // with their changes, whether the viewer is the project's person), one row
+  // per project viewed, keyed by the project's Convex id. Delta: each panel
+  // feeds its own row and must not evict the others. Everything that changes
+  // on the row is nested (the document, its history, the proposals, the
+  // usage), so those compare by content: by scalars alone an echo that keeps
+  // current_version (a paint already reached it) was dropped whole.
+  projectExpectations: {
+    persistence: {
+      kind: "collection",
+      key: "projectExpectations",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: {
+      isDelta: true,
+      deepFields: [
+        "doc",
+        "versions",
+        "proposals",
+        "usage",
+        "sources",
+        "routine",
+        "project",
+      ],
+    },
+    feeds: ["expectations.forProject"],
+  },
+  // A project's outputs (ct-94262), two rows per project viewed: the members
+  // part (projectOutputs.members: sessions, tasks, images) keyed by the
+  // project's Convex id, and the items part (projectOutputs.items: pull
+  // requests, pages, docs) keyed `<id>:items`. Delta: each project page feeds
+  // its own rows. Everything on a row is a nested list, compared by content.
+  projectOutputs: {
+    persistence: {
+      kind: "collection",
+      key: "projectOutputs",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: {
+      isDelta: true,
+      deepFields: [
+        "project",
+        "sessions",
+        "tasks",
+        "plan_ids",
+        "prs",
+        "pages",
+        "docs",
+        "images",
+      ],
+    },
+    feeds: ["projectOutputs.members", "projectOutputs.items"],
+  },
+  // Every project's expectations in a workspace, one summary row each
+  // (expectations.overview): the /expectations page. Snapshot: the query is
+  // the workspace's complete set. Rows carry the workspace key.
+  expectationsOverview: {
+    persistence: {
+      kind: "collection",
+      key: "expectationsOverview",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { deepFields: ["project", "most_broken"] },
+    feeds: ["expectations.overview"],
+  },
+  // A trial project's cards (convex lineTrial.cards): each gate a trial line
+  // run reached, asked of nobody, with its change card. The /trial page.
+  // Snapshot of the workspace's cards; rows carry the workspace key. An
+  // answer paints the row at once (trialAnswer) and rides dispatch.
+  trialCards: {
+    persistence: { kind: "collection", key: "trialCards", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // evidence, cited, rule, coverage and overlaps are joined live (lineTrial.cardView) and change while the card row does not.
+    sync: {
+      deepFields: [
+        "options",
+        "card",
+        "proposal",
+        "answer",
+        "evidence",
+        "cited",
+        "rule",
+        "evals_owed",
+        "coverage",
+        "overlaps",
+        "rebuilding",
+        "judge_fix",
+        "superseded",
+      ],
+    },
+    feeds: ["lineTrial.cards"],
+  },
+  // The workspace's trial projects (convex lineTrial.projects), and what each
+  // trial has cost (lineTrial.spend, one row per project, so delta).
+  trialProjects: {
+    persistence: { kind: "collection", key: "trialProjects", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { deepFields: ["dispatch"] },
+    feeds: ["lineTrial.projects"],
+  },
+  // Each trial problem's latest run (lineTrial.runs), keyed by the problem:
+  // a failed run is a row of its own on /trial, and its rerun (trialRerun)
+  // flips the same row back to pending at once.
+  trialRuns: {
+    persistence: { kind: "collection", key: "trialRuns", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // stopped (lineTrial.stopOf) is derived from the run's stations and the problem's comments and findings, which change while the run row does not.
+    sync: { deepFields: ["stopped", "superseded"] },
+    feeds: ["lineTrial.runs"],
+  },
+  trialSpend: {
+    persistence: { kind: "collection", key: "trialSpend", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, deepFields: ["budget", "outside"] },
+    feeds: ["lineTrial.spend"],
+  },
+  // A project's leading stages (convex lineStages.flow): its moment kinds with
+  // their extractors, its judges with their prompts and runs, withdrawn
+  // findings and the grouping rule. One row per project, so delta. The Map's
+  // flow band and each stage's drawer read it.
+  lineStages: {
+    persistence: { kind: "collection", key: "lineStages", idKind: "synthetic" },
+    hydration: { phase: "deferred" },
+    sync: {
+      isDelta: true,
+      deepFields: [
+        "sources",
+        "window",
+        "kinds",
+        "judges",
+        "retired",
+        "grouping",
+      ],
+    },
+    feeds: ["lineStages.flow"],
+  },
+  // A trial's dispatcher as a dry pass sees it (lineStages.dispatch): its queue
+  // in order, its room and what holds it. Fed only while its drawer is open.
+  lineDispatch: {
+    persistence: { kind: "collection", key: "lineDispatch", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, deepFields: ["pass", "room", "last"] },
+    feeds: ["lineStages.dispatch"],
+  },
+  // An agent judge's reviews (lineStages.reviews): the queue by status, what
+  // runs where, the newest finished. Fed only while the judge's page is open.
+  lineReviews: {
+    persistence: {
+      kind: "collection",
+      key: "lineReviews",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: {
+      isDelta: true,
+      deepFields: ["counts", "running", "recent", "failed", "averages"],
+    },
+    feeds: ["lineStages.reviews"],
+  },
+  // Saved views: the sidebar rail and its pinned rows. A pin lives in client
+  // UI state and renders offline, but its click resolves the view row from
+  // this collection — unpersisted, that lookup found nothing after an offline
+  // boot and the click silently did nothing. Snapshot, not delta: webList is
+  // the complete visible set (SYNC_REGISTRY keeps it out of delta mode).
+  savedViews: {
+    persistence: { kind: "collection", key: "savedViews", idKind: "convex" },
+    feeds: ["savedViews.webList"],
+  },
+  // Codecast mods (lib/mods, plan pl-839): every mod the viewer can see, with
+  // the bundle each one runs. Persisted so an enabled mod starts at boot from
+  // the cache, offline included. Snapshot: webList is the complete visible set.
+  mods: {
+    persistence: { kind: "collection", key: "mods", idKind: "convex" },
+    localFirst: true,
+    feeds: ["mods.webList"],
+  },
+  // What mods' local halves published ($.publish), read by their sandboxed
+  // halves ($.local.get). Server-written only; a snapshot of the viewer's set.
+  modState: {
+    persistence: { kind: "collection", key: "modState", idKind: "convex" },
+    feeds: ["modLocal.webState"],
+  },
+  // Extension rows (ext_rows): objects of the kinds mods declare (bug-14),
+  // each readable only while its workspace grants the mod that collection.
+  extRows: {
+    persistence: { kind: "collection", key: "extRows", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    feeds: ["extRows.webList"],
+  },
+  plans: {
+    persistence: { kind: "collection", key: "plans", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: { isDelta: true },
+    feeds: ["plans.webList"],
+  },
+  projects: {
+    writtenBy: ["projects"],
+    persistence: { kind: "collection", key: "projects", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // Liberal delta cache like the others; a snapshot here was the one
+    // remaining collection that pruned by absence. The line profile
+    // (signals.publishProfile) is replaced whole without touching any scalar,
+    // so it is content-compared or a refetch lands as a no-op. A create paints
+    // a stub keyed by its `client_key`; the server row carrying the same key
+    // supersedes it.
+    sync: { isDelta: true, altKey: "client_key", deepFields: ["line_profile"] },
+  },
+  // Initiatives (initiatives-projects-role-page.md I1). SNAPSHOT, not delta:
+  // initiatives.webList returns the complete visible set of the workspace, so
+  // a row absent from a push is gone. A workspace holds tens of them, which is
+  // why they ride one live query and not the sync log. The row is raw
+  // (@codecast/goals/initiative): progress, leads and sub initiatives are
+  // derived at render. A create paints a stub keyed by `client_key`; the
+  // server row that carries the same key supersedes it.
+  initiatives: {
+    persistence: { kind: "collection", key: "initiatives", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: { altKey: "client_key" },
+    // The server's copy of the latest update and its stamp: its clock and its
+    // id. A client cannot predict either, so a lock on them would never
+    // retire. `health` itself is predictable and stays protected.
+    // The intent record's four lists (I5) are edited one entry at a time, by
+    // key, by several writers: a role's session, an accepted proposal and a
+    // teammate all add to the list this device holds. A lock holds the whole
+    // list and retires only when the echo equals it, so one entry this
+    // device had not seen would hide every later push of that list for good.
+    // So the lists hold no lock: the entry paints from the shared reducer
+    // (the same one the server runs) and the server's list lands whole on
+    // the next push. A push computed before the write reverts the entry until
+    // the echo, moments later.
+    // The reported numbers (`scoreboard`, `score_history`) are the server's
+    // to write; the web only paints where a metric edit carries them.
+    unprotectedFields: [
+      "health_at",
+      "latest_update_id",
+      "updated_at",
+      "milestones",
+      "questions",
+      "decisions",
+      "sources",
+      "scoreboard",
+      "score_history",
+    ],
+    feeds: ["initiatives.webList"],
+  },
+  // Each environment a goal names, with its latest attempt and link (convex
+  // envs.workspaceStandings), one row per env keyed workspace|env. The level
+  // and note live on the goal row (initiatives.envs); the goal page joins them.
+  envStandings: {
+    persistence: {
+      kind: "collection",
+      key: "envStandings",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    // The attempt and the link are objects: a new run must replace them.
+    sync: { deepFields: ["attempt", "link"] },
+    feeds: ["envs.workspaceStandings"],
+  },
+  // One initiative's updates, newest first, fed for the initiative on screen.
+  // Delta: each page feeds its own initiative's rows and must not evict the
+  // others. NOT localFirst, for chat's reason: an update is append only and
+  // its `at` is a server clock, so a field lock could never retire. The stub
+  // renders until the row with the same `client_key` supersedes it.
+  initiativeUpdates: {
+    persistence: {
+      kind: "collection",
+      key: "initiativeUpdates",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, altKey: "client_key" },
+    feeds: ["initiatives.webUpdates"],
+  },
+  buckets: {
+    writtenBy: ["buckets"],
+    persistence: { kind: "collection", key: "buckets", idKind: "convex" },
+    localFirst: true,
+    // Field edits (rename / archive / color / sort) dispatch as generic patches.
+    dispatchTable: { table: "inbox_buckets", kind: "collection" },
+  },
+  // Server writes flow through the assignSessionToBucket side effect (upsert by
+  // user+conversation), not patches — so no dispatchTable here. localFirst keeps
+  // optimistic assignments protected until the server row syncs back.
+  bucketAssignments: {
+    writtenBy: ["buckets"],
+    persistence: {
+      kind: "collection",
+      key: "bucketAssignments",
+      idKind: "convex",
+    },
+    localFirst: true,
+  },
+  // Teammate comments. Every write flows through a named, receipt-backed
+  // dispatch side effect. In particular edits must not also ride generic
+  // patches: that path can silently no-op after deletion/access revocation.
+  comments: {
+    writtenBy: ["comments"],
+    persistence: { kind: "collection", key: "comments", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+  },
+  ...CHAT_SYNC_COLLECTIONS,
+  // Per-session read marks (sessionReads.listMine): where the viewer's
+  // attention stopped in each conversation. Unread is DERIVED from the mark
+  // against the session's own updated_at (shared isSessionUnread), never
+  // stored, so an ack and a new turn cannot disagree. A delta overlay because
+  // the query carries a bounded window of the newest marks; altKey lets the
+  // server row supersede the `sessionread-<id>` stub the optimistic ack wrote.
+  sessionReads: {
+    persistence: { kind: "collection", key: "sessionReads", idKind: "convex" },
+    localFirst: true,
+    sync: { isDelta: true, altKey: "conversation_id" },
+    feeds: ["sessionReads.listMine"],
+  },
+  // The server's own per-channel unread numbers (chat.listChannels' rail). A
+  // small array, so a meta blob: it is the only honest count for a channel whose
+  // messages this client has never loaded, and having it at boot means the rail
+  // paints its badges before any query answers.
+  chatRail: {
+    persistence: { kind: "meta", key: "chatRail" },
+    hydration: { phase: "deferred" },
+  },
+  // The Threads inbox (threads.listMine): one derived row per thread the
+  // viewer is in, every kind (chat, comment, task), keyed `${kind}:${root_key}`.
+  // Persisted so the page opens on its cached threads; a delta overlay so a
+  // page of entries never prunes the rest.
+  threadInbox: {
+    persistence: {
+      kind: "collection",
+      key: "threadInbox",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    // decisionThread.myThreads: the viewer's decision threads, so a decision's row shows its unread.
+    feeds: ["threads.listMine", "decisionThread.myThreads"],
+  },
+  // The Threads badge (threads.unreadCount): a scalar, live-synced app-wide
+  // next to the chat rail; a stale cached count must not clobber a fresh one.
+  threadUnread: {
+    persistence: { kind: "meta", key: "threadUnread" },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "scalar" },
+    feeds: ["threads.unreadCount"],
+  },
+  // The switcher's badges (threads.unreadByWorkspace): unread counts for the
+  // workspaces NOT on screen, so a reply elsewhere peeks through. The whole
+  // small list each push.
+  threadUnreadByWorkspace: {
+    persistence: { kind: "meta", key: "threadUnreadByWorkspace" },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "list" },
+    feeds: ["threads.unreadByWorkspace"],
+  },
+  // A published page's Threads slice (threads.listMine payload.pages): title,
+  // slug and the newest comments of each page discussion, keyed by artifact
+  // id (the page kind's root_key). A delta overlay so one page of entries
+  // never prunes the rest. Not localFirst: the optimistic reply is a stub row
+  // appended in the action and superseded by client_id when the server's
+  // entity syncs back (see addPageComment).
+  pageThreads: {
+    persistence: {
+      kind: "collection",
+      key: "pageThreads",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["threads.listMine"],
+  },
+
+  // ── Tier-2 collections: surfaces that used to render from a live query ──
+  // Each is ONE entry. The Dexie table, the sync defaults, the {} at boot, the
+  // typed store slot and the feed-leakage guard all derive from it.
+
+  // Trigger history syncs as a snapshot after all pages arrive. The web
+  // roster feeds a delta and the phone feeds a bounded snapshot.
+  agentTasks: {
+    persistence: { kind: "collection", key: "agentTasks", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // A project's new source paints a stub keyed by its client_key; the server row carrying it supersedes it.
+    sync: { altKey: "client_key" },
+    feeds: ["agentTasks.webList", "agentTasks.webListHistory"],
+  },
+  // The roster's blind spot, filled: triggers armed under ANOTHER account (a
+  // remote daemon's bot login) that drive a conversation the viewer can see.
+  // webList is indexed by user_id, so it can never carry them; the client names
+  // the candidate conversations off its own armed_trigger_kind stamps and asks
+  // webListForConversations for exactly those (components/triggerTasks.ts,
+  // foreignTriggerConvIds). A separate key because the query returns the
+  // COMPLETE set for the ids it was asked about — a snapshot — and
+  // two snapshot feeders would delete each other's rows out of one collection.
+  // localFirst like agentTasks: the management verbs work on a foreign trigger
+  // too (only delete is owner-only, getManageableTask), so pause/resume/run-now
+  // flip this draft and need the same field protection until the echo lands.
+  foreignTriggers: {
+    persistence: {
+      kind: "collection",
+      key: "foreignTriggers",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: {},
+    feeds: ["agentTasks.webListForConversations"],
+  },
+  // A project's sources armed by teammates (projectSources.teammateSources):
+  // the Sources panel lists them beside the viewer's own, which stay in
+  // agentTasks. Delta: each project page feeds its project's rows, and drops
+  // the ones of that project the answer no longer holds.
+  projectTeammateSources: {
+    persistence: {
+      kind: "collection",
+      key: "projectTeammateSources",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, deepFields: ["event_filter"] },
+    feeds: ["projectSources.teammateSources"],
+  },
+  // Issue sync sources (issue_sync_sources, docs/architecture/issue-sync.md
+  // S1.3): the Linear teams/projects and GitHub repos a workspace imports,
+  // one row per codecast project. listSources returns the COMPLETE visible
+  // set, so snapshot — absence means the source was removed.
+  //
+  // localFirst: pause/resume, the delegation settings and remove all flip the
+  // draft and ride named dispatch side effects (addIssueSyncSource /
+  // updateIssueSyncSource / removeIssueSyncSource) to the real mutations.
+  // `addSource` takes no client key, so an add's optimistic stub has no altKey
+  // to supersede onto; the next snapshot carries the real row and drops the
+  // stub, which is the same convergence by a slower door.
+  // Agent definitions and chains (settings > Agent library, `cast agent`).
+  // A workspace's complete set rides one snapshot query each; the upsert
+  // stamps a client_key so an optimistic stub supersedes onto its row.
+  agentDefinitions: {
+    persistence: {
+      kind: "collection",
+      key: "agentDefinitions",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: { altKey: "client_key" },
+    feeds: ["agentDefinitions.list"],
+  },
+  // Vault (docs/architecture/vault.md): secrets' metadata only. Values never
+  // reach the store, IndexedDB or the outbox: create, rotate, fulfill and
+  // reveal call their Convex actions directly. A create paints a stub that
+  // takes its short_id from the action's answer, and the snapshot carrying
+  // that short_id supersedes it. A few small rows, hydrated before first paint
+  // so a returning Vault never paints empty while its cache loads.
+  secrets: {
+    persistence: { kind: "collection", key: "secrets", idKind: "convex" },
+    localFirst: true,
+    sync: { altKey: "short_id" },
+    feeds: ["secrets.list"],
+  },
+  // A secret's history in its detail panel: per secret opened, one row for its
+  // activity (`events:<id>`) and one for its previous values (`versions:<id>`),
+  // each holding the query's answer in `rows`. Metadata only, as in the list;
+  // no value is ever in either answer. Delta: each panel feeds its own rows and
+  // must not evict another secret's.
+  secretHistory: {
+    persistence: {
+      kind: "collection",
+      key: "secretHistory",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, deepFields: ["rows"] },
+    feeds: ["secrets.events", "secrets.versions"],
+  },
+  agentChains: {
+    persistence: { kind: "collection", key: "agentChains", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: { altKey: "client_key" },
+    feeds: ["agentDefinitions.listChains"],
+  },
+  issueSyncSources: {
+    persistence: {
+      kind: "collection",
+      key: "issueSyncSources",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: {},
+    feeds: ["issueSync.listSources"],
+  },
+  // A trigger's run history: one window per task (webListRuns is capped at
+  // 100 rows), so a delta overlay keeps every opened trigger's runs. Rows are
+  // keyed by run_key (the server's `_id` is the conversation and repeats for
+  // inject-mode runs) — the feeder stamps _id = run_key and task_id.
+  agentTaskRuns: {
+    persistence: { kind: "collection", key: "agentTaskRuns", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["agentTasks.webListRuns"],
+  },
+  // Workflow definitions. webList is a 50-newest window, so delta; webGet
+  // and webGetBySlug overlay one row each (a project's customized line is
+  // fed by slug, so it arrives whatever its age). webPool overlays the flows
+  // published to a workspace's pool, teammates' included (flows.md FL2), so
+  // rows carry an access key and list through the workspace chokepoint. The
+  // fork is written here (saveLineWorkflow): it paints a stub that the server
+  // row supersedes by slug, unique per user.
+  workflows: {
+    persistence: { kind: "collection", key: "workflows", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: { isDelta: true, altKey: "slug" },
+    // The server's clock; a client cannot predict it.
+    unprotectedFields: ["created_at", "updated_at"],
+    feeds: [
+      "workflows.webList",
+      "workflows.webGet",
+      "workflows.webGetBySlug",
+      "workflows.webPool",
+      "workflow_runs.graphOfRun",
+    ],
+  },
+  // The graph a run executes when it pinned a version of its workflows row
+  // (convex lib/runGraph.ts, ct-98653), keyed by the version: runs of one
+  // slug started on different versions each draw their own, and the row in
+  // `workflows` stays the slug as last pushed. Delta: each run feeds its own.
+  runGraphs: {
+    persistence: { kind: "collection", key: "runGraphs", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["workflow_runs.pinnedGraphOfRun"],
+  },
+  // Workflow runs, fed by four windows (listDynamicRuns, listForWorkflow,
+  // get, listRuns) that overlay into one collection, last push wins. Every
+  // feed attaches each node's `session` under a shared read budget, so a
+  // list push over the detail row keeps the session rows; a run past the
+  // budget carries none and its rows fall back to the daemon handle.
+  // localFirst: answering a gate flips the run to running in the draft
+  // (store respondToGate) and holds until the settle echoes it.
+  workflowRuns: {
+    persistence: { kind: "collection", key: "workflowRuns", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // A node's session is a join that moves no scalar on the row (a feed with
+    // budget attaches it where another had none), so the nodes compare by content.
+    sync: { isDelta: true, deepFields: ["node_statuses", "superseded"] },
+    feeds: [
+      "workflow_runs.listDynamicRuns",
+      "workflow_runs.listForWorkflow",
+      "workflow_runs.get",
+      "workflow_runs.byIds",
+      "workflow_runs.listRuns",
+      "sessionFlowRuns.forConversation",
+      "sessionFlowRuns.forTeam",
+    ],
+  },
+  // Signals (the-line-end-to-end.md LE3, LE13): the active workspace's last
+  // two weeks, bodies left out, and every finding of a problem opened in the
+  // line (forTask) whatever its age. Two feeds into one home, so delta, the
+  // window's leavers dropped without a tombstone (useSyncSignals). Rows
+  // carry the workspace key and enumerate through useWorkspaceCollection.
+  ...LINE_SYNC_COLLECTIONS,
+  ...OPS_SYNC_COLLECTIONS,
+  ...LIVE_SYNC_COLLECTIONS,
+  ...DATA_SYNC_COLLECTIONS,
+  // Published pages (artifacts). listForWeb returns the complete visible set
+  // — own plus shareable teammates' — so snapshot. Rows have no server _id;
+  // the feeder keys them by slug.
+  artifacts: {
+    persistence: { kind: "collection", key: "artifacts", idKind: "synthetic" },
+    hydration: { phase: "deferred" },
+    sync: {},
+    feeds: ["artifacts.listForWeb"],
+  },
+  // What an embed needs to frame a published page (artifacts.embedInfo), any
+  // page, owned or not, keyed by slug. Persisted so a page seen before frames
+  // on the first paint after a reload. Delta: each embed feeds its own row.
+  pageEmbeds: {
+    persistence: { kind: "collection", key: "pageEmbeds", idKind: "synthetic" },
+    sync: { isDelta: true },
+    feeds: ["artifacts.embedInfo"],
+  },
+  ownedRecoveryWarnings: {
+    sync: { isDelta: true },
+    feeds: ["conversationStatus.getConversationLifecycle"],
+  },
+  // The pages a conversation published (conversationPages.list), one
+  // row per conversation viewed, keyed by its Convex id: `pages` is the slugs
+  // and when each joined. The pages themselves live in pageEmbeds. Delta:
+  // each open conversation feeds its own row.
+  conversationPages: {
+    persistence: {
+      kind: "collection",
+      key: "conversationPages",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, deepFields: ["pages"] },
+    feeds: ["conversationPages.list"],
+  },
+  // The anchor space, one row per scope key ("user" | "team:<id>"), keyed by
+  // it. Delta so the scopes coexist; each push replaces its own row.
+  anchorSpaces: {
+    persistence: {
+      kind: "collection",
+      key: "anchorSpaces",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["anchors.getAnchorSpace"],
+  },
+  // Every anchor the viewer can see (their personal one + one per team), with
+  // bot identity, scope name and coarse session state. listAnchors returns the
+  // complete visible set, so snapshot. Feeds the global anchor chip/drawer, the
+  // inbox's anchor marking and the /anchor page's scope switcher.
+  // localFirst: a seat's clean chat (setAnchorCleanChat) paints from the
+  // draft and holds until the echo.
+  anchors: {
+    persistence: { kind: "collection", key: "anchors", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: {},
+    feeds: ["anchors.listAnchors"],
+  },
+  // Every role the viewer can see, in their personal workspace and every team
+  // (roleIcons.viewerRoles): the one home of a role's face and name fields
+  // (name, given_name, avatar, icon). Faces read it by role id whichever
+  // workspace is active; a session's `role` snapshot is only the cold-cache
+  // fallback. The complete visible set, so a snapshot sync. A role edit
+  // (updateOrgRole) shows on faces before the echo through its open org
+  // intent, which lib/roleRows lays over these rows; the rows stay as the
+  // server sent them.
+  viewerRoles: {
+    writtenBy: ["roleIcons", "orgRoles"],
+    persistence: { kind: "collection", key: "viewerRoles", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: {},
+    feeds: ["roleIcons.viewerRoles"],
+  },
+  // Cross-session message graph (crosstalk): one server-derived snapshot.
+  // Singleton; the store's SYNC_REGISTRY strips the per-push generatedAt so an
+  // unchanged graph doesn't wake subscribers.
+  sessionThreads: {
+    persistence: { kind: "meta", key: "sessionThreads" },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "singleton" },
+    feeds: ["sessionThreads.listSessionThreads"],
+  },
+  // The hosted assistant's wallet (wallet.mine, lib/wallet.ts WalletSummary):
+  // plan, this period's cap, usage, holds and what is left, the top-up
+  // balance, and recent cost per conversation. Settings > Plan and the shell's
+  // usage meter paint it from the cache; a stale cache never clobbers a live one.
+  wallet: {
+    persistence: { kind: "meta", key: "wallet" },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "singleton" },
+    feeds: ["wallet.mine"],
+  },
+  // The org tree (people, roles, anchors, top sessions per parent): one
+  // server-derived snapshot for the active workspace. Singleton; the store's
+  // SYNC_REGISTRY strips generated_at so a no-op push doesn't wake the page.
+  // Two feeds, one home: org.tree for the surfaces that draw sessions, and
+  // org.roles (roles and seats, no session read) for the ones that only name
+  // a role; ORG_SYNC_REGISTRY fills a roles-only push from the held tree.
+  orgTree: {
+    writtenBy: [
+      "orgRoles",
+      "orgSplit",
+      "orgHandoff",
+      "orgLineMerge",
+      "orgTemplates",
+      "orgTemplateLearning",
+    ],
+    // Session tallies, the sessions' own clocks and states, presence, the
+    // standing agents' pinned state and each role's day counters move with
+    // every agent's turn (a roles-only push changed only `roles.counters`,
+    // measured 2026-11-21); the 60 KB tree reaches disk for those on the
+    // liveness flush. People rows are keyed by user_id, anchors by anchor_id,
+    // roles and sessions by _id.
+    persistence: {
+      kind: "meta",
+      key: "orgTree",
+      rowKey: { people: "user_id", anchors: "anchor_id" },
+      liveFields: [
+        "people.counts",
+        "people.total",
+        "people.presence",
+        "people.sessions.updated_at",
+        "people.sessions.state",
+        "roles.counts",
+        "roles.total",
+        "roles.counters",
+        "roles.sessions.updated_at",
+        "roles.sessions.state",
+        "roles.standing.state",
+        "roles.standing.state_line",
+        "roles.standing.state_status",
+        "roles.standing.state_at",
+        "anchors.state",
+        "anchors.state_line",
+        "anchors.state_status",
+        "anchors.state_at",
+      ],
+    },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "singleton" },
+    feeds: ["org.tree", "org.roles"],
+  },
+  // The company's flow signals and flags (org-staffing.md S3): one snapshot
+  // for the active workspace, painted by the staffing pane and the node
+  // badges. Same singleton shape as orgTree; generated_at is stripped.
+  orgHealth: {
+    persistence: { kind: "meta", key: "orgHealth" },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "singleton" },
+    feeds: ["org.health"],
+  },
+  // Staffing proposals (org-staffing.md S4): list rows for the active
+  // workspace, capped at 50, and the changes of every proposal the pane has
+  // opened (orgProposals.get). Both are windows, so delta: a workspace switch
+  // or a get for one proposal never prunes the rest.
+  orgProposals: {
+    persistence: { kind: "collection", key: "orgProposals", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["orgProposals.list"],
+  },
+  orgProposalChanges: {
+    persistence: {
+      kind: "collection",
+      key: "orgProposalChanges",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["orgProposals.get"],
+  },
+  // The org record (org-staffing.md S21): one entry per gesture for the
+  // active workspace, newest first, and the rows of every entry a person has
+  // unfolded (orgChanges.get). Both are windows, so delta, like the proposals
+  // above: a role's filtered read or one entry's rows never prunes the rest.
+  orgLog: {
+    persistence: { kind: "collection", key: "orgLog", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["orgChanges.list"],
+  },
+  orgLogRows: {
+    persistence: { kind: "collection", key: "orgLogRows", idKind: "synthetic" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["orgChanges.get"],
+  },
+  // Timeline lanes. Both queries are windows (commits: 2×limit newest,
+  // PRs: 50 by updated_at), so delta overlays accumulate history.
+  commits: {
+    persistence: { kind: "collection", key: "commits", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    // changesQueries.storyEvidence: a Changes story's commits, so its evidence
+    // drawer paints from the same rows the /commit page reads.
+    feeds: [
+      "commits.getCommitBySha",
+      "commits.getCommitsForConversation",
+      "commits.webGet",
+      "changesQueries.storyEvidence",
+    ],
+  },
+  // The PR page feeds one row into the same collection, so opening a PR paints
+  // from whatever the timeline already cached and the single row refreshes it.
+  // pull_requests.sessionCardPRs carries only the fields a chip draws; its
+  // feeder lays them over the cached row (useSyncSessionCardBucket,
+  // lib/cardPullRequestRows). A row only that feed wrote has no body.
+  // `pullRequests` is the THIN list: a row's files (with their patches),
+  // commits and checks live in pullRequestDetails (lib/detailRows). Rows
+  // cached by a build that kept them on the row shed them here.
+  pullRequests: {
+    writtenBy: ["prShepherd"],
+    persistence: { kind: "collection", key: "pullRequests", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: [
+      "pull_requests.getPRsForTimeline",
+      "pull_requests.getPRByNumber",
+      "pull_requests.getPRsForConversation",
+      "pull_requests.webGet",
+      "pull_requests.sessionCardPRs",
+    ],
+    hydrateRow: thinPullRequestRow,
+  },
+  // A pull request's files, commits, checks and optionally its body, keyed by
+  // its id: what its page and an opened card read. A row exists only for a pull request one of
+  // them opened, fed by that surface's own query. Per window, like the rule
+  // for the full row before the split (lib/cardPullRequestRows): the window
+  // showing a pull request reads it live, and another window's copy may be
+  // days old. Each array is compared by content: the server rewrites them
+  // without moving a scalar this row carries. Bounded at hydration by
+  // last-open recency (cacheRetention).
+  removedRows: {
+    persistence: {
+      kind: "collection",
+      key: "removedRows",
+      idKind: "synthetic",
+      perWindow: true,
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+  },
+  pullRequestDetails: {
+    persistence: {
+      kind: "collection",
+      key: "pullRequestDetails",
+      idKind: "convex",
+      perWindow: true,
+    },
+    hydration: { phase: "deferred" },
+    localFirst: false,
+    sync: {
+      isDelta: true,
+      deepFields: ["files", "commits", "checks"],
+    },
+    feeds: ["pull_requests.getPRByNumber", "pull_requests.webGet"],
+  },
+  // Which sessions link which pull requests, and how strongly ("committed":
+  // the session's own commit is on it; "observed": it sat on the branch): the
+  // server's pull_request_sessions rows, for the sessions the inbox lists and
+  // the one a window has open. Each answer is complete for the sessions it was
+  // asked about, so its feeder prunes absent rows of exactly those sessions.
+  // The cards' chips join these to pullRequests at read time.
+  pullRequestSessions: {
+    persistence: {
+      kind: "collection",
+      key: "pullRequestSessions",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["pull_requests.sessionCardPRs"],
+  },
+  // Code comments (review_comments): a comment on a file and line in a repo,
+  // with or without a PR. Each feed is a window onto the table (one PR's set,
+  // one commit's, one file's), so the overlay is a delta: absence in a payload
+  // means "outside this window", never "deleted".
+  codeComments: {
+    persistence: { kind: "collection", key: "codeComments", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    // A comment posted here renders from its optimistic stub, keyed by the
+    // client_id it was created with; the server row carrying the same
+    // client_id supersedes the stub when listForPR echoes it back.
+    sync: { isDelta: true, altKey: "client_id" },
+    // Resolve, reopen, edit and delete paint here first (resolveCodeCommentThread,
+    // editCodeComment, deleteCodeComment) and are held until the echo.
+    localFirst: true,
+    feeds: [
+      "codeComments.listForPR",
+      "codeComments.listForRef",
+      "codeComments.listForFile",
+    ],
+  },
+  // The server record of the viewer's composer quotes (convex quoteDrafts.ts),
+  // fed per conversation on screen. Read-only here: the composer's batch
+  // (reviewComments) is where a quote is written while it waits, and these
+  // rows say what became of it once its message went: sent, then answered.
+  quoteDrafts: {
+    persistence: { kind: "collection", key: "quoteDrafts", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["quoteDrafts.listForConversation"],
+  },
+  // A project's update posts, each with its comment thread embedded, fed for
+  // the project on screen (projectUpdates.webList returns its complete set,
+  // so the feeder prunes absent rows of that project). A post renders from
+  // its stub keyed by client_key until the row carrying it supersedes it.
+  // Edits and deletes paint first and are held until the echo; the thread
+  // and the server's clocks are replaced whole by the next push.
+  projectUpdates: {
+    persistence: {
+      kind: "collection",
+      key: "projectUpdates",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, altKey: "client_key", deepFields: ["comments"] },
+    localFirst: true,
+    unprotectedFields: [
+      "comments",
+      "edited_at",
+      "updated_at",
+      "created_at",
+      "short_id",
+    ],
+    feeds: ["projectUpdates.webList"],
+  },
+  // Git activity as first class events (git_events): one row per commit,
+  // push, PR change, review, check result or code comment. Every feed is a
+  // window (a team page, one conversation, one PR), so the overlay is a
+  // delta: absence in a payload means "outside this window", never "deleted".
+  // Not workspace scoped — access is decided server side by team membership
+  // or by the linked conversation, and a row carries no `workspace` key.
+  externalEvents: {
+    persistence: {
+      kind: "collection",
+      key: "externalEvents",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: [
+      "externalEvents.listForTeam",
+      "externalEvents.listForConversation",
+      "externalEvents.listForPR",
+      "externalEvents.listForTask",
+      "externalEvents.listForPlan",
+      "externalEvents.listForProject",
+      "externalEvents.listForRepository",
+    ],
+  },
+  // The Prompts page (convex userSends.teamDay): what the team's people typed
+  // into sessions, one team day per answer. Keyed `ps:<message id>`, a client
+  // key, so the feeder's dropAbsent removes a row from disk when its session
+  // stops being visible. Delta: each answer is complete for its own day only.
+  teamPrompts: {
+    persistence: {
+      kind: "collection",
+      key: "teamPrompts",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["userSends.teamDay"],
+  },
+  // The Changes page (docs/proposals/changes-page.md 8.3). Team-only rows
+  // with no `workspace` key: the server gates every read on membership, and
+  // nothing private is ever written into them. Stories and editions come in
+  // date windows, so delta; their feeder prunes the days an answer covered
+  // whole, since a rebuild deletes a story whose key disappeared (a story's
+  // _id is never reused, so the exclude tombstone that prune plants never
+  // hides a later row). Live surfaces and In the works describe now for one
+  // repository, so delta: each answer is complete for its repository, and
+  // its feeder drops the rows of that repository it lacks (dropAbsent, no
+  // tombstone, the ids are composed) while other repositories stay cached.
+  changeStories: {
+    persistence: { kind: "collection", key: "changeStories", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["changesQueries.listStories"],
+  },
+  changeEditions: {
+    persistence: {
+      kind: "collection",
+      key: "changeEditions",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["changesQueries.listEditions"],
+  },
+  changeLive: {
+    persistence: { kind: "collection", key: "changeLive", idKind: "synthetic" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["changesQueries.liveStatus"],
+  },
+  changeWorks: {
+    persistence: {
+      kind: "collection",
+      key: "changeWorks",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["changesQueries.inTheWorks"],
+  },
+  // The sessions behind one story, for its evidence drawer: each session's
+  // headline and, when its owner shares it in full, its turns. Keyed
+  // `<story>|<conversation>`. Delta and never pruned: a session the gate drops
+  // leaves the story's own conversation_ids on the next rebuild, and the
+  // drawer reads only the ids the story still names. `turns` compares deep, so
+  // an owner who now shares less clears them from the cache on the next answer.
+  changeStorySessions: {
+    persistence: {
+      kind: "collection",
+      key: "changeStorySessions",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true, deepFields: ["turns"] },
+    feeds: ["changesQueries.storySessions"],
+  },
+  // The daemon-side fleet (managed_sessions). listActiveSessions is the
+  // COMPLETE live set (24h heartbeat window) — snapshot, so a session that
+  // stops heartbeating leaves. Readers additionally hide rows whose
+  // last_heartbeat is stale, so a persisted row can't outlive its window.
+  // Daemon commands a store action asked for (hibernate, restart, device
+  // move, account switch, a line file edit), keyed by the action's request id, plus the extra
+  // rows of a restart or move (the kill, a remote move's later resume) keyed
+  // by command id. results settles request ids; forConversation narrates the
+  // open conversation's pipeline. The action's intent (where a move goes,
+  // which account a switch picks) is local, so the echo must not blank it.
+  sessionCommands: {
+    persistence: {
+      kind: "collection",
+      key: "sessionCommands",
+      idKind: "convex",
+      perWindow: true,
+    },
+    sync: {
+      isDelta: true,
+      preserveFields: [
+        "kind",
+        "conversation_id",
+        "to_device_id",
+        "to_remote",
+        "to_label",
+        "profile",
+        "email",
+        "started_at",
+        "confirmed_at",
+        "project_id",
+        "edits",
+        "keys",
+        "backend",
+        "op",
+        "message_ts",
+        "move_id",
+        "revision",
+      ],
+    },
+    feeds: ["sessionCommands.results", "sessionCommands.forConversation"],
+  },
+  managedSessions: {
+    persistence: {
+      kind: "collection",
+      key: "managedSessions",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: {},
+    feeds: ["managedSessions.listActiveSessions"],
+  },
+  // One row per device, fed by a subscription per device (getMine), so each
+  // answer is that device's row alone: a delta. Rows of a removed device stay
+  // and are never shown; readers join reports onto the device roster.
+  machineResources: {
+    persistence: {
+      kind: "collection",
+      key: "machineResources",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["machineResources.getMine"],
+  },
+  ...MOVE_SYNC_COLLECTIONS,
+  // Dry runs of session moves the offload review asked for, the last few
+  // minutes of them (convex/moveRehearsals.ts). The whole recent set each push.
+  moveRehearsals: {
+    persistence: { kind: "meta", key: "moveRehearsals" },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "list", rowKey: "_id" },
+    feeds: ["moveRehearsals.listMine"],
+  },
+  // Aggregate CPU/memory over the last 2h — a recomputed list, not rows.
+  sessionMetricsAggregate: {
+    persistence: { kind: "meta", key: "sessionMetricsAggregate" },
+    hydration: { phase: "deferred", merge: "fill" },
+    sync: { kind: "list" },
+    feeds: ["managedSessions.getAggregateMetrics"],
+  },
+  ...collabRegistry.COLLAB_SYNC_COLLECTIONS,
+  pendingPermissions: PENDING_PERMISSION_SYNC,
+  // The viewer's saved approvals and denies (permission_rules), listed in
+  // Settings > Approvals. permissionRules.list answers the complete set, so
+  // a snapshot (absence means removed). localFirst: Remove deletes the row on
+  // the draft and rides removePermissionRule to permissionRules.remove.
+  permissionRules: {
+    persistence: {
+      kind: "collection",
+      key: "permissionRules",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // A stub from Settings carries the same rule_key the server row answers
+    // with, so the row supersedes it instead of drawing beside it.
+    sync: { altKey: "rule_key" },
+    feeds: ["permissionRules.list"],
+  },
+  // Suggestions for a session: what guests and teammates proposed for one of
+  // the owner's sessions (guestSuggestions.listPending, the cards above the
+  // owner's composer), and a teammate's own with what became of each
+  // (teamSuggestions.listMine). localFirst like pendingPermissions: Send,
+  // Dismiss or Withdraw removes the row, and the exclude it plants keeps a
+  // racing push from bringing the card back. A proposed answer paints a stub
+  // keyed by client_key that the server row supersedes.
+  guestSuggestions: {
+    persistence: {
+      kind: "collection",
+      key: "guestSuggestions",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: { isDelta: true, altKey: "client_key" },
+    feeds: ["guestSuggestions.listPending", "teamSuggestions.listMine"],
+  },
+  // Delivery status of the viewer's in-flight message per conversation
+  // (getConversationPendingMessage). One row keyed by conversation id;
+  // transient — never persisted (a reload re-derives it).
+  pendingMessageStatus: {
+    // inflight (every waiting row, the shared queue) and delivered (rows
+    // whose echo may still be on its way) change while the primary row's
+    // scalars stay put: a new queued message, a reorder, a merge, a delivery.
+    // The engine skips nested arrays unless asked to compare them.
+    sync: { isDelta: true, deepFields: ["inflight", "delivered"] },
+    feeds: ["pendingMessages.getConversationPendingMessage"],
+  },
+  // The message feed (getMessageFeed): the viewer's and teammates' user
+  // messages, keyed by message id. The newest page rides a live subscription
+  // and older pages arrive as one-shot fetches; every page overlays (delta),
+  // like feedConversations. Paging cursors live in feedCursors/feedHasMore
+  // under "msg:<filter>:<team id or personal>". A "my" view is the rows with is_own; from_agent marks
+  // the prompts an agent wrote (server-derived), which the People/Mine views
+  // drop. A row cached before from_agent existed reads as human until the live
+  // page or a refetch replaces it. The feed covers one workspace at a time and
+  // each row carries its conversation's workspace, so it reads through
+  // useWorkspaceCollection; a row cached before that key existed lists nowhere
+  // until the live page restamps it.
+  messageFeed: {
+    persistence: { kind: "collection", key: "messageFeed", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    listed: (row: any) => !!row?.workspace,
+    feeds: ["conversationFeeds.getMessageFeed"],
+  },
+  // What the viewer typed into sessions (userSends.mine): one row per send,
+  // `ms:<message id>`, newest first, with a 600-char snippet and the session
+  // it went to. The Messages feed reads it. A live tail and one-shot older
+  // pages overlay it (delta); hydration keeps the newest rows
+  // (COLLECTION_RETENTION), so the cache is contiguous from the top and
+  // paging resumes below the oldest held row.
+  mySends: {
+    persistence: { kind: "collection", key: "mySends", idKind: "synthetic" },
+    hydration: { phase: "deferred", onRead: true },
+    sync: { isDelta: true },
+    feeds: ["userSends.mine"],
+  },
+  // Server matches for a Messages feed search (userSends.searchMine), keyed
+  // `<query>\u0000<row id>` with the query on `q`. Kept apart from mySends:
+  // a match older than the cached window would break its contiguity.
+  // Transient: a reload searches again.
+  mySendSearch: {
+    sync: { isDelta: true },
+    feeds: ["userSends.searchMine"],
+  },
+  // The whole text of a send the feed opened (userSends.fullText), keyed by
+  // message id. Transient: the row's snippet is what persists.
+  mySendText: {
+    sync: { isDelta: true },
+    feeds: ["userSends.fullText"],
+  },
+  machineRoster: {
+    persistence: {
+      kind: "meta",
+      key: "machineRoster",
+      rowKey: "device_id",
+      liveFields: [
+        "last_seen",
+        "online",
+        "pending_sync_count",
+        "oldest_pending_ms",
+        "pending_sync_messages",
+        "pending_sync_conversations",
+        "sync_no_progress_ms",
+        "loop_freeze_ms",
+        "worker_pool_status",
+        "worker_pool_code",
+        "worker_pool_retry_at",
+        "probe_status",
+        "probe_code",
+        "probe_retry_at",
+        "loop_freeze_1h_ms",
+        "loop_freeze_max_ms",
+        "loop_freeze_top",
+      ],
+    },
+    feeds: ["devices.listDevices"],
+  },
+  // Team machines on the viewer's teams, with members and load
+  // (teamHosts.list, the complete set). Persisted so Settings and the machine
+  // menu paint the cached rows on open; joins and removals write through the
+  // same-named dispatch side effects (joinTeamMachine, removeTeamMachineMember).
+  teamMachines: {
+    persistence: { kind: "meta", key: "teamMachines" },
+    feeds: ["teamHosts.list"],
+    writtenBy: ["teamHosts"],
+  },
+  // The viewer's notification list (notifications.list, the complete recent
+  // set, so a snapshot). Persisted so the phone's Notifications tab and its
+  // badge paint the cached list on open instead of a skeleton.
+  notifications: {
+    writtenBy: ["notifications"],
+    persistence: { kind: "collection", key: "notifications", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    sync: {},
+  },
+  // The flags a person flips from inside a huddle (calls.setRoomLocked,
+  // calls.setRoomTranscribeOff, Record and Stop through
+  // callRecordings.startRecording / stopRecording), one row per live room
+  // keyed by room_key. Their
+  // one home: calls.getLiveRooms carries them, and useCallSync files them here
+  // and the roster in `liveRooms`. Snapshot (the feed is the complete set of
+  // live rooms, so an ended room's row goes), never persisted (a huddle is
+  // re-derived on every load). localFirst: setRoomLocked / setRoomTranscribeOff
+  // flip the draft and ride the same-named dispatch side effects, and a push
+  // computed before the write committed cannot flap the control back.
+  // transcribe_off_at is a server clock: the draft stamps its own so this
+  // window's scribe can tell the opt-out is aimed at its run, and the server's
+  // stamp replaces it. `recording` is the server's alone: a run can begin and
+  // end between two pushes, so a lock waiting for the pressed value could wait
+  // for ever. The press paints it and every push corrects it, and the press in
+  // flight (hooks/useRoomRecording) carries the mark across the round trip.
+  // The run behind the flag rides the same row, flat (recording_status, who
+  // pressed, the clock's time 0, whether a press could work and why not, when
+  // a saving run was stopped, whether its video goes to the public link): the room's
+  // recording has this one home, and every mark, the Record button and the
+  // notice read it. All the server's, none locked, like `words_public` (the
+  // live record's public link is on: the words go out as they are written).
+  callRooms: {
+    sync: {},
+    localFirst: true,
+    unprotectedFields: [
+      "transcribe_off_at",
+      "words_public",
+      "recording",
+      "recording_status",
+      "recording_run_id",
+      "recording_by_id",
+      "recording_by_name",
+      "recording_requested_at",
+      "recording_started_at",
+      "recording_configured",
+      "recording_unavailable",
+      "recording_stop_requested_at",
+      "recording_video_shared",
+    ],
+    feeds: ["calls.getLiveRooms"],
+  },
+  // What the stage of the huddle I'm seated in holds beside faces and screen
+  // shares (convex/callStage.ts): boards, sheets, docs, pages, objects pinned
+  // for the room to look at and edit together. One row per pin keyed
+  // `<room_key>|<ref>`, fed by useStagePins in the window showing the stage.
+  // Snapshot: the feed is the room's complete set. localFirst: pinToStage /
+  // unpinFromStage paint at once and ride the same-named dispatch effects.
+  // Never persisted: a pin belongs to the huddle.
+  callStagePins: {
+    sync: {},
+    localFirst: true,
+    unprotectedFields: [
+      "title",
+      "doc_type",
+      "readable",
+      "pinned_by_name",
+      "pinned_by_agent",
+      "pinned_by_session",
+    ],
+    feeds: ["callStage.listPins"],
+  },
+  // Who is waiting at the door of the room I'm seated in (calls.getRoomKnocks,
+  // teammates and guests in one list), fed by useCallSync in every window.
+  // A localFirst list keyed by from_user: answering a guest (store
+  // admitGuestKnock / denyGuestKnock / removeCallGuest) takes the knock off
+  // on the draft, and the lock holds it off through pushes computed before
+  // the answer landed, and puts it back if the server refuses. Never
+  // persisted: a knock is a moment.
+  roomKnocks: {
+    sync: { kind: "list", rowKey: "from_user" },
+    localFirst: true,
+    feeds: ["calls.getRoomKnocks"],
+  },
+  // Guests waiting on the viewer's own links at a room nobody is in
+  // (callGuests.listGuestsWaiting), fed by useCallSync in every window like
+  // the door: what the "is waiting to join" toast and the Live now row read.
+  // The feed is the complete set, replaced whole on every push; nothing here
+  // is the client's to change (joining the room is what answers it). Never
+  // persisted: somebody at a door is a moment.
+  guestsWaiting: {
+    sync: { kind: "list", rowKey: "guest_id" },
+    feeds: ["callGuests.listGuestsWaiting"],
+  },
+  // A room's open guest links (callGuests.listGuestLinks), keyed by link id:
+  // the invite panel draws them, and whether the feed answers at all (null
+  // for somebody who may not invite into the room) decides who is offered
+  // invite and remove. Fed per room while a stage or the panel is open
+  // (hooks/useGuestLinks), and each push is that room's complete set, so it
+  // syncs as a delta pruned to the room. Never persisted: an open link is a
+  // moment's answer, and the panel asks again when it opens.
+  guestLinks: {
+    sync: { isDelta: true },
+    feeds: ["callGuests.listGuestLinks"],
+  },
+  // A call's video, as callRecordings.webCallRecordings answers it: one row
+  // per recorded file in `callRecordings` (keyed by the recording's id, each
+  // carrying its transcript_id), and the facts about the call itself (its
+  // clock, whether its share link hands out the video) in `callRecordingCalls`,
+  // keyed by transcript id. One feeder fills both (hooks/useRoomRecording
+  // useCallRecordings), mounted by whatever shows the call's video: the call
+  // page, its share popover and every `cl-42@12:34` frame. Each push is the
+  // call's complete set of files, so it syncs as a delta pruned to the call,
+  // and the feeder lets go of the exclude tombstones the push has answered.
+  // localFirst: a deleted run leaves the page in the same frame (its rows go
+  // on the draft and the exclude tombstones hold them out of a push computed
+  // before the delete committed), and the share switch moves on the press
+  // (a field lock on video_shared). Never persisted: every row carries a URL
+  // signed for one window, so a cached row would be a dead link by the next
+  // load; the call page asks again when it opens.
+  callRecordings: {
+    sync: { isDelta: true },
+    localFirst: true,
+    feeds: ["callRecordings.webCallRecordings"],
+  },
+  // `deleted_here_at` is this window's own mark that it deleted a run of the
+  // call (store deleteCallRecording): the server never sends it, so a push
+  // keeps it (preserveFields) and it holds no lock waiting for an echo
+  // (unprotectedFields). A refused delete clears it.
+  callRecordingCalls: {
+    sync: { isDelta: true, preserveFields: ["deleted_here_at"] },
+    localFirst: true,
+    unprotectedFields: ["deleted_here_at"],
+    feeds: ["callRecordings.webCallRecordings"],
+  },
+  // The pictures of a call on public links (`cast call snap --share`), one row
+  // per picture keyed by its share id, each carrying its transcript_id: the
+  // call page lists them under its share control. Fed by the same answer as
+  // the call's files (webCallRecordings `frame_shares`), the call's complete
+  // set each time, so a delta pruned to the call. localFirst: taking one down
+  // (store deleteCallFrameShare) drops the row on the draft, and its exclude
+  // tombstone holds it out of a push computed before the delete committed.
+  // Never persisted, like the files beside it.
+  callFrameShares: {
+    sync: { isDelta: true },
+    localFirst: true,
+    feeds: ["callRecordings.webCallRecordings"],
+  },
+  // The viewer's calls and recordings (transcripts.webListCalls, the newest
+  // page) and each call opened (transcripts.webGetCall, keyed by transcript
+  // id, segments included). Persisted so the phone's Record list and a
+  // recording's page open on what they showed last; the recording_url is a
+  // storage URL, stable across sessions (unlike a call video's signed one).
+  // The list is a delta overlay so a shorter page never prunes the longer one;
+  // each answer prunes only the window it covers (useCallList). Every reader
+  // goes through useCallList. The detail has no `feeds`: the call stage and
+  // a transcript embed still read webGetCall live, straight off the query.
+  callList: {
+    persistence: { kind: "collection", key: "callList", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["transcripts.webListCalls"],
+  },
+  // The meeting bots the viewer sent (meetingBots.listMine, newest first): the
+  // calls page's meeting link field lists the ones still on their way in.
+  // Snapshot: the answer is the viewer's newest bots whole. localFirst: Send
+  // paints a stub keyed by its client_key, which the server row carries back
+  // (altKey), and Remove flips status on the draft (store/meetingBotsSlice.ts).
+  meetingBots: {
+    persistence: { kind: "collection", key: "meetingBots", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // The server moves these on its own (Recall's webhooks), never waiting on a press.
+    unprotectedFields: ["status_words", "transcript_id", "updated_at"],
+    sync: { altKey: "client_key" },
+    feeds: ["meetingBots.listMine"],
+    writtenBy: ["meetingBots"],
+  },
+  // Outside agents connected to the viewer's account over MCP
+  // (mcpAuth.listConnections): OAuth grants and cast tokens seen reading
+  // through /mcp. Snapshot: the answer is the whole set, so a disconnected one
+  // is gone on the next push. Read only on Settings › Connected agents, which
+  // feeds it; Disconnect drops the row on the draft (store/agentConnectionsSlice.ts).
+  mcpConnections: {
+    sync: {},
+    localFirst: true,
+    unprotectedFields: ["last_used_at"],
+    feeds: ["mcpAuth.listConnections"],
+  },
+  mcpBrokerConnections: {
+    sync: { altKey: "client_key" },
+    localFirst: true,
+    unprotectedFields: ["updated_at", "has_credential"],
+    feeds: ["mcpBrokerViews.listViewerConnections"],
+  },
+  mcpBrokerApprovals: {
+    sync: {},
+    localFirst: true,
+    feeds: ["mcpBrokerViews.listViewerApprovals"],
+  },
+  // The viewer's upcoming meetings with links from their connected Google
+  // Calendar (meetingCalendar.listUpcoming, soonest first). Snapshot: the
+  // answer is the whole upcoming window. localFirst: a meeting's switch
+  // (choice) paints on the press; the calendar's own facts move on the sweep.
+  meetingCalendarEvents: {
+    persistence: {
+      kind: "collection",
+      key: "meetingCalendarEvents",
+      idKind: "convex",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    unprotectedFields: [
+      "title",
+      "starts_at",
+      "ends_at",
+      "meeting_url",
+      "platform",
+      "meet_id",
+      "updated_at",
+    ],
+    sync: {},
+    feeds: ["meetingCalendar.listUpcoming"],
+    writtenBy: ["meetingCalendar"],
+  },
+  // The viewer's meeting bot settings as one row (meetingCalendar.getSettings):
+  // whether a calendar is connected, and join-all, which paints on the press.
+  meetingBotSettings: {
+    persistence: {
+      kind: "collection",
+      key: "meetingBotSettings",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    unprotectedFields: ["calendar"],
+    sync: {},
+    feeds: ["meetingCalendar.getSettings"],
+    writtenBy: ["meetingCalendar"],
+  },
+  callDetails: {
+    persistence: { kind: "collection", key: "callDetails", idKind: "convex" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+  },
+  clientState: {
+    persistence: { kind: "meta", key: "clientState" },
+    dispatchTable: { table: "client_state", kind: "singleton" },
+  },
+  // This client's own last-focused conversation — the boot-restore source.
+  // Local-only on purpose (no dispatchTable): the per-user synced pointer
+  // (clientState.current_conversation_id) is writable by every client and kept
+  // poisoning the desktop's restore; this key never leaves the device.
+  // Hydrated manually: the restore block also reseeds currentSessionId from it.
+  lastFocusedConversationId: {
+    persistence: { kind: "meta", key: "lastFocusedConversationId" },
+    hydration: "manual",
+  },
+  // Persisted twin of the in-memory liveInboxIds Set — the server-authoritative
+  // active-inbox id set. A plain string array (the native store JSON-serializes
+  // meta blobs; Sets don't survive, and the generic object-union hydration merge
+  // would wreck one anyway). Hydrated manually: the boot block seeds
+  // liveInboxIds from it so the FIRST painted frame filters the never-prune
+  // cache down to the last-known authoritative set instead of flashing cruft.
+  liveInboxIdList: {
+    persistence: { kind: "meta", key: "liveInboxIdList" },
+    hydration: "manual",
+  },
+  // Team-mode twin of liveInboxIdList, keyed by team id (see inboxStore's
+  // teamInboxIdSnapshot doc). Manual for the same reason: the boot block seeds
+  // the in-memory teamInboxIds Set from it, guarded by scope + active team.
+  teamInboxIdSnapshot: {
+    persistence: { kind: "meta", key: "teamInboxIdSnapshot" },
+    hydration: "manual",
+  },
+  _lastViewedAt: {
+    persistence: { kind: "meta", key: "_lastViewedAt" },
+  },
+  // Recently-visited rail (sessions, chip views, pages) — device-local on
+  // purpose: what you opened on this machine is this machine's history.
+  recentVisits: {
+    persistence: { kind: "meta", key: "recentVisits" },
+  },
+  _seenUpToAt: {
+    persistence: { kind: "meta", key: "_seenUpToAt" },
+  },
+  _seenMessageCount: {
+    persistence: { kind: "meta", key: "_seenMessageCount" },
+  },
+  pendingMessages: {
+    persistence: { kind: "meta", key: "pendingMessages" },
+  },
+  // Blocked-banner revive stamps (session id → requested-at). Persisted so a
+  // reload mid-revive doesn't flash the fleet back to "blocked" while the
+  // daemon is still restarting it; entries expire by TTL, never synced.
+  blockedReviveRequestedAt: {
+    persistence: { kind: "meta", key: "blockedReviveRequestedAt" },
+  },
+  pending: {
+    persistence: { kind: "meta", key: "pending" },
+  },
+  drafts: {
+    persistence: { kind: "meta", key: "drafts" },
+  },
+  queuedMessages: {
+    persistence: { kind: "meta", key: "queuedMessages" },
+  },
+  // Inline-review quotes and their notes, per conversation (or `doc:<id>`).
+  // A note the user typed is a draft of their next message: persisted like
+  // `drafts` so a reload or a navigation never loses it.
+  reviewComments: {
+    persistence: { kind: "meta", key: "reviewComments" },
+  },
+  recentProjects: {
+    persistence: { kind: "meta", key: "recentProjects" },
+    hydration: { phase: "deferred" },
+  },
+  recentProjectsByDevice: {
+    persistence: { kind: "meta", key: "recentProjectsByDevice" },
+    hydration: { phase: "deferred" },
+  },
+  // Collapse/expand state is CRITICAL, not deferred: these are tiny boolean
+  // maps, and hydrating them after first paint meant every boot painted all
+  // sections expanded (hundreds of stashed rows) for a frame, then snapped
+  // them collapsed. The deferred phase is for heavy list-view data only.
+  collapsedSections: {
+    persistence: { kind: "meta", key: "collapsedSections" },
+  },
+  // localFirst on a list or singleton: an action's change to a row's field
+  // (or a list's membership) is locked until the server echoes it, and lifted
+  // with its value restored if the server refuses. The engine diffs the slice
+  // before and after the action, so actions may mutate rows in place or
+  // replace them.
+  teams: {
+    writtenBy: ["teams"],
+    persistence: { kind: "meta", key: "teams" },
+    localFirst: true,
+    // createTeam's stub row is superseded by the server row carrying its id
+    // as client_key.
+    sync: { kind: "list", altKey: "client_key" },
+  },
+  teamMembers: {
+    writtenBy: ["teams"],
+    // Presence moves on every teammate's heartbeat and conversation switch;
+    // the roster reaches disk for those on the liveness flush. No local
+    // action writes these fields (role, profile and removal go at once).
+    persistence: {
+      kind: "meta",
+      key: "teamMembers",
+      liveFields: [
+        "daemon_last_seen",
+        "last_heartbeat",
+        "last_seen",
+        "presence_input_at",
+        "presence_state",
+        "viewing_conversation_id",
+        "viewing_since",
+        "recent_session_updated",
+        "recent_session_messages",
+      ],
+    },
+    localFirst: true,
+    sync: { kind: "list" },
+  },
+  feedConversations: {
+    persistence: { kind: "meta", key: "feedConversations" },
+  },
+  feedHasMore: {
+    persistence: { kind: "meta", key: "feedHasMore" },
+  },
+  feedCursors: {
+    persistence: { kind: "meta", key: "feedCursors" },
+  },
+  evictedCollections: { sync: { kind: "list" } },
+  syncMeta: {
+    persistence: { kind: "meta", key: "syncMeta" },
+  },
+  docProjectPaths: {
+    persistence: { kind: "meta", key: "docProjectPaths" },
+    hydration: { phase: "deferred" },
+  },
+  favorites: {
+    persistence: { kind: "meta", key: "favorites" },
+    hydration: { phase: "deferred" },
+  },
+  bookmarks: {
+    writtenBy: ["bookmarks"],
+    persistence: { kind: "meta", key: "bookmarks" },
+    hydration: { phase: "deferred" },
+    localFirst: true,
+    // A fresh bookmark is a stub (temp_<message id>) until the server row
+    // lands; both share the message id.
+    sync: { kind: "list", rowKey: "message_id" },
+  },
+  tabs: {
+    persistence: { kind: "meta", key: "tabs" },
+    dispatchFieldTable: "client_state",
+  },
+  activeTabId: {
+    persistence: { kind: "meta", key: "activeTabId" },
+    dispatchFieldTable: "client_state",
+  },
+  sidePanelSessionId: {
+    persistence: { kind: "meta", key: "sidePanelSessionId" },
+  },
+  // The signed-in user record, without the skills catalog (userSkills).
+  currentUser: {
+    writtenBy: ["users"],
+    persistence: { kind: "meta", key: "currentUser" },
+    // Singleton record, not a collection: never union stale cached fields into
+    // a freshly-synced user — only fill a still-empty slot (palette/cold start).
+    hydration: { merge: "fill" },
+    localFirst: true,
+    sync: { kind: "singleton" },
+  },
+  // The skills catalog the slash menus read (users.getMySkills): the raw JSON,
+  // hundreds of KB for a heavy user, changing only when a daemon reports new
+  // skills. Its own key and query so a daemon stamp on the user row does not
+  // re-send it. Persisted so a window paints its slash menu from disk before
+  // the feeder answers (the palette window, the phone between launches).
+  userSkills: {
+    persistence: { kind: "meta", key: "userSkills" },
+    hydration: { merge: "fill" },
+    sync: { kind: "scalar" },
+    feeds: ["users.getMySkills"],
+  },
+} as const satisfies Record<string, ClientSyncRegistryEntry>;
+
+export type ClientSyncStoreKey = keyof typeof CLIENT_SYNC_REGISTRY;
+export type ClientSyncCollectionStoreKey = {
+  [K in ClientSyncStoreKey]: (typeof CLIENT_SYNC_REGISTRY)[K] extends {
+    readonly persistence: { readonly kind: "collection" };
+  }
+    ? K
+    : never;
+}[ClientSyncStoreKey];
+export type ClientSyncMetaStoreKey = {
+  [K in ClientSyncStoreKey]: (typeof CLIENT_SYNC_REGISTRY)[K] extends {
+    readonly persistence: { readonly kind: "meta" };
+  }
+    ? K
+    : never;
+}[ClientSyncStoreKey];
+
+const registryEntries = Object.entries(CLIENT_SYNC_REGISTRY) as Array<
+  [ClientSyncStoreKey, ClientSyncRegistryEntry]
+>;
+
+export const COLLECTION_STORE_KEYS = registryEntries
+  .filter(([, entry]) => entry.persistence?.kind === "collection")
+  .map(([key]) => key) as ClientSyncCollectionStoreKey[];
+
+export const META_STORE_KEYS = registryEntries
+  .filter(([, entry]) => entry.persistence?.kind === "meta")
+  .map(([key]) => key) as ClientSyncMetaStoreKey[];
+
+/** Each persisted meta key's liveness fields and row key (`persistence.liveFields`, `persistence.rowKey`). */
+export const META_LIVE_FIELDS: Record<
+  string,
+  {
+    fields: readonly string[];
+    rowKey: string | Readonly<Record<string, string>>;
+  }
+> = Object.fromEntries(
+  registryEntries
+    .filter(
+      ([, entry]) =>
+        entry.persistence?.kind === "meta" &&
+        entry.persistence.liveFields?.length,
+    )
+    .map(([key, entry]) => [
+      key,
+      {
+        fields: entry.persistence!.liveFields!,
+        rowKey: entry.persistence!.rowKey ?? "_id",
+      },
+    ]),
+);
+
+/** Each persisted collection's liveness fields (`persistence.liveFields`). */
+export const COLLECTION_LIVE_FIELDS: Record<
+  string,
+  ReadonlySet<string>
+> = Object.fromEntries(
+  registryEntries
+    .filter(
+      ([, entry]) =>
+        entry.persistence?.kind === "collection" &&
+        entry.persistence.liveFields?.length,
+    )
+    .map(([key, entry]) => [key, new Set(entry.persistence!.liveFields)]),
+);
+
+// Boot-hydration apply lists, derived so a persisted key can never silently
+// skip hydration (the bug class of ct-34920 and the buckets label pop-in):
+// every persisted key lands in exactly one of critical / deferred / manual.
+const hydratedEntries = registryEntries.filter(
+  ([, entry]) => entry.persistence && entry.hydration !== "manual",
+);
+
+export const HYDRATION_CRITICAL_KEYS = hydratedEntries
+  .filter(
+    ([, entry]) =>
+      (entry.hydration as { phase?: HydrationPhase } | undefined)?.phase !==
+      "deferred",
+  )
+  .map(([key]) => key);
+
+export const HYDRATION_DEFERRED_KEYS = hydratedEntries
+  .filter(
+    ([, entry]) =>
+      (entry.hydration as { phase?: HydrationPhase } | undefined)?.phase ===
+      "deferred",
+  )
+  .map(([key]) => key);
+
+export const HYDRATION_MANUAL_KEYS = registryEntries
+  .filter(([, entry]) => entry.persistence && entry.hydration === "manual")
+  .map(([key]) => key);
+
+export const HYDRATION_CRITICAL_READ_KEYS = [
+  ...HYDRATION_CRITICAL_KEYS,
+  ...HYDRATION_MANUAL_KEYS,
+];
+
+// Native first-content-paint subset. The phone's inbox only needs the live
+// session rows and the prefs that place them; the rest of CRITICAL_READ_KEYS
+// (conversations twin, feed, drafts, roster, …) loads after splash hide.
+export const HYDRATION_PAINT_KEYS = [
+  "sessions",
+  "clientState",
+  "pending",
+  "collapsedSections",
+  "liveInboxIdList",
+  "lastFocusedConversationId",
+  "teamInboxIdSnapshot",
+] as const;
+
+export function hydrationMergeStrategy(key: string): HydrationMerge {
+  const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
+    | ClientSyncRegistryEntry
+    | undefined;
+  const hydration = entry?.hydration;
+  if (hydration && hydration !== "manual" && hydration.merge)
+    return hydration.merge;
+  return "shape";
+}
+
+// ── Derived from the registry: the things a new collection used to need a
+// hand-written line for in some other file. Register once; these follow.
+
+/** Sync-time defaults per key (inboxStore spreads these under SYNC_REGISTRY). */
+export const REGISTRY_SYNC_OPTS: Record<string, RegistrySyncOpts> =
+  Object.fromEntries(
+    registryEntries.flatMap(([key, entry]) =>
+      entry.sync ? [[key, entry.sync]] : [],
+    ),
+  );
+
+export const WEB_COLLECTION_KEYS: ReadonlySet<string> = new Set([
+  ...COLLECTION_STORE_KEYS,
+  ...registryEntries
+    .filter(([, entry]) => entry.persistence?.webRows)
+    .map(([key]) => key),
+]);
+
+export const WEB_COLLECTION_ID_KINDS = new Map(
+  registryEntries.flatMap(([, entry]) =>
+    entry.persistence?.idKind
+      ? [[entry.persistence.key, entry.persistence.idKind] as const]
+      : [],
+  ),
+);
+
+/** Collections whose rows enumerate only through useWorkspaceCollection:
+ *  every collection DATA_SCOPE (client-sync-registry.scope.ts) classes "workspace". */
+export type WorkspaceScopedStoreKey = {
+  [
+    K in ClientSyncCollectionStoreKey
+  ]: (typeof DATA_SCOPE)[K] extends "workspace" ? K : never;
+}[ClientSyncCollectionStoreKey];
+
+/** Every registered feed query → the store key it feeds. */
+export const REGISTERED_FEEDS: Record<string, string> = Object.fromEntries(
+  registryEntries.flatMap(([key, entry]) =>
+    (entry.feeds ?? []).map((f) => [f, key]),
+  ),
+);
+
+/** Convex module → the store keys whose rows its public mutations write:
+ *  the modules of each key's feeds plus its declared writers. */
+export const SYNCED_WRITER_MODULES: Record<string, readonly string[]> = (() => {
+  const out: Record<string, string[]> = {};
+  for (const [key, entry] of registryEntries) {
+    const mods = new Set([
+      ...(entry.feeds ?? []).map((f) => f.split(".").slice(0, -1).join(".")),
+      ...(entry.writtenBy ?? []),
+    ]);
+    for (const mod of mods) (out[mod] ??= []).push(key);
+  }
+  return out;
+})();
+
+/** Every key that is a collection in memory: persisted as a collection table,
+ *  OR synced as one (`sync` with the default "collection" kind) without
+ *  persistence — a transient collection still needs its `{}` at boot. */
+export type RegisteredCollectionKey = {
+  [K in ClientSyncStoreKey]: (typeof CLIENT_SYNC_REGISTRY)[K] extends {
+    readonly persistence: { readonly kind: "collection" };
+  }
+    ? K
+    : (typeof CLIENT_SYNC_REGISTRY)[K] extends {
+          readonly sync: { readonly kind: "singleton" | "list" | "scalar" };
+        }
+      ? never
+      : (typeof CLIENT_SYNC_REGISTRY)[K] extends { readonly sync: object }
+        ? K
+        : never;
+}[ClientSyncStoreKey];
+
+export const REGISTERED_COLLECTION_KEYS = registryEntries
+  .filter(
+    ([, entry]) =>
+      entry.persistence?.kind === "collection" ||
+      (entry.sync &&
+        (entry.sync.kind ?? "collection") === "collection" &&
+        !entry.persistence),
+  )
+  .map(([key]) => key) as RegisteredCollectionKey[];
+
+/**
+ * The in-memory floor for every registered collection: an empty Record. Spread
+ * at the base of the store config so a registered collection can never be
+ * `undefined` at boot (Object.values(undefined) was the crash class).
+ */
+export function collectionInitialState(): Record<
+  RegisteredCollectionKey,
+  Record<string, any>
+> {
+  return Object.fromEntries(
+    REGISTERED_COLLECTION_KEYS.map((key) => [key, {}]),
+  ) as any;
+}
+
+/** Typed slots for every registered collection, mixed into InboxStoreState so
+ *  a registration alone gives `s.<key>` a type. Narrow it further on the
+ *  interface when a collection has a real row type. */
+export type RegisteredCollectionSlots = {
+  [K in RegisteredCollectionKey]: Record<string, any>;
+};
+
+export const DISPATCH_TABLE_MAP: Record<
+  string,
+  { table: string; kind: DispatchTableKind; fields?: readonly string[] }
+> = Object.fromEntries(
+  registryEntries.flatMap(([key, entry]) =>
+    entry.dispatchTable ? [[key, entry.dispatchTable]] : [],
+  ),
+);
+
+export const DISPATCH_FIELD_TABLE_MAP: Record<string, { table: string }> =
+  Object.fromEntries(
+    registryEntries.flatMap(([key, entry]) =>
+      entry.dispatchFieldTable
+        ? [[key, { table: entry.dispatchFieldTable }]]
+        : [],
+    ),
+  );
+
+export function isPersistedClientStoreKey(key: string): boolean {
+  const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
+    | ClientSyncRegistryEntry
+    | undefined;
+  return !!entry?.persistence;
+}
+
+export function isProtectedSyncCollection(key: string): boolean {
+  const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
+    | ClientSyncRegistryEntry
+    | undefined;
+  return !!entry?.localFirst;
+}
+
+export function collectionRowValidator(
+  key: string,
+): ((row: any) => boolean) | undefined {
+  const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
+    | ClientSyncRegistryEntry
+    | undefined;
+  return entry?.validRow;
+}
+
+export function collectionRowListed(
+  key: string,
+): ((row: any) => boolean) | undefined {
+  const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
+    | ClientSyncRegistryEntry
+    | undefined;
+  return entry?.listed;
+}
+
+export function collectionRowHydrator(
+  key: string,
+): ClientSyncRegistryEntry["hydrateRow"] {
+  const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
+    | ClientSyncRegistryEntry
+    | undefined;
+  return entry?.hydrateRow;
+}
+
+// ── Cross-window replication classification (docs/architecture/sync-host.md).
+//
+// "shared" keys are the slice the sync host broadcasts to follower windows and
+// followers offer their optimistic writes back from. "local" keys never cross
+// the wire: per-window optimism bookkeeping (`pending` above all), per-window
+// paging state, and UI arrangement whose live cross-window sync would CHANGE
+// semantics (tabs, activeTabId, sidePanelSessionId keep today's behavior:
+// shared on disk at boot, live-synced only through the server echo).
+//
+// Every registry key MUST be classified — the Record type makes an
+// unclassified new key a compile error, so the choice is always conscious.
+export const REPLICATION_CLASSIFICATION: Record<
+  ClientSyncStoreKey,
+  "shared" | "local"
+> = {
+  relayInboxCards: "local",
+  relayInboxContacts: "local",
+  relayViewerPresence: "local",
+  repoBrowse: "local",
+  repoBrowseAccess: "local",
+  settingsData: "shared",
+  sessions: "shared",
+  conversations: "shared",
+  tasks: "shared",
+  taskComments: "shared",
+  capabilityBindings: "shared",
+  capabilityState: "shared",
+  teamKitItems: "shared",
+  harnessChanges: "shared",
+  docs: "shared",
+  docDetails: "shared",
+  sessionDecisions: "shared",
+  decisionStacks: "shared",
+  sessionGoals: "shared",
+  composerSuggestions: "shared",
+  handledDecisions: "shared",
+  decisionDetails: "shared",
+  orgTemplateInstances: "shared",
+  decisionThreads: "shared",
+  decisionComments: "shared",
+  sideAnswers: "shared",
+  taskEvidence: "shared",
+  prGuides: "shared",
+  projectExpectations: "shared",
+  projectOutputs: "shared",
+  expectationsOverview: "shared",
+  trialCards: "shared",
+  trialProjects: "shared",
+  trialRuns: "shared",
+  trialSpend: "shared",
+  lineStages: "shared",
+  lineDispatch: "shared",
+  lineReviews: "shared",
+  shipTargets: "shared",
+  savedViews: "shared",
+  mods: "shared",
+  extRows: "shared",
+  modState: "shared",
+  plans: "shared",
+  projects: "shared",
+  initiatives: "shared",
+  envStandings: "shared",
+  initiativeUpdates: "shared",
+  buckets: "shared",
+  bucketAssignments: "shared",
+  comments: "shared",
+  chatChannels: "shared",
+  chatMessages: "shared",
+  chatReactions: "shared",
+  chatThreadSummaries: "shared",
+  chatReads: "shared",
+  chatSlackLinks: "shared",
+  chatSlackPeople: "shared",
+  chatAuthors: "shared",
+  // The viewer's read marks are the same in every window of theirs, and the
+  // ack that clears a card must clear it everywhere at once.
+  sessionReads: "shared",
+  chatRail: "shared",
+  threadInbox: "shared",
+  threadUnread: "shared",
+  threadUnreadByWorkspace: "shared",
+  pageThreads: "shared",
+  agentTasks: "shared",
+  foreignTriggers: "shared",
+  projectTeammateSources: "shared",
+  agentTaskRuns: "shared",
+  issueSyncSources: "shared",
+  agentDefinitions: "shared",
+  agentChains: "shared",
+  secrets: "shared",
+  secretHistory: "shared",
+  workflows: "shared",
+  runGraphs: "shared",
+  workflowRuns: "shared",
+  weeklyCards: "shared",
+  signals: "shared",
+  lineLabels: "shared",
+  stationInputs: "shared",
+  lineOccurrences: "shared",
+  lineDeploys: "shared",
+  deployTargets: "shared",
+  pipelines: "shared",
+  checkouts: "shared",
+  teamDeploys: "shared",
+  deployReach: "local",
+  deployDetails: "local",
+  liveFlows: "shared",
+  sessionFlows: "shared",
+  flowMaps: "shared",
+  repoFlows: "shared",
+  lineTimeline: "shared",
+  sessionIndex: "shared",
+  lineCards: "shared",
+  lineTries: "shared",
+  lineGraphVersions: "shared",
+  lineGraphEditability: "shared",
+  opsSources: "shared",
+  // Live artifacts are fed per view (each window that opens one subscribes
+  // itself), so no window takes another's copy: a host that never opened the
+  // doc would broadcast stale rows over a follower's fresh ones.
+  liveElements: "local",
+  liveHeads: "local",
+  livePresence: "local",
+  liveVersions: "local",
+  dataResults: "local",
+  dataSources: "local",
+  opsGroups: "shared",
+  opsSamples: "shared",
+  opsEvents: "shared",
+  opsReplays: "shared",
+  opsReplayTimelines: "shared",
+  opsReplayTallies: "shared",
+  opsWatches: "shared",
+  opsWatchSeries: "shared",
+  opsApps: "shared",
+  opsAppCalls: "shared",
+  opsCiRuns: "shared",
+  artifacts: "shared",
+  pageEmbeds: "shared",
+  conversationPages: "shared",
+  anchorSpaces: "shared",
+  anchors: "shared",
+  sessionThreads: "shared",
+  wallet: "shared",
+  orgTree: "shared",
+  viewerRoles: "shared",
+  orgHealth: "shared",
+  orgProposals: "shared",
+  orgProposalChanges: "shared",
+  orgLog: "shared",
+  orgLogRows: "shared",
+  commits: "shared",
+  pullRequests: "shared",
+  pullRequestDetails: "local",
+  removedRows: "local",
+  pullRequestSessions: "shared",
+  codeComments: "shared",
+  quoteDrafts: "shared",
+  projectUpdates: "shared",
+  externalEvents: "shared",
+  changeStories: "shared",
+  changeEditions: "shared",
+  changeLive: "shared",
+  teamPrompts: "shared",
+  changeWorks: "shared",
+  changeStorySessions: "shared",
+  managedSessions: "shared",
+  machineResources: "shared",
+  ownedRecoveryWarnings: "local",
+  migrationCandidates: "shared",
+  migrationBatches: "shared",
+  moveRehearsals: "shared",
+  sessionCommands: "local",
+  forcedMoveOptions: "local",
+  watchAdoptOptions: "local",
+  sessionMetricsAggregate: "shared",
+  pendingPermissions: "shared",
+  ...collabRegistry.replication,
+  permissionRules: "shared",
+  guestSuggestions: "shared",
+  pendingMessageStatus: "shared",
+  messageFeed: "shared",
+  mySends: "shared",
+  mySendSearch: "local",
+  mySendText: "local",
+  machineRoster: "shared",
+  accountPool: "shared",
+  teamMachines: "shared",
+  notifications: "shared",
+  // Fed in every window by useCallSync (calls are window effects, not host
+  // feeders), like the liveRooms roster it is split from.
+  callRooms: "local",
+  callStagePins: "local",
+  roomKnocks: "local",
+  guestsWaiting: "local",
+  guestLinks: "local",
+  // Per-view, like guestLinks: fed by the window showing the call.
+  callRecordings: "local",
+  callRecordingCalls: "local",
+  callFrameShares: "local",
+  callList: "shared",
+  meetingBots: "shared",
+  // Per-view: fed by the Settings page that shows it.
+  mcpConnections: "local",
+  mcpBrokerConnections: "local",
+  mcpBrokerApprovals: "local",
+  meetingCalendarEvents: "shared",
+  meetingBotSettings: "shared",
+  callDetails: "shared",
+  clientState: "shared",
+  liveInboxIdList: "shared",
+  teamInboxIdSnapshot: "shared",
+  _lastViewedAt: "shared",
+  _seenUpToAt: "shared",
+  _seenMessageCount: "shared",
+  teams: "shared",
+  teamMembers: "shared",
+  syncMeta: "shared",
+  evictedCollections: "shared",
+  docProjectPaths: "shared",
+  favorites: "shared",
+  bookmarks: "shared",
+  currentUser: "shared",
+  userSkills: "shared",
+  // Local: this window's own story, never another window's business.
+  pending: "local",
+  drafts: "local",
+  queuedMessages: "local",
+  reviewComments: "local",
+  pendingMessages: "local",
+  blockedReviveRequestedAt: "local",
+  lastFocusedConversationId: "local",
+  recentVisits: "local",
+  recentProjects: "local",
+  recentProjectsByDevice: "local",
+  collapsedSections: "local",
+  feedConversations: "local",
+  feedHasMore: "local",
+  feedCursors: "local",
+  tabs: "local",
+  activeTabId: "local",
+  sidePanelSessionId: "local",
+};
+
+/** Collections whose rows enumerate only through useWorkspaceCollection. */
+export const WORKSPACE_SCOPED_KEYS = registryEntries
+  .filter(
+    ([key, entry]) =>
+      DATA_SCOPE[key] === "workspace" &&
+      entry.persistence?.kind === "collection",
+  )
+  .map(([key]) => key) as WorkspaceScopedStoreKey[];
+
+export { REPLICATED_EPHEMERAL_KEYS };
+
+/** The slice the sync host replicates to follower windows. */
+export const REPLICATED_STORE_KEYS: readonly string[] = [
+  ...(Object.keys(REPLICATION_CLASSIFICATION) as ClientSyncStoreKey[]).filter(
+    (key) => REPLICATION_CLASSIFICATION[key] === "shared",
+  ),
+  ...REPLICATED_EPHEMERAL_KEYS,
+];
+
+const isShared = (key: string) =>
+  REPLICATION_CLASSIFICATION[key as ClientSyncStoreKey] === "shared";
+const REPLICATED_TABLE_SET = new Set<string>(
+  REGISTERED_COLLECTION_KEYS.filter(isShared),
+);
+
+// A row map ships per row: only the rows a write touched cross the channel.
+// That covers the registered collections and the keys whose rows dispatch per
+// row but persist as one meta blob (conversations). Classed as a whole value,
+// conversations sent every row (8 MB at 2k sessions) to every follower on
+// each write, and each follower re-applied it all: minutes of pegged
+// renderers after every launch.
+const REPLICATED_COLLECTION_SET = new Set<string>([
+  ...REPLICATED_TABLE_SET,
+  ...registryEntries
+    .filter(
+      ([key, entry]) =>
+        entry.dispatchTable?.kind === "collection" && isShared(key),
+    )
+    .map(([key]) => key),
+]);
+
+/** Whether a replicated key holds an id-keyed row map (vs a whole value). */
+export function isReplicatedCollectionKey(key: string): boolean {
+  return REPLICATED_COLLECTION_SET.has(key);
+}
+
+/**
+ * Whether a follower's own write to `key` reaches the host as row fields,
+ * which the host holds under locks until the server echoes them. Only
+ * registered collections: a meta-blob row map's echo arrives only in windows
+ * mounting that row's feed, so a lock the host mirrored there could outlive
+ * its settle window. Those writes ship as the whole value.
+ */
+export function isMutRowKey(key: string): boolean {
+  return REPLICATED_TABLE_SET.has(key);
+}

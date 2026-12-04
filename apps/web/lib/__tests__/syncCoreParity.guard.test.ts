@@ -252,7 +252,7 @@ describe("every session-replica feeder is in the useSyncCore profile (derived)",
 // throws on any MetaProperty for a native platform, and one failing module
 // fails the WHOLE bundle — every OTA that carries useSyncCore would ship a
 // dark inbox. Everything reachable from useSyncCore through relative imports
-// under hooks/ and store/ is in that bundle unless a `.native.ts` twin
+// under hooks/ and store/, and through the client store package, is in that bundle unless a `.native.ts` twin
 // shadows it, so none of it may read `import.meta` (use NODE_ENV, which both
 // Vite and Metro replace — see inbox-warm.ts / inboxStore.ts).
 describe("the useSyncCore import closure is Hermes-safe", () => {
@@ -271,8 +271,12 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
       }
       seen.add(rel);
       const dir = join(rel, "..");
-      for (const m of src.matchAll(/from\s+["'](\.\.?\/[^"']+)["']/g)) {
-        const base = join(dir, m[1]).replace(/\.tsx?$/, "");
+      for (const m of src.matchAll(
+        /from\s+["'](?:(\.\.?\/[^"']+)|@codecast\/client-store\/([^"']+))["']/g,
+      )) {
+        const base = (
+          m[1] ? join(dir, m[1]) : join("../../packages/client-store/src", m[2])
+        ).replace(/\.tsx?$/, "");
         // A native twin shadows the web file on Metro; walk the twin instead.
         for (const ext of [
           ".native.ts",
@@ -301,7 +305,7 @@ describe("the useSyncCore import closure is Hermes-safe", () => {
     // carried the last import.meta), so a pass is not vacuous.
     for (const must of [
       "hooks/inbox-warm.ts",
-      "store/inboxStore.ts",
+      "../../packages/client-store/src/inbox-store.ts",
       "hooks/useInboxDigestCompare.ts",
     ]) {
       expect(reachable.has(must), `closure misses ${must}`).toBe(true);

@@ -40,6 +40,7 @@ const ALL_DIRS = [
   "src",
   "shortcuts",
   "tips",
+  "../../packages/client-store/src",
 ];
 
 describe("sessionsProjection is read only by its owner and the compare", () => {
@@ -49,27 +50,27 @@ describe("sessionsProjection is read only by its owner and the compare", () => {
       // clock) and the recompute scheduling read the envelope, never a stamp
       // as a render source.
       [
-        "store/slices/replication-slice.ts",
+        "../../packages/client-store/src/slices/replication-slice.ts",
         "buffer owner: the overlay applier",
       ],
       [
-        "store/inbox/view/inbox-membership.ts",
+        "../../packages/client-store/src/inbox/view/inbox-membership.ts",
         "renderInboxEpoch, the envelope clock",
       ],
       [
-        "store/inbox/view/inbox-visible.ts",
+        "../../packages/client-store/src/inbox/view/inbox-visible.ts",
         "computeInboxVisible keys its memo on the envelope clock",
       ],
       [
-        "store/inbox/view/placement-model.ts",
+        "../../packages/client-store/src/inbox/view/placement-model.ts",
         "PlaceInboxState input type + placementDeadlineSig memo key",
       ],
       [
-        "store/inbox/view/place-inbox-rows.ts",
+        "../../packages/client-store/src/inbox/view/place-inbox-rows.ts",
         "placeInboxRows renders at the envelope clock",
       ],
       [
-        "store/inbox/view/inbox-visual-order.ts",
+        "../../packages/client-store/src/inbox/view/inbox-visual-order.ts",
         "computeVisualOrder input type",
       ],
       // The digest compare (sync-convergence C6) — the buffer's one consumer.
@@ -78,11 +79,11 @@ describe("sessionsProjection is read only by its owner and the compare", () => {
       // overlay, so the slot crosses to follower windows as a value and lands
       // through the owner's applyReplicatedProjection (ct-47927).
       [
-        "store/replicated-ephemeral-keys.ts",
+        "../../packages/client-store/src/replicated-ephemeral-keys.ts",
         "REPLICATED_EPHEMERAL_KEYS names the slot",
       ],
       [
-        "store/sync-replication.ts",
+        "../../packages/client-store/src/sync-replication.ts",
         "routes the replicated slot to the owner's applier",
       ],
     ]);
@@ -97,15 +98,24 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
     // Everything — the panel's toggle render included — goes through
     // resolveShowOld / computeInboxVisible, both in the store.
     const allowed = new Map<string, string>([
-      ["store/slices/inbox-view-filters-slice.ts", "setShowOldSessions"],
-      ["store/inbox/view/inbox-visible.ts", "computeInboxVisible"],
-      ["store/inbox/view/placement-model.ts", "PlaceInboxState input type"],
       [
-        "store/inbox/view/inbox-visual-order.ts",
+        "../../packages/client-store/src/slices/inbox-view-filters-slice.ts",
+        "setShowOldSessions",
+      ],
+      [
+        "../../packages/client-store/src/inbox/view/inbox-visible.ts",
+        "computeInboxVisible",
+      ],
+      [
+        "../../packages/client-store/src/inbox/view/placement-model.ts",
+        "PlaceInboxState input type",
+      ],
+      [
+        "../../packages/client-store/src/inbox/view/inbox-visual-order.ts",
         "computeVisualOrder input types",
       ],
       [
-        "store/slices/client-state-slice.ts",
+        "../../packages/client-store/src/slices/client-state-slice.ts",
         "ClientUI + resolveShowOld + the LWW key registry",
       ],
     ]);
@@ -114,17 +124,32 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
 
   test("inbox_scope readers are pinned — no new counting path may consult scope directly", () => {
     const allowed = new Map<string, string>([
-      ["store/inbox/view/inbox-visible.ts", "computeInboxVisible"],
-      ["store/inbox/view/inbox-membership.ts", "filterInboxScopeFromState"],
-      ["store/inbox/view/placement-model.ts", "PlaceInboxState input type"],
-      ["store/inbox/view/place-inbox-rows.ts", "placeInboxRows"],
       [
-        "store/inbox/view/inbox-visual-order.ts",
+        "../../packages/client-store/src/inbox/view/inbox-visible.ts",
+        "computeInboxVisible",
+      ],
+      [
+        "../../packages/client-store/src/inbox/view/inbox-membership.ts",
+        "filterInboxScopeFromState",
+      ],
+      [
+        "../../packages/client-store/src/inbox/view/placement-model.ts",
+        "PlaceInboxState input type",
+      ],
+      [
+        "../../packages/client-store/src/inbox/view/place-inbox-rows.ts",
+        "placeInboxRows",
+      ],
+      [
+        "../../packages/client-store/src/inbox/view/inbox-visual-order.ts",
         "computeVisualOrder and its view signature",
       ],
-      ["store/slices/client-state-slice.ts", "ClientUI + the LWW key registry"],
       [
-        "store/inbox-hydration.ts",
+        "../../packages/client-store/src/slices/client-state-slice.ts",
+        "ClientUI + the LWW key registry",
+      ],
+      [
+        "../../packages/client-store/src/inbox-hydration.ts",
         "boot seed: gates the cached team inbox, counts nothing",
       ],
       [

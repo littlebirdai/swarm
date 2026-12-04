@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { walkSources } from "./sourceWalk";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 // The active team lives in two places ON PURPOSE:
 //   • `users.active_team_id` — the CANONICAL pointer. The CLI and mobile read
@@ -17,12 +17,19 @@ import { join } from "node:path";
 // So: every switch goes through hooks/useSwitchWorkspace, which writes both.
 
 const ROOT = join(import.meta.dir, "..", "..");
-const DIRS = ["app", "components", "hooks", "lib", "store"];
+const DIRS = [
+  "app",
+  "components",
+  "hooks",
+  "lib",
+  "store",
+  "../../packages/client-store/src",
+];
 
 // The mirror's legitimate writers.
 const ALLOWED = new Set([
   "hooks/useSwitchWorkspace.ts", // the sanctioned switch
-  "store/inboxStore.ts", // defines updateClientUI and the ui bag
+  "../../packages/client-store/src/inbox-store.ts", // defines updateClientUI and the ui bag
 ]);
 
 const walk = (dir: string) => walkSources(dir);
@@ -32,7 +39,7 @@ describe("active-team pointer", () => {
     const offenders: string[] = [];
     for (const dir of DIRS) {
       for (const file of walk(join(ROOT, dir))) {
-        const rel = file.slice(ROOT.length + 1);
+        const rel = relative(ROOT, file);
         if (ALLOWED.has(rel)) continue;
         const src = readFileSync(file, "utf8");
         // A mirror write is `updateClientUI({ ... active_team_id ... })`.
@@ -63,8 +70,11 @@ describe("active-team pointer", () => {
   // with the server's answer. restoreTeamRow is its rollback, as
   // discardTeamStub is for create.
   test("the store's createTeam and deleteTeam are the only draft writers of the mirror, and their dispatches write the canonical pointer", () => {
-    const store = readFileSync(join(ROOT, "store/inboxStore.ts"), "utf8");
-    const sliceDir = join(ROOT, "store/slices");
+    const store = readFileSync(
+      join(ROOT, "../../packages/client-store/src/inbox-store.ts"),
+      "utf8",
+    );
+    const sliceDir = join(ROOT, "../../packages/client-store/src/slices");
     const slices = readdirSync(sliceDir)
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
       .map((file) => readFileSync(join(sliceDir, file), "utf8"));

@@ -1,3 +1,4 @@
+import "../lib/store-persistence-web";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { getFunctionName, type FunctionReference } from "convex/server";

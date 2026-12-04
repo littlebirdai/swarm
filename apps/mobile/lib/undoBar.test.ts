@@ -1,3 +1,4 @@
+import "@codecast/web/test-helpers/store-persistence";
 import "@codecast/web/store/__tests__/fixtures/signedInPrincipal";
 import { beforeEach, expect, test } from "bun:test";
 import { _resetUndoStacks, getUndoHistory } from "@platform/engine";

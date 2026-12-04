@@ -25,7 +25,10 @@ describe("durable dispatch call-site guards", () => {
       "sendMessageWhenReady(sid, fullMessage, undefined, clientId)",
     );
     const messageSendSlice = await Bun.file(
-      new URL("../slices/message-send-slice.ts", import.meta.url),
+      new URL(
+        "../../../../packages/client-store/src/slices/message-send-slice.ts",
+        import.meta.url,
+      ),
     ).text();
     const whenReady = messageSendSlice.slice(
       messageSendSlice.lastIndexOf("    sendMessageWhenReady: ("),
@@ -99,16 +102,28 @@ describe("durable dispatch call-site guards", () => {
 
   test("result-dependent creates use durable receipts and persist their post-create intent", async () => {
     const messageSendSlice = await Bun.file(
-      new URL("../slices/message-send-slice.ts", import.meta.url),
+      new URL(
+        "../../../../packages/client-store/src/slices/message-send-slice.ts",
+        import.meta.url,
+      ),
     ).text();
     const docsSlice = await Bun.file(
-      new URL("../slices/docs-slice.ts", import.meta.url),
+      new URL(
+        "../../../../packages/client-store/src/slices/docs-slice.ts",
+        import.meta.url,
+      ),
     ).text();
     const plansProjectsSlice = await Bun.file(
-      new URL("../slices/plans-projects-slice.ts", import.meta.url),
+      new URL(
+        "../../../../packages/client-store/src/slices/plans-projects-slice.ts",
+        import.meta.url,
+      ),
     ).text();
     const bucketsSlice = await Bun.file(
-      new URL("../slices/buckets-and-reads-slice.ts", import.meta.url),
+      new URL(
+        "../../../../packages/client-store/src/slices/buckets-and-reads-slice.ts",
+        import.meta.url,
+      ),
     ).text();
     for (const [action, source] of [
       ["createDoc", docsSlice],

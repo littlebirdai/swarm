@@ -1,4 +1,5 @@
 import { persistenceWindowSlots } from "./persistence-slots";
+import { ENGINE, engineWindowSlots } from "./engine-slots";
 import { __removedRowsWindowBindings } from "../../removed-rows";
 // The window slot registry (docs/architecture/multiplayer-sim-harness.md,
 // section 3.3).
@@ -65,81 +66,109 @@ const IMAGE_URLS: SlotClass = {
     "storage id to image URL cache: the mapping is immutable and production keeps it origin-wide (localStorage); the sim serves no storage",
 };
 
-/** The engine's source, as a path under apps/web (the vendored mirror). */
-export const ENGINE = "../../platform/packages/engine/src/";
+export { ENGINE };
 
 /** "<path under apps/web>:<binding>" to its class. */
 export const WINDOW_SLOTS: Record<string, SlotClass> = {
-  "store/removed-rows.ts:localWindowId": "window",
-  "store/scope-write-context.ts:committed": "transient",
-  "store/cache-eviction.ts:current": "transient",
-  "store/replication-key-groups.ts:replicated": CONSTANT,
-  "store/replication-key-groups.ts:REPLICATION_CONTROL_KEYS": CONSTANT,
-  "store/follower-key-residency.ts:NO_JOURNAL": CONSTANT,
-  "store/follower-demand.ts:activeDemand": {
+  "../../packages/client-store/src/removed-rows.ts:localWindowId": "window",
+  "../../packages/client-store/src/scope-write-context.ts:committed":
+    "transient",
+  "../../packages/client-store/src/cache-eviction.ts:current": "transient",
+  "../../packages/client-store/src/replication-key-groups.ts:replicated":
+    CONSTANT,
+  "../../packages/client-store/src/replication-key-groups.ts:REPLICATION_CONTROL_KEYS":
+    CONSTANT,
+  "../../packages/client-store/src/follower-key-residency.ts:NO_JOURNAL":
+    CONSTANT,
+  "../../packages/client-store/src/follower-demand.ts:activeDemand": {
     shared:
       "a demand binds only in startSyncReplication, which the sim never calls; its devices wire the runtimes directly",
   },
-  "store/follower-demand.ts:claims": {
+  "../../packages/client-store/src/follower-demand.ts:claims": {
     shared:
       "key group claims come from mounted views and the sim mounts none, so every sim window reads the same empty map",
   },
-  "store/follower-demand.ts:claimListeners": {
+  "../../packages/client-store/src/follower-demand.ts:claimListeners": {
     shared: "only a bound demand listens for claims, and the sim binds none",
   },
-  "store/doc-detail-cache.ts:detailCache": "window",
-  // store/inboxStore.ts
-  "store/slices/client-state-slice.ts:FOLLOWED_UI_KEYS": {
-    shared:
-      "the ui keys a client only reads; the phone names them once at boot, a browser names none, so every sim window holds the same empty set",
-  },
-  "store/inbox-authority.ts:authoritativeFor": "window",
-  "store/inbox-authority.ts:listeners": NO_REACT,
-  "store/inbox/state/held-overlay-facts.ts:_heldOverlayFacts": "window",
-  "store/inboxStore.ts:recentlyRequestedPendingMessages": "window",
-  "store/inboxStore.ts:resolvedSessionPreparations": "window",
-  "store/inboxStore.ts:recentThawTimer": "window",
-  "store/inboxStore.ts:_userMsgsProbed": "window",
-  "store/inboxStore.ts:_idbHydrating": "window",
-  "store/store-eviction.ts:openViews": NO_REACT,
-  "store/inboxStore.ts:hydrationEpoch": "window",
+  "../../packages/client-store/src/doc-detail-cache.ts:detailCache": "window",
+  // client-store/src/inbox-store.ts
+  "../../packages/client-store/src/slices/client-state-slice.ts:FOLLOWED_UI_KEYS":
+    {
+      shared:
+        "the ui keys a client only reads; the phone names them once at boot, a browser names none, so every sim window holds the same empty set",
+    },
+  "../../packages/client-store/src/inbox-authority.ts:authoritativeFor":
+    "window",
+  "../../packages/client-store/src/inbox-authority.ts:listeners": NO_REACT,
+  "../../packages/client-store/src/inbox/state/held-overlay-facts.ts:_heldOverlayFacts":
+    "window",
+  "../../packages/client-store/src/inbox-store.ts:recentlyRequestedPendingMessages":
+    "window",
+  "../../packages/client-store/src/inbox-store.ts:resolvedSessionPreparations":
+    "window",
+  "../../packages/client-store/src/inbox-store.ts:recentThawTimer": "window",
+  "../../packages/client-store/src/inbox-store.ts:_userMsgsProbed": "window",
+  "../../packages/client-store/src/inbox-store.ts:_idbHydrating": "window",
+  "../../packages/client-store/src/store-eviction.ts:openViews": NO_REACT,
+  "../../packages/client-store/src/inbox-store.ts:hydrationEpoch": "window",
   // A server-deleted session the prune skipped while it was open: per-store hide state.
-  "store/inboxStore.ts:deferredDeletedSessions": "window",
+  "../../packages/client-store/src/inbox-store.ts:deferredDeletedSessions":
+    "window",
   // The placement caches: each browser window keeps its own, and every key
   // checks that window's state refs, so they travel with the window and its
   // next turn may reuse them.
-  "store/inbox/view/inbox-membership.ts:_membershipKey": "window",
-  "store/inbox/view/inbox-membership.ts:_membershipVal": "window",
-  "store/inbox/view/inbox-visible.ts:_visibleMemo": "window",
-  "store/inbox/state/wake-signatures.ts:_pendingSendSigRef": "window",
-  "store/inbox/state/wake-signatures.ts:_pendingSendSig": "window",
-  "store/inbox/view/placement-model.ts:_placementDeadlineMemo": "window",
-  "store/inbox/view/placement-model.ts:_placedMemo": "window",
+  "../../packages/client-store/src/inbox/view/inbox-membership.ts:_membershipKey":
+    "window",
+  "../../packages/client-store/src/inbox/view/inbox-membership.ts:_membershipVal":
+    "window",
+  "../../packages/client-store/src/inbox/view/inbox-visible.ts:_visibleMemo":
+    "window",
+  "../../packages/client-store/src/inbox/state/wake-signatures.ts:_pendingSendSigRef":
+    "window",
+  "../../packages/client-store/src/inbox/state/wake-signatures.ts:_pendingSendSig":
+    "window",
+  "../../packages/client-store/src/inbox/view/placement-model.ts:_placementDeadlineMemo":
+    "window",
+  "../../packages/client-store/src/inbox/view/placement-model.ts:_placedMemo":
+    "window",
   // The retired field locks' acknowledgement times: each window acknowledges its own writes.
-  "store/inboxStore.ts:retiredAckTs": "window",
+  "../../packages/client-store/src/inbox-store.ts:retiredAckTs": "window",
   // The dev parity check's throttle: one per window, as each browser window keeps its own.
-  "store/inbox/view/placement-model.ts:_lastParityCheckAt": "window",
-  "store/inboxStore.ts:_depChanges": {
+  "../../packages/client-store/src/inbox/view/placement-model.ts:_lastParityCheckAt":
+    "window",
+  "../../packages/client-store/src/inbox-store.ts:_depChanges": {
     shared: "dev render census, read only from the console",
   },
   "lib/navRegistry.ts:BY_ID": CONSTANT,
   "lib/navRegistry.ts:BY_PATH": CONSTANT,
-  "store/inbox/view/inbox-membership.ts:KEEP_VISIBLE_OVERLAYS": CONSTANT,
-  "store/inbox/view/inbox-membership.ts:IN_FLIGHT_OVERLAYS": CONSTANT,
-  "store/inbox/view/inbox-membership.ts:EMPTY_TEAM_INBOX_IDS": CONSTANT,
-  "store/inbox-overlay-facts.ts:SESSIONS_STRIP_FIELD_SET": CONSTANT,
-  "store/inbox-overlay-facts.ts:INBOX_FACT_FIELD_SET": CONSTANT,
-  "store/inbox/state/held-overlay-facts.ts:SYNC_ACTIVITY_FIELDS": CONSTANT,
-  "store/inbox/state/pending-send.ts:EMPTY_PENDING_SEND_IDS": CONSTANT,
-  "store/liveArtifactsSlice.ts:ROW_META": CONSTANT,
-  "store/slices/client-state-slice.ts:PER_DEVICE_UI_KEYS": CONSTANT,
-  "store/inbox/view/place-inbox-rows.ts:HELD_IN_NEW": CONSTANT,
-  "store/inbox/view/inbox-grouping.ts:QUIET_BUCKETS": CONSTANT,
-  "store/inbox/view/inbox-grouping.ts:SURFACED_PLAN_STATES": CONSTANT,
+  "../../packages/client-store/src/inbox/view/inbox-membership.ts:KEEP_VISIBLE_OVERLAYS":
+    CONSTANT,
+  "../../packages/client-store/src/inbox/view/inbox-membership.ts:IN_FLIGHT_OVERLAYS":
+    CONSTANT,
+  "../../packages/client-store/src/inbox/view/inbox-membership.ts:EMPTY_TEAM_INBOX_IDS":
+    CONSTANT,
+  "../../packages/client-store/src/inbox-overlay-facts.ts:SESSIONS_STRIP_FIELD_SET":
+    CONSTANT,
+  "../../packages/client-store/src/inbox-overlay-facts.ts:INBOX_FACT_FIELD_SET":
+    CONSTANT,
+  "../../packages/client-store/src/inbox/state/held-overlay-facts.ts:SYNC_ACTIVITY_FIELDS":
+    CONSTANT,
+  "../../packages/client-store/src/inbox/state/pending-send.ts:EMPTY_PENDING_SEND_IDS":
+    CONSTANT,
+  "../../packages/client-store/src/live-artifacts-slice.ts:ROW_META": CONSTANT,
+  "../../packages/client-store/src/slices/client-state-slice.ts:PER_DEVICE_UI_KEYS":
+    CONSTANT,
+  "../../packages/client-store/src/inbox/view/place-inbox-rows.ts:HELD_IN_NEW":
+    CONSTANT,
+  "../../packages/client-store/src/inbox/view/inbox-grouping.ts:QUIET_BUCKETS":
+    CONSTANT,
+  "../../packages/client-store/src/inbox/view/inbox-grouping.ts:SURFACED_PLAN_STATES":
+    CONSTANT,
 
   // the rest of store/
-  "store/gestureBridge.ts:sourceToken": "window",
-  "store/gestureBridge.ts:channelFactory": {
+  "../../packages/client-store/src/gesture-bridge.ts:sourceToken": "window",
+  "../../packages/client-store/src/gesture-bridge.ts:channelFactory": {
     shared: "set once per realm by the sim's device bridge",
   },
   // The docs shots mode's offline Convex client: set only by lib/docsShots/install, which the sim never runs.
@@ -151,19 +180,19 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "keyed on the placements ref and the view inputs it was built from; another window's state has its own refs, so it misses and rebuilds",
   },
-  "store/workProjects.ts:memo": {
+  "../../packages/client-store/src/work-projects.ts:memo": {
     shared:
       "keyed on the sessions, tasks and plans refs it was built from; another window's state has its own refs, so it misses and rebuilds",
   },
-  "store/viewNav.ts:pendingSource": "window",
-  "store/viewNav.ts:appliedNavCount": "window",
+  "../../packages/client-store/src/view-nav.ts:pendingSource": "window",
+  "../../packages/client-store/src/view-nav.ts:appliedNavCount": "window",
   // Whether this window opened fresh onto the feed home: read from its own address once.
-  "store/viewNav.ts:freshHomeLaunch": "window",
-  "store/viewNav.ts:navLog": {
+  "../../packages/client-store/src/view-nav.ts:freshHomeLaunch": "window",
+  "../../packages/client-store/src/view-nav.ts:navLog": {
     shared:
       "audit ring, persisted to the one origin-wide localStorage in production too",
   },
-  "store/viewNav.ts:navListeners": NO_REACT,
+  "../../packages/client-store/src/view-nav.ts:navListeners": NO_REACT,
   "store/writeLog.ts:writeLog": {
     shared:
       "audit ring of sent writes, persisted to the one origin-wide localStorage in production too, like navLog",
@@ -175,49 +204,51 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the person's last key or pointer press, from a capture listener on the page; the sim presses nothing",
   },
-  "store/orgLens.ts:OPEN_GOAL": CONSTANT,
+  "../../packages/client-store/src/org-lens.ts:OPEN_GOAL": CONSTANT,
   "store/child-prompt-index.ts:childPrompts": "memo",
-  "store/syncActivity.ts:_lastApplyMono": "window",
-  "store/syncActivity.ts:_applySeq": "window",
-  "store/syncTransaction.ts:depth": "transient",
-  "store/syncTransaction.ts:deferred": "transient",
-  "store/syncTransaction.ts:deferredFanOut": "transient",
-  "store/syncTransaction.ts:timer": "transient",
-  "store/sync-replication.ts:running": {
+  "../../packages/client-store/src/sync-activity.ts:_lastApplyMono": "window",
+  "../../packages/client-store/src/sync-activity.ts:_applySeq": "window",
+  "../../packages/client-store/src/sync-transaction.ts:depth": "transient",
+  "../../packages/client-store/src/sync-transaction.ts:deferred": "transient",
+  "../../packages/client-store/src/sync-transaction.ts:deferredFanOut":
+    "transient",
+  "../../packages/client-store/src/sync-transaction.ts:timer": "transient",
+  "../../packages/client-store/src/sync-replication.ts:running": {
     shared:
       "the sim never calls startSyncReplication; devices wire the runtime directly",
   },
   "../../packages/client-hooks/src/use-query-no-throw.ts:remembered": "memo",
-  "store/chatSelectors.ts:railCacheKey": "memo",
-  "store/chatSelectors.ts:railCacheValue": "memo",
-  "store/chatSlice.ts:dmOpensInFlight": {
+  "../../packages/client-store/src/chat-selectors.ts:railCacheKey": "memo",
+  "../../packages/client-store/src/chat-selectors.ts:railCacheValue": "memo",
+  "../../packages/client-store/src/chat-slice.ts:dmOpensInFlight": {
     shared:
       "keyed by stub ids minted from the window's own seeded stream, so windows never collide",
   },
-  "store/chatSlice.ts:sentWaiters": {
+  "../../packages/client-store/src/chat-slice.ts:sentWaiters": {
     shared:
       "keyed by the client id a window mints for its own hand-off send, so windows never collide",
   },
-  "store/chatSlice.ts:settledSends": {
+  "../../packages/client-store/src/chat-slice.ts:settledSends": {
     shared:
       "keyed by the client id a window mints for its own hand-off send, so windows never collide",
   },
-  "store/orgSlice.ts:intentSeq": {
+  "../../packages/client-store/src/org-slice.ts:intentSeq": {
     shared:
       "process-wide counter: ids stay unique across windows and no window reads another's value",
   },
-  "store/orgSlice.ts:NO_REVERT_TREE_KINDS": CONSTANT,
+  "../../packages/client-store/src/org-slice.ts:NO_REVERT_TREE_KINDS": CONSTANT,
   "../../packages/persistence/src/pending-message-journal.ts:sequence": {
     shared: "process-wide counter: journal stamps stay unique across windows",
   },
-  "store/stageSplit.ts:idCounter": {
+  "../../packages/client-store/src/stage-split.ts:idCounter": {
     shared: "process-wide counter: pane ids stay unique across windows",
   },
-  "store/storeListenerCensus.ts:liveListenerCount": {
-    shared: "dev listener census, read only from the console",
-  },
+  "../../packages/client-store/src/store-listener-census.ts:liveListenerCount":
+    {
+      shared: "dev listener census, read only from the console",
+    },
   "store/persistence/db.ts:upgradeBlockedListener": IDB,
-  "store/persistence/hydration.ts:_hydrating": IDB,
+  "../../packages/client-store/src/persistence/hydration.ts:_hydrating": IDB,
   "store/persistence/db.ts:PERSISTENCE_AVAILABLE": IDB,
   "store/persistence/db.ts:dbEventsAttached": IDB,
   "store/persistence/db.ts:closeExpected": IDB,
@@ -233,110 +264,64 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     DISK_LEDGER,
   "../../packages/persistence/src/collection-diff.ts:landedSnapshots":
     DISK_LEDGER,
-  "store/deferred-cache-policy.ts:HYDRATION_ON_READ_KEYS": CONSTANT,
-  "store/deferred-cache-policy.ts:deferredWindow": "window",
-  "store/clientSyncRegistry.ts:REPLICATED_COLLECTION_SET": CONSTANT,
-  "store/clientSyncRegistry.ts:REPLICATED_TABLE_SET": CONSTANT,
-  "store/clientSyncRegistry.ts:WEB_COLLECTION_KEYS": CONSTANT,
-  "store/clientSyncRegistry.ts:WEB_COLLECTION_ID_KINDS": CONSTANT,
-  "store/meetingBotsSlice.ts:MEETING_BOT_FINAL": CONSTANT,
-  "store/store-runtime.ts:runtime": {
+  "../../packages/client-store/src/deferred-cache-policy.ts:HYDRATION_ON_READ_KEYS":
+    CONSTANT,
+  "../../packages/client-store/src/deferred-cache-policy.ts:deferredWindow":
+    "window",
+  "../../packages/client-store/src/client-sync-registry.ts:REPLICATED_COLLECTION_SET":
+    CONSTANT,
+  "../../packages/client-store/src/client-sync-registry.ts:REPLICATED_TABLE_SET":
+    CONSTANT,
+  "../../packages/client-store/src/client-sync-registry.ts:WEB_COLLECTION_KEYS":
+    CONSTANT,
+  "../../packages/client-store/src/client-sync-registry.ts:WEB_COLLECTION_ID_KINDS":
+    CONSTANT,
+  "../../packages/client-store/src/meeting-bots-slice.ts:MEETING_BOT_FINAL":
+    CONSTANT,
+  "../../packages/client-store/src/store-runtime.ts:runtime": {
     shared:
       "platform adapters configured once per process before the store loads; every sim window runs in the same process and platform",
   },
-  "store/store-runtime.ts:provided": {
+  "../../packages/client-store/src/store-runtime.ts:provided": {
     shared:
       "platform adapters a web module provides as it loads; every sim window runs in the same process and platform",
   },
-  "store/store-runtime.ts:configured": {
+  "../../packages/client-store/src/store-runtime.ts:configured": {
     shared:
       "explicit platform adapters passed to configureStoreRuntime; every sim window runs in the same process and platform",
   },
-  "store/mutativeMiddleware.ts:MUST_DELIVER_ACTIONS": CONSTANT,
-  "store/mutativeMiddleware.ts:LEGACY_RECEIPT_ACTIONS": CONSTANT,
-  "store/mutativeMiddleware.ts:UNDO_IGNORE_KEYS": CONSTANT,
-  "store/mutativeMiddleware.ts:BRIDGED_FIELD_SET": CONSTANT,
-  "store/mutativeMiddleware.ts:undoStoreBinding": {
+  "../../packages/client-store/src/store-persistence.ts:persistence": {
+    shared:
+      "the persistence adapter configured once per process before the store loads; every sim window runs in the same process and platform",
+  },
+  "../../packages/client-store/src/mutative-middleware.ts:MUST_DELIVER_ACTIONS":
+    CONSTANT,
+  "../../packages/client-store/src/mutative-middleware.ts:LEGACY_RECEIPT_ACTIONS":
+    CONSTANT,
+  "../../packages/client-store/src/mutative-middleware.ts:UNDO_IGNORE_KEYS":
+    CONSTANT,
+  "../../packages/client-store/src/mutative-middleware.ts:BRIDGED_FIELD_SET":
+    CONSTANT,
+  "../../packages/client-store/src/mutative-middleware.ts:undoStoreBinding": {
     shared:
       "set once as inboxStore loads; its functions read the store through the useInboxStore facade, so they reach the active window",
   },
-  "store/undo/onRevert.ts:hooks": {
+  "../../packages/client-store/src/undo/on-revert.ts:hooks": {
     shared:
       "undo revert hooks registered once at module load (undoActions.ts); the one there animates a DOM row, and the sim has no DOM",
   },
   // Reached through the human actor's undo and redo (sim/actors.ts).
-  "store/mutativeMiddleware.ts:replayBridgeTs": {
+  "../../packages/client-store/src/mutative-middleware.ts:replayBridgeTs": {
     shared:
       "written by an undo replay's beforeReplay and read by its afterReplay in the same synchronous call, inside one window's turn",
   },
-  "store/undo/policies/work.ts:SECRET_CLEARS": CONSTANT,
+  "../../packages/client-store/src/undo/policies/work.ts:SECRET_CLEARS":
+    CONSTANT,
   "store/undoStack.ts:liveEntryToasts": {
     shared: "ids of the undo toasts on screen; the sim renders no toasts",
   },
 
-  // The store's engine (@platform/engine, mirrored under platform/packages).
-  // Each browser window keeps its own undo history: ⌘Z in one window never
-  // reaches a gesture another window recorded.
-  ...Object.fromEntries(
-    [
-      "undoStack",
-      "redoStack",
-      "history",
-      "version",
-      "snapshot",
-      "suppressDepth",
-      "refreshTarget",
-      "groupDepth",
-      "groupChildren",
-      "groupToast",
-      "groupExternals",
-      "recordingHolds",
-      "vanishedRuns",
-      "pendingGestures",
-      "detachedChildren",
-    ].map((name) => [`${ENGINE}undoStack.ts:${name}`, "window" as SlotClass]),
-  ),
-  ...Object.fromEntries(
-    [
-      "keyboardWindowMs",
-      "stackLimit",
-      "historyLimit",
-      "stampFields",
-      "notifier",
-    ].map((name) => [
-      `${ENGINE}undoStack.ts:${name}`,
-      {
-        shared: "undo configuration and notifier, set once as the store loads",
-      },
-    ]),
-  ),
-  [`${ENGINE}undoStack.ts:idCounter`]: {
-    shared:
-      "process-wide counter: entry ids stay unique across windows and no window reads another's value",
-  },
-  [`${ENGINE}undoStack.ts:undoSeqCounter`]: {
-    shared:
-      "process-wide counter: sequence numbers only order one window's own entries, and a shared one still rises",
-  },
-  [`${ENGINE}undoStack.ts:listeners`]: NO_REACT,
-  [`${ENGINE}undoStack.ts:rekeyHooks`]: {
-    shared: "rekey hooks registered once at module load",
-  },
-  [`${ENGINE}undoStack.ts:resetListeners`]: {
-    shared: "reset listeners registered once at module load",
-  },
-  [`${ENGINE}undoStack.ts:rebaseHooks`]: {
-    shared:
-      "each window's controller registers one as its store loads; it rebases only the entries its own controller holds",
-  },
-  [`${ENGINE}syncProtocol.ts:lockIdCounter`]: {
-    shared: "process-wide counter: lock ids stay unique across windows",
-  },
-  [`${ENGINE}wakeSig.ts:__refSeq`]: {
-    shared: "process-wide counter: ref ids stay unique across windows",
-  },
-  [`${ENGINE}react.ts:_clocks`]: NO_REACT,
-  [`${ENGINE}case.ts:VERBATIM`]: CONSTANT,
+  ...engineWindowSlots(CONSTANT, NO_REACT),
   ...Object.fromEntries(
     [
       "snapshot",
@@ -355,10 +340,12 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
       },
     ]),
   ),
-  "store/syncProtocol.ts:OPTIONAL_INBOX_TIMESTAMPS": CONSTANT,
-  "store/workbench.ts:RESTORABLE_KINDS": CONSTANT,
-  "store/workbench.ts:MAY_FAIL_TO_MATERIALIZE": CONSTANT,
-  "store/workspace.ts:PERSISTABLE_KINDS": CONSTANT,
+  "../../packages/client-store/src/sync-protocol.ts:OPTIONAL_INBOX_TIMESTAMPS":
+    CONSTANT,
+  "../../packages/client-store/src/workbench.ts:RESTORABLE_KINDS": CONSTANT,
+  "../../packages/client-store/src/workbench.ts:MAY_FAIL_TO_MATERIALIZE":
+    CONSTANT,
+  "../../packages/client-store/src/workspace.ts:PERSISTABLE_KINDS": CONSTANT,
 
   // hooks/
   "hooks/useSplitQuery.ts:held": {
@@ -450,7 +437,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     ]),
   ),
   "lib/tab-safe-path.ts:TAB_PATH_ACTIONS": CONSTANT,
-  "store/orgSlice.ts:writeOptimisticMessage": {
+  "../../packages/client-store/src/org-slice.ts:writeOptimisticMessage": {
     shared:
       "the store's optimistic message writer, bound once as the store module loads",
   },
@@ -581,48 +568,48 @@ function inboxStoreSeam(b: InboxBindings): SlotSeam {
 }
 
 const SEAMS: Record<string, () => SlotSeam> = {
-  "store/deferred-cache-policy.ts": () =>
+  "../../packages/client-store/src/deferred-cache-policy.ts": () =>
     load<typeof import("../../deferred-cache-policy")>(
       "../../deferred-cache-policy",
     ).__deferredCacheSimSlots() as SlotSeam,
-  "store/doc-detail-cache.ts": () =>
+  "../../packages/client-store/src/doc-detail-cache.ts": () =>
     load<typeof import("../../doc-detail-cache")>(
       "../../doc-detail-cache",
     ).__detailCacheSimSlots() as SlotSeam,
-  "store/inboxStore.ts": () =>
+  "../../packages/client-store/src/inbox-store.ts": () =>
     inboxStoreSeam(
       load<typeof import("../../inboxStore")>("../../inboxStore")
         .__inboxStoreWindowBindings,
     ),
-  "store/inbox/state/held-overlay-facts.ts": () =>
+  "../../packages/client-store/src/inbox/state/held-overlay-facts.ts": () =>
     load<typeof import("../../inbox/state/held-overlay-facts")>(
       "../../inbox/state/held-overlay-facts",
     ).__heldOverlayFactsWindowSlots() as SlotSeam,
-  "store/inbox/state/wake-signatures.ts": () =>
+  "../../packages/client-store/src/inbox/state/wake-signatures.ts": () =>
     load<typeof import("../../inbox/state/wake-signatures")>(
       "../../inbox/state/wake-signatures",
     ).__wakeSignaturesWindowSlots() as SlotSeam,
-  "store/inbox/view/inbox-membership.ts": () =>
+  "../../packages/client-store/src/inbox/view/inbox-membership.ts": () =>
     load<typeof import("../../inbox/view/inbox-membership")>(
       "../../inbox/view/inbox-membership",
     ).__inboxMembershipWindowSlots() as SlotSeam,
-  "store/inbox/view/inbox-visible.ts": () =>
+  "../../packages/client-store/src/inbox/view/inbox-visible.ts": () =>
     load<typeof import("../../inbox/view/inbox-visible")>(
       "../../inbox/view/inbox-visible",
     ).__inboxVisibleWindowSlots() as SlotSeam,
-  "store/inbox/view/placement-model.ts": () =>
+  "../../packages/client-store/src/inbox/view/placement-model.ts": () =>
     load<typeof import("../../inbox/view/placement-model")>(
       "../../inbox/view/placement-model",
     ).__placementModelWindowSlots() as SlotSeam,
-  "store/gestureBridge.ts": () =>
+  "../../packages/client-store/src/gesture-bridge.ts": () =>
     load<typeof import("../../gestureBridge")>(
       "../../gestureBridge",
     ).__gestureBridgeSimSlots() as SlotSeam,
-  "store/viewNav.ts": () =>
+  "../../packages/client-store/src/view-nav.ts": () =>
     load<typeof import("../../viewNav")>(
       "../../viewNav",
     ).__viewNavSimSlots() as SlotSeam,
-  "store/removed-rows.ts": () => ({
+  "../../packages/client-store/src/removed-rows.ts": () => ({
     get: () => ({ localWindowId: __removedRowsWindowBindings().get() }),
     set: (snap) =>
       __removedRowsWindowBindings().set(
@@ -634,11 +621,11 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("@platform/engine")>(
       "@platform/engine",
     ).__undoStackWindowSlots(),
-  "store/syncActivity.ts": () =>
+  "../../packages/client-store/src/sync-activity.ts": () =>
     load<typeof import("../../syncActivity")>(
       "../../syncActivity",
     ).__syncActivitySimSlots() as SlotSeam,
-  "store/inbox-authority.ts": () =>
+  "../../packages/client-store/src/inbox-authority.ts": () =>
     load<typeof import("../../inbox-authority")>(
       "../../inbox-authority",
     ).__inboxAuthoritySimSlots() as SlotSeam,
@@ -665,7 +652,7 @@ const MEMO_RESETS: Record<string, () => () => void> = {
   "store/child-prompt-index.ts": () =>
     load<typeof import("../../child-prompt-index")>("../../child-prompt-index")
       .resetChildPromptIndex,
-  "store/chatSelectors.ts": () =>
+  "../../packages/client-store/src/chat-selectors.ts": () =>
     load<typeof import("../../chatSelectors")>("../../chatSelectors")
       ._resetChatRailMemo,
   "../../packages/client-hooks/src/use-query-no-throw.ts": () =>

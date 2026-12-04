@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import React, { act } from "react";

@@ -1,3 +1,4 @@
+import "@codecast/web/test-helpers/store-persistence";
 import { describe, expect, test } from "bun:test";
 import {
   DispatchNotWiredError,

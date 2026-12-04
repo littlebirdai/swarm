@@ -26,7 +26,7 @@ A fenced prompt is an approval card in `pending_permissions` with a `fenced_prom
 The digest moves through the prompt lifecycle as follows:
 
 1. `permissions.getPendingPermissions` sends `prompt_digest` with each card.
-2. The client sends the digest of the card that it shows with each answer (`submitApprovalAnswer` in `apps/web/store/approval-card-actions.ts`).
+2. The client sends the digest of the card that it shows with each answer (`submitApprovalAnswer` in `packages/client-store/src/approval-card-actions.ts`).
 3. `approvalDecisions.answer` calculates the digest of the card again. If the digests are different, it refuses the answer with the code `PROMPT_CHANGED`, and the card stays open.
 4. The accepted answer row in `edge_prompt_answers` keeps the digest.
 5. Before the edge route (`nextPromptAnswer` in `apps/server/convex/lib/edge/prompt-answers.route.ts`) sends an answer to the daemon, it calculates the digest of the open card again. If the digests are different, the route closes the answer row and does not send it.

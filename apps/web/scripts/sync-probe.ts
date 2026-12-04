@@ -1,3 +1,4 @@
+import "../lib/store-persistence-web";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { convexToJson, type Value } from "convex/values";

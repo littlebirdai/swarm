@@ -11,6 +11,7 @@ import {
   REGISTERED_COLLECTION_KEYS,
   REPLICATED_STORE_KEYS,
 } from "../store/clientSyncRegistry";
+import "../lib/store-persistence-web";
 import { desktopWindowKeys } from "../store/desktop-panel-keys";
 import { panelReplicationTransport } from "../store/desktop-panel-transport";
 import {

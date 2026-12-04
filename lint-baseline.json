@@ -27060,6 +27060,9 @@
   "apps/web/store/__tests__/sim/dsl.ts": {
     "swarm/no-comments": 119
   },
+  "apps/web/store/__tests__/sim/engine-slots.ts": {
+    "swarm/no-comments": 4
+  },
   "apps/web/store/__tests__/sim/grid.ts": {
     "swarm/no-comments": 12
   },
@@ -27166,7 +27169,7 @@
     "swarm/no-comments": 14
   },
   "apps/web/store/__tests__/sim/window-slots.ts": {
-    "swarm/no-comments": 56
+    "swarm/no-comments": 52
   },
   "apps/web/store/__tests__/sim/window.ts": {
     "swarm/no-comments": 83
@@ -27360,44 +27363,20 @@
   "apps/web/store/__tests__/zzProbeSyncLens.test.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/store/agentConnectionsSlice.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/store/beginLocalFork.ts": {
-    "swarm/no-comments": 46
-  },
   "apps/web/store/blockedRevive.test.ts": {
     "swarm/no-comments": 10
   },
   "apps/web/store/cache-events.ts": {
     "swarm/no-comments": 24
   },
-  "apps/web/store/cacheRetention.ts": {
-    "swarm/no-comments": 74
-  },
-  "apps/web/store/callRoomTypes.ts": {
-    "swarm/no-comments": 19
-  },
   "apps/web/store/capabilities.ts": {
     "swarm/no-comments": 220
-  },
-  "apps/web/store/card-pull-request-rows.ts": {
-    "swarm/no-comments": 10
   },
   "apps/web/store/categorizeStale.test.ts": {
     "swarm/no-comments": 9
   },
-  "apps/web/store/chat-types.ts": {
-    "swarm/no-comments": 49
-  },
   "apps/web/store/chatFrecency.ts": {
     "swarm/no-comments": 1
-  },
-  "apps/web/store/chatSelectors.ts": {
-    "swarm/no-comments": 43
-  },
-  "apps/web/store/chatSlice.ts": {
-    "swarm/no-comments": 321
   },
   "apps/web/store/chatWakeSigs.ts": {
     "swarm/no-comments": 19
@@ -27405,54 +27384,8 @@
   "apps/web/store/chipFilterClicks.ts": {
     "swarm/no-comments": 10
   },
-  "apps/web/store/client-sync-registry-line.ts": {
-    "swarm/no-comments": 66
-  },
-  "apps/web/store/client-sync-registry.scope.ts": {
-    "swarm/no-comments": 46
-  },
-  "apps/web/store/clientPrefsTypes.ts": {
-    "swarm/no-comments": 42
-  },
-  "apps/web/store/clientSyncRegistry.chat.ts": {
-    "swarm/no-comments": 34
-  },
-  "apps/web/store/clientSyncRegistry.data.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/store/clientSyncRegistry.flows.ts": {
-    "swarm/no-comments": 24
-  },
-  "apps/web/store/clientSyncRegistry.live.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/web/store/clientSyncRegistry.ops.ts": {
-    "swarm/no-comments": 44
-  },
-  "apps/web/store/clientSyncRegistry.org.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/store/clientSyncRegistry.pool.ts": {
-    "swarm/no-comments": 10
-  },
-  "apps/web/store/clientSyncRegistry.ts": {
-    "swarm/no-comments": 784
-  },
-  "apps/web/store/composeSlice.ts": {
-    "swarm/no-comments": 28
-  },
   "apps/web/store/contextSessionLink.test.ts": {
     "swarm/no-comments": 1
-  },
-  "apps/web/store/decision-queue.ts": {
-    "swarm/ime-safe-key-handlers": 3,
-    "swarm/no-comments": 125
-  },
-  "apps/web/store/decisionAreasSlice.ts": {
-    "swarm/no-comments": 14
-  },
-  "apps/web/store/decisionThreadTypes.ts": {
-    "swarm/no-comments": 13
   },
   "apps/web/store/diffViewerStore.ts": {
     "swarm/no-comments": 12
@@ -27460,20 +27393,8 @@
   "apps/web/store/evalsStore.ts": {
     "swarm/no-comments": 25
   },
-  "apps/web/store/expectationsSlice.ts": {
-    "swarm/no-comments": 24
-  },
   "apps/web/store/firstRunState.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/web/store/follower-mut-tee.ts": {
-    "swarm/no-comments": 10
-  },
-  "apps/web/store/gestureBridge.ts": {
-    "swarm/no-comments": 106
-  },
-  "apps/web/store/hiddenBucketTree.ts": {
-    "swarm/no-comments": 10
   },
   "apps/web/store/idb-cache.native.ts": {
     "swarm/no-comments": 80
@@ -27484,78 +27405,20 @@
   "apps/web/store/idbCacheWriteBehind.native.ts": {
     "swarm/no-comments": 35
   },
-  "apps/web/store/inbox-hydration.ts": {
-    "swarm/no-comments": 131
-  },
-  "apps/web/store/inbox-overlay-facts.ts": {
-    "swarm/no-comments": 18
-  },
   "apps/web/store/inboxDigestCompare.ts": {
     "swarm/no-comments": 123
-  },
-  "apps/web/store/inboxOverlays.ts": {
-    "swarm/no-comments": 97
-  },
-  "apps/web/store/inboxStore.ts": {
-    "react/immutability": 2,
-    "swarm/no-comments": 701
   },
   "apps/web/store/inboxViewModes.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/store/initiativeRecord.ts": {
-    "swarm/no-comments": 10
-  },
-  "apps/web/store/initiativeSlice.ts": {
-    "swarm/no-comments": 37
-  },
-  "apps/web/store/lineSlice.ts": {
-    "swarm/no-comments": 70
-  },
-  "apps/web/store/lineWorkflowSlice.ts": {
-    "swarm/no-comments": 14
-  },
-  "apps/web/store/liveArtifactsSlice.ts": {
-    "swarm/no-comments": 39
-  },
   "apps/web/store/machineStamp.test.ts": {
     "swarm/no-comments": 18
-  },
-  "apps/web/store/meetingBotsSlice.ts": {
-    "swarm/no-comments": 20
   },
   "apps/web/store/memoryStore.ts": {
     "swarm/no-comments": 16
   },
-  "apps/web/store/mutativeMiddleware.ts": {
-    "swarm/no-comments": 120
-  },
-  "apps/web/store/opsSlice.ts": {
-    "swarm/no-comments": 63
-  },
-  "apps/web/store/orgLens.ts": {
-    "swarm/no-comments": 34
-  },
-  "apps/web/store/orgMoveBack.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/store/orgSlice.ts": {
-    "swarm/no-comments": 252
-  },
-  "apps/web/store/orgTreeMoves.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/store/pageCommentStubs.ts": {
-    "swarm/no-comments": 4
-  },
-  "apps/web/store/palette-pick-types.ts": {
-    "swarm/no-comments": 19
-  },
   "apps/web/store/persistence/db.ts": {
     "swarm/no-comments": 24
-  },
-  "apps/web/store/persistence/hydration.ts": {
-    "swarm/no-comments": 2
   },
   "apps/web/store/persistence/schema.ts": {
     "swarm/no-comments": 9
@@ -27563,107 +27426,17 @@
   "apps/web/store/principalBoundary.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/store/projectUpdatesSlice.ts": {
-    "swarm/no-comments": 10
-  },
-  "apps/web/store/serverShape.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/store/session-close.ts": {
-    "swarm/no-comments": 21
-  },
-  "apps/web/store/session-identity-sig.ts": {
-    "swarm/no-comments": 4
-  },
-  "apps/web/store/session-reconfigure.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/store/sessionCommandStamp.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/store/shared-queue.ts": {
-    "swarm/no-comments": 16
-  },
-  "apps/web/store/sideAnswerTypes.ts": {
-    "swarm/no-comments": 3
-  },
   "apps/web/store/simSlot.ts": {
     "swarm/no-comments": 2
-  },
-  "apps/web/store/stageSplit.ts": {
-    "swarm/no-comments": 67
   },
   "apps/web/store/stageSplit.wide.test.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/store/start-hosted-conversation.ts": {
-    "swarm/no-comments": 14
-  },
-  "apps/web/store/storage-transport.ts": {
-    "swarm/no-comments": 34
-  },
-  "apps/web/store/store-eviction.ts": {
-    "swarm/no-comments": 2
-  },
-  "apps/web/store/storeListenerCensus.ts": {
-    "swarm/no-comments": 20
-  },
   "apps/web/store/strandedStub.test.ts": {
     "swarm/no-comments": 57
   },
-  "apps/web/store/sync-replication.ts": {
-    "swarm/no-comments": 48
-  },
-  "apps/web/store/syncActivity.ts": {
-    "swarm/no-comments": 26
-  },
-  "apps/web/store/syncProtocol.ts": {
-    "swarm/no-comments": 30
-  },
-  "apps/web/store/syncTransaction.ts": {
-    "swarm/no-comments": 32
-  },
-  "apps/web/store/taskGraphDraft.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/web/store/taskStub.ts": {
-    "swarm/no-comments": 7
-  },
   "apps/web/store/teamFeedPurge.test.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/store/threadTypes.ts": {
-    "swarm/no-comments": 21
-  },
-  "apps/web/store/trialSlice.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/web/store/undo/labels.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/store/undo/onRevert.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/store/undo/policies/never.ts": {
-    "swarm/no-comments": 21
-  },
-  "apps/web/store/undo/policies/sessions.ts": {
-    "swarm/no-comments": 60
-  },
-  "apps/web/store/undo/policies/triggers.ts": {
-    "swarm/no-comments": 12
-  },
-  "apps/web/store/undo/policies/work.ts": {
-    "swarm/no-comments": 170
-  },
-  "apps/web/store/undo/policy.ts": {
-    "swarm/no-comments": 14
-  },
-  "apps/web/store/undo/thinConversation.ts": {
-    "swarm/no-comments": 27
-  },
-  "apps/web/store/undo/writers.ts": {
-    "swarm/no-comments": 60
   },
   "apps/web/store/undoActions.ts": {
     "swarm/no-comments": 31
@@ -27674,23 +27447,8 @@
   "apps/web/store/vaultStore.ts": {
     "swarm/no-comments": 206
   },
-  "apps/web/store/viewNav.ts": {
-    "swarm/no-comments": 47
-  },
-  "apps/web/store/wakeSig.ts": {
-    "swarm/no-comments": 11
-  },
   "apps/web/store/windowManagerStore.ts": {
     "swarm/no-comments": 14
-  },
-  "apps/web/store/workProjects.ts": {
-    "swarm/no-comments": 28
-  },
-  "apps/web/store/workbench.ts": {
-    "swarm/no-comments": 57
-  },
-  "apps/web/store/workspace.ts": {
-    "swarm/no-comments": 55
   },
   "apps/web/store/writeLog.test.ts": {
     "swarm/no-comments": 3
@@ -28414,6 +28172,250 @@
   },
   "packages/client-hooks/src/use-now-when.ts": {
     "react/refs": 2
+  },
+  "packages/client-store/src/agent-connections-slice.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/client-store/src/begin-local-fork.ts": {
+    "swarm/no-comments": 46
+  },
+  "packages/client-store/src/cache-retention.ts": {
+    "swarm/no-comments": 74
+  },
+  "packages/client-store/src/call-room-types.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-store/src/card-pull-request-rows.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-store/src/chat-selectors.ts": {
+    "swarm/no-comments": 43
+  },
+  "packages/client-store/src/chat-slice.ts": {
+    "swarm/no-comments": 321
+  },
+  "packages/client-store/src/chat-types.ts": {
+    "swarm/no-comments": 49
+  },
+  "packages/client-store/src/client-prefs-types.ts": {
+    "swarm/no-comments": 42
+  },
+  "packages/client-store/src/client-sync-registry-line.ts": {
+    "swarm/no-comments": 66
+  },
+  "packages/client-store/src/client-sync-registry.chat.ts": {
+    "swarm/no-comments": 34
+  },
+  "packages/client-store/src/client-sync-registry.data.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/client-store/src/client-sync-registry.flows.ts": {
+    "swarm/no-comments": 24
+  },
+  "packages/client-store/src/client-sync-registry.live.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-store/src/client-sync-registry.ops.ts": {
+    "swarm/no-comments": 44
+  },
+  "packages/client-store/src/client-sync-registry.org.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/client-store/src/client-sync-registry.pool.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-store/src/client-sync-registry.scope.ts": {
+    "swarm/no-comments": 46
+  },
+  "packages/client-store/src/client-sync-registry.ts": {
+    "swarm/no-comments": 784
+  },
+  "packages/client-store/src/compose-slice.ts": {
+    "swarm/no-comments": 28
+  },
+  "packages/client-store/src/decision-areas-slice.ts": {
+    "swarm/no-comments": 14
+  },
+  "packages/client-store/src/decision-queue.ts": {
+    "swarm/no-comments": 125
+  },
+  "packages/client-store/src/decision-thread-types.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/client-store/src/expectations-slice.ts": {
+    "swarm/no-comments": 24
+  },
+  "packages/client-store/src/follower-mut-tee.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-store/src/gesture-bridge.ts": {
+    "swarm/no-comments": 106
+  },
+  "packages/client-store/src/hidden-bucket-tree.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-store/src/inbox-hydration.ts": {
+    "swarm/no-comments": 131
+  },
+  "packages/client-store/src/inbox-overlay-facts.ts": {
+    "swarm/no-comments": 18
+  },
+  "packages/client-store/src/inbox-overlays.ts": {
+    "swarm/no-comments": 97
+  },
+  "packages/client-store/src/inbox-store.ts": {
+    "react/immutability": 2,
+    "swarm/no-comments": 701
+  },
+  "packages/client-store/src/initiative-record.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-store/src/initiative-slice.ts": {
+    "swarm/no-comments": 37
+  },
+  "packages/client-store/src/line-slice.ts": {
+    "swarm/no-comments": 70
+  },
+  "packages/client-store/src/line-workflow-slice.ts": {
+    "swarm/no-comments": 14
+  },
+  "packages/client-store/src/live-artifacts-slice.ts": {
+    "swarm/no-comments": 39
+  },
+  "packages/client-store/src/meeting-bots-slice.ts": {
+    "swarm/no-comments": 20
+  },
+  "packages/client-store/src/mutative-middleware.ts": {
+    "swarm/no-comments": 120
+  },
+  "packages/client-store/src/ops-slice.ts": {
+    "swarm/no-comments": 63
+  },
+  "packages/client-store/src/org-lens.ts": {
+    "swarm/no-comments": 34
+  },
+  "packages/client-store/src/org-move-back.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-store/src/org-slice.ts": {
+    "swarm/no-comments": 252
+  },
+  "packages/client-store/src/org-tree-moves.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-store/src/page-comment-stubs.ts": {
+    "swarm/no-comments": 4
+  },
+  "packages/client-store/src/palette-pick-types.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-store/src/persistence/hydration.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-store/src/project-updates-slice.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/client-store/src/server-shape.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/client-store/src/session-close.ts": {
+    "swarm/no-comments": 21
+  },
+  "packages/client-store/src/session-command-stamp.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/client-store/src/session-identity-sig.ts": {
+    "swarm/no-comments": 4
+  },
+  "packages/client-store/src/session-reconfigure.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/client-store/src/shared-queue.ts": {
+    "swarm/no-comments": 16
+  },
+  "packages/client-store/src/side-answer-types.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/client-store/src/stage-split.ts": {
+    "swarm/no-comments": 67
+  },
+  "packages/client-store/src/start-hosted-conversation.ts": {
+    "swarm/no-comments": 14
+  },
+  "packages/client-store/src/storage-transport.ts": {
+    "swarm/no-comments": 34
+  },
+  "packages/client-store/src/store-eviction.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-store/src/store-listener-census.ts": {
+    "swarm/no-comments": 20
+  },
+  "packages/client-store/src/sync-activity.ts": {
+    "swarm/no-comments": 26
+  },
+  "packages/client-store/src/sync-protocol.ts": {
+    "swarm/no-comments": 30
+  },
+  "packages/client-store/src/sync-replication.ts": {
+    "swarm/no-comments": 48
+  },
+  "packages/client-store/src/sync-transaction.ts": {
+    "swarm/no-comments": 32
+  },
+  "packages/client-store/src/task-graph-draft.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-store/src/task-stub.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/client-store/src/thread-types.ts": {
+    "swarm/no-comments": 21
+  },
+  "packages/client-store/src/trial-slice.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-store/src/undo/labels.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/client-store/src/undo/on-revert.ts": {
+    "swarm/no-comments": 6
+  },
+  "packages/client-store/src/undo/policies/never.ts": {
+    "swarm/no-comments": 21
+  },
+  "packages/client-store/src/undo/policies/sessions.ts": {
+    "swarm/no-comments": 60
+  },
+  "packages/client-store/src/undo/policies/triggers.ts": {
+    "swarm/no-comments": 12
+  },
+  "packages/client-store/src/undo/policies/work.ts": {
+    "swarm/no-comments": 170
+  },
+  "packages/client-store/src/undo/policy.ts": {
+    "swarm/no-comments": 14
+  },
+  "packages/client-store/src/undo/thin-conversation.ts": {
+    "swarm/no-comments": 27
+  },
+  "packages/client-store/src/undo/writers.ts": {
+    "swarm/no-comments": 60
+  },
+  "packages/client-store/src/view-nav.ts": {
+    "swarm/no-comments": 47
+  },
+  "packages/client-store/src/wake-sig.ts": {
+    "swarm/no-comments": 11
+  },
+  "packages/client-store/src/work-projects.ts": {
+    "swarm/no-comments": 28
+  },
+  "packages/client-store/src/workbench.ts": {
+    "swarm/no-comments": 57
+  },
+  "packages/client-store/src/workspace.ts": {
+    "swarm/no-comments": 55
   },
   "packages/cloud-hosts/src/cloudHostReport.ts": {
     "swarm/no-comments": 14

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { walkSources, WEB_ROOT } from "./sourceWalk";
 
 // ct-91263: a lazy loader that maps a named export by hand,
@@ -36,14 +36,22 @@ function callArgument(src: string, open: number): string {
   return src.slice(open + 1);
 }
 
-const DIRS = ["app", "components", "hooks", "lib", "src", "store"];
+const DIRS = [
+  "app",
+  "components",
+  "hooks",
+  "lib",
+  "src",
+  "store",
+  "../../packages/client-store/src",
+];
 const RAW_MAPPING = /\(\{\s*default:\s*([A-Za-z_$][\w$]*)\.[A-Za-z_$][\w$]*/g;
 
 test("no lazy loader picks a named export without lazyNamed", () => {
   const offenders: string[] = [];
   for (const dir of DIRS) {
     for (const file of walkSources(join(WEB_ROOT, dir))) {
-      const rel = file.slice(WEB_ROOT.length + 1);
+      const rel = relative(WEB_ROOT, file);
       if (rel === "lib/lazyNamed.ts") continue;
       const src = readFileSync(file, "utf8");
       for (const m of src.matchAll(RAW_MAPPING)) {
@@ -59,7 +67,7 @@ test("every React.lazy beyond a plain default import goes through lazyNamed", ()
   const offenders: string[] = [];
   for (const dir of DIRS) {
     for (const file of walkSources(join(WEB_ROOT, dir))) {
-      const rel = file.slice(WEB_ROOT.length + 1);
+      const rel = relative(WEB_ROOT, file);
       if (rel === "lib/lazyNamed.ts" || DEFAULT_MODULE_LOADERS.has(rel))
         continue;
       const src = readFileSync(file, "utf8");

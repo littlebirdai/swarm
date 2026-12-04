@@ -1,6 +1,6 @@
 # Inbox store layers
 
-`apps/web/store/inboxStore.ts` holds the inbox store: its state shape, its actions and the code that boots and persists it. The inbox code that reads and derives from that state is in `apps/web/store/inbox/`. That code is in three layers. Each layer imports only from the layers below it.
+`packages/client-store/src/inbox-store.ts` holds the inbox store: its state shape, its actions and the code that boots and persists it. The inbox code that reads and derives from that state is in `packages/client-store/src/inbox/`. That code is in three layers. Each layer imports only from the layers below it.
 
 | Layer   | Folder               | What it holds                                                                                                                 | It can import        |
 | ------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------- |

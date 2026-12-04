@@ -1,9 +1,10 @@
 import { codeLines } from "@codecast/test-helpers/codeLines";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 export const WEB_ROOT = join(import.meta.dir, "..", "..");
 export const MOBILE_ROOT = join(WEB_ROOT, "..", "..", "apps", "mobile");
+export const CLIENT_STORE_SRC = "../../packages/client-store/src";
 
 const SKIP_DIRS = new Set([
   "node_modules",
@@ -53,7 +54,7 @@ export function offendersUnder(
   const offenders: string[] = [];
   for (const dir of dirs) {
     for (const file of walkSources(join(root, dir))) {
-      const rel = file.slice(root.length + 1);
+      const rel = relative(root, file);
       if (allowed.has(rel)) continue;
       for (const { line, n } of codeLines(readFileSync(file, "utf8"))) {
         if (token.test(line)) offenders.push(`${rel}:${n}: ${line.trim()}`);

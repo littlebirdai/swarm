@@ -87,7 +87,7 @@ Instead of useEffect, use these patterns:
 
 ### State Management
 
-All UI state lives in `inboxStore` (Zustand at `apps/web/store/inboxStore.ts`), not in local `useState`. Local state is only for transient, component-scoped concerns (e.g., controlled input mid-edit).
+All UI state lives in `inboxStore` (Zustand at `packages/client-store/src/inbox-store.ts`), not in local `useState`. Local state is only for transient, component-scoped concerns (e.g., controlled input mid-edit).
 
 All data mutations go through `inboxStore` actions (optimistic local-first updates), never via direct `useMutation` calls. The pattern:
 

@@ -14,19 +14,23 @@ const storeDir = join(import.meta.dir, "..");
 const read = (file: string) => readFileSync(join(storeDir, file), "utf8");
 
 /** The persisted layer: what it imports is what can end up on disk. */
+const CLIENT_STORE = "../../../packages/client-store/src";
 const GUARDED = [
-  "inboxStore.ts",
-  "clientSyncRegistry.ts",
+  `${CLIENT_STORE}/inbox-store.ts`,
+  `${CLIENT_STORE}/client-sync-registry.ts`,
   "idb-cache.ts",
-  "inbox-hydration.ts",
-  "storage-transport.ts",
-  "store-eviction.ts",
+  `${CLIENT_STORE}/inbox-hydration.ts`,
+  `${CLIENT_STORE}/storage-transport.ts`,
+  `${CLIENT_STORE}/store-eviction.ts`,
   ...readdirSync(join(storeDir, "persistence"))
     .filter((file) => file.endsWith(".ts"))
     .map((file) => `persistence/${file}`),
-  ...readdirSync(join(storeDir, "slices"))
+  ...readdirSync(join(storeDir, CLIENT_STORE, "persistence"))
+    .filter((file) => file.endsWith(".ts"))
+    .map((file) => `${CLIENT_STORE}/persistence/${file}`),
+  ...readdirSync(join(storeDir, CLIENT_STORE, "slices"))
     .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-    .map((file) => `slices/${file}`),
+    .map((file) => `${CLIENT_STORE}/slices/${file}`),
 ];
 
 /** Module specifiers that carry eval data or its types. */
@@ -58,7 +62,7 @@ describe("evals data stays out of the persisted store layer", () => {
   }
 
   it("catches an evals type imported into inboxStore", () => {
-    const planted = `import type { RunRow } from "@codecast/evals-api/evalsApi";\n${read("inboxStore.ts")}`;
+    const planted = `import type { RunRow } from "@codecast/evals-api/evalsApi";\n${read(`${CLIENT_STORE}/inbox-store.ts`)}`;
     expect(evalsImports(planted)).toEqual(["1: @codecast/evals-api/evalsApi"]);
   });
 

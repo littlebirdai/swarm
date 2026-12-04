@@ -196,6 +196,7 @@ describe("a window records undo history only while a reach is mounted", () => {
       "src",
       "store",
       "shortcuts",
+      "../../packages/client-store/src",
     ])
       walkDir(dir);
     expect(offenders).toEqual([]);

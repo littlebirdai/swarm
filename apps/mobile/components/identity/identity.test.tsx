@@ -4,6 +4,7 @@
 // personified keeps the mark the surface drew before, a viewer with
 // characters off sees a role's icon tile and title and no animal anywhere,
 // and none of it brings a native library outside the baseline into the bundle.
+import "@codecast/web/test-helpers/store-persistence";
 import { beforeAll, beforeEach, expect, mock, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";

@@ -1,4 +1,5 @@
 import "../lib/store-runtime-web";
+import "../lib/store-persistence-web";
 import "../lib/client-hooks-runtime-web";
 import React from "react";
 import ReactDOM from "react-dom/client";

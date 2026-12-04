@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import { expect } from "bun:test";
 import "fake-indexeddb/auto";
 import {

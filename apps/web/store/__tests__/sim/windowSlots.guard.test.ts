@@ -5,7 +5,7 @@
 // Set that production keeps per window would silently leak between simulated
 // windows. This walks the import graph from every sim file, collects the
 // top-level `let`/`var` and `const X = new Map|Set` bindings of
-// apps/web/{store,hooks,lib} and of the engine, and fails on any binding sim/window-slots.ts
+// apps/web/{store,hooks,lib}, of the client store and of the engine, and fails on any binding sim/window-slots.ts
 // does not classify, printing the line to add. It also fails on a classified
 // binding that no longer exists, so the table never lies.
 //
@@ -23,7 +23,7 @@ const WEB = join(SIM, "../../..");
 // The web's own state, and the engine the store runs on (its undo history is
 // per window too).
 const GUARDED =
-  /^((store|hooks|lib)\/|\.\.\/\.\.\/platform\/packages\/engine\/src\/|\.\.\/\.\.\/packages\/(persistence|client-hooks)\/src\/)/;
+  /^((store|hooks|lib)\/|\.\.\/\.\.\/platform\/packages\/engine\/src\/|\.\.\/\.\.\/packages\/(persistence|client-hooks|client-store)\/src\/)/;
 const SKIP = /(^|\/)__tests__\/|\.test\.tsx?$/;
 
 /** Top-level mutable bindings of one source file, in source order. The formatter keeps top-level declarations at column 0. */
@@ -70,7 +70,7 @@ describe("sim window slots", () => {
         .filter((f) => GUARDED.test(f) && !SKIP.test(f))
         .sort();
       // A walk that stops at the sim's own files would pass vacuously.
-      expect(files).toContain("store/inboxStore.ts");
+      expect(files).toContain("../../packages/client-store/src/inbox-store.ts");
       expect(files).toContain(
         "../../platform/packages/engine/src/undoStack.ts",
       );

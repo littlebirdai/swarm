@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import type { DaemonDeviceRow } from "../../../hooks/useDaemonHealth";

@@ -1,13 +1,1 @@
-import { noteSnapshotSync as noteCollectionSnapshot } from "@codecast/persistence/collection-diff";
-import { WEB_COLLECTION_KEYS } from "./clientSyncRegistry";
-
-export * from "@codecast/persistence/collection-diff";
-
-export function noteSnapshotSync(
-  key: string,
-  incomingIds: Iterable<string>,
-  droppedIds: Iterable<string>,
-): void {
-  if (WEB_COLLECTION_KEYS.has(key))
-    noteCollectionSnapshot(key, incomingIds, droppedIds);
-}
+export * from "@codecast/client-store/persistence/collection-diff";

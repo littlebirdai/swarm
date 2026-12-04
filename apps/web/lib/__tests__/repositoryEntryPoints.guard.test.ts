@@ -50,9 +50,9 @@ test("main and nested session projections carry the repository origin", () => {
   );
   expect(convex).toContain("git_remote_url: conv.git_remote_url,");
   expect(convex).toContain("git_remote_url: child.git_remote_url,");
-  expect(read("store/inbox/state/wake-signatures.ts")).toContain(
-    's.git_remote_url || ""',
-  );
+  expect(
+    read("../../packages/client-store/src/inbox/state/wake-signatures.ts"),
+  ).toContain('s.git_remote_url || ""');
 });
 
 test("plan code links are visible without opening its Info panel", () => {

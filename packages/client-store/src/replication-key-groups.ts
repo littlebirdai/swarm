@@ -1,0 +1,278 @@
+import { REPLICATED_STORE_KEYS } from "./client-sync-registry";
+import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
+
+const [placementProjection] = REPLICATED_EPHEMERAL_KEYS;
+const TRIAL_PREFIX = "trial";
+
+export const REPLICATION_KEY_GROUPS = {
+  core: [
+    "settingsData",
+    "sessions",
+    placementProjection,
+    "conversations",
+    "liveInboxIdList",
+    "teamInboxIdSnapshot",
+    "buckets",
+    "bucketAssignments",
+    "sessionDecisions",
+    "sessionReads",
+    "sessionIndex",
+    "clientState",
+    "currentUser",
+    "mods",
+    "extRows",
+    "modState",
+    "syncMeta",
+    "evictedCollections",
+    "scopeMachine",
+    "_lastViewedAt",
+    "_seenUpToAt",
+    "_seenMessageCount",
+    "teams",
+    "teamMembers",
+    "orgTree",
+    "viewerRoles",
+    "favorites",
+    "bookmarks",
+    "savedViews",
+    "notifications",
+    "threadUnread",
+    "threadUnreadByWorkspace",
+    "userSkills",
+    "machineRoster",
+    "teamMachines",
+    "pendingMessageStatus",
+    "pendingPermissions",
+    "docProjectPaths",
+    "wallet",
+    "projects",
+    "tasks",
+    "docs",
+    "plans",
+    "chatChannels",
+    "chatReads",
+    "chatRail",
+    "chatMessages",
+    "chatReactions",
+    "chatAuthors",
+    "chatThreadSummaries",
+    "workflowRuns",
+    "teamDeploys",
+    "anchors",
+    "callList",
+    "opsRailBadge",
+  ],
+  conversation: [
+    "sessionGoals",
+    "composerSuggestions",
+    "sideAnswers",
+    "messageFeed",
+    "mySends",
+    "permissionRules",
+    "guestSuggestions",
+    "sessionThreads",
+    "conversationPages",
+    "sessionFlows",
+    "managedSessions",
+    "machineResources",
+    "quoteDrafts",
+    "pageEmbeds",
+    "artifacts",
+    "sessionMetricsAggregate",
+  ],
+  decisions: [
+    "decisionStacks",
+    "decisionDetails",
+    "decisionThreads",
+    "decisionComments",
+    "handledDecisions",
+  ],
+  work: [
+    "taskComments",
+    "taskEvidence",
+    "projectExpectations",
+    "projectOutputs",
+    "expectationsOverview",
+    "initiatives",
+    "envStandings",
+    "initiativeUpdates",
+    "comments",
+    "agentTasks",
+    "agentTaskRuns",
+    "projectTeammateSources",
+    "issueSyncSources",
+    "projectUpdates",
+    "weeklyCards",
+    "signals",
+  ],
+  docs: ["docDetails"],
+  threads: ["threadInbox", "pageThreads"],
+  chat: ["chatSlackLinks", "chatSlackPeople", "anchorSpaces"],
+  calls: [
+    "callDetails",
+    "meetingBots",
+    "meetingCalendarEvents",
+    "meetingBotSettings",
+  ],
+  code: [
+    "commits",
+    "pullRequests",
+    "pullRequestSessions",
+    "prGuides",
+    "codeComments",
+    "externalEvents",
+    "changeStories",
+    "changeEditions",
+    "changeLive",
+    "changeWorks",
+    "changeStorySessions",
+  ],
+  agents: [
+    "agentDefinitions",
+    "agentChains",
+    "foreignTriggers",
+    "secrets",
+    "secretHistory",
+    "workflows",
+    "runGraphs",
+    "capabilityBindings",
+    "capabilityState",
+    "teamKitItems",
+    "harnessChanges",
+    "teamPrompts",
+  ],
+  line: [
+    "lineStages",
+    "lineDispatch",
+    "lineReviews",
+    "shipTargets",
+    "lineLabels",
+    "stationInputs",
+    "lineOccurrences",
+    "lineDeploys",
+    "deployTargets",
+    "pipelines",
+    "checkouts",
+    "liveFlows",
+    "repoFlows",
+    "lineTimeline",
+    "lineCards",
+    "lineTries",
+    "lineGraphVersions",
+    "lineGraphEditability",
+  ],
+  ops: [
+    "flowMaps",
+    "opsSources",
+    "opsGroups",
+    "opsSamples",
+    "opsEvents",
+    "opsReplays",
+    "opsReplayTimelines",
+    "opsReplayTallies",
+    "opsWatches",
+    "opsWatchSeries",
+    "opsApps",
+    "opsAppCalls",
+    "opsCiRuns",
+  ],
+  org: [
+    "orgHealth",
+    "orgProposals",
+    "orgProposalChanges",
+    "orgLog",
+    "orgLogRows",
+    "orgTemplateInstances",
+  ],
+  trial: REPLICATED_STORE_KEYS.filter((key) => key.startsWith(TRIAL_PREFIX)),
+  settings: [
+    "accountPool",
+    "migrationCandidates",
+    "migrationBatches",
+    "moveRehearsals",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
+const REPLICATION_CONTROL_KEYS: ReadonlySet<string> = new Set(["scopeCursors"]);
+
+export function isReplicationControlKey(key: string): boolean {
+  return REPLICATION_CONTROL_KEYS.has(key);
+}
+
+export type ReplicationKeyGroup = keyof typeof REPLICATION_KEY_GROUPS;
+
+export const REPLICATION_GROUP_NAMES = Object.keys(
+  REPLICATION_KEY_GROUPS,
+) as ReplicationKeyGroup[];
+
+const conversationRoute = ["conversation", "decisions", "code"] as const;
+const workRoute = ["work", "docs"] as const;
+const agentsRoute = ["agents"] as const;
+const lineRoute = ["line", "agents", "ops"] as const;
+
+const ROUTE_GROUPS: Record<string, readonly ReplicationKeyGroup[]> = {
+  "": conversationRoute,
+  inbox: conversationRoute,
+  feed: conversationRoute,
+  conversation: conversationRoute,
+  sessions: conversationRoute,
+  start: conversationRoute,
+  notifications: conversationRoute,
+  decisions: ["decisions", "conversation"],
+  threads: ["threads", "conversation", "docs"],
+  chat: ["chat"],
+  community: ["chat"],
+  slack: ["chat"],
+  crosstalk: ["chat"],
+  anchor: ["chat"],
+  calls: ["calls"],
+  meet: ["calls"],
+  "call-ring": ["calls"],
+  tasks: workRoute,
+  projects: workRoute,
+  plans: workRoute,
+  initiatives: workRoute,
+  goals: workRoute,
+  week: workRoute,
+  expectations: workRoute,
+  docs: ["docs", "work"],
+  trial: ["trial", "work"],
+  pr: ["code"],
+  changes: ["code"],
+  commit: ["code"],
+  repo: ["code"],
+  ops: ["ops"],
+  line: lineRoute,
+  deploys: lineRoute,
+  flows: lineRoute,
+  map: lineRoute,
+  workflows: agentsRoute,
+  triggers: agentsRoute,
+  orchestration: agentsRoute,
+  prompts: agentsRoute,
+  "agent-features": agentsRoute,
+  capabilities: agentsRoute,
+  vault: agentsRoute,
+  org: ["org"],
+  team: ["org"],
+  people: ["org"],
+  settings: ["settings", "agents", "org"],
+};
+
+export function routeKeyGroups(
+  pathname: string,
+): readonly ReplicationKeyGroup[] {
+  const segment = pathname.split(/[?#]/)[0].split("/")[1] ?? "";
+  return ROUTE_GROUPS[segment] ?? REPLICATION_GROUP_NAMES;
+}
+
+const replicated = new Set(REPLICATED_STORE_KEYS);
+
+export function keysForGroups(
+  groups: Iterable<ReplicationKeyGroup>,
+): readonly string[] {
+  const keys = new Set<string>(REPLICATION_KEY_GROUPS.core);
+  for (const group of groups)
+    for (const key of REPLICATION_KEY_GROUPS[group]) keys.add(key);
+  return [...keys].filter((key) => replicated.has(key));
+}
