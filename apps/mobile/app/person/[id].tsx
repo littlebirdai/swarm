@@ -36,7 +36,7 @@ import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import {
   memberDisplayName,
   memberAvatarUrl,
-} from "@codecast/web/lib/liveEntities";
+} from "@codecast/client-models/live-entities";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
@@ -56,7 +56,7 @@ import {
   memberPresenceVisual,
   presenceLine,
   type PresenceVisual,
-} from "@codecast/web/components/presence/memberPresence";
+} from "@codecast/client-models/presence/member-presence";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,

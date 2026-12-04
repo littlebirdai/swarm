@@ -46,7 +46,9 @@ describe("client model sources", () => {
       .filter(
         (file) =>
           file.endsWith(".tsx") ||
-          !/^[a-z0-9-]+$/.test(basename(file).replace(/\.ts$/, "")),
+          !/^[a-z0-9-]+$/.test(
+            basename(file).replace(/(\.generated)?\.ts$/, ""),
+          ),
       );
     expect(wrong).toEqual([]);
   });

@@ -19,7 +19,7 @@ import {
   EDIT_GUIDE,
   EDIT_SKIP,
   PIPELINE_TEXT,
-} from "../../renderGalleryPipeline.generated";
+} from "@codecast/client-models/render-gallery-pipeline.generated";
 import type { DiagramStep } from "../flowDiagram";
 
 const allSteps = (steps: DiagramStep[]): DiagramStep[] =>
@@ -195,14 +195,19 @@ describe("the fence readers stay leaves", () => {
   test("flowFence and flowEditFence import neither the edit card's model nor the line model", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
-    for (const file of ["../flowFence.ts", "../flowEditFence.ts"]) {
+    for (const file of [
+      "../../../../../packages/client-models/src/line/flow-fence.ts",
+      "../flowEditFence.ts",
+    ]) {
       const src = fs.readFileSync(path.join(import.meta.dir, file), "utf8");
       const imports = [...src.matchAll(/^import[^;]*from "([^"]+)"/gm)].map(
         (m) => m[1],
       );
       expect(
         imports.filter((i) =>
-          /flowEditCard|flowDiagram|pipelineModel|lineModel/.test(i),
+          /flowEditCard|flowDiagram|pipelineModel|lineModel|flow-edit-card|flow-diagram|pipeline-model|line-model/.test(
+            i,
+          ),
         ),
       ).toEqual([]);
     }

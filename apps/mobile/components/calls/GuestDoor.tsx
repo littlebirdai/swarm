@@ -11,7 +11,7 @@ import {
   denyGuest,
   guestLinkUrl,
   removeGuest,
-} from "@codecast/web/lib/calls/guestDoorActions";
+} from "@codecast/client-models/calls/guest-door-actions";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
 import { Text } from "@/components/Themed";

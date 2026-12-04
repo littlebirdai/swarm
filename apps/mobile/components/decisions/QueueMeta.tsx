@@ -9,7 +9,7 @@ import {
 } from "@/constants/Theme";
 import { codeFont } from "@/constants/fonts";
 import { getProjectName } from "@codecast/client-store/inbox/utils/project-paths";
-import { formatTimeAgo } from "@codecast/web/lib/messageNavigator";
+import { formatTimeAgo } from "@codecast/client-models/message-navigator";
 import type { QueueItem } from "@codecast/client-store/decision-queue";
 
 // The asking session in one line: its project, then its title.

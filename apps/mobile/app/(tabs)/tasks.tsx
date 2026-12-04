@@ -44,7 +44,7 @@ import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";
 import { useOrgRoles } from "@codecast/web/hooks/useOrgRoles";
-import { resolveAssigneeInfo } from "@codecast/web/lib/liveEntities";
+import { resolveAssigneeInfo } from "@codecast/client-models/live-entities";
 import { sameAssigneeInfo } from "@codecast/org/orgAssignee";
 import {
   TaskItemRow,

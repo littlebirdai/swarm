@@ -19,7 +19,7 @@ import {
   faceBadgeSize,
   viewerFace,
   type IdentityRow,
-} from "@codecast/web/lib/sessionIdentity";
+} from "@codecast/client-models/session-identity";
 import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
 import { useLiveIdentityRow } from "@codecast/web/hooks/useLiveIdentityRow";
 import { useTheme } from "@/constants/Theme";

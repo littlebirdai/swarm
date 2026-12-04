@@ -67,7 +67,7 @@ const ALLOWED = new Map<string, string>([
     "chat rows, scoped by its own channel rules",
   ],
   [
-    "lib/liveEntities.ts",
+    "../../packages/client-models/src/live-entities.ts",
     "merges a server snapshot with live rows, no enumeration by workspace",
   ],
   [
@@ -294,10 +294,13 @@ const SLOT_ALLOWED = new Map<string, string>([
   ],
   ["lib/activeTeam.ts", "teamMembersOf itself"],
   [
-    "lib/roleRows.ts",
+    "../../packages/client-models/src/role-rows.ts",
     "a role's face by id: viewerRoles spans every workspace by design, the tree is its cold-cache fallback",
   ],
-  ["lib/liveEntities.ts", "a role pill by id LOOKUP"],
+  [
+    "../../packages/client-models/src/live-entities.ts",
+    "a role pill by id LOOKUP",
+  ],
   [
     "lib/roleRecipients.ts",
     "the standing conversation of one role by id LOOKUP, for a send the server re-authorizes",
@@ -411,7 +414,10 @@ const TEAM_ENUM_ALLOWED = new Map<string, string>([
     "components/changes/ChangesPage.tsx",
     "story_key LOOKUP of the one story a link names",
   ],
-  ["lib/mentionContext.ts", "the lines of the one channel the draft key names"],
+  [
+    "../../packages/client-models/src/mention-context.ts",
+    "the lines of the one channel the draft key names",
+  ],
   [
     "hooks/useMentionQuery.ts",
     "filters channels and Slack people by the scope's team on the next line",

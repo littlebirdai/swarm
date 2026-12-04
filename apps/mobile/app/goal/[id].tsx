@@ -42,7 +42,7 @@ import {
   initiativeProgress,
   subInitiatives,
 } from "@codecast/inbox/initiatives";
-import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
+import { sessionsUnder } from "@codecast/client-models/org/goals-layout";
 import type { OrgTree } from "@codecast/org/org-types";
 import { agoOf } from "@codecast/sessions/thread-state-view";
 import { mdeWords, standingWord } from "@codecast/goals/metricStanding";

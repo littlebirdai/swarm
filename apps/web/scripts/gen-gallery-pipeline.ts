@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Writes lib/renderGalleryPipeline.generated.ts: what the real CLI prints for
+// Writes packages/client-models/src/render-gallery-pipeline.generated.ts: what the real CLI prints for
 // the pipeline's inline objects (docs/architecture/pipeline.md PL5, PL6), run
 // in a scratch repository whose origin is example-org/example-app. Three
 // edits in order (add lint after PR when landing/**, guidance on review,
@@ -15,7 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const CLI = join(import.meta.dir, "../../../apps/cli/src/index.ts");
-const OUT = join(import.meta.dir, "../lib/renderGalleryPipeline.generated.ts");
+const OUT = join(
+  import.meta.dir,
+  "../../../packages/client-models/src/render-gallery-pipeline.generated.ts",
+);
 const ansi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
 const dir = mkdtempSync(join(tmpdir(), "gallery-pipeline-"));

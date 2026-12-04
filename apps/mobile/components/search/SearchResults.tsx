@@ -39,7 +39,7 @@ import type { SessionSearchRow } from "@codecast/web/lib/instantSessionSearch";
 import {
   memberAvatarUrl,
   memberDisplayName,
-} from "@codecast/web/lib/liveEntities";
+} from "@codecast/client-models/live-entities";
 import { Text as RNText } from "@/components/Themed";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ChatAvatar } from "@/components/chat/MessageRow";

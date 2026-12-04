@@ -4,7 +4,7 @@ import { useTheme } from "@/constants/Theme";
 import {
   authorToneName,
   type NavigatorAuthor,
-} from "@codecast/web/lib/messageNavigator";
+} from "@codecast/client-models/message-navigator";
 
 /** A person's color in a thread (the shared tone order), or undefined for the
  *  unmarked voice. Their rail ticks and face both wear it. */

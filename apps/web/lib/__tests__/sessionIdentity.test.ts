@@ -43,11 +43,14 @@ describe("sessionIdentity", () => {
     // imports sessionIdentity then the store, and Vite then serves a module
     // with no named `sessionIdentity` export ("does not provide an export named").
     const src = readFileSync(
-      join(import.meta.dir, "../sessionIdentity.ts"),
+      join(
+        import.meta.dir,
+        "../../../../packages/client-models/src/session-identity.ts",
+      ),
       "utf8",
     );
     expect(src).not.toMatch(
-      /^(?!import type\b)import\s[^;]*from ["']\.\.\/store\/inboxStore["']/m,
+      /^(?!import type\b)import\s[^;]*from ["']@codecast\/client-store\/inbox-store["']/m,
     );
     expect(src).toMatch(/export function sessionIdentity\b/);
   });
